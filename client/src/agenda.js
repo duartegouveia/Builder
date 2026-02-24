@@ -350,9 +350,8 @@ function renderYearGrid(container) {
     const totalDays = daysInMonth(state.year, m);
 
     for (let i = 0; i < firstDay; i++) {
-      const prevMonthDays = m > 0 ? daysInMonth(state.year, m - 1) : daysInMonth(state.year - 1, 11);
-      const d = new Date(state.year, m, -(firstDay - i - 1));
-      const cell = makeDayCell(d, 'agenda-mini-day other-month', () => drillDown(d));
+      const cell = document.createElement('div');
+      cell.className = 'agenda-mini-day other-month';
       daysContainer.appendChild(cell);
     }
 
@@ -368,9 +367,9 @@ function renderYearGrid(container) {
 
     const totalCells = firstDay + totalDays;
     const remaining = (7 - (totalCells % 7)) % 7;
-    for (let i = 1; i <= remaining; i++) {
-      const d = new Date(state.year, m + 1, i);
-      const cell = makeDayCell(d, 'agenda-mini-day other-month', () => drillDown(d));
+    for (let i = 0; i < remaining; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'agenda-mini-day other-month';
       daysContainer.appendChild(cell);
     }
 
