@@ -98,10 +98,10 @@ function renderToolbar(container) {
   prevBtn.setAttribute('data-testid', 'btn-prev');
   prevBtn.addEventListener('click', () => navigate(-1));
 
-  const titleLabel = document.createElement('span');
+  const titleLabel = document.createElement('div');
   titleLabel.className = 'agenda-title-label';
   titleLabel.setAttribute('data-testid', 'agenda-title');
-  titleLabel.textContent = getTitleLabel();
+  buildTitleEditable(titleLabel);
 
   const nextBtn = document.createElement('button');
   nextBtn.className = 'agenda-nav-btn';
@@ -135,27 +135,127 @@ function renderToolbar(container) {
   container.appendChild(toolbar);
 }
 
-function getTitleLabel() {
-  const { view, focusDate } = state;
-  const y = focusDate.getFullYear();
-  const m = focusDate.getMonth();
+function makeEditableYear(container) {
+  const span = document.createElement('span');
+  span.className = 'agenda-editable';
+  span.textContent = state.focusDate.getFullYear();
+  span.setAttribute('data-testid', 'edit-year');
+  span.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'agenda-editable-input agenda-editable-input-year';
+    input.value = state.focusDate.getFullYear();
+    input.min = 1;
+    input.max = 9999;
+    const commit = () => {
+      const v = parseInt(input.value);
+      if (!isNaN(v) && v >= 1 && v <= 9999) {
+        state.focusDate.setFullYear(v);
+        state.year = v;
+      }
+      render();
+    };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    span.replaceWith(input);
+    input.focus();
+    input.select();
+  });
+  container.appendChild(span);
+}
+
+function makeEditableMonth(container) {
+  const span = document.createElement('span');
+  span.className = 'agenda-editable';
+  span.textContent = MONTH_NAMES[state.focusDate.getMonth()];
+  span.setAttribute('data-testid', 'edit-month');
+  span.addEventListener('click', () => {
+    const select = document.createElement('select');
+    select.className = 'agenda-editable-input agenda-editable-input-month';
+    MONTH_NAMES.forEach((name, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = name;
+      if (i === state.focusDate.getMonth()) opt.selected = true;
+      select.appendChild(opt);
+    });
+    const commit = () => {
+      const v = parseInt(select.value);
+      state.focusDate.setMonth(v);
+      state.month = v;
+      state.day = state.focusDate.getDate();
+      render();
+    };
+    select.addEventListener('change', commit);
+    select.addEventListener('blur', () => render());
+    span.replaceWith(select);
+    select.focus();
+  });
+  container.appendChild(span);
+}
+
+function makeEditableDay(container) {
+  const span = document.createElement('span');
+  span.className = 'agenda-editable';
+  span.textContent = state.focusDate.getDate();
+  span.setAttribute('data-testid', 'edit-day');
+  span.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'agenda-editable-input agenda-editable-input-day';
+    input.value = state.focusDate.getDate();
+    input.min = 1;
+    input.max = daysInMonth(state.focusDate.getFullYear(), state.focusDate.getMonth());
+    const commit = () => {
+      const v = parseInt(input.value);
+      const max = daysInMonth(state.focusDate.getFullYear(), state.focusDate.getMonth());
+      if (!isNaN(v) && v >= 1 && v <= max) {
+        state.focusDate.setDate(v);
+        state.day = v;
+      }
+      render();
+    };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    span.replaceWith(input);
+    input.focus();
+    input.select();
+  });
+  container.appendChild(span);
+}
+
+function addSeparator(container, text) {
+  const sep = document.createElement('span');
+  sep.className = 'agenda-title-sep';
+  sep.textContent = text;
+  container.appendChild(sep);
+}
+
+function buildTitleEditable(container) {
+  const { view } = state;
   if (view === 'year-grid' || view === 'year-rows') {
-    return String(y);
-  }
-  if (view === 'month') {
-    return MONTH_NAMES[m] + ' ' + y;
-  }
-  if (view === 'week') {
+    makeEditableYear(container);
+  } else if (view === 'month') {
+    makeEditableMonth(container);
+    addSeparator(container, ' ');
+    makeEditableYear(container);
+  } else if (view === 'week') {
+    const y = state.focusDate.getFullYear();
     const ws = getWeekStart(y, state.week);
     const we = new Date(ws);
     we.setDate(we.getDate() + 6);
     const fmt = (d) => d.getDate() + ' ' + MONTH_NAMES_SHORT[d.getMonth()];
-    return fmt(ws) + ' – ' + fmt(we) + ' ' + y;
+    const rangeSpan = document.createElement('span');
+    rangeSpan.textContent = fmt(ws) + ' – ' + fmt(we) + ' ';
+    container.appendChild(rangeSpan);
+    makeEditableYear(container);
+  } else if (view === 'day') {
+    makeEditableDay(container);
+    addSeparator(container, ' ');
+    makeEditableMonth(container);
+    addSeparator(container, ' ');
+    makeEditableYear(container);
   }
-  if (view === 'day') {
-    return focusDate.getDate() + ' ' + MONTH_NAMES[m] + ' ' + y;
-  }
-  return '';
 }
 
 function navigate(dir) {
