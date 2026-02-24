@@ -26916,9 +26916,6 @@ function buildRelationInfoPanel(st, reRender) {
   optionsHeader.textContent = 'options';
   optionsSection.appendChild(optionsHeader);
 
-  const optionsTextarea = document.createElement('textarea');
-  optionsTextarea.className = 'rel-options-textarea';
-  optionsTextarea.style.cssText = 'width:100%;min-height:80px;font-family:monospace;font-size:12px;border:1px solid var(--border);border-radius:4px;padding:6px;resize:vertical;';
   const optionsExcludeKeys = new Set(['relation.single_item_mode']);
   const displayOptions = {};
   if (rel.options) {
@@ -26926,26 +26923,19 @@ function buildRelationInfoPanel(st, reRender) {
       if (!optionsExcludeKeys.has(k)) displayOptions[k] = v;
     }
   }
-  optionsTextarea.value = Object.keys(displayOptions).length > 0 ? JSON.stringify(displayOptions, null, 2) : '';
-  optionsTextarea.addEventListener('change', () => {
-    try {
-      const parsed = optionsTextarea.value.trim() ? JSON.parse(optionsTextarea.value) : {};
-      const preserved = {};
-      if (rel.options) {
-        for (const k of optionsExcludeKeys) {
-          if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
-        }
+  const optionsEditor = buildObjectEditor(displayOptions, true, (newVal) => {
+    const preserved = {};
+    if (rel.options) {
+      for (const k of optionsExcludeKeys) {
+        if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
       }
-      rel.options = { ...preserved, ...parsed };
-      st.options = rel.options;
-      optionsTextarea.style.borderColor = '';
-      updateJsonOutput(st);
-      renderTable(st);
-    } catch (e) {
-      optionsTextarea.style.borderColor = 'var(--destructive, red)';
     }
+    rel.options = { ...preserved, ...newVal };
+    st.options = rel.options;
+    updateJsonOutput(st);
+    renderTable(st);
   });
-  optionsSection.appendChild(optionsTextarea);
+  optionsSection.appendChild(optionsEditor);
   body.appendChild(optionsSection);
 
   return panel;
