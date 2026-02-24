@@ -11304,8 +11304,33 @@ function cloneRelationForSelection(st, clearItems = false, overrideOptions = {})
   const copy = JSON.parse(JSON.stringify(st.relation));
   delete copy.name;
   copy.rel_options = { ...SELECTION_REL_OPTIONS, ...overrideOptions };
-  if (clearItems) copy.items = [];
+  if (clearItems) {
+    copy.items = [];
+  } else {
+    sortItemsForSelection(copy);
+  }
   return copy;
+}
+
+function sortItemsForSelection(rel) {
+  if (!rel || !rel.columns || !rel.items || rel.items.length === 0) return;
+  const colNames = Object.keys(rel.columns);
+  const orderIdx = colNames.indexOf('order');
+  if (orderIdx < 0) return;
+  const indexed = rel.items.map((item, i) => ({ item, natural: i }));
+  indexed.sort((a, b) => {
+    const oa = a.item[orderIdx];
+    const ob = b.item[orderIdx];
+    const aNull = oa === null || oa === undefined || oa === '';
+    const bNull = ob === null || ob === undefined || ob === '';
+    if (aNull && bNull) return a.natural - b.natural;
+    if (aNull) return 1;
+    if (bNull) return -1;
+    if (oa < ob) return -1;
+    if (oa > ob) return 1;
+    return a.natural - b.natural;
+  });
+  rel.items = indexed.map(e => e.item);
 }
 
 function getIdColumnIndex(instanceSt) {
