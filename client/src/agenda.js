@@ -79,8 +79,18 @@ function renderToolbar(container) {
   const toolbar = document.createElement('div');
   toolbar.className = 'agenda-toolbar';
 
-  const navGroup = document.createElement('div');
-  navGroup.className = 'agenda-nav-group';
+  const leftGroup = document.createElement('div');
+  leftGroup.className = 'agenda-toolbar-left';
+
+  const todayBtn = document.createElement('button');
+  todayBtn.className = 'agenda-nav-btn';
+  todayBtn.textContent = 'Today';
+  todayBtn.setAttribute('data-testid', 'btn-today');
+  todayBtn.addEventListener('click', goToday);
+  leftGroup.appendChild(todayBtn);
+
+  const centerGroup = document.createElement('div');
+  centerGroup.className = 'agenda-toolbar-center';
 
   const prevBtn = document.createElement('button');
   prevBtn.className = 'agenda-nav-btn';
@@ -88,11 +98,10 @@ function renderToolbar(container) {
   prevBtn.setAttribute('data-testid', 'btn-prev');
   prevBtn.addEventListener('click', () => navigate(-1));
 
-  const todayBtn = document.createElement('button');
-  todayBtn.className = 'agenda-nav-btn';
-  todayBtn.textContent = 'Today';
-  todayBtn.setAttribute('data-testid', 'btn-today');
-  todayBtn.addEventListener('click', goToday);
+  const titleLabel = document.createElement('span');
+  titleLabel.className = 'agenda-title-label';
+  titleLabel.setAttribute('data-testid', 'agenda-title');
+  titleLabel.textContent = getTitleLabel();
 
   const nextBtn = document.createElement('button');
   nextBtn.className = 'agenda-nav-btn';
@@ -100,14 +109,9 @@ function renderToolbar(container) {
   nextBtn.setAttribute('data-testid', 'btn-next');
   nextBtn.addEventListener('click', () => navigate(1));
 
-  navGroup.appendChild(prevBtn);
-  navGroup.appendChild(todayBtn);
-  navGroup.appendChild(nextBtn);
-
-  const titleLabel = document.createElement('span');
-  titleLabel.className = 'agenda-title-label';
-  titleLabel.setAttribute('data-testid', 'agenda-title');
-  titleLabel.textContent = getTitleLabel();
+  centerGroup.appendChild(prevBtn);
+  centerGroup.appendChild(titleLabel);
+  centerGroup.appendChild(nextBtn);
 
   const viewTabs = document.createElement('div');
   viewTabs.className = 'agenda-view-tabs';
@@ -125,8 +129,8 @@ function renderToolbar(container) {
     viewTabs.appendChild(tab);
   });
 
-  toolbar.appendChild(navGroup);
-  toolbar.appendChild(titleLabel);
+  toolbar.appendChild(leftGroup);
+  toolbar.appendChild(centerGroup);
   toolbar.appendChild(viewTabs);
   container.appendChild(toolbar);
 }

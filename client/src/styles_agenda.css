@@ -12,7 +12,12 @@
   flex-wrap: wrap;
 }
 
-.agenda-nav-group {
+.agenda-toolbar-left {
+  display: flex;
+  align-items: center;
+}
+
+.agenda-toolbar-center {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -454,7 +459,11 @@
     align-items: stretch;
   }
 
-  .agenda-nav-group {
+  .agenda-toolbar-left {
+    justify-content: flex-start;
+  }
+
+  .agenda-toolbar-center {
     justify-content: center;
   }
 
