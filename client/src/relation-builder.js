@@ -521,6 +521,14 @@ function getAttFullName(st, colIdx) {
   return st.columnNames[colIdx];
 }
 
+function getColumnOptions(st, colName) {
+  const colDef = st.relation?.columns?.[colName];
+  if (isAttObject(colDef) && colDef.options && typeof colDef.options === 'object') {
+    return colDef.options;
+  }
+  return st.options?.[colName] || {};
+}
+
 function getI18nText(value, lang) {
   if (!value) return '';
   if (typeof value === 'string') return value;
@@ -4703,7 +4711,7 @@ function showSortPanelDialog(st) {
 function generateCategoricalHistogramSVG(stats, colName) {
   if (!stats.freqTableDesc || stats.freqTableDesc.length === 0) return '';
   
-  const colOptions = state.options[colName] || {};
+  const colOptions = getColumnOptions(state, colName);
   const data = stats.freqTableDesc;
   const maxCount = Math.max(...data.map(d => d.count));
   
@@ -4739,7 +4747,7 @@ function generateCategoricalHistogramSVG(stats, colName) {
 
 // Generate combined frequency table HTML for select type (both asc and desc cumulative)
 function generateFrequencyTableHTML(stats, colName) {
-  const colOptions = state.options[colName] || {};
+  const colOptions = getColumnOptions(state, colName);
   const descData = stats.freqTableDesc;
   
   if (!descData || descData.length === 0) return '';
@@ -5957,7 +5965,7 @@ function formatCellValue(value, type, colName, st) {
     return `<span class="multiline-preview">${String(value).substring(0, 50)}${value.length > 50 ? '...' : ''}</span>`;
   }
   if (type === 'select' || type === 'radio') {
-    const colOptions = state.options[colName];
+    const colOptions = getColumnOptions(state, colName);
     if (colOptions && colOptions[value] !== undefined) {
       return `<span class="${type === 'radio' ? 'radio-display' : 'select-display'}">${colOptions[value]}</span>`;
     }
@@ -6257,8 +6265,18 @@ function checkRelationIntegrity(relation, path = 'root') {
 
   columnKinds.forEach((kind, idx) => {
     if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
-    if (!kind.attribute_kind.includes('date')) return;
     const colName = columnNames[idx];
+    if (kind.attribute_kind.includes('select') || kind.attribute_kind.includes('radio_button')) {
+      const hasAttOptions = kind.options && typeof kind.options === 'object' && Object.keys(kind.options).length > 0;
+      const hasExternalOptions = relation.options && relation.options[colName] && typeof relation.options[colName] === 'object' && Object.keys(relation.options[colName]).length > 0;
+      if (!hasAttOptions && hasExternalOptions) {
+        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": options de select/radio estão em .options["${colName}"] em vez de dentro do att .options. Mover para dentro do att para melhor encapsulamento.` });
+      }
+      if (!hasAttOptions && !hasExternalOptions) {
+        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind "${kind.attribute_kind[0]}" sem options definidas.` });
+      }
+    }
+    if (!kind.attribute_kind.includes('date')) return;
     const dateCfg = kind.date;
     if (!dateCfg || typeof dateCfg !== 'object') {
       warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind "date" sem configuração "date".` });
@@ -7631,7 +7649,7 @@ function buildCalendarPanel(calendarId, minUnit, maxUnit, components, editable, 
     const maxIdx = allUnits.indexOf(maxUnit);
     const curIdx = allUnits.indexOf(uid);
     if (minIdx === -1 || maxIdx === -1 || curIdx === -1) return false;
-    return curIdx >= minIdx && curIdx <= maxIdx;
+    return curIdx >= maxIdx && curIdx <= minIdx;
   });
 
   if (filteredUnits.length === 0) {
@@ -8628,7 +8646,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     
     if (type === 'select' || type === 'radio') {
       const colName = st.columnNames[colIdx];
-      const colOptions = st.options[colName];
+      const colOptions = getColumnOptions(st, colName);
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly ' + (type === 'radio' ? 'radio-display' : 'select-display');
       if (colOptions && colOptions[value] !== undefined) {
@@ -8815,7 +8833,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     wrapper.appendChild(textarea);
   } else if (type === 'select') {
     const colName = state.columnNames[colIdx];
-    const colOptions = state.options[colName] || {};
+    const colOptions = getColumnOptions(state, colName);
     const select = document.createElement('select');
     select.dataset.row = rowIdx;
     select.dataset.col = colIdx;
@@ -8837,7 +8855,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     wrapper.appendChild(select);
   } else if (type === 'radio') {
     const colName = state.columnNames[colIdx];
-    const colOptions = state.options[colName] || {};
+    const colOptions = getColumnOptions(state, colName);
     const group = document.createElement('div');
     group.className = 'relation-radio-group input-size-long';
     group.dataset.row = rowIdx;
@@ -15186,7 +15204,7 @@ function showFilterValuesDialog(colIdx, st = state) {
   closeAllMenus();
   
   const colName = st.columnNames[colIdx];
-  const colOptions = st.options[colName] || {};
+  const colOptions = getColumnOptions(st, colName);
   const hasOptions = Object.keys(colOptions).length > 0;
   
   // Helper to get display label for a value
@@ -18935,7 +18953,7 @@ function renderGroupByPanel(st = state) {
             if (v === null) {
               label = '(null)';
             } else if (colType === 'select') {
-              const colOptions = st.options[colName];
+              const colOptions = getColumnOptions(st, colName);
               label = (colOptions && colOptions[v] !== undefined) ? colOptions[v] : String(v);
             } else {
               label = String(v);
@@ -19145,7 +19163,7 @@ function renderCardsView(st = state) {
       let tooltipValue = '';
       if (value !== null && value !== undefined) {
         if (type === 'select') {
-          const colOptions = st.options[colName];
+          const colOptions = getColumnOptions(st, colName);
           tooltipValue = (colOptions && colOptions[value] !== undefined) ? colOptions[value] : String(value);
         } else if (type === 'relation') {
           tooltipValue = (value?.items?.length || 0) + ' rows';
@@ -19763,7 +19781,7 @@ function generatePivotTable(st = state) {
     if (value === 'Total') return t('relation.pivot.total');
     if (colIndex === null) return escapeHtml(value);
     const colName = st.columnNames[colIndex];
-    const colOptions = st.options[colName];
+    const colOptions = getColumnOptions(st, colName);
     if (colOptions && colOptions[value] !== undefined) {
       return escapeHtml(colOptions[value]);
     }
@@ -26466,6 +26484,113 @@ function buildRelOptionsPanel(st, reRender) {
   return panel;
 }
 
+function buildRelationInfoPanel(st, reRender) {
+  const panel = document.createElement('div');
+  panel.className = 'relation-info-panel';
+
+  const header = document.createElement('div');
+  header.className = 'rel-options-header';
+  header.innerHTML = '<span class="rel-options-title">' + t('relation.structure.relation_info_title') + '</span><span class="rel-options-toggle-icon">▶</span>';
+  panel.appendChild(header);
+
+  const body = document.createElement('div');
+  body.className = 'rel-options-body';
+  body.style.display = 'none';
+  panel.appendChild(body);
+
+  header.addEventListener('click', () => {
+    const open = body.style.display !== 'none';
+    body.style.display = open ? 'none' : '';
+    header.querySelector('.rel-options-toggle-icon').textContent = open ? '▶' : '▼';
+  });
+
+  const rel = st.relation;
+  if (!rel) return panel;
+
+  const makeField = (label, value, onChange) => {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'rel-options-input';
+    inp.value = value || '';
+    inp.addEventListener('change', () => onChange(inp.value));
+    row.appendChild(inp);
+    return row;
+  };
+
+  body.appendChild(makeField('name', rel.name, (val) => {
+    rel.name = val;
+    updateJsonOutput(st);
+  }));
+
+  const langs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+  if (!rel.title) rel.title = {};
+
+  const titleSection = document.createElement('div');
+  titleSection.className = 'rel-options-section';
+  const titleHeader = document.createElement('div');
+  titleHeader.className = 'rel-options-section-title';
+  titleHeader.textContent = 'title (i18n)';
+  titleSection.appendChild(titleHeader);
+  langs.forEach(lang => {
+    titleSection.appendChild(makeField(lang, rel.title[lang] || '', (val) => {
+      if (val) { rel.title[lang] = val; } else { delete rel.title[lang]; }
+      updateJsonOutput(st);
+      const titleEl = st.container ? st.container.querySelector('.relation-title') : document.querySelector('.relation-title');
+      if (titleEl) {
+        const currentLang = window.currentLang || 'pt';
+        titleEl.textContent = rel.title[currentLang] || rel.title.en || rel.title.pt || rel.name || '';
+      }
+    }));
+  });
+  body.appendChild(titleSection);
+
+  const optionsSection = document.createElement('div');
+  optionsSection.className = 'rel-options-section';
+  const optionsHeader = document.createElement('div');
+  optionsHeader.className = 'rel-options-section-title';
+  optionsHeader.textContent = 'options';
+  optionsSection.appendChild(optionsHeader);
+
+  const optionsTextarea = document.createElement('textarea');
+  optionsTextarea.className = 'rel-options-textarea';
+  optionsTextarea.style.cssText = 'width:100%;min-height:80px;font-family:monospace;font-size:12px;border:1px solid var(--border);border-radius:4px;padding:6px;resize:vertical;';
+  const optionsExcludeKeys = new Set(['relation.single_item_mode']);
+  const displayOptions = {};
+  if (rel.options) {
+    for (const [k, v] of Object.entries(rel.options)) {
+      if (!optionsExcludeKeys.has(k)) displayOptions[k] = v;
+    }
+  }
+  optionsTextarea.value = Object.keys(displayOptions).length > 0 ? JSON.stringify(displayOptions, null, 2) : '';
+  optionsTextarea.addEventListener('change', () => {
+    try {
+      const parsed = optionsTextarea.value.trim() ? JSON.parse(optionsTextarea.value) : {};
+      const preserved = {};
+      if (rel.options) {
+        for (const k of optionsExcludeKeys) {
+          if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
+        }
+      }
+      rel.options = { ...preserved, ...parsed };
+      st.options = rel.options;
+      optionsTextarea.style.borderColor = '';
+      updateJsonOutput(st);
+      renderTable(st);
+    } catch (e) {
+      optionsTextarea.style.borderColor = 'var(--destructive, red)';
+    }
+  });
+  optionsSection.appendChild(optionsTextarea);
+  body.appendChild(optionsSection);
+
+  return panel;
+}
+
 function renderStructure(st = state) {
   const structurePanel = st.container ? st.container.querySelector('.structure-panel') : elMain('.structure-panel');
   if (!structurePanel) return;
@@ -26645,10 +26770,12 @@ function renderStructure(st = state) {
       structurePanel.appendChild(div);
     });
 
+    structurePanel.appendChild(buildRelationInfoPanel(st, render));
+
     const table = document.createElement('table');
     table.className = 'structure-columns-table';
     const thead = document.createElement('thead');
-    thead.innerHTML = '<tr><th class="struct-col-drag" style="width:30px"></th><th class="struct-col-order" style="width:40px">#</th><th class="struct-col-name">' + t('relation.structure.th_name') + '</th><th class="struct-col-kind">' + t('relation.structure.th_kind') + '</th><th class="struct-col-display">' + t('relation.structure.th_display_name') + '</th><th class="struct-col-short">' + t('relation.structure.th_short_name') + '</th><th class="struct-col-multiple" style="width:55px">' + t('relation.structure.th_multiple') + '</th><th class="struct-col-actions" style="width:60px"></th></tr>';
+    thead.innerHTML = '<tr><th class="struct-col-drag" style="width:30px"></th><th class="struct-col-order" style="width:40px">#</th><th class="struct-col-name">' + t('relation.structure.th_name') + '</th><th class="struct-col-kind">' + t('relation.structure.th_kind') + '</th><th class="struct-col-actions" style="width:60px"></th></tr>';
     table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
@@ -26765,44 +26892,6 @@ function renderStructure(st = state) {
         });
         tdKind.appendChild(kindSel);
         tr.appendChild(tdKind);
-
-        const tdDisplay = document.createElement('td');
-        tdDisplay.className = 'struct-col-display';
-        const dispInput = document.createElement('input');
-        dispInput.type = 'text';
-        dispInput.value = changes.newDisplayName !== undefined ? changes.newDisplayName : row.displayName;
-        dispInput.placeholder = row.name;
-        dispInput.addEventListener('input', () => {
-          if (!pendingChanges[idx]) pendingChanges[idx] = {};
-          pendingChanges[idx].newDisplayName = dispInput.value;
-        });
-        tdDisplay.appendChild(dispInput);
-        tr.appendChild(tdDisplay);
-
-        const tdShort = document.createElement('td');
-        tdShort.className = 'struct-col-short';
-        const shortInput = document.createElement('input');
-        shortInput.type = 'text';
-        shortInput.value = changes.newShortName !== undefined ? changes.newShortName : row.shortName;
-        shortInput.placeholder = '';
-        shortInput.addEventListener('input', () => {
-          if (!pendingChanges[idx]) pendingChanges[idx] = {};
-          pendingChanges[idx].newShortName = shortInput.value;
-        });
-        tdShort.appendChild(shortInput);
-        tr.appendChild(tdShort);
-
-        const tdMulti = document.createElement('td');
-        tdMulti.className = 'struct-col-multiple';
-        const multiCheck = document.createElement('input');
-        multiCheck.type = 'checkbox';
-        multiCheck.checked = changes.newMultiple !== undefined ? changes.newMultiple : (row.att?.multiple || false);
-        multiCheck.addEventListener('change', () => {
-          if (!pendingChanges[idx]) pendingChanges[idx] = {};
-          pendingChanges[idx].newMultiple = multiCheck.checked;
-        });
-        tdMulti.appendChild(multiCheck);
-        tr.appendChild(tdMulti);
 
         const tdActions = document.createElement('td');
         tdActions.className = 'structure-row-actions struct-col-actions';
@@ -26929,18 +27018,6 @@ function renderStructure(st = state) {
         tdKind2.className = 'struct-col-kind';
         tdKind2.innerHTML = '<span class="structure-kind-badge ' + (row.isAtt ? 'kind-att' : '') + '">' + escapeHtml(changes.kind || row.kind) + (row.isAtt ? ' (att)' : '') + '</span>';
         tr.appendChild(tdKind2);
-        const tdDisp2 = document.createElement('td');
-        tdDisp2.className = 'struct-col-display';
-        tdDisp2.textContent = changes.newDisplayName !== undefined ? changes.newDisplayName : row.displayName;
-        tr.appendChild(tdDisp2);
-        const tdShort2 = document.createElement('td');
-        tdShort2.className = 'struct-col-short';
-        tdShort2.textContent = changes.newShortName !== undefined ? changes.newShortName : row.shortName;
-        tr.appendChild(tdShort2);
-        const tdMulti2 = document.createElement('td');
-        tdMulti2.className = 'struct-col-multiple';
-        tdMulti2.textContent = (changes.newMultiple !== undefined ? changes.newMultiple : row.att?.multiple) ? '✓' : '';
-        tr.appendChild(tdMulti2);
 
         const tdActions2 = document.createElement('td');
         tdActions2.className = 'structure-row-actions struct-col-actions';
@@ -27370,16 +27447,37 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
           optLabel.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);font-weight:500;';
           body.appendChild(optLabel);
 
-          const currentOptions = currentAtt?.options || [];
+          const currentOptions = currentAtt?.options || {};
           const optArray = Array.isArray(currentOptions)
             ? currentOptions.map(o => typeof o === 'object' ? o : { key: String(o), label: String(o) })
             : Object.entries(currentOptions).map(([k, v]) => ({ key: k, label: v }));
 
           const multiInput = buildMultiInput(optArray, 'keyvalue', true, (newArr) => {
             ensureChanges();
-            pendingChanges[idx].att.options = newArr;
+            const optObj = {};
+            newArr.forEach(o => { if (o.key) optObj[o.key] = o.label || o.key; });
+            pendingChanges[idx].att.options = optObj;
           });
           body.appendChild(multiInput);
+
+          const colName = row.name;
+          const externalOpts = st.options?.[colName];
+          if (externalOpts && typeof externalOpts === 'object' && Object.keys(externalOpts).length > 0 && (!currentAtt?.options || Object.keys(currentAtt.options).length === 0)) {
+            const migrateInfo = document.createElement('div');
+            migrateInfo.style.cssText = 'font-size:11px;color:var(--warning-foreground, #b58900);background:var(--warning-bg, #fff8e1);padding:6px 8px;border-radius:4px;margin-top:4px;';
+            migrateInfo.textContent = tf('relation.misc.options_migrate_warning', { col: colName });
+            const migrateBtn = document.createElement('button');
+            migrateBtn.textContent = t('relation.misc.options_migrate_btn');
+            migrateBtn.className = 'structure-btn-apply';
+            migrateBtn.style.cssText = 'font-size:11px;margin-left:8px;padding:2px 8px;';
+            migrateBtn.addEventListener('click', () => {
+              ensureChanges();
+              pendingChanges[idx].att.options = { ...externalOpts };
+              reRender();
+            });
+            migrateInfo.appendChild(migrateBtn);
+            body.appendChild(migrateInfo);
+          }
         }
 
         if (currentKind === 'range') {
@@ -29264,7 +29362,7 @@ function init() {
         "multi_float": "multi_float"
       },
       "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
-      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "rel_options": { "editable": false, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
       "items": [
         ["1", 42, 3.14, 100, 75, 5.5, [1, 2, 3], [1.1, 2.2]],
         ["2", -7, 0.001, 255, 30, 8.7, [10, 20], [0.5]],
@@ -29334,7 +29432,7 @@ function init() {
         }
       },
       "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
-      "rel_options": { "editable": true, "show_stats": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "rel_options": { "editable": false, "show_stats": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
       "items": [
         ["1", "Today", { "numeric": 2460730.5, "calendar": "gregorian", "components": { "year": 2025, "month": 2, "day": 24 } }, { "numeric": 2460730.520833, "calendar": "gregorian", "components": { "year": 2025, "month": 2, "day": 24, "hour": 12, "minute": 30, "second": 0 } }, null, null, null, null, null, null, null],
         ["2", "New Year 2025", { "numeric": 2460676.5, "calendar": "gregorian", "components": { "year": 2025, "month": 1, "day": 1 } }, null, null, null, null, null, null, null, null],
@@ -29380,7 +29478,7 @@ function init() {
         "country": { "pt": "Portugal", "es": "Espanha", "fr": "França", "de": "Alemanha", "uk": "Reino Unido" },
         "relation.single_item_mode": ["dialog", "right", "bottom"]
       },
-      "rel_options": { "editable": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "rel_options": { "editable": false, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
       "items": [
         ["1", "Ana Silva", null, "ana@example.com", "+351912345678", "1990-05-15", null, "Rua das Flores 10", "Lisboa", "pt", null, "TechCorp", "Developer", 45000],
         ["2", "John Smith", null, "john@example.com", "+44789456123", "1985-11-20", null, "Baker Street 221B", "London", "uk", null, "FinanceInc", "Manager", 65000],
@@ -29411,7 +29509,7 @@ function init() {
         "nested_relation": "relation"
       },
       "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
-      "rel_options": { "editable": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "rel_options": { "editable": false, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
       "items": [
         ["1", "Server A", { "host": "192.168.1.1", "port": 8080, "ssl": true, "retries": 3 }, { "created": "2025-01-10", "version": "2.1", "env": "production" }, ["web", "api"], { "pot": "relation", "name": "logs", "columns": { "id": "id", "level": "string", "message": "string" }, "items": [["1", "info", "Started"], ["2", "warn", "High memory"]] }],
         ["2", "Server B", { "host": "10.0.0.5", "port": 3000, "ssl": false, "retries": 5 }, { "created": "2025-02-01", "version": "1.0", "env": "staging" }, ["internal"], null],
@@ -29461,7 +29559,7 @@ function init() {
         "status": { "active": "✅ Ativo", "inactive": "❌ Inativo", "pending": "⏳ Pendente" },
         "relation.single_item_mode": ["dialog", "right", "bottom"]
       },
-      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Structure"], "general_line_options": ["View", "Edit", "Copy", "Delete"], "general_always_visible_options": ["New", "Integrity Check", "Export to file"] },
+      "rel_options": { "editable": false, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check", "Export to file"] },
       "items": [
         ["1", "Widget Alpha", null, "WA-001", "REF-A1", "5901234123457", null, 10.5, 5.2, 3.0, 0.25, null, 8.50, 40, 11.90, 23, "active", "Best seller"],
         ["2", "Widget Beta", null, "WB-002", "REF-B2", "5901234123464", null, 20.0, 10.0, 8.0, 1.50, null, 15.00, 35, 20.25, 23, "active", null],
@@ -29471,6 +29569,110 @@ function init() {
     }, null, 2);
   });
 
+
+  document.querySelector('.btn-demo-range')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "range_variants",
+      "title": { "pt": "Variantes de Intervalo", "en": "Range Variants", "es": "Variantes de Rango", "fr": "Variantes de Plage", "it": "Varianti di Intervallo", "de": "Bereichsvarianten" },
+      "columns": {
+        "id": "id",
+        "label": "string",
+        "basic_range": { "attribute_kind": ["range"], "name": { "pt": "Básico (0-100)", "en": "Basic (0-100)" }, "range": { "min": 0, "max": 100, "step": 1 } },
+        "decimal_range": { "attribute_kind": ["range"], "name": { "pt": "Decimal (0-10)", "en": "Decimal (0-10)" }, "range": { "min": 0, "max": 10, "step": 0.1 } },
+        "negative_range": { "attribute_kind": ["range"], "name": { "pt": "Negativo (-50 a 50)", "en": "Negative (-50 to 50)" }, "range": { "min": -50, "max": 50, "step": 5 } },
+        "temperature": { "attribute_kind": ["range"], "name": { "pt": "Temperatura (°C)", "en": "Temperature (°C)" }, "suffix": "°C", "range": { "min": -40, "max": 50, "step": 0.5 } },
+        "percentage": { "attribute_kind": ["range"], "name": { "pt": "Percentagem", "en": "Percentage" }, "suffix": "%", "range": { "min": 0, "max": 100, "step": 1 } },
+        "volume": { "attribute_kind": ["range"], "name": { "pt": "Volume (dB)", "en": "Volume (dB)" }, "suffix": " dB", "range": { "min": 0, "max": 120, "step": 1 } }
+      },
+      "rel_options": { "editable": false, "show_stats": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
+      "items": [
+        ["1", "Low", 25, 2.5, -30, 5.0, 10, 30],
+        ["2", "Medium", 50, 5.0, 0, 22.0, 50, 70],
+        ["3", "High", 75, 7.5, 30, 35.5, 90, 100],
+        ["4", "Max", 100, 10.0, 50, 50.0, 100, 120],
+        ["5", "Zero", 0, 0.0, -50, -40.0, 0, 0]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-checkbox')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "checkbox_variants",
+      "title": { "pt": "Variantes de Checkbox", "en": "Checkbox Variants", "es": "Variantes de Casilla", "fr": "Variantes de Case à Cocher", "it": "Varianti di Casella", "de": "Kontrollkästchen-Varianten" },
+      "columns": {
+        "id": "id",
+        "task": "string",
+        "completed": "boolean",
+        "urgent": { "attribute_kind": ["checkbox"], "name": { "pt": "Urgente", "en": "Urgent" } },
+        "approved": { "attribute_kind": ["checkbox"], "name": { "pt": "Aprovado", "en": "Approved" } },
+        "reviewed": { "attribute_kind": ["checkbox"], "name": { "pt": "Revisto", "en": "Reviewed" } },
+        "published": { "attribute_kind": ["checkbox"], "name": { "pt": "Publicado", "en": "Published" } }
+      },
+      "rel_options": { "editable": false, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
+      "items": [
+        ["1", "Design landing page", true, false, true, true, true],
+        ["2", "Write documentation", false, true, false, false, false],
+        ["3", "Fix login bug", true, true, true, true, false],
+        ["4", "Deploy to staging", false, false, true, false, false],
+        ["5", "User testing", false, false, false, false, false]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-radio')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "radio_variants",
+      "title": { "pt": "Variantes de Radio", "en": "Radio Variants", "es": "Variantes de Radio", "fr": "Variantes de Bouton Radio", "it": "Varianti di Radio", "de": "Radio-Varianten" },
+      "columns": {
+        "id": "id",
+        "name": "string",
+        "priority": { "attribute_kind": ["radio_button"], "name": { "pt": "Prioridade", "en": "Priority" }, "options": { "low": "🟢 Baixa", "medium": "🟡 Média", "high": "🔴 Alta" } },
+        "status": { "attribute_kind": ["radio_button"], "name": { "pt": "Estado", "en": "Status" }, "options": { "todo": "📋 A Fazer", "progress": "🔄 Em Progresso", "done": "✅ Concluído", "blocked": "🚫 Bloqueado" } },
+        "size_simple": "radio"
+      },
+      "options": {
+        "size_simple": { "S": "S - Small", "M": "M - Medium", "L": "L - Large", "XL": "XL - Extra Large" }
+      },
+      "rel_options": { "editable": false, "show_stats": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
+      "items": [
+        ["1", "Task Alpha", "high", "progress", "M"],
+        ["2", "Task Beta", "medium", "todo", "L"],
+        ["3", "Task Gamma", "low", "done", "S"],
+        ["4", "Task Delta", "high", "blocked", "XL"],
+        ["5", "Task Epsilon", "medium", "progress", "M"]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-select')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "select_variants",
+      "title": { "pt": "Variantes de Select", "en": "Select Variants", "es": "Variantes de Selección", "fr": "Variantes de Sélection", "it": "Varianti di Selezione", "de": "Auswahl-Varianten" },
+      "columns": {
+        "id": "id",
+        "product": "string",
+        "category": { "attribute_kind": ["select"], "name": { "pt": "Categoria", "en": "Category" }, "options": { "electronics": "🔌 Eletrónica", "clothing": "👕 Roupa", "food": "🍎 Alimentação", "books": "📚 Livros", "sports": "⚽ Desporto" } },
+        "condition": { "attribute_kind": ["select"], "name": { "pt": "Condição", "en": "Condition" }, "options": { "new": "✨ Novo", "like_new": "👌 Como Novo", "good": "👍 Bom", "fair": "🤔 Razoável", "poor": "👎 Mau" } },
+        "shipping_simple": "select",
+        "currency": { "attribute_kind": ["select"], "name": { "pt": "Moeda", "en": "Currency" }, "options": { "EUR": "€ Euro", "USD": "$ US Dollar", "GBP": "£ Pound", "JPY": "¥ Yen", "BRL": "R$ Real" } }
+      },
+      "options": {
+        "shipping_simple": { "standard": "📦 Standard (5-7 days)", "express": "🚀 Express (2-3 days)", "overnight": "✈️ Overnight", "pickup": "🏪 In-store Pickup" }
+      },
+      "rel_options": { "editable": false, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Structure"], "general_line_options": ["View"], "general_always_visible_options": ["Integrity Check"] },
+      "items": [
+        ["1", "Laptop Pro", "electronics", "new", "express", "EUR"],
+        ["2", "Vintage Jacket", "clothing", "good", "standard", "USD"],
+        ["3", "Organic Apples", "food", "new", "pickup", "EUR"],
+        ["4", "Classic Novel", "books", "like_new", "standard", "GBP"],
+        ["5", "Tennis Racket", "sports", "fair", "express", "JPY"]
+      ]
+    }, null, 2);
+  });
 
   // Menu item event listeners - close dropdown on click
   document.querySelectorAll('.nav-dropdown-item').forEach(item => {

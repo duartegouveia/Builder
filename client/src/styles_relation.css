@@ -8852,6 +8852,12 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 /* ===== Rel Options Panel ===== */
+.relation-info-panel {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color, #e0e0e0);
+  border-radius: 6px;
+  background: var(--card-bg, #fff);
+}
 .rel-options-panel {
   margin-top: 16px;
   border: 1px solid var(--border-color, #e0e0e0);
@@ -9993,6 +9999,10 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 /* --- Rel Options Panel --- */
+[data-theme="dark"] .relation-info-panel {
+  border-color: #313244;
+  background: #1e1e2e;
+}
 [data-theme="dark"] .rel-options-panel {
   border-color: #313244;
   background: #1e1e2e;
