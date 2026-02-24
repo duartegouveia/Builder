@@ -6372,6 +6372,73 @@ function checkRelationIntegrity(relation, path = 'root') {
     }
   }
 
+  {
+    const orderCfg = (relation.rel_options && relation.rel_options.order && typeof relation.rel_options.order === 'object')
+      ? relation.rel_options.order
+      : DEFAULT_REL_OPTIONS.order;
+    const orderColName = orderCfg.Coluna_Order || 'order';
+    const orderColIdx = columnNames.indexOf(orderColName);
+
+    if (orderCfg.DragDrop_Order !== false && orderColIdx < 0 && relation.rel_options && relation.rel_options.order) {
+      warnings.push({ path, severity: 'warning', msg: `rel_options.order: DragDrop_Order está ativo mas a coluna "${orderColName}" não existe na relação.` });
+    }
+
+    if (orderColIdx >= 0 && Array.isArray(relation.items) && relation.items.length > 0) {
+      const orderValues = [];
+      const seenOrderVals = new Set();
+      let hasNonOdd = false;
+      let hasDuplicate = false;
+      let hasNonNumeric = false;
+
+      relation.items.forEach((row, rowIdx) => {
+        if (!Array.isArray(row) || orderColIdx >= row.length) return;
+        const val = row[orderColIdx];
+        if (val === null || val === undefined || val === '') return;
+        const num = Number(val);
+        if (isNaN(num)) {
+          hasNonNumeric = true;
+          return;
+        }
+        if (!Number.isInteger(num) || num % 2 === 0) {
+          hasNonOdd = true;
+        }
+        const strVal = String(num);
+        if (seenOrderVals.has(strVal)) {
+          hasDuplicate = true;
+        }
+        seenOrderVals.add(strVal);
+        orderValues.push(num);
+      });
+
+      if (hasNonNumeric) {
+        warnings.push({ path, severity: 'warning', msg: `Coluna "${orderColName}": contém valores não numéricos.` });
+      }
+      if (hasNonOdd) {
+        warnings.push({ path, severity: 'warning', msg: `Coluna "${orderColName}": contém valores que não são ímpares. Os valores de ordem devem ser números ímpares (1, 3, 5, ...).` });
+      }
+      if (hasDuplicate) {
+        issues.push({ path, severity: 'error', msg: `Coluna "${orderColName}": contém valores de ordem duplicados.` });
+      }
+
+      if (orderValues.length > 1) {
+        let isSorted = true;
+        for (let i = 1; i < orderValues.length; i++) {
+          if (orderValues[i] <= orderValues[i - 1]) {
+            isSorted = false;
+            break;
+          }
+        }
+        if (!isSorted) {
+          info.push({ path, severity: 'info', msg: `Coluna "${orderColName}": os valores de ordem não estão em sequência crescente.` });
+        }
+      }
+
+      if (orderValues.length > 0 && !hasNonNumeric && !hasNonOdd && !hasDuplicate) {
+        info.push({ path, severity: 'info', msg: `Coluna "${orderColName}": ${orderValues.length} valores de ordem válidos (ímpares).` });
+      }
+    }
+  }
+
   if (relation.options && typeof relation.options !== 'object') {
     warnings.push({ path, severity: 'warning', msg: '"options" deve ser um objecto.' });
   }
@@ -26698,6 +26765,57 @@ function buildRelOptionsPanel(st, reRender) {
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_root_value', 'hierarchy_root_value', ''));
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_initial_value', 'hierarchy_initial_value', ''));
   body.appendChild(secHierarchy);
+
+  const secOrder = makeSection('relation.structure.ro_order_section');
+  if (!ro.order) ro.order = { DragDrop_Order: true, Coluna_Order: 'order' };
+  const orderObj = ro.order;
+  const dOrder = dro.order;
+  {
+    const row1 = document.createElement('label');
+    row1.className = 'rel-options-row rel-options-toggle-row';
+    const chk1 = document.createElement('input');
+    chk1.type = 'checkbox';
+    chk1.checked = orderObj.DragDrop_Order !== false;
+    chk1.addEventListener('change', () => {
+      orderObj.DragDrop_Order = chk1.checked;
+      if (st.relation.rel_options.order) st.relation.rel_options.order.DragDrop_Order = chk1.checked;
+      tag1.style.display = (orderObj.DragDrop_Order === dOrder.DragDrop_Order) ? '' : 'none';
+      renderTable(st);
+      updateJsonOutput(st);
+    });
+    row1.appendChild(chk1);
+    const lbl1 = document.createElement('span');
+    lbl1.textContent = t('relation.structure.ro_dragdrop_order');
+    row1.appendChild(lbl1);
+    const tag1 = defaultTag();
+    if (orderObj.DragDrop_Order !== dOrder.DragDrop_Order) tag1.style.display = 'none';
+    row1.appendChild(tag1);
+    secOrder.appendChild(row1);
+
+    const row2 = document.createElement('div');
+    row2.className = 'rel-options-row rel-options-text-row';
+    const lbl2 = document.createElement('label');
+    lbl2.textContent = t('relation.structure.ro_coluna_order');
+    row2.appendChild(lbl2);
+    const inp2 = document.createElement('input');
+    inp2.type = 'text';
+    inp2.className = 'rel-options-input';
+    inp2.value = orderObj.Coluna_Order || 'order';
+    inp2.placeholder = 'order';
+    inp2.addEventListener('change', () => {
+      orderObj.Coluna_Order = inp2.value || 'order';
+      if (st.relation.rel_options.order) st.relation.rel_options.order.Coluna_Order = orderObj.Coluna_Order;
+      tag2.style.display = (orderObj.Coluna_Order === dOrder.Coluna_Order) ? '' : 'none';
+      renderTable(st);
+      updateJsonOutput(st);
+    });
+    row2.appendChild(inp2);
+    const tag2 = defaultTag();
+    if (orderObj.Coluna_Order !== dOrder.Coluna_Order) tag2.style.display = 'none';
+    row2.appendChild(tag2);
+    secOrder.appendChild(row2);
+  }
+  body.appendChild(secOrder);
 
   const secFilters = makeSection('relation.structure.ro_filters_section');
   secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_comparison', 'show_filter_comparison'));
