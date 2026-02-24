@@ -285,8 +285,16 @@ function renderYearRows(container) {
   const wrapper = document.createElement('div');
   wrapper.className = 'agenda-year-rows';
 
-  const maxDays = 31;
-  const colTemplate = '70px repeat(' + maxDays + ', 1fr)';
+  let maxWeeks = 0;
+  for (let m = 0; m < 12; m++) {
+    const firstDow = new Date(state.year, m, 1).getDay();
+    const total = daysInMonth(state.year, m);
+    const weeks = Math.ceil((firstDow + total) / 7);
+    if (weeks > maxWeeks) maxWeeks = weeks;
+  }
+
+  const totalCols = maxWeeks * 7;
+  const colTemplate = '70px repeat(' + totalCols + ', 1fr)';
 
   const header = document.createElement('div');
   header.className = 'agenda-year-rows-header';
@@ -295,11 +303,13 @@ function renderYearRows(container) {
   cornerCell.className = 'agenda-year-rows-header-cell';
   cornerCell.textContent = '';
   header.appendChild(cornerCell);
-  for (let d = 1; d <= maxDays; d++) {
-    const cell = document.createElement('div');
-    cell.className = 'agenda-year-rows-header-cell';
-    cell.textContent = d;
-    header.appendChild(cell);
+  for (let w = 0; w < maxWeeks; w++) {
+    WEEKDAY_NAMES_MIN.forEach((name, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
+      cell.textContent = name;
+      header.appendChild(cell);
+    });
   }
   wrapper.appendChild(header);
 
@@ -314,10 +324,19 @@ function renderYearRows(container) {
     label.addEventListener('click', () => drillToMonth(state.year, m));
     row.appendChild(label);
 
+    const firstDow = new Date(state.year, m, 1).getDay();
     const totalDays = daysInMonth(state.year, m);
-    for (let d = 1; d <= maxDays; d++) {
-      if (d <= totalDays) {
-        const date = new Date(state.year, m, d);
+    const monthWeeks = Math.ceil((firstDow + totalDays) / 7);
+    const monthCols = monthWeeks * 7;
+
+    for (let slot = 0; slot < totalCols; slot++) {
+      const dayNum = slot - firstDow + 1;
+      if (slot < firstDow || dayNum > totalDays || slot >= monthCols) {
+        const empty = document.createElement('div');
+        empty.className = 'agenda-year-row-cell empty';
+        row.appendChild(empty);
+      } else {
+        const date = new Date(state.year, m, dayNum);
         const dow = date.getDay();
         let cls = 'agenda-year-row-cell';
         if (isToday(date)) cls += ' today';
@@ -332,15 +351,11 @@ function renderYearRows(container) {
 
         const num = document.createElement('span');
         num.className = 'agenda-day-num';
-        num.textContent = d;
+        num.textContent = dayNum;
         cell.appendChild(num);
 
         cell.addEventListener('click', () => drillDown(date));
         row.appendChild(cell);
-      } else {
-        const empty = document.createElement('div');
-        empty.className = 'agenda-year-row-cell empty';
-        row.appendChild(empty);
       }
     }
 

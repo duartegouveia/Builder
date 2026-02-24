@@ -209,6 +209,10 @@
   color: var(--muted-foreground, #888);
 }
 
+.agenda-year-rows-header-cell.weekend {
+  color: var(--destructive, #dc2626);
+}
+
 .agenda-year-row {
   display: grid;
   gap: 1px;
@@ -578,6 +582,10 @@
 
 [data-theme="dark"] .agenda-mini-day:hover {
   background: #313244;
+}
+
+[data-theme="dark"] .agenda-year-rows-header-cell.weekend {
+  color: #f38ba8;
 }
 
 [data-theme="dark"] .agenda-year-row-label {
