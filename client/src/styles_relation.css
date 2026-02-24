@@ -10242,3 +10242,41 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 [data-theme="dark"] *::-webkit-scrollbar-corner {
   background: #1e1e2e;
 }
+
+.drag-handle {
+  cursor: grab;
+  user-select: none;
+  font-size: 14px;
+  color: var(--slate-400, #94a3b8);
+  padding: 0 2px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.drag-handle:hover {
+  color: var(--slate-600, #475569);
+}
+[data-theme="dark"] .drag-handle {
+  color: #6c7086;
+}
+[data-theme="dark"] .drag-handle:hover {
+  color: #a6adc8;
+}
+tr.drag-drop-enabled {
+  cursor: grab;
+}
+tr.dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+tr.drag-over-top {
+  border-top: 2px solid var(--blue-500, #3b82f6) !important;
+}
+tr.drag-over-bottom {
+  border-bottom: 2px solid var(--blue-500, #3b82f6) !important;
+}
+[data-theme="dark"] tr.drag-over-top {
+  border-top-color: #89b4fa !important;
+}
+[data-theme="dark"] tr.drag-over-bottom {
+  border-bottom-color: #89b4fa !important;
+}
