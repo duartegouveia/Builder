@@ -385,15 +385,17 @@ function renderYearRows(container) {
   const wrapper = document.createElement('div');
   wrapper.className = 'agenda-year-rows';
 
-  let maxWeeks = 0;
+  let maxSlot = 0;
   for (let m = 0; m < 12; m++) {
     const firstDow = new Date(state.year, m, 1).getDay();
     const total = daysInMonth(state.year, m);
-    const weeks = Math.ceil((firstDow + total) / 7);
-    if (weeks > maxWeeks) maxWeeks = weeks;
+    const lastSlot = firstDow + total - 1;
+    if (lastSlot > maxSlot) maxSlot = lastSlot;
   }
 
-  const totalCols = maxWeeks * 7;
+  const totalCols = maxSlot + 1;
+  const fullWeeks = Math.floor(totalCols / 7);
+  const extraDays = totalCols % 7;
   const colTemplate = '70px repeat(' + totalCols + ', 1fr)';
 
   const header = document.createElement('div');
@@ -403,13 +405,19 @@ function renderYearRows(container) {
   cornerCell.className = 'agenda-year-rows-header-cell';
   cornerCell.textContent = '';
   header.appendChild(cornerCell);
-  for (let w = 0; w < maxWeeks; w++) {
+  for (let w = 0; w < fullWeeks; w++) {
     WEEKDAY_NAMES_MIN.forEach((name, i) => {
       const cell = document.createElement('div');
       cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
       cell.textContent = name;
       header.appendChild(cell);
     });
+  }
+  for (let i = 0; i < extraDays; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
+    cell.textContent = WEEKDAY_NAMES_MIN[i];
+    header.appendChild(cell);
   }
   wrapper.appendChild(header);
 
