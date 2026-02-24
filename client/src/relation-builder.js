@@ -6002,8 +6002,30 @@ function formatCellValue(value, type, colName, st) {
 
 // ─── Integrity Check ───────────────────────────────────────────────────
 const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search']);
-const KNOWN_ATTRIBUTE_KINDS = new Set(['association', 'lookup', 'pointer', 'range', 'date']);
-const KNOWN_ATT_KEYS = new Set(['attribute_kind', 'name', 'short_name', 'association', 'lookup', 'pointer', 'range', 'date', 'label', 'field_decoration', 'validation', 'visibility', 'readonly', 'layout', 'new_fast', 'kind', 'display_name', 'multiple']);
+const KNOWN_ATTRIBUTE_KINDS = new Set([
+  'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
+  'radio_button', 'association', 'search', 'select', 'textarea', 'range',
+  'button', 'gps', 'html', 'lookup', 'pointer',
+  'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean',
+  'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
+  'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
+  'qr_code', 'tabsheet', 'object', 'group',
+  'created_by', 'last_modified_by', 'created_when', 'last_modified_when'
+]);
+const KNOWN_ATT_KEYS = new Set([
+  'attribute_kind', 'name', 'short_name', 'association', 'lookup', 'pointer',
+  'range', 'date', 'label', 'field_decoration', 'validation', 'visibility',
+  'readonly', 'layout', 'new_fast', 'kind', 'display_name', 'multiple',
+  'entity', 'entity_as', 'visible', 'autocomplete', 'save_to_database',
+  'display_orientation', 'label_field_orientation', 'show_label',
+  'label_prefix', 'label_suffix', 'show_description', 'description',
+  'interface_width', 'mandatory', 'recomended', 'prefix', 'suffix',
+  'class', 'datapot_show_attribute_details', 'datapot_temporal',
+  'datapot_objective', 'datapot_subjective', 'calendar', 'min_unit', 'max_unit',
+  'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
+  'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
+  'counterparts', 'counterpart_display_atts', '_active_kind'
+]);
 const KNOWN_REL_OPTIONS_KEYS = new Set([...Object.keys(DEFAULT_REL_OPTIONS), 'uiState']);
 const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
 
@@ -6257,10 +6279,20 @@ function checkRelationIntegrity(relation, path = 'root') {
         issues.push({ path, severity: 'error', msg: `Coluna "${colName}" calendar_s[${cIdx}]: calendário desconhecido "${calId}".` });
         return;
       }
-      if (calEntry.min_unit || calEntry.max_unit) {
-        const consistency = checkCalendarConsistency(calId, calEntry.min_unit || 'year', calEntry.max_unit || 'millisecond');
-        if (!consistency.valid) {
-          issues.push({ path, severity: 'error', msg: `Coluna "${colName}" calendar_s[${cIdx}] (${calId}): ${consistency.reason}` });
+      if (dateCfg.calendar_s.length > 1 && cIdx === dateCfg.calendar_s.length - 1) {
+        const calObjects = dateCfg.calendar_s.map(cs => {
+          const def = CALENDAR_DEFINITIONS[cs.calendar];
+          if (!def) return null;
+          return { ...def, min_unit: cs.min_unit || def.min_unit, max_unit: cs.max_unit || def.max_unit, active: true };
+        }).filter(Boolean);
+        if (calObjects.length > 1) {
+          const consistency = checkCalendarConsistency(calObjects);
+          if (consistency && consistency.length > 0) {
+            consistency.forEach(w => {
+              const msg = typeof w === 'string' ? w : `${w.cal1} / ${w.cal2}: ${w.type}`;
+              warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": ${msg}` });
+            });
+          }
         }
       }
     });
@@ -8121,9 +8153,13 @@ function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
     return;
   }
 
+  const counterpartDisplayName = (counterpartJson.title && typeof counterpartJson.title === 'object')
+    ? (counterpartJson.title[window.currentLang] || counterpartJson.title['en'] || counterpartJson.title['pt'] || counterpartName)
+    : counterpartName;
+
   openSelectOneDialog(st, {
     relationData: counterpartJson,
-    title: tf('relation.dialog.select_from', {name: counterpartName, count: (counterpartJson.items || []).length}),
+    title: tf('relation.dialog.select_from', {name: counterpartDisplayName, count: (counterpartJson.items || []).length}),
     onSelect: (selectedId) => {
       if (selectedId !== null && selectedId !== undefined) {
         addAssociationBidirectional(rowIdx, colIdx, counterpartName, String(selectedId), counterpartAttName, st, rowRef);
@@ -18348,13 +18384,17 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
   // Toggle .has-detail class on wrapper for proper layout
   updateDetailPanelState(st);
   
-  // Scroll detail panel into view when mode is 'bottom'
+  // Scroll detail panel to top and into view
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
-  if (singleItemMode === 'bottom') {
-    setTimeout(() => {
+  setTimeout(() => {
+    detailPanel.scrollTop = 0;
+    body.scrollTop = 0;
+    if (singleItemMode === 'bottom') {
       detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  }
+    } else if (singleItemMode === 'right') {
+      detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, 50);
   
   // Set up close handler
   const closeHandler = () => {
@@ -29208,6 +29248,230 @@ function init() {
     }
   });
   
+  document.querySelector('.btn-demo-number')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "number_variants",
+      "title": { "pt": "Variantes Numéricas", "en": "Number Variants", "es": "Variantes Numéricas", "fr": "Variantes Numériques", "it": "Varianti Numeriche", "de": "Numerische Varianten" },
+      "columns": {
+        "id": "id",
+        "int_basic": "int",
+        "float_basic": "float",
+        "number_att": { "attribute_kind": ["number"], "name": { "pt": "Número (att)", "en": "Number (att)" }, "short_name": "Num" },
+        "range_att": { "attribute_kind": ["range"], "name": { "pt": "Intervalo", "en": "Range" }, "short_name": "Range", "range": { "min": 0, "max": 100, "step": 1 } },
+        "range_decimal": { "attribute_kind": ["range"], "name": { "pt": "Intervalo Decimal", "en": "Decimal Range" }, "range": { "min": 0, "max": 10, "step": 0.1 } },
+        "multi_int": "multi_int",
+        "multi_float": "multi_float"
+      },
+      "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
+      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "items": [
+        ["1", 42, 3.14, 100, 75, 5.5, [1, 2, 3], [1.1, 2.2]],
+        ["2", -7, 0.001, 255, 30, 8.7, [10, 20], [0.5]],
+        ["3", 0, 99.99, 0, 100, 0.0, [100], [3.14, 2.71, 1.41]],
+        ["4", 1000, -42.5, 50, 0, 10.0, [5, 5, 5, 5], [0.0]],
+        ["5", null, null, null, 50, 5.0, [], []]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-date')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "date_calendars",
+      "title": { "pt": "Calendários", "en": "Calendars", "es": "Calendarios", "fr": "Calendriers", "it": "Calendari", "de": "Kalender" },
+      "columns": {
+        "id": "id",
+        "label": "string",
+        "gregorian": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Gregoriano", "en": "Gregorian" },
+          "date": { "calendar_s": [{ "calendar": "gregorian", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "gregorian_full": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Gregoriano Completo", "en": "Gregorian Full" },
+          "date": { "calendar_s": [{ "calendar": "gregorian", "min_unit": "second", "max_unit": "year" }] }
+        },
+        "swatch_beats": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Swatch Beats", "en": "Swatch Beats" },
+          "date": { "calendar_s": [{ "calendar": "gregorian_swatchbeats", "min_unit": "swatch_beat", "max_unit": "year" }] }
+        },
+        "chinese": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Chinês", "en": "Chinese" },
+          "date": { "calendar_s": [{ "calendar": "chinese", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "japanese": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Japonês", "en": "Japanese" },
+          "date": { "calendar_s": [{ "calendar": "japanese", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "hijri": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Hijri", "en": "Hijri" },
+          "date": { "calendar_s": [{ "calendar": "hijri", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "rumi": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Rumi", "en": "Rumi" },
+          "date": { "calendar_s": [{ "calendar": "rumi", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "french_republican": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Francês Republicano", "en": "French Republican" },
+          "date": { "calendar_s": [{ "calendar": "french_republican", "min_unit": "day", "max_unit": "year" }] }
+        },
+        "multi_calendar": {
+          "attribute_kind": ["date"],
+          "name": { "pt": "Multi-Calendário", "en": "Multi-Calendar" },
+          "date": { "calendar_s": [
+            { "calendar": "gregorian", "min_unit": "second", "max_unit": "year" },
+            { "calendar": "hijri", "min_unit": "day", "max_unit": "year" },
+            { "calendar": "chinese", "min_unit": "day", "max_unit": "year" }
+          ]}
+        }
+      },
+      "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
+      "rel_options": { "editable": true, "show_stats": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "items": [
+        ["1", "Today", { "numeric": 2460730.5, "calendar": "gregorian", "components": { "year": 2025, "month": 2, "day": 24 } }, { "numeric": 2460730.520833, "calendar": "gregorian", "components": { "year": 2025, "month": 2, "day": 24, "hour": 12, "minute": 30, "second": 0 } }, null, null, null, null, null, null, null],
+        ["2", "New Year 2025", { "numeric": 2460676.5, "calendar": "gregorian", "components": { "year": 2025, "month": 1, "day": 1 } }, null, null, null, null, null, null, null, null],
+        ["3", "Empty", null, null, null, null, null, null, null, null, null]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-tabsheet')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "tabsheet_demo",
+      "title": { "pt": "TabSheet Demo", "en": "TabSheet Demo", "es": "TabSheet Demo", "fr": "TabSheet Démo", "it": "TabSheet Demo", "de": "TabSheet Demo" },
+      "columns": {
+        "id": "id",
+        "name": "string",
+        "personal_info": {
+          "attribute_kind": ["tabsheet"],
+          "name": { "pt": "Informação Pessoal", "en": "Personal Info" },
+          "short_name": "Pessoal"
+        },
+        "email": "email",
+        "phone": "tel",
+        "birth_date": "date",
+        "address_info": {
+          "attribute_kind": ["tabsheet"],
+          "name": { "pt": "Morada", "en": "Address" },
+          "short_name": "Morada"
+        },
+        "street": "string",
+        "city": "string",
+        "country": "select",
+        "work_info": {
+          "attribute_kind": ["tabsheet"],
+          "name": { "pt": "Trabalho", "en": "Work" },
+          "short_name": "Trabalho"
+        },
+        "company": "string",
+        "role": "string",
+        "salary": "float"
+      },
+      "options": {
+        "country": { "pt": "Portugal", "es": "Espanha", "fr": "França", "de": "Alemanha", "uk": "Reino Unido" },
+        "relation.single_item_mode": ["dialog", "right", "bottom"]
+      },
+      "rel_options": { "editable": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "items": [
+        ["1", "Ana Silva", null, "ana@example.com", "+351912345678", "1990-05-15", null, "Rua das Flores 10", "Lisboa", "pt", null, "TechCorp", "Developer", 45000],
+        ["2", "John Smith", null, "john@example.com", "+44789456123", "1985-11-20", null, "Baker Street 221B", "London", "uk", null, "FinanceInc", "Manager", 65000],
+        ["3", "Marie Dupont", null, "marie@example.com", "+33612345678", "1992-03-08", null, "Rue de la Paix 5", "Paris", "fr", null, "DesignCo", "Designer", 52000]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-object')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "object_demo",
+      "title": { "pt": "Objectos", "en": "Objects", "es": "Objetos", "fr": "Objets", "it": "Oggetti", "de": "Objekte" },
+      "columns": {
+        "id": "id",
+        "name": "string",
+        "config": {
+          "attribute_kind": ["object"],
+          "name": { "pt": "Configuração", "en": "Configuration" },
+          "short_name": "Config"
+        },
+        "metadata": {
+          "attribute_kind": ["object"],
+          "name": { "pt": "Metadados", "en": "Metadata" },
+          "short_name": "Meta"
+        },
+        "tags": "multi_string",
+        "nested_relation": "relation"
+      },
+      "options": { "relation.single_item_mode": ["dialog", "right", "bottom"] },
+      "rel_options": { "editable": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Structure"], "general_line_options": ["View", "Edit", "Delete"], "general_always_visible_options": ["New", "Integrity Check"] },
+      "items": [
+        ["1", "Server A", { "host": "192.168.1.1", "port": 8080, "ssl": true, "retries": 3 }, { "created": "2025-01-10", "version": "2.1", "env": "production" }, ["web", "api"], { "pot": "relation", "name": "logs", "columns": { "id": "id", "level": "string", "message": "string" }, "items": [["1", "info", "Started"], ["2", "warn", "High memory"]] }],
+        ["2", "Server B", { "host": "10.0.0.5", "port": 3000, "ssl": false, "retries": 5 }, { "created": "2025-02-01", "version": "1.0", "env": "staging" }, ["internal"], null],
+        ["3", "Server C", null, { "created": "2025-02-20", "version": "3.0", "env": "development" }, [], null]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-group')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "group_demo",
+      "title": { "pt": "Grupos de Colunas", "en": "Column Groups", "es": "Grupos de Columnas", "fr": "Groupes de Colonnes", "it": "Gruppi di Colonne", "de": "Spaltengruppen" },
+      "columns": {
+        "id": "id",
+        "name": "string",
+        "identification": {
+          "attribute_kind": ["group"],
+          "name": { "pt": "Identificação", "en": "Identification" },
+          "short_name": "ID"
+        },
+        "code": "string",
+        "ref": "string",
+        "ean": "string",
+        "dimensions": {
+          "attribute_kind": ["group"],
+          "name": { "pt": "Dimensões", "en": "Dimensions" },
+          "short_name": "Dim"
+        },
+        "width": "float",
+        "height": "float",
+        "depth": "float",
+        "weight": "float",
+        "pricing": {
+          "attribute_kind": ["group"],
+          "name": { "pt": "Preços", "en": "Pricing" },
+          "short_name": "Price"
+        },
+        "cost": "float",
+        "margin": "float",
+        "sell_price": "float",
+        "tax_rate": "float",
+        "status": "select",
+        "notes": "textarea"
+      },
+      "options": {
+        "status": { "active": "✅ Ativo", "inactive": "❌ Inativo", "pending": "⏳ Pendente" },
+        "relation.single_item_mode": ["dialog", "right", "bottom"]
+      },
+      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Structure"], "general_line_options": ["View", "Edit", "Copy", "Delete"], "general_always_visible_options": ["New", "Integrity Check", "Export to file"] },
+      "items": [
+        ["1", "Widget Alpha", null, "WA-001", "REF-A1", "5901234123457", null, 10.5, 5.2, 3.0, 0.25, null, 8.50, 40, 11.90, 23, "active", "Best seller"],
+        ["2", "Widget Beta", null, "WB-002", "REF-B2", "5901234123464", null, 20.0, 10.0, 8.0, 1.50, null, 15.00, 35, 20.25, 23, "active", null],
+        ["3", "Widget Gamma", null, "WG-003", "REF-G3", null, null, 5.0, 5.0, 5.0, 0.10, null, 2.00, 50, 3.00, 23, "pending", "New product"],
+        ["4", "Widget Delta", null, "WD-004", "REF-D4", "5901234123488", null, 100.0, 50.0, 30.0, 15.0, null, 120.00, 25, 150.00, 23, "inactive", "Discontinued"]
+      ]
+    }, null, 2);
+  });
+
+
   // Menu item event listeners - close dropdown on click
   document.querySelectorAll('.nav-dropdown-item').forEach(item => {
     item.addEventListener('click', () => {

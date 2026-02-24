@@ -10189,3 +10189,31 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: #cdd6f4;
   border-color: #313244;
 }
+
+/* --- Dark Mode Scrollbars --- */
+[data-theme="dark"] {
+  scrollbar-color: #45475a #1e1e2e;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-track {
+  background: #1e1e2e;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: #45475a;
+  border-radius: 5px;
+  border: 2px solid #1e1e2e;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: #585b70;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-corner {
+  background: #1e1e2e;
+}
