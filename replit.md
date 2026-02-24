@@ -17,10 +17,11 @@ Preferred communication style: Simple, everyday language.
 The frontend is built with plain HTML, vanilla JavaScript, and standard CSS, utilizing Vite as a build tool. It employs a multi-page architecture with distinct HTML files for each major tool. State management uses plain JavaScript objects and render functions, with styling defined via standard CSS and CSS variables for design tokens.
 
 The application serves pages at:
-- `/` (Virtual Keyboard)
+- `/` (Logic Builder)
 - `/relation.html` (Relation Builder)
 - `/logic.html` (Error Propagator)
-- `/logic-builder.html` (Logic Builder)
+- `/keyboard.html` (Virtual Keyboard)
+- `/agenda.html` (Agenda Calendar)
 
 ### Backend Architecture
 The backend is a Node.js and Express.js RESTful API server. It uses an in-memory storage solution but is designed for migration to PostgreSQL with Drizzle ORM.
@@ -78,6 +79,30 @@ The Virtual Keyboard offers comprehensive Unicode character input:
 - **Physical Keyboard Mapping**: Maps physical key presses to Unicode characters for active non-Latin blocks.
 - **Autocomplete Dictionary**: Language-specific word suggestions.
 - **Responsiveness**: Optimized for mobile.
+
+### Agenda Calendar Features
+The Agenda page provides a comprehensive calendar interface with 5 view modes:
+- **Year Grid**: 4×3 grid of month blocks, each showing a mini-calendar with weekday headers.
+- **Year Rows**: 12 horizontal rows (one per month), each showing 28-31 day columns for compact annual overview.
+- **Month**: Standard monthly calendar grid aligned by weekday (Sun-Sat) with clickable day cells.
+- **Week**: 7-column grid with 24 hourly rows for weekly time planning.
+- **Day**: Single-column 24-hour view for detailed daily planning.
+
+**Key Features:**
+- **Dual-layer day cells**: Each day cell has a background `div` (`agenda-day-bg`) behind the day number (`agenda-day-num`) for future color/info overlays.
+- **Drill-down navigation**: Clicking days navigates from Year→Month→Day views.
+- **Temporal navigation**: Previous/Next/Today buttons with dynamic title labels.
+- **Today highlighting**: Current date is visually distinguished in all views.
+- **Weekend styling**: Saturday/Sunday days use distinct color.
+- **Dark mode**: Full Catppuccin-inspired dark theme support.
+- **Responsive**: Adapts grid layouts for mobile/tablet.
+
+### Association Column Visibility
+- **`configureAssociationRelation(assocRelation, att)`**: Analyzes association counterparts to configure nested relation columns and visibility.
+- **`counterpart_attribute` column**: Added automatically when multiple counterparts reference different attributes of the same entity.
+- **Single counterpart**: `entity` column is hidden (redundant when only one counterpart exists).
+- **`counterpart_visible_columns`**: Att-level array that specifies which columns to show in the nested relation. When defined, only those columns are visible.
+- **Default visibility**: Without `counterpart_visible_columns`, shows `entity` (if multiple counterparts), `counterpart_attribute` (if duplicate entities), and `foreign_key`.
 
 ### Internationalization (i18n) System
 The Relation Builder supports 6 languages: Portuguese (pt, default), English (en), Spanish (es), French (fr), Italian (it), German (de).

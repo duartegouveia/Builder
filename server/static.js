@@ -40,6 +40,13 @@ export function serveStatic(app) {
       }
     }
     
+    if (url === "/agenda.html" || url.startsWith("/agenda.html?")) {
+      const agendaPath = path.resolve(distPath, "agenda.html");
+      if (fs.existsSync(agendaPath)) {
+        return res.sendFile(agendaPath);
+      }
+    }
+    
     res.sendFile(path.resolve(distPath, "relation.html"));
   });
 }

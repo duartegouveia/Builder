@@ -3335,6 +3335,80 @@ function createEmptyAssociationRelation() {
   };
 }
 
+function configureAssociationRelation(assocRelation, att) {
+  if (!att || !isAssociationAtt(att)) return assocRelation;
+  const cfg = getAssociationConfig(att);
+  if (!cfg || !cfg.counterparts || cfg.counterparts.length === 0) return assocRelation;
+
+  const counterparts = cfg.counterparts;
+  const entityCounts = {};
+  for (const cp of counterparts) {
+    const entity = typeof cp === 'string' ? cp : cp.counterpart_entity;
+    entityCounts[entity] = (entityCounts[entity] || 0) + 1;
+  }
+  const hasDuplicateEntities = Object.values(entityCounts).some(c => c > 1);
+  const singleCounterpart = counterparts.length === 1;
+
+  if (hasDuplicateEntities && !assocRelation.columns.counterpart_attribute) {
+    const oldColumns = { ...assocRelation.columns };
+    assocRelation.columns = { id: 'id', entity: 'string', counterpart_attribute: 'string', foreign_key: 'string' };
+    if (assocRelation.items) {
+      const colKeys = Object.keys(oldColumns);
+      const hasExistingCpAttr = colKeys.includes('counterpart_attribute');
+      if (!hasExistingCpAttr) {
+        const usedCps = {};
+        assocRelation.items = assocRelation.items.map(row => {
+          if (row.length === 3) {
+            const entity = row[1];
+            const fk = row[2];
+            const matchingCps = counterparts.filter(cp => {
+              const cpEntity = typeof cp === 'string' ? cp : cp.counterpart_entity;
+              return cpEntity === entity;
+            });
+            let cpAtt = '';
+            if (matchingCps.length === 1) {
+              cpAtt = typeof matchingCps[0] !== 'string' ? matchingCps[0].counterpart_association_att || '' : '';
+            } else if (matchingCps.length > 1) {
+              const key = `${entity}:${fk}`;
+              const idx = usedCps[key] || 0;
+              const cp = matchingCps[Math.min(idx, matchingCps.length - 1)];
+              cpAtt = typeof cp !== 'string' ? cp.counterpart_association_att || '' : '';
+              usedCps[key] = idx + 1;
+            }
+            return [row[0], entity, cpAtt, fk];
+          }
+          return row;
+        });
+      }
+    }
+  }
+
+  const visibleColumns = att.counterpart_visible_columns;
+  if (visibleColumns && Array.isArray(visibleColumns) && visibleColumns.length > 0) {
+    const cv = {};
+    for (const col of visibleColumns) {
+      if (col in assocRelation.columns) {
+        cv[col] = 0;
+      }
+    }
+    if (!assocRelation.rel_options) assocRelation.rel_options = {};
+    assocRelation.rel_options.columns_visible = cv;
+  } else if (!assocRelation.rel_options?.columns_visible) {
+    const cv = {};
+    if (!singleCounterpart) {
+      cv.entity = 0;
+    }
+    if (hasDuplicateEntities) {
+      cv.counterpart_attribute = 0;
+    }
+    cv.foreign_key = 0;
+    if (!assocRelation.rel_options) assocRelation.rel_options = {};
+    assocRelation.rel_options.columns_visible = cv;
+  }
+
+  return assocRelation;
+}
+
 function getNextAssociationId(assocRelation) {
   if (!assocRelation || !assocRelation.items || assocRelation.items.length === 0) return '-1';
   const ids = assocRelation.items.map(row => parseInt(row[0]) || 0);
@@ -18283,6 +18357,10 @@ function showNestedRelationDialog(rowIdx, colIdx, st = state) {
     ? `${getAttDisplayName(st, colIdx)} (${nestedRelation.items?.length || 0} registos)`
     : tf('relation.dialog.sub_relation', {count: nestedRelation.items?.length || 0});
   
+  if (isAssoc) {
+    configureAssociationRelation(nestedRelation, att);
+  }
+
   const instanceOptions = { showJsonEditor: false, isNested: true };
   if (isAssoc) {
     instanceOptions.parentAssociation = {

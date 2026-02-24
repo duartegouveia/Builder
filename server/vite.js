@@ -45,6 +45,8 @@ export async function setupVite(server, app) {
         htmlFile = "index.html";
       } else if (url === "/keyboard.html" || url.startsWith("/keyboard.html?")) {
         htmlFile = "keyboard.html";
+      } else if (url === "/agenda.html" || url.startsWith("/agenda.html?")) {
+        htmlFile = "agenda.html";
       }
       
       const clientTemplate = path.resolve(__dirname, "..", "client", htmlFile);
