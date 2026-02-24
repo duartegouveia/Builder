@@ -92,7 +92,11 @@ const ATT_KIND_MAP = {
   'tabsheet': 'tabsheet',
   'pointer': 'pointer',
   'object': 'object',
-  'group': 'group'
+  'group': 'group',
+  'created_by': 'string',
+  'last_modified_by': 'string',
+  'created_when': 'string',
+  'last_modified_when': 'string'
 };
 
 const DEFAULT_ATT = {
@@ -2988,6 +2992,88 @@ function getRangeConfig(att) {
   return { min: cfg.min ?? 0, max: cfg.max ?? null };
 }
 
+const AUDIT_ATTRIBUTE_KINDS = ['created_by', 'last_modified_by', 'created_when', 'last_modified_when'];
+
+function isAuditAtt(att) {
+  if (!att || typeof att !== 'object') return false;
+  return Array.isArray(att.attribute_kind) && att.attribute_kind.some(k => AUDIT_ATTRIBUTE_KINDS.includes(k));
+}
+
+function getAuditKind(att) {
+  if (!isAuditAtt(att)) return null;
+  return att.attribute_kind.find(k => AUDIT_ATTRIBUTE_KINDS.includes(k));
+}
+
+function isCreatedAudit(att) {
+  const k = getAuditKind(att);
+  return k === 'created_by' || k === 'created_when';
+}
+
+function isModifiedAudit(att) {
+  const k = getAuditKind(att);
+  return k === 'last_modified_by' || k === 'last_modified_when';
+}
+
+function getAuditColumnIndices(st) {
+  const result = { created_by: -1, created_when: -1, last_modified_by: -1, last_modified_when: -1 };
+  for (let i = 0; i < st.columnNames.length; i++) {
+    const att = getAtt(st, i);
+    const kind = getAuditKind(att);
+    if (kind) result[kind] = i;
+  }
+  return result;
+}
+
+function hasAnyAuditColumns(st) {
+  for (let i = 0; i < st.columnNames.length; i++) {
+    if (isAuditAtt(getAtt(st, i))) return true;
+  }
+  return false;
+}
+
+function formatAuditDisplay(row, auditIndices) {
+  const createdBy = auditIndices.created_by >= 0 ? row[auditIndices.created_by] : null;
+  const createdWhen = auditIndices.created_when >= 0 ? row[auditIndices.created_when] : null;
+  const modifiedBy = auditIndices.last_modified_by >= 0 ? row[auditIndices.last_modified_by] : null;
+  const modifiedWhen = auditIndices.last_modified_when >= 0 ? row[auditIndices.last_modified_when] : null;
+
+  const lines = [];
+
+  const hasCreated = createdBy || createdWhen;
+  if (hasCreated) {
+    let line = t('relation.audit.created');
+    if (createdWhen) line += ' ' + t('relation.audit.at') + ' ' + escapeHtml(String(createdWhen));
+    if (createdBy) line += ' ' + t('relation.audit.by') + ' ' + escapeHtml(String(createdBy));
+    lines.push(line);
+  }
+
+  const hasModified = modifiedBy || modifiedWhen;
+  if (hasModified) {
+    let line = t('relation.audit.last_modified');
+    if (modifiedWhen) line += ' ' + t('relation.audit.at') + ' ' + escapeHtml(String(modifiedWhen));
+    if (modifiedBy) line += ' ' + t('relation.audit.by') + ' ' + escapeHtml(String(modifiedBy));
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+function stampAuditFields(st, row, isNew) {
+  const auditIndices = getAuditColumnIndices(st);
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const user = window.currentUser || '';
+
+  if (isNew) {
+    if (auditIndices.created_by >= 0) row[auditIndices.created_by] = user;
+    if (auditIndices.created_when >= 0) row[auditIndices.created_when] = now;
+    if (auditIndices.last_modified_by >= 0) row[auditIndices.last_modified_by] = user;
+    if (auditIndices.last_modified_when >= 0) row[auditIndices.last_modified_when] = now;
+  } else {
+    if (auditIndices.last_modified_by >= 0) row[auditIndices.last_modified_by] = user;
+    if (auditIndices.last_modified_when >= 0) row[auditIndices.last_modified_when] = now;
+  }
+}
+
 function validateAssociationCounterparts(relationName, columnNames, columns) {
   for (let i = 0; i < columnNames.length; i++) {
     const colName = columnNames[i];
@@ -3851,7 +3937,23 @@ function generateDemoRelation() {
       }
     },
     orders: 'relation',
-    tags: 'relation'
+    tags: 'relation',
+    audit_created_by: {
+      attribute_kind: ['created_by'],
+      name: { pt: 'Criado por', en: 'Created by', es: 'Creado por', fr: 'Créé par', it: 'Creato da', de: 'Erstellt von' }
+    },
+    audit_created_when: {
+      attribute_kind: ['created_when'],
+      name: { pt: 'Data de criação', en: 'Creation date', es: 'Fecha de creación', fr: 'Date de création', it: 'Data di creazione', de: 'Erstellungsdatum' }
+    },
+    audit_modified_by: {
+      attribute_kind: ['last_modified_by'],
+      name: { pt: 'Modificado por', en: 'Modified by', es: 'Modificado por', fr: 'Modifié par', it: 'Modificato da', de: 'Geändert von' }
+    },
+    audit_modified_when: {
+      attribute_kind: ['last_modified_when'],
+      name: { pt: 'Data de modificação', en: 'Modification date', es: 'Fecha de modificación', fr: 'Date de modification', it: 'Data di modifica', de: 'Änderungsdatum' }
+    }
   };
   
   const ordersIdCounter = { value: 1 };
@@ -3907,6 +4009,20 @@ function generateDemoRelation() {
     const row = columnTypes.map((type, idx) => {
       const colName = columnKeys[idx];
       if (colName === 'id') return String(i + 1);
+      
+      if (isAttObject(type) && isAuditAtt(type)) {
+        const kind = getAuditKind(type);
+        if (kind === 'created_by' || kind === 'last_modified_by') {
+          const users = ['DuarteGouveia', 'Admin', 'JohnDoe', 'MariaSilva'];
+          return users[Math.floor(Math.random() * users.length)];
+        }
+        if (kind === 'created_when' || kind === 'last_modified_when') {
+          const d = new Date(Date.now() - Math.floor(Math.random() * 90 * 24 * 60 * 60 * 1000));
+          return d.toISOString().slice(0, 19).replace('T', ' ');
+        }
+        return null;
+      }
+      
       if (Math.random() < 0.05) return null; // 5% nulls
       
       const resolvedType = resolveColumnKind(type);
@@ -12378,8 +12494,10 @@ function renderTable(st = state) {
   indexTh.className = 'relation-th-index' + (st.rel_options.show_natural_order ? '' : ' hidden');
   headerRow.appendChild(indexTh);
   
-  // Data columns (use columns_visible order, skip grouped columns)
-  const visibleColIndices = getVisibleColumnIndices(st);
+  // Data columns (use columns_visible order, skip grouped columns and audit columns)
+  const visibleColIndices = getVisibleColumnIndices(st).filter(idx => !isAuditAtt(getAtt(st, idx)));
+  const auditIndices = getAuditColumnIndices(st);
+  const showAuditCol = hasAnyAuditColumns(st);
   visibleColIndices.forEach((idx) => {
     if (getGroupByColumns(st).includes(idx)) return;
     const att = getAtt(st, idx);
@@ -12453,6 +12571,12 @@ function renderTable(st = state) {
     headerRow.appendChild(th);
   });
   
+  if (showAuditCol) {
+    const auditTh = document.createElement('th');
+    auditTh.className = 'relation-th-audit';
+    headerRow.appendChild(auditTh);
+  }
+  
   // --- Hierarchy: Breadcrumb row + Parent data row ---
   const showHierarchy = shouldShowHierarchy(st);
   const currentHierarchyVal = getCurrentHierarchyValue(st);
@@ -12477,7 +12601,7 @@ function renderTable(st = state) {
   // Row 1: Breadcrumb navigation bar (full-width, above everything)
   const breadcrumbRow = document.createElement('tr');
   breadcrumbRow.className = 'hierarchy-breadcrumb-row' + (showHierarchy ? '' : ' hidden');
-  const totalColspan = (st.rel_options.show_multicheck ? 1 : 0) + 1 + (st.rel_options.show_natural_order ? 1 : 0) + visibleDataCols.length - hiddenIdCount;
+  const totalColspan = (st.rel_options.show_multicheck ? 1 : 0) + 1 + (st.rel_options.show_natural_order ? 1 : 0) + visibleDataCols.length - hiddenIdCount + (showAuditCol ? 1 : 0);
   const breadcrumbTh = document.createElement('th');
   breadcrumbTh.className = 'hierarchy-breadcrumb-cell';
   breadcrumbTh.colSpan = totalColspan;
@@ -12645,6 +12769,16 @@ function renderTable(st = state) {
     parentRow.appendChild(th);
   });
 
+  if (showAuditCol) {
+    const auditParentTh = document.createElement('th');
+    auditParentTh.className = 'relation-th-audit';
+    if (parentItem) {
+      const lines = formatAuditDisplay(parentItem, auditIndices);
+      auditParentTh.innerHTML = lines.map(l => `<div class="audit-line">${l}</div>`).join('');
+    }
+    parentRow.appendChild(auditParentTh);
+  }
+
   thead.appendChild(parentRow);
   thead.appendChild(headerRow);
   table.appendChild(thead);
@@ -12727,6 +12861,14 @@ function renderTable(st = state) {
       tr.appendChild(td);
     });
     
+    if (showAuditCol) {
+      const auditTd = document.createElement('td');
+      auditTd.className = 'relation-td-audit';
+      const lines = formatAuditDisplay(row, auditIndices);
+      auditTd.innerHTML = lines.map(l => `<div class="audit-line">${l}</div>`).join('');
+      tr.appendChild(auditTd);
+    }
+    
     tbody.appendChild(tr);
   });
   
@@ -12793,6 +12935,10 @@ function renderTable(st = state) {
     td.innerHTML = `<button class="btn-stats" data-col="${colIdx}" title="Statistics">Σ</button>`;
     footerRow.appendChild(td);
   });
+  
+  if (showAuditCol) {
+    footerRow.appendChild(document.createElement('td'));
+  }
   
   tfoot.appendChild(footerRow);
   footerTable.appendChild(tfoot);
@@ -16515,6 +16661,7 @@ function getNextNegativeId(st) {
 function isAttVisibleInOperation(st, colIdx, mode) {
   const att = getAtt(st, colIdx);
   if (!att) return true;
+  if (isAuditAtt(att) && ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode)) return false;
   if (att.visible === false) return false;
   const modeMap = {
     'view': 'visible_in_view',
@@ -16693,6 +16840,16 @@ function generateRowFormattedContent(st, row, mode = 'view') {
     }
   });
   
+  if (mode === 'view' && hasAnyAuditColumns(st)) {
+    const auditIdx = getAuditColumnIndices(st);
+    const lines = formatAuditDisplay(row, auditIdx);
+    if (lines.length > 0) {
+      html += `<div class="row-field row-field-audit">`;
+      html += lines.map(l => `<div class="audit-line">${l}</div>`).join('');
+      html += `</div>`;
+    }
+  }
+
   html += '</div>';
   return html;
 }
@@ -17759,6 +17916,7 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
     
     const saveRecord = () => {
       const newRow = collectFormData();
+      stampAuditFields(st, newRow, true);
       st.relation.items.push(newRow);
       const newRowIdx = st.relation.items.length - 1;
       setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -18036,6 +18194,7 @@ function showRowEditDialog(st, rowIdx) {
           });
           
           if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
+            stampAuditFields(st, st.relation.items[targetRowIdx], false);
             const logEntry = { op: 'edit_row', id: rowId, changes };
             if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
             logOperation(st, logEntry);
@@ -18310,6 +18469,7 @@ function updateRelationFromInput(input) {
   state.relation.items[rowIdx][colIdx] = value;
   
   if (oldValue !== value) {
+    stampAuditFields(state, state.relation.items[rowIdx], false);
     logOperation(state, {
       op: 'inline_edit',
       id: getRowId(state, state.relation.items[rowIdx]),
@@ -18930,9 +19090,10 @@ function renderCardsView(st = state) {
     cardsHtml += '<div class="data-card-body">';
     
     st.columnNames.forEach((colName, colIdx) => {
+      const colAtt = getAtt(st, colIdx);
+      if (isAuditAtt(colAtt)) return;
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];
-      const colAtt = getAtt(st, colIdx);
       if (type === 'lookup' && isLookupAtt(colAtt)) {
         const lookupCfg = getLookupConfig(colAtt);
         const resolved = resolveLookupPath(st, rowIdx, lookupCfg.path);
@@ -18965,6 +19126,16 @@ function renderCardsView(st = state) {
       cardsHtml += '<span class="data-card-value">' + displayValue + '</span>';
       cardsHtml += '</div>';
     });
+    
+    if (hasAnyAuditColumns(st)) {
+      const auditIdx = getAuditColumnIndices(st);
+      const lines = formatAuditDisplay(row, auditIdx);
+      if (lines.length > 0) {
+        cardsHtml += '<div class="data-card-audit">';
+        cardsHtml += lines.map(l => '<div class="audit-line">' + l + '</div>').join('');
+        cardsHtml += '</div>';
+      }
+    }
     
     cardsHtml += '</div>';
     cardsHtml += '</div>';
@@ -28286,6 +28457,7 @@ function updateRelationFromInputWithState(st, input) {
   st.relation.items[rowIdx][colIdx] = value;
   
   if (oldValue !== value) {
+    stampAuditFields(st, st.relation.items[rowIdx], false);
     logOperation(st, {
       op: 'inline_edit',
       id: getRowId(st, st.relation.items[rowIdx]),

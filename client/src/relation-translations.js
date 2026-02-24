@@ -1594,6 +1594,15 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.ro_behavior_section": { pt: "Comportamento", en: "Behavior", es: "Comportamiento", fr: "Comportement", it: "Comportamento", de: "Verhalten" },
   "relation.structure.ro_unlimited": { pt: "(ilimitado)", en: "(unlimited)", es: "(ilimitado)", fr: "(illimité)", it: "(illimitato)", de: "(unbegrenzt)" },
   "relation.structure.ro_default_tag": { pt: "omissão", en: "default", es: "omisión", fr: "défaut", it: "default", de: "Standard" },
+
+  "relation.audit.created": { pt: "Criado", en: "Created", es: "Creado", fr: "Créé", it: "Creato", de: "Erstellt" },
+  "relation.audit.last_modified": { pt: "Última modificação", en: "Last modified", es: "Última modificación", fr: "Dernière modification", it: "Ultima modifica", de: "Letzte Änderung" },
+  "relation.audit.at": { pt: "a", en: "at", es: "el", fr: "le", it: "il", de: "am" },
+  "relation.audit.by": { pt: "por", en: "by", es: "por", fr: "par", it: "da", de: "von" },
+  "relation.audit.created_by": { pt: "Criado por", en: "Created by", es: "Creado por", fr: "Créé par", it: "Creato da", de: "Erstellt von" },
+  "relation.audit.created_when": { pt: "Data de criação", en: "Creation date", es: "Fecha de creación", fr: "Date de création", it: "Data di creazione", de: "Erstellungsdatum" },
+  "relation.audit.last_modified_by": { pt: "Modificado por", en: "Modified by", es: "Modificado por", fr: "Modifié par", it: "Modificato da", de: "Geändert von" },
+  "relation.audit.last_modified_when": { pt: "Data de modificação", en: "Modification date", es: "Fecha de modificación", fr: "Date de modificación", it: "Data di modifica", de: "Änderungsdatum" },
 };
 
 // Translation function — returns translated string for key

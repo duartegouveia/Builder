@@ -2067,6 +2067,46 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   background: var(--background);
 }
 
+/* Audit columns */
+.relation-th-audit,
+.relation-td-audit {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+  padding: 2px 8px;
+  vertical-align: middle;
+  min-width: 120px;
+}
+
+.audit-line {
+  line-height: 1.4;
+}
+
+.row-field-audit {
+  width: 100%;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  padding: 8px 4px 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.row-field-audit .audit-line {
+  line-height: 1.5;
+}
+
+.data-card-audit {
+  text-align: right;
+  font-size: 0.65rem;
+  color: var(--muted-foreground);
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  grid-column: 1 / -1;
+}
+
 /* Footer Stats Button */
 .relation-td-stats {
   padding: var(--space-1);
