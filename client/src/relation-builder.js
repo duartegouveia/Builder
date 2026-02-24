@@ -63,6 +63,7 @@ const ATT_KIND_MAP = {
   'number': 'number',
   'password': 'password',
   'media': 'file',
+  'file': 'file',
   'radio_button': 'radio',
   'association': 'relation',
   'search': 'search',
@@ -6087,7 +6088,7 @@ const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', '
 const KNOWN_ATTRIBUTE_KINDS = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
-  'button', 'gps', 'html', 'lookup', 'pointer',
+  'button', 'file', 'gps', 'html', 'lookup', 'pointer',
   'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean',
   'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
   'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
@@ -6106,7 +6107,8 @@ const KNOWN_ATT_KEYS = new Set([
   'datapot_objective', 'datapot_subjective', 'calendar', 'min_unit', 'max_unit',
   'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
   'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
-  'counterparts', 'counterpart_display_atts', '_active_kind'
+  'counterparts', 'counterpart_display_atts', 'counterpart_visible_columns', '_active_kind',
+  'options'
 ]);
 const KNOWN_REL_OPTIONS_KEYS = new Set([...Object.keys(DEFAULT_REL_OPTIONS), 'uiState']);
 const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
@@ -6275,6 +6277,16 @@ function checkRelationIntegrity(relation, path = 'root') {
           const valid = [true, false, 'true', 'false', '0', '1', 0, 1];
           if (!valid.includes(cellValue)) {
             warnings.push({ path: cellPath, severity: 'warning', msg: `Valor "${cellValue}" não é booleano válido.` });
+          }
+        } else if (kind === 'file') {
+          if (typeof cellValue === 'object' && cellValue !== null && cellValue.pot === 'relation') {
+            if (cellValue.columns && cellValue.columns.data) {
+              warnings.push({ path: cellPath, severity: 'warning', msg: `Coluna ficheiro "${colName}" contém coluna "data" com dados base64. Esta coluna não deve existir.` });
+            }
+            const nested = checkRelationIntegrity(cellValue, `${path} → "${colName}" (registo #${rowIdx + 1})`);
+            issues.push(...nested.issues);
+            warnings.push(...nested.warnings);
+            info.push(...nested.info);
           }
         } else if (kind === 'relation') {
           if (typeof cellValue === 'object' && cellValue !== null && cellValue.pot === 'relation') {
@@ -17528,7 +17540,7 @@ function createEmptyFileRelation() {
     pot: 'relation',
     guid: '',
     name: 'files',
-    columns: { id: 'id', name: 'string', type: 'string', size: 'int', is_image: 'boolean', date: 'datetime', data: 'textarea' },
+    columns: { id: 'id', name: 'string', type: 'string', size: 'int', is_image: 'boolean', date: 'datetime' },
     items: [],
     options: {},
     rel_options: { ...DEFAULT_REL_OPTIONS, show_id: false, editable: false }
@@ -17548,27 +17560,20 @@ function processFilesForRelation(files, existingRelation) {
   });
 
   const promises = Array.from(files).map((file, i) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = reader.result.split(',')[1];
-        const isImage = file.type.startsWith('image/');
-        const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-        const row = [];
-        colNames.forEach(cn => {
-          if (cn === 'id') row.push(minId - i - 1);
-          else if (cn === 'name') row.push(file.name);
-          else if (cn === 'type') row.push(file.type);
-          else if (cn === 'size') row.push(file.size);
-          else if (cn === 'is_image') row.push(isImage);
-          else if (cn === 'date') row.push(now);
-          else if (cn === 'data') row.push(base64);
-          else row.push(null);
-        });
-        resolve(row);
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
+    return new Promise((resolve) => {
+      const isImage = file.type.startsWith('image/');
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      const row = [];
+      colNames.forEach(cn => {
+        if (cn === 'id') row.push(minId - i - 1);
+        else if (cn === 'name') row.push(file.name);
+        else if (cn === 'type') row.push(file.type);
+        else if (cn === 'size') row.push(file.size);
+        else if (cn === 'is_image') row.push(isImage);
+        else if (cn === 'date') row.push(now);
+        else row.push(null);
+      });
+      resolve(row);
     });
   });
 
@@ -17586,6 +17591,19 @@ function initFileFieldsInContainer(container, st, row, mode) {
     if (!fileRel || !fileRel.columns) {
       fileRel = createEmptyFileRelation();
       row[colIdx] = fileRel;
+    }
+
+    if (fileRel.columns && fileRel.columns.data) {
+      const oldCols = Object.keys(fileRel.columns);
+      const dataColIdx = oldCols.indexOf('data');
+      delete fileRel.columns.data;
+      if (fileRel.items && dataColIdx >= 0) {
+        fileRel.items = fileRel.items.map(r => {
+          const newRow = [...r];
+          newRow.splice(dataColIdx, 1);
+          return newRow;
+        });
+      }
     }
 
     fc.innerHTML = '';
@@ -17690,7 +17708,10 @@ function renderFileGallery(container, fileRel, insertBefore) {
   const typeIdx = colNames.indexOf('type');
   const nameIdx = colNames.indexOf('name');
 
-  const images = fileRel.items.filter(row => row[isImageIdx] === true && row[dataIdx]);
+  const hasData = dataIdx >= 0;
+  const images = hasData
+    ? fileRel.items.filter(row => row[isImageIdx] === true && row[dataIdx])
+    : fileRel.items.filter(row => row[isImageIdx] === true);
   if (images.length === 0) return;
 
   const existing = container.querySelector('.file-gallery-accordion');
@@ -17716,13 +17737,20 @@ function renderFileGallery(container, fileRel, insertBefore) {
 
     let html = '<div class="file-gallery-grid">';
     pageImages.forEach(row => {
-      const mimeType = row[typeIdx] || 'image/png';
-      const dataUri = 'data:' + mimeType + ';base64,' + row[dataIdx];
       const name = row[nameIdx] || '';
-      html += '<div class="file-gallery-item">';
-      html += '<img src="' + dataUri + '" alt="' + escapeHtml(name) + '" loading="lazy">';
-      html += '<div class="file-gallery-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</div>';
-      html += '</div>';
+      if (hasData && row[dataIdx]) {
+        const mimeType = row[typeIdx] || 'image/png';
+        const dataUri = 'data:' + mimeType + ';base64,' + row[dataIdx];
+        html += '<div class="file-gallery-item">';
+        html += '<img src="' + dataUri + '" alt="' + escapeHtml(name) + '" loading="lazy">';
+        html += '<div class="file-gallery-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</div>';
+        html += '</div>';
+      } else {
+        html += '<div class="file-gallery-item">';
+        html += '<div class="file-gallery-placeholder">🖼️</div>';
+        html += '<div class="file-gallery-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</div>';
+        html += '</div>';
+      }
     });
     html += '</div>';
 

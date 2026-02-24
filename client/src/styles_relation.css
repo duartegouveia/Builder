@@ -759,6 +759,17 @@ body .min-h-screen .max-w-3xl {
   white-space: nowrap;
 }
 
+.file-gallery-placeholder {
+  width: 100%;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  background: var(--slate-50);
+  color: var(--muted-foreground);
+}
+
 .file-gallery-pagination {
   display: flex;
   align-items: center;
@@ -9866,6 +9877,10 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 [data-theme="dark"] .file-gallery-item img {
   background: #11111b;
+}
+[data-theme="dark"] .file-gallery-placeholder {
+  background: #11111b;
+  color: #6c7086;
 }
 
 /* --- Association Cells --- */
