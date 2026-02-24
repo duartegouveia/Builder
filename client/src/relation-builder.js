@@ -699,7 +699,11 @@ const DEFAULT_REL_OPTIONS = {
   sortCriteria: [],
   filters: {},
   formatting: {},
-  groupByColumns: []
+  groupByColumns: [],
+  order: {
+    DragDrop_Order: true,
+    Coluna_Order: 'order'
+  }
 };
 
 function resolveSingleItemMode(raw) {
