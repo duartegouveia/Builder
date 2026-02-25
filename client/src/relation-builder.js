@@ -24926,6 +24926,21 @@ function closeDiagramPopupOnOutsideClick(event) {
 }
 
 // Initialize a relation instance in a container with given data
+function reinitRelationFromStructure(st) {
+  const container = st.container;
+  if (!container) return;
+  const oldUid = st.uid;
+  const initOpts = st._initOptions || {};
+  const relationData = st.relation;
+
+  relationInstances.delete(oldUid);
+  unregisterRelation(oldUid);
+  container.innerHTML = '';
+
+  const newSt = initRelationInstance(container, relationData, initOpts);
+  switchViewForInstance(newSt, 'structure');
+}
+
 function initRelationInstance(container, relationData, options = {}) {
   const { showJsonEditor = false, isNested = false, parentAssociation = null } = options;
   
@@ -24936,6 +24951,7 @@ function initRelationInstance(container, relationData, options = {}) {
   const instanceState = createRelationState();
   instanceState.container = container;
   instanceState.relation = relationData;
+  instanceState._initOptions = { showJsonEditor, isNested, parentAssociation };
   if (parentAssociation) {
     instanceState._parentAssociation = parentAssociation;
   }
@@ -27216,12 +27232,8 @@ function buildRelOptionsPanel(st, reRender) {
         st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
       }
     }
-    Object.keys(pending).forEach(k => delete pending[k]);
-    hasPending = false;
-    updateApplyButtons();
-    renderTable(st);
-    updateJsonOutput(st);
     showToast(t('relation.toast.changes_applied'), 'success');
+    reinitRelationFromStructure(st);
   });
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'btn btn-outline btn-sm';
@@ -27361,14 +27373,8 @@ function renderStructure(st = state) {
     const singlePending = { [rowIdx]: rowChanges };
     applyAllStructureChanges(st, structureRows, singlePending);
     delete pendingChanges[rowIdx];
-    structureRows = buildStructureColumnRows(st);
-    editingIdx = null;
-    detailIdx = null;
-    detailSnapshot = null;
-    render();
-    renderTable(st);
-    updateJsonOutput(st);
     showToast(t('relation.toast.changes_applied'), 'success');
+    reinitRelationFromStructure(st);
   }
 
   function hasPendingChanges() {
@@ -27918,17 +27924,9 @@ function renderStructure(st = state) {
         if (hasAnyChanges) {
           applySingleStructureChange(detailIdx, structureRows[detailIdx], st, pendingChanges[detailIdx]);
           pendingChanges[detailIdx] = {};
-          const resolved = resolveAttColumns(st.relation.columns);
-          st.columnNames = resolved.names;
-          st.columnTypes = resolved.types;
-          st.columnAtts = resolved.atts;
-          buildColumnDependencies(st);
-          const newRows = buildStructureColumnRows(st);
-          structureRows.length = 0;
-          newRows.forEach(r => structureRows.push(r));
-          renderTable(st);
-          updateJsonOutput(st);
           showToast(t('relation.toast.changes_applied'), 'success');
+          reinitRelationFromStructure(st);
+          return;
         }
         const savedIdx = detailIdx;
         detailIdx = null;
