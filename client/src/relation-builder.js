@@ -28384,17 +28384,187 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
           body.appendChild(optLabel);
 
           const currentOptions = currentAtt?.options || {};
-          const optArray = Array.isArray(currentOptions)
-            ? currentOptions.map(o => typeof o === 'object' ? o : { key: String(o), label: String(o) })
-            : Object.entries(currentOptions).map(([k, v]) => ({ key: k, label: v }));
+          const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
 
-          const multiInput = buildMultiInput(optArray, 'keyvalue', true, (newArr) => {
+          function normalizeOptions(opts) {
+            if (Array.isArray(opts)) {
+              return opts.map(o => {
+                if (typeof o === 'string') return { key: o, items: [{ key: o, i18n: {} }] };
+                if (o.key && o.items) return o;
+                if (o.key && o.label) return { key: o.key, items: [{ key: o.key, i18n: typeof o.label === 'object' ? o.label : {} }] };
+                return { key: String(o), items: [{ key: String(o), i18n: {} }] };
+              });
+            }
+            return Object.entries(opts).map(([k, v]) => {
+              if (Array.isArray(v)) {
+                const items = v.map(item => {
+                  if (typeof item === 'object' && item !== null) {
+                    const entries = Object.entries(item);
+                    if (entries.length === 1) {
+                      return { key: entries[0][0], i18n: typeof entries[0][1] === 'object' ? entries[0][1] : {} };
+                    }
+                    return { key: JSON.stringify(item), i18n: {} };
+                  }
+                  return { key: String(item), i18n: {} };
+                });
+                return { key: k, items };
+              }
+              if (typeof v === 'object' && v !== null) {
+                return { key: k, items: [{ key: k, i18n: v }] };
+              }
+              return { key: k, items: [{ key: k, i18n: {} }] };
+            });
+          }
+
+          function serializeOptions(optEntries) {
+            const result = {};
+            optEntries.forEach(entry => {
+              if (!entry.key) return;
+              result[entry.key] = entry.items.map(item => {
+                const obj = {};
+                obj[item.key || entry.key] = { ...item.i18n };
+                return obj;
+              });
+            });
+            return result;
+          }
+
+          const optEntries = normalizeOptions(currentOptions);
+
+          function buildOptionsEditor(entries) {
+            const container = document.createElement('div');
+            container.className = 'structure-options-entries';
+
+            entries.forEach((entry, eIdx) => {
+              const entryDiv = document.createElement('div');
+              entryDiv.className = 'structure-options-entry';
+
+              const entryHeader = document.createElement('div');
+              entryHeader.className = 'structure-options-entry-header';
+              const keyInput = document.createElement('input');
+              keyInput.type = 'text';
+              keyInput.className = 'structure-options-key-input';
+              keyInput.placeholder = t('relation.assoc.key_placeholder');
+              keyInput.value = entry.key || '';
+              keyInput.addEventListener('input', () => {
+                entries[eIdx].key = keyInput.value;
+                commitOptions();
+              });
+              entryHeader.appendChild(keyInput);
+
+              const addItemBtn = document.createElement('button');
+              addItemBtn.type = 'button';
+              addItemBtn.className = 'structure-btn-apply';
+              addItemBtn.style.cssText = 'font-size:10px;padding:1px 6px;';
+              addItemBtn.textContent = '+';
+              addItemBtn.title = t('relation.structure.options_add_item');
+              addItemBtn.addEventListener('click', () => {
+                entries[eIdx].items.push({ key: '', i18n: {} });
+                rebuildEditor();
+                commitOptions();
+              });
+              entryHeader.appendChild(addItemBtn);
+
+              const removeEntryBtn = document.createElement('button');
+              removeEntryBtn.type = 'button';
+              removeEntryBtn.className = 'multi-input-remove';
+              removeEntryBtn.innerHTML = '✕';
+              removeEntryBtn.title = t('relation.multi.remove');
+              removeEntryBtn.addEventListener('click', () => {
+                entries.splice(eIdx, 1);
+                rebuildEditor();
+                commitOptions();
+              });
+              entryHeader.appendChild(removeEntryBtn);
+              entryDiv.appendChild(entryHeader);
+
+              entry.items.forEach((item, iIdx) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'structure-options-item';
+
+                const itemKeyInput = document.createElement('input');
+                itemKeyInput.type = 'text';
+                itemKeyInput.className = 'structure-options-item-key';
+                itemKeyInput.placeholder = t('relation.structure.options_item_key');
+                itemKeyInput.value = item.key || '';
+                itemKeyInput.addEventListener('input', () => {
+                  entries[eIdx].items[iIdx].key = itemKeyInput.value;
+                  commitOptions();
+                });
+                itemDiv.appendChild(itemKeyInput);
+
+                const i18nContainer = document.createElement('div');
+                i18nContainer.className = 'structure-i18n-container';
+                i18nLangs.forEach(lang => {
+                  const langRow = document.createElement('div');
+                  langRow.className = 'structure-i18n-row';
+                  const langLabel = document.createElement('span');
+                  langLabel.className = 'structure-i18n-lang';
+                  langLabel.textContent = lang;
+                  langRow.appendChild(langLabel);
+                  const langInput = document.createElement('input');
+                  langInput.type = 'text';
+                  langInput.className = 'structure-i18n-input';
+                  langInput.value = item.i18n?.[lang] || '';
+                  langInput.placeholder = lang;
+                  langInput.addEventListener('input', () => {
+                    if (!entries[eIdx].items[iIdx].i18n) entries[eIdx].items[iIdx].i18n = {};
+                    entries[eIdx].items[iIdx].i18n[lang] = langInput.value;
+                    commitOptions();
+                  });
+                  langRow.appendChild(langInput);
+                  i18nContainer.appendChild(langRow);
+                });
+                itemDiv.appendChild(i18nContainer);
+
+                if (entry.items.length > 1) {
+                  const removeItemBtn = document.createElement('button');
+                  removeItemBtn.type = 'button';
+                  removeItemBtn.className = 'multi-input-remove';
+                  removeItemBtn.style.cssText = 'align-self:flex-start;margin-top:2px;';
+                  removeItemBtn.innerHTML = '✕';
+                  removeItemBtn.title = t('relation.multi.remove');
+                  removeItemBtn.addEventListener('click', () => {
+                    entries[eIdx].items.splice(iIdx, 1);
+                    rebuildEditor();
+                    commitOptions();
+                  });
+                  itemDiv.appendChild(removeItemBtn);
+                }
+                entryDiv.appendChild(itemDiv);
+              });
+
+              container.appendChild(entryDiv);
+            });
+
+            const addEntryBtn = document.createElement('button');
+            addEntryBtn.type = 'button';
+            addEntryBtn.className = 'structure-btn-apply';
+            addEntryBtn.style.cssText = 'font-size:11px;margin-top:4px;padding:2px 10px;align-self:flex-start;';
+            addEntryBtn.textContent = '+ ' + t('relation.structure.options_add_entry');
+            addEntryBtn.addEventListener('click', () => {
+              entries.push({ key: '', items: [{ key: '', i18n: {} }] });
+              rebuildEditor();
+              commitOptions();
+            });
+            container.appendChild(addEntryBtn);
+
+            return container;
+          }
+
+          let editorContainer = buildOptionsEditor(optEntries);
+          body.appendChild(editorContainer);
+
+          function rebuildEditor() {
+            const newEditor = buildOptionsEditor(optEntries);
+            editorContainer.replaceWith(newEditor);
+            editorContainer = newEditor;
+          }
+
+          function commitOptions() {
             ensureChanges();
-            const optObj = {};
-            newArr.forEach(o => { if (o.key) optObj[o.key] = o.label || o.key; });
-            pendingChanges[idx].att.options = optObj;
-          });
-          body.appendChild(multiInput);
+            pendingChanges[idx].att.options = serializeOptions(optEntries);
+          }
 
           const colName = row.name;
           const externalOpts = st.options?.[colName];
