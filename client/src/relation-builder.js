@@ -19505,9 +19505,17 @@ function hideKeyboardHelpTooltip() {
 }
 
 function renderGroupByPanel(st = state) {
-  const panelContainer = st.container 
-    ? st.container.querySelector('.group-by-panel-container') 
-    : el('.group-by-panel-container');
+  let panelContainer = null;
+  if (st.container) {
+    const mainPanel = st.container.querySelector(':scope > .relation-flex-wrapper > .relation-main-panel');
+    const scope = mainPanel || st.container;
+    const candidates = scope.querySelectorAll('.group-by-panel-container');
+    for (const c of candidates) {
+      if (!isInsideNestedRelation(c, scope)) { panelContainer = c; break; }
+    }
+  } else {
+    panelContainer = el('.group-by-panel-container');
+  }
   
   if (!panelContainer) return;
   
@@ -28572,6 +28580,15 @@ function renderAiHistoryRelation(st) {
   histContainer.innerHTML = '';
 
   const clonedData = JSON.parse(JSON.stringify(histRel));
+  if (clonedData.rel_options) {
+    clonedData.rel_options.groupByColumns = [];
+    clonedData.rel_options.sortCriteria = clonedData.rel_options.sortCriteria || [];
+    clonedData.rel_options.filters = clonedData.rel_options.filters || {};
+    clonedData.rel_options.formatting = clonedData.rel_options.formatting || {};
+    if (clonedData.rel_options.uiState) {
+      clonedData.rel_options.uiState.groupByColumns = [];
+    }
+  }
   const histState = initRelationInstance(histContainer, clonedData, { showJsonEditor: false, isNested: true });
   histContainer.dataset.relationUid = histState.uid;
 
