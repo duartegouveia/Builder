@@ -1188,6 +1188,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── STATISTICS PANEL ──────────────────────────────────────
   "relation.stats.total_records": { pt: "Total de Registos:", en: "Total Records:", es: "Total de Registros:", fr: "Total des Enregistrements :", it: "Totale Record:", de: "Datensätze gesamt:" },
+  "relation.stats.total_values": { pt: "Total de Valores:", en: "Total Values:", es: "Total de Valores:", fr: "Total des Valeurs :", it: "Totale Valori:", de: "Gesamtwerte:" },
   "relation.stats.non_null": { pt: "Não-nulos:", en: "Non-null:", es: "No nulos:", fr: "Non nuls :", it: "Non nulli:", de: "Nicht-null:" },
   "relation.stats.null_count": { pt: "Nulos:", en: "Null:", es: "Nulos:", fr: "Nuls :", it: "Nulli:", de: "Null:" },
   "relation.stats.min": { pt: "Mín:", en: "Min:", es: "Mín:", fr: "Min :", it: "Min:", de: "Min:" },

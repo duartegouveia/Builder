@@ -5652,25 +5652,46 @@ function generateDateTimeBoxPlotSVG(stats, type) {
 
 // Statistics functions
 function calculateStatistics(colIdx, st = state) {
-  const values = st.relation.items
+  const rawValues = st.relation.items
     .map(row => row[colIdx])
     .filter(v => v !== null && v !== undefined);
   
   const type = st.columnTypes[colIdx];
-  const total = st.relation.items.length;
+  const att = getAtt(st, colIdx);
+  const isMulti = isMultiBehavior(type, att);
+  
+  let values;
+  if (isMulti) {
+    values = [];
+    for (const v of rawValues) {
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          if (item !== null && item !== undefined) values.push(item);
+        }
+      } else {
+        values.push(v);
+      }
+    }
+  } else {
+    values = rawValues;
+  }
+  
+  const total = isMulti ? values.length : st.relation.items.length;
   const nonNull = values.length;
-  const nullCount = total - nonNull;
+  const nullCount = isMulti ? 0 : (total - nonNull);
   
   const stats = {
     total,
     nonNull,
     nullCount,
-    nullPercent: ((nullCount / total) * 100).toFixed(2)
+    nullPercent: total > 0 ? ((nullCount / total) * 100).toFixed(2) : '0.00',
+    isMulti
   };
   
-  if (type === 'int' || type === 'float' || type === 'range' || type === 'number') {
+  const baseType = getMultiBaseType(type);
+  if (baseType === 'int' || baseType === 'float' || baseType === 'range' || baseType === 'number') {
     const nums = values.map(v => {
-      if (type === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
+      if (baseType === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
       return Number(v);
     }).filter(n => !isNaN(n));
     if (nums.length > 0) {
@@ -16243,6 +16264,7 @@ function showStatisticsPanel(colIdx) {
   
   const stats = calculateStatistics(colIdx);
   const type = state.columnTypes[colIdx];
+  const resolvedBaseType = getMultiBaseType(type);
   const name = state.columnNames[colIdx];
   const displayTitle = getAttI18nTitle(state, colIdx);
   
@@ -16250,15 +16272,16 @@ function showStatisticsPanel(colIdx) {
   panel.className = 'stats-panel';
   panel.dataset.col = colIdx;
   
-  const nonNullPercent = ((stats.nonNull / stats.total) * 100).toFixed(2);
+  const nonNullPercent = stats.total > 0 ? ((stats.nonNull / stats.total) * 100).toFixed(2) : '0.00';
   
+  const totalLabel = stats.isMulti ? t('relation.stats.total_values') || t('relation.stats.total_records') : t('relation.stats.total_records');
   let statsHtml = `
-    <div class="stats-row"><span>${t('relation.stats.total_records')}</span><span>${stats.total} (100.00%)</span></div>
+    <div class="stats-row"><span>${totalLabel}</span><span>${stats.total} (100.00%)</span></div>
     <div class="stats-row"><span>${t('relation.stats.non_null')}</span><span>${stats.nonNull} (${nonNullPercent}%)</span></div>
     <div class="stats-row"><span>${t('relation.stats.null_count')}</span><span>${stats.nullCount} (${stats.nullPercent}%)</span></div>
   `;
   
-  if (type === 'int' || type === 'float' || type === 'range' || type === 'number') {
+  if (resolvedBaseType === 'int' || resolvedBaseType === 'float' || resolvedBaseType === 'range' || resolvedBaseType === 'number') {
     statsHtml += generateBoxPlotSVG(stats);
     
     statsHtml += `
@@ -29406,12 +29429,29 @@ function createEditInputHtml(type, value, colIdx, st) {
 }
 
 function showStatisticsPanelForInstance(st, colIdx) {
-  // Use the global statistics panel function but with instance data
   const type = st.columnTypes[colIdx];
+  const instBaseType = getMultiBaseType(type);
   const name = st.columnNames[colIdx];
-  const values = getFilteredIndices(st).map(idx => st.relation.items[idx][colIdx]).filter(v => v !== null && v !== undefined);
+  const att = getAtt(st, colIdx);
+  const isMulti = isMultiBehavior(type, att);
+  const rawValues = getFilteredIndices(st).map(idx => st.relation.items[idx][colIdx]).filter(v => v !== null && v !== undefined);
   
-  // Create a simple stats popup
+  let values;
+  if (isMulti) {
+    values = [];
+    for (const v of rawValues) {
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          if (item !== null && item !== undefined) values.push(item);
+        }
+      } else {
+        values.push(v);
+      }
+    }
+  } else {
+    values = rawValues;
+  }
+  
   const popup = document.createElement('div');
   popup.className = 'stats-popup';
   popup.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; z-index: 1000; min-width: 200px;';
@@ -29419,9 +29459,9 @@ function showStatisticsPanelForInstance(st, colIdx) {
   let statsHtml = `<h4 style="margin-bottom: 0.5rem;">${name} Statistics</h4>`;
   statsHtml += `<p>Count: ${values.length}</p>`;
   
-  if (['int', 'float', 'range', 'number'].includes(type) && values.length > 0) {
+  if (['int', 'float', 'range', 'number'].includes(instBaseType) && values.length > 0) {
     const numValues = values.map(v => {
-      if (type === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
+      if (instBaseType === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
       return Number(v);
     }).filter(n => !isNaN(n));
     if (numValues.length > 0) {
