@@ -5276,7 +5276,7 @@ function generateBoxPlotSVG(stats) {
   const scatterX = 70;
   const boxX = 115;
   const boxWidth = 30;
-  const labelX = 170;
+  const labelX = 180;
   
   const min = stats.min;
   const max = stats.max;
@@ -5349,8 +5349,12 @@ function generateBoxPlotSVG(stats) {
     { y: whiskerLowY + 3, text: t('relation.stats.boxplot_lower'), origY: whiskerLowY }
   ];
   deOverlapLabels(rightLabels, 10);
+  const dtGuideEndX = labelX - 5;
   rightLabels.forEach(lbl => {
-    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${labelX - 5}" y2="${lbl.origY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
+    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${dtGuideEndX}" y2="${lbl.origY}" stroke="#bbb" stroke-width="1" stroke-dasharray="2,2"/>`;
+    if (Math.abs(lbl.y - lbl.origY) > 1) {
+      svg += `<line x1="${dtGuideEndX}" y1="${lbl.origY}" x2="${labelX}" y2="${lbl.y - 3}" stroke="#bbb" stroke-width="1" stroke-dasharray="2,2"/>`;
+    }
     svg += `<text x="${labelX}" y="${lbl.y}" ${annotationStyle}>${lbl.text}</text>`;
   });
   
@@ -5537,7 +5541,7 @@ function generateDateTimeBoxPlotSVG(stats, type) {
   const scatterX = 70;
   const boxX = 115;
   const boxWidth = 30;
-  const labelX = 170;
+  const labelX = 180;
   
   const min = stats.numMin;
   const max = stats.numMax;
@@ -5607,8 +5611,12 @@ function generateDateTimeBoxPlotSVG(stats, type) {
     { y: whiskerLowY + 3, text: t('relation.stats.boxplot_lower'), origY: whiskerLowY }
   ];
   deOverlapLabels(rightLabels, 10);
+  const guideEndX = labelX - 5;
   rightLabels.forEach(lbl => {
-    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${labelX - 5}" y2="${lbl.origY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
+    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${guideEndX}" y2="${lbl.origY}" stroke="#bbb" stroke-width="1" stroke-dasharray="2,2"/>`;
+    if (Math.abs(lbl.y - lbl.origY) > 1) {
+      svg += `<line x1="${guideEndX}" y1="${lbl.origY}" x2="${labelX}" y2="${lbl.y - 3}" stroke="#bbb" stroke-width="1" stroke-dasharray="2,2"/>`;
+    }
     svg += `<text x="${labelX}" y="${lbl.y}" ${annotationStyle}>${lbl.text}</text>`;
   });
   
