@@ -6342,12 +6342,14 @@ function formatCellValue(value, type, colName, st) {
   if (type === 'number') {
     const att = colIdx >= 0 ? getAtt(st, colIdx) : null;
     const cfg = getNumberConfig(att);
-    if (value && typeof value === 'object' && 'value' in value) {
-      return '<span class="number-cell-display">' + escapeHtml(formatNumberValue(value, cfg)) + '</span>';
+    if (value && typeof value === 'object' && 'input' in value) {
+      const display = value.input || formatNumberValue(value, cfg);
+      return '<span class="number-cell-display">' + escapeHtml(display) + '</span>';
     }
     if (typeof value === 'number' || typeof value === 'string') {
       const numObj = parseNumberInput(value, cfg);
-      return '<span class="number-cell-display">' + escapeHtml(formatNumberValue(numObj, cfg)) + '</span>';
+      const display = numObj.input || formatNumberValue(numObj, cfg);
+      return '<span class="number-cell-display">' + escapeHtml(display) + '</span>';
     }
     return '';
   }
