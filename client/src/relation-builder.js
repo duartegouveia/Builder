@@ -25162,6 +25162,10 @@ function reinitRelationFromStructure(st) {
   unregisterRelation(oldUid);
   container.innerHTML = '';
 
+  if (relationData.rel_options) {
+    delete relationData.rel_options.uiState;
+  }
+
   const newSt = initRelationInstance(container, relationData, initOpts);
   switchViewForInstance(newSt, 'structure');
 }
