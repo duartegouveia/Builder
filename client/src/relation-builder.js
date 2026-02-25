@@ -496,6 +496,24 @@ function getAttProp(st, colIdx, prop, fallback) {
   return att[prop] !== undefined ? att[prop] : (fallback !== undefined ? fallback : DEFAULT_ATT[prop]);
 }
 
+function getAttI18nTitle(st, colIdx) {
+  const lang = window.currentLang || 'pt';
+  const att = getAtt(st, colIdx);
+  if (att) {
+    const name = att.name;
+    if (name && typeof name === 'object') {
+      return name[lang] || name.en || name.pt || st.columnNames[colIdx];
+    }
+    if (name && typeof name === 'string') return name;
+    const shortName = att.short_name;
+    if (shortName && typeof shortName === 'object') {
+      return shortName[lang] || shortName.en || shortName.pt || st.columnNames[colIdx];
+    }
+    if (shortName && typeof shortName === 'string') return shortName;
+  }
+  return st.columnNames[colIdx];
+}
+
 function getAttDisplayName(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (att) {
@@ -5184,6 +5202,69 @@ function generateStatsExplanationsHTML(type) {
   return html;
 }
 
+function downloadBoxPlotImage(svgEl, format, title) {
+  const container = svgEl.closest('.boxplot-container');
+  const violinCheckbox = container ? container.querySelector('.violin-checkbox') : null;
+  const showViolin = violinCheckbox ? violinCheckbox.checked : true;
+
+  const svgClone = svgEl.cloneNode(true);
+  if (!showViolin) {
+    const violinG = svgClone.querySelector('.violin-overlay');
+    if (violinG) violinG.remove();
+  }
+
+  const w = parseInt(svgClone.getAttribute('width')) || 350;
+  const h = parseInt(svgClone.getAttribute('height')) || 180;
+  svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+  const svgData = new XMLSerializer().serializeToString(svgClone);
+  const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+  img.onload = () => {
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    const fileName = (title || 'boxplot').replace(/[^a-zA-Z0-9_\- ]/g, '').replace(/\s+/g, '_');
+    const ext = format === 'gif' ? 'gif' : 'png';
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${fileName}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+    }, 'image/png');
+  };
+  img.src = url;
+}
+
+function deOverlapLabels(labels, minGap) {
+  if (labels.length <= 1) return labels;
+  labels.sort((a, b) => a.y - b.y);
+  for (let pass = 0; pass < 5; pass++) {
+    let moved = false;
+    for (let i = 1; i < labels.length; i++) {
+      const gap = labels[i].y - labels[i - 1].y;
+      if (gap < minGap) {
+        const shift = (minGap - gap) / 2;
+        labels[i - 1].y -= shift;
+        labels[i].y += shift;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return labels;
+}
+
 function generateBoxPlotSVG(stats) {
   if (!stats.allNumericValues || stats.allNumericValues.length === 0) return '';
   
@@ -5213,10 +5294,11 @@ function generateBoxPlotSVG(stats) {
   svg += `<line x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" stroke="#666" stroke-width="1"/>`;
   
   const tickValues = [min, stats.q1, stats.median, stats.q3, max];
-  tickValues.forEach(val => {
-    const y = scaleY(val);
-    svg += `<line x1="${padding.left - 4}" y1="${y}" x2="${padding.left}" y2="${y}" stroke="#666" stroke-width="1"/>`;
-    svg += `<text x="${padding.left - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#888">${val.toFixed(1)}</text>`;
+  const leftLabels = tickValues.map(val => ({ y: scaleY(val) + 3, text: val.toFixed(1), origY: scaleY(val) }));
+  deOverlapLabels(leftLabels, 10);
+  leftLabels.forEach((lbl, i) => {
+    svg += `<line x1="${padding.left - 4}" y1="${lbl.origY}" x2="${padding.left}" y2="${lbl.origY}" stroke="#666" stroke-width="1"/>`;
+    svg += `<text x="${padding.left - 6}" y="${lbl.y}" text-anchor="end" font-size="9" fill="#888">${lbl.text}</text>`;
   });
   
   const jitterRange = 15;
@@ -5259,21 +5341,18 @@ function generateBoxPlotSVG(stats) {
   svg += `<polygon points="${boxX + boxWidth/2},${meanY - 4} ${boxX + boxWidth/2 + 4},${meanY} ${boxX + boxWidth/2},${meanY + 4} ${boxX + boxWidth/2 - 4},${meanY}" fill="#22c55e" stroke="#16a34a" stroke-width="1"/>`;
   
   const annotationStyle = 'font-size="8" fill="#666"';
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${whiskerHighY}" x2="${labelX - 5}" y2="${whiskerHighY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${whiskerHighY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_upper')}</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${q3Y}" x2="${labelX - 5}" y2="${q3Y}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${q3Y + 3}" ${annotationStyle}>Q3 (75%)</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${medianY}" x2="${labelX - 5}" y2="${medianY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${medianY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_median')}</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${q1Y}" x2="${labelX - 5}" y2="${q1Y}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${q1Y + 3}" ${annotationStyle}>Q1 (25%)</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${whiskerLowY}" x2="${labelX - 5}" y2="${whiskerLowY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${whiskerLowY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_lower')}</text>`;
+  const rightLabels = [
+    { y: whiskerHighY + 3, text: t('relation.stats.boxplot_upper'), origY: whiskerHighY },
+    { y: q3Y + 3, text: 'Q3 (75%)', origY: q3Y },
+    { y: medianY + 3, text: t('relation.stats.boxplot_median'), origY: medianY },
+    { y: q1Y + 3, text: 'Q1 (25%)', origY: q1Y },
+    { y: whiskerLowY + 3, text: t('relation.stats.boxplot_lower'), origY: whiskerLowY }
+  ];
+  deOverlapLabels(rightLabels, 10);
+  rightLabels.forEach(lbl => {
+    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${labelX - 5}" y2="${lbl.origY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
+    svg += `<text x="${labelX}" y="${lbl.y}" ${annotationStyle}>${lbl.text}</text>`;
+  });
   
   stats.outliers.forEach(val => {
     const y = scaleY(val);
@@ -5293,21 +5372,26 @@ function generateBoxPlotSVG(stats) {
   svg += `</svg>`;
   
   let legend = `<div class="boxplot-legend">
-    <span><span class="legend-dot legend-normal"></span>Normal</span>
-    <span><span class="legend-dot legend-outlier"></span>Outlier</span>
-    <span><span class="legend-dot legend-far"></span>Far outlier</span>
-    <span><span class="legend-diamond"></span>Mean</span>
+    <span><span class="legend-dot legend-normal"></span>${t('relation.stats.legend_normal_point')}</span>
+    <span><span class="legend-dot legend-outlier"></span>${t('relation.stats.legend_outlier')}</span>
+    <span><span class="legend-dot legend-far"></span>${t('relation.stats.legend_far_outlier')}</span>
+    <span><span class="legend-diamond"></span>${t('relation.stats.legend_mean')}</span>
   </div>`;
   
   let violinCheckbox = '';
   if (violinPath) {
     violinCheckbox = `<div class="violin-toggle-row">
-      <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>Violin Plot</label>
-      <span class="info-badge violin-info-badge" data-info-text="A violin plot shows the probability density of the data at different values, smoothed by a kernel density estimator (KDE). The wider the shape, the more data points at that value." title="Click for info">i</span>
+      <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>${t('relation.stats.violin_plot')}</label>
+      <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="Click for info">i</span>
     </div>`;
   }
   
-  return `<div class="boxplot-container">${violinCheckbox}${svg}${legend}</div>`;
+  let downloadBtns = `<div class="boxplot-download-row">
+    <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="png" data-uid="${uid}" data-testid="btn-download-png">${t('relation.stats.download_png')}</button>
+    <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="gif" data-uid="${uid}" data-testid="btn-download-gif">${t('relation.stats.download_gif')}</button>
+  </div>`;
+  
+  return `<div class="boxplot-container" data-boxplot-uid="${uid}">${violinCheckbox}${svg}${legend}${downloadBtns}</div>`;
 }
 
 // Skewness visualization SVG - compares with normal distribution (skewness = 0)
@@ -5514,25 +5598,20 @@ function generateDateTimeBoxPlotSVG(stats, type) {
   const meanY = scaleY(stats.numMean);
   svg += `<polygon points="${boxX + boxWidth/2},${meanY - 4} ${boxX + boxWidth/2 + 4},${meanY} ${boxX + boxWidth/2},${meanY + 4} ${boxX + boxWidth/2 - 4},${meanY}" fill="#22c55e" stroke="#16a34a" stroke-width="1"/>`;
   
-  // Annotations
   const annotationStyle = 'font-size="8" fill="#666"';
+  const rightLabels = [
+    { y: whiskerHighY + 3, text: t('relation.stats.boxplot_upper'), origY: whiskerHighY },
+    { y: q3Y + 3, text: 'Q3 (75%)', origY: q3Y },
+    { y: medianY + 3, text: t('relation.stats.boxplot_median'), origY: medianY },
+    { y: q1Y + 3, text: 'Q1 (25%)', origY: q1Y },
+    { y: whiskerLowY + 3, text: t('relation.stats.boxplot_lower'), origY: whiskerLowY }
+  ];
+  deOverlapLabels(rightLabels, 10);
+  rightLabels.forEach(lbl => {
+    svg += `<line x1="${boxX + boxWidth}" y1="${lbl.origY}" x2="${labelX - 5}" y2="${lbl.origY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
+    svg += `<text x="${labelX}" y="${lbl.y}" ${annotationStyle}>${lbl.text}</text>`;
+  });
   
-  svg += `<line x1="${boxX + boxWidth}" y1="${whiskerHighY}" x2="${labelX - 5}" y2="${whiskerHighY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${whiskerHighY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_upper')}</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${q3Y}" x2="${labelX - 5}" y2="${q3Y}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${q3Y + 3}" ${annotationStyle}>Q3 (75%)</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${medianY}" x2="${labelX - 5}" y2="${medianY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${medianY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_median')}</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${q1Y}" x2="${labelX - 5}" y2="${q1Y}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${q1Y + 3}" ${annotationStyle}>Q1 (25%)</text>`;
-  
-  svg += `<line x1="${boxX + boxWidth}" y1="${whiskerLowY}" x2="${labelX - 5}" y2="${whiskerLowY}" stroke="#ddd" stroke-width="1" stroke-dasharray="2,2"/>`;
-  svg += `<text x="${labelX}" y="${whiskerLowY + 3}" ${annotationStyle}>${t('relation.stats.boxplot_lower')}</text>`;
-  
-  // Outliers
   stats.outliers.forEach(val => {
     const y = scaleY(val);
     svg += `<circle cx="${boxX + boxWidth/2}" cy="${y}" r="4" fill="none" stroke="#ff9800" stroke-width="1.5"/>`;
@@ -5543,28 +5622,32 @@ function generateDateTimeBoxPlotSVG(stats, type) {
     svg += `<circle cx="${boxX + boxWidth/2}" cy="${y}" r="4" fill="none" stroke="#dc3545" stroke-width="2"/>`;
   });
   
-  // Labels
   svg += `<text x="${scatterX}" y="${height - 8}" text-anchor="middle" font-size="9" fill="#888">${t('relation.stats.boxplot_points')}</text>`;
   svg += `<text x="${boxX + boxWidth/2}" y="${height - 8}" text-anchor="middle" font-size="9" fill="#888">${t('relation.stats.boxplot_box')}</text>`;
   
   svg += `</svg>`;
   
   let legend = `<div class="boxplot-legend">
-    <span><span class="legend-dot legend-normal"></span>Normal</span>
-    <span><span class="legend-dot legend-outlier"></span>Outlier</span>
-    <span><span class="legend-dot legend-far"></span>Far outlier</span>
-    <span><span class="legend-diamond"></span>Mean</span>
+    <span><span class="legend-dot legend-normal"></span>${t('relation.stats.legend_normal_point')}</span>
+    <span><span class="legend-dot legend-outlier"></span>${t('relation.stats.legend_outlier')}</span>
+    <span><span class="legend-dot legend-far"></span>${t('relation.stats.legend_far_outlier')}</span>
+    <span><span class="legend-diamond"></span>${t('relation.stats.legend_mean')}</span>
   </div>`;
   
   let violinCheckbox = '';
   if (violinPath) {
     violinCheckbox = `<div class="violin-toggle-row">
-      <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>Violin Plot</label>
-      <span class="info-badge violin-info-badge" data-info-text="A violin plot shows the probability density of the data at different values, smoothed by a kernel density estimator (KDE). The wider the shape, the more data points at that value." title="Click for info">i</span>
+      <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>${t('relation.stats.violin_plot')}</label>
+      <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="Click for info">i</span>
     </div>`;
   }
   
-  return `<div class="boxplot-container">${violinCheckbox}${svg}${legend}</div>`;
+  let downloadBtns = `<div class="boxplot-download-row">
+    <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="png" data-uid="${uid}" data-testid="btn-download-png">${t('relation.stats.download_png')}</button>
+    <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="gif" data-uid="${uid}" data-testid="btn-download-gif">${t('relation.stats.download_gif')}</button>
+  </div>`;
+  
+  return `<div class="boxplot-container" data-boxplot-uid="${uid}">${violinCheckbox}${svg}${legend}${downloadBtns}</div>`;
 }
 
 // Statistics functions
@@ -16161,6 +16244,7 @@ function showStatisticsPanel(colIdx) {
   const stats = calculateStatistics(colIdx);
   const type = state.columnTypes[colIdx];
   const name = state.columnNames[colIdx];
+  const displayTitle = getAttI18nTitle(state, colIdx);
   
   const panel = document.createElement('div');
   panel.className = 'stats-panel';
@@ -16407,7 +16491,7 @@ function showStatisticsPanel(colIdx) {
   
   panel.innerHTML = `
     <div class="stats-panel-header">
-      <span>${t('relation.stats.statistics_label')} ${name}</span>
+      <span>${t('relation.stats.statistics_label')} ${displayTitle}</span>
       <button class="btn-close-dialog">✕</button>
     </div>
     <div class="stats-panel-content">${statsHtml}${explanationsHtml}</div>
@@ -16420,6 +16504,18 @@ function showStatisticsPanel(colIdx) {
       const vid = this.getAttribute('data-violin-toggle');
       const violinG = panel.querySelector(`[data-violin-id="${vid}"]`);
       if (violinG) violinG.style.display = this.checked ? '' : 'none';
+    });
+  });
+  
+  panel.querySelectorAll('.boxplot-download-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const format = this.dataset.format;
+      const bpUid = this.dataset.uid;
+      const container = this.closest('.boxplot-container');
+      if (!container) return;
+      const svgEl = container.querySelector('.boxplot-svg');
+      if (!svgEl) return;
+      downloadBoxPlotImage(svgEl, format, displayTitle);
     });
   });
   

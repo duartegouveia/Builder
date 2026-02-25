@@ -2014,6 +2014,18 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   accent-color: rgba(138, 43, 226, 0.8);
 }
 
+.boxplot-download-row {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--space-2);
+  justify-content: flex-end;
+}
+
+.boxplot-download-btn {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+}
+
 .violin-info-badge {
   width: 14px;
   height: 14px;
