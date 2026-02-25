@@ -422,10 +422,8 @@ function validateNumberValue(numObj, cfg) {
 
   if (typeof v !== 'number') return errors;
 
-  if ((g.startsWith('N') || g === 'Z' || g.startsWith('Z')) && !Number.isInteger(v)) {
-    if (g.startsWith('N') || g.startsWith('Z')) {
-      errors.push('value_not_integer');
-    }
+  if (!isNumberContinuous(cfg) && !Number.isInteger(v)) {
+    errors.push('value_not_integer');
   }
 
   if (g === 'N' && v < 1) errors.push('value_below_natural');
@@ -440,6 +438,15 @@ function validateNumberValue(numObj, cfg) {
   if (cfg.max !== null && cfg.max !== undefined && v > cfg.max) errors.push('value_above_max');
 
   return errors;
+}
+
+function formatValidationError(errKey, cfg) {
+  const g = cfg.group || 'R';
+  if (errKey === 'value_below_min') return tf('relation.number.value_below_min', { min: cfg.min });
+  if (errKey === 'value_above_max') return tf('relation.number.value_above_max', { max: cfg.max });
+  if (errKey === 'value_parse_error') return tf('relation.number.value_parse_error', { group: g });
+  if (errKey === 'value_not_continuous') return tf('relation.number.value_not_continuous', { group: g });
+  return t('relation.number.' + errKey) || errKey;
 }
 
 function getNumberAutoincrement(st, colIdx) {
@@ -9377,13 +9384,45 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     input.placeholder = cfg.group || 'R';
     input.dataset.row = rowIdx;
     input.dataset.col = colIdx;
-    if (cfg.show_spin_buttons && isNumberContinuous(cfg)) {
+    const useSpinButtons = cfg.show_spin_buttons && isNumberContinuous(cfg);
+    if (useSpinButtons) {
       input.type = 'number';
       if (cfg.step) input.step = cfg.step;
+      else if (cfg.decimal_units !== null && cfg.decimal_units !== undefined) input.step = Math.pow(10, -cfg.decimal_units);
+      else input.step = 'any';
       if (cfg.min !== null) input.min = cfg.min;
       if (cfg.max !== null) input.max = cfg.max;
       input.value = numObj.value !== null ? numObj.value : '';
     }
+    input.addEventListener('blur', () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        input.classList.remove('number-input-invalid');
+        input.title = '';
+        return;
+      }
+      const parsed = parseNumberInput(raw, cfg);
+      if (parsed.value === null) {
+        input.classList.add('number-input-invalid');
+        const msg = formatValidationError('value_parse_error', cfg);
+        input.title = msg;
+        showToast(msg, 'error');
+        return;
+      }
+      const valErrors = validateNumberValue(parsed, cfg);
+      if (valErrors.length > 0) {
+        input.classList.add('number-input-invalid');
+        const msgs = valErrors.map(e => formatValidationError(e, cfg));
+        input.title = msgs.join(', ');
+        showToast(msgs.join('\n'), 'error');
+      } else {
+        input.classList.remove('number-input-invalid');
+        input.title = '';
+        if (!useSpinButtons) {
+          input.value = formatNumberValue(parsed, cfg);
+        }
+      }
+    });
     inputDiv.appendChild(input);
     if (numObj.error !== null && numObj.error !== undefined) {
       const errSpan = document.createElement('span');
@@ -9394,7 +9433,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     const validationErrors = validateNumberValue(numObj, cfg);
     if (validationErrors.length > 0) {
       input.classList.add('number-input-invalid');
-      input.title = validationErrors.map(e => t('relation.number.' + e) || e).join(', ');
+      input.title = validationErrors.map(e => formatValidationError(e, cfg)).join(', ');
     }
     wrapper.appendChild(inputDiv);
   } else if (isAttDateColumn(colIdx, st)) {
@@ -18742,6 +18781,9 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
             if (input) {
               if (type === 'boolean') {
                 newRow[colIdx] = input.checked;
+              } else if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+                const numCfg = getNumberConfig(getAtt(st, colIdx));
+                newRow[colIdx] = input.value === '' ? null : parseNumberInput(input.value, numCfg);
               } else if (type === 'int') {
                 newRow[colIdx] = input.value === '' ? null : parseInt(input.value);
               } else if (type === 'float') {
