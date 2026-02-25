@@ -26845,12 +26845,24 @@ function buildRelOptionsPanel(st, reRender) {
 
   const ro = st.rel_options;
   const dro = DEFAULT_REL_OPTIONS;
+  const pending = {};
+  let hasPending = false;
 
-  function isDefault(key) {
-    const cur = ro[key];
+  function getEffective(key) {
+    return key in pending ? pending[key] : ro[key];
+  }
+
+  function isDefaultEffective(key) {
+    const cur = getEffective(key);
     const def = dro[key];
     if (Array.isArray(cur) && Array.isArray(def)) return JSON.stringify(cur) === JSON.stringify(def);
     return cur === def;
+  }
+
+  function markPending(key, value) {
+    pending[key] = value;
+    hasPending = true;
+    updateApplyButtons();
   }
 
   function defaultTag() {
@@ -26860,35 +26872,67 @@ function buildRelOptionsPanel(st, reRender) {
     return sp;
   }
 
-  function makeSection(titleKey) {
+  function makeSection(titleKey, triStateConfig) {
     const sec = document.createElement('div');
     sec.className = 'rel-options-section';
     const h = document.createElement('div');
     h.className = 'rel-options-section-title';
-    h.textContent = t(titleKey);
+    if (triStateConfig) {
+      const triChk = document.createElement('input');
+      triChk.type = 'checkbox';
+      triChk.className = 'rel-options-section-tristate';
+      triStateConfig._triCheckbox = triChk;
+      triStateConfig._childCheckboxes = [];
+      triChk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const allChecked = triStateConfig._childCheckboxes.every(c => c.checkbox.checked);
+        const newState = !allChecked;
+        triStateConfig._childCheckboxes.forEach(c => {
+          c.checkbox.checked = newState;
+          c.onChange(newState);
+        });
+        updateTriState(triStateConfig);
+      });
+      h.appendChild(triChk);
+    }
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = t(titleKey);
+    h.appendChild(titleSpan);
     sec.appendChild(h);
     return sec;
   }
 
-  function makeToggleRow(labelKey, optKey) {
+  function updateTriState(config) {
+    if (!config || !config._triCheckbox || !config._childCheckboxes.length) return;
+    const checked = config._childCheckboxes.filter(c => c.checkbox.checked).length;
+    const total = config._childCheckboxes.length;
+    config._triCheckbox.checked = checked > 0;
+    config._triCheckbox.indeterminate = checked > 0 && checked < total;
+  }
+
+  function makeToggleRow(labelKey, optKey, triStateConfig) {
     const row = document.createElement('label');
     row.className = 'rel-options-row rel-options-toggle-row';
     const chk = document.createElement('input');
     chk.type = 'checkbox';
-    chk.checked = !!ro[optKey];
+    chk.checked = !!getEffective(optKey);
+    const onChangeHandler = (val) => {
+      markPending(optKey, val);
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    };
     chk.addEventListener('change', () => {
-      ro[optKey] = chk.checked;
-      st.relation.rel_options[optKey] = chk.checked;
-      tag.style.display = isDefault(optKey) ? '' : 'none';
-      renderTable(st);
-      updateJsonOutput(st);
+      onChangeHandler(chk.checked);
+      if (triStateConfig) updateTriState(triStateConfig);
     });
+    if (triStateConfig) {
+      triStateConfig._childCheckboxes.push({ checkbox: chk, onChange: onChangeHandler });
+    }
     row.appendChild(chk);
     const lbl = document.createElement('span');
     lbl.textContent = t(labelKey);
     row.appendChild(lbl);
     const tag = defaultTag();
-    if (!isDefault(optKey)) tag.style.display = 'none';
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     row.appendChild(tag);
     return row;
   }
@@ -26902,18 +26946,15 @@ function buildRelOptionsPanel(st, reRender) {
     const inp = document.createElement('input');
     inp.type = 'text';
     inp.className = 'rel-options-input';
-    inp.value = ro[optKey] != null ? String(ro[optKey]) : '';
+    inp.value = getEffective(optKey) != null ? String(getEffective(optKey)) : '';
     inp.placeholder = placeholder || '';
     inp.addEventListener('change', () => {
-      ro[optKey] = inp.value || '';
-      st.relation.rel_options[optKey] = ro[optKey];
-      tag.style.display = isDefault(optKey) ? '' : 'none';
-      renderTable(st);
-      updateJsonOutput(st);
+      markPending(optKey, inp.value || '');
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
     });
     row.appendChild(inp);
     const tag = defaultTag();
-    if (!isDefault(optKey)) tag.style.display = 'none';
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     row.appendChild(tag);
     return row;
   }
@@ -26927,19 +26968,17 @@ function buildRelOptionsPanel(st, reRender) {
     const inp = document.createElement('input');
     inp.type = 'number';
     inp.className = 'rel-options-input';
-    inp.value = ro[optKey] != null ? String(ro[optKey]) : '';
+    inp.value = getEffective(optKey) != null ? String(getEffective(optKey)) : '';
     inp.placeholder = opts.placeholder || t('relation.structure.ro_unlimited');
     if (opts.min !== undefined) inp.min = String(opts.min);
     inp.addEventListener('change', () => {
       const val = inp.value.trim();
-      ro[optKey] = val === '' ? (opts.nullable ? null : 0) : parseInt(val);
-      st.relation.rel_options[optKey] = ro[optKey];
-      tag.style.display = isDefault(optKey) ? '' : 'none';
-      updateJsonOutput(st);
+      markPending(optKey, val === '' ? (opts.nullable ? null : 0) : parseInt(val));
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
     });
     row.appendChild(inp);
     const tag = defaultTag();
-    if (!isDefault(optKey)) tag.style.display = 'none';
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     row.appendChild(tag);
     return row;
   }
@@ -26956,37 +26995,52 @@ function buildRelOptionsPanel(st, reRender) {
       const opt = document.createElement('option');
       opt.value = o.value;
       opt.textContent = o.label;
-      if (String(ro[optKey]) === String(o.value)) opt.selected = true;
+      if (String(getEffective(optKey)) === String(o.value)) opt.selected = true;
       sel.appendChild(opt);
     });
     sel.addEventListener('change', () => {
-      ro[optKey] = sel.value;
-      st.relation.rel_options[optKey] = sel.value;
-      tag.style.display = isDefault(optKey) ? '' : 'none';
-      renderTable(st);
-      updateJsonOutput(st);
+      markPending(optKey, sel.value);
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
     });
     row.appendChild(sel);
     const tag = defaultTag();
-    if (!isDefault(optKey)) tag.style.display = 'none';
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     row.appendChild(tag);
     return row;
   }
 
   function makeChecklistSection(titleKey, optKey, allItems) {
+    const triStateConfig = { _triCheckbox: null, _childCheckboxes: [] };
     const sec = document.createElement('div');
     sec.className = 'rel-options-section';
     const h = document.createElement('div');
     h.className = 'rel-options-section-title';
-    h.textContent = t(titleKey);
+    const triChk = document.createElement('input');
+    triChk.type = 'checkbox';
+    triChk.className = 'rel-options-section-tristate';
+    triStateConfig._triCheckbox = triChk;
+    triChk.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const allChecked = triStateConfig._childCheckboxes.every(c => c.checkbox.checked);
+      const newState = !allChecked;
+      triStateConfig._childCheckboxes.forEach(c => {
+        c.checkbox.checked = newState;
+        c.onChange(newState);
+      });
+      updateTriState(triStateConfig);
+    });
+    h.appendChild(triChk);
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = t(titleKey);
+    h.appendChild(titleSpan);
     const tag = defaultTag();
-    if (!isDefault(optKey)) tag.style.display = 'none';
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     h.appendChild(tag);
     sec.appendChild(h);
 
     const grid = document.createElement('div');
     grid.className = 'rel-options-checklist';
-    const current = ro[optKey] || [];
+    const current = getEffective(optKey) || [];
 
     allItems.forEach(item => {
       const lbl = document.createElement('label');
@@ -26994,17 +27048,22 @@ function buildRelOptionsPanel(st, reRender) {
       const chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.checked = current.includes(item);
-      chk.addEventListener('change', () => {
-        if (chk.checked) {
-          if (!ro[optKey].includes(item)) ro[optKey].push(item);
+      const onChangeHandler = (val) => {
+        const cur = getEffective(optKey) ? [...getEffective(optKey)] : [];
+        let updated;
+        if (val) {
+          updated = cur.includes(item) ? cur : [...cur, item];
         } else {
-          ro[optKey] = ro[optKey].filter(v => v !== item);
+          updated = cur.filter(v => v !== item);
         }
-        st.relation.rel_options[optKey] = [...ro[optKey]];
-        tag.style.display = isDefault(optKey) ? '' : 'none';
-        renderTable(st);
-        updateJsonOutput(st);
+        markPending(optKey, updated);
+        tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+      };
+      chk.addEventListener('change', () => {
+        onChangeHandler(chk.checked);
+        updateTriState(triStateConfig);
       });
+      triStateConfig._childCheckboxes.push({ checkbox: chk, onChange: onChangeHandler });
       lbl.appendChild(chk);
       const sp = document.createElement('span');
       sp.textContent = item;
@@ -27021,18 +27080,21 @@ function buildRelOptionsPanel(st, reRender) {
     });
 
     sec.appendChild(grid);
+    requestAnimationFrame(() => updateTriState(triStateConfig));
     return sec;
   }
 
-  const secGeneral = makeSection('relation.structure.ro_general');
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_editable', 'editable'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_multicheck', 'show_multicheck'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_natural_order', 'show_natural_order'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_id', 'show_id'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_column_kind', 'show_column_kind'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_stats', 'show_stats'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_label_field_top_down', 'label_field_top_down'));
-  secGeneral.appendChild(makeToggleRow('relation.structure.ro_kind_specific', 'kind_specific'));
+  const triGeneral = { _triCheckbox: null, _childCheckboxes: [] };
+  const secGeneral = makeSection('relation.structure.ro_general', triGeneral);
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_editable', 'editable', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_multicheck', 'show_multicheck', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_natural_order', 'show_natural_order', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_id', 'show_id', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_column_kind', 'show_column_kind', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_stats', 'show_stats', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_label_field_top_down', 'label_field_top_down', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_kind_specific', 'kind_specific', triGeneral));
+  requestAnimationFrame(() => updateTriState(triGeneral));
   body.appendChild(secGeneral);
 
   const secBehavior = makeSection('relation.structure.ro_behavior_section');
@@ -27072,11 +27134,11 @@ function buildRelOptionsPanel(st, reRender) {
     chk1.type = 'checkbox';
     chk1.checked = orderObj.DragDrop_Order !== false;
     chk1.addEventListener('change', () => {
-      orderObj.DragDrop_Order = chk1.checked;
-      if (st.relation.rel_options.order) st.relation.rel_options.order.DragDrop_Order = chk1.checked;
-      tag1.style.display = (orderObj.DragDrop_Order === dOrder.DragDrop_Order) ? '' : 'none';
-      renderTable(st);
-      updateJsonOutput(st);
+      if (!pending._order) pending._order = { ...orderObj };
+      pending._order.DragDrop_Order = chk1.checked;
+      hasPending = true;
+      updateApplyButtons();
+      tag1.style.display = (chk1.checked === dOrder.DragDrop_Order) ? '' : 'none';
     });
     row1.appendChild(chk1);
     const lbl1 = document.createElement('span');
@@ -27098,11 +27160,11 @@ function buildRelOptionsPanel(st, reRender) {
     inp2.value = orderObj.Coluna_Order || 'order';
     inp2.placeholder = 'order';
     inp2.addEventListener('change', () => {
-      orderObj.Coluna_Order = inp2.value || 'order';
-      if (st.relation.rel_options.order) st.relation.rel_options.order.Coluna_Order = orderObj.Coluna_Order;
-      tag2.style.display = (orderObj.Coluna_Order === dOrder.Coluna_Order) ? '' : 'none';
-      renderTable(st);
-      updateJsonOutput(st);
+      if (!pending._order) pending._order = { ...orderObj };
+      pending._order.Coluna_Order = inp2.value || 'order';
+      hasPending = true;
+      updateApplyButtons();
+      tag2.style.display = ((inp2.value || 'order') === dOrder.Coluna_Order) ? '' : 'none';
     });
     row2.appendChild(inp2);
     const tag2 = defaultTag();
@@ -27112,16 +27174,18 @@ function buildRelOptionsPanel(st, reRender) {
   }
   body.appendChild(secOrder);
 
-  const secFilters = makeSection('relation.structure.ro_filters_section');
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_comparison', 'show_filter_comparison'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_criteria', 'show_filter_criteria'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_topn', 'show_filter_topn'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_outliers', 'show_filter_outliers'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_binning', 'show_binning'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_derived_columns', 'show_derived_columns'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_cartesian_product', 'show_cartesian_product'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_formatting', 'show_formatting'));
-  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_groupby', 'show_groupby'));
+  const triFilters = { _triCheckbox: null, _childCheckboxes: [] };
+  const secFilters = makeSection('relation.structure.ro_filters_section', triFilters);
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_comparison', 'show_filter_comparison', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_criteria', 'show_filter_criteria', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_topn', 'show_filter_topn', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_outliers', 'show_filter_outliers', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_binning', 'show_binning', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_derived_columns', 'show_derived_columns', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_cartesian_product', 'show_cartesian_product', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_formatting', 'show_formatting', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_groupby', 'show_groupby', triFilters));
+  requestAnimationFrame(() => updateTriState(triFilters));
   body.appendChild(secFilters);
 
   const allViewOptions = ['Table', 'Cards', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'];
@@ -27135,6 +27199,45 @@ function buildRelOptionsPanel(st, reRender) {
 
   const allMultiActions = ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'];
   body.appendChild(makeChecklistSection('relation.structure.ro_multi_actions', 'general_multi_options', allMultiActions));
+
+  const applyBar = document.createElement('div');
+  applyBar.className = 'rel-options-apply-bar';
+  applyBar.style.display = 'none';
+  const applyBtn = document.createElement('button');
+  applyBtn.className = 'btn btn-primary btn-sm';
+  applyBtn.textContent = t('relation.structure.ro_apply');
+  applyBtn.addEventListener('click', () => {
+    for (const [key, val] of Object.entries(pending)) {
+      if (key === '_order') {
+        Object.assign(orderObj, val);
+        if (st.relation.rel_options.order) Object.assign(st.relation.rel_options.order, val);
+      } else {
+        ro[key] = val;
+        st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
+      }
+    }
+    Object.keys(pending).forEach(k => delete pending[k]);
+    hasPending = false;
+    updateApplyButtons();
+    renderTable(st);
+    updateJsonOutput(st);
+    showToast(t('relation.toast.changes_applied'), 'success');
+  });
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-outline btn-sm';
+  cancelBtn.textContent = t('relation.structure.ro_cancel');
+  cancelBtn.addEventListener('click', () => {
+    Object.keys(pending).forEach(k => delete pending[k]);
+    hasPending = false;
+    reRender();
+  });
+  applyBar.appendChild(applyBtn);
+  applyBar.appendChild(cancelBtn);
+  body.appendChild(applyBar);
+
+  function updateApplyButtons() {
+    applyBar.style.display = hasPending ? '' : 'none';
+  }
 
   return panel;
 }
@@ -27674,6 +27777,27 @@ function renderStructure(st = state) {
           e.stopPropagation();
           editingIdx = idx;
           selectedIdx = idx;
+          if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+            const oldRow = structureRows[detailIdx];
+            if (oldRow && detailSnapshot.att) {
+              st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+            }
+            if (detailSnapshot.pendingAtt) {
+              if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+              pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+            } else {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+            }
+            if (detailSnapshot.pendingKind) {
+              if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+              pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+            } else {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+            }
+            if (!detailSnapshot.pendingConvert) {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+            }
+          }
           if (detailIdx === idx) {
             detailIdx = null;
             detailSnapshot = null;
@@ -27701,8 +27825,28 @@ function renderStructure(st = state) {
 
       tr.addEventListener('click', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
-        if (editingIdx !== null && editingIdx !== idx && pendingChanges[editingIdx]) {
-          applyRowChanges(editingIdx);
+        if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+          const oldRow = structureRows[detailIdx];
+          if (oldRow && detailSnapshot.att) {
+            st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+          }
+          if (detailSnapshot.pendingAtt) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+          }
+          if (detailSnapshot.pendingKind) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+          }
+          if (!detailSnapshot.pendingConvert) {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+          }
+          detailIdx = null;
+          detailSnapshot = null;
         }
         selectedIdx = idx;
         editingIdx = idx;
@@ -27711,6 +27855,27 @@ function renderStructure(st = state) {
 
       tr.addEventListener('dblclick', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+          const oldRow = structureRows[detailIdx];
+          if (oldRow && detailSnapshot.att) {
+            st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+          }
+          if (detailSnapshot.pendingAtt) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+          }
+          if (detailSnapshot.pendingKind) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+          }
+          if (!detailSnapshot.pendingConvert) {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+          }
+        }
         selectedIdx = idx;
         editingIdx = idx;
         detailIdx = idx;

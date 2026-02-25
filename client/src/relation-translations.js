@@ -1609,6 +1609,8 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.ro_behavior_section": { pt: "Comportamento", en: "Behavior", es: "Comportamiento", fr: "Comportement", it: "Comportamento", de: "Verhalten" },
   "relation.structure.ro_unlimited": { pt: "(ilimitado)", en: "(unlimited)", es: "(ilimitado)", fr: "(illimité)", it: "(illimitato)", de: "(unbegrenzt)" },
   "relation.structure.ro_default_tag": { pt: "omissão", en: "default", es: "omisión", fr: "défaut", it: "default", de: "Standard" },
+  "relation.structure.ro_apply": { pt: "Aplicar", en: "Apply", es: "Aplicar", fr: "Appliquer", it: "Applica", de: "Anwenden" },
+  "relation.structure.ro_cancel": { pt: "Cancelar", en: "Cancel", es: "Cancelar", fr: "Annuler", it: "Annulla", de: "Abbrechen" },
 
   "relation.audit.created": { pt: "Criado", en: "Created", es: "Creado", fr: "Créé", it: "Creato", de: "Erstellt" },
   "relation.audit.last_modified": { pt: "Última modificação", en: "Last modified", es: "Última modificación", fr: "Dernière modification", it: "Ultima modifica", de: "Letzte Änderung" },
