@@ -7168,6 +7168,25 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   box-shadow: 0 0 0 2px var(--primary-100, rgba(59,130,246,0.2));
 }
 
+.structure-json-textarea {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--card, #fff);
+  color: var(--foreground);
+  font-size: 11px;
+  font-family: monospace;
+  resize: vertical;
+  min-height: 60px;
+}
+
+.structure-json-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-100, rgba(59,130,246,0.2));
+}
+
 .structure-field input[type="checkbox"] {
   width: 16px;
   height: 16px;

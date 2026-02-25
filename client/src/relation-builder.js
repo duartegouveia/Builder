@@ -28038,6 +28038,102 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
   }));
 
   if (isAtt) {
+    const kindKey = (currentAtt?.attribute_kind?.[0]) || '';
+    const kindSubObj = currentAtt?.[kindKey];
+    const KIND_FIELD_DEFS = {
+      number: [
+        { key: 'group', label: 'Group', type: 'select', options: ['N', 'N0', 'Z', 'Z+', 'Z-', 'Z0+', 'Z0-', 'Q', 'Q+', 'Q-', 'Q0+', 'Q0-', 'R', 'R+', 'R-', 'R0+', 'R0-', 'C'] },
+        { key: 'min', label: 'Min', type: 'number' },
+        { key: 'max', label: 'Max', type: 'number' },
+        { key: 'step', label: 'Step', type: 'number' },
+        { key: 'decimal_units', label: 'Decimal Units', type: 'number' },
+        { key: 'continuous', label: 'Continuous', type: 'tristate' },
+        { key: 'autoincrement', label: 'Autoincrement', type: 'checkbox' },
+        { key: 'show_thousands_separator', label: 'Thousands Separator', type: 'checkbox' },
+        { key: 'show_spin_buttons', label: 'Spin Buttons', type: 'checkbox' },
+        { key: 'associated_error', label: 'Associated Error', type: 'text' }
+      ],
+      range: [
+        { key: 'min', label: 'Min', type: 'number' },
+        { key: 'max', label: 'Max', type: 'number' },
+        { key: 'step', label: 'Step', type: 'number' }
+      ],
+      date: [
+        { key: 'calendar_s', label: 'Calendars', type: 'json' }
+      ],
+      pointer: [
+        { key: 'entity', label: 'Entity', type: 'text' },
+        { key: 'display_atts', label: 'Display Atts', type: 'json' }
+      ],
+      select: [
+        { key: 'options', label: 'Options', type: 'json' }
+      ]
+    };
+
+    const fieldDefs = KIND_FIELD_DEFS[kindKey];
+    if (fieldDefs && fieldDefs.length > 0) {
+      editor.appendChild(makeSection(kindKey.charAt(0).toUpperCase() + kindKey.slice(1) + ' Properties', false, (body) => {
+        const subData = kindSubObj || {};
+        const ensureKindChanges = () => {
+          ensureChanges();
+          if (!pendingChanges[idx].att[kindKey]) {
+            pendingChanges[idx].att[kindKey] = { ...subData };
+          }
+        };
+        fieldDefs.forEach(def => {
+          const curVal = subData[def.key];
+          if (def.type === 'select') {
+            const allOpts = ['', ...(def.options || [])];
+            makeField(body, def.label, 'select', [curVal || '', allOpts], (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val || null;
+            });
+          } else if (def.type === 'checkbox') {
+            makeField(body, def.label, 'checkbox', !!curVal, (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val;
+            });
+          } else if (def.type === 'number') {
+            makeField(body, def.label, 'number', curVal != null ? curVal : '', (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val;
+            });
+          } else if (def.type === 'tristate') {
+            makeField(body, def.label, 'select', [curVal === null || curVal === undefined ? '' : String(curVal), ['', 'true', 'false']], (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val === '' ? null : val === 'true';
+            });
+          } else if (def.type === 'json') {
+            const jsonField = document.createElement('div');
+            jsonField.className = 'structure-field';
+            const jLbl = document.createElement('label');
+            jLbl.textContent = def.label;
+            jsonField.appendChild(jLbl);
+            const textarea = document.createElement('textarea');
+            textarea.className = 'structure-json-textarea';
+            textarea.rows = 4;
+            textarea.value = curVal != null ? JSON.stringify(curVal, null, 2) : '';
+            textarea.addEventListener('input', () => {
+              ensureKindChanges();
+              try {
+                pendingChanges[idx].att[kindKey][def.key] = JSON.parse(textarea.value);
+                textarea.style.borderColor = '';
+              } catch (e) {
+                textarea.style.borderColor = '#dc3545';
+              }
+            });
+            jsonField.appendChild(textarea);
+            body.appendChild(jsonField);
+          } else {
+            makeField(body, def.label, 'text', curVal != null ? String(curVal) : '', (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val || null;
+            });
+          }
+        });
+      }));
+    }
+
     editor.appendChild(makeSection('Visibility', true, (body) => {
       const visFlags = [
         'visible', 'visible_in_view', 'visible_in_edit', 'visible_in_new',
