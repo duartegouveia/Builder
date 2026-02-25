@@ -842,7 +842,12 @@ const PRODUCTS_JSON = {
     }
   },
   "options": {
-    "relation.single_item_mode": [ "dialog", "right", "bottom" ]
+    "relation.single_item_mode": [ "dialog", "right", "bottom" ],
+    "category": [
+      { "electronics": { "pt": "Eletrónica", "en": "Electronics", "es": "Electrónica", "fr": "Électronique", "it": "Elettronica", "de": "Elektronik" } },
+      { "clothing": { "pt": "Roupa", "en": "Clothing", "es": "Ropa", "fr": "Vêtements", "it": "Abbigliamento", "de": "Kleidung" } },
+      { "food": { "pt": "Alimentação", "en": "Food", "es": "Alimentación", "fr": "Alimentation", "it": "Alimentari", "de": "Lebensmittel" } }
+    ]
   },
   "rel_options": {
     "editable": true,
@@ -17797,6 +17802,150 @@ function buildI18nEditor(obj, editable, onChange) {
   return wrapper;
 }
 
+function buildArrayOfObjectsEditor(arr, editable, onChange) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'array-obj-editor-wrapper';
+  const items = arr.map(item => {
+    if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
+      const entries = Object.entries(item);
+      if (entries.length === 1) {
+        return { key: entries[0][0], value: entries[0][1] };
+      }
+      return { key: '', value: item };
+    }
+    return { key: '', value: item };
+  });
+
+  function serialize() {
+    const result = items.map(it => {
+      if (it.key) {
+        return { [it.key]: it.value };
+      }
+      return it.value;
+    });
+    if (onChange) onChange(result);
+  }
+
+  function renderItems() {
+    wrapper.innerHTML = '';
+    const list = document.createElement('div');
+    list.className = 'array-obj-editor-list';
+
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'array-obj-editor-item';
+
+      const keyInput = document.createElement('input');
+      keyInput.type = 'text';
+      keyInput.className = 'relation-input array-obj-editor-key';
+      keyInput.placeholder = t('relation.objecteditor.item_key');
+      keyInput.value = item.key || '';
+      keyInput.readOnly = !editable;
+      keyInput.addEventListener('input', () => {
+        items[idx].key = keyInput.value;
+        serialize();
+      });
+      row.appendChild(keyInput);
+
+      const valueContainer = document.createElement('div');
+      valueContainer.className = 'array-obj-editor-value';
+
+      if (item.value !== null && typeof item.value === 'object' && !Array.isArray(item.value)) {
+        if (isI18nObject(item.value)) {
+          const i18nEd = buildI18nEditor(item.value, editable, (newVal) => {
+            items[idx].value = newVal;
+            serialize();
+          });
+          valueContainer.appendChild(i18nEd);
+        } else {
+          const objEd = buildObjectEditor(item.value, editable, (newVal) => {
+            items[idx].value = newVal;
+            serialize();
+          });
+          valueContainer.appendChild(objEd);
+        }
+      } else if (Array.isArray(item.value)) {
+        const hasObjects = item.value.some(v => v !== null && typeof v === 'object' && !Array.isArray(v));
+        if (hasObjects) {
+          const nested = buildArrayOfObjectsEditor(item.value, editable, (newVal) => {
+            items[idx].value = newVal;
+            serialize();
+          });
+          valueContainer.appendChild(nested);
+        } else {
+          const mi = buildMultiInput([...item.value], 'string', editable, (newArr) => {
+            items[idx].value = newArr;
+            serialize();
+          });
+          valueContainer.appendChild(mi);
+        }
+      } else {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'relation-input input-size-long';
+        inp.value = item.value !== null && item.value !== undefined ? String(item.value) : '';
+        inp.readOnly = !editable;
+        inp.addEventListener('input', () => {
+          items[idx].value = inp.value;
+          serialize();
+        });
+        valueContainer.appendChild(inp);
+      }
+      row.appendChild(valueContainer);
+
+      if (editable) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'multi-input-remove';
+        removeBtn.innerHTML = '✕';
+        removeBtn.title = t('relation.objecteditor.remove_title');
+        removeBtn.addEventListener('click', () => {
+          items.splice(idx, 1);
+          renderItems();
+          serialize();
+        });
+        row.appendChild(removeBtn);
+      }
+
+      list.appendChild(row);
+    });
+
+    wrapper.appendChild(list);
+
+    if (editable) {
+      const btnRow = document.createElement('div');
+      btnRow.className = 'array-obj-editor-buttons';
+
+      const addObjBtn = document.createElement('button');
+      addObjBtn.type = 'button';
+      addObjBtn.className = 'object-editor-add-btn';
+      addObjBtn.textContent = '+ ' + t('relation.objecteditor.add_object');
+      addObjBtn.addEventListener('click', () => {
+        items.push({ key: '', value: {} });
+        renderItems();
+        serialize();
+      });
+      btnRow.appendChild(addObjBtn);
+
+      const addValBtn = document.createElement('button');
+      addValBtn.type = 'button';
+      addValBtn.className = 'object-editor-add-btn';
+      addValBtn.textContent = '+ ' + t('relation.objecteditor.add_value');
+      addValBtn.addEventListener('click', () => {
+        items.push({ key: '', value: '' });
+        renderItems();
+        serialize();
+      });
+      btnRow.appendChild(addValBtn);
+
+      wrapper.appendChild(btnRow);
+    }
+  }
+
+  renderItems();
+  return wrapper;
+}
+
 function buildObjectEditor(obj, editable, onChange, title) {
   const wrapper = document.createElement('div');
   wrapper.className = 'object-editor-wrapper';
@@ -17862,20 +18011,31 @@ function buildObjectEditor(obj, editable, onChange, title) {
         valueContainer.appendChild(objEd);
       }
     } else if (Array.isArray(value)) {
-      const baseKinds = value.map(v => {
-        if (typeof v === 'boolean') return 'boolean';
-        if (typeof v === 'number') return Number.isInteger(v) ? 'int' : 'float';
-        return 'string';
-      });
-      const unique = [...new Set(baseKinds)];
-      const baseType = unique.length === 1 ? unique[0] : 'string';
-      field._currentValue = [...value];
-      const multiInput = buildMultiInput([...value], baseType, editable, (newArr) => {
-        field._currentValue = newArr;
-        collectValues();
-      });
-      field._gatherValue = () => field._currentValue;
-      valueContainer.appendChild(multiInput);
+      const hasObjects = value.some(v => v !== null && typeof v === 'object' && !Array.isArray(v));
+      if (hasObjects) {
+        field._currentValue = value.map(v => typeof v === 'object' && v !== null ? { ...v } : v);
+        const arrObjEd = buildArrayOfObjectsEditor([...value], editable, (newArr) => {
+          field._currentValue = newArr;
+          collectValues();
+        });
+        field._gatherValue = () => field._currentValue;
+        valueContainer.appendChild(arrObjEd);
+      } else {
+        const baseKinds = value.map(v => {
+          if (typeof v === 'boolean') return 'boolean';
+          if (typeof v === 'number') return Number.isInteger(v) ? 'int' : 'float';
+          return 'string';
+        });
+        const unique = [...new Set(baseKinds)];
+        const baseType = unique.length === 1 ? unique[0] : 'string';
+        field._currentValue = [...value];
+        const multiInput = buildMultiInput([...value], baseType, editable, (newArr) => {
+          field._currentValue = newArr;
+          collectValues();
+        });
+        field._gatherValue = () => field._currentValue;
+        valueContainer.appendChild(multiInput);
+      }
     } else if (typeof value === 'boolean') {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
@@ -17948,10 +18108,24 @@ function buildObjectEditor(obj, editable, onChange, title) {
     keyInput.className = 'relation-input input-size-medium';
     keyInput.placeholder = t('relation.objecteditor.key_placeholder');
 
+    const typeSelect = document.createElement('select');
+    typeSelect.className = 'relation-input';
+    typeSelect.style.cssText = 'width:auto;min-width:70px;';
+    [['string', 'text'], ['i18n', 'i18n'], ['object', '{ }'], ['array', '[ {key:i18n} ]']].forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      typeSelect.appendChild(opt);
+    });
+
     const valInput = document.createElement('input');
     valInput.type = 'text';
     valInput.className = 'relation-input input-size-long';
     valInput.placeholder = t('relation.objecteditor.value_placeholder');
+
+    typeSelect.addEventListener('change', () => {
+      valInput.style.display = typeSelect.value === 'string' ? '' : 'none';
+    });
 
     const confirmBtn = document.createElement('button');
     confirmBtn.className = 'object-editor-confirm-btn';
@@ -17960,6 +18134,7 @@ function buildObjectEditor(obj, editable, onChange, title) {
     confirmBtn.title = t('relation.objecteditor.save_title');
 
     addRow.appendChild(keyInput);
+    addRow.appendChild(typeSelect);
     addRow.appendChild(valInput);
     addRow.appendChild(confirmBtn);
 
@@ -17982,11 +18157,23 @@ function buildObjectEditor(obj, editable, onChange, title) {
         showToast(t('relation.objecteditor.key_exists'), 'error');
         return;
       }
-      const newVal = valInput.value;
+      const selectedType = typeSelect.value;
+      let newVal;
+      if (selectedType === 'i18n') {
+        newVal = {};
+      } else if (selectedType === 'object') {
+        newVal = {};
+      } else if (selectedType === 'array') {
+        newVal = [{ '': {} }];
+      } else {
+        newVal = valInput.value;
+      }
       container.appendChild(buildFieldRow(newKey, newVal));
       collectValues();
       keyInput.value = '';
       valInput.value = '';
+      typeSelect.value = 'string';
+      valInput.style.display = '';
       addRow.style.display = 'none';
     }
 

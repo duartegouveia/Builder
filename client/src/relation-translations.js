@@ -358,6 +358,9 @@ window.RELATION_TRANSLATIONS = {
   "relation.objecteditor.add_title": { pt: "Adicionar chave/valor", en: "Add key/value", es: "Añadir clave/valor", fr: "Ajouter clé/valeur", it: "Aggiungi chiave/valore", de: "Schlüssel/Wert hinzufügen" },
   "relation.objecteditor.save_title": { pt: "Guardar", en: "Save", es: "Guardar", fr: "Enregistrer", it: "Salva", de: "Speichern" },
   "relation.objecteditor.remove_title": { pt: "Remover", en: "Remove", es: "Eliminar", fr: "Retirer", it: "Rimuovi", de: "Entfernen" },
+  "relation.objecteditor.add_object": { pt: "Adicionar objeto", en: "Add object", es: "Añadir objeto", fr: "Ajouter objet", it: "Aggiungi oggetto", de: "Objekt hinzufügen" },
+  "relation.objecteditor.add_value": { pt: "Adicionar valor", en: "Add value", es: "Añadir valor", fr: "Ajouter valeur", it: "Aggiungi valore", de: "Wert hinzufügen" },
+  "relation.objecteditor.item_key": { pt: "chave do item", en: "item key", es: "clave del item", fr: "clé de l'élément", it: "chiave dell'elemento", de: "Element-Schlüssel" },
 
   // ─── FILE UPLOAD ──────────────────────────────────────────
   "relation.file.no_files": { pt: "Sem ficheiros", en: "No files", es: "Sin archivos", fr: "Aucun fichier", it: "Nessun file", de: "Keine Dateien" },
