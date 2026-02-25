@@ -543,9 +543,36 @@ function getAttFullName(st, colIdx) {
 function getColumnOptions(st, colName) {
   const colDef = st.relation?.columns?.[colName];
   if (isAttObject(colDef) && colDef.options && typeof colDef.options === 'object') {
-    return colDef.options;
+    return resolveOptionsForDisplay(colDef.options);
   }
   return st.options?.[colName] || {};
+}
+
+function resolveOptionsForDisplay(opts) {
+  if (!opts || typeof opts !== 'object') return {};
+  const lang = window.currentLang || 'pt';
+  const resolved = {};
+  for (const [k, v] of Object.entries(opts)) {
+    if (Array.isArray(v)) {
+      const labels = v.map(item => {
+        if (typeof item === 'object' && item !== null) {
+          const entries = Object.entries(item);
+          if (entries.length === 1) {
+            const val = entries[0][1];
+            if (typeof val === 'object' && val !== null) {
+              return val[lang] || val.en || val.pt || Object.values(val)[0] || entries[0][0];
+            }
+            return String(val);
+          }
+        }
+        return typeof item === 'string' ? item : String(item);
+      });
+      resolved[k] = labels.join(', ');
+    } else {
+      resolved[k] = v;
+    }
+  }
+  return resolved;
 }
 
 function getI18nText(value, lang) {
@@ -28385,12 +28412,16 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
           const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
 
           function normalizeOptions(opts) {
+            const defLang = window.currentLang || 'pt';
             if (Array.isArray(opts)) {
               return opts.map(o => {
-                if (typeof o === 'string') return { key: o, items: [{ key: o, i18n: {} }] };
+                if (typeof o === 'string') return { key: o, items: [{ key: o, i18n: { [defLang]: o } }] };
                 if (o.key && o.items) return o;
-                if (o.key && o.label) return { key: o.key, items: [{ key: o.key, i18n: typeof o.label === 'object' ? o.label : {} }] };
-                return { key: String(o), items: [{ key: String(o), i18n: {} }] };
+                if (o.key && o.label) {
+                  const i18n = typeof o.label === 'object' ? o.label : { [defLang]: String(o.label) };
+                  return { key: o.key, items: [{ key: o.key, i18n }] };
+                }
+                return { key: String(o), items: [{ key: String(o), i18n: { [defLang]: String(o) } }] };
               });
             }
             return Object.entries(opts).map(([k, v]) => {
@@ -28399,18 +28430,20 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
                   if (typeof item === 'object' && item !== null) {
                     const entries = Object.entries(item);
                     if (entries.length === 1) {
-                      return { key: entries[0][0], i18n: typeof entries[0][1] === 'object' ? entries[0][1] : {} };
+                      const itemVal = entries[0][1];
+                      const i18n = typeof itemVal === 'object' && itemVal !== null ? itemVal : { [defLang]: String(itemVal) };
+                      return { key: entries[0][0], i18n };
                     }
                     return { key: JSON.stringify(item), i18n: {} };
                   }
-                  return { key: String(item), i18n: {} };
+                  return { key: String(item), i18n: { [defLang]: String(item) } };
                 });
                 return { key: k, items };
               }
               if (typeof v === 'object' && v !== null) {
                 return { key: k, items: [{ key: k, i18n: v }] };
               }
-              return { key: k, items: [{ key: k, i18n: {} }] };
+              return { key: k, items: [{ key: k, i18n: { [defLang]: String(v) } }] };
             });
           }
 
