@@ -18798,6 +18798,18 @@ function openNestedRelationDialog(relationData) {
 
 // Show content based on single_item_mode setting
 // Returns a cleanup function if content is displayed in detail panel
+function focusFirstElement(container) {
+  if (!container) return;
+  const focusable = container.querySelector(
+    'input:not([type="hidden"]):not([disabled]):not([readonly]), ' +
+    'textarea:not([disabled]):not([readonly]), ' +
+    'select:not([disabled]), ' +
+    '[contenteditable="true"], ' +
+    'button:not([disabled]):not(.btn-close-dialog):not(.btn-close-detail-panel):not(.close-popup):not(.close-panel)'
+  );
+  if (focusable) focusable.focus();
+}
+
 function showContentBasedOnMode(st, contentBuilder, title = '', footerButtonsHtml = '') {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   
@@ -18846,7 +18858,7 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
   // Toggle .has-detail class on wrapper for proper layout
   updateDetailPanelState(st);
   
-  // Scroll detail panel to top and into view
+  // Scroll detail panel to top and into view, then focus first element
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   setTimeout(() => {
     detailPanel.scrollTop = 0;
@@ -18856,6 +18868,7 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
     } else if (singleItemMode === 'right') {
       detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+    focusFirstElement(body);
   }, 50);
   
   // Set up close handler
@@ -18904,6 +18917,8 @@ function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '') 
   const body = dialog.querySelector('.popup-content-body');
   contentBuilder(body);
   
+  setTimeout(() => { focusFirstElement(body); }, 50);
+
   const closeDialog = () => {
     overlay.remove();
     dialog.remove();
