@@ -25155,8 +25155,36 @@ function reinitRelationFromStructure(st) {
   switchViewForInstance(newSt, 'structure');
 }
 
+function stripBase64FromFileColumns(relationData) {
+  if (!relationData || !relationData.columns || !relationData.items) return;
+  const colNames = Object.keys(relationData.columns);
+  colNames.forEach((colName, ci) => {
+    const colDef = relationData.columns[colName];
+    const kind = resolveColumnKind(colDef);
+    if (kind === 'file') {
+      relationData.items.forEach(row => {
+        const fileRel = row[ci];
+        if (fileRel && typeof fileRel === 'object' && fileRel.columns && fileRel.columns.data) {
+          const nestedCols = Object.keys(fileRel.columns);
+          const dataIdx = nestedCols.indexOf('data');
+          delete fileRel.columns.data;
+          if (fileRel.items && dataIdx >= 0) {
+            fileRel.items = fileRel.items.map(r => {
+              const nr = [...r];
+              nr.splice(dataIdx, 1);
+              return nr;
+            });
+          }
+        }
+      });
+    }
+  });
+}
+
 function initRelationInstance(container, relationData, options = {}) {
   const { showJsonEditor = false, isNested = false, parentAssociation = null } = options;
+  
+  stripBase64FromFileColumns(relationData);
   
   // Initialize uiState on relation data if not present
   initializeUiState(relationData);
