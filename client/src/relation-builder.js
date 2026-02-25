@@ -3441,6 +3441,118 @@ function configureAssociationRelation(assocRelation, att) {
   return assocRelation;
 }
 
+function buildAssociationDisplayRelation(assocRelation, att) {
+  const cfg = getAssociationConfig(att);
+  if (!cfg || !cfg.counterparts || cfg.counterparts.length === 0) return null;
+
+  const counterparts = cfg.counterparts;
+  const hasDisplayAtts = counterparts.some(cp =>
+    typeof cp === 'object' && Array.isArray(cp.counterpart_display_atts) && cp.counterpart_display_atts.length > 0
+  );
+  if (!hasDisplayAtts) return null;
+
+  const allDisplayAtts = new Set();
+  const singleCounterpart = counterparts.length === 1;
+  for (const cp of counterparts) {
+    if (typeof cp === 'object' && Array.isArray(cp.counterpart_display_atts)) {
+      cp.counterpart_display_atts.forEach(a => allDisplayAtts.add(a));
+    }
+  }
+
+  const displayColumns = { id: 'id' };
+  if (!singleCounterpart) displayColumns.entity = 'string';
+  displayColumns.foreign_key = 'string';
+  for (const attName of allDisplayAtts) {
+    displayColumns[attName] = 'string';
+  }
+
+  const displayItems = [];
+  const srcItems = assocRelation.items || [];
+  const srcColNames = Object.keys(assocRelation.columns);
+  const srcEntityIdx = srcColNames.indexOf('entity');
+  const srcFkIdx = srcColNames.indexOf('foreign_key');
+  for (const row of srcItems) {
+    const srcId = row[0];
+    const entity = srcEntityIdx >= 0 ? row[srcEntityIdx] : row[1];
+    const fk = srcFkIdx >= 0 ? row[srcFkIdx] : row[2];
+
+    const displayRow = [srcId];
+    if (!singleCounterpart) displayRow.push(entity);
+    displayRow.push(fk);
+
+    const cpJson = all_entities[entity];
+    const resolvedVals = {};
+    if (cpJson && cpJson.columns && cpJson.items) {
+      const cpColNames = Object.keys(cpJson.columns);
+      const cpIdColIdx = cpColNames.findIndex(n => {
+        const t = cpJson.columns[n];
+        return t === 'id' || (typeof t === 'object' && t !== null && t.kind === 'id');
+      });
+      const targetRow = cpIdColIdx >= 0 ? cpJson.items.find(r => String(r[cpIdColIdx]) === String(fk)) : null;
+      if (targetRow) {
+        for (const attName of allDisplayAtts) {
+          const idx = cpColNames.indexOf(attName);
+          if (idx >= 0 && targetRow[idx] != null) {
+            resolvedVals[attName] = String(targetRow[idx]);
+          }
+        }
+      }
+    }
+
+    for (const attName of allDisplayAtts) {
+      displayRow.push(resolvedVals[attName] || '');
+    }
+    displayItems.push(displayRow);
+  }
+
+  const displayRelation = {
+    pot: 'relation',
+    guid: assocRelation.guid || '',
+    name: assocRelation.name || '',
+    columns: displayColumns,
+    rel_options: {
+      ...(assocRelation.rel_options || {}),
+      editable: false,
+      show_id: false
+    },
+    options: assocRelation.options || {},
+    items: displayItems,
+    _sourceAssocRelation: assocRelation
+  };
+
+  const cv = {};
+  if (!singleCounterpart) cv.entity = 0;
+  cv.foreign_key = 0;
+  for (const attName of allDisplayAtts) {
+    cv[attName] = 0;
+  }
+  displayRelation.rel_options.columns_visible = cv;
+
+  return displayRelation;
+}
+
+function syncAssociationDisplay(nestedSt) {
+  if (!nestedSt || !nestedSt.relation || !nestedSt.relation._sourceAssocRelation) return;
+  const srcRelation = nestedSt.relation._sourceAssocRelation;
+  const pa = nestedSt._parentAssociation;
+  if (!pa) return;
+  const att = pa.att;
+  const newDisplay = buildAssociationDisplayRelation(srcRelation, att);
+  if (newDisplay) {
+    nestedSt.relation.items = newDisplay.items;
+    nestedSt.relation.columns = newDisplay.columns;
+    if (newDisplay.rel_options.columns_visible) {
+      if (nestedSt.rel_options) nestedSt.rel_options.columns_visible = newDisplay.rel_options.columns_visible;
+      if (nestedSt.relation.rel_options) nestedSt.relation.rel_options.columns_visible = newDisplay.rel_options.columns_visible;
+    }
+    nestedSt.columnNames = Object.keys(newDisplay.columns);
+    nestedSt.columnTypes = nestedSt.columnNames.map(n => {
+      const c = newDisplay.columns[n];
+      return typeof c === 'object' ? (c.kind || 'string') : c;
+    });
+  }
+}
+
 function getNextAssociationId(assocRelation) {
   if (!assocRelation || !assocRelation.items || assocRelation.items.length === 0) return '-1';
   const ids = assocRelation.items.map(row => parseInt(row[0]) || 0);
@@ -8549,10 +8661,16 @@ function showCounterpartPicker(counterparts, onSelect) {
 
 function getAssociatedForeignKeys(nestedSt, counterpartName) {
   const keys = new Set();
-  if (!nestedSt || !nestedSt.relation || !nestedSt.relation.items) return keys;
-  nestedSt.relation.items.forEach(row => {
-    const entity = row[1];
-    const fk = row[2];
+  if (!nestedSt || !nestedSt.relation) return keys;
+  const srcRelation = nestedSt.relation._sourceAssocRelation || nestedSt.relation;
+  if (!srcRelation || !srcRelation.items) return keys;
+  const colNames = Object.keys(srcRelation.columns);
+  const entityIdx = colNames.indexOf('entity');
+  const fkIdx = colNames.indexOf('foreign_key');
+  if (entityIdx < 0 || fkIdx < 0) return keys;
+  srcRelation.items.forEach(row => {
+    const entity = row[entityIdx];
+    const fk = row[fkIdx];
     if ((!counterpartName || entity === counterpartName) && fk !== null && fk !== undefined) {
       keys.add(String(fk));
     }
@@ -8636,6 +8754,7 @@ function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
       onSelect: (selectedId) => {
         if (selectedId !== null && selectedId !== undefined) {
           addAssociationBidirectional(parentRowIdx, parentColIdx, counterpartName, String(selectedId), counterpartAttName, parentSt, parentRow);
+          syncAssociationDisplay(nestedSt);
           renderTable(nestedSt);
         }
       }
@@ -8716,6 +8835,7 @@ function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAttName, 
   if (toRemove.length > 0 || toAdd.length > 0) {
     renderTable(parentSt);
     updateJsonOutput(parentSt);
+    syncAssociationDisplay(nestedSt);
     renderTable(nestedSt);
     if (toRemove.length > 0 && toAdd.length > 0) {
       showToast(tf('relation.toast.assoc_updated', {added: toAdd.length, removed: toRemove.length}), 'success');
@@ -16054,8 +16174,7 @@ function showStatisticsPanel(colIdx) {
     <div class="stats-row"><span>${t('relation.stats.null_count')}</span><span>${stats.nullCount} (${stats.nullPercent}%)</span></div>
   `;
   
-  if (type === 'int' || type === 'float' || type === 'range') {
-    // Add box plot visualization
+  if (type === 'int' || type === 'float' || type === 'range' || type === 'number') {
     statsHtml += generateBoxPlotSVG(stats);
     
     statsHtml += `
@@ -17219,6 +17338,14 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
     return arr.map(v => formatValueForViewDisplay(v, baseType, null, -1)).join('<br>');
   }
   
+  if (type === 'number') {
+    if (value && typeof value === 'object') {
+      const display = value.input !== undefined && value.input !== '' ? String(value.input) : (value.value !== undefined ? String(value.value) : '');
+      return `<span class="number-value">${escapeHtml(display)}</span>`;
+    }
+    return `<span class="number-value">${escapeHtml(String(value))}</span>`;
+  }
+
   if (type === 'boolean') {
     return value ? '<span class="bool-true">✓ true</span>' : '<span class="bool-false">✗ false</span>';
   }
@@ -18602,12 +18729,20 @@ function showNestedRelationDialog(rowIdx, colIdx, st = state) {
       config: getAssociationConfig(att)
     };
   }
+
+  let relationToDisplay = nestedRelation;
+  if (isAssoc) {
+    const displayRel = buildAssociationDisplayRelation(nestedRelation, att);
+    if (displayRel) {
+      relationToDisplay = displayRel;
+      instanceOptions.parentAssociation.sourceAssocRelation = nestedRelation;
+    }
+  }
   
   // Use mode-based display based on parent's single_item_mode
   showContentBasedOnMode(st, (container) => {
-    // Create a nested relation builder inside the container
     container.classList.add('nested-relation-builder-container');
-    initRelationInstance(container, nestedRelation, instanceOptions);
+    initRelationInstance(container, relationToDisplay, instanceOptions);
   }, title);
 }
 
@@ -29173,8 +29308,11 @@ function showStatisticsPanelForInstance(st, colIdx) {
   let statsHtml = `<h4 style="margin-bottom: 0.5rem;">${name} Statistics</h4>`;
   statsHtml += `<p>Count: ${values.length}</p>`;
   
-  if (['int', 'float'].includes(type) && values.length > 0) {
-    const numValues = values.map(Number).filter(n => !isNaN(n));
+  if (['int', 'float', 'range', 'number'].includes(type) && values.length > 0) {
+    const numValues = values.map(v => {
+      if (type === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
+      return Number(v);
+    }).filter(n => !isNaN(n));
     if (numValues.length > 0) {
       const sum = numValues.reduce((a, b) => a + b, 0);
       const mean = sum / numValues.length;
