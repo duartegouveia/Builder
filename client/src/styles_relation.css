@@ -7131,6 +7131,43 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   border-color: var(--primary);
   box-shadow: 0 0 0 2px var(--primary-100, rgba(59,130,246,0.2));
 }
+.structure-i18n-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.structure-i18n-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.structure-i18n-lang {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  min-width: 18px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.structure-i18n-input {
+  flex: 1;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--card, #fff);
+  color: var(--foreground);
+  font-size: 11px;
+  font-family: inherit;
+}
+
+.structure-i18n-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-100, rgba(59,130,246,0.2));
+}
+
 .structure-field input[type="checkbox"] {
   width: 16px;
   height: 16px;

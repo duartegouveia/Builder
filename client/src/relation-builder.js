@@ -27945,6 +27945,36 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
       });
       select.addEventListener('change', () => onInput(select.value));
       field.appendChild(select);
+    } else if (type === 'i18n') {
+      const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+      const i18nObj = (value && typeof value === 'object' && !Array.isArray(value)) ? value : (typeof value === 'string' && value ? { [window.currentLang || 'pt']: value } : {});
+      const i18nContainer = document.createElement('div');
+      i18nContainer.className = 'structure-i18n-container';
+      i18nLangs.forEach(lang => {
+        const row = document.createElement('div');
+        row.className = 'structure-i18n-row';
+        const langLabel = document.createElement('span');
+        langLabel.className = 'structure-i18n-lang';
+        langLabel.textContent = lang;
+        row.appendChild(langLabel);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'structure-i18n-input';
+        input.value = i18nObj[lang] || '';
+        input.placeholder = lang;
+        input.addEventListener('input', () => {
+          const updated = {};
+          i18nContainer.querySelectorAll('.structure-i18n-row').forEach(r => {
+            const lg = r.querySelector('.structure-i18n-lang').textContent;
+            const v = r.querySelector('.structure-i18n-input').value;
+            if (v) updated[lg] = v;
+          });
+          onInput(Object.keys(updated).length > 0 ? updated : undefined);
+        });
+        row.appendChild(input);
+        i18nContainer.appendChild(row);
+      });
+      field.appendChild(i18nContainer);
     } else {
       const input = document.createElement('input');
       input.type = type === 'number' ? 'number' : 'text';
@@ -27980,15 +28010,15 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
     });
 
     if (isAtt) {
-      makeField(body, 'Display Name', 'text', currentAtt?.name || '', (val) => {
+      makeField(body, 'Display Name', 'i18n', currentAtt?.name || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.name = val;
       });
-      makeField(body, 'Short Name', 'text', currentAtt?.short_name || '', (val) => {
+      makeField(body, 'Short Name', 'i18n', currentAtt?.short_name || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.short_name = val;
       });
-      makeField(body, 'Description', 'text', currentAtt?.description || '', (val) => {
+      makeField(body, 'Description', 'i18n', currentAtt?.description || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.description = val;
       });
