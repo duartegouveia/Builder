@@ -27491,21 +27491,6 @@ function buildRelationInfoPanel(st, reRender) {
   const rel = st.relation;
   if (!rel) return panel;
 
-  const pending = {
-    name: null,
-    title: null,
-    options: null
-  };
-
-  function hasPending() {
-    return pending.name !== null || pending.title !== null || pending.options !== null;
-  }
-
-  function updateApplyBar() {
-    const show = hasPending();
-    applyBar.style.display = show ? 'flex' : 'none';
-  }
-
   const makeField = (label, value, onChange) => {
     const row = document.createElement('div');
     row.className = 'rel-options-row rel-options-text-row';
@@ -27522,12 +27507,12 @@ function buildRelationInfoPanel(st, reRender) {
   };
 
   body.appendChild(makeField('name', rel.name, (val) => {
-    pending.name = val;
-    updateApplyBar();
+    rel.name = val;
+    updateJsonOutput(st);
   }));
 
   const langs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
-  const titleSnapshot = rel.title ? { ...rel.title } : {};
+  if (!rel.title) rel.title = {};
 
   const titleSection = document.createElement('div');
   titleSection.className = 'rel-options-section';
@@ -27536,10 +27521,14 @@ function buildRelationInfoPanel(st, reRender) {
   titleHeader.textContent = 'title (i18n)';
   titleSection.appendChild(titleHeader);
   langs.forEach(lang => {
-    titleSection.appendChild(makeField(lang, titleSnapshot[lang] || '', (val) => {
-      if (!pending.title) pending.title = { ...titleSnapshot };
-      if (val) { pending.title[lang] = val; } else { delete pending.title[lang]; }
-      updateApplyBar();
+    titleSection.appendChild(makeField(lang, rel.title[lang] || '', (val) => {
+      if (val) { rel.title[lang] = val; } else { delete rel.title[lang]; }
+      updateJsonOutput(st);
+      const titleEl = st.container ? st.container.querySelector('.relation-title') : document.querySelector('.relation-title');
+      if (titleEl) {
+        const currentLang = window.currentLang || 'pt';
+        titleEl.textContent = rel.title[currentLang] || rel.title.en || rel.title.pt || rel.name || '';
+      }
     }));
   });
   body.appendChild(titleSection);
@@ -27559,55 +27548,31 @@ function buildRelationInfoPanel(st, reRender) {
     }
   }
   const optionsEditor = buildObjectEditor(displayOptions, true, (newVal) => {
-    pending.options = newVal;
-    updateApplyBar();
+    const preserved = {};
+    if (rel.options) {
+      for (const k of optionsExcludeKeys) {
+        if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
+      }
+    }
+    rel.options = { ...preserved, ...newVal };
+    st.options = rel.options;
+    updateJsonOutput(st);
   });
   optionsSection.appendChild(optionsEditor);
   body.appendChild(optionsSection);
 
   const applyBar = document.createElement('div');
   applyBar.className = 'rel-options-apply-bar';
-  applyBar.style.display = 'none';
+  applyBar.style.cssText = 'margin-top:10px;';
 
   const applyBtn = document.createElement('button');
   applyBtn.type = 'button';
   applyBtn.className = 'structure-btn-apply';
   applyBtn.textContent = t('relation.structure.ro_apply');
   applyBtn.addEventListener('click', () => {
-    if (pending.name !== null) {
-      rel.name = pending.name;
-    }
-    if (pending.title !== null) {
-      rel.title = pending.title;
-    }
-    if (pending.options !== null) {
-      const preserved = {};
-      if (rel.options) {
-        for (const k of optionsExcludeKeys) {
-          if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
-        }
-      }
-      rel.options = { ...preserved, ...pending.options };
-      st.options = rel.options;
-    }
-    pending.name = null;
-    pending.title = null;
-    pending.options = null;
     reinitRelationFromStructure(st);
   });
   applyBar.appendChild(applyBtn);
-
-  const cancelBtn = document.createElement('button');
-  cancelBtn.type = 'button';
-  cancelBtn.className = 'structure-btn-cancel';
-  cancelBtn.textContent = t('relation.structure.ro_cancel');
-  cancelBtn.addEventListener('click', () => {
-    pending.name = null;
-    pending.title = null;
-    pending.options = null;
-    reinitRelationFromStructure(st);
-  });
-  applyBar.appendChild(cancelBtn);
 
   body.appendChild(applyBar);
 
