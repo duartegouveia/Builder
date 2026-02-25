@@ -188,14 +188,24 @@ function isNumberContinuous(cfg) {
   return isNumberContinuousDefault(cfg.group);
 }
 
+function normalizeNumberStr(s) {
+  const decSep = window.decimalSeparator || '.';
+  if (decSep === ',') {
+    s = s.replace(/\./g, '').replace(/,/g, '.');
+  } else {
+    s = s.replace(/,/g, '');
+  }
+  return s;
+}
+
 function parseBaseNumber(str) {
   str = str.trim();
   if (!str) return null;
   if (str.includes('/')) {
     const parts = str.split('/');
     if (parts.length === 2) {
-      const num = parseFloat(parts[0]);
-      const den = parseFloat(parts[1]);
+      const num = parseFloat(normalizeNumberStr(parts[0]));
+      const den = parseFloat(normalizeNumberStr(parts[1]));
       if (!isNaN(num) && !isNaN(den) && den !== 0) return num / den;
     }
     return null;
@@ -254,7 +264,8 @@ function parseBaseNumber(str) {
     const v = parseInt(bin, 2);
     return isNaN(v) ? null : v;
   }
-  const v = parseFloat(str);
+  const normalized = normalizeNumberStr(str);
+  const v = parseFloat(normalized);
   return isNaN(v) ? null : v;
 }
 
