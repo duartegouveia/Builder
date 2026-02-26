@@ -1039,146 +1039,146 @@ const NAMED_COLORS_RELATION = {
   title: { pt: "Cores CSS com nome", en: "CSS Named Colors", es: "Colores CSS con nombre", fr: "Couleurs CSS nommées", it: "Colori CSS con nome", de: "Benannte CSS-Farben" },
   columns: { id: "id", hex: "string", name: "i18n", panel: "string", x: "float", y: "float", lx: "float", ly: "float" },
   items: [
-    [1,"#CD5C5C",{pt:"Vermelho Indiano",en:"Indian Red",es:"Rojo Indio",fr:"Rouge Indien",it:"Rosso Indiano",de:"Indischrot"},"reds",43,50,12,0],
-    [2,"#F08080",{pt:"Coral Claro",en:"Light Coral",es:"Coral Claro",fr:"Corail Clair",it:"Corallo Chiaro",de:"Helles Korall"},"reds",60,56,12,0],
-    [3,"#FA8072",{pt:"Salmão",en:"Salmon",es:"Salmón",fr:"Saumon",it:"Salmone",de:"Lachs"},"reds",58,65,12,0],
-    [4,"#E9967A",{pt:"Salmão Escuro",en:"Dark Salmon",es:"Salmón Oscuro",fr:"Saumon Foncé",it:"Salmone Scuro",de:"Dunkler Lachs"},"reds",62,66,12,0],
-    [5,"#FFA07A",{pt:"Salmão Claro",en:"Light Salmon",es:"Salmón Claro",fr:"Saumon Clair",it:"Salmone Chiaro",de:"Heller Lachs"},"reds",66,75,12,0],
-    [6,"#DC143C",{pt:"Carmesim",en:"Crimson",es:"Carmesí",fr:"Cramoisi",it:"Cremisi",de:"Karmesinrot"},"reds",23,41,12,0],
-    [7,"#FF0000",{pt:"Vermelho",en:"Red",es:"Rojo",fr:"Rouge",it:"Rosso",de:"Rot"},"reds",10,73,12,0],
-    [8,"#B22222",{pt:"Tijolo Refratário",en:"Fire Brick",es:"Ladrillo",fr:"Brique de Feu",it:"Mattone",de:"Schamottstein"},"reds",17,49,12,0],
-    [9,"#8B0000",{pt:"Vermelho Escuro",en:"Dark Red",es:"Rojo Oscuro",fr:"Rouge Foncé",it:"Rosso Scuro",de:"Dunkelrot"},"reds",1,42,12,0],
-    [10,"#FFC0CB",{pt:"Rosa",en:"Pink",es:"Rosa",fr:"Rose",it:"Rosa",de:"Rosa"},"reds",88,48,12,0],
-    [11,"#FFB6C1",{pt:"Rosa Claro",en:"Light Pink",es:"Rosa Claro",fr:"Rose Clair",it:"Rosa Chiaro",de:"Hellrosa"},"reds",85,49,12,0],
-    [12,"#FF69B4",{pt:"Rosa Quente",en:"Hot Pink",es:"Rosa Intenso",fr:"Rose Vif",it:"Rosa Acceso",de:"Leuchtendes Rosa"},"reds",67,24,12,0],
-    [13,"#FF1493",{pt:"Rosa Profundo",en:"Deep Pink",es:"Rosa Profundo",fr:"Rose Profond",it:"Rosa Intenso",de:"Tiefrosa"},"reds",43,7,12,0],
-    [14,"#C71585",{pt:"Violeta Vermelho Médio",en:"Medium Violet Red",es:"Rojo Violeta Medio",fr:"Rouge Violet Moyen",it:"Rosso Viola Medio",de:"Mittelviolettrot"},"reds",36,0,12,0],
-    [15,"#DB7093",{pt:"Violeta Vermelho Pálido",en:"Pale Violet Red",es:"Rojo Violeta Pálido",fr:"Rouge Violet Pâle",it:"Rosso Viola Pallido",de:"Blassviolettrot"},"reds",59,34,12,0],
-    [16,"#FF6347",{pt:"Tomate",en:"Tomato",es:"Tomate",fr:"Tomate",it:"Pomodoro",de:"Tomate"},"reds",44,77,12,0],
-    [17,"#FF7F50",{pt:"Coral",en:"Coral",es:"Coral",fr:"Corail",it:"Corallo",de:"Koralle"},"reds",51,83,12,0],
-    [18,"#FF4500",{pt:"Vermelho Alaranjado",en:"Orange Red",es:"Rojo Anaranjado",fr:"Rouge Orangé",it:"Rosso Arancio",de:"Orangerot"},"reds",24,100,12,0],
-    [19,"#800000",{pt:"Castanho Avermelhado",en:"Maroon",es:"Granate",fr:"Marron",it:"Granata",de:"Kastanienbraun"},"reds",0,40,12,0],
-    [20,"#FFE4E1",{pt:"Rosa Enevoado",en:"Misty Rose",es:"Rosa Brumoso",fr:"Rose Brumeux",it:"Rosa Nebbioso",de:"Altrosa"},"reds",100,51,12,0],
-    [21,"#FF8C00",{pt:"Laranja Escuro",en:"Dark Orange",es:"Naranja Oscuro",fr:"Orange Foncé",it:"Arancione Scuro",de:"Dunkelorange"},"yellow_orange_brown",15,64,12,0],
-    [22,"#FFA500",{pt:"Laranja",en:"Orange",es:"Naranja",fr:"Orange",it:"Arancione",de:"Orange"},"yellow_orange_brown",20,71,12,0],
-    [23,"#FFD700",{pt:"Ouro",en:"Gold",es:"Oro",fr:"Or",it:"Oro",de:"Gold"},"yellow_orange_brown",28,87,12,0],
-    [24,"#FFFF00",{pt:"Amarelo",en:"Yellow",es:"Amarillo",fr:"Jaune",it:"Giallo",de:"Gelb"},"yellow_orange_brown",35,100,12,0],
-    [25,"#FFFFE0",{pt:"Amarelo Claro",en:"Light Yellow",es:"Amarillo Claro",fr:"Jaune Clair",it:"Giallo Chiaro",de:"Hellgelb"},"yellow_orange_brown",96,41,12,0],
-    [26,"#FFFACD",{pt:"Chiffon de Limão",en:"Lemon Chiffon",es:"Gasa de Limón",fr:"Mousseline de Citron",it:"Chiffon Limone",de:"Zitronenchiffon"},"yellow_orange_brown",90,45,12,0],
-    [27,"#FAFAD2",{pt:"Amarelo Dourado Claro",en:"Light Goldenrod Yellow",es:"Amarillo Vara de Oro Claro",fr:"Jaune Verge d'Or Clair",it:"Giallo Verga d'Oro Chiaro",de:"Helles Goldrutengelb"},"yellow_orange_brown",91,42,12,0],
-    [28,"#FFEFD5",{pt:"Chicote de Papaia",en:"Papaya Whip",es:"Látigo de Papaya",fr:"Fouet de Papaye",it:"Frusta di Papaya",de:"Papayacreme"},"yellow_orange_brown",90,39,12,0],
-    [29,"#FFE4B5",{pt:"Mocassim",en:"Moccasin",es:"Mocasín",fr:"Mocassin",it:"Mocassino",de:"Mokassin"},"yellow_orange_brown",79,44,12,0],
-    [30,"#FFDAB9",{pt:"Pêssego",en:"Peach Puff",es:"Soplo de Melocotón",fr:"Bouffée de Pêche",it:"Soffio di Pesca",de:"Pfirsich"},"yellow_orange_brown",79,40,12,0],
-    [31,"#EEE8AA",{pt:"Dourado Pálido",en:"Pale Goldenrod",es:"Vara de Oro Pálido",fr:"Verge d'Or Pâle",it:"Verga d'Oro Pallido",de:"Blasse Goldrutenfarbe"},"yellow_orange_brown",76,44,12,0],
-    [32,"#F0E68C",{pt:"Caqui",en:"Khaki",es:"Caqui",fr:"Kaki",it:"Kaki",de:"Khaki"},"yellow_orange_brown",68,52,12,0],
-    [33,"#BDB76B",{pt:"Caqui Escuro",en:"Dark Khaki",es:"Caqui Oscuro",fr:"Kaki Foncé",it:"Kaki Scuro",de:"Dunkles Khaki"},"yellow_orange_brown",47,33,12,0],
-    [34,"#FFF8DC",{pt:"Seda de Milho",en:"Cornsilk",es:"Seda de Maíz",fr:"Soie de Maïs",it:"Seta di Mais",de:"Maisseide"},"yellow_orange_brown",93,40,12,0],
-    [35,"#FFEBCD",{pt:"Amêndoa Branqueada",en:"Blanched Almond",es:"Almendra Blanqueada",fr:"Amande Blanchie",it:"Mandorla Sbiancata",de:"Blanchierte Mandel"},"yellow_orange_brown",87,40,12,0],
-    [36,"#FFE4C4",{pt:"Bisque",en:"Bisque",es:"Bisque",fr:"Bisque",it:"Bisque",de:"Bisque"},"yellow_orange_brown",83,40,12,0],
-    [37,"#FFDEAD",{pt:"Branco Navajo",en:"Navajo White",es:"Blanco Navajo",fr:"Blanc Navajo",it:"Bianco Navajo",de:"Navajoweiß"},"yellow_orange_brown",76,44,12,0],
-    [38,"#F5DEB3",{pt:"Trigo",en:"Wheat",es:"Trigo",fr:"Blé",it:"Grano",de:"Weizen"},"yellow_orange_brown",77,40,12,0],
-    [39,"#DEB887",{pt:"Madeira Robusta",en:"Burly Wood",es:"Madera Robusta",fr:"Bois Robuste",it:"Legno Robusto",de:"Kräftiges Holz"},"yellow_orange_brown",57,34,12,0],
-    [40,"#D2B48C",{pt:"Bronzeado",en:"Tan",es:"Bronceado",fr:"Hâle",it:"Abbronzatura",de:"Hellbraun"},"yellow_orange_brown",57,29,12,0],
-    [41,"#BC8F8F",{pt:"Castanho Rosado",en:"Rosy Brown",es:"Marrón Rosado",fr:"Brun Rosé",it:"Marrone Rosato",de:"Rosébraun"},"yellow_orange_brown",50,11,12,0],
-    [42,"#F4A460",{pt:"Castanho Areia",en:"Sandy Brown",es:"Marrón Arena",fr:"Brun Sable",it:"Marrone Sabbia",de:"Sandbraun"},"yellow_orange_brown",45,43,12,0],
-    [43,"#DAA520",{pt:"Dourado",en:"Goldenrod",es:"Vara de Oro",fr:"Verge d'Or",it:"Verga d'Oro",de:"Goldrute"},"yellow_orange_brown",26,54,12,0],
-    [44,"#B8860B",{pt:"Dourado Escuro",en:"Dark Goldenrod",es:"Vara de Oro Oscuro",fr:"Verge d'Or Foncé",it:"Verga d'Oro Scuro",de:"Dunkle Goldrute"},"yellow_orange_brown",12,42,12,0],
-    [45,"#CD853F",{pt:"Peru",en:"Peru",es:"Perú",fr:"Pérou",it:"Perù",de:"Peru"},"yellow_orange_brown",28,33,12,0],
-    [46,"#D2691E",{pt:"Chocolate",en:"Chocolate",es:"Chocolate",fr:"Chocolat",it:"Cioccolato",de:"Schokolade"},"yellow_orange_brown",14,34,12,0],
-    [47,"#8B4513",{pt:"Castanho Sela",en:"Saddle Brown",es:"Marrón Silla",fr:"Brun Selle",it:"Marrone Sella",de:"Sattelbraun"},"yellow_orange_brown",0,8,12,0],
-    [48,"#A0522D",{pt:"Siena",en:"Sienna",es:"Siena",fr:"Sienne",it:"Siena",de:"Siena"},"yellow_orange_brown",11,11,12,0],
-    [49,"#A52A2A",{pt:"Castanho",en:"Brown",es:"Marrón",fr:"Brun",it:"Marrone",de:"Braun"},"yellow_orange_brown",4,0,12,0],
-    [50,"#FDF5E6",{pt:"Renda Antiga",en:"Old Lace",es:"Encaje Antiguo",fr:"Dentelle Ancienne",it:"Pizzo Antico",de:"Alte Spitze"},"yellow_orange_brown",95,36,12,0],
-    [51,"#FAF0E6",{pt:"Linho",en:"Linen",es:"Lino",fr:"Lin",it:"Lino",de:"Leinen"},"yellow_orange_brown",94,34,12,0],
-    [52,"#FAEBD7",{pt:"Branco Antigo",en:"Antique White",es:"Blanco Antiguo",fr:"Blanc Antique",it:"Bianco Antico",de:"Antikweiß"},"yellow_orange_brown",89,36,12,0],
-    [53,"#F5F5DC",{pt:"Bege",en:"Beige",es:"Beige",fr:"Beige",it:"Beige",de:"Beige"},"yellow_orange_brown",92,37,12,0],
-    [54,"#FFFAF0",{pt:"Branco Floral",en:"Floral White",es:"Blanco Floral",fr:"Blanc Floral",it:"Bianco Floreale",de:"Blumenweiß"},"yellow_orange_brown",99,35,12,0],
-    [55,"#FFFFF0",{pt:"Marfim",en:"Ivory",es:"Marfil",fr:"Ivoire",it:"Avorio",de:"Elfenbein"},"yellow_orange_brown",100,37,12,0],
-    [56,"#FFF5EE",{pt:"Concha",en:"Seashell",es:"Concha",fr:"Coquillage",it:"Conchiglia",de:"Muschel"},"yellow_orange_brown",98,34,12,0],
-    [57,"#00FFFF",{pt:"Água",en:"Aqua",es:"Agua",fr:"Eau",it:"Acqua",de:"Aqua"},"light_blues_greens",23,100,12,0],
-    [58,"#00FFFF",{pt:"Ciano",en:"Cyan",es:"Cian",fr:"Cyan",it:"Ciano",de:"Cyan"},"light_blues_greens",23,100,0,-12],
-    [59,"#E0FFFF",{pt:"Ciano Claro",en:"Light Cyan",es:"Cian Claro",fr:"Cyan Clair",it:"Ciano Chiaro",de:"Helles Cyan"},"light_blues_greens",95,50,12,0],
-    [60,"#AFEEEE",{pt:"Turquesa Pálido",en:"Pale Turquoise",es:"Turquesa Pálido",fr:"Turquoise Pâle",it:"Turchese Pallido",de:"Blasses Türkis"},"light_blues_greens",76,48,12,0],
-    [61,"#7FFFD4",{pt:"Água-Marinha",en:"Aquamarine",es:"Aguamarina",fr:"Aigue-Marine",it:"Acquamarina",de:"Aquamarin"},"light_blues_greens",60,54,12,0],
-    [62,"#40E0D0",{pt:"Turquesa",en:"Turquoise",es:"Turquesa",fr:"Turquoise",it:"Turchese",de:"Türkis"},"light_blues_greens",36,55,12,0],
-    [63,"#48D1CC",{pt:"Turquesa Médio",en:"Medium Turquoise",es:"Turquesa Medio",fr:"Turquoise Moyen",it:"Turchese Medio",de:"Mittleres Türkis"},"light_blues_greens",37,46,12,0],
-    [64,"#00CED1",{pt:"Turquesa Escuro",en:"Dark Turquoise",es:"Turquesa Oscuro",fr:"Turquoise Foncé",it:"Turchese Scuro",de:"Dunkles Türkis"},"light_blues_greens",14,63,12,0],
-    [65,"#20B2AA",{pt:"Verde Mar Claro",en:"Light Sea Green",es:"Verde Mar Claro",fr:"Vert Mer Clair",it:"Verde Mare Chiaro",de:"Helles Meergrün"},"light_blues_greens",19,29,12,0],
-    [66,"#5F9EA0",{pt:"Azul Cadete",en:"Cadet Blue",es:"Azul Cadete",fr:"Bleu Cadet",it:"Blu Cadetto",de:"Kadettenblau"},"light_blues_greens",36,3,12,0],
-    [67,"#008B8B",{pt:"Ciano Escuro",en:"Dark Cyan",es:"Cian Oscuro",fr:"Cyan Foncé",it:"Ciano Scuro",de:"Dunkles Cyan"},"light_blues_greens",2,9,12,0],
-    [68,"#008080",{pt:"Azul-Petróleo",en:"Teal",es:"Verde Azulado",fr:"Sarcelle",it:"Foglia di Tè",de:"Blaugrün"},"light_blues_greens",0,0,12,0],
-    [69,"#B0E0E6",{pt:"Azul Pó",en:"Powder Blue",es:"Azul Polvo",fr:"Bleu Poudre",it:"Blu Polvere",de:"Taubenblau"},"light_blues_greens",74,39,12,0],
-    [70,"#ADD8E6",{pt:"Azul Claro",en:"Light Blue",es:"Azul Claro",fr:"Bleu Clair",it:"Azzurro",de:"Hellblau"},"light_blues_greens",73,36,12,0],
-    [71,"#87CEFA",{pt:"Azul Céu Claro",en:"Light Sky Blue",es:"Azul Cielo Claro",fr:"Bleu Ciel Clair",it:"Azzurro Cielo Chiaro",de:"Helles Himmelblau"},"light_blues_greens",61,49,12,0],
-    [72,"#87CEEB",{pt:"Azul Céu",en:"Sky Blue",es:"Azul Cielo",fr:"Bleu Ciel",it:"Azzurro Cielo",de:"Himmelblau"},"light_blues_greens",60,43,12,0],
-    [73,"#00BFFF",{pt:"Azul Céu Profundo",en:"Deep Sky Blue",es:"Azul Cielo Profundo",fr:"Bleu Ciel Profond",it:"Azzurro Cielo Profondo",de:"Tiefes Himmelblau"},"light_blues_greens",17,76,12,0],
-    [74,"#B0C4DE",{pt:"Azul Aço Claro",en:"Light Steel Blue",es:"Azul Acero Claro",fr:"Bleu Acier Clair",it:"Azzurro Acciaio Chiaro",de:"Helles Stahlblau"},"light_blues_greens",71,25,12,0],
-    [75,"#F0F8FF",{pt:"Azul Alice",en:"Alice Blue",es:"Azul Alicia",fr:"Bleu Alice",it:"Blu Alice",de:"Aliceblau"},"light_blues_greens",99,44,12,0],
-    [76,"#F0FFFF",{pt:"Azul Celeste",en:"Azure",es:"Azur",fr:"Azur",it:"Azzurro Chiaro",de:"Azurblau"},"light_blues_greens",100,46,12,0],
-    [77,"#ADFF2F",{pt:"Amarelo Esverdeado",en:"Green Yellow",es:"Amarillo Verdoso",fr:"Jaune Vert",it:"Giallo Verde",de:"Grüngelb"},"greens",51,5,12,0],
-    [78,"#7FFF00",{pt:"Chartreuse",en:"Chartreuse",es:"Chartreuse",fr:"Chartreuse",it:"Chartreuse",de:"Chartreuse"},"greens",35,8,12,0],
-    [79,"#7CFC00",{pt:"Verde Gramado",en:"Lawn Green",es:"Verde Césped",fr:"Vert Pelouse",it:"Verde Prato",de:"Rasengrün"},"greens",35,9,0,-12],
-    [80,"#00FF00",{pt:"Lima",en:"Lime",es:"Lima",fr:"Citron Vert",it:"Lime",de:"Limette"},"greens",15,55,12,0],
-    [81,"#32CD32",{pt:"Verde Lima",en:"Lime Green",es:"Verde Lima",fr:"Vert Citron",it:"Verde Lime",de:"Limonengrün"},"greens",27,48,12,0],
-    [82,"#98FB98",{pt:"Verde Pálido",en:"Pale Green",es:"Verde Pálido",fr:"Vert Pâle",it:"Verde Pallido",de:"Blassgrün"},"greens",67,44,12,0],
-    [83,"#90EE90",{pt:"Verde Claro",en:"Light Green",es:"Verde Claro",fr:"Vert Clair",it:"Verde Chiaro",de:"Hellgrün"},"greens",63,44,0,12],
-    [84,"#00FA9A",{pt:"Verde Primavera Médio",en:"Medium Spring Green",es:"Verde Primavera Medio",fr:"Vert Printemps Moyen",it:"Verde Primavera Medio",de:"Mittleres Frühlingsgrün"},"greens",42,100,12,0],
-    [85,"#00FF7F",{pt:"Verde Primavera",en:"Spring Green",es:"Verde Primavera",fr:"Vert Printemps",it:"Verde Primavera",de:"Frühlingsgrün"},"greens",38,92,12,0],
-    [86,"#3CB371",{pt:"Verde Mar Médio",en:"Medium Sea Green",es:"Verde Mar Medio",fr:"Vert Mer Moyen",it:"Verde Mare Medio",de:"Mittleres Meergrün"},"greens",38,61,12,0],
-    [87,"#2E8B57",{pt:"Verde Mar",en:"Sea Green",es:"Verde Mar",fr:"Vert Mer",it:"Verde Mare",de:"Meergrün"},"greens",27,56,12,0],
-    [88,"#228B22",{pt:"Verde Floresta",en:"Forest Green",es:"Verde Bosque",fr:"Vert Forêt",it:"Verde Foresta",de:"Waldgrün"},"greens",15,45,12,0],
-    [89,"#008000",{pt:"Verde",en:"Green",es:"Verde",fr:"Vert",it:"Verde",de:"Grün"},"greens",3,47,12,0],
-    [90,"#006400",{pt:"Verde Escuro",en:"Dark Green",es:"Verde Oscuro",fr:"Vert Foncé",it:"Verde Scuro",de:"Dunkelgrün"},"greens",0,45,12,0],
-    [91,"#9ACD32",{pt:"Amarelo Verde",en:"Yellow Green",es:"Verde Amarillo",fr:"Vert Jaune",it:"Verde Giallo",de:"Gelbgrün"},"greens",44,10,12,0],
-    [92,"#6B8E23",{pt:"Verde Oliva Escuro",en:"Olive Drab",es:"Oliva Apagado",fr:"Olive Terne",it:"Oliva Spento",de:"Olivgraubraun"},"greens",28,19,12,0],
-    [93,"#808000",{pt:"Oliva",en:"Olive",es:"Oliva",fr:"Olive",it:"Oliva",de:"Oliv"},"greens",23,0,12,0],
-    [94,"#556B2F",{pt:"Verde Oliva Escuro",en:"Dark Olive Green",es:"Verde Oliva Oscuro",fr:"Vert Olive Foncé",it:"Verde Oliva Scuro",de:"Dunkles Olivgrün"},"greens",23,28,12,0],
-    [95,"#66CDAA",{pt:"Água-Marinha Média",en:"Medium Aquamarine",es:"Aguamarina Media",fr:"Aigue-Marine Moyenne",it:"Acquamarina Media",de:"Mittleres Aquamarin"},"greens",57,64,12,0],
-    [96,"#8FBC8F",{pt:"Verde Mar Escuro",en:"Dark Sea Green",es:"Verde Mar Oscuro",fr:"Vert Mer Foncé",it:"Verde Mare Scuro",de:"Dunkles Meergrün"},"greens",58,40,12,0],
-    [97,"#F0FFF0",{pt:"Orvalho de Mel",en:"Honeydew",es:"Rocío de Miel",fr:"Rosée de Miel",it:"Rugiada di Miele",de:"Honigtau"},"greens",97,38,12,0],
-    [98,"#F5FFFA",{pt:"Creme de Menta",en:"Mint Cream",es:"Crema de Menta",fr:"Crème de Menthe",it:"Crema di Menta",de:"Minzcreme"},"greens",100,39,12,0],
-    [99,"#1E90FF",{pt:"Azul Esquiva",en:"Dodger Blue",es:"Azul Evasor",fr:"Bleu Dodger",it:"Blu Dodger",de:"Dodgerblau"},"dark_blues",86,34,12,0],
-    [100,"#6495ED",{pt:"Azul Centáurea",en:"Cornflower Blue",es:"Azul Aciano",fr:"Bleu Bleuet",it:"Blu Fiordaliso",de:"Kornblumenblau"},"dark_blues",100,67,12,0],
-    [101,"#4682B4",{pt:"Azul Aço",en:"Steel Blue",es:"Azul Acero",fr:"Bleu Acier",it:"Blu Acciaio",de:"Stahlblau"},"dark_blues",74,88,12,0],
-    [102,"#4169E1",{pt:"Azul Real",en:"Royal Blue",es:"Azul Real",fr:"Bleu Royal",it:"Blu Reale",de:"Königsblau"},"dark_blues",74,55,12,0],
-    [103,"#0000FF",{pt:"Azul",en:"Blue",es:"Azul",fr:"Bleu",it:"Blu",de:"Blau"},"dark_blues",28,0,12,0],
-    [104,"#0000CD",{pt:"Azul Médio",en:"Medium Blue",es:"Azul Medio",fr:"Bleu Moyen",it:"Blu Medio",de:"Mittelblau"},"dark_blues",17,29,12,0],
-    [105,"#00008B",{pt:"Azul Escuro",en:"Dark Blue",es:"Azul Oscuro",fr:"Bleu Foncé",it:"Blu Scuro",de:"Dunkelblau"},"dark_blues",2,68,12,0],
-    [106,"#000080",{pt:"Azul Marinha",en:"Navy",es:"Azul Marino",fr:"Bleu Marine",it:"Blu Marina",de:"Marineblau"},"dark_blues",0,74,12,0],
-    [107,"#191970",{pt:"Azul Meia-Noite",en:"Midnight Blue",es:"Azul Medianoche",fr:"Bleu de Minuit",it:"Blu Mezzanotte",de:"Mitternachtsblau"},"dark_blues",11,95,12,0],
-    [108,"#7B68EE",{pt:"Azul Ardósia Médio",en:"Medium Slate Blue",es:"Azul Pizarra Medio",fr:"Bleu Ardoise Moyen",it:"Blu Ardesia Medio",de:"Mittleres Schieferblau"},"dark_blues",90,65,12,0],
-    [109,"#6A5ACD",{pt:"Azul Ardósia",en:"Slate Blue",es:"Azul Pizarra",fr:"Bleu Ardoise",it:"Blu Ardesia",de:"Schieferblau"},"dark_blues",73,77,12,0],
-    [110,"#483D8B",{pt:"Azul Ardósia Escuro",en:"Dark Slate Blue",es:"Azul Pizarra Oscuro",fr:"Bleu Ardoise Foncé",it:"Blu Ardesia Scuro",de:"Dunkles Schieferblau"},"dark_blues",41,100,12,0],
-    [111,"#E6E6FA",{pt:"Lavanda",en:"Lavender",es:"Lavanda",fr:"Lavande",it:"Lavanda",de:"Lavendel"},"purple_violet",100,8,12,0],
-    [112,"#D8BFD8",{pt:"Cardo",en:"Thistle",es:"Cardo",fr:"Chardon",it:"Cardo",de:"Distel"},"purple_violet",83,8,0,12],
-    [113,"#DDA0DD",{pt:"Ameixa",en:"Plum",es:"Ciruela",fr:"Prune",it:"Prugna",de:"Pflaume"},"purple_violet",77,22,12,0],
-    [114,"#EE82EE",{pt:"Violeta",en:"Violet",es:"Violeta",fr:"Violet",it:"Viola",de:"Violett"},"purple_violet",74,44,12,0],
-    [115,"#DA70D6",{pt:"Orquídea",en:"Orchid",es:"Orquídea",fr:"Orchidée",it:"Orchidea",de:"Orchidee"},"purple_violet",63,36,12,0],
-    [116,"#FF00FF",{pt:"Fúcsia",en:"Fuchsia",es:"Fucsia",fr:"Fuchsia",it:"Fucsia",de:"Fuchsie"},"purple_violet",45,100,12,0],
-    [117,"#FF00FF",{pt:"Magenta",en:"Magenta",es:"Magenta",fr:"Magenta",it:"Magenta",de:"Magenta"},"purple_violet",45,100,0,-12],
-    [118,"#BA55D3",{pt:"Orquídea Média",en:"Medium Orchid",es:"Orquídea Media",fr:"Orchidée Moyenne",it:"Orchidea Media",de:"Mittlere Orchidee"},"purple_violet",50,34,12,0],
-    [119,"#9370DB",{pt:"Roxo Médio",en:"Medium Purple",es:"Púrpura Medio",fr:"Pourpre Moyen",it:"Porpora Medio",de:"Mittleres Lila"},"purple_violet",52,12,12,0],
-    [120,"#663399",{pt:"Roxo Rebeca",en:"Rebecca Purple",es:"Púrpura Rebeca",fr:"Pourpre Rébecca",it:"Porpora Rebecca",de:"Rebeccalila"},"purple_violet",21,0,12,0],
-    [121,"#8A2BE2",{pt:"Azul Violeta",en:"Blue Violet",es:"Azul Violeta",fr:"Bleu Violet",it:"Blu Viola",de:"Blauviolett"},"purple_violet",33,35,12,0],
-    [122,"#9400D3",{pt:"Violeta Escuro",en:"Dark Violet",es:"Violeta Oscuro",fr:"Violet Foncé",it:"Viola Scuro",de:"Dunkles Violett"},"purple_violet",22,50,12,0],
-    [123,"#9932CC",{pt:"Orquídea Escura",en:"Dark Orchid",es:"Orquídea Oscura",fr:"Orchidée Foncée",it:"Orchidea Scura",de:"Dunkle Orchidee"},"purple_violet",35,32,12,0],
-    [124,"#8B008B",{pt:"Magenta Escuro",en:"Dark Magenta",es:"Magenta Oscuro",fr:"Magenta Foncé",it:"Magenta Scuro",de:"Dunkles Magenta"},"purple_violet",12,28,12,0],
-    [125,"#800080",{pt:"Roxo",en:"Purple",es:"Púrpura",fr:"Pourpre",it:"Porpora",de:"Lila"},"purple_violet",9,21,12,0],
-    [126,"#4B0082",{pt:"Índigo",en:"Indigo",es:"Índigo",fr:"Indigo",it:"Indaco",de:"Indigo"},"purple_violet",0,2,12,0],
-    [127,"#FFFFFF",{pt:"Branco",en:"White",es:"Blanco",fr:"Blanc",it:"Bianco",de:"Weiß"},"grays",100,43,12,0],
-    [128,"#FFFAFA",{pt:"Neve",en:"Snow",es:"Nieve",fr:"Neige",it:"Neve",de:"Schnee"},"grays",99,30,12,0],
-    [129,"#F8F8FF",{pt:"Branco Fantasma",en:"Ghost White",es:"Blanco Fantasma",fr:"Blanc Fantôme",it:"Bianco Fantasma",de:"Geisterweiß"},"grays",98,57,12,0],
-    [130,"#F5F5F5",{pt:"Branco Fumo",en:"White Smoke",es:"Humo Blanco",fr:"Blanc Fumée",it:"Bianco Fumo",de:"Rauchiges Weiß"},"grays",96,41,12,0],
-    [131,"#DCDCDC",{pt:"Gainsboro",en:"Gainsboro",es:"Gainsboro",fr:"Gainsboro",it:"Gainsboro",de:"Gainsboro"},"grays",86,37,12,0],
-    [132,"#D3D3D3",{pt:"Cinza Claro",en:"Light Gray",es:"Gris Claro",fr:"Gris Clair",it:"Grigio Chiaro",de:"Hellgrau"},"grays",83,36,12,0],
-    [133,"#C0C0C0",{pt:"Prata",en:"Silver",es:"Plata",fr:"Argent",it:"Argento",de:"Silber"},"grays",75,32,12,0],
-    [134,"#A9A9A9",{pt:"Cinza Escuro",en:"Dark Gray",es:"Gris Oscuro",fr:"Gris Foncé",it:"Grigio Scuro",de:"Dunkelgrau"},"grays",66,29,12,0],
-    [135,"#808080",{pt:"Cinza",en:"Gray",es:"Gris",fr:"Gris",it:"Grigio",de:"Grau"},"grays",50,22,12,0],
-    [136,"#696969",{pt:"Cinza Esbatido",en:"Dim Gray",es:"Gris Tenue",fr:"Gris Terne",it:"Grigio Fioco",de:"Mattgrau"},"grays",41,18,12,0],
-    [137,"#778899",{pt:"Cinza Ardósia Claro",en:"Light Slate Gray",es:"Gris Pizarra Claro",fr:"Gris Ardoise Clair",it:"Grigio Ardesia Chiaro",de:"Helles Schiefergrau"},"grays",53,100,12,0],
-    [138,"#708090",{pt:"Cinza Ardósia",en:"Slate Gray",es:"Gris Pizarra",fr:"Gris Ardoise",it:"Grigio Ardesia",de:"Schiefergrau"},"grays",50,94,12,0],
-    [139,"#2F4F4F",{pt:"Cinza Ardósia Escuro",en:"Dark Slate Gray",es:"Gris Pizarra Oscuro",fr:"Gris Ardoise Foncé",it:"Grigio Ardesia Scuro",de:"Dunkles Schiefergrau"},"grays",27,91,12,0],
-    [140,"#000000",{pt:"Preto",en:"Black",es:"Negro",fr:"Noir",it:"Nero",de:"Schwarz"},"grays",0,0,12,0]
+    [1,"#CD5C5C",{pt:"Vermelho Indiano",en:"Indian Red",es:"Rojo Indio",fr:"Rouge Indien",it:"Rosso Indiano",de:"Indischrot"},"reds",43,50,4,2],
+    [2,"#F08080",{pt:"Coral Claro",en:"Light Coral",es:"Coral Claro",fr:"Corail Clair",it:"Corallo Chiaro",de:"Helles Korall"},"reds",60,56,4,2],
+    [3,"#FA8072",{pt:"Salmão",en:"Salmon",es:"Salmón",fr:"Saumon",it:"Salmone",de:"Lachs"},"reds",58,65,4,2],
+    [4,"#E9967A",{pt:"Salmão Escuro",en:"Dark Salmon",es:"Salmón Oscuro",fr:"Saumon Foncé",it:"Salmone Scuro",de:"Dunkler Lachs"},"reds",62,66,4,5],
+    [5,"#FFA07A",{pt:"Salmão Claro",en:"Light Salmon",es:"Salmón Claro",fr:"Saumon Clair",it:"Salmone Chiaro",de:"Heller Lachs"},"reds",66,75,4,2],
+    [6,"#DC143C",{pt:"Carmesim",en:"Crimson",es:"Carmesí",fr:"Cramoisi",it:"Cremisi",de:"Karmesinrot"},"reds",23,41,4,2],
+    [7,"#FF0000",{pt:"Vermelho",en:"Red",es:"Rojo",fr:"Rouge",it:"Rosso",de:"Rot"},"reds",10,73,4,2],
+    [8,"#B22222",{pt:"Tijolo Refratário",en:"Fire Brick",es:"Ladrillo",fr:"Brique de Feu",it:"Mattone",de:"Schamottstein"},"reds",17,49,4,2],
+    [9,"#8B0000",{pt:"Vermelho Escuro",en:"Dark Red",es:"Rojo Oscuro",fr:"Rouge Foncé",it:"Rosso Scuro",de:"Dunkelrot"},"reds",1,42,4,2],
+    [10,"#FFC0CB",{pt:"Rosa",en:"Pink",es:"Rosa",fr:"Rose",it:"Rosa",de:"Rosa"},"reds",88,48,4,2],
+    [11,"#FFB6C1",{pt:"Rosa Claro",en:"Light Pink",es:"Rosa Claro",fr:"Rose Clair",it:"Rosa Chiaro",de:"Hellrosa"},"reds",85,49,4,5],
+    [12,"#FF69B4",{pt:"Rosa Quente",en:"Hot Pink",es:"Rosa Intenso",fr:"Rose Vif",it:"Rosa Acceso",de:"Leuchtendes Rosa"},"reds",67,24,4,2],
+    [13,"#FF1493",{pt:"Rosa Profundo",en:"Deep Pink",es:"Rosa Profundo",fr:"Rose Profond",it:"Rosa Intenso",de:"Tiefrosa"},"reds",43,7,4,2],
+    [14,"#C71585",{pt:"Violeta Vermelho Médio",en:"Medium Violet Red",es:"Rojo Violeta Medio",fr:"Rouge Violet Moyen",it:"Rosso Viola Medio",de:"Mittelviolettrot"},"reds",36,0,4,2],
+    [15,"#DB7093",{pt:"Violeta Vermelho Pálido",en:"Pale Violet Red",es:"Rojo Violeta Pálido",fr:"Rouge Violet Pâle",it:"Rosso Viola Pallido",de:"Blassviolettrot"},"reds",59,34,4,2],
+    [16,"#FF6347",{pt:"Tomate",en:"Tomato",es:"Tomate",fr:"Tomate",it:"Pomodoro",de:"Tomate"},"reds",44,77,4,2],
+    [17,"#FF7F50",{pt:"Coral",en:"Coral",es:"Coral",fr:"Corail",it:"Corallo",de:"Koralle"},"reds",51,83,4,2],
+    [18,"#FF4500",{pt:"Vermelho Alaranjado",en:"Orange Red",es:"Rojo Anaranjado",fr:"Rouge Orangé",it:"Rosso Arancio",de:"Orangerot"},"reds",24,100,4,2],
+    [19,"#800000",{pt:"Castanho Avermelhado",en:"Maroon",es:"Granate",fr:"Marron",it:"Granata",de:"Kastanienbraun"},"reds",0,40,4,-2],
+    [20,"#FFE4E1",{pt:"Rosa Enevoado",en:"Misty Rose",es:"Rosa Brumoso",fr:"Rose Brumeux",it:"Rosa Nebbioso",de:"Altrosa"},"reds",100,51,4,-5],
+    [21,"#FF8C00",{pt:"Laranja Escuro",en:"Dark Orange",es:"Naranja Oscuro",fr:"Orange Foncé",it:"Arancione Scuro",de:"Dunkelorange"},"yellow_orange_brown",15,64,4,2],
+    [22,"#FFA500",{pt:"Laranja",en:"Orange",es:"Naranja",fr:"Orange",it:"Arancione",de:"Orange"},"yellow_orange_brown",20,71,4,2],
+    [23,"#FFD700",{pt:"Ouro",en:"Gold",es:"Oro",fr:"Or",it:"Oro",de:"Gold"},"yellow_orange_brown",28,87,4,2],
+    [24,"#FFFF00",{pt:"Amarelo",en:"Yellow",es:"Amarillo",fr:"Jaune",it:"Giallo",de:"Gelb"},"yellow_orange_brown",35,100,4,2],
+    [25,"#FFFFE0",{pt:"Amarelo Claro",en:"Light Yellow",es:"Amarillo Claro",fr:"Jaune Clair",it:"Giallo Chiaro",de:"Hellgelb"},"yellow_orange_brown",96,41,0,0],
+    [26,"#FFFACD",{pt:"Chiffon de Limão",en:"Lemon Chiffon",es:"Gasa de Limón",fr:"Mousseline de Citron",it:"Chiffon Limone",de:"Zitronenchiffon"},"yellow_orange_brown",90,45,4,2],
+    [27,"#FAFAD2",{pt:"Amarelo Dourado Claro",en:"Light Goldenrod Yellow",es:"Amarillo Vara de Oro Claro",fr:"Jaune Verge d'Or Clair",it:"Giallo Verga d'Oro Chiaro",de:"Helles Goldrutengelb"},"yellow_orange_brown",91,42,4,-2],
+    [28,"#FFEFD5",{pt:"Chicote de Papaia",en:"Papaya Whip",es:"Látigo de Papaya",fr:"Fouet de Papaye",it:"Frusta di Papaya",de:"Papayacreme"},"yellow_orange_brown",90,39,4,-5],
+    [29,"#FFE4B5",{pt:"Mocassim",en:"Moccasin",es:"Mocasín",fr:"Mocassin",it:"Mocassino",de:"Mokassin"},"yellow_orange_brown",79,44,0,0],
+    [30,"#FFDAB9",{pt:"Pêssego",en:"Peach Puff",es:"Soplo de Melocotón",fr:"Bouffée de Pêche",it:"Soffio di Pesca",de:"Pfirsich"},"yellow_orange_brown",79,40,0,0],
+    [31,"#EEE8AA",{pt:"Dourado Pálido",en:"Pale Goldenrod",es:"Vara de Oro Pálido",fr:"Verge d'Or Pâle",it:"Verga d'Oro Pallido",de:"Blasse Goldrutenfarbe"},"yellow_orange_brown",76,44,0,0],
+    [32,"#F0E68C",{pt:"Caqui",en:"Khaki",es:"Caqui",fr:"Kaki",it:"Kaki",de:"Khaki"},"yellow_orange_brown",68,52,4,2],
+    [33,"#BDB76B",{pt:"Caqui Escuro",en:"Dark Khaki",es:"Caqui Oscuro",fr:"Kaki Foncé",it:"Kaki Scuro",de:"Dunkles Khaki"},"yellow_orange_brown",47,33,4,2],
+    [34,"#FFF8DC",{pt:"Seda de Milho",en:"Cornsilk",es:"Seda de Maíz",fr:"Soie de Maïs",it:"Seta di Mais",de:"Maisseide"},"yellow_orange_brown",93,40,0,0],
+    [35,"#FFEBCD",{pt:"Amêndoa Branqueada",en:"Blanched Almond",es:"Almendra Blanqueada",fr:"Amande Blanchie",it:"Mandorla Sbiancata",de:"Blanchierte Mandel"},"yellow_orange_brown",87,40,0,0],
+    [36,"#FFE4C4",{pt:"Bisque",en:"Bisque",es:"Bisque",fr:"Bisque",it:"Bisque",de:"Bisque"},"yellow_orange_brown",83,40,0,0],
+    [37,"#FFDEAD",{pt:"Branco Navajo",en:"Navajo White",es:"Blanco Navajo",fr:"Blanc Navajo",it:"Bianco Navajo",de:"Navajoweiß"},"yellow_orange_brown",76,44,0,0],
+    [38,"#F5DEB3",{pt:"Trigo",en:"Wheat",es:"Trigo",fr:"Blé",it:"Grano",de:"Weizen"},"yellow_orange_brown",77,40,0,0],
+    [39,"#DEB887",{pt:"Madeira Robusta",en:"Burly Wood",es:"Madera Robusta",fr:"Bois Robuste",it:"Legno Robusto",de:"Kräftiges Holz"},"yellow_orange_brown",57,34,4,5],
+    [40,"#D2B48C",{pt:"Bronzeado",en:"Tan",es:"Bronceado",fr:"Hâle",it:"Abbronzatura",de:"Hellbraun"},"yellow_orange_brown",57,29,4,2],
+    [41,"#BC8F8F",{pt:"Castanho Rosado",en:"Rosy Brown",es:"Marrón Rosado",fr:"Brun Rosé",it:"Marrone Rosato",de:"Rosébraun"},"yellow_orange_brown",50,11,4,2],
+    [42,"#F4A460",{pt:"Castanho Areia",en:"Sandy Brown",es:"Marrón Arena",fr:"Brun Sable",it:"Marrone Sabbia",de:"Sandbraun"},"yellow_orange_brown",45,43,4,2],
+    [43,"#DAA520",{pt:"Dourado",en:"Goldenrod",es:"Vara de Oro",fr:"Verge d'Or",it:"Verga d'Oro",de:"Goldrute"},"yellow_orange_brown",26,54,4,2],
+    [44,"#B8860B",{pt:"Dourado Escuro",en:"Dark Goldenrod",es:"Vara de Oro Oscuro",fr:"Verge d'Or Foncé",it:"Verga d'Oro Scuro",de:"Dunkle Goldrute"},"yellow_orange_brown",12,42,4,2],
+    [45,"#CD853F",{pt:"Peru",en:"Peru",es:"Perú",fr:"Pérou",it:"Perù",de:"Peru"},"yellow_orange_brown",28,33,4,-2],
+    [46,"#D2691E",{pt:"Chocolate",en:"Chocolate",es:"Chocolate",fr:"Chocolat",it:"Cioccolato",de:"Schokolade"},"yellow_orange_brown",14,34,4,2],
+    [47,"#8B4513",{pt:"Castanho Sela",en:"Saddle Brown",es:"Marrón Silla",fr:"Brun Selle",it:"Marrone Sella",de:"Sattelbraun"},"yellow_orange_brown",0,8,4,2],
+    [48,"#A0522D",{pt:"Siena",en:"Sienna",es:"Siena",fr:"Sienne",it:"Siena",de:"Siena"},"yellow_orange_brown",11,11,4,5],
+    [49,"#A52A2A",{pt:"Castanho",en:"Brown",es:"Marrón",fr:"Brun",it:"Marrone",de:"Braun"},"yellow_orange_brown",4,0,4,2],
+    [50,"#FDF5E6",{pt:"Renda Antiga",en:"Old Lace",es:"Encaje Antiguo",fr:"Dentelle Ancienne",it:"Pizzo Antico",de:"Alte Spitze"},"yellow_orange_brown",95,36,0,0],
+    [51,"#FAF0E6",{pt:"Linho",en:"Linen",es:"Lino",fr:"Lin",it:"Lino",de:"Leinen"},"yellow_orange_brown",94,34,0,0],
+    [52,"#FAEBD7",{pt:"Branco Antigo",en:"Antique White",es:"Blanco Antiguo",fr:"Blanc Antique",it:"Bianco Antico",de:"Antikweiß"},"yellow_orange_brown",89,36,0,0],
+    [53,"#F5F5DC",{pt:"Bege",en:"Beige",es:"Beige",fr:"Beige",it:"Beige",de:"Beige"},"yellow_orange_brown",92,37,0,0],
+    [54,"#FFFAF0",{pt:"Branco Floral",en:"Floral White",es:"Blanco Floral",fr:"Blanc Floral",it:"Bianco Floreale",de:"Blumenweiß"},"yellow_orange_brown",99,35,4,-5],
+    [55,"#FFFFF0",{pt:"Marfim",en:"Ivory",es:"Marfil",fr:"Ivoire",it:"Avorio",de:"Elfenbein"},"yellow_orange_brown",100,37,0,0],
+    [56,"#FFF5EE",{pt:"Concha",en:"Seashell",es:"Concha",fr:"Coquillage",it:"Conchiglia",de:"Muschel"},"yellow_orange_brown",98,34,0,0],
+    [57,"#00FFFF",{pt:"Água",en:"Aqua",es:"Agua",fr:"Eau",it:"Acqua",de:"Aqua"},"light_blues_greens",23,100,4,2],
+    [58,"#00FFFF",{pt:"Ciano",en:"Cyan",es:"Cian",fr:"Cyan",it:"Ciano",de:"Cyan"},"light_blues_greens",23,100,4,-2],
+    [59,"#E0FFFF",{pt:"Ciano Claro",en:"Light Cyan",es:"Cian Claro",fr:"Cyan Clair",it:"Ciano Chiaro",de:"Helles Cyan"},"light_blues_greens",95,50,4,2],
+    [60,"#AFEEEE",{pt:"Turquesa Pálido",en:"Pale Turquoise",es:"Turquesa Pálido",fr:"Turquoise Pâle",it:"Turchese Pallido",de:"Blasses Türkis"},"light_blues_greens",76,48,4,-2],
+    [61,"#7FFFD4",{pt:"Água-Marinha",en:"Aquamarine",es:"Aguamarina",fr:"Aigue-Marine",it:"Acquamarina",de:"Aquamarin"},"light_blues_greens",60,54,4,2],
+    [62,"#40E0D0",{pt:"Turquesa",en:"Turquoise",es:"Turquesa",fr:"Turquoise",it:"Turchese",de:"Türkis"},"light_blues_greens",36,55,4,2],
+    [63,"#48D1CC",{pt:"Turquesa Médio",en:"Medium Turquoise",es:"Turquesa Medio",fr:"Turquoise Moyen",it:"Turchese Medio",de:"Mittleres Türkis"},"light_blues_greens",37,46,4,2],
+    [64,"#00CED1",{pt:"Turquesa Escuro",en:"Dark Turquoise",es:"Turquesa Oscuro",fr:"Turquoise Foncé",it:"Turchese Scuro",de:"Dunkles Türkis"},"light_blues_greens",14,63,4,2],
+    [65,"#20B2AA",{pt:"Verde Mar Claro",en:"Light Sea Green",es:"Verde Mar Claro",fr:"Vert Mer Clair",it:"Verde Mare Chiaro",de:"Helles Meergrün"},"light_blues_greens",19,29,4,2],
+    [66,"#5F9EA0",{pt:"Azul Cadete",en:"Cadet Blue",es:"Azul Cadete",fr:"Bleu Cadet",it:"Blu Cadetto",de:"Kadettenblau"},"light_blues_greens",36,3,4,2],
+    [67,"#008B8B",{pt:"Ciano Escuro",en:"Dark Cyan",es:"Cian Oscuro",fr:"Cyan Foncé",it:"Ciano Scuro",de:"Dunkles Cyan"},"light_blues_greens",2,9,4,2],
+    [68,"#008080",{pt:"Azul-Petróleo",en:"Teal",es:"Verde Azulado",fr:"Sarcelle",it:"Foglia di Tè",de:"Blaugrün"},"light_blues_greens",0,0,4,2],
+    [69,"#B0E0E6",{pt:"Azul Pó",en:"Powder Blue",es:"Azul Polvo",fr:"Bleu Poudre",it:"Blu Polvere",de:"Taubenblau"},"light_blues_greens",74,39,4,2],
+    [70,"#ADD8E6",{pt:"Azul Claro",en:"Light Blue",es:"Azul Claro",fr:"Bleu Clair",it:"Azzurro",de:"Hellblau"},"light_blues_greens",73,36,4,-2],
+    [71,"#87CEFA",{pt:"Azul Céu Claro",en:"Light Sky Blue",es:"Azul Cielo Claro",fr:"Bleu Ciel Clair",it:"Azzurro Cielo Chiaro",de:"Helles Himmelblau"},"light_blues_greens",61,49,4,2],
+    [72,"#87CEEB",{pt:"Azul Céu",en:"Sky Blue",es:"Azul Cielo",fr:"Bleu Ciel",it:"Azzurro Cielo",de:"Himmelblau"},"light_blues_greens",60,43,0,0],
+    [73,"#00BFFF",{pt:"Azul Céu Profundo",en:"Deep Sky Blue",es:"Azul Cielo Profundo",fr:"Bleu Ciel Profond",it:"Azzurro Cielo Profondo",de:"Tiefes Himmelblau"},"light_blues_greens",17,76,4,2],
+    [74,"#B0C4DE",{pt:"Azul Aço Claro",en:"Light Steel Blue",es:"Azul Acero Claro",fr:"Bleu Acier Clair",it:"Azzurro Acciaio Chiaro",de:"Helles Stahlblau"},"light_blues_greens",71,25,4,2],
+    [75,"#F0F8FF",{pt:"Azul Alice",en:"Alice Blue",es:"Azul Alicia",fr:"Bleu Alice",it:"Blu Alice",de:"Aliceblau"},"light_blues_greens",99,44,4,2],
+    [76,"#F0FFFF",{pt:"Azul Celeste",en:"Azure",es:"Azur",fr:"Azur",it:"Azzurro Chiaro",de:"Azurblau"},"light_blues_greens",100,46,4,-5],
+    [77,"#ADFF2F",{pt:"Amarelo Esverdeado",en:"Green Yellow",es:"Amarillo Verdoso",fr:"Jaune Vert",it:"Giallo Verde",de:"Grüngelb"},"greens",51,5,4,2],
+    [78,"#7FFF00",{pt:"Chartreuse",en:"Chartreuse",es:"Chartreuse",fr:"Chartreuse",it:"Chartreuse",de:"Chartreuse"},"greens",35,8,4,5],
+    [79,"#7CFC00",{pt:"Verde Gramado",en:"Lawn Green",es:"Verde Césped",fr:"Vert Pelouse",it:"Verde Prato",de:"Rasengrün"},"greens",35,9,0,0],
+    [80,"#00FF00",{pt:"Lima",en:"Lime",es:"Lima",fr:"Citron Vert",it:"Lime",de:"Limette"},"greens",15,55,4,2],
+    [81,"#32CD32",{pt:"Verde Lima",en:"Lime Green",es:"Verde Lima",fr:"Vert Citron",it:"Verde Lime",de:"Limonengrün"},"greens",27,48,4,2],
+    [82,"#98FB98",{pt:"Verde Pálido",en:"Pale Green",es:"Verde Pálido",fr:"Vert Pâle",it:"Verde Pallido",de:"Blassgrün"},"greens",67,44,4,2],
+    [83,"#90EE90",{pt:"Verde Claro",en:"Light Green",es:"Verde Claro",fr:"Vert Clair",it:"Verde Chiaro",de:"Hellgrün"},"greens",63,44,4,-2],
+    [84,"#00FA9A",{pt:"Verde Primavera Médio",en:"Medium Spring Green",es:"Verde Primavera Medio",fr:"Vert Printemps Moyen",it:"Verde Primavera Medio",de:"Mittleres Frühlingsgrün"},"greens",42,100,4,2],
+    [85,"#00FF7F",{pt:"Verde Primavera",en:"Spring Green",es:"Verde Primavera",fr:"Vert Printemps",it:"Verde Primavera",de:"Frühlingsgrün"},"greens",38,92,4,2],
+    [86,"#3CB371",{pt:"Verde Mar Médio",en:"Medium Sea Green",es:"Verde Mar Medio",fr:"Vert Mer Moyen",it:"Verde Mare Medio",de:"Mittleres Meergrün"},"greens",38,61,4,2],
+    [87,"#2E8B57",{pt:"Verde Mar",en:"Sea Green",es:"Verde Mar",fr:"Vert Mer",it:"Verde Mare",de:"Meergrün"},"greens",27,56,0,0],
+    [88,"#228B22",{pt:"Verde Floresta",en:"Forest Green",es:"Verde Bosque",fr:"Vert Forêt",it:"Verde Foresta",de:"Waldgrün"},"greens",15,45,4,-2],
+    [89,"#008000",{pt:"Verde",en:"Green",es:"Verde",fr:"Vert",it:"Verde",de:"Grün"},"greens",3,47,4,2],
+    [90,"#006400",{pt:"Verde Escuro",en:"Dark Green",es:"Verde Oscuro",fr:"Vert Foncé",it:"Verde Scuro",de:"Dunkelgrün"},"greens",0,45,0,0],
+    [91,"#9ACD32",{pt:"Amarelo Verde",en:"Yellow Green",es:"Verde Amarillo",fr:"Vert Jaune",it:"Verde Giallo",de:"Gelbgrün"},"greens",44,10,0,0],
+    [92,"#6B8E23",{pt:"Verde Oliva Escuro",en:"Olive Drab",es:"Oliva Apagado",fr:"Olive Terne",it:"Oliva Spento",de:"Olivgraubraun"},"greens",28,19,4,2],
+    [93,"#808000",{pt:"Oliva",en:"Olive",es:"Oliva",fr:"Olive",it:"Oliva",de:"Oliv"},"greens",23,0,4,2],
+    [94,"#556B2F",{pt:"Verde Oliva Escuro",en:"Dark Olive Green",es:"Verde Oliva Oscuro",fr:"Vert Olive Foncé",it:"Verde Oliva Scuro",de:"Dunkles Olivgrün"},"greens",23,28,4,2],
+    [95,"#66CDAA",{pt:"Água-Marinha Média",en:"Medium Aquamarine",es:"Aguamarina Media",fr:"Aigue-Marine Moyenne",it:"Acquamarina Media",de:"Mittleres Aquamarin"},"greens",57,64,4,5],
+    [96,"#8FBC8F",{pt:"Verde Mar Escuro",en:"Dark Sea Green",es:"Verde Mar Oscuro",fr:"Vert Mer Foncé",it:"Verde Mare Scuro",de:"Dunkles Meergrün"},"greens",58,40,4,-2],
+    [97,"#F0FFF0",{pt:"Orvalho de Mel",en:"Honeydew",es:"Rocío de Miel",fr:"Rosée de Miel",it:"Rugiada di Miele",de:"Honigtau"},"greens",97,38,4,2],
+    [98,"#F5FFFA",{pt:"Creme de Menta",en:"Mint Cream",es:"Crema de Menta",fr:"Crème de Menthe",it:"Crema di Menta",de:"Minzcreme"},"greens",100,39,4,5],
+    [99,"#1E90FF",{pt:"Azul Esquiva",en:"Dodger Blue",es:"Azul Evasor",fr:"Bleu Dodger",it:"Blu Dodger",de:"Dodgerblau"},"dark_blues",86,34,4,2],
+    [100,"#6495ED",{pt:"Azul Centáurea",en:"Cornflower Blue",es:"Azul Aciano",fr:"Bleu Bleuet",it:"Blu Fiordaliso",de:"Kornblumenblau"},"dark_blues",100,67,4,2],
+    [101,"#4682B4",{pt:"Azul Aço",en:"Steel Blue",es:"Azul Acero",fr:"Bleu Acier",it:"Blu Acciaio",de:"Stahlblau"},"dark_blues",74,88,4,2],
+    [102,"#4169E1",{pt:"Azul Real",en:"Royal Blue",es:"Azul Real",fr:"Bleu Royal",it:"Blu Reale",de:"Königsblau"},"dark_blues",74,55,4,2],
+    [103,"#0000FF",{pt:"Azul",en:"Blue",es:"Azul",fr:"Bleu",it:"Blu",de:"Blau"},"dark_blues",28,0,4,2],
+    [104,"#0000CD",{pt:"Azul Médio",en:"Medium Blue",es:"Azul Medio",fr:"Bleu Moyen",it:"Blu Medio",de:"Mittelblau"},"dark_blues",17,29,4,2],
+    [105,"#00008B",{pt:"Azul Escuro",en:"Dark Blue",es:"Azul Oscuro",fr:"Bleu Foncé",it:"Blu Scuro",de:"Dunkelblau"},"dark_blues",2,68,4,2],
+    [106,"#000080",{pt:"Azul Marinha",en:"Navy",es:"Azul Marino",fr:"Bleu Marine",it:"Blu Marina",de:"Marineblau"},"dark_blues",0,74,4,2],
+    [107,"#191970",{pt:"Azul Meia-Noite",en:"Midnight Blue",es:"Azul Medianoche",fr:"Bleu de Minuit",it:"Blu Mezzanotte",de:"Mitternachtsblau"},"dark_blues",11,95,4,2],
+    [108,"#7B68EE",{pt:"Azul Ardósia Médio",en:"Medium Slate Blue",es:"Azul Pizarra Medio",fr:"Bleu Ardoise Moyen",it:"Blu Ardesia Medio",de:"Mittleres Schieferblau"},"dark_blues",90,65,4,-2],
+    [109,"#6A5ACD",{pt:"Azul Ardósia",en:"Slate Blue",es:"Azul Pizarra",fr:"Bleu Ardoise",it:"Blu Ardesia",de:"Schieferblau"},"dark_blues",73,77,4,2],
+    [110,"#483D8B",{pt:"Azul Ardósia Escuro",en:"Dark Slate Blue",es:"Azul Pizarra Oscuro",fr:"Bleu Ardoise Foncé",it:"Blu Ardesia Scuro",de:"Dunkles Schieferblau"},"dark_blues",41,100,4,2],
+    [111,"#E6E6FA",{pt:"Lavanda",en:"Lavender",es:"Lavanda",fr:"Lavande",it:"Lavanda",de:"Lavendel"},"purple_violet",100,8,4,2],
+    [112,"#D8BFD8",{pt:"Cardo",en:"Thistle",es:"Cardo",fr:"Chardon",it:"Cardo",de:"Distel"},"purple_violet",83,8,4,-2],
+    [113,"#DDA0DD",{pt:"Ameixa",en:"Plum",es:"Ciruela",fr:"Prune",it:"Prugna",de:"Pflaume"},"purple_violet",77,22,4,2],
+    [114,"#EE82EE",{pt:"Violeta",en:"Violet",es:"Violeta",fr:"Violet",it:"Viola",de:"Violett"},"purple_violet",74,44,4,2],
+    [115,"#DA70D6",{pt:"Orquídea",en:"Orchid",es:"Orquídea",fr:"Orchidée",it:"Orchidea",de:"Orchidee"},"purple_violet",63,36,4,2],
+    [116,"#FF00FF",{pt:"Fúcsia",en:"Fuchsia",es:"Fucsia",fr:"Fuchsia",it:"Fucsia",de:"Fuchsie"},"purple_violet",45,100,4,2],
+    [117,"#FF00FF",{pt:"Magenta",en:"Magenta",es:"Magenta",fr:"Magenta",it:"Magenta",de:"Magenta"},"purple_violet",45,100,4,-2],
+    [118,"#BA55D3",{pt:"Orquídea Média",en:"Medium Orchid",es:"Orquídea Media",fr:"Orchidée Moyenne",it:"Orchidea Media",de:"Mittlere Orchidee"},"purple_violet",50,34,4,-2],
+    [119,"#9370DB",{pt:"Roxo Médio",en:"Medium Purple",es:"Púrpura Medio",fr:"Pourpre Moyen",it:"Porpora Medio",de:"Mittleres Lila"},"purple_violet",52,12,4,2],
+    [120,"#663399",{pt:"Roxo Rebeca",en:"Rebecca Purple",es:"Púrpura Rebeca",fr:"Pourpre Rébecca",it:"Porpora Rebecca",de:"Rebeccalila"},"purple_violet",21,0,4,2],
+    [121,"#8A2BE2",{pt:"Azul Violeta",en:"Blue Violet",es:"Azul Violeta",fr:"Bleu Violet",it:"Blu Viola",de:"Blauviolett"},"purple_violet",33,35,4,2],
+    [122,"#9400D3",{pt:"Violeta Escuro",en:"Dark Violet",es:"Violeta Oscuro",fr:"Violet Foncé",it:"Viola Scuro",de:"Dunkles Violett"},"purple_violet",22,50,4,2],
+    [123,"#9932CC",{pt:"Orquídea Escura",en:"Dark Orchid",es:"Orquídea Oscura",fr:"Orchidée Foncée",it:"Orchidea Scura",de:"Dunkle Orchidee"},"purple_violet",35,32,4,-5],
+    [124,"#8B008B",{pt:"Magenta Escuro",en:"Dark Magenta",es:"Magenta Oscuro",fr:"Magenta Foncé",it:"Magenta Scuro",de:"Dunkles Magenta"},"purple_violet",12,28,4,2],
+    [125,"#800080",{pt:"Roxo",en:"Purple",es:"Púrpura",fr:"Pourpre",it:"Porpora",de:"Lila"},"purple_violet",9,21,4,2],
+    [126,"#4B0082",{pt:"Índigo",en:"Indigo",es:"Índigo",fr:"Indigo",it:"Indaco",de:"Indigo"},"purple_violet",0,2,4,2],
+    [127,"#FFFFFF",{pt:"Branco",en:"White",es:"Blanco",fr:"Blanc",it:"Bianco",de:"Weiß"},"grays",100,43,4,2],
+    [128,"#FFFAFA",{pt:"Neve",en:"Snow",es:"Nieve",fr:"Neige",it:"Neve",de:"Schnee"},"grays",99,30,4,2],
+    [129,"#F8F8FF",{pt:"Branco Fantasma",en:"Ghost White",es:"Blanco Fantasma",fr:"Blanc Fantôme",it:"Bianco Fantasma",de:"Geisterweiß"},"grays",98,57,4,2],
+    [130,"#F5F5F5",{pt:"Branco Fumo",en:"White Smoke",es:"Humo Blanco",fr:"Blanc Fumée",it:"Bianco Fumo",de:"Rauchiges Weiß"},"grays",96,41,4,-2],
+    [131,"#DCDCDC",{pt:"Gainsboro",en:"Gainsboro",es:"Gainsboro",fr:"Gainsboro",it:"Gainsboro",de:"Gainsboro"},"grays",86,37,0,0],
+    [132,"#D3D3D3",{pt:"Cinza Claro",en:"Light Gray",es:"Gris Claro",fr:"Gris Clair",it:"Grigio Chiaro",de:"Hellgrau"},"grays",83,36,0,0],
+    [133,"#C0C0C0",{pt:"Prata",en:"Silver",es:"Plata",fr:"Argent",it:"Argento",de:"Silber"},"grays",75,32,4,2],
+    [134,"#A9A9A9",{pt:"Cinza Escuro",en:"Dark Gray",es:"Gris Oscuro",fr:"Gris Foncé",it:"Grigio Scuro",de:"Dunkelgrau"},"grays",66,29,4,-2],
+    [135,"#808080",{pt:"Cinza",en:"Gray",es:"Gris",fr:"Gris",it:"Grigio",de:"Grau"},"grays",50,22,4,-2],
+    [136,"#696969",{pt:"Cinza Esbatido",en:"Dim Gray",es:"Gris Tenue",fr:"Gris Terne",it:"Grigio Fioco",de:"Mattgrau"},"grays",41,18,4,-2],
+    [137,"#778899",{pt:"Cinza Ardósia Claro",en:"Light Slate Gray",es:"Gris Pizarra Claro",fr:"Gris Ardoise Clair",it:"Grigio Ardesia Chiaro",de:"Helles Schiefergrau"},"grays",53,100,4,2],
+    [138,"#708090",{pt:"Cinza Ardósia",en:"Slate Gray",es:"Gris Pizarra",fr:"Gris Ardoise",it:"Grigio Ardesia",de:"Schiefergrau"},"grays",50,94,4,2],
+    [139,"#2F4F4F",{pt:"Cinza Ardósia Escuro",en:"Dark Slate Gray",es:"Gris Pizarra Oscuro",fr:"Gris Ardoise Foncé",it:"Grigio Ardesia Scuro",de:"Dunkles Schiefergrau"},"grays",27,91,4,2],
+    [140,"#000000",{pt:"Preto",en:"Black",es:"Negro",fr:"Noir",it:"Nero",de:"Schwarz"},"grays",0,0,4,2]
   ]
 };
 
@@ -19008,6 +19008,7 @@ function initColorEditorsInContainer(container) {
       showNamedColorsDialog(input.value, (hex) => {
         input.value = hex;
         input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
   });
@@ -19056,6 +19057,7 @@ function showColorPaletteForInput(inputElement) {
     swatch.addEventListener('click', () => {
       inputElement.value = swatch.dataset.color;
       inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+      inputElement.dispatchEvent(new Event('change', { bubbles: true }));
       dialog.remove();
     });
   });
@@ -19120,6 +19122,13 @@ function showNamedColorsDialog(currentColor, onSelect) {
     const bgIsWhite = scatter.classList.contains('bg-white');
     const labelColor = bgIsWhite ? '#000000' : '#ffffff';
 
+    const W = scatter.clientWidth;
+    const H = scatter.clientHeight;
+    const MIN_C = -20;
+    const MAX_C = 120;
+    const RANGE = MAX_C - MIN_C;
+    const pxPerUnit = W / RANGE;
+
     items.forEach(row => {
       const hex = row[hexIdx];
       const name = getColorName(row);
@@ -19128,8 +19137,8 @@ function showNamedColorsDialog(currentColor, onSelect) {
       const lx = row[lxIdx];
       const ly = row[lyIdx];
 
-      const dotLeft = (x / 100) * (scatter.clientWidth - 20);
-      const dotTop = ((100 - y) / 100) * (scatter.clientHeight - 20);
+      const dotLeft = ((x - MIN_C) / RANGE) * W;
+      const dotTop = ((MAX_C - y) / RANGE) * H;
 
       const dot = document.createElement('div');
       dot.className = 'named-color-dot';
@@ -19145,15 +19154,17 @@ function showNamedColorsDialog(currentColor, onSelect) {
         overlay.remove();
       });
 
-      const label = document.createElement('span');
-      label.className = 'named-color-label';
-      label.textContent = name;
-      label.style.color = labelColor;
-      label.style.left = (dotLeft + lx * 2) + 'px';
-      label.style.top = (dotTop + ly * 2) + 'px';
-
       scatter.appendChild(dot);
-      scatter.appendChild(label);
+
+      if (lx !== 0 || ly !== 0) {
+        const label = document.createElement('span');
+        label.className = 'named-color-label';
+        label.textContent = name;
+        label.style.color = labelColor;
+        label.style.left = (dotLeft + lx * pxPerUnit) + 'px';
+        label.style.top = (dotTop - ly * pxPerUnit) + 'px';
+        scatter.appendChild(label);
+      }
     });
   }
 
