@@ -11049,6 +11049,7 @@ tr.drag-over-bottom {
 
 .nc-download-btn {
   padding: 4px 20px;
+  min-width: 120px;
   font-size: 0.75rem;
   font-weight: 500;
   border: 1px solid var(--border);
@@ -11058,6 +11059,7 @@ tr.drag-over-bottom {
   cursor: pointer;
   margin-left: 6px;
   white-space: nowrap;
+  text-align: center;
 }
 
 .nc-download-btn:hover {

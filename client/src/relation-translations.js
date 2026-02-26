@@ -980,7 +980,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── COLOR FEATURE LABELS ──────────────────────────────────
   "relation.color.palette": { pt: "Paleta", en: "Palette", es: "Paleta", fr: "Palette", it: "Tavolozza", de: "Palette" },
-  "relation.color.named_colors": { pt: "Cores com nome", en: "Named Colors", es: "Colores con nombre", fr: "Couleurs nommées", it: "Colori con nome", de: "Benannte Farben" },
+  "relation.color.named_colors": { pt: "Grupos cromáticos", en: "Chromatic Groups", es: "Grupos cromáticos", fr: "Groupes chromatiques", it: "Gruppi cromatici", de: "Farbgruppen" },
   "relation.color.panel_reds": { pt: "Vermelhos", en: "Reds", es: "Rojos", fr: "Rouges", it: "Rossi", de: "Rottöne" },
   "relation.color.panel_yellow_orange_brown": { pt: "Amarelo-Laranja-Castanho", en: "Yellow-Orange-Brown", es: "Amarillo-Naranja-Marrón", fr: "Jaune-Orange-Brun", it: "Giallo-Arancio-Marrone", de: "Gelb-Orange-Braun" },
   "relation.color.panel_light_blues_greens": { pt: "Azuis-Verdes claros", en: "Light Blues-Greens", es: "Azules-Verdes claros", fr: "Bleus-Verts clairs", it: "Azzurri-Verdi chiari", de: "Helle Blau-Grüntöne" },

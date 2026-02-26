@@ -1036,7 +1036,7 @@ const COLOR_PALETTES = {
 
 const NAMED_COLORS_RELATION = {
   name: "named_colors",
-  title: { pt: "Cores CSS com nome", en: "CSS Named Colors", es: "Colores CSS con nombre", fr: "Couleurs CSS nommées", it: "Colori CSS con nome", de: "Benannte CSS-Farben" },
+  title: { pt: "Grupos cromáticos CSS", en: "CSS Chromatic Groups", es: "Grupos cromáticos CSS", fr: "Groupes chromatiques CSS", it: "Gruppi cromatici CSS", de: "CSS-Farbgruppen" },
   columns: { id: "id", hex: "string", name: "i18n", panel: "string", x: "float", y: "float" },
   items: [
     [1,"#CD5C5C",{pt:"Vermelho Indiano",en:"Indian Red",es:"Rojo Indio",fr:"Rouge Indien",it:"Rosso Indiano",de:"Indischrot"},"reds",43,50],
