@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta name="viewport" content="width=device-width, initial-scale=0.5">
+
+<title>davidbau.com CSS Color Names</title>
+
+<link rel="stylesheet" href="https://davidbau.com/styles-site.css" type="text/css" />
+<link rel="alternate" type="application/rss+xml" title="RSS" href="https://davidbau.com/index.rdf" />
+
+<link rel="start" href="https://davidbau.com/" title="Home" />
+<link rel="prev" href="https://davidbau.com/archives/2013/09/20/for_versus_repeat.html" title="For Versus Repeat" />
+
+<link rel="next" href="https://davidbau.com/archives/2013/10/01/coffeescript_syntax_for_kids.html" title="CoffeeScript Syntax for Kids" />
+
+
+<script type="text/javascript" language="javascript">
+<!--
+
+function OpenTrackback (c) {
+    window.open(c,
+                    'trackback',
+                    'width=480,height=480,scrollbars=yes,status=yes');
+}
+
+var HOST = 'davidbau.com';
+
+// Copyright (c) 1996-1997 Athenia Associates.
+// http://www.webreference.com/js/
+// License is granted if and only if this entire
+// copyright notice is included. By Tomer Shiran.
+
+function setCookie (name, value, expires, path, domain, secure) {
+    var curCookie = name + "=" + escape(value) + ((expires) ? "; expires=" + expires.toGMTString() : "") + ((path) ? "; path=" + path : "") + ((domain) ? "; domain=" + domain : "") + ((secure) ? "; secure" : "");
+    document.cookie = curCookie;
+}
+
+function getCookie (name) {
+    var prefix = name + '=';
+    var c = document.cookie;
+    var nullstring = '';
+    var cookieStartIndex = c.indexOf(prefix);
+    if (cookieStartIndex == -1)
+        return nullstring;
+    var cookieEndIndex = c.indexOf(";", cookieStartIndex + prefix.length);
+    if (cookieEndIndex == -1)
+        cookieEndIndex = c.length;
+    return unescape(c.substring(cookieStartIndex + prefix.length, cookieEndIndex));
+}
+
+function deleteCookie (name, path, domain) {
+    if (getCookie(name))
+        document.cookie = name + "=" + ((path) ? "; path=" + path : "") + ((domain) ? "; domain=" + domain : "") + "; expires=Thu, 01-Jan-70 00:00:01 GMT";
+}
+
+function fixDate (date) {
+    var base = new Date(0);
+    var skew = base.getTime();
+    if (skew > 0)
+        date.setTime(date.getTime() - skew);
+}
+
+function rememberMe (f) {
+    var now = new Date();
+    fixDate(now);
+    now.setTime(now.getTime() + 365 * 24 * 60 * 60 * 1000);
+    setCookie('mtcmtauth', f.author.value, now, '', HOST, '');
+    setCookie('mtcmtmail', f.email.value, now, '', HOST, '');
+    setCookie('mtcmthome', f.url.value, now, '', HOST, '');
+}
+
+function forgetMe (f) {
+    deleteCookie('mtcmtmail', '', HOST);
+    deleteCookie('mtcmthome', '', HOST);
+    deleteCookie('mtcmtauth', '', HOST);
+    f.email.value = '';
+    f.author.value = '';
+    f.url.value = '';
+}
+
+//-->
+</script>
+
+
+
+
+
+</head>
+
+<body>
+
+<div id="banner">
+<h1><a href="https://davidbau.com/" accesskey="1">davidbau.com</a></h1>
+<span class="description">A Dabbler's Weblog</span>
+</div>
+
+<div id="container">
+
+<table><tr><td class="blog">
+
+<div id="menu">
+<a href="https://davidbau.com/archives/2013/09/20/for_versus_repeat.html">&laquo; For Versus Repeat</a> |
+
+<a href="https://davidbau.com/">Main</a>
+| <a href="https://davidbau.com/archives/2013/10/01/coffeescript_syntax_for_kids.html">CoffeeScript Syntax for Kids &raquo;</a>
+
+</div>
+
+</td></tr>
+
+
+<tr><td class="blog">
+
+<h2 class="date">September 28, 2013</h2>
+
+<div class="blogbody">
+
+<h3 class="title">CSS Color Names</h3>
+
+<p>My one-page sheet of CSS color names: <a href="http://davidbau.com/colors/">CSS Color Names Sorted by Color</a>.</p>
+
+<p><a href="http://davidbau.com/colors/"><img src="/images/art/colors-screenshot.jpg" border=0></a></p>
+
+<p>There are 140 standard CSS Color names including common names like "red" and uncommon ones like "gainsboro".  Although writing out "peachpuff" is not as concise as writing "#FFDAB9", I find spelled out color names more readable than rgb codes.  The only problem is remembering names when it is time to write them.  If you rarely use "palevioletred", it can be hard to remember its exact name.</p>
+
+<p>The W3CSchools <a href="http://www.w3schools.com/cssref/css_colornames.asp">color list</a> ranks top in Google, but I prefer <a href="http://www.crockford.com/wrrrld/color.html">Doug Crockfords' one-page sheet</a>.  However, both lists suffer from an alphabetical listing, which means they are best for looking up a color once you know a name.  That's not really the problem.</p>
+
+<p>The point of this <a href="http://davidbau.com/colors/">CSS color name cheat cheet</a> is that sorts all the colors on one page, by lightness and hue.  If you are thinking "dark green", instead of just typing "darkgreen," you can scan and find the color you want in a rainbow on the dark side of the sheet.  Perhaps you will find that you really want "forestgreen" or "seagreen".</p>
+
+<a name="more"></a>
+
+
+<span class="posted">Posted by David at September 28, 2013 11:52 AM
+
+<br /></span>
+
+</div>
+
+
+<div class="comments-head"><a name="comments"></a>Comments</div>
+
+<div class="comments-body">
+<p>CCS4 has an additional color, RebeccaPurple. I adapted your grid to use this (by dropping Fuschia, which has a duplicate hex code with Magenta).</p>
+
+<p>I then rearranged the grid positions of neighbors magenta, rebeccapurple, indigo, and deepviolet to better reflect saturation and hue of the changed set. 4th & 3rd lines from bottom become respectively (this from palette initialization code for the Spectrum javascript color picker):</p>
+
+<p>['aliceblue', 'powderblue', 'thistle', 'mediumslateblue', 'royalblue', 'magenta', 'rebeccapurple'],</p>
+
+<p>['ghostwhite', 'lightblue', 'plum', 'mediumpurple', 'slateblue', 'darkviolet', 'indigo'],</p>
+<span class="comments-post">Posted by: Glenn Pearson at April 29, 2015 03:49 PM</span>
+</div>
+<div class="comments-body">
+<p>Thank you very much for posting this information</p>
+<span class="comments-post">Posted by: <a href="mailto&#58;kevin444kevin&#64;gmail&#46;com" rel="nofollow">Kevin Clarke</a> at April 23, 2020 08:40 AM</span>
+</div>
+<div class="comments-body">
+<p>THANK YOU!!!<br />
+I've been looking for a table just like this one: sorted in a way that is WAY more helpful than just alphabeticaly.<br />
+THANKS!</p>
+<span class="comments-post">Posted by: Maria at June  3, 2021 09:14 AM</span>
+</div>
+<div class="comments-body">
+<p>Colours</p>
+<span class="comments-post">Posted by: <a href="https://davidbau.com/mt/mt-docomment.cgi?__mode=red&amp;id=2915" rel="nofollow">Nathan Ho</a> at October  9, 2021 07:31 PM</span>
+</div>
+<div class="comments-body">
+<p>Hello and thank you for this wonderful piece of information, it helped me a lot in passing through my programming challenges. You did really a wonderful job. I like how you can see the color. </p>
+<span class="comments-post">Posted by: <a href="https://davidbau.com/mt/mt-docomment.cgi?__mode=red&amp;id=2956" rel="nofollow">Anna Iakovleva</a> at January  3, 2023 09:16 AM</span>
+</div>
+<div class="comments-body">
+<p>i am going to use these colours</p>
+<span class="comments-post">Posted by: <a href="https://davidbau.com/mt/mt-docomment.cgi?__mode=red&amp;id=3025" rel="nofollow">vishan raveendra senanayake</a> at September 28, 2025 08:54 AM</span>
+</div>
+
+
+
+<div class="comments-head">Post a comment</div>
+
+<div class="comments-body">
+<form method="post" action="/mt/mt-hitme.cgi" name="comments_form" onsubmit="urchinTracker('/submit_comment'); if (this.bakecookie[0].checked) rememberMe(this)">
+<input type="hidden" name="static" value="1" />
+<input type="hidden" name="entry_id" value="436" />
+
+<div style="width:180px; padding-right:15px; margin-right:15px; float:left; text-align:left; border-right:1px dotted #bbb;">
+	<label for="author">Name:</label><br />
+	<input tabindex="1" id="author" name="author" /><br /><br />
+
+	<label for="email">Email Address:</label><br />
+	<input tabindex="2" id="email" name="email" /><br /><br />
+
+	<label for="url">URL:</label><br />
+	<input tabindex="3" id="url" name="url" /><br /><br />
+</div>
+
+Remember personal info?<br />
+<input type="radio" id="bakecookie" name="bakecookie" /><label for="bakecookie">Yes</label><input type="radio" id="forget" name="bakecookie" onclick="forgetMe(this.form)" value="Forget Info" style="margin-left: 15px;" /><label for="forget">No</label><br style="clear: both;" />
+
+<label for="text">Comments:</label><br />
+<textarea tabindex="4" id="text" name="text" rows="10" cols="50"></textarea><br /><br />
+
+<input type="submit" name="preview" value="&nbsp;Preview&nbsp;" />
+<input style="font-weight: bold;" type="submit" name="post" value="&nbsp;Post&nbsp;" /><br /><br />
+
+</form>
+
+<script type="text/javascript" language="javascript">
+<!--
+document.comments_form.action=
+  "https://davidbau.com/mt/" +
+  "mt-docomment.cgi";
+document.comments_form.email.value = getCookie("mtcmtmail");
+document.comments_form.author.value = getCookie("mtcmtauth");
+document.comments_form.url.value = getCookie("mtcmthome");
+if (getCookie("mtcmtauth")) {
+    document.comments_form.bakecookie[0].checked = true;
+} else {
+    document.comments_form.bakecookie[1].checked = true;
+}
+//-->
+</script>
+</div>
+
+
+</td></tr>
+
+<tr><td class="copyright">Copyright 2013 &copy; David Bau. All Rights Reserved.</td></tr>
+</table>
+
+</div>
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5NY1Q1B2NG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5NY1Q1B2NG');
+</script>
+
+</body>
+</html>
