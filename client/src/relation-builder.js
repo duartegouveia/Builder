@@ -17339,6 +17339,11 @@ function closeAllMenus() {
   document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
 }
 
+function closeChildDialogs() {
+  document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .group-cols-dialog, .color-palette-dialog, .named-colors-dialog, .info-badge-popup').forEach(el => el.remove());
+  document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
+}
+
 function hasActiveFilter(st = state) {
   return Object.keys(getFilters(st)).length > 0;
 }
@@ -19015,7 +19020,7 @@ function initColorEditorsInContainer(container) {
 }
 
 function showColorPaletteForInput(inputElement) {
-  closeAllMenus();
+  closeChildDialogs();
 
   const dialog = document.createElement('div');
   dialog.className = 'color-palette-dialog';
@@ -19041,7 +19046,7 @@ function showColorPaletteForInput(inputElement) {
   dialog.innerHTML = `
     <div class="color-palette-header">
       <span>${t('relation.color.select_color')}</span>
-      <span class="info-badge" title="WCAG 2.1 Contrast Guidelines">ⓘ</span>
+      <span class="info-badge" data-info-text="${t('relation.color.wcag_info')}" style="cursor:pointer">ⓘ</span>
       <button class="btn-close-dialog" data-testid="button-close-palette-dialog">✕</button>
     </div>
     <div class="color-palettes-container">
@@ -19052,6 +19057,26 @@ function showColorPaletteForInput(inputElement) {
   document.body.appendChild(dialog);
 
   dialog.querySelector('.btn-close-dialog').addEventListener('click', () => dialog.remove());
+
+  dialog.querySelectorAll('.info-badge[data-info-text]').forEach(badge => {
+    badge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const existing = dialog.querySelector('.info-badge-popup');
+      if (existing) { existing.remove(); return; }
+      const popup = document.createElement('div');
+      popup.className = 'info-badge-popup';
+      popup.textContent = badge.dataset.infoText;
+      badge.parentElement.style.position = 'relative';
+      badge.parentElement.appendChild(popup);
+      const dismiss = (ev) => {
+        if (!popup.contains(ev.target) && ev.target !== badge) {
+          popup.remove();
+          document.removeEventListener('click', dismiss);
+        }
+      };
+      setTimeout(() => document.addEventListener('click', dismiss), 0);
+    });
+  });
 
   dialog.querySelectorAll('.color-swatch').forEach(swatch => {
     swatch.addEventListener('click', () => {
@@ -19064,7 +19089,7 @@ function showColorPaletteForInput(inputElement) {
 }
 
 function showNamedColorsDialog(currentColor, onSelect) {
-  closeAllMenus();
+  closeChildDialogs();
 
   const panels = ['reds', 'yellow_orange_brown', 'light_blues_greens', 'greens', 'dark_blues', 'purple_violet', 'grays'];
   const colNames = Object.keys(NAMED_COLORS_RELATION.columns);

@@ -53,8 +53,9 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Cardinality Constraints**: Enforces row count limits (`cardinality_min`, `cardinality_max`).
 -   **Attribute Object (att) System**: Configurable column properties including kind resolution, display, validation, visibility, and layout.
 -   **Accordion Select Options**: Select columns with >10 options use accordion widget (Fixed/Recently Used/Most Used/All sections). Association columns get companion ▼ dropdown (3 sections, no All). Per-user tracking via `window.currentUser`. Auto-updated on save.
--   **Color Kind Enhancements**: Color inputs offer native picker, palette selection with WCAG contrast, and named colors dialog with PCA scatter view (140 CSS colors, 7 panels).
+-   **Color Kind Enhancements**: Color inputs offer native picker, palette selection with WCAG contrast, and named colors dialog with PCA scatter view (140 CSS colors, 7 panels). PCA scatter uses -20..120 coordinate space with label suppression in dense clusters (lx=0,ly=0 hides label).
 -   **AI Configuration**: Centralized `server/ai-config.js` manages AI providers, models, API keys, and reasoning model prefixes.
+-   **Dialog Stacking**: Child dialogs (color palette, named colors) use `closeChildDialogs()` instead of `closeAllMenus()` to preserve parent edit dialogs. This prevents destruction of the edit form when opening picker dialogs from within it.
 
 ### Virtual Keyboard
 Offers comprehensive Unicode character input:

@@ -976,6 +976,7 @@ window.RELATION_TRANSLATIONS = {
 
   // Contrast / WCAG  
   "relation.color.contrast": { pt: "Contraste {ratio}:1 ({level})", en: "Contrast {ratio}:1 ({level})", es: "Contraste {ratio}:1 ({level})", fr: "Contraste {ratio}:1 ({level})", it: "Contrasto {ratio}:1 ({level})", de: "Kontrast {ratio}:1 ({level})" },
+  "relation.color.wcag_info": { pt: "WCAG 2.1: AAA ≥ 7:1, AA ≥ 4.5:1, AA Grande ≥ 3:1. T branco indica texto claro sobre a cor.", en: "WCAG 2.1: AAA ≥ 7:1, AA ≥ 4.5:1, AA Large ≥ 3:1. White T indicates light text on this color.", es: "WCAG 2.1: AAA ≥ 7:1, AA ≥ 4.5:1, AA Grande ≥ 3:1. T blanca indica texto claro sobre el color.", fr: "WCAG 2.1 : AAA ≥ 7:1, AA ≥ 4.5:1, AA Grand ≥ 3:1. T blanc indique du texte clair sur cette couleur.", it: "WCAG 2.1: AAA ≥ 7:1, AA ≥ 4.5:1, AA Grande ≥ 3:1. T bianca indica testo chiaro su questo colore.", de: "WCAG 2.1: AAA ≥ 7:1, AA ≥ 4.5:1, AA Groß ≥ 3:1. Weißes T zeigt hellen Text auf dieser Farbe an." },
 
   // ─── COLOR FEATURE LABELS ──────────────────────────────────
   "relation.color.palette": { pt: "Paleta", en: "Palette", es: "Paleta", fr: "Palette", it: "Tavolozza", de: "Palette" },
