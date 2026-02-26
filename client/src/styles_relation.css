@@ -11024,40 +11024,31 @@ tr.drag-over-bottom {
   background: #000000;
 }
 
-.named-color-dot {
+.nc-canvas-tooltip {
   position: absolute;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid rgba(128, 128, 128, 0.5);
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
-  z-index: 2;
-}
-
-.named-color-dot:hover {
-  transform: translate(-50%, -50%) scale(1.3);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  z-index: 10;
-}
-
-.named-color-label {
-  position: absolute;
-  font-size: 0.5625rem;
-  line-height: 1.1;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
   white-space: nowrap;
   pointer-events: none;
-  z-index: 1;
-  font-weight: 500;
+  z-index: 20;
 }
 
-.named-colors-scatter.bg-white .named-color-label {
-  color: #000000;
+.nc-download-btn {
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+  margin-left: 4px;
 }
 
-.named-colors-scatter.bg-black .named-color-label {
-  color: #ffffff;
+.nc-download-btn:hover {
+  background: var(--muted);
 }
 
 .named-colors-search {
@@ -11133,6 +11124,16 @@ tr.drag-over-bottom {
 [data-theme="dark"] .named-colors-bg-toggle button.active {
   border-color: #89b4fa;
   box-shadow: 0 0 0 2px rgba(137, 180, 250, 0.3);
+}
+
+[data-theme="dark"] .nc-download-btn {
+  background: #313244;
+  color: #cdd6f4;
+  border-color: #45475a;
+}
+
+[data-theme="dark"] .nc-download-btn:hover {
+  background: #45475a;
 }
 
 [data-theme="dark"] .named-colors-scatter {

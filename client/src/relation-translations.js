@@ -990,6 +990,8 @@ window.RELATION_TRANSLATIONS = {
   "relation.color.panel_grays": { pt: "Cinzas", en: "Grays", es: "Grises", fr: "Gris", it: "Grigi", de: "Grautöne" },
   "relation.color.select_color": { pt: "Escolher cor", en: "Select color", es: "Elegir color", fr: "Choisir couleur", it: "Scegli colore", de: "Farbe wählen" },
   "relation.color.search_placeholder": { pt: "Procurar cor...", en: "Search color...", es: "Buscar color...", fr: "Chercher couleur...", it: "Cerca colore...", de: "Farbe suchen..." },
+  "relation.color.download_png": { pt: "PNG", en: "PNG", es: "PNG", fr: "PNG", it: "PNG", de: "PNG" },
+  "relation.color.download_gif": { pt: "Todos PNG", en: "All PNG", es: "Todos PNG", fr: "Tous PNG", it: "Tutti PNG", de: "Alle PNG" },
 
   // ─── DIALOG TITLES & ELEMENTS ─────────────────────────────
   "relation.dialog.view_record": { pt: "Ver Registo", en: "View Record", es: "Ver Registro", fr: "Voir Enregistrement", it: "Visualizza Record", de: "Datensatz anzeigen" },
