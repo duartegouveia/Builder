@@ -6422,7 +6422,7 @@ function formatCellValue(value, type, colName, st) {
 
 // ─── Integrity Check ───────────────────────────────────────────────────
 const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search']);
-const KNOWN_ATTRIBUTE_KINDS = new Set([
+const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
   'button', 'file', 'gps', 'html', 'lookup', 'pointer',
@@ -6495,7 +6495,7 @@ function checkRelationIntegrity(relation, path = 'root') {
     } else if (typeof kind === 'object' && kind !== null && !Array.isArray(kind)) {
       if (Array.isArray(kind.attribute_kind)) {
         kind.attribute_kind.forEach(ak => {
-          if (!KNOWN_ATTRIBUTE_KINDS.has(ak)) {
+          if (!KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE.has(ak)) {
             warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind desconhecido "${ak}".` });
           }
         });
