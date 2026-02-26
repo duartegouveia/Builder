@@ -971,6 +971,13 @@ body .min-h-screen .max-w-3xl {
   margin-top: 5px;
 }
 
+.relation-table tbody td .relation-input,
+.relation-table tbody td .relation-select,
+.relation-table tbody td .relation-textarea {
+  position: relative;
+  top: 2px;
+}
+
 .relation-table tbody .relation-td-index {
   padding-top: 10px;
 }
