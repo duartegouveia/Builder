@@ -10133,6 +10133,33 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       span.textContent = numeric !== null ? numericToGregorianDisplay(numeric) : '—';
       wrapper.appendChild(span);
     }
+  } else if (type === 'color') {
+    const colorRow = document.createElement('div');
+    colorRow.className = 'color-inline-row';
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = value || '#000000';
+    input.dataset.row = rowIdx;
+    input.dataset.col = colIdx;
+    input.className = 'relation-input color-inline-input';
+    colorRow.appendChild(input);
+    const paletteBtn = document.createElement('button');
+    paletteBtn.type = 'button';
+    paletteBtn.className = 'color-inline-icon-btn color-edit-palette-btn';
+    paletteBtn.dataset.col = colIdx;
+    paletteBtn.title = t('relation.color.palette');
+    paletteBtn.textContent = '🎨';
+    paletteBtn.dataset.testid = 'button-color-palette-inline-' + colIdx;
+    colorRow.appendChild(paletteBtn);
+    const namedBtn = document.createElement('button');
+    namedBtn.type = 'button';
+    namedBtn.className = 'color-inline-icon-btn color-edit-named-btn';
+    namedBtn.dataset.col = colIdx;
+    namedBtn.title = t('relation.color.named_colors');
+    namedBtn.textContent = '📛';
+    namedBtn.dataset.testid = 'button-color-named-inline-' + colIdx;
+    colorRow.appendChild(namedBtn);
+    wrapper.appendChild(colorRow);
   } else {
     const input = document.createElement('input');
     input.type = getInputType(type);
@@ -13200,6 +13227,7 @@ function showGroupEditDialog(st) {
     html += '</div>';
     container.innerHTML = html;
     initAccordionSelectsInContainer(container, st);
+    initColorEditorsInContainer(container);
 
     container.querySelectorAll('.ge-field-check').forEach(cb => {
       cb.addEventListener('change', () => {
@@ -14224,6 +14252,7 @@ function renderTable(st = state) {
   
   tableWrapper.appendChild(table);
   container.appendChild(tableWrapper);
+  initColorEditorsInContainer(tableWrapper);
   
   // Calculate height based on actual rendered content after DOM insertion
   requestAnimationFrame(() => {
@@ -19017,7 +19046,7 @@ function initColorEditorsInContainer(container) {
   container.querySelectorAll('.color-edit-palette-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const colIdx = btn.dataset.col;
-      const row = btn.closest('.color-edit-row');
+      const row = btn.closest('.color-edit-row') || btn.closest('.color-inline-row');
       if (!row) return;
       const input = row.querySelector('input[type="color"]');
       if (!input) return;
@@ -19027,7 +19056,7 @@ function initColorEditorsInContainer(container) {
   container.querySelectorAll('.color-edit-named-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const colIdx = btn.dataset.col;
-      const row = btn.closest('.color-edit-row');
+      const row = btn.closest('.color-edit-row') || btn.closest('.color-inline-row');
       if (!row) return;
       const input = row.querySelector('input[type="color"]');
       if (!input) return;
@@ -19511,9 +19540,11 @@ function showNamedColorsDialog(currentColor, onSelect) {
     dlBtn.addEventListener('click', () => {
       if (!currentCanvas) return;
       const panelRadio = overlay.querySelector('input[name="nc-panel"]:checked');
-      const panelName = panelRadio ? panelRadio.value : 'colors';
+      const panelKey = panelRadio ? panelRadio.value : 'colors';
+      const panelLabel = t('relation.color.panel_' + panelKey) || panelKey;
+      const safeName = panelLabel.replace(/[^a-zA-Z0-9À-ÿ_\- ]/g, '').replace(/\s+/g, '_');
       const link = document.createElement('a');
-      link.download = 'named_colors_' + panelName + '.png';
+      link.download = safeName + '.png';
       link.href = currentCanvas.toDataURL('image/png');
       link.click();
     });
