@@ -10853,7 +10853,11 @@ tr.drag-over-bottom {
 }
 
 .color-edit-row input[type="color"] {
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 32px;
+  padding: 2px;
+  cursor: pointer;
 }
 
 .color-edit-btn {

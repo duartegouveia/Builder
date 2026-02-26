@@ -1181,6 +1181,25 @@ const NAMED_COLORS_RELATION = {
   ]
 };
 
+function getNamedColorName(hex) {
+  if (!hex) return null;
+  const h = hex.toUpperCase();
+  const colNames = Object.keys(NAMED_COLORS_RELATION.columns);
+  const hexIdx = colNames.indexOf('hex');
+  const nameIdx = colNames.indexOf('name');
+  for (let i = 0; i < NAMED_COLORS_RELATION.items.length; i++) {
+    if (NAMED_COLORS_RELATION.items[i][hexIdx].toUpperCase() === h) {
+      const nameVal = NAMED_COLORS_RELATION.items[i][nameIdx];
+      if (nameVal && typeof nameVal === 'object') {
+        const lang = window.currentLang || 'pt';
+        return nameVal[lang] || nameVal.en || nameVal.pt || null;
+      }
+      return String(nameVal || '');
+    }
+  }
+  return null;
+}
+
 // Generate unique ID for relation instance
 function generateUID() {
   return 'r' + Math.random().toString(36).substr(2, 9);
@@ -6827,7 +6846,9 @@ function formatCellValue(value, type, colName, st) {
     return '<span class="password-cell-mask">••••••••</span>';
   }
   if (type === 'color') {
-    return '<span class="color-cell-swatch" style="background:' + escapeHtml(String(value)) + '"></span>' + escapeHtml(String(value));
+    const colorName = getNamedColorName(String(value));
+    const colorTip = colorName ? escapeHtml(colorName + ' (' + String(value) + ')') : escapeHtml(String(value));
+    return '<span class="color-cell-swatch" style="background:' + escapeHtml(String(value)) + '" title="' + colorTip + '"></span>' + escapeHtml(String(value));
   }
   if (type === 'file') {
     const count = value?.items?.length || 0;
@@ -9808,7 +9829,9 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly';
       if (value) {
-        span.innerHTML = '<span class="color-cell-swatch" style="background:' + escapeHtml(value) + '"></span>' + escapeHtml(value);
+        const cn = getNamedColorName(value);
+        const ct = cn ? escapeHtml(cn + ' (' + value + ')') : escapeHtml(value);
+        span.innerHTML = '<span class="color-cell-swatch" style="background:' + escapeHtml(value) + '" title="' + ct + '"></span>' + escapeHtml(value);
       } else {
         span.textContent = '—';
       }
@@ -18270,7 +18293,9 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
   }
 
   if (type === 'color' && value) {
-    return '<span class="color-cell-swatch" style="background:' + escapeHtml(String(value)) + '"></span> ' + escapeHtml(String(value));
+    const colorName = getNamedColorName(String(value));
+    const colorTip = colorName ? escapeHtml(colorName + ' (' + String(value) + ')') : escapeHtml(String(value));
+    return '<span class="color-cell-swatch" style="background:' + escapeHtml(String(value)) + '" title="' + colorTip + '"></span> ' + escapeHtml(String(value));
   }
 
   if (type === 'url' && value) {
