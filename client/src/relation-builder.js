@@ -5761,12 +5761,11 @@ function downloadBoxPlotImage(svgEl, format, title) {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     const fileName = (title || 'boxplot').replace(/[^a-zA-Z0-9_\- ]/g, '').replace(/\s+/g, '_');
-    const ext = format === 'gif' ? 'gif' : 'png';
     canvas.toBlob((blob) => {
       if (blob) {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `${fileName}.${ext}`;
+        a.download = `${fileName}.png`;
         a.click();
         URL.revokeObjectURL(a.href);
       }
@@ -5926,7 +5925,6 @@ function generateBoxPlotSVG(stats) {
     
     let downloadBtns = `<div class="boxplot-download-row">
       <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="png" data-uid="${uid}" data-testid="btn-download-png">${t('relation.stats.download_png')}</button>
-      <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="gif" data-uid="${uid}" data-testid="btn-download-gif">${t('relation.stats.download_gif')}</button>
     </div>`;
     
     return `<div class="boxplot-container" data-boxplot-uid="${uid}">${violinCheckbox}${svg}${legend}${downloadBtns}</div>`;
@@ -6188,7 +6186,6 @@ function generateDateTimeBoxPlotSVG(stats, type) {
     
     let downloadBtns = `<div class="boxplot-download-row">
       <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="png" data-uid="${uid}" data-testid="btn-download-png">${t('relation.stats.download_png')}</button>
-      <button class="btn btn-sm btn-outline boxplot-download-btn" data-format="gif" data-uid="${uid}" data-testid="btn-download-gif">${t('relation.stats.download_gif')}</button>
     </div>`;
     
     return `<div class="boxplot-container" data-boxplot-uid="${uid}">${violinCheckbox}${svg}${legend}${downloadBtns}</div>`;
@@ -19143,8 +19140,8 @@ function showNamedColorsDialog(currentColor, onSelect) {
         <div class="named-colors-bg-toggle">
           <button class="bg-btn-white active" data-bg="white" data-testid="button-nc-bg-white" title="White background">⬜</button>
           <button class="bg-btn-black" data-bg="black" data-testid="button-nc-bg-black" title="Black background">⬛</button>
-          <button class="nc-download-btn" data-fmt="png" data-testid="button-nc-download-png" title="Download PNG">⬇ ${t('relation.color.download_png')}</button>
-          <button class="nc-download-btn" data-fmt="gif" data-testid="button-nc-download-gif" title="Download GIF">⬇ ${t('relation.color.download_gif')}</button>
+          <button class="nc-download-btn" data-fmt="png" data-testid="button-nc-download-png" title="Download PNG"><span class="nc-download-icon">⬇</span> ${t('relation.color.download_png')}</button>
+          <button class="nc-download-btn" data-fmt="all" data-testid="button-nc-download-all" title="Download All PNG"><span class="nc-download-icon">⬇</span> ${t('relation.color.download_all_png')}</button>
         </div>
       </div>
       <div class="named-colors-scatter bg-white" data-testid="named-colors-scatter"></div>
@@ -19521,7 +19518,7 @@ function showNamedColorsDialog(currentColor, onSelect) {
       const panelRadio = overlay.querySelector('input[name="nc-panel"]:checked');
       const panelName = panelRadio ? panelRadio.value : 'colors';
 
-      if (fmt === 'gif') {
+      if (fmt === 'all') {
         const origPanel = panelRadio ? panelRadio.value : panels[0];
         panels.forEach(pk => {
           renderPanel(pk);
@@ -21704,10 +21701,6 @@ function initPivotConfig(st = state) {
     pngBtn.addEventListener('click', () => downloadPivotChart(st, 'png'));
   }
 
-  const gifBtn = pivotView.querySelector('.pivot-download-gif');
-  if (gifBtn) {
-    gifBtn.addEventListener('click', () => downloadPivotChart(st, 'gif'));
-  }
 }
 
 function renderPivotValuesConfig(st = state) {
@@ -23159,24 +23152,10 @@ function downloadPivotChart(st, format) {
   const canvas = chartPanel.querySelector('.pivot-chart-canvas');
   if (!canvas) { showToast(t('relation.toast.no_chart'), 'warning'); return; }
 
-  if (format === 'png') {
-    const link = document.createElement('a');
-    link.download = 'pivot-chart.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  } else if (format === 'gif') {
-    try {
-      const gifData = encodeGif(canvas);
-      const blob = new Blob([gifData], { type: 'image/gif' });
-      const link = document.createElement('a');
-      link.download = 'pivot-chart.gif';
-      link.href = URL.createObjectURL(blob);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    } catch (e) {
-      showToast(tf('relation.toast.gif_error', {msg: e.message}), 'error');
-    }
-  }
+  const link = document.createElement('a');
+  link.download = 'pivot-chart.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
 }
 
 function initCorrelationConfig(st = state) {
@@ -26834,7 +26813,6 @@ function initRelationInstance(container, relationData, options = {}) {
         <button class="btn btn-sm btn-outline pivot-toggle-chart active" data-testid="button-pivot-toggle-chart" data-i18n="relation.pivot.chart_btn">${t('relation.pivot.chart_btn')}</button>
         <span class="pivot-toolbar-separator">|</span>
         <button class="btn btn-sm btn-outline pivot-download-png" data-testid="button-pivot-download-png" title="${t('relation.pivot.download_png_title')}" data-i18n="relation.pivot.download_png" data-i18n-title="relation.pivot.download_png_title">${t('relation.pivot.download_png')}</button>
-        <button class="btn btn-sm btn-outline pivot-download-gif" data-testid="button-pivot-download-gif" title="${t('relation.pivot.download_gif_title')}" data-i18n="relation.pivot.download_gif" data-i18n-title="relation.pivot.download_gif_title">${t('relation.pivot.download_gif')}</button>
       </div>
       <div class="pivot-table-container"></div>
       <div class="pivot-chart-panel" style="display:none;">

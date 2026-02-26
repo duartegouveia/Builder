@@ -991,7 +991,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.color.select_color": { pt: "Escolher cor", en: "Select color", es: "Elegir color", fr: "Choisir couleur", it: "Scegli colore", de: "Farbe wählen" },
   "relation.color.search_placeholder": { pt: "Procurar cor...", en: "Search color...", es: "Buscar color...", fr: "Chercher couleur...", it: "Cerca colore...", de: "Farbe suchen..." },
   "relation.color.download_png": { pt: "PNG", en: "PNG", es: "PNG", fr: "PNG", it: "PNG", de: "PNG" },
-  "relation.color.download_gif": { pt: "Todos PNG", en: "All PNG", es: "Todos PNG", fr: "Tous PNG", it: "Tutti PNG", de: "Alle PNG" },
+  "relation.color.download_all_png": { pt: "Todos PNG", en: "All PNG", es: "Todos PNG", fr: "Tous PNG", it: "Tutti PNG", de: "Alle PNG" },
 
   // ─── DIALOG TITLES & ELEMENTS ─────────────────────────────
   "relation.dialog.view_record": { pt: "Ver Registo", en: "View Record", es: "Ver Registro", fr: "Voir Enregistrement", it: "Visualizza Record", de: "Datensatz anzeigen" },
@@ -1115,9 +1115,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.pivot.grouped": { pt: "Agrupado", en: "Grouped", es: "Agrupado", fr: "Groupé", it: "Raggruppato", de: "Gruppiert" },
   "relation.pivot.stacked": { pt: "Empilhado", en: "Stacked", es: "Apilado", fr: "Empilé", it: "Impilato", de: "Gestapelt" },
   "relation.pivot.download_png": { pt: "⬇ PNG", en: "⬇ PNG", es: "⬇ PNG", fr: "⬇ PNG", it: "⬇ PNG", de: "⬇ PNG" },
-  "relation.pivot.download_gif": { pt: "⬇ GIF", en: "⬇ GIF", es: "⬇ GIF", fr: "⬇ GIF", it: "⬇ GIF", de: "⬇ GIF" },
   "relation.pivot.download_png_title": { pt: "Descarregar PNG", en: "Download PNG", es: "Descargar PNG", fr: "Télécharger PNG", it: "Scarica PNG", de: "PNG herunterladen" },
-  "relation.pivot.download_gif_title": { pt: "Descarregar GIF", en: "Download GIF", es: "Descargar GIF", fr: "Télécharger GIF", it: "Scarica GIF", de: "GIF herunterladen" },
   "relation.pivot.mode_label": { pt: "Modo:", en: "Mode:", es: "Modo:", fr: "Mode :", it: "Modalità:", de: "Modus:" },
   "relation.pivot.options_btn": { pt: "Opções...", en: "Options...", es: "Opciones...", fr: "Options...", it: "Opzioni...", de: "Optionen..." },
   "relation.pivot.chart_options_title": { pt: "Opções do Gráfico", en: "Chart Options", es: "Opciones del Gráfico", fr: "Options du Graphique", it: "Opzioni del Grafico", de: "Diagramm-Optionen" },
@@ -1408,7 +1406,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.stats.legend_far_outlier": { pt: "Outlier extremo", en: "Far outlier", es: "Valor atípico extremo", fr: "Valeur aberrante extrême", it: "Valore anomalo estremo", de: "Extremer Ausreißer" },
   "relation.stats.legend_mean": { pt: "Média", en: "Mean", es: "Media", fr: "Moyenne", it: "Media", de: "Mittelwert" },
   "relation.stats.download_png": { pt: "Descarregar PNG", en: "Download PNG", es: "Descargar PNG", fr: "Télécharger PNG", it: "Scarica PNG", de: "PNG herunterladen" },
-  "relation.stats.download_gif": { pt: "Descarregar GIF", en: "Download GIF", es: "Descargar GIF", fr: "Télécharger GIF", it: "Scarica GIF", de: "GIF herunterladen" },
 
   // ─── ANALYSIS: NORMALITY ──────────────────────────────────
   "relation.analysis.normality_assumes": { pt: "A correlação de Pearson assume que ambas as variáveis são normalmente distribuídas.", en: "Pearson correlation assumes both variables are normally distributed.", es: "La correlación de Pearson asume que ambas variables están normalmente distribuidas.", fr: "La corrélation de Pearson suppose que les deux variables sont normalement distribuées.", it: "La correlazione di Pearson assume che entrambe le variabili siano normalmente distribuite.", de: "Die Pearson-Korrelation setzt voraus, dass beide Variablen normalverteilt sind." },

@@ -11048,14 +11048,24 @@ tr.drag-over-bottom {
 }
 
 .nc-download-btn {
-  padding: 2px 8px;
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--foreground);
   cursor: pointer;
-  margin-left: 4px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.nc-download-icon {
+  font-size: 0.85rem;
+  line-height: 1;
 }
 
 .nc-download-btn:hover {
