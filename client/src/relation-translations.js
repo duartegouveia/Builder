@@ -326,6 +326,14 @@ window.RELATION_TRANSLATIONS = {
   "relation.color.databar_title": { pt: "Escolher Cor para Barra de Dados", en: "Choose Color for Data Bar", es: "Elegir Color para Barra de Datos", fr: "Choisir la Couleur pour la Barre de Données", it: "Scegli Colore per Barra Dati", de: "Farbe für Datenbalken wählen" },
   "relation.color.results_title": { pt: "Escolher Cor para Resultados Atuais", en: "Choose Color for Current Results", es: "Elegir Color para Resultados Actuales", fr: "Choisir la Couleur pour les Résultats Actuels", it: "Scegli Colore per Risultati Attuali", de: "Farbe für aktuelle Ergebnisse wählen" },
 
+  // ─── SELECT ACCORDION SECTIONS ─────────────────────────────
+  "relation.select.section_fixed": { pt: "Mais úteis", en: "Most useful", es: "Más útiles", fr: "Les plus utiles", it: "Più utili", de: "Am nützlichsten" },
+  "relation.select.section_recently_used": { pt: "Usadas Recentemente", en: "Recently Used", es: "Usadas Recientemente", fr: "Récemment utilisées", it: "Usate di recente", de: "Kürzlich verwendet" },
+  "relation.select.section_most_used": { pt: "Mais usadas", en: "Most Used", es: "Más usadas", fr: "Les plus utilisées", it: "Più usate", de: "Am häufigsten verwendet" },
+  "relation.select.section_all": { pt: "Todas", en: "All", es: "Todas", fr: "Toutes", it: "Tutte", de: "Alle" },
+  "relation.select.sort_alphabetical": { pt: "Ordem Alfabética", en: "Alphabetical", es: "Orden Alfabético", fr: "Ordre Alphabétique", it: "Ordine Alfabetico", de: "Alphabetisch" },
+  "relation.select.sort_defined": { pt: "Ordem Definida", en: "Defined Order", es: "Orden Definido", fr: "Ordre Défini", it: "Ordine Definito", de: "Definierte Reihenfolge" },
+
   // ─── ICON SET DIALOG ──────────────────────────────────────
   "relation.iconset.title": { pt: "Conjunto de Ícones", en: "Icon Set", es: "Conjunto de Iconos", fr: "Jeu d'Icônes", it: "Set di Icone", de: "Symbolsatz" },
   "relation.iconset.label": { pt: "Conjunto de Ícones:", en: "Icon Set:", es: "Conjunto de Iconos:", fr: "Jeu d'Icônes :", it: "Set di Icone:", de: "Symbolsatz:" },
@@ -968,6 +976,19 @@ window.RELATION_TRANSLATIONS = {
 
   // Contrast / WCAG  
   "relation.color.contrast": { pt: "Contraste {ratio}:1 ({level})", en: "Contrast {ratio}:1 ({level})", es: "Contraste {ratio}:1 ({level})", fr: "Contraste {ratio}:1 ({level})", it: "Contrasto {ratio}:1 ({level})", de: "Kontrast {ratio}:1 ({level})" },
+
+  // ─── COLOR FEATURE LABELS ──────────────────────────────────
+  "relation.color.palette": { pt: "Paleta", en: "Palette", es: "Paleta", fr: "Palette", it: "Tavolozza", de: "Palette" },
+  "relation.color.named_colors": { pt: "Cores com nome", en: "Named Colors", es: "Colores con nombre", fr: "Couleurs nommées", it: "Colori con nome", de: "Benannte Farben" },
+  "relation.color.panel_reds": { pt: "Vermelhos", en: "Reds", es: "Rojos", fr: "Rouges", it: "Rossi", de: "Rottöne" },
+  "relation.color.panel_yellow_orange_brown": { pt: "Amarelo-Laranja-Castanho", en: "Yellow-Orange-Brown", es: "Amarillo-Naranja-Marrón", fr: "Jaune-Orange-Brun", it: "Giallo-Arancio-Marrone", de: "Gelb-Orange-Braun" },
+  "relation.color.panel_light_blues_greens": { pt: "Azuis-Verdes claros", en: "Light Blues-Greens", es: "Azules-Verdes claros", fr: "Bleus-Verts clairs", it: "Azzurri-Verdi chiari", de: "Helle Blau-Grüntöne" },
+  "relation.color.panel_greens": { pt: "Verdes", en: "Greens", es: "Verdes", fr: "Verts", it: "Verdi", de: "Grüntöne" },
+  "relation.color.panel_dark_blues": { pt: "Azuis escuros", en: "Dark Blues", es: "Azules oscuros", fr: "Bleus foncés", it: "Blu scuri", de: "Dunkle Blautöne" },
+  "relation.color.panel_purple_violet": { pt: "Roxo-Violeta", en: "Purple-Violet", es: "Púrpura-Violeta", fr: "Pourpre-Violet", it: "Porpora-Viola", de: "Lila-Violett" },
+  "relation.color.panel_grays": { pt: "Cinzas", en: "Grays", es: "Grises", fr: "Gris", it: "Grigi", de: "Grautöne" },
+  "relation.color.select_color": { pt: "Escolher cor", en: "Select color", es: "Elegir color", fr: "Choisir couleur", it: "Scegli colore", de: "Farbe wählen" },
+  "relation.color.search_placeholder": { pt: "Procurar cor...", en: "Search color...", es: "Buscar color...", fr: "Chercher couleur...", it: "Cerca colore...", de: "Farbe suchen..." },
 
   // ─── DIALOG TITLES & ELEMENTS ─────────────────────────────
   "relation.dialog.view_record": { pt: "Ver Registo", en: "View Record", es: "Ver Registro", fr: "Voir Enregistrement", it: "Visualizza Record", de: "Datensatz anzeigen" },

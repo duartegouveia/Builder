@@ -2,58 +2,30 @@ import { storage } from "./storage.js";
 import OpenAI from "openai";
 import fs from "fs";
 import path from "path";
+import { AI_CONFIG } from "./ai-config.js";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
-
-const openrouter = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-});
-
-const OPENAI_MODELS = [
-  { id: 'gpt-4.1-mini', name: 'GPT-4.1 Mini', company: 'OpenAI', provider: 'openai' },
-  { id: 'gpt-4.1-nano', name: 'GPT-4.1 Nano', company: 'OpenAI', provider: 'openai' },
-  { id: 'gpt-4.1', name: 'GPT-4.1', company: 'OpenAI', provider: 'openai' },
-  { id: 'o3-mini', name: 'o3-mini', company: 'OpenAI', provider: 'openai' },
-  { id: 'o4-mini', name: 'o4-mini', company: 'OpenAI', provider: 'openai' },
-];
-
-const OPENROUTER_CURATED_MODELS = [
-  { id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4', company: 'Anthropic', provider: 'openrouter' },
-  { id: 'anthropic/claude-3.5-haiku', name: 'Claude 3.5 Haiku', company: 'Anthropic', provider: 'openrouter' },
-  { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash', company: 'Google', provider: 'openrouter' },
-  { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro', company: 'Google', provider: 'openrouter' },
-  { id: 'meta-llama/llama-4-maverick', name: 'Llama 4 Maverick', company: 'Meta', provider: 'openrouter' },
-  { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B', company: 'Meta', provider: 'openrouter' },
-  { id: 'deepseek/deepseek-chat-v3-0324', name: 'DeepSeek V3', company: 'DeepSeek', provider: 'openrouter' },
-  { id: 'deepseek/deepseek-r1', name: 'DeepSeek R1', company: 'DeepSeek', provider: 'openrouter' },
-  { id: 'mistralai/mistral-medium-3', name: 'Mistral Medium 3', company: 'Mistral', provider: 'openrouter' },
-  { id: 'mistralai/mistral-small-3.1-24b-instruct', name: 'Mistral Small 3.1', company: 'Mistral', provider: 'openrouter' },
-  { id: 'qwen/qwen3-235b-a22b', name: 'Qwen3 235B', company: 'Qwen', provider: 'openrouter' },
-  { id: 'x-ai/grok-3-mini', name: 'Grok 3 Mini', company: 'xAI', provider: 'openrouter' },
-];
+const clients = {};
+for (const [providerKey, providerCfg] of Object.entries(AI_CONFIG.providers)) {
+  clients[providerKey] = new OpenAI({
+    apiKey: process.env[providerCfg.envKeyApiKey],
+    baseURL: process.env[providerCfg.envKeyBaseUrl],
+  });
+}
 
 let cachedModels = null;
 let cacheTimestamp = 0;
-const CACHE_TTL = 3600000;
 
 function getAvailableModels() {
   const now = Date.now();
-  if (cachedModels && (now - cacheTimestamp) < CACHE_TTL) {
+  if (cachedModels && (now - cacheTimestamp) < AI_CONFIG.modelCacheTTL) {
     return cachedModels;
   }
 
   const models = [];
-
-  if (process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
-    models.push(...OPENAI_MODELS);
-  }
-
-  if (process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY) {
-    models.push(...OPENROUTER_CURATED_MODELS);
+  for (const [providerKey, providerCfg] of Object.entries(AI_CONFIG.providers)) {
+    if (process.env[providerCfg.envKeyApiKey]) {
+      models.push(...providerCfg.models.map(m => ({ ...m, provider: providerKey })));
+    }
   }
 
   cachedModels = models;
@@ -64,18 +36,13 @@ function getAvailableModels() {
 function getClientForModel(modelId) {
   const models = getAvailableModels();
   const model = models.find(m => m.id === modelId);
-  if (!model) {
-    return { client: openai, provider: 'openai' };
-  }
-  if (model.provider === 'openrouter') {
-    return { client: openrouter, provider: 'openrouter' };
-  }
-  return { client: openai, provider: 'openai' };
+  const providerKey = model?.provider || Object.keys(AI_CONFIG.providers)[0];
+  return { client: clients[providerKey], provider: providerKey };
 }
 
 function isReasoningModel(modelId) {
-  return modelId.startsWith('o3') || modelId.startsWith('o4') ||
-         modelId.includes('deepseek-r1');
+  return AI_CONFIG.reasoningModelPrefixes.some(p => modelId.startsWith(p)) ||
+         AI_CONFIG.reasoningModelSubstrings.some(s => modelId.includes(s));
 }
 
 export async function registerRoutes(httpServer, app) {
@@ -187,7 +154,7 @@ export async function registerRoutes(httpServer, app) {
       
       const availableModels = getAvailableModels();
       const modelIds = availableModels.map(m => m.id);
-      const selectedModel = modelIds.includes(model) ? model : 'gpt-4.1-mini';
+      const selectedModel = modelIds.includes(model) ? model : AI_CONFIG.defaultModel;
       const { client } = getClientForModel(selectedModel);
       
       const columns = Object.keys(relation.columns || {});
@@ -270,7 +237,7 @@ Always respond with valid JSON. For the "text" field, use HTML formatting to mak
       const lang = language || 'en';
       const availableModels = getAvailableModels();
       const modelIds = availableModels.map(m => m.id);
-      const selectedModel = (useModel && modelIds.includes(useModel)) ? useModel : 'gpt-4.1-mini';
+      const selectedModel = (useModel && modelIds.includes(useModel)) ? useModel : AI_CONFIG.defaultModel;
       const { client } = getClientForModel(selectedModel);
 
       const modelsList = models.map(m => `- ${m.name} (${m.company})`).join('\n');

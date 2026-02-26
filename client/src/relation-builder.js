@@ -597,6 +597,314 @@ function resolveOptionsForDisplay(opts) {
   return resolved;
 }
 
+function getRawOptions(st, colName) {
+  const colDef = st.relation?.columns?.[colName];
+  if (isAttObject(colDef) && colDef.options && typeof colDef.options === 'object') {
+    return colDef.options;
+  }
+  return st.options?.[colName] || {};
+}
+
+function getFixedOptions(st, colName) {
+  if (!st || !colName) return [];
+  const fixedData = st.options?.[colName + '_fixed'];
+  if (!fixedData || typeof fixedData !== 'object') return [];
+  const user = window.currentUser || '';
+  let keys = null;
+  if (user && Array.isArray(fixedData[user])) {
+    keys = fixedData[user];
+  } else if (Array.isArray(fixedData['all'])) {
+    keys = fixedData['all'];
+  }
+  if (!keys || keys.length === 0) return [];
+  const mainOpts = getRawOptions(st, colName);
+  return keys.filter(k => k in mainOpts);
+}
+
+function getRecentlyUsedOptions(st, colName, threshold) {
+  if (!st || !colName) return [];
+  if (threshold === undefined || threshold === null) threshold = 10;
+  const mainOpts = getRawOptions(st, colName);
+  const mainCount = Object.keys(mainOpts).length;
+  if (threshold > 0 && mainCount <= threshold) return [];
+  const recentData = st.options?.[colName + '_recently_used'];
+  if (!recentData || typeof recentData !== 'object') return [];
+  const user = window.currentUser || '';
+  const userList = recentData[user];
+  if (!Array.isArray(userList) || userList.length === 0) return [];
+  return userList.filter(k => k in mainOpts).slice(0, 5);
+}
+
+function getMostUsedOptions(st, colName, threshold, minRows) {
+  if (!st || !colName) return [];
+  if (threshold === undefined || threshold === null) threshold = 10;
+  if (minRows === undefined || minRows === null) minRows = 20;
+  const mainOpts = getRawOptions(st, colName);
+  const mainCount = Object.keys(mainOpts).length;
+  if (threshold > 0 && mainCount <= threshold) return [];
+  const rows = st.relation?.items;
+  if (minRows > 0 && (!rows || rows.length < minRows)) return [];
+  const mostData = st.options?.[colName + '_most_used'];
+  if (!Array.isArray(mostData) || mostData.length === 0) return [];
+  return mostData.filter(k => k in mainOpts).slice(0, 5);
+}
+
+function getSelectSupplementaryOptions(st, colName) {
+  const mainOpts = getColumnOptions(st, colName);
+  const fixed = getFixedOptions(st, colName);
+  const recentlyUsed = getRecentlyUsedOptions(st, colName, 10);
+  const mostUsed = getMostUsedOptions(st, colName, 10, 20);
+  const hasAccordion = fixed.length > 0 || recentlyUsed.length > 0 || mostUsed.length > 0;
+  return { fixed, recentlyUsed, mostUsed, mainOptions: mainOpts, hasAccordion };
+}
+
+function getAssociationSupplementaryOptions(st, colName) {
+  const fixed = getFixedOptions(st, colName);
+  const recentlyUsed = getRecentlyUsedOptions(st, colName, 0);
+  const mostUsed = getMostUsedOptions(st, colName, 0, 0);
+  const hasAccordion = fixed.length > 0 || recentlyUsed.length > 0 || mostUsed.length > 0;
+  return { fixed, recentlyUsed, mostUsed, hasAccordion };
+}
+
+function updateRecentlyUsed(st, colName, selectedKey) {
+  if (!st || !colName || selectedKey === undefined || selectedKey === null) return;
+  if (!st.options) st.options = {};
+  const recentKey = colName + '_recently_used';
+  if (!st.options[recentKey] || typeof st.options[recentKey] !== 'object') {
+    st.options[recentKey] = {};
+  }
+  const user = window.currentUser || '';
+  if (!user) return;
+  let userList = st.options[recentKey][user];
+  if (!Array.isArray(userList)) userList = [];
+  userList = userList.filter(k => k !== selectedKey);
+  userList.unshift(selectedKey);
+  userList = userList.slice(0, 5);
+  st.options[recentKey][user] = userList;
+}
+
+function recalcMostUsed(st, colName) {
+  if (!st || !colName) return;
+  const rows = st.relation?.items;
+  if (!rows || rows.length === 0) return;
+  if (!st.options) st.options = {};
+  const colIdx = st.columnNames ? st.columnNames.indexOf(colName) : -1;
+  if (colIdx < 0) return;
+  const mainOpts = getRawOptions(st, colName);
+  const mainKeys = new Set(Object.keys(mainOpts));
+  if (mainKeys.size === 0) return;
+  const counts = {};
+  for (const row of rows) {
+    const val = row[colIdx];
+    if (val !== null && val !== undefined && val !== '') {
+      const key = String(val);
+      if (mainKeys.has(key)) {
+        counts[key] = (counts[key] || 0) + 1;
+      }
+    }
+  }
+  const sorted = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(e => e[0]);
+  st.options[colName + '_most_used'] = sorted;
+}
+
+function updateSelectSupplementaryOnSave(st, savedRow) {
+  if (!st || !st.columnNames || !savedRow) return;
+  st.columnNames.forEach((colName, colIdx) => {
+    const type = st.columnTypes[colIdx];
+    if (type === 'select') {
+      const mainOpts = getRawOptions(st, colName);
+      if (Object.keys(mainOpts).length === 0) return;
+      const val = savedRow[colIdx];
+      if (val !== null && val !== undefined && val !== '') {
+        updateRecentlyUsed(st, colName, String(val));
+      }
+      recalcMostUsed(st, colName);
+    }
+  });
+}
+
+function recalcMostUsedForAllSelectColumns(st) {
+  if (!st || !st.columnNames) return;
+  st.columnNames.forEach((colName, colIdx) => {
+    const type = st.columnTypes[colIdx];
+    if (type === 'select') {
+      const mainOpts = getRawOptions(st, colName);
+      if (Object.keys(mainOpts).length > 0) {
+        recalcMostUsed(st, colName);
+      }
+    }
+  });
+}
+
+function buildAccordionSelectWidget(st, colIdx, currentValue) {
+  const colName = st.columnNames[colIdx];
+  const suppl = getSelectSupplementaryOptions(st, colName);
+  const allOptions = suppl.mainOptions;
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'accordion-select-widget';
+  wrapper.setAttribute('data-testid', 'accordion-select-' + colName);
+
+  const hiddenInput = document.createElement('input');
+  hiddenInput.type = 'hidden';
+  hiddenInput.setAttribute('data-col', colIdx);
+  hiddenInput.value = currentValue || '';
+  wrapper.appendChild(hiddenInput);
+
+  const display = document.createElement('div');
+  display.className = 'accordion-select-display';
+  display.setAttribute('data-testid', 'accordion-select-display-' + colName);
+  const currentLabel = (currentValue && allOptions[currentValue]) ? allOptions[currentValue] : '';
+  display.textContent = currentLabel || t('relation.common.select_placeholder');
+  if (!currentLabel) display.classList.add('placeholder');
+  wrapper.appendChild(display);
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'accordion-select-dropdown';
+  dropdown.style.display = 'none';
+
+  function selectOption(key) {
+    hiddenInput.value = key;
+    const label = allOptions[key] || key;
+    display.textContent = label;
+    display.classList.remove('placeholder');
+    dropdown.style.display = 'none';
+    updateRecentlyUsed(st, colName, String(key));
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function buildSection(titleKey, keys, isAllSection) {
+    if (!keys || keys.length === 0) return null;
+    const section = document.createElement('div');
+    section.className = 'accordion-select-section';
+
+    const header = document.createElement('div');
+    header.className = 'accordion-select-header';
+    const arrow = document.createElement('span');
+    arrow.className = 'accordion-select-arrow';
+    arrow.textContent = '▶';
+    header.appendChild(arrow);
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = t(titleKey);
+    header.appendChild(titleSpan);
+
+    if (isAllSection) {
+      const sortToggle = document.createElement('span');
+      sortToggle.className = 'accordion-select-sort-toggle';
+      sortToggle.setAttribute('data-testid', 'accordion-sort-toggle-' + colName);
+      sortToggle.textContent = t('relation.select.sort_defined');
+      sortToggle.dataset.sort = 'defined';
+      sortToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const currentSort = sortToggle.dataset.sort;
+        if (currentSort === 'defined') {
+          sortToggle.dataset.sort = 'alphabetical';
+          sortToggle.textContent = t('relation.select.sort_alphabetical');
+          renderAllOptions(body, true);
+        } else {
+          sortToggle.dataset.sort = 'defined';
+          sortToggle.textContent = t('relation.select.sort_defined');
+          renderAllOptions(body, false);
+        }
+      });
+      header.appendChild(sortToggle);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'accordion-select-body';
+    body.style.display = 'none';
+
+    header.addEventListener('click', () => {
+      const isOpen = body.style.display !== 'none';
+      body.style.display = isOpen ? 'none' : 'block';
+      arrow.textContent = isOpen ? '▶' : '▼';
+    });
+
+    if (isAllSection) {
+      renderAllOptions(body, false);
+    } else {
+      keys.forEach(key => {
+        const opt = document.createElement('div');
+        opt.className = 'accordion-select-option';
+        opt.setAttribute('data-testid', 'accordion-option-' + key);
+        opt.textContent = allOptions[key] || key;
+        if (key === currentValue) opt.classList.add('selected');
+        opt.addEventListener('click', () => selectOption(key));
+        body.appendChild(opt);
+      });
+    }
+
+    section.appendChild(header);
+    section.appendChild(body);
+    return section;
+  }
+
+  function renderAllOptions(container, alphabetical) {
+    container.innerHTML = '';
+    let entries = Object.entries(allOptions);
+    if (alphabetical) {
+      entries = entries.slice().sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    }
+    entries.forEach(([key, label]) => {
+      const opt = document.createElement('div');
+      opt.className = 'accordion-select-option';
+      opt.setAttribute('data-testid', 'accordion-option-' + key);
+      opt.textContent = label || key;
+      if (key === currentValue) opt.classList.add('selected');
+      opt.addEventListener('click', () => selectOption(key));
+      container.appendChild(opt);
+    });
+  }
+
+  if (suppl.fixed.length > 0) {
+    const sec = buildSection('relation.select.section_fixed', suppl.fixed, false);
+    if (sec) dropdown.appendChild(sec);
+  }
+  if (suppl.recentlyUsed.length > 0) {
+    const sec = buildSection('relation.select.section_recently_used', suppl.recentlyUsed, false);
+    if (sec) dropdown.appendChild(sec);
+  }
+  if (suppl.mostUsed.length > 0) {
+    const sec = buildSection('relation.select.section_most_used', suppl.mostUsed, false);
+    if (sec) dropdown.appendChild(sec);
+  }
+  const allKeys = Object.keys(allOptions);
+  const allSec = buildSection('relation.select.section_all', allKeys, true);
+  if (allSec) dropdown.appendChild(allSec);
+
+  wrapper.appendChild(dropdown);
+
+  display.addEventListener('click', () => {
+    const isOpen = dropdown.style.display !== 'none';
+    dropdown.style.display = isOpen ? 'none' : 'block';
+  });
+
+  const closeOnOutsideClick = (e) => {
+    if (!wrapper.contains(e.target)) {
+      dropdown.style.display = 'none';
+    }
+  };
+  document.addEventListener('click', closeOnOutsideClick);
+
+  wrapper._cleanupAccordion = () => {
+    document.removeEventListener('click', closeOnOutsideClick);
+  };
+
+  return wrapper;
+}
+
+function initAccordionSelectsInContainer(container, st) {
+  container.querySelectorAll('.accordion-select-placeholder').forEach(placeholder => {
+    const colIdx = parseInt(placeholder.dataset.col);
+    const currentValue = placeholder.dataset.value || '';
+    const widget = buildAccordionSelectWidget(st, colIdx, currentValue);
+    placeholder.replaceWith(widget);
+  });
+}
+
 function getI18nText(value, lang) {
   if (!value) return '';
   if (typeof value === 'string') return value;
@@ -724,6 +1032,154 @@ const COLOR_PALETTES = {
     name: 'Highlight',
     colors: ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#00ffff', '#0080ff', '#8000ff']
   }
+};
+
+const NAMED_COLORS_RELATION = {
+  name: "named_colors",
+  title: { pt: "Cores CSS com nome", en: "CSS Named Colors", es: "Colores CSS con nombre", fr: "Couleurs CSS nommées", it: "Colori CSS con nome", de: "Benannte CSS-Farben" },
+  columns: { id: "id", hex: "string", name: "i18n", panel: "string", x: "float", y: "float", lx: "float", ly: "float" },
+  items: [
+    [1,"#CD5C5C",{pt:"Vermelho Indiano",en:"Indian Red",es:"Rojo Indio",fr:"Rouge Indien",it:"Rosso Indiano",de:"Indischrot"},"reds",43,50,12,0],
+    [2,"#F08080",{pt:"Coral Claro",en:"Light Coral",es:"Coral Claro",fr:"Corail Clair",it:"Corallo Chiaro",de:"Helles Korall"},"reds",60,56,12,0],
+    [3,"#FA8072",{pt:"Salmão",en:"Salmon",es:"Salmón",fr:"Saumon",it:"Salmone",de:"Lachs"},"reds",58,65,12,0],
+    [4,"#E9967A",{pt:"Salmão Escuro",en:"Dark Salmon",es:"Salmón Oscuro",fr:"Saumon Foncé",it:"Salmone Scuro",de:"Dunkler Lachs"},"reds",62,66,12,0],
+    [5,"#FFA07A",{pt:"Salmão Claro",en:"Light Salmon",es:"Salmón Claro",fr:"Saumon Clair",it:"Salmone Chiaro",de:"Heller Lachs"},"reds",66,75,12,0],
+    [6,"#DC143C",{pt:"Carmesim",en:"Crimson",es:"Carmesí",fr:"Cramoisi",it:"Cremisi",de:"Karmesinrot"},"reds",23,41,12,0],
+    [7,"#FF0000",{pt:"Vermelho",en:"Red",es:"Rojo",fr:"Rouge",it:"Rosso",de:"Rot"},"reds",10,73,12,0],
+    [8,"#B22222",{pt:"Tijolo Refratário",en:"Fire Brick",es:"Ladrillo",fr:"Brique de Feu",it:"Mattone",de:"Schamottstein"},"reds",17,49,12,0],
+    [9,"#8B0000",{pt:"Vermelho Escuro",en:"Dark Red",es:"Rojo Oscuro",fr:"Rouge Foncé",it:"Rosso Scuro",de:"Dunkelrot"},"reds",1,42,12,0],
+    [10,"#FFC0CB",{pt:"Rosa",en:"Pink",es:"Rosa",fr:"Rose",it:"Rosa",de:"Rosa"},"reds",88,48,12,0],
+    [11,"#FFB6C1",{pt:"Rosa Claro",en:"Light Pink",es:"Rosa Claro",fr:"Rose Clair",it:"Rosa Chiaro",de:"Hellrosa"},"reds",85,49,12,0],
+    [12,"#FF69B4",{pt:"Rosa Quente",en:"Hot Pink",es:"Rosa Intenso",fr:"Rose Vif",it:"Rosa Acceso",de:"Leuchtendes Rosa"},"reds",67,24,12,0],
+    [13,"#FF1493",{pt:"Rosa Profundo",en:"Deep Pink",es:"Rosa Profundo",fr:"Rose Profond",it:"Rosa Intenso",de:"Tiefrosa"},"reds",43,7,12,0],
+    [14,"#C71585",{pt:"Violeta Vermelho Médio",en:"Medium Violet Red",es:"Rojo Violeta Medio",fr:"Rouge Violet Moyen",it:"Rosso Viola Medio",de:"Mittelviolettrot"},"reds",36,0,12,0],
+    [15,"#DB7093",{pt:"Violeta Vermelho Pálido",en:"Pale Violet Red",es:"Rojo Violeta Pálido",fr:"Rouge Violet Pâle",it:"Rosso Viola Pallido",de:"Blassviolettrot"},"reds",59,34,12,0],
+    [16,"#FF6347",{pt:"Tomate",en:"Tomato",es:"Tomate",fr:"Tomate",it:"Pomodoro",de:"Tomate"},"reds",44,77,12,0],
+    [17,"#FF7F50",{pt:"Coral",en:"Coral",es:"Coral",fr:"Corail",it:"Corallo",de:"Koralle"},"reds",51,83,12,0],
+    [18,"#FF4500",{pt:"Vermelho Alaranjado",en:"Orange Red",es:"Rojo Anaranjado",fr:"Rouge Orangé",it:"Rosso Arancio",de:"Orangerot"},"reds",24,100,12,0],
+    [19,"#800000",{pt:"Castanho Avermelhado",en:"Maroon",es:"Granate",fr:"Marron",it:"Granata",de:"Kastanienbraun"},"reds",0,40,12,0],
+    [20,"#FFE4E1",{pt:"Rosa Enevoado",en:"Misty Rose",es:"Rosa Brumoso",fr:"Rose Brumeux",it:"Rosa Nebbioso",de:"Altrosa"},"reds",100,51,12,0],
+    [21,"#FF8C00",{pt:"Laranja Escuro",en:"Dark Orange",es:"Naranja Oscuro",fr:"Orange Foncé",it:"Arancione Scuro",de:"Dunkelorange"},"yellow_orange_brown",15,64,12,0],
+    [22,"#FFA500",{pt:"Laranja",en:"Orange",es:"Naranja",fr:"Orange",it:"Arancione",de:"Orange"},"yellow_orange_brown",20,71,12,0],
+    [23,"#FFD700",{pt:"Ouro",en:"Gold",es:"Oro",fr:"Or",it:"Oro",de:"Gold"},"yellow_orange_brown",28,87,12,0],
+    [24,"#FFFF00",{pt:"Amarelo",en:"Yellow",es:"Amarillo",fr:"Jaune",it:"Giallo",de:"Gelb"},"yellow_orange_brown",35,100,12,0],
+    [25,"#FFFFE0",{pt:"Amarelo Claro",en:"Light Yellow",es:"Amarillo Claro",fr:"Jaune Clair",it:"Giallo Chiaro",de:"Hellgelb"},"yellow_orange_brown",96,41,12,0],
+    [26,"#FFFACD",{pt:"Chiffon de Limão",en:"Lemon Chiffon",es:"Gasa de Limón",fr:"Mousseline de Citron",it:"Chiffon Limone",de:"Zitronenchiffon"},"yellow_orange_brown",90,45,12,0],
+    [27,"#FAFAD2",{pt:"Amarelo Dourado Claro",en:"Light Goldenrod Yellow",es:"Amarillo Vara de Oro Claro",fr:"Jaune Verge d'Or Clair",it:"Giallo Verga d'Oro Chiaro",de:"Helles Goldrutengelb"},"yellow_orange_brown",91,42,12,0],
+    [28,"#FFEFD5",{pt:"Chicote de Papaia",en:"Papaya Whip",es:"Látigo de Papaya",fr:"Fouet de Papaye",it:"Frusta di Papaya",de:"Papayacreme"},"yellow_orange_brown",90,39,12,0],
+    [29,"#FFE4B5",{pt:"Mocassim",en:"Moccasin",es:"Mocasín",fr:"Mocassin",it:"Mocassino",de:"Mokassin"},"yellow_orange_brown",79,44,12,0],
+    [30,"#FFDAB9",{pt:"Pêssego",en:"Peach Puff",es:"Soplo de Melocotón",fr:"Bouffée de Pêche",it:"Soffio di Pesca",de:"Pfirsich"},"yellow_orange_brown",79,40,12,0],
+    [31,"#EEE8AA",{pt:"Dourado Pálido",en:"Pale Goldenrod",es:"Vara de Oro Pálido",fr:"Verge d'Or Pâle",it:"Verga d'Oro Pallido",de:"Blasse Goldrutenfarbe"},"yellow_orange_brown",76,44,12,0],
+    [32,"#F0E68C",{pt:"Caqui",en:"Khaki",es:"Caqui",fr:"Kaki",it:"Kaki",de:"Khaki"},"yellow_orange_brown",68,52,12,0],
+    [33,"#BDB76B",{pt:"Caqui Escuro",en:"Dark Khaki",es:"Caqui Oscuro",fr:"Kaki Foncé",it:"Kaki Scuro",de:"Dunkles Khaki"},"yellow_orange_brown",47,33,12,0],
+    [34,"#FFF8DC",{pt:"Seda de Milho",en:"Cornsilk",es:"Seda de Maíz",fr:"Soie de Maïs",it:"Seta di Mais",de:"Maisseide"},"yellow_orange_brown",93,40,12,0],
+    [35,"#FFEBCD",{pt:"Amêndoa Branqueada",en:"Blanched Almond",es:"Almendra Blanqueada",fr:"Amande Blanchie",it:"Mandorla Sbiancata",de:"Blanchierte Mandel"},"yellow_orange_brown",87,40,12,0],
+    [36,"#FFE4C4",{pt:"Bisque",en:"Bisque",es:"Bisque",fr:"Bisque",it:"Bisque",de:"Bisque"},"yellow_orange_brown",83,40,12,0],
+    [37,"#FFDEAD",{pt:"Branco Navajo",en:"Navajo White",es:"Blanco Navajo",fr:"Blanc Navajo",it:"Bianco Navajo",de:"Navajoweiß"},"yellow_orange_brown",76,44,12,0],
+    [38,"#F5DEB3",{pt:"Trigo",en:"Wheat",es:"Trigo",fr:"Blé",it:"Grano",de:"Weizen"},"yellow_orange_brown",77,40,12,0],
+    [39,"#DEB887",{pt:"Madeira Robusta",en:"Burly Wood",es:"Madera Robusta",fr:"Bois Robuste",it:"Legno Robusto",de:"Kräftiges Holz"},"yellow_orange_brown",57,34,12,0],
+    [40,"#D2B48C",{pt:"Bronzeado",en:"Tan",es:"Bronceado",fr:"Hâle",it:"Abbronzatura",de:"Hellbraun"},"yellow_orange_brown",57,29,12,0],
+    [41,"#BC8F8F",{pt:"Castanho Rosado",en:"Rosy Brown",es:"Marrón Rosado",fr:"Brun Rosé",it:"Marrone Rosato",de:"Rosébraun"},"yellow_orange_brown",50,11,12,0],
+    [42,"#F4A460",{pt:"Castanho Areia",en:"Sandy Brown",es:"Marrón Arena",fr:"Brun Sable",it:"Marrone Sabbia",de:"Sandbraun"},"yellow_orange_brown",45,43,12,0],
+    [43,"#DAA520",{pt:"Dourado",en:"Goldenrod",es:"Vara de Oro",fr:"Verge d'Or",it:"Verga d'Oro",de:"Goldrute"},"yellow_orange_brown",26,54,12,0],
+    [44,"#B8860B",{pt:"Dourado Escuro",en:"Dark Goldenrod",es:"Vara de Oro Oscuro",fr:"Verge d'Or Foncé",it:"Verga d'Oro Scuro",de:"Dunkle Goldrute"},"yellow_orange_brown",12,42,12,0],
+    [45,"#CD853F",{pt:"Peru",en:"Peru",es:"Perú",fr:"Pérou",it:"Perù",de:"Peru"},"yellow_orange_brown",28,33,12,0],
+    [46,"#D2691E",{pt:"Chocolate",en:"Chocolate",es:"Chocolate",fr:"Chocolat",it:"Cioccolato",de:"Schokolade"},"yellow_orange_brown",14,34,12,0],
+    [47,"#8B4513",{pt:"Castanho Sela",en:"Saddle Brown",es:"Marrón Silla",fr:"Brun Selle",it:"Marrone Sella",de:"Sattelbraun"},"yellow_orange_brown",0,8,12,0],
+    [48,"#A0522D",{pt:"Siena",en:"Sienna",es:"Siena",fr:"Sienne",it:"Siena",de:"Siena"},"yellow_orange_brown",11,11,12,0],
+    [49,"#A52A2A",{pt:"Castanho",en:"Brown",es:"Marrón",fr:"Brun",it:"Marrone",de:"Braun"},"yellow_orange_brown",4,0,12,0],
+    [50,"#FDF5E6",{pt:"Renda Antiga",en:"Old Lace",es:"Encaje Antiguo",fr:"Dentelle Ancienne",it:"Pizzo Antico",de:"Alte Spitze"},"yellow_orange_brown",95,36,12,0],
+    [51,"#FAF0E6",{pt:"Linho",en:"Linen",es:"Lino",fr:"Lin",it:"Lino",de:"Leinen"},"yellow_orange_brown",94,34,12,0],
+    [52,"#FAEBD7",{pt:"Branco Antigo",en:"Antique White",es:"Blanco Antiguo",fr:"Blanc Antique",it:"Bianco Antico",de:"Antikweiß"},"yellow_orange_brown",89,36,12,0],
+    [53,"#F5F5DC",{pt:"Bege",en:"Beige",es:"Beige",fr:"Beige",it:"Beige",de:"Beige"},"yellow_orange_brown",92,37,12,0],
+    [54,"#FFFAF0",{pt:"Branco Floral",en:"Floral White",es:"Blanco Floral",fr:"Blanc Floral",it:"Bianco Floreale",de:"Blumenweiß"},"yellow_orange_brown",99,35,12,0],
+    [55,"#FFFFF0",{pt:"Marfim",en:"Ivory",es:"Marfil",fr:"Ivoire",it:"Avorio",de:"Elfenbein"},"yellow_orange_brown",100,37,12,0],
+    [56,"#FFF5EE",{pt:"Concha",en:"Seashell",es:"Concha",fr:"Coquillage",it:"Conchiglia",de:"Muschel"},"yellow_orange_brown",98,34,12,0],
+    [57,"#00FFFF",{pt:"Água",en:"Aqua",es:"Agua",fr:"Eau",it:"Acqua",de:"Aqua"},"light_blues_greens",23,100,12,0],
+    [58,"#00FFFF",{pt:"Ciano",en:"Cyan",es:"Cian",fr:"Cyan",it:"Ciano",de:"Cyan"},"light_blues_greens",23,100,0,-12],
+    [59,"#E0FFFF",{pt:"Ciano Claro",en:"Light Cyan",es:"Cian Claro",fr:"Cyan Clair",it:"Ciano Chiaro",de:"Helles Cyan"},"light_blues_greens",95,50,12,0],
+    [60,"#AFEEEE",{pt:"Turquesa Pálido",en:"Pale Turquoise",es:"Turquesa Pálido",fr:"Turquoise Pâle",it:"Turchese Pallido",de:"Blasses Türkis"},"light_blues_greens",76,48,12,0],
+    [61,"#7FFFD4",{pt:"Água-Marinha",en:"Aquamarine",es:"Aguamarina",fr:"Aigue-Marine",it:"Acquamarina",de:"Aquamarin"},"light_blues_greens",60,54,12,0],
+    [62,"#40E0D0",{pt:"Turquesa",en:"Turquoise",es:"Turquesa",fr:"Turquoise",it:"Turchese",de:"Türkis"},"light_blues_greens",36,55,12,0],
+    [63,"#48D1CC",{pt:"Turquesa Médio",en:"Medium Turquoise",es:"Turquesa Medio",fr:"Turquoise Moyen",it:"Turchese Medio",de:"Mittleres Türkis"},"light_blues_greens",37,46,12,0],
+    [64,"#00CED1",{pt:"Turquesa Escuro",en:"Dark Turquoise",es:"Turquesa Oscuro",fr:"Turquoise Foncé",it:"Turchese Scuro",de:"Dunkles Türkis"},"light_blues_greens",14,63,12,0],
+    [65,"#20B2AA",{pt:"Verde Mar Claro",en:"Light Sea Green",es:"Verde Mar Claro",fr:"Vert Mer Clair",it:"Verde Mare Chiaro",de:"Helles Meergrün"},"light_blues_greens",19,29,12,0],
+    [66,"#5F9EA0",{pt:"Azul Cadete",en:"Cadet Blue",es:"Azul Cadete",fr:"Bleu Cadet",it:"Blu Cadetto",de:"Kadettenblau"},"light_blues_greens",36,3,12,0],
+    [67,"#008B8B",{pt:"Ciano Escuro",en:"Dark Cyan",es:"Cian Oscuro",fr:"Cyan Foncé",it:"Ciano Scuro",de:"Dunkles Cyan"},"light_blues_greens",2,9,12,0],
+    [68,"#008080",{pt:"Azul-Petróleo",en:"Teal",es:"Verde Azulado",fr:"Sarcelle",it:"Foglia di Tè",de:"Blaugrün"},"light_blues_greens",0,0,12,0],
+    [69,"#B0E0E6",{pt:"Azul Pó",en:"Powder Blue",es:"Azul Polvo",fr:"Bleu Poudre",it:"Blu Polvere",de:"Taubenblau"},"light_blues_greens",74,39,12,0],
+    [70,"#ADD8E6",{pt:"Azul Claro",en:"Light Blue",es:"Azul Claro",fr:"Bleu Clair",it:"Azzurro",de:"Hellblau"},"light_blues_greens",73,36,12,0],
+    [71,"#87CEFA",{pt:"Azul Céu Claro",en:"Light Sky Blue",es:"Azul Cielo Claro",fr:"Bleu Ciel Clair",it:"Azzurro Cielo Chiaro",de:"Helles Himmelblau"},"light_blues_greens",61,49,12,0],
+    [72,"#87CEEB",{pt:"Azul Céu",en:"Sky Blue",es:"Azul Cielo",fr:"Bleu Ciel",it:"Azzurro Cielo",de:"Himmelblau"},"light_blues_greens",60,43,12,0],
+    [73,"#00BFFF",{pt:"Azul Céu Profundo",en:"Deep Sky Blue",es:"Azul Cielo Profundo",fr:"Bleu Ciel Profond",it:"Azzurro Cielo Profondo",de:"Tiefes Himmelblau"},"light_blues_greens",17,76,12,0],
+    [74,"#B0C4DE",{pt:"Azul Aço Claro",en:"Light Steel Blue",es:"Azul Acero Claro",fr:"Bleu Acier Clair",it:"Azzurro Acciaio Chiaro",de:"Helles Stahlblau"},"light_blues_greens",71,25,12,0],
+    [75,"#F0F8FF",{pt:"Azul Alice",en:"Alice Blue",es:"Azul Alicia",fr:"Bleu Alice",it:"Blu Alice",de:"Aliceblau"},"light_blues_greens",99,44,12,0],
+    [76,"#F0FFFF",{pt:"Azul Celeste",en:"Azure",es:"Azur",fr:"Azur",it:"Azzurro Chiaro",de:"Azurblau"},"light_blues_greens",100,46,12,0],
+    [77,"#ADFF2F",{pt:"Amarelo Esverdeado",en:"Green Yellow",es:"Amarillo Verdoso",fr:"Jaune Vert",it:"Giallo Verde",de:"Grüngelb"},"greens",51,5,12,0],
+    [78,"#7FFF00",{pt:"Chartreuse",en:"Chartreuse",es:"Chartreuse",fr:"Chartreuse",it:"Chartreuse",de:"Chartreuse"},"greens",35,8,12,0],
+    [79,"#7CFC00",{pt:"Verde Gramado",en:"Lawn Green",es:"Verde Césped",fr:"Vert Pelouse",it:"Verde Prato",de:"Rasengrün"},"greens",35,9,0,-12],
+    [80,"#00FF00",{pt:"Lima",en:"Lime",es:"Lima",fr:"Citron Vert",it:"Lime",de:"Limette"},"greens",15,55,12,0],
+    [81,"#32CD32",{pt:"Verde Lima",en:"Lime Green",es:"Verde Lima",fr:"Vert Citron",it:"Verde Lime",de:"Limonengrün"},"greens",27,48,12,0],
+    [82,"#98FB98",{pt:"Verde Pálido",en:"Pale Green",es:"Verde Pálido",fr:"Vert Pâle",it:"Verde Pallido",de:"Blassgrün"},"greens",67,44,12,0],
+    [83,"#90EE90",{pt:"Verde Claro",en:"Light Green",es:"Verde Claro",fr:"Vert Clair",it:"Verde Chiaro",de:"Hellgrün"},"greens",63,44,0,12],
+    [84,"#00FA9A",{pt:"Verde Primavera Médio",en:"Medium Spring Green",es:"Verde Primavera Medio",fr:"Vert Printemps Moyen",it:"Verde Primavera Medio",de:"Mittleres Frühlingsgrün"},"greens",42,100,12,0],
+    [85,"#00FF7F",{pt:"Verde Primavera",en:"Spring Green",es:"Verde Primavera",fr:"Vert Printemps",it:"Verde Primavera",de:"Frühlingsgrün"},"greens",38,92,12,0],
+    [86,"#3CB371",{pt:"Verde Mar Médio",en:"Medium Sea Green",es:"Verde Mar Medio",fr:"Vert Mer Moyen",it:"Verde Mare Medio",de:"Mittleres Meergrün"},"greens",38,61,12,0],
+    [87,"#2E8B57",{pt:"Verde Mar",en:"Sea Green",es:"Verde Mar",fr:"Vert Mer",it:"Verde Mare",de:"Meergrün"},"greens",27,56,12,0],
+    [88,"#228B22",{pt:"Verde Floresta",en:"Forest Green",es:"Verde Bosque",fr:"Vert Forêt",it:"Verde Foresta",de:"Waldgrün"},"greens",15,45,12,0],
+    [89,"#008000",{pt:"Verde",en:"Green",es:"Verde",fr:"Vert",it:"Verde",de:"Grün"},"greens",3,47,12,0],
+    [90,"#006400",{pt:"Verde Escuro",en:"Dark Green",es:"Verde Oscuro",fr:"Vert Foncé",it:"Verde Scuro",de:"Dunkelgrün"},"greens",0,45,12,0],
+    [91,"#9ACD32",{pt:"Amarelo Verde",en:"Yellow Green",es:"Verde Amarillo",fr:"Vert Jaune",it:"Verde Giallo",de:"Gelbgrün"},"greens",44,10,12,0],
+    [92,"#6B8E23",{pt:"Verde Oliva Escuro",en:"Olive Drab",es:"Oliva Apagado",fr:"Olive Terne",it:"Oliva Spento",de:"Olivgraubraun"},"greens",28,19,12,0],
+    [93,"#808000",{pt:"Oliva",en:"Olive",es:"Oliva",fr:"Olive",it:"Oliva",de:"Oliv"},"greens",23,0,12,0],
+    [94,"#556B2F",{pt:"Verde Oliva Escuro",en:"Dark Olive Green",es:"Verde Oliva Oscuro",fr:"Vert Olive Foncé",it:"Verde Oliva Scuro",de:"Dunkles Olivgrün"},"greens",23,28,12,0],
+    [95,"#66CDAA",{pt:"Água-Marinha Média",en:"Medium Aquamarine",es:"Aguamarina Media",fr:"Aigue-Marine Moyenne",it:"Acquamarina Media",de:"Mittleres Aquamarin"},"greens",57,64,12,0],
+    [96,"#8FBC8F",{pt:"Verde Mar Escuro",en:"Dark Sea Green",es:"Verde Mar Oscuro",fr:"Vert Mer Foncé",it:"Verde Mare Scuro",de:"Dunkles Meergrün"},"greens",58,40,12,0],
+    [97,"#F0FFF0",{pt:"Orvalho de Mel",en:"Honeydew",es:"Rocío de Miel",fr:"Rosée de Miel",it:"Rugiada di Miele",de:"Honigtau"},"greens",97,38,12,0],
+    [98,"#F5FFFA",{pt:"Creme de Menta",en:"Mint Cream",es:"Crema de Menta",fr:"Crème de Menthe",it:"Crema di Menta",de:"Minzcreme"},"greens",100,39,12,0],
+    [99,"#1E90FF",{pt:"Azul Esquiva",en:"Dodger Blue",es:"Azul Evasor",fr:"Bleu Dodger",it:"Blu Dodger",de:"Dodgerblau"},"dark_blues",86,34,12,0],
+    [100,"#6495ED",{pt:"Azul Centáurea",en:"Cornflower Blue",es:"Azul Aciano",fr:"Bleu Bleuet",it:"Blu Fiordaliso",de:"Kornblumenblau"},"dark_blues",100,67,12,0],
+    [101,"#4682B4",{pt:"Azul Aço",en:"Steel Blue",es:"Azul Acero",fr:"Bleu Acier",it:"Blu Acciaio",de:"Stahlblau"},"dark_blues",74,88,12,0],
+    [102,"#4169E1",{pt:"Azul Real",en:"Royal Blue",es:"Azul Real",fr:"Bleu Royal",it:"Blu Reale",de:"Königsblau"},"dark_blues",74,55,12,0],
+    [103,"#0000FF",{pt:"Azul",en:"Blue",es:"Azul",fr:"Bleu",it:"Blu",de:"Blau"},"dark_blues",28,0,12,0],
+    [104,"#0000CD",{pt:"Azul Médio",en:"Medium Blue",es:"Azul Medio",fr:"Bleu Moyen",it:"Blu Medio",de:"Mittelblau"},"dark_blues",17,29,12,0],
+    [105,"#00008B",{pt:"Azul Escuro",en:"Dark Blue",es:"Azul Oscuro",fr:"Bleu Foncé",it:"Blu Scuro",de:"Dunkelblau"},"dark_blues",2,68,12,0],
+    [106,"#000080",{pt:"Azul Marinha",en:"Navy",es:"Azul Marino",fr:"Bleu Marine",it:"Blu Marina",de:"Marineblau"},"dark_blues",0,74,12,0],
+    [107,"#191970",{pt:"Azul Meia-Noite",en:"Midnight Blue",es:"Azul Medianoche",fr:"Bleu de Minuit",it:"Blu Mezzanotte",de:"Mitternachtsblau"},"dark_blues",11,95,12,0],
+    [108,"#7B68EE",{pt:"Azul Ardósia Médio",en:"Medium Slate Blue",es:"Azul Pizarra Medio",fr:"Bleu Ardoise Moyen",it:"Blu Ardesia Medio",de:"Mittleres Schieferblau"},"dark_blues",90,65,12,0],
+    [109,"#6A5ACD",{pt:"Azul Ardósia",en:"Slate Blue",es:"Azul Pizarra",fr:"Bleu Ardoise",it:"Blu Ardesia",de:"Schieferblau"},"dark_blues",73,77,12,0],
+    [110,"#483D8B",{pt:"Azul Ardósia Escuro",en:"Dark Slate Blue",es:"Azul Pizarra Oscuro",fr:"Bleu Ardoise Foncé",it:"Blu Ardesia Scuro",de:"Dunkles Schieferblau"},"dark_blues",41,100,12,0],
+    [111,"#E6E6FA",{pt:"Lavanda",en:"Lavender",es:"Lavanda",fr:"Lavande",it:"Lavanda",de:"Lavendel"},"purple_violet",100,8,12,0],
+    [112,"#D8BFD8",{pt:"Cardo",en:"Thistle",es:"Cardo",fr:"Chardon",it:"Cardo",de:"Distel"},"purple_violet",83,8,0,12],
+    [113,"#DDA0DD",{pt:"Ameixa",en:"Plum",es:"Ciruela",fr:"Prune",it:"Prugna",de:"Pflaume"},"purple_violet",77,22,12,0],
+    [114,"#EE82EE",{pt:"Violeta",en:"Violet",es:"Violeta",fr:"Violet",it:"Viola",de:"Violett"},"purple_violet",74,44,12,0],
+    [115,"#DA70D6",{pt:"Orquídea",en:"Orchid",es:"Orquídea",fr:"Orchidée",it:"Orchidea",de:"Orchidee"},"purple_violet",63,36,12,0],
+    [116,"#FF00FF",{pt:"Fúcsia",en:"Fuchsia",es:"Fucsia",fr:"Fuchsia",it:"Fucsia",de:"Fuchsie"},"purple_violet",45,100,12,0],
+    [117,"#FF00FF",{pt:"Magenta",en:"Magenta",es:"Magenta",fr:"Magenta",it:"Magenta",de:"Magenta"},"purple_violet",45,100,0,-12],
+    [118,"#BA55D3",{pt:"Orquídea Média",en:"Medium Orchid",es:"Orquídea Media",fr:"Orchidée Moyenne",it:"Orchidea Media",de:"Mittlere Orchidee"},"purple_violet",50,34,12,0],
+    [119,"#9370DB",{pt:"Roxo Médio",en:"Medium Purple",es:"Púrpura Medio",fr:"Pourpre Moyen",it:"Porpora Medio",de:"Mittleres Lila"},"purple_violet",52,12,12,0],
+    [120,"#663399",{pt:"Roxo Rebeca",en:"Rebecca Purple",es:"Púrpura Rebeca",fr:"Pourpre Rébecca",it:"Porpora Rebecca",de:"Rebeccalila"},"purple_violet",21,0,12,0],
+    [121,"#8A2BE2",{pt:"Azul Violeta",en:"Blue Violet",es:"Azul Violeta",fr:"Bleu Violet",it:"Blu Viola",de:"Blauviolett"},"purple_violet",33,35,12,0],
+    [122,"#9400D3",{pt:"Violeta Escuro",en:"Dark Violet",es:"Violeta Oscuro",fr:"Violet Foncé",it:"Viola Scuro",de:"Dunkles Violett"},"purple_violet",22,50,12,0],
+    [123,"#9932CC",{pt:"Orquídea Escura",en:"Dark Orchid",es:"Orquídea Oscura",fr:"Orchidée Foncée",it:"Orchidea Scura",de:"Dunkle Orchidee"},"purple_violet",35,32,12,0],
+    [124,"#8B008B",{pt:"Magenta Escuro",en:"Dark Magenta",es:"Magenta Oscuro",fr:"Magenta Foncé",it:"Magenta Scuro",de:"Dunkles Magenta"},"purple_violet",12,28,12,0],
+    [125,"#800080",{pt:"Roxo",en:"Purple",es:"Púrpura",fr:"Pourpre",it:"Porpora",de:"Lila"},"purple_violet",9,21,12,0],
+    [126,"#4B0082",{pt:"Índigo",en:"Indigo",es:"Índigo",fr:"Indigo",it:"Indaco",de:"Indigo"},"purple_violet",0,2,12,0],
+    [127,"#FFFFFF",{pt:"Branco",en:"White",es:"Blanco",fr:"Blanc",it:"Bianco",de:"Weiß"},"grays",100,43,12,0],
+    [128,"#FFFAFA",{pt:"Neve",en:"Snow",es:"Nieve",fr:"Neige",it:"Neve",de:"Schnee"},"grays",99,30,12,0],
+    [129,"#F8F8FF",{pt:"Branco Fantasma",en:"Ghost White",es:"Blanco Fantasma",fr:"Blanc Fantôme",it:"Bianco Fantasma",de:"Geisterweiß"},"grays",98,57,12,0],
+    [130,"#F5F5F5",{pt:"Branco Fumo",en:"White Smoke",es:"Humo Blanco",fr:"Blanc Fumée",it:"Bianco Fumo",de:"Rauchiges Weiß"},"grays",96,41,12,0],
+    [131,"#DCDCDC",{pt:"Gainsboro",en:"Gainsboro",es:"Gainsboro",fr:"Gainsboro",it:"Gainsboro",de:"Gainsboro"},"grays",86,37,12,0],
+    [132,"#D3D3D3",{pt:"Cinza Claro",en:"Light Gray",es:"Gris Claro",fr:"Gris Clair",it:"Grigio Chiaro",de:"Hellgrau"},"grays",83,36,12,0],
+    [133,"#C0C0C0",{pt:"Prata",en:"Silver",es:"Plata",fr:"Argent",it:"Argento",de:"Silber"},"grays",75,32,12,0],
+    [134,"#A9A9A9",{pt:"Cinza Escuro",en:"Dark Gray",es:"Gris Oscuro",fr:"Gris Foncé",it:"Grigio Scuro",de:"Dunkelgrau"},"grays",66,29,12,0],
+    [135,"#808080",{pt:"Cinza",en:"Gray",es:"Gris",fr:"Gris",it:"Grigio",de:"Grau"},"grays",50,22,12,0],
+    [136,"#696969",{pt:"Cinza Esbatido",en:"Dim Gray",es:"Gris Tenue",fr:"Gris Terne",it:"Grigio Fioco",de:"Mattgrau"},"grays",41,18,12,0],
+    [137,"#778899",{pt:"Cinza Ardósia Claro",en:"Light Slate Gray",es:"Gris Pizarra Claro",fr:"Gris Ardoise Clair",it:"Grigio Ardesia Chiaro",de:"Helles Schiefergrau"},"grays",53,100,12,0],
+    [138,"#708090",{pt:"Cinza Ardósia",en:"Slate Gray",es:"Gris Pizarra",fr:"Gris Ardoise",it:"Grigio Ardesia",de:"Schiefergrau"},"grays",50,94,12,0],
+    [139,"#2F4F4F",{pt:"Cinza Ardósia Escuro",en:"Dark Slate Gray",es:"Gris Pizarra Oscuro",fr:"Gris Ardoise Foncé",it:"Grigio Ardesia Scuro",de:"Dunkles Schiefergrau"},"grays",27,91,12,0],
+    [140,"#000000",{pt:"Preto",en:"Black",es:"Negro",fr:"Noir",it:"Nero",de:"Schwarz"},"grays",0,0,12,0]
+  ]
 };
 
 // Generate unique ID for relation instance
@@ -8003,6 +8459,133 @@ function applyAttInputProps(input, st, colIdx) {
   if (att.length_min) input.setAttribute('minlength', att.length_min);
 }
 
+function resolveAssociationFkLabel(counterpartName, fkId, config) {
+  const counterparts = config && config.counterparts ? config.counterparts : [];
+  const singleCounterpart = counterparts.length === 1;
+  const displayAtts = singleCounterpart && typeof counterparts[0] === 'object' && Array.isArray(counterparts[0].counterpart_display_atts) ? counterparts[0].counterpart_display_atts : [];
+  if (displayAtts.length > 0 && counterpartName && fkId) {
+    const cpJson = all_entities[counterpartName];
+    if (cpJson && cpJson.columns && cpJson.items) {
+      const cpColNames = Object.keys(cpJson.columns);
+      const cpIdColIdx = cpColNames.findIndex(n => {
+        const colType = cpJson.columns[n];
+        return colType === 'id' || (typeof colType === 'object' && colType.kind === 'id');
+      });
+      const targetRow = cpJson.items.find(r => cpIdColIdx >= 0 && String(r[cpIdColIdx]) === String(fkId));
+      if (targetRow) {
+        const vals = displayAtts.map(attName => {
+          const idx = cpColNames.indexOf(attName);
+          return idx >= 0 && targetRow[idx] != null ? String(targetRow[idx]) : '';
+        }).filter(v => v !== '');
+        if (vals.length > 0) return vals.join('; ');
+      }
+    }
+  }
+  return singleCounterpart ? '#' + fkId : counterpartName + ' #' + fkId;
+}
+
+function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, actualRow, config, rebuildCell) {
+  const colName = st.columnNames[colIdx];
+  const supp = getAssociationSupplementaryOptions(st, colName);
+  if (!supp.hasAccordion) return null;
+
+  const counterpartDef = config.counterparts && config.counterparts[0];
+  if (!counterpartDef) return null;
+  const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
+  const counterpartAttName = typeof counterpartDef === 'object' ? counterpartDef.counterpart_association_att : null;
+
+  const container = document.createElement('div');
+  container.className = 'assoc-companion-container';
+  container.style.position = 'relative';
+  container.style.display = 'inline-block';
+
+  const triggerBtn = document.createElement('button');
+  triggerBtn.className = 'assoc-companion-btn';
+  triggerBtn.textContent = '\u25BC';
+  triggerBtn.title = t('relation.common.select');
+  triggerBtn.dataset.testid = 'button-assoc-companion-' + colIdx;
+  container.appendChild(triggerBtn);
+
+  let dropdownEl = null;
+  let isOpen = false;
+
+  function closeDropdown() {
+    if (dropdownEl) {
+      dropdownEl.remove();
+      dropdownEl = null;
+    }
+    isOpen = false;
+  }
+
+  function openDropdown() {
+    if (isOpen) { closeDropdown(); return; }
+    isOpen = true;
+    dropdownEl = document.createElement('div');
+    dropdownEl.className = 'assoc-companion-dropdown';
+
+    const sections = [
+      { key: 'fixed', label: t('relation.select.section_fixed'), items: supp.fixed },
+      { key: 'recentlyUsed', label: t('relation.select.section_recently_used'), items: supp.recentlyUsed },
+      { key: 'mostUsed', label: t('relation.select.section_most_used'), items: supp.mostUsed }
+    ];
+
+    let hasAnyItems = false;
+    for (const sec of sections) {
+      if (!sec.items || sec.items.length === 0) continue;
+      hasAnyItems = true;
+
+      const sectionDiv = document.createElement('div');
+      sectionDiv.className = 'assoc-companion-section';
+
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'assoc-companion-section-header';
+      headerDiv.textContent = sec.label;
+      sectionDiv.appendChild(headerDiv);
+
+      const bodyDiv = document.createElement('div');
+      bodyDiv.className = 'assoc-companion-section-body';
+
+      for (const fkId of sec.items) {
+        const optDiv = document.createElement('div');
+        optDiv.className = 'assoc-companion-option';
+        optDiv.dataset.testid = 'assoc-companion-option-' + fkId;
+        optDiv.textContent = resolveAssociationFkLabel(counterpartName, fkId, config);
+        optDiv.title = counterpartName + ' #' + fkId;
+        optDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeDropdown();
+          addAssociationBidirectional(rowIdx, colIdx, counterpartName, String(fkId), counterpartAttName, st, actualRow);
+          updateRecentlyUsed(st, colName, String(fkId));
+          recalcMostUsed(st, colName);
+          rebuildCell();
+        });
+        bodyDiv.appendChild(optDiv);
+      }
+      sectionDiv.appendChild(bodyDiv);
+      dropdownEl.appendChild(sectionDiv);
+    }
+
+    if (!hasAnyItems) { closeDropdown(); return; }
+
+    container.appendChild(dropdownEl);
+
+    const onClickOutside = (e) => {
+      if (!container.contains(e.target)) {
+        closeDropdown();
+        document.removeEventListener('click', onClickOutside, true);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', onClickOutside, true), 0);
+  }
+
+  triggerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openDropdown();
+  });
+
+  return container;
+}
+
 function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
   const wrapper = document.createElement('div');
   wrapper.className = 'assoc-cell';
@@ -8033,38 +8616,15 @@ function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
           openAssociationSelect(rowIdx, colIdx, st, actualRow, rebuildCell);
         });
         wrapper.appendChild(selectBtn);
+        const companionEl = buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, actualRow, config, rebuildCell);
+        if (companionEl) wrapper.appendChild(companionEl);
       }
     } else {
       const assocItem = items[0];
       const entity = assocItem[1] || '';
       const fk = assocItem[2] || '';
-      const counterparts = config && config.counterparts ? config.counterparts : [];
-      const singleCounterpart = counterparts.length === 1;
-      const displayAtts = singleCounterpart && typeof counterparts[0] === 'object' && Array.isArray(counterparts[0].counterpart_display_atts) ? counterparts[0].counterpart_display_atts : [];
-      let labelText = '';
-      let titleText = '';
-      if (displayAtts.length > 0 && entity && fk) {
-        const cpJson = all_entities[entity];
-        if (cpJson && cpJson.columns && cpJson.items) {
-          const cpColNames = Object.keys(cpJson.columns);
-          const cpIdColIdx = cpColNames.findIndex(n => {
-            const t = cpJson.columns[n];
-            return t === 'id' || (typeof t === 'object' && t.kind === 'id');
-          });
-          const targetRow = cpJson.items.find(r => cpIdColIdx >= 0 && String(r[cpIdColIdx]) === String(fk));
-          if (targetRow) {
-            const vals = displayAtts.map(attName => {
-              const idx = cpColNames.indexOf(attName);
-              return idx >= 0 && targetRow[idx] != null ? String(targetRow[idx]) : '';
-            }).filter(v => v !== '');
-            if (vals.length > 0) labelText = vals.join('; ');
-          }
-        }
-      }
-      if (!labelText) {
-        labelText = singleCounterpart ? '#' + fk : entity + ' #' + fk;
-      }
-      titleText = t('relation.assoc.entity_prefix') + entity + ', ID: ' + fk;
+      const labelText = resolveAssociationFkLabel(entity, fk, config);
+      const titleText = t('relation.assoc.entity_prefix') + entity + ', ID: ' + fk;
       const label = document.createElement('span');
       label.className = 'assoc-link-label';
       label.textContent = labelText;
@@ -8081,6 +8641,8 @@ function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
           rebuildCell();
         });
         wrapper.appendChild(clearBtn);
+        const companionEl = buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, actualRow, config, rebuildCell);
+        if (companionEl) wrapper.appendChild(companionEl);
       }
     }
   } else {
@@ -12618,6 +13180,7 @@ function showGroupEditDialog(st) {
     });
     html += '</div>';
     container.innerHTML = html;
+    initAccordionSelectsInContainer(container, st);
 
     container.querySelectorAll('.ge-field-check').forEach(cb => {
       cb.addEventListener('change', () => {
@@ -17821,6 +18384,8 @@ function initRelationFieldsInContainer(container, st, row, mode) {
   initObjectEditorsInContainer(container, st, row, mode);
   initCalendarDateEditorsInContainer(container, st, row, mode);
   initNumberEditorsInContainer(container, st, row, mode);
+  initColorEditorsInContainer(container);
+  initAccordionSelectsInContainer(container, st);
 }
 
 function initMultiInputsInContainer(container, st, row, mode) {
@@ -18422,6 +18987,202 @@ function initNumberEditorsInContainer(container, st, row, mode) {
   });
 }
 
+function initColorEditorsInContainer(container) {
+  container.querySelectorAll('.color-edit-palette-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const colIdx = btn.dataset.col;
+      const row = btn.closest('.color-edit-row');
+      if (!row) return;
+      const input = row.querySelector('input[type="color"]');
+      if (!input) return;
+      showColorPaletteForInput(input);
+    });
+  });
+  container.querySelectorAll('.color-edit-named-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const colIdx = btn.dataset.col;
+      const row = btn.closest('.color-edit-row');
+      if (!row) return;
+      const input = row.querySelector('input[type="color"]');
+      if (!input) return;
+      showNamedColorsDialog(input.value, (hex) => {
+        input.value = hex;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+  });
+}
+
+function showColorPaletteForInput(inputElement) {
+  closeAllMenus();
+
+  const dialog = document.createElement('div');
+  dialog.className = 'color-palette-dialog';
+
+  let palettesHtml = '';
+  for (const [key, palette] of Object.entries(COLOR_PALETTES)) {
+    palettesHtml += `
+      <div class="palette-section" data-palette="${key}">
+        <div class="palette-name">${palette.name}</div>
+        <div class="palette-colors">
+          ${palette.colors.map(c => {
+            const textColor = getContrastTextColor(c);
+            const ratio = getWcagContrastRatio(c, textColor);
+            const wcagLevel = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA Large' : 'Below AA';
+            const showT = textColor === '#ffffff';
+            return `<button class="color-swatch" data-color="${c}" style="background-color: ${c}" title="${tf('relation.color.contrast', { ratio: ratio.toFixed(1), level: wcagLevel })}">${showT ? '<span style="color: white; font-size: 10px; font-weight: bold;">T</span>' : ''}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  dialog.innerHTML = `
+    <div class="color-palette-header">
+      <span>${t('relation.color.select_color')}</span>
+      <span class="info-badge" title="WCAG 2.1 Contrast Guidelines">ⓘ</span>
+      <button class="btn-close-dialog" data-testid="button-close-palette-dialog">✕</button>
+    </div>
+    <div class="color-palettes-container">
+      ${palettesHtml}
+    </div>
+  `;
+
+  document.body.appendChild(dialog);
+
+  dialog.querySelector('.btn-close-dialog').addEventListener('click', () => dialog.remove());
+
+  dialog.querySelectorAll('.color-swatch').forEach(swatch => {
+    swatch.addEventListener('click', () => {
+      inputElement.value = swatch.dataset.color;
+      inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+      dialog.remove();
+    });
+  });
+}
+
+function showNamedColorsDialog(currentColor, onSelect) {
+  closeAllMenus();
+
+  const panels = ['reds', 'yellow_orange_brown', 'light_blues_greens', 'greens', 'dark_blues', 'purple_violet', 'grays'];
+  const colNames = Object.keys(NAMED_COLORS_RELATION.columns);
+  const idIdx = colNames.indexOf('id');
+  const hexIdx = colNames.indexOf('hex');
+  const nameIdx = colNames.indexOf('name');
+  const panelIdx = colNames.indexOf('panel');
+  const xIdx = colNames.indexOf('x');
+  const yIdx = colNames.indexOf('y');
+  const lxIdx = colNames.indexOf('lx');
+  const lyIdx = colNames.indexOf('ly');
+
+  const lang = window.currentLang || 'pt';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'named-colors-dialog';
+
+  let panelRadiosHtml = panels.map((p, i) =>
+    `<label class="named-colors-panel-radio"><input type="radio" name="nc-panel" value="${p}" ${i === 0 ? 'checked' : ''}> ${t('relation.color.panel_' + p)}</label>`
+  ).join('');
+
+  overlay.innerHTML = `
+    <div class="named-colors-dialog-content">
+      <div class="color-palette-header">
+        <span>${t('relation.color.named_colors')}</span>
+        <button class="btn-close-dialog" data-testid="button-close-named-colors-dialog">✕</button>
+      </div>
+      <div class="named-colors-toolbar">
+        <div class="named-colors-panel-radios">${panelRadiosHtml}</div>
+        <div class="named-colors-bg-toggle">
+          <button class="bg-btn-white active" data-bg="white" data-testid="button-nc-bg-white" title="White background">⬜</button>
+          <button class="bg-btn-black" data-bg="black" data-testid="button-nc-bg-black" title="Black background">⬛</button>
+        </div>
+      </div>
+      <div class="named-colors-scatter bg-white" data-testid="named-colors-scatter"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const scatter = overlay.querySelector('.named-colors-scatter');
+  const modal = overlay.querySelector('.named-colors-dialog-content');
+
+  function getColorName(row) {
+    const nameVal = row[nameIdx];
+    if (nameVal && typeof nameVal === 'object') {
+      return nameVal[lang] || nameVal.en || nameVal.pt || '';
+    }
+    return String(nameVal || '');
+  }
+
+  function renderPanel(panelKey) {
+    scatter.innerHTML = '';
+    const items = NAMED_COLORS_RELATION.items.filter(row => row[panelIdx] === panelKey);
+    const bgIsWhite = scatter.classList.contains('bg-white');
+    const labelColor = bgIsWhite ? '#000000' : '#ffffff';
+
+    items.forEach(row => {
+      const hex = row[hexIdx];
+      const name = getColorName(row);
+      const x = row[xIdx];
+      const y = row[yIdx];
+      const lx = row[lxIdx];
+      const ly = row[lyIdx];
+
+      const dotLeft = (x / 100) * (scatter.clientWidth - 20);
+      const dotTop = ((100 - y) / 100) * (scatter.clientHeight - 20);
+
+      const dot = document.createElement('div');
+      dot.className = 'named-color-dot';
+      dot.style.backgroundColor = hex;
+      dot.style.left = dotLeft + 'px';
+      dot.style.top = dotTop + 'px';
+      dot.title = name + ' (' + hex + ')';
+      dot.dataset.hex = hex;
+      dot.dataset.testid = 'dot-color-' + hex.replace('#', '');
+
+      dot.addEventListener('click', () => {
+        onSelect(hex);
+        overlay.remove();
+      });
+
+      const label = document.createElement('span');
+      label.className = 'named-color-label';
+      label.textContent = name;
+      label.style.color = labelColor;
+      label.style.left = (dotLeft + lx * 2) + 'px';
+      label.style.top = (dotTop + ly * 2) + 'px';
+
+      scatter.appendChild(dot);
+      scatter.appendChild(label);
+    });
+  }
+
+  renderPanel(panels[0]);
+
+  overlay.querySelectorAll('input[name="nc-panel"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      renderPanel(radio.value);
+    });
+  });
+
+  overlay.querySelectorAll('.named-colors-bg-toggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      overlay.querySelectorAll('.named-colors-bg-toggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      scatter.classList.remove('bg-white', 'bg-black');
+      scatter.classList.add('bg-' + btn.dataset.bg);
+      const currentPanel = overlay.querySelector('input[name="nc-panel"]:checked');
+      if (currentPanel) renderPanel(currentPanel.value);
+    });
+  });
+
+  overlay.querySelector('.btn-close-dialog').addEventListener('click', () => overlay.remove());
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+}
+
 function createEmptyFileRelation() {
   return {
     pot: 'relation',
@@ -18990,6 +19751,7 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
           }
         }
       });
+      updateSelectSupplementaryOnSave(st, newRow);
       renderTable(st);
       updateJsonOutput(st);
     };
@@ -19245,6 +20007,7 @@ function showRowEditDialog(st, rowIdx) {
             if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
             logOperation(st, logEntry);
           }
+          updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
           renderTable(st);
           outputRelationState(st);
           closeRowOperationPanel(st);
@@ -26234,6 +26997,8 @@ function switchViewForInstance(st, view) {
   const assocBtns = container.querySelector(".assoc-toolbar-buttons");
   if (assocBtns) assocBtns.style.display = isTableOrCards ? "" : "none";
   
+  recalcMostUsedForAllSelectColumns(st);
+
   // Render the view - use parametrized functions
   if (view === 'table') {
     renderTable(st);
@@ -30475,8 +31240,14 @@ function createEditInputHtml(type, value, colIdx, st) {
     return html;
   } else if (type === 'int' || type === 'float') {
     return `<input type="number" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value !== null ? value : ''}" ${type === 'float' ? 'step="any"' : ''}>`;
-  } else if (type === 'select' && st.options[st.columnNames[colIdx]]) {
-    const options = st.options[st.columnNames[colIdx]];
+  } else if (type === 'select' && (st.options[st.columnNames[colIdx]] || (isAttObject(st.relation?.columns?.[st.columnNames[colIdx]]) && st.relation.columns[st.columnNames[colIdx]].options))) {
+    const colName = st.columnNames[colIdx];
+    const suppl = getSelectSupplementaryOptions(st, colName);
+    if (suppl.hasAccordion) {
+      const valJson = escapeAttr(value !== null && value !== undefined ? String(value) : '');
+      return `<div class="accordion-select-placeholder" data-col="${colIdx}" data-value="${valJson}"></div>`;
+    }
+    const options = getColumnOptions(st, colName);
     let html = `<select class="relation-select input-size-long" data-col="${colIdx}">`;
     html += '<option value="">' + t('relation.common.select_placeholder') + '</option>';
     Object.entries(options).forEach(([k, v]) => {
@@ -30516,7 +31287,7 @@ function createEditInputHtml(type, value, colIdx, st) {
   } else if (type === 'file') {
     return `<span class="view-value">📎 ${value?.items?.length || 0} files</span>`;
   } else if (type === 'color') {
-    return `<input type="color" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value || '#000000'}">`;
+    return `<div class="color-edit-row"><input type="color" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value || '#000000'}"><button type="button" class="color-edit-btn color-edit-palette-btn" data-col="${colIdx}" data-testid="button-color-palette-${colIdx}">🎨 ${t('relation.color.palette')}</button><button type="button" class="color-edit-btn color-edit-named-btn" data-col="${colIdx}" data-testid="button-color-named-${colIdx}">📛 ${t('relation.color.named_colors')}</button></div>`;
   } else if (type === 'range') {
     const att = getAtt(st, colIdx);
     const rangeCfg = getRangeConfig(att);
@@ -31404,21 +32175,84 @@ function init() {
       "columns": {
         "id": "id",
         "product": "string",
+        "country": { "attribute_kind": ["select"], "name": { "pt": "País", "en": "Country", "es": "País", "fr": "Pays", "it": "Paese", "de": "Land" }, "options": {
+          "PT": "🇵🇹 Portugal", "BR": "🇧🇷 Brasil", "US": "🇺🇸 United States", "GB": "🇬🇧 United Kingdom",
+          "FR": "🇫🇷 France", "DE": "🇩🇪 Deutschland", "ES": "🇪🇸 España", "IT": "🇮🇹 Italia",
+          "JP": "🇯🇵 Japan", "CN": "🇨🇳 China", "IN": "🇮🇳 India", "CA": "🇨🇦 Canada",
+          "AU": "🇦🇺 Australia", "MX": "🇲🇽 México", "AR": "🇦🇷 Argentina", "CL": "🇨🇱 Chile",
+          "CO": "🇨🇴 Colombia", "KR": "🇰🇷 South Korea", "NL": "🇳🇱 Netherlands", "SE": "🇸🇪 Sweden",
+          "NO": "🇳🇴 Norway", "DK": "🇩🇰 Denmark", "FI": "🇫🇮 Finland", "PL": "🇵🇱 Poland",
+          "CH": "🇨🇭 Switzerland", "AT": "🇦🇹 Austria", "BE": "🇧🇪 Belgium", "IE": "🇮🇪 Ireland",
+          "NZ": "🇳🇿 New Zealand", "ZA": "🇿🇦 South Africa"
+        }},
+        "priority": { "attribute_kind": ["select"], "name": { "pt": "Prioridade", "en": "Priority", "es": "Prioridad", "fr": "Priorité", "it": "Priorità", "de": "Priorität" }, "options": { "critical": "🔴 Critical", "high": "🟠 High", "medium": "🟡 Medium", "low": "🟢 Low", "none": "⚪ None" } },
         "category": { "attribute_kind": ["select"], "name": { "pt": "Categoria", "en": "Category" }, "options": { "electronics": "🔌 Eletrónica", "clothing": "👕 Roupa", "food": "🍎 Alimentação", "books": "📚 Livros", "sports": "⚽ Desporto" } },
         "condition": { "attribute_kind": ["select"], "name": { "pt": "Condição", "en": "Condition" }, "options": { "new": "✨ Novo", "like_new": "👌 Como Novo", "good": "👍 Bom", "fair": "🤔 Razoável", "poor": "👎 Mau" } },
         "shipping_simple": "select",
         "currency": { "attribute_kind": ["select"], "name": { "pt": "Moeda", "en": "Currency" }, "options": { "EUR": "€ Euro", "USD": "$ US Dollar", "GBP": "£ Pound", "JPY": "¥ Yen", "BRL": "R$ Real" } }
       },
       "options": {
-        "shipping_simple": { "standard": "📦 Standard (5-7 days)", "express": "🚀 Express (2-3 days)", "overnight": "✈️ Overnight", "pickup": "🏪 In-store Pickup" }
+        "shipping_simple": { "standard": "📦 Standard (5-7 days)", "express": "🚀 Express (2-3 days)", "overnight": "✈️ Overnight", "pickup": "🏪 In-store Pickup" },
+        "country_fixed": { "all": ["PT", "BR", "US"] },
+        "country_recently_used": { "DuarteGouveia": ["PT", "FR", "DE"] }
       },
-      "rel_options": { "editable": false, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Analysis", "AI", "Saved", "Structure"], "general_line_options": ["View", "Edit", "Copy", "New", "New Fast", "Delete", "Paper Form"], "general_always_visible_options": ["New", "New Fast", "Advanced Search", "Remove Duplicates", "Paper Form", "Select One", "Select Many", "Choose Many", "Import from File", "Export to file", "Integrity Check", "Output State", "Output State Full", "Relation JSON"], "general_multi_options": ["Invert Page", "Invert All", "Remove Checked", "Remove Unchecked", "Multi View", "Multi Edit", "Multi Copy", "Multi Delete", "Group Edit", "Merge"] },
+      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Analysis", "AI", "Saved", "Structure"], "general_line_options": ["View", "Edit", "Copy", "New", "New Fast", "Delete", "Paper Form"], "general_always_visible_options": ["New", "New Fast", "Advanced Search", "Remove Duplicates", "Paper Form", "Select One", "Select Many", "Choose Many", "Import from File", "Export to file", "Integrity Check", "Output State", "Output State Full", "Relation JSON"], "general_multi_options": ["Invert Page", "Invert All", "Remove Checked", "Remove Unchecked", "Multi View", "Multi Edit", "Multi Copy", "Multi Delete", "Group Edit", "Merge"] },
       "items": [
-        ["1", "Laptop Pro", "electronics", "new", "express", "EUR"],
-        ["2", "Vintage Jacket", "clothing", "good", "standard", "USD"],
-        ["3", "Organic Apples", "food", "new", "pickup", "EUR"],
-        ["4", "Classic Novel", "books", "like_new", "standard", "GBP"],
-        ["5", "Tennis Racket", "sports", "fair", "express", "JPY"]
+        ["1", "Laptop Pro", "PT", "high", "electronics", "new", "express", "EUR"],
+        ["2", "Vintage Jacket", "BR", "medium", "clothing", "good", "standard", "USD"],
+        ["3", "Organic Apples", "US", "low", "food", "new", "pickup", "EUR"],
+        ["4", "Classic Novel", "GB", "medium", "books", "like_new", "standard", "GBP"],
+        ["5", "Tennis Racket", "FR", "high", "sports", "fair", "express", "JPY"],
+        ["6", "Wireless Mouse", "DE", "critical", "electronics", "new", "overnight", "EUR"],
+        ["7", "Silk Scarf", "IT", "low", "clothing", "like_new", "standard", "EUR"],
+        ["8", "Green Tea", "JP", "none", "food", "new", "express", "JPY"],
+        ["9", "Smartphone Case", "CN", "medium", "electronics", "good", "standard", "USD"],
+        ["10", "Yoga Mat", "IN", "high", "sports", "new", "express", "USD"],
+        ["11", "Maple Syrup", "CA", "low", "food", "new", "pickup", "USD"],
+        ["12", "Surf Board", "AU", "medium", "sports", "fair", "standard", "USD"],
+        ["13", "Hot Sauce", "MX", "none", "food", "new", "standard", "USD"],
+        ["14", "Leather Belt", "AR", "medium", "clothing", "good", "express", "USD"],
+        ["15", "Wine Bottle", "CL", "high", "food", "new", "overnight", "EUR"],
+        ["16", "Coffee Beans", "CO", "medium", "food", "new", "standard", "USD"],
+        ["17", "Headphones", "KR", "critical", "electronics", "new", "express", "USD"],
+        ["18", "Bicycle Light", "NL", "low", "sports", "new", "standard", "EUR"],
+        ["19", "Standing Desk", "SE", "high", "electronics", "like_new", "express", "EUR"],
+        ["20", "Wool Sweater", "NO", "medium", "clothing", "new", "standard", "EUR"],
+        ["21", "Kitchen Knife", "DK", "low", "food", "new", "pickup", "EUR"],
+        ["22", "Sauna Timer", "FI", "none", "electronics", "new", "standard", "EUR"],
+        ["23", "History Book", "PL", "medium", "books", "good", "standard", "EUR"],
+        ["24", "Watch", "CH", "critical", "electronics", "new", "overnight", "EUR"],
+        ["25", "Ski Goggles", "AT", "high", "sports", "new", "express", "EUR"],
+        ["26", "Chocolate Box", "BE", "low", "food", "new", "standard", "EUR"],
+        ["27", "Whiskey Glass", "IE", "medium", "food", "new", "standard", "EUR"],
+        ["28", "Hiking Boots", "NZ", "high", "sports", "good", "express", "USD"],
+        ["29", "Rooibos Tea", "ZA", "low", "food", "new", "standard", "USD"],
+        ["30", "USB Cable", "PT", "none", "electronics", "new", "standard", "EUR"]
+      ]
+    }, null, 2);
+  });
+
+  document.querySelector('.btn-demo-color')?.addEventListener('click', () => {
+    textarea.value = JSON.stringify({
+      "pot": "relation",
+      "name": "color_demo",
+      "title": { "pt": "Demonstração de Cores", "en": "Color Demo", "es": "Demostración de Colores", "fr": "Démonstration de Couleurs", "it": "Dimostrazione Colori", "de": "Farbdemonstration" },
+      "columns": {
+        "id": "id",
+        "name": "string",
+        "primary_color": "color",
+        "secondary_color": "color"
+      },
+      "rel_options": { "editable": true, "show_stats": true, "show_multicheck": true, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Pivot", "Analysis", "AI", "Saved", "Structure"], "general_line_options": ["View", "Edit", "Copy", "New", "New Fast", "Delete", "Paper Form"], "general_always_visible_options": ["New", "New Fast", "Advanced Search", "Remove Duplicates", "Paper Form", "Select One", "Select Many", "Choose Many", "Import from File", "Export to file", "Integrity Check", "Output State", "Output State Full", "Relation JSON"], "general_multi_options": ["Invert Page", "Invert All", "Remove Checked", "Remove Unchecked", "Multi View", "Multi Edit", "Multi Copy", "Multi Delete", "Group Edit", "Merge"] },
+      "items": [
+        ["1", "Sunset Theme", "#FF6347", "#FFD700"],
+        ["2", "Ocean Breeze", "#1E90FF", "#00CED1"],
+        ["3", "Forest Walk", "#228B22", "#8FBC8F"],
+        ["4", "Royal Night", "#4B0082", "#E6E6FA"],
+        ["5", "Autumn Leaves", "#D2691E", "#DAA520"],
+        ["6", "Cherry Blossom", "#FFB6C1", "#FF69B4"],
+        ["7", "Arctic Frost", "#F0F8FF", "#708090"],
+        ["8", "Tropical Paradise", "#00FF7F", "#FF4500"]
       ]
     }, null, 2);
   });
