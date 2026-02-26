@@ -94,6 +94,10 @@ const ATT_KIND_MAP = {
   'pointer': 'pointer',
   'object': 'object',
   'group': 'group',
+  'email': 'email',
+  'tel': 'tel',
+  'url': 'url',
+  'i18n': 'i18n',
   'created_by': 'string',
   'last_modified_by': 'string',
   'created_when': 'string',
@@ -537,13 +541,13 @@ function getAttDisplayName(st, colIdx) {
   if (att) {
     const shortName = att.short_name;
     if (shortName) {
-      if (typeof shortName === 'object' && shortName.pt) return shortName.pt;
-      if (typeof shortName === 'string' && shortName) return shortName;
+      const resolved = getI18nText(shortName);
+      if (resolved) return resolved;
     }
     const name = att.name;
     if (name) {
-      if (typeof name === 'object' && name.pt) return name.pt;
-      if (typeof name === 'string' && name) return name;
+      const resolved = getI18nText(name);
+      if (resolved) return resolved;
     }
   }
   return st.columnNames[colIdx];
@@ -552,8 +556,8 @@ function getAttDisplayName(st, colIdx) {
 function getAttFullName(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (att && att.name) {
-    if (typeof att.name === 'object' && att.name.pt) return att.name.pt;
-    if (typeof att.name === 'string' && att.name) return att.name;
+    const resolved = getI18nText(att.name);
+    if (resolved) return resolved;
   }
   return st.columnNames[colIdx];
 }
@@ -597,7 +601,8 @@ function getI18nText(value, lang) {
   if (!value) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'object') {
-    return value[lang || 'pt'] || value.en || Object.values(value)[0] || '';
+    const l = lang || window.currentLang || 'pt';
+    return value[l] || value.en || value.pt || Object.values(value)[0] || '';
   }
   return String(value);
 }
@@ -6392,6 +6397,21 @@ function formatCellValue(value, type, colName, st) {
   if (type === 'email' && value) {
     return '<a href="mailto:' + escapeHtml(String(value)) + '">' + escapeHtml(String(value)) + '</a>';
   }
+  if (type === 'gps' && value) {
+    const coords = String(value);
+    return '<span class="gps-card-icon" data-coords="' + escapeHtml(coords) + '" title="' + escapeHtml(coords) + '">📍 ' + escapeHtml(coords.substring(0, 25)) + '</span>';
+  }
+  if (type === 'html' && value) {
+    const stripped = String(value).replace(/<[^>]*>/g, '');
+    const preview = stripped.substring(0, 50) + (stripped.length > 50 ? '...' : '');
+    return '<span class="html-card-icon" data-html="' + escapeAttr(String(value)) + '" title="' + escapeHtml(preview) + '">📄 ' + escapeHtml(preview) + '</span>';
+  }
+  if (type === 'button' && value) {
+    return '<span class="button-card-icon" title="' + t('relation.cards.actions') + '">🔘</span>';
+  }
+  if (type === 'qr_code' && value) {
+    return '<span class="qr-card-icon" data-qr="' + escapeHtml(String(value)) + '" title="' + escapeHtml(String(value)) + '"><canvas class="qr-card-canvas" width="64" height="64"></canvas><span class="qr-card-text">' + escapeHtml(String(value).substring(0, 20)) + (String(value).length > 20 ? '...' : '') + '</span></span>';
+  }
   
   if (Array.isArray(value)) {
     return value.map(v => escapeHtml(String(v ?? ''))).join('<br>');
@@ -6410,6 +6430,7 @@ const KNOWN_ATTRIBUTE_KINDS = new Set([
   'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
   'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
   'qr_code', 'tabsheet', 'object', 'group',
+  'email', 'tel', 'url', 'i18n',
   'created_by', 'last_modified_by', 'created_when', 'last_modified_when'
 ]);
 const KNOWN_ATT_KEYS = new Set([
@@ -7738,6 +7759,82 @@ function showToast(message, type = 'info', duration = 3000) {
     el.classList.add('toast-fade-out');
     el.addEventListener('animationend', () => el.remove());
   }
+}
+
+function showGenericDialog(title, contentHtml) {
+  const overlay = document.createElement('div');
+  overlay.className = 'generic-dialog-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
+  const dialog = document.createElement('div');
+  dialog.style.cssText = 'background:var(--card-bg,#fff);border-radius:8px;padding:20px;max-width:500px;width:90%;max-height:80vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
+  dialog.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;">' + title + '</h3><button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text);">✕</button></div><div>' + contentHtml + '</div>';
+  dialog.querySelector('button').addEventListener('click', () => overlay.remove());
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+}
+
+function renderQrToCanvas(canvas, data, size) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const modules = generateQrMatrix(data);
+  const cellSize = size / modules.length;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < modules.length; r++) {
+    for (let c = 0; c < modules[r].length; c++) {
+      if (modules[r][c]) {
+        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+      }
+    }
+  }
+}
+
+function generateQrMatrix(data) {
+  const str = String(data);
+  const size = Math.max(21, Math.min(21 + Math.ceil(str.length / 10) * 4, 41));
+  const matrix = Array.from({ length: size }, () => Array(size).fill(false));
+  function setFinderPattern(row, col) {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 7; c++) {
+        const isEdge = r === 0 || r === 6 || c === 0 || c === 6;
+        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        if (row + r < size && col + c < size) {
+          matrix[row + r][col + c] = isEdge || isInner;
+        }
+      }
+    }
+  }
+  setFinderPattern(0, 0);
+  setFinderPattern(0, size - 7);
+  setFinderPattern(size - 7, 0);
+  let bitIdx = 0;
+  const bits = [];
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    for (let b = 7; b >= 0; b--) bits.push((code >> b) & 1);
+  }
+  for (let c = size - 1; c >= 1; c -= 2) {
+    if (c === 6) c = 5;
+    for (let r = 0; r < size; r++) {
+      for (let dc = 0; dc < 2; dc++) {
+        const col = c - dc;
+        if (col < 0 || col >= size) continue;
+        if (matrix[r][col]) continue;
+        if (r < 9 && col < 9) continue;
+        if (r < 9 && col >= size - 8) continue;
+        if (r >= size - 8 && col < 9) continue;
+        if (bitIdx < bits.length) {
+          matrix[r][col] = bits[bitIdx] === 1;
+          bitIdx++;
+        } else {
+          matrix[r][col] = (r + col) % 2 === 0;
+        }
+      }
+    }
+  }
+  return matrix;
 }
 
 function updateTextarea(st = state) {
@@ -17722,6 +17819,8 @@ function initRelationFieldsInContainer(container, st, row, mode) {
   initMultiInputsInContainer(container, st, row, mode);
   initI18nEditorsInContainer(container, st, row, mode);
   initObjectEditorsInContainer(container, st, row, mode);
+  initCalendarDateEditorsInContainer(container, st, row, mode);
+  initNumberEditorsInContainer(container, st, row, mode);
 }
 
 function initMultiInputsInContainer(container, st, row, mode) {
@@ -18265,6 +18364,61 @@ function initObjectEditorsInContainer(container, st, row, mode) {
       row[colIdx] = newVal;
     });
     editor.appendChild(objWidget);
+  });
+}
+
+function initCalendarDateEditorsInContainer(container, st, row, mode) {
+  const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
+  container.querySelectorAll('.calendar-date-editor').forEach(editor => {
+    const colIdx = parseInt(editor.dataset.col);
+    const dateCfg = getColumnDateConfig(colIdx, st);
+    if (!dateCfg) return;
+    let currentValue = row[colIdx];
+    if (currentValue === undefined || currentValue === null) {
+      try { currentValue = JSON.parse(editor.dataset.value || 'null'); } catch(e) { currentValue = null; }
+    }
+    editor.innerHTML = '';
+    const calInput = buildCalendarDateInput(currentValue, dateCfg, isEditMode, (newVal) => {
+      row[colIdx] = newVal;
+    });
+    editor.appendChild(calInput);
+  });
+}
+
+function initNumberEditorsInContainer(container, st, row, mode) {
+  const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
+  container.querySelectorAll('.number-input-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    if (isNaN(colIdx)) return;
+    const input = wrapper.querySelector('.number-input');
+    if (!input) return;
+    const numCfg = getNumberConfig(getAtt(st, colIdx));
+    input.addEventListener('blur', () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        input.classList.remove('number-input-invalid');
+        input.title = '';
+        return;
+      }
+      const parsed = parseNumberInput(raw, numCfg);
+      if (parsed.value === null) {
+        input.classList.add('number-input-invalid');
+        const msg = formatValidationError('value_parse_error', numCfg);
+        input.title = msg;
+        showToast(msg, 'error');
+        return;
+      }
+      const valErrors = validateNumberValue(parsed, numCfg);
+      if (valErrors.length > 0) {
+        input.classList.add('number-input-invalid');
+        const msgs = valErrors.map(e => formatValidationError(e, numCfg));
+        input.title = msgs.join(', ');
+        showToast(msgs.join('\n'), 'error');
+      } else {
+        input.classList.remove('number-input-invalid');
+        input.title = '';
+      }
+    });
   });
 }
 
@@ -20052,7 +20206,8 @@ function renderCardsView(st = state) {
       // Add data attributes for relation columns to enable click handling
       const dataAttrs = type === 'relation' ? ' data-row-idx="' + rowIdx + '" data-col-idx="' + colIdx + '" data-type="relation"' : '';
       
-      cardsHtml += '<div class="' + fieldClass + '" title="' + escapeHtml(colName) + ': ' + escapeHtml(tooltipValue) + '"' + dataAttrs + '>';
+      const displayColName = getAttDisplayName(st, colIdx);
+      cardsHtml += '<div class="' + fieldClass + '" title="' + escapeHtml(displayColName) + ': ' + escapeHtml(tooltipValue) + '"' + dataAttrs + '>';
       // Value only - label appears in tooltip
       cardsHtml += '<span class="data-card-value">' + displayValue + '</span>';
       cardsHtml += '</div>';
@@ -20074,6 +20229,69 @@ function renderCardsView(st = state) {
   
   cardsHtml += '</div>';
   cardsContent.innerHTML = cardsHtml;
+
+  cardsContent.querySelectorAll('.gps-card-icon').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const coords = el.dataset.coords || '';
+      const parts = coords.split(',').map(s => s.trim());
+      const lat = parts[0] || '';
+      const lng = parts[1] || '';
+      const mapsUrl = lat && lng ? `https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=15/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}` : '';
+      let html = '<div class="gps-dialog-content">';
+      html += '<p><b>' + t('relation.cards.gps_coordinates') + ':</b> ' + escapeHtml(coords) + '</p>';
+      if (mapsUrl) {
+        html += '<p><a href="' + escapeHtml(mapsUrl) + '" target="_blank" rel="noopener">' + t('relation.cards.open_in_maps') + ' ↗</a></p>';
+      }
+      html += '</div>';
+      showGenericDialog(t('relation.cards.gps_coordinates'), html);
+    });
+  });
+  cardsContent.querySelectorAll('.html-card-icon').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const rawHtml = el.dataset.html || '';
+      let html = '<div class="html-dialog-content" style="max-height:400px;overflow:auto;border:1px solid var(--border);padding:8px;border-radius:4px;">';
+      html += rawHtml;
+      html += '</div>';
+      showGenericDialog(t('relation.cards.html_content'), html);
+    });
+  });
+  cardsContent.querySelectorAll('.button-card-icon').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = el.closest('.data-card');
+      if (!card) return;
+      const rowIdx = parseInt(card.dataset.rowIdx);
+      if (isNaN(rowIdx)) return;
+      const lineOpts = st.rel_options.general_line_options || [];
+      if (lineOpts.length === 0) return;
+      let html = '<div class="button-dialog-actions">';
+      lineOpts.forEach(action => {
+        html += '<button class="btn btn-outline button-dialog-action" data-action="' + escapeHtml(action) + '" style="display:block;width:100%;margin-bottom:6px;padding:8px;text-align:left;">' + escapeHtml(t('relation.rowops.' + action.toLowerCase().replace(/\s+/g, '_')) || action) + '</button>';
+      });
+      html += '</div>';
+      const dialogTitle = t('relation.cards.actions');
+      showGenericDialog(dialogTitle, html);
+      const overlay = document.querySelector('.generic-dialog-overlay:last-of-type');
+      if (overlay) {
+        overlay.querySelectorAll('.button-dialog-action').forEach(btn => {
+          btn.addEventListener('click', () => {
+            overlay.remove();
+            handleLineAction(st, btn.dataset.action, rowIdx);
+          });
+        });
+      }
+    });
+  });
+  cardsContent.querySelectorAll('.qr-card-icon').forEach(el => {
+    const data = el.dataset.qr || '';
+    const canvas = el.querySelector('.qr-card-canvas');
+    if (canvas && data) renderQrToCanvas(canvas, data, 64);
+  });
   
   // Render navigation in second div
   const totalRecords = st.relation.items.length;
@@ -20217,8 +20435,31 @@ function getCategoricalOrNumericColumns(st = state) {
   const cols = [];
   st.columnNames.forEach((name, idx) => {
     const type = st.columnTypes[idx];
+    const att = getAtt(st, idx);
+    const attKinds = att?.attribute_kind || [];
     if (['id', 'boolean', 'string', 'select', 'int', 'float', 'date', 'datetime', 'time'].includes(type)) {
       cols.push({ idx, name, type });
+    } else if (attKinds.includes('number') || attKinds.includes('range')) {
+      cols.push({ idx, name, type: 'number', derivedType: 'numeric' });
+    } else if (type === 'relation') {
+      if (isAssociationAtt(att)) {
+        cols.push({ idx, name, type: 'relation', derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
+      } else {
+        cols.push({ idx, name, type: 'relation', derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
+      }
+    } else if (type === 'file') {
+      cols.push({ idx, name, type: 'file', derivedType: 'count', label: name + ' (' + t('relation.analysis.file_count') + ')' });
+    } else if (['email', 'tel', 'url', 'search', 'textarea', 'password', 'radio', 'color'].includes(type)) {
+      cols.push({ idx, name, type });
+    } else if (type && type.startsWith('multi_')) {
+      const baseType = type.replace('multi_', '');
+      if (['int', 'float'].includes(baseType)) {
+        cols.push({ idx, name, type, derivedType: 'multi_numeric', label: name + ' (' + t('relation.analysis.value_count') + ')' });
+      } else {
+        cols.push({ idx, name, type, derivedType: 'multi_count', label: name + ' (' + t('relation.analysis.value_count') + ')' });
+      }
+    } else if (attKinds.includes('pointer')) {
+      cols.push({ idx, name, type: 'string', derivedType: 'categorical' });
     }
   });
   return cols;
@@ -20266,7 +20507,8 @@ function initPivotConfig(st = state) {
   
   let options = '<option value="">' + t('relation.pivot.select_col_placeholder') + '</option>';
   cols.forEach(c => {
-    options += '<option value="' + c.idx + '">' + escapeHtml(c.name) + ' (' + c.type + ')</option>';
+    const colLabel = c.label || (c.name + ' (' + c.type + ')');
+    options += '<option value="' + c.idx + '">' + escapeHtml(colLabel) + '</option>';
   });
   
   rowSelect.innerHTML = options;
@@ -26113,11 +26355,24 @@ function initMatrixView(st = state) {
   }
 }
 
-function matrixToNumeric(val, type) {
+function matrixToNumeric(val, type, derivedType) {
   if (val === null || val === undefined) return null;
   if (['int', 'float'].includes(type)) return typeof val === 'number' ? val : (isNaN(Number(val)) ? null : Number(val));
   if (['date', 'datetime'].includes(type)) { const d = new Date(val); return isNaN(d.getTime()) ? null : d.getTime(); }
   if (type === 'time') { const parts = String(val).split(':'); if (parts.length >= 2) return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + (parseInt(parts[2]) || 0); return null; }
+  if (type === 'number' || derivedType === 'numeric') {
+    if (val && typeof val === 'object' && 'value' in val) return typeof val.value === 'number' ? val.value : null;
+    return typeof val === 'number' ? val : (isNaN(Number(val)) ? null : Number(val));
+  }
+  if (derivedType === 'count') {
+    if (val && typeof val === 'object' && val.items) return val.items.length;
+    return 0;
+  }
+  if (derivedType === 'multi_numeric' || derivedType === 'multi_count') {
+    if (Array.isArray(val)) return val.length;
+    return 0;
+  }
+  if (type === 'boolean') return val === true ? 1 : (val === false ? 0 : null);
   return null;
 }
 
@@ -26210,8 +26465,22 @@ function calculateMatrix(st = state) {
   const colNames = st.columnNames || Object.keys(st.relation.columns);
   const colTypes = st.columnTypes || Object.values(st.relation.columns);
   for (let i = 0; i < colNames.length; i++) {
-    if (numericTypes.includes(colTypes[i])) {
-      numCols.push({ idx: i, name: colNames[i], type: colTypes[i] });
+    const colType = colTypes[i];
+    if (numericTypes.includes(colType)) {
+      numCols.push({ idx: i, name: colNames[i], type: colType });
+    } else {
+      const att = getAtt(st, i);
+      const attKinds = att?.attribute_kind || [];
+      if (attKinds.includes('number') || attKinds.includes('range')) {
+        numCols.push({ idx: i, name: colNames[i], type: 'number', derivedType: 'numeric' });
+      } else if (colType === 'relation' || colType === 'file') {
+        numCols.push({ idx: i, name: colNames[i], type: colType, derivedType: 'count' });
+      } else if (colType && colType.startsWith('multi_')) {
+        const base = colType.replace('multi_', '');
+        numCols.push({ idx: i, name: colNames[i], type: colType, derivedType: ['int', 'float'].includes(base) ? 'multi_numeric' : 'multi_count' });
+      } else if (colType === 'boolean') {
+        numCols.push({ idx: i, name: colNames[i], type: colType });
+      }
     }
   }
   if (numCols.length < 2) {
@@ -26221,7 +26490,7 @@ function calculateMatrix(st = state) {
 
   const indices = getSortedIndices(st);
   const colData = numCols.map(col => {
-    return indices.map(i => matrixToNumeric(st.relation.items[i][col.idx], col.type));
+    return indices.map(i => matrixToNumeric(st.relation.items[i][col.idx], col.type, col.derivedType));
   });
 
   const n = numCols.length;
@@ -30181,12 +30450,35 @@ function createEditInputHtml(type, value, colIdx, st) {
   const sizeClass = getInputSizeClass(type);
   if (type === 'boolean') {
     return `<input type="checkbox" data-col="${colIdx}" ${value ? 'checked' : ''}>`;
+  } else if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+    const numCfg = getNumberConfig(att);
+    const numObj = (value && typeof value === 'object' && 'value' in value) ? value : parseNumberInput(value, numCfg);
+    const useSpinButtons = numCfg.show_spin_buttons && isNumberContinuous(numCfg);
+    let html = '<div class="number-input-wrapper" data-col="' + colIdx + '">';
+    if (useSpinButtons) {
+      const stepVal = numCfg.step || (numCfg.decimal_units !== null && numCfg.decimal_units !== undefined ? Math.pow(10, -numCfg.decimal_units) : 'any');
+      html += '<input type="number" class="relation-input number-input input-size-medium" data-col="' + colIdx + '"';
+      html += ' value="' + (numObj.value !== null ? numObj.value : '') + '"';
+      html += ' step="' + stepVal + '"';
+      if (numCfg.min !== null) html += ' min="' + numCfg.min + '"';
+      if (numCfg.max !== null) html += ' max="' + numCfg.max + '"';
+      html += '>';
+    } else {
+      html += '<input type="text" class="relation-input number-input input-size-medium" data-col="' + colIdx + '"';
+      html += ' value="' + escapeHtml(numObj.input || '') + '"';
+      html += ' placeholder="' + (numCfg.group || 'R') + '">';
+    }
+    if (numObj.error !== null && numObj.error !== undefined) {
+      html += '<span class="number-error-display"> ± ' + escapeHtml(typeof numObj.error === 'object' ? formatNumberValue({ value: numObj.error, error: null }, numCfg) : String(numObj.error)) + '</span>';
+    }
+    html += '</div>';
+    return html;
   } else if (type === 'int' || type === 'float') {
     return `<input type="number" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value !== null ? value : ''}" ${type === 'float' ? 'step="any"' : ''}>`;
   } else if (type === 'select' && st.options[st.columnNames[colIdx]]) {
     const options = st.options[st.columnNames[colIdx]];
     let html = `<select class="relation-select input-size-long" data-col="${colIdx}">`;
-    html += '<option value="">Select...</option>';
+    html += '<option value="">' + t('relation.common.select_placeholder') + '</option>';
     Object.entries(options).forEach(([k, v]) => {
       html += `<option value="${escapeHtml(k)}" ${value === k ? 'selected' : ''}>${escapeHtml(v)}</option>`;
     });
@@ -30202,6 +30494,9 @@ function createEditInputHtml(type, value, colIdx, st) {
     return html;
   } else if (type === 'textarea') {
     return `<textarea class="relation-textarea input-size-long" data-col="${colIdx}" rows="3">${value !== null ? escapeHtml(value) : ''}</textarea>`;
+  } else if ((type === 'date' || type === 'datetime' || type === 'time') && isAttDateColumn(colIdx, st)) {
+    const valJson = escapeAttr(JSON.stringify(value !== null && value !== undefined ? value : null));
+    return `<div class="calendar-date-editor" data-col="${colIdx}" data-value="${valJson}"></div>`;
   } else if (type === 'date') {
     return `<input type="date" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value !== null ? escapeHtml(value) : ''}">`;
   } else if (type === 'datetime') {

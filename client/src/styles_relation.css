@@ -3458,6 +3458,38 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   grid-column: 1 / -1;
 }
 
+.gps-card-icon, .html-card-icon, .button-card-icon {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface, #f0f0f0);
+  font-size: 0.8rem;
+  transition: background 0.15s;
+}
+.gps-card-icon:hover, .html-card-icon:hover, .button-card-icon:hover {
+  background: var(--primary-bg, #e0e0ff);
+}
+.qr-card-icon {
+  display: inline-block;
+}
+.qr-card-canvas {
+  border: 1px solid var(--border, #ddd);
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+.qr-card-text {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--muted-foreground, #888);
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Field tagline styles - each field shows "label: value" */
 .field-tagline {
   display: flex;

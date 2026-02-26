@@ -1531,6 +1531,18 @@ window.RELATION_TRANSLATIONS = {
   "relation.analysis.wilks_lambda": { pt: "Lambda de Wilks (Λ)", en: "Wilks' Lambda (Λ)", es: "Lambda de Wilks (Λ)", fr: "Lambda de Wilks (Λ)", it: "Lambda di Wilks (Λ)", de: "Wilks' Lambda (Λ)" },
   "relation.analysis.pillai_trace": { pt: "Traço de Pillai", en: "Pillai's Trace", es: "Traza de Pillai", fr: "Trace de Pillai", it: "Traccia di Pillai", de: "Pillais Spur" },
 
+  "relation.cards.gps_coordinates": { pt: "Coordenadas", en: "Coordinates", es: "Coordenadas", fr: "Coordonnées", it: "Coordinate", de: "Koordinaten" },
+  "relation.cards.open_in_maps": { pt: "Abrir no Mapa", en: "Open in Maps", es: "Abrir en Mapas", fr: "Ouvrir dans Maps", it: "Apri nelle Mappe", de: "In Karten öffnen" },
+  "relation.cards.html_content": { pt: "Conteúdo HTML", en: "HTML Content", es: "Contenido HTML", fr: "Contenu HTML", it: "Contenuto HTML", de: "HTML-Inhalt" },
+  "relation.cards.actions": { pt: "Ações", en: "Actions", es: "Acciones", fr: "Actions", it: "Azioni", de: "Aktionen" },
+  "relation.analysis.item_count": { pt: "Contagem de itens", en: "Item count", es: "Recuento de ítems", fr: "Nombre d'éléments", it: "Conteggio elementi", de: "Elementanzahl" },
+  "relation.analysis.file_count": { pt: "Contagem de ficheiros", en: "File count", es: "Recuento de archivos", fr: "Nombre de fichiers", it: "Conteggio file", de: "Dateianzahl" },
+  "relation.analysis.file_size": { pt: "Tamanho dos ficheiros", en: "File size", es: "Tamaño de archivos", fr: "Taille des fichiers", it: "Dimensione file", de: "Dateigröße" },
+  "relation.analysis.value_count": { pt: "Contagem de valores", en: "Value count", es: "Recuento de valores", fr: "Nombre de valeurs", it: "Conteggio valori", de: "Werteanzahl" },
+  "relation.analysis.sub_relation_agg": { pt: "Agregação de sub-relação", en: "Sub-relation aggregation", es: "Agregación de sub-relación", fr: "Agrégation de sous-relation", it: "Aggregazione sotto-relazione", de: "Unterrelations-Aggregation" },
+  "relation.analysis.agg_column": { pt: "Coluna a agregar", en: "Column to aggregate", es: "Columna a agregar", fr: "Colonne à agréger", it: "Colonna da aggregare", de: "Zu aggregierende Spalte" },
+  "relation.analysis.agg_function": { pt: "Função de agregação", en: "Aggregation function", es: "Función de agregación", fr: "Fonction d'agrégation", it: "Funzione di aggregazione", de: "Aggregationsfunktion" },
+
   "relation.calendar.timezone": { pt: "Fuso Horário", en: "Timezone", es: "Zona Horaria", fr: "Fuseau Horaire", it: "Fuso Orario", de: "Zeitzone" },
   "relation.calendar.gregorian_equiv": { pt: "Equivalente Gregoriano", en: "Gregorian Equivalent", es: "Equivalente Gregoriano", fr: "Équivalent Grégorien", it: "Equivalente Gregoriano", de: "Gregorianisches Äquivalent" },
   "relation.calendar.calendar_label": { pt: "Calendário", en: "Calendar", es: "Calendario", fr: "Calendrier", it: "Calendario", de: "Kalender" },
