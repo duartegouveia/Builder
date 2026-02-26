@@ -19209,32 +19209,10 @@ function showNamedColorsDialog(currentColor, onSelect) {
     const FONT_SIZE = 9;
     const LABEL_PAD = 3;
     const LABEL_H = FONT_SIZE + LABEL_PAD * 2;
+    const GAP = 2;
     ctx.font = FONT_SIZE + 'px sans-serif';
 
     const placedLabels = [];
-    const candidates = [
-      { ox: DOT_R + 4, oy: -LABEL_H / 2, callout: false },
-      { ox: -(DOT_R + 4), oy: -LABEL_H / 2, callout: false, alignRight: true },
-      { ox: -4, oy: -(DOT_R + LABEL_H + 2), callout: false },
-      { ox: -4, oy: DOT_R + 4, callout: false },
-      { ox: DOT_R + 4, oy: -(DOT_R + LABEL_H), callout: false },
-      { ox: DOT_R + 4, oy: DOT_R + 2, callout: false },
-      { ox: -(DOT_R + 4), oy: -(DOT_R + LABEL_H), callout: false, alignRight: true },
-      { ox: -(DOT_R + 4), oy: DOT_R + 2, callout: false, alignRight: true },
-    ];
-
-    const calloutOffsets = [
-      { dx: 0, dy: -40 },
-      { dx: 0, dy: 40 },
-      { dx: 40, dy: -30 },
-      { dx: -40, dy: -30 },
-      { dx: 40, dy: 30 },
-      { dx: -40, dy: 30 },
-      { dx: 0, dy: -60 },
-      { dx: 0, dy: 60 },
-      { dx: 60, dy: 0 },
-      { dx: -60, dy: 0 },
-    ];
 
     function rectsOverlap(a, b) {
       return !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
@@ -19257,6 +19235,25 @@ function showNamedColorsDialog(currentColor, onSelect) {
       return false;
     }
 
+    function lineOverlapsDot(x, y1, y2, skipDot) {
+      const minY = Math.min(y1, y2);
+      const maxY = Math.max(y1, y2);
+      for (const d of dots) {
+        if (d === skipDot) continue;
+        if (Math.abs(d.px - x) < DOT_R && d.py > minY - DOT_R && d.py < maxY + DOT_R) return true;
+      }
+      return false;
+    }
+
+    function lineOverlapsLabel(x, y1, y2) {
+      const minY = Math.min(y1, y2);
+      const maxY = Math.max(y1, y2);
+      for (const p of placedLabels) {
+        if (x >= p.x && x <= p.x + p.w && maxY >= p.y && minY <= p.y + p.h) return true;
+      }
+      return false;
+    }
+
     function tryPlace(lx, ly, tw) {
       const rect = { x: lx, y: ly, w: tw + LABEL_PAD * 2, h: LABEL_H };
       if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > W || rect.y + rect.h > H) return false;
@@ -19265,46 +19262,87 @@ function showNamedColorsDialog(currentColor, onSelect) {
       return true;
     }
 
-    dots.forEach(dot => {
+    function clampLabelX(dotPx, labelW) {
+      let lx = dotPx - labelW / 2;
+      if (lx < 0) lx = 0;
+      if (lx + labelW > W) lx = W - labelW;
+      return lx;
+    }
+
+    const sorted = dots.slice().sort((a, b) => a.py - b.py);
+
+    sorted.forEach(dot => {
       const tw = ctx.measureText(dot.name).width;
+      const labelW = tw + LABEL_PAD * 2;
+      const lx = clampLabelX(dot.px, labelW);
       let placed = false;
 
-      for (const c of candidates) {
-        let lx = dot.px + c.ox;
-        let ly = dot.py + c.oy;
-        if (c.alignRight) lx = dot.px + c.ox - tw - LABEL_PAD * 2;
-        if (tryPlace(lx, ly, tw)) {
-          dot.labelRect = { x: lx, y: ly, w: tw + LABEL_PAD * 2, h: LABEL_H };
+      const aboveY = dot.py - DOT_R - GAP - LABEL_H;
+      if (tryPlace(lx, aboveY, tw)) {
+        dot.labelRect = { x: lx, y: aboveY, w: labelW, h: LABEL_H };
+        dot.labelX = lx + LABEL_PAD;
+        dot.labelY = aboveY + FONT_SIZE + LABEL_PAD - 2;
+        dot.calloutLine = null;
+        placedLabels.push(dot.labelRect);
+        placed = true;
+      }
+
+      if (!placed) {
+        const belowY = dot.py + DOT_R + GAP;
+        if (tryPlace(lx, belowY, tw)) {
+          dot.labelRect = { x: lx, y: belowY, w: labelW, h: LABEL_H };
           dot.labelX = lx + LABEL_PAD;
-          dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
+          dot.labelY = belowY + FONT_SIZE + LABEL_PAD - 2;
           dot.calloutLine = null;
           placedLabels.push(dot.labelRect);
           placed = true;
-          break;
         }
       }
 
       if (!placed) {
-        for (const co of calloutOffsets) {
-          const endX = dot.px + co.dx;
-          const endY = dot.py + co.dy;
-          const lx = endX;
-          const ly = endY - LABEL_H / 2;
-          if (tryPlace(lx, ly, tw)) {
-            dot.labelRect = { x: lx, y: ly, w: tw + LABEL_PAD * 2, h: LABEL_H };
-            dot.labelX = lx + LABEL_PAD;
-            dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
-            const midX = endX;
-            const midY = dot.py;
-            dot.calloutLine = [
-              { x: dot.px, y: dot.py },
-              { x: midX, y: midY },
-              { x: endX, y: endY }
-            ];
-            placedLabels.push(dot.labelRect);
-            placed = true;
-            break;
+        const steps = [30, 45, 60, 80, 100, 130, 160, 200, 250];
+        for (const dist of steps) {
+          for (const dir of [-1, 1]) {
+            const ly = dot.py + dir * dist - (dir < 0 ? LABEL_H : 0);
+            if (tryPlace(lx, ly, tw)) {
+              const lineEndY = dir < 0 ? ly + LABEL_H : ly;
+              if (!lineOverlapsDot(dot.px, dot.py, lineEndY, dot) && !lineOverlapsLabel(dot.px, dot.py, lineEndY)) {
+                dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
+                dot.labelX = lx + LABEL_PAD;
+                dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
+                dot.calloutLine = [
+                  { x: dot.px, y: dot.py + dir * DOT_R },
+                  { x: dot.px, y: dir < 0 ? ly + LABEL_H + 1 : ly - 1 }
+                ];
+                placedLabels.push(dot.labelRect);
+                placed = true;
+                break;
+              }
+            }
           }
+          if (placed) break;
+        }
+      }
+
+      if (!placed) {
+        const steps = [30, 45, 60, 80, 100, 130, 160, 200, 250];
+        for (const dist of steps) {
+          for (const dir of [-1, 1]) {
+            const ly = dot.py + dir * dist - (dir < 0 ? LABEL_H : 0);
+            if (tryPlace(lx, ly, tw)) {
+              dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
+              dot.labelX = lx + LABEL_PAD;
+              dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
+              dot.calloutLine = [
+                { x: dot.px, y: dot.py + dir * DOT_R },
+                { x: dot.px, y: dir < 0 ? ly + LABEL_H + 1 : ly - 1 }
+              ];
+              placedLabels.push(dot.labelRect);
+              placed = true;
+              break;
+            }
+          }
+          if (placed) break;
         }
       }
 
