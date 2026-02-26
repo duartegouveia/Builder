@@ -11048,10 +11048,7 @@ tr.drag-over-bottom {
 }
 
 .nc-download-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
+  padding: 4px 10px;
   font-size: 0.75rem;
   font-weight: 500;
   border: 1px solid var(--border);
@@ -11061,11 +11058,6 @@ tr.drag-over-bottom {
   cursor: pointer;
   margin-left: 6px;
   white-space: nowrap;
-}
-
-.nc-download-icon {
-  font-size: 0.85rem;
-  line-height: 1;
 }
 
 .nc-download-btn:hover {

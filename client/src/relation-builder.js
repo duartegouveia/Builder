@@ -19140,8 +19140,7 @@ function showNamedColorsDialog(currentColor, onSelect) {
         <div class="named-colors-bg-toggle">
           <button class="bg-btn-white active" data-bg="white" data-testid="button-nc-bg-white" title="White background">⬜</button>
           <button class="bg-btn-black" data-bg="black" data-testid="button-nc-bg-black" title="Black background">⬛</button>
-          <button class="nc-download-btn" data-fmt="png" data-testid="button-nc-download-png" title="Download PNG"><span class="nc-download-icon">⬇</span> ${t('relation.color.download_png')}</button>
-          <button class="nc-download-btn" data-fmt="all" data-testid="button-nc-download-all" title="Download All PNG"><span class="nc-download-icon">⬇</span> ${t('relation.color.download_all_png')}</button>
+          <button class="nc-download-btn" data-testid="button-nc-download-png" title="Download PNG">⬇ ${t('relation.color.download_png')}</button>
         </div>
       </div>
       <div class="named-colors-scatter bg-white" data-testid="named-colors-scatter"></div>
@@ -19268,31 +19267,33 @@ function showNamedColorsDialog(currentColor, onSelect) {
 
     const sorted = dots.slice().sort((a, b) => a.py - b.py);
 
+    function setLabel(dot, lx, ly, labelW, callout) {
+      dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
+      dot.labelX = lx + LABEL_PAD;
+      dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
+      dot.calloutLine = callout;
+      placedLabels.push(dot.labelRect);
+    }
+
     sorted.forEach(dot => {
       const tw = ctx.measureText(dot.name).width;
       const labelW = tw + LABEL_PAD * 2;
-      const lx = clampLabelX(dot.px, labelW);
+      const centeredX = clampLabelX(dot.px, labelW);
+      const midY = dot.py - LABEL_H / 2;
       let placed = false;
 
-      const aboveY = dot.py - DOT_R - GAP - LABEL_H;
-      if (tryPlace(lx, aboveY, tw)) {
-        dot.labelRect = { x: lx, y: aboveY, w: labelW, h: LABEL_H };
-        dot.labelX = lx + LABEL_PAD;
-        dot.labelY = aboveY + FONT_SIZE + LABEL_PAD - 2;
-        dot.calloutLine = null;
-        placedLabels.push(dot.labelRect);
-        placed = true;
-      }
+      const adjacent = [
+        { lx: centeredX, ly: dot.py - DOT_R - GAP - LABEL_H },
+        { lx: centeredX, ly: dot.py + DOT_R + GAP },
+        { lx: dot.px + DOT_R + GAP, ly: midY },
+        { lx: dot.px - DOT_R - GAP - labelW, ly: midY },
+      ];
 
-      if (!placed) {
-        const belowY = dot.py + DOT_R + GAP;
-        if (tryPlace(lx, belowY, tw)) {
-          dot.labelRect = { x: lx, y: belowY, w: labelW, h: LABEL_H };
-          dot.labelX = lx + LABEL_PAD;
-          dot.labelY = belowY + FONT_SIZE + LABEL_PAD - 2;
-          dot.calloutLine = null;
-          placedLabels.push(dot.labelRect);
+      for (const pos of adjacent) {
+        if (tryPlace(pos.lx, pos.ly, tw)) {
+          setLabel(dot, pos.lx, pos.ly, labelW, null);
           placed = true;
+          break;
         }
       }
 
@@ -19301,17 +19302,13 @@ function showNamedColorsDialog(currentColor, onSelect) {
         for (const dist of steps) {
           for (const dir of [-1, 1]) {
             const ly = dot.py + dir * dist - (dir < 0 ? LABEL_H : 0);
-            if (tryPlace(lx, ly, tw)) {
+            if (tryPlace(centeredX, ly, tw)) {
               const lineEndY = dir < 0 ? ly + LABEL_H : ly;
               if (!lineOverlapsDot(dot.px, dot.py, lineEndY, dot) && !lineOverlapsLabel(dot.px, dot.py, lineEndY)) {
-                dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
-                dot.labelX = lx + LABEL_PAD;
-                dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
-                dot.calloutLine = [
+                setLabel(dot, centeredX, ly, labelW, [
                   { x: dot.px, y: dot.py + dir * DOT_R },
                   { x: dot.px, y: dir < 0 ? ly + LABEL_H + 1 : ly - 1 }
-                ];
-                placedLabels.push(dot.labelRect);
+                ]);
                 placed = true;
                 break;
               }
@@ -19326,15 +19323,11 @@ function showNamedColorsDialog(currentColor, onSelect) {
         for (const dist of steps) {
           for (const dir of [-1, 1]) {
             const ly = dot.py + dir * dist - (dir < 0 ? LABEL_H : 0);
-            if (tryPlace(lx, ly, tw)) {
-              dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
-              dot.labelX = lx + LABEL_PAD;
-              dot.labelY = ly + FONT_SIZE + LABEL_PAD - 2;
-              dot.calloutLine = [
+            if (tryPlace(centeredX, ly, tw)) {
+              setLabel(dot, centeredX, ly, labelW, [
                 { x: dot.px, y: dot.py + dir * DOT_R },
                 { x: dot.px, y: dir < 0 ? ly + LABEL_H + 1 : ly - 1 }
-              ];
-              placedLabels.push(dot.labelRect);
+              ]);
               placed = true;
               break;
             }
@@ -19408,7 +19401,7 @@ function showNamedColorsDialog(currentColor, onSelect) {
 
     dots.forEach(dot => {
       if (dot.calloutLine) {
-        ctx.strokeStyle = '#999999';
+        ctx.strokeStyle = bgIsWhite ? '#cccccc' : '#666666';
         ctx.lineWidth = 1;
         ctx.beginPath();
         const pts = dot.calloutLine;
@@ -19431,9 +19424,11 @@ function showNamedColorsDialog(currentColor, onSelect) {
     });
 
     ctx.font = '9px sans-serif';
-    ctx.fillStyle = labelColor;
     dots.forEach(dot => {
       if (dot.labelX !== null) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(dot.labelRect.x, dot.labelRect.y, dot.labelRect.w, dot.labelRect.h);
+        ctx.fillStyle = labelColor;
         ctx.fillText(dot.name, dot.labelX, dot.labelY);
       }
     });
@@ -19511,31 +19506,18 @@ function showNamedColorsDialog(currentColor, onSelect) {
     });
   });
 
-  overlay.querySelectorAll('.nc-download-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+  const dlBtn = overlay.querySelector('.nc-download-btn');
+  if (dlBtn) {
+    dlBtn.addEventListener('click', () => {
       if (!currentCanvas) return;
-      const fmt = btn.dataset.fmt;
       const panelRadio = overlay.querySelector('input[name="nc-panel"]:checked');
       const panelName = panelRadio ? panelRadio.value : 'colors';
-
-      if (fmt === 'all') {
-        const origPanel = panelRadio ? panelRadio.value : panels[0];
-        panels.forEach(pk => {
-          renderPanel(pk);
-          const dl = document.createElement('a');
-          dl.download = 'named_colors_' + pk + '.png';
-          dl.href = currentCanvas.toDataURL('image/png');
-          dl.click();
-        });
-        renderPanel(origPanel);
-      } else {
-        const link = document.createElement('a');
-        link.download = 'named_colors_' + panelName + '.png';
-        link.href = currentCanvas.toDataURL('image/png');
-        link.click();
-      }
+      const link = document.createElement('a');
+      link.download = 'named_colors_' + panelName + '.png';
+      link.href = currentCanvas.toDataURL('image/png');
+      link.click();
     });
-  });
+  }
 
   overlay.querySelector('.btn-close-dialog').addEventListener('click', () => overlay.remove());
 
