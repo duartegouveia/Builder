@@ -19304,8 +19304,8 @@ function showNamedColorsDialog(currentColor, onSelect) {
     const W = scatter.clientWidth || 500;
     const H = scatter.clientHeight || 400;
     const dpr = window.devicePixelRatio || 1;
-    const MIN_C = -20;
-    const MAX_C = 120;
+    const MIN_C = -10;
+    const MAX_C = 110;
     const RANGE = MAX_C - MIN_C;
     const DOT_R = 10;
 
