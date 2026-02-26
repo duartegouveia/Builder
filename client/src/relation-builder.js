@@ -19150,6 +19150,7 @@ function showNamedColorsDialog(currentColor, onSelect) {
   const yIdx = colNames.indexOf('y');
 
   const lang = window.currentLang || 'pt';
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
   const overlay = document.createElement('div');
   overlay.className = 'named-colors-dialog';
@@ -19167,12 +19168,12 @@ function showNamedColorsDialog(currentColor, onSelect) {
       <div class="named-colors-toolbar">
         <div class="named-colors-panel-radios">${panelRadiosHtml}</div>
         <div class="named-colors-bg-toggle">
-          <button class="bg-btn-white active" data-bg="white" data-testid="button-nc-bg-white" title="White background">⬜</button>
-          <button class="bg-btn-black" data-bg="black" data-testid="button-nc-bg-black" title="Black background">⬛</button>
+          <button class="bg-btn-white ${isDark ? '' : 'active'}" data-bg="white" data-testid="button-nc-bg-white" title="White background">⬜</button>
+          <button class="bg-btn-black ${isDark ? 'active' : ''}" data-bg="black" data-testid="button-nc-bg-black" title="Black background">⬛</button>
           <button class="nc-download-btn" data-testid="button-nc-download-png" title="Download PNG">⬇ ${t('relation.color.download_png')}</button>
         </div>
       </div>
-      <div class="named-colors-scatter bg-white" data-testid="named-colors-scatter"></div>
+      <div class="named-colors-scatter ${isDark ? 'bg-black' : 'bg-white'}" data-testid="named-colors-scatter"></div>
     </div>
   `;
 
