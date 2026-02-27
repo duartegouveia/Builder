@@ -30231,6 +30231,12 @@ function initRelationInstance(container, relationData, options = {}) {
 
   buildColumnDependencies(instanceState);
 
+  for (let ci = 0; ci < instanceState.columnTypes.length; ci++) {
+    if (instanceState.columnTypes[ci] === 'fid') {
+      initFidSequenceFromRelation(instanceState, ci);
+    }
+  }
+
   // Store instance in both legacy map and new registry
   relationInstances.set(instanceState.uid, instanceState);
   registerRelation(instanceState);
