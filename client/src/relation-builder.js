@@ -12667,6 +12667,54 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       return wrapper;
     }
 
+    if (type === 'credit_card') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly credit-card-cell-display';
+      if (value && typeof value === 'object') {
+        const cc = parseCreditCardValue(value);
+        const networkSym = CARD_NETWORK_SYMBOLS[cc.card_network] || '💳';
+        const display = cc.masked_number || ('**** ' + (cc.last4 || ''));
+        const expiry = cc.expiry_month && cc.expiry_year ? String(cc.expiry_month).padStart(2, '0') + '/' + String(cc.expiry_year).slice(-2) : '';
+        span.innerHTML = networkSym + ' ' + escapeHtml(display);
+        span.title = (cc.cardholder_name || '') + (expiry ? ' ' + expiry : '');
+      } else {
+        span.textContent = '—';
+      }
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
+    if (type === 'bank_account') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly bank-account-cell-display';
+      if (value && typeof value === 'object') {
+        const ba = parseBankAccountValue(value);
+        const cc = getIBANCountry(ba.iban);
+        const flag = COUNTRY_FLAGS[cc] || '';
+        const formatted = formatIBAN(ba.iban);
+        span.innerHTML = flag + ' ' + escapeHtml(formatted);
+        span.title = (ba.bank_name || '') + ' ' + (ba.account_holder || '');
+      } else {
+        span.textContent = '—';
+      }
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
+    if (type === 'regular_expression') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly regex-cell-display';
+      if (value && typeof value === 'object') {
+        span.textContent = '/' + (value.pattern || '') + '/' + (value.flags || '');
+      } else if (value) {
+        span.textContent = String(value);
+      } else {
+        span.textContent = '—';
+      }
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
     if (type === 'color') {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly';
@@ -12782,6 +12830,8 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     if (type === 'textarea') {
       span.className = 'relation-cell-multiline';
       span.textContent = value || '—';
+    } else if (value && typeof value === 'object') {
+      try { span.textContent = JSON.stringify(value); } catch(e) { span.textContent = '—'; }
     } else {
       span.textContent = value !== null && value !== undefined ? String(value) : '—';
     }
@@ -21666,6 +21716,54 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
     return '<span class="color-cell-swatch" style="background:' + escapeHtml(String(value)) + '" title="' + colorTip + '"></span> ' + escapeHtml(String(value));
   }
 
+  if (type === 'guid') {
+    return '<span class="guid-cell-display" title="' + escapeHtml(String(value || '')) + '">' + escapeHtml(String(value || '')) + '</span>';
+  }
+
+  if (type === 'ulid') {
+    const ts = value ? ulidTimestamp(String(value)) : null;
+    const tip = ts ? String(value) + ' (' + ts.toISOString() + ')' : String(value || '');
+    return '<span class="ulid-cell-display" title="' + escapeHtml(tip) + '">' + escapeHtml(String(value || '')) + '</span>';
+  }
+
+  if (type === 'fid') {
+    const nato = value ? fidToNatoPhonetic(String(value)) : '';
+    return '<span class="fid-cell-display" title="' + escapeHtml(nato) + '">' + escapeHtml(String(value || '')) + '</span>';
+  }
+
+  if (type === 'credit_card') {
+    if (!value || typeof value !== 'object') return '—';
+    const cc = parseCreditCardValue(value);
+    const networkSym = CARD_NETWORK_SYMBOLS[cc.card_network] || '💳';
+    const display = cc.masked_number || ('**** ' + (cc.last4 || ''));
+    const expiry = cc.expiry_month && cc.expiry_year ? String(cc.expiry_month).padStart(2, '0') + '/' + String(cc.expiry_year).slice(-2) : '';
+    return '<span class="credit-card-cell-display" title="' + escapeHtml((cc.cardholder_name || '') + (expiry ? ' ' + expiry : '')) + '">' + networkSym + ' ' + escapeHtml(display) + (cc.cardholder_name ? ' <small>' + escapeHtml(cc.cardholder_name) + '</small>' : '') + '</span>';
+  }
+
+  if (type === 'bank_account') {
+    if (!value || typeof value !== 'object') return '—';
+    const ba = parseBankAccountValue(value);
+    const cc = getIBANCountry(ba.iban);
+    const flag = COUNTRY_FLAGS[cc] || '';
+    const formatted = formatIBAN(ba.iban);
+    return '<span class="bank-account-cell-display" title="' + escapeHtml((ba.bank_name || '') + ' ' + (ba.account_holder || '')) + '">' + flag + ' ' + escapeHtml(formatted) + (ba.bank_name ? ' <small>' + escapeHtml(ba.bank_name) + '</small>' : '') + '</span>';
+  }
+
+  if (type === 'regular_expression') {
+    if (!value) return '—';
+    const pattern = (value && typeof value === 'object') ? (value.pattern || '') : String(value);
+    const flags = (value && typeof value === 'object') ? (value.flags || '') : '';
+    return '<span class="regex-cell-display">/' + escapeHtml(pattern) + '/' + escapeHtml(flags) + '</span>';
+  }
+
+  if (type === 'code') {
+    if (!value) return '—';
+    const codeVal = (value && typeof value === 'object') ? value : { code: String(value || ''), language: 'javascript' };
+    const lang = codeVal.language || 'javascript';
+    const preview = (codeVal.code || '').split('\n')[0] || '';
+    return '<span class="code-cell-display"><span class="code-lang-badge">' + escapeHtml(lang) + '</span> <code>' + escapeHtml(preview.substring(0, 60)) + '</code></span>';
+  }
+
   if (type === 'url' && value) {
     return '<a href="' + escapeHtml(String(value)) + '" target="_blank" rel="noopener">' + escapeHtml(String(value)) + '</a>';
   }
@@ -21683,6 +21781,9 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
     return value.map(v => `<span class="string-value">${escapeHtml(String(v ?? ''))}</span>`).join('<br>');
   }
 
+  if (value && typeof value === 'object') {
+    try { return `<span class="string-value">${escapeHtml(JSON.stringify(value))}</span>`; } catch(e) {}
+  }
   return `<span class="string-value">${escapeHtml(String(value))}</span>`;
 }
 
@@ -21785,6 +21886,7 @@ function initRelationFieldsInContainer(container, st, row, mode) {
   initAccordionSelectsInContainer(container, st);
   initMultiKindSelectors(container, st, row);
   initCollectionEditors(container, st, row);
+  initSpecialKindEditorsInContainer(container, st, row, mode);
 }
 
 function initMultiInputsInContainer(container, st, row, mode) {
@@ -22410,6 +22512,63 @@ function initColorEditorsInContainer(container) {
         input.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
+  });
+}
+
+function initSpecialKindEditorsInContainer(container, st, row, mode) {
+  const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
+  const rowIdx = st.relation.items.indexOf(row);
+
+  container.querySelectorAll('.guid-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('guid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+    if (cell._getValue) wrapper._getValue = cell._getValue;
+  });
+
+  container.querySelectorAll('.ulid-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('ulid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+    if (cell._getValue) wrapper._getValue = cell._getValue;
+  });
+
+  container.querySelectorAll('.fid-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('fid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+    if (cell._getValue) wrapper._getValue = cell._getValue;
+  });
+
+  container.querySelectorAll('.credit-card-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('credit_card', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+  });
+
+  container.querySelectorAll('.bank-account-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('bank_account', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+  });
+
+  container.querySelectorAll('.regex-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('regular_expression', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
+  });
+
+  container.querySelectorAll('.code-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('code', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    wrapper.appendChild(cell);
   });
 }
 
@@ -35350,6 +35509,27 @@ function createEditInputHtml(type, value, colIdx, st) {
     return `<span class="view-value">🔗 —</span>`;
   } else if (type === 'file') {
     return `<span class="view-value">📎 ${value?.items?.length || 0} files</span>`;
+  } else if (type === 'guid') {
+    const valStr = escapeHtml(value || '');
+    return `<div class="guid-edit-wrapper" data-col="${colIdx}" data-value="${valStr}"></div>`;
+  } else if (type === 'ulid') {
+    const valStr = escapeHtml(value || '');
+    return `<div class="ulid-edit-wrapper" data-col="${colIdx}" data-value="${valStr}"></div>`;
+  } else if (type === 'fid') {
+    const valStr = escapeHtml(value || '');
+    return `<div class="fid-edit-wrapper" data-col="${colIdx}" data-value="${valStr}"></div>`;
+  } else if (type === 'credit_card') {
+    const valJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : {}));
+    return `<div class="credit-card-edit-wrapper" data-col="${colIdx}" data-value="${valJson}"></div>`;
+  } else if (type === 'bank_account') {
+    const valJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : {}));
+    return `<div class="bank-account-edit-wrapper" data-col="${colIdx}" data-value="${valJson}"></div>`;
+  } else if (type === 'regular_expression') {
+    const valJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : { pattern: '', flags: '' }));
+    return `<div class="regex-edit-wrapper" data-col="${colIdx}" data-value="${valJson}"></div>`;
+  } else if (type === 'code') {
+    const valJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : { code: '', language: 'javascript' }));
+    return `<div class="code-edit-wrapper" data-col="${colIdx}" data-value="${valJson}"></div>`;
   } else if (type === 'color') {
     return `<div class="color-edit-row"><input type="color" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value || '#000000'}"><button type="button" class="color-edit-btn color-edit-palette-btn" data-col="${colIdx}" data-testid="button-color-palette-${colIdx}">🎨 ${t('relation.color.palette')}</button><button type="button" class="color-edit-btn color-edit-named-btn" data-col="${colIdx}" data-testid="button-color-named-${colIdx}">📛 ${t('relation.color.named_colors')}</button></div>`;
   } else if (type === 'range') {
