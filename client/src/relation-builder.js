@@ -3050,6 +3050,18 @@ function getI18nText(value, lang) {
   return String(value);
 }
 
+function translateKind(kind) {
+  if (!kind) return '';
+  var baseKind = kind;
+  if (kind.indexOf('lookup:') === 0) {
+    var lookupTarget = kind.substring(7);
+    var translatedTarget = t('relation.kind.' + lookupTarget) || lookupTarget;
+    var translatedLookup = t('relation.kind.lookup') || 'Lookup';
+    return translatedLookup + ':' + translatedTarget;
+  }
+  return t('relation.kind.' + baseKind) || kind;
+}
+
 function resolveAttColumns(columns) {
   const names = [];
   const types = [];
@@ -7804,7 +7816,7 @@ function showSortPanelDialog(st) {
             ${st.columnNames.map((n, i) => {
               if (st.columnTypes[i] === 'id' && !showId) return '';
               const displayName = getAttDisplayName(st, i);
-              const kindSuffix = showKind ? ' (' + st.columnTypes[i] + ')' : '';
+              const kindSuffix = showKind ? ' (' + translateKind(st.columnTypes[i]) + ')' : '';
               return `<option value="${i}" ${i === c.column ? 'selected' : ''}>${displayName}${kindSuffix}</option>`;
             }).join('')}
           </select>
@@ -17179,7 +17191,7 @@ function renderTable(st = state) {
     th.innerHTML = `
       <div class="relation-th-content${filterActive}${colSelected}">
         <span class="relation-col-name">${headerName}${binInfoBadge}${sortIndicator}${filterIcon}</span>
-        ${showColumnKind ? `<span class="relation-col-type">${displayType.toUpperCase()}</span>` : ''}
+        ${showColumnKind ? `<span class="relation-col-type">${translateKind(displayType).toUpperCase()}</span>` : ''}
         ${colorScaleLegend}
       </div>
     `;
@@ -18472,7 +18484,7 @@ function showColumnsVisibilityDialog(st) {
   let listHtml = '';
   orderedCols.forEach((col, displayIdx) => {
     const label = getColLabel(col);
-    const kindHtml = showKind ? ` <small>(${col.type})</small>` : '';
+    const kindHtml = showKind ? ` <small>(${translateKind(col.type)})</small>` : '';
     listHtml += `
       <div class="cv-row" draggable="true" data-col-name="${col.name}" data-col-idx="${col.idx}">
         <span class="cv-drag-handle">☰</span>
@@ -32051,7 +32063,7 @@ function buildKindSelect(currentKind, onChange) {
   simpleKinds.forEach(k => {
     const opt = document.createElement('option');
     opt.value = k;
-    opt.textContent = k;
+    opt.textContent = translateKind(k);
     if (k === currentKind) opt.selected = true;
     grpSimple.appendChild(opt);
   });
@@ -32065,7 +32077,7 @@ function buildKindSelect(currentKind, onChange) {
     if (simpleKinds.includes(resolved) && k !== 'association') return;
     const opt = document.createElement('option');
     opt.value = resolved;
-    opt.textContent = k;
+    opt.textContent = translateKind(k);
     if (resolved === currentKind && !simpleKinds.includes(currentKind)) opt.selected = true;
     grpAtt.appendChild(opt);
   });
@@ -32079,7 +32091,7 @@ function buildKindSelect(currentKind, onChange) {
     if (k.startsWith('multi_')) return;
     const opt = document.createElement('option');
     opt.value = k;
-    opt.textContent = k;
+    opt.textContent = translateKind(k);
     if (k === currentKind) opt.selected = true;
     grpExtra.appendChild(opt);
   });
@@ -33072,7 +33084,7 @@ function renderStructure(st = state) {
         tr.appendChild(tdName2);
         const tdKind2 = document.createElement('td');
         tdKind2.className = 'struct-col-kind';
-        tdKind2.innerHTML = '<span class="structure-kind-badge ' + (row.isAtt ? 'kind-att' : '') + '">' + escapeHtml(changes.kind || row.kind) + (row.isAtt ? ' (att)' : '') + '</span>';
+        tdKind2.innerHTML = '<span class="structure-kind-badge ' + (row.isAtt ? 'kind-att' : '') + '">' + escapeHtml(translateKind(changes.kind || row.kind)) + (row.isAtt ? ' (att)' : '') + '</span>';
         tr.appendChild(tdKind2);
 
         const tdActions2 = document.createElement('td');
