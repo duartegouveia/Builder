@@ -2102,6 +2102,8 @@ window.RELATION_TRANSLATIONS = {
   "keyboard.layout_alphabetic": { pt: "Alfabética", en: "Alphabetic", es: "Alfabético", fr: "Alphabétique", it: "Alfabetico", de: "Alphabetisch" },
   "keyboard.type_romanization": { pt: "Escreva romanização:", en: "Type romanization:", es: "Escriba romanización:", fr: "Tapez la romanisation :", it: "Digita romanizzazione:", de: "Romanisierung eingeben:" },
   "keyboard.showing_first": { pt: "Mostrando os primeiros {count} de {total}+ caracteres", en: "Showing first {count} of {total}+ characters", es: "Mostrando los primeros {count} de {total}+ caracteres", fr: "Affichage des {count} premiers de {total}+ caractères", it: "Mostrando i primi {count} di {total}+ caratteri", de: "Zeige die ersten {count} von {total}+ Zeichen" },
+  "keyboard.char_selected": { pt: "Caractere selecionado na saída", en: "Character selected in output", es: "Carácter seleccionado en la salida", fr: "Caractère sélectionné dans la sortie", it: "Carattere selezionato nell'output", de: "Zeichen in der Ausgabe ausgewählt" },
+  "keyboard.click_to_insert": { pt: "Clique para inserir", en: "Click to insert", es: "Haga clic para insertar", fr: "Cliquez pour insérer", it: "Clicca per inserire", de: "Zum Einfügen klicken" },
 };
 
 // Translation function — returns translated string for key

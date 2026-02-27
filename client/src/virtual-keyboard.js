@@ -1839,7 +1839,7 @@ function showSelectionVariantsPopup(char, targetEl) {
   const charDisplay = document.createElement('div');
   charDisplay.className = 'unicode-info-char';
   charDisplay.textContent = char;
-  charDisplay.title = 'Character selected in output';
+  charDisplay.title = kt('keyboard.char_selected', 'Character selected in output');
   infoSection.appendChild(charDisplay);
   
   const details = document.createElement('div');
@@ -2465,7 +2465,7 @@ function showUnicodeInfoPopup(keyBtn) {
   const charDisplay = document.createElement('div');
   charDisplay.className = 'unicode-info-char';
   charDisplay.textContent = char;
-  charDisplay.title = 'Click to insert';
+  charDisplay.title = kt('keyboard.click_to_insert', 'Click to insert');
   charDisplay.addEventListener('click', () => {
     addToOutput(char, isLetter(char));
     hideVariantsPopup();
@@ -2561,7 +2561,7 @@ function showUnicodeInfoPopupForChar(char) {
   const charDisplay = document.createElement('div');
   charDisplay.className = 'unicode-info-char';
   charDisplay.textContent = char;
-  charDisplay.title = 'Click to insert';
+  charDisplay.title = kt('keyboard.click_to_insert', 'Click to insert');
   charDisplay.addEventListener('click', () => {
     addToOutput(char, isLetter(char));
     hideVariantsPopup();
