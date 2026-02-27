@@ -1750,14 +1750,14 @@ window._rbacCache = null;
 
 function getRbacData() {
   if (window._rbacCache) return window._rbacCache;
-  const all = window.all_entities || [];
   let rolesRel = null, actorsRel = null, permissionsRel = null;
-  for (const e of all) {
-    const name = (e.entity || '').toLowerCase();
+  Object.keys(all_entities).forEach(function(key) {
+    const e = all_entities[key];
+    const name = (e.name || key || '').toLowerCase();
     if (name === 'roles' || name === 'role') rolesRel = e;
     if (name === 'actors' || name === 'actor') actorsRel = e;
     if (name === 'permissions' || name === 'permission') permissionsRel = e;
-  }
+  });
   if (!rolesRel || !actorsRel || !permissionsRel) return null;
   window._rbacCache = { roles: rolesRel, actors: actorsRel, permissions: permissionsRel };
   return window._rbacCache;
@@ -1767,14 +1767,19 @@ function invalidateRbacCache() {
   window._rbacCache = null;
 }
 
+function rbacColIndex(rel, colName) {
+  if (!rel || !rel.columns) return -1;
+  var colKeys = Object.keys(rel.columns);
+  return colKeys.indexOf(colName);
+}
+
 function getUserRoles(username) {
   const rbac = getRbacData();
   if (!rbac) return [];
   username = username || window.currentUser || 'DuarteGouveia';
-  const actorRows = rbac.actors.data || [];
-  const actorCols = rbac.actors.columns || [];
-  const usernamesIdx = actorCols.indexOf('usernames');
-  const rolesIdx = actorCols.indexOf('roles');
+  const actorRows = rbac.actors.items || [];
+  const usernamesIdx = rbacColIndex(rbac.actors, 'usernames');
+  const rolesIdx = rbacColIndex(rbac.actors, 'roles');
   const roleNames = [];
   for (const row of actorRows) {
     const usernames = row[usernamesIdx];
@@ -1791,10 +1796,9 @@ function getUserRoles(username) {
 function getRoleHierarchy(roleName, rbac) {
   rbac = rbac || getRbacData();
   if (!rbac) return [roleName];
-  const roles = rbac.roles.data || [];
-  const cols = rbac.roles.columns || [];
-  const nameIdx = cols.indexOf('name');
-  const parentIdx = cols.indexOf('parent_role');
+  const roles = rbac.roles.items || [];
+  const nameIdx = rbacColIndex(rbac.roles, 'name');
+  const parentIdx = rbacColIndex(rbac.roles, 'parent_role');
   const hierarchy = [roleName];
   let current = roleName;
   const visited = new Set();
@@ -1824,13 +1828,12 @@ function checkPermission(resourceType, resourceId, action, username) {
   for (const role of userRoles) {
     getRoleHierarchy(role, rbac).forEach(r => allRoles.add(r));
   }
-  const perms = rbac.permissions.data || [];
-  const cols = rbac.permissions.columns || [];
-  const roleColIdx = cols.indexOf('role');
-  const resTypeIdx = cols.indexOf('resource_type');
-  const resIdIdx = cols.indexOf('resource_id');
-  const actionIdx = cols.indexOf('action');
-  const effectIdx = cols.indexOf('effect');
+  const perms = rbac.permissions.items || [];
+  const roleColIdx = rbacColIndex(rbac.permissions, 'role');
+  const resTypeIdx = rbacColIndex(rbac.permissions, 'resource_type');
+  const resIdIdx = rbacColIndex(rbac.permissions, 'resource_id');
+  const actionIdx = rbacColIndex(rbac.permissions, 'action');
+  const effectIdx = rbacColIndex(rbac.permissions, 'effect');
   let allowed = null;
   for (const perm of perms) {
     const permRole = typeof perm[roleColIdx] === 'object' ? (perm[roleColIdx][window.currentLang] || perm[roleColIdx].en || '') : String(perm[roleColIdx] || '');
@@ -1858,13 +1861,12 @@ function getEffectivePermissions(username) {
   for (const role of userRoles) {
     getRoleHierarchy(role, rbac).forEach(r => allRoles.add(r));
   }
-  const perms = rbac.permissions.data || [];
-  const cols = rbac.permissions.columns || [];
-  const roleColIdx = cols.indexOf('role');
-  const resTypeIdx = cols.indexOf('resource_type');
-  const resIdIdx = cols.indexOf('resource_id');
-  const actionIdx = cols.indexOf('action');
-  const effectIdx = cols.indexOf('effect');
+  const perms = rbac.permissions.items || [];
+  const roleColIdx = rbacColIndex(rbac.permissions, 'role');
+  const resTypeIdx = rbacColIndex(rbac.permissions, 'resource_type');
+  const resIdIdx = rbacColIndex(rbac.permissions, 'resource_id');
+  const actionIdx = rbacColIndex(rbac.permissions, 'action');
+  const effectIdx = rbacColIndex(rbac.permissions, 'effect');
   const effective = {};
   for (const perm of perms) {
     const permRole = typeof perm[roleColIdx] === 'object' ? (perm[roleColIdx][window.currentLang] || perm[roleColIdx].en || '') : String(perm[roleColIdx] || '');
@@ -1881,10 +1883,9 @@ function checkSoDConflicts(username) {
   const rbac = getRbacData();
   if (!rbac) return [];
   const userRoles = getUserRoles(username);
-  const roles = rbac.roles.data || [];
-  const cols = rbac.roles.columns || [];
-  const nameIdx = cols.indexOf('name');
-  const mexIdx = cols.indexOf('mutually_exclusive_with');
+  const roles = rbac.roles.items || [];
+  const nameIdx = rbacColIndex(rbac.roles, 'name');
+  const mexIdx = rbacColIndex(rbac.roles, 'mutually_exclusive_with');
   const conflicts = [];
   for (let i = 0; i < userRoles.length; i++) {
     const roleRow = roles.find(r => {
@@ -22576,6 +22577,15 @@ function showRowCopyDialog(st, rowIdx) {
               if (ct === 'ulid') newRow[ci] = generateUlid();
               if (ct === 'fid') newRow[ci] = generateFid(st, ci, newRow);
             });
+            st.columnNames.forEach(function(cName, ci) {
+              var cAtt = getAtt(st, ci);
+              if (cAtt && isMultiKind(cAtt)) {
+                var activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+                if (newRow[ci] && typeof newRow[ci] === 'object') {
+                  newRow[ci] = cleanMultiKindForSave(newRow[ci], activeKind);
+                }
+              }
+            });
             st.relation.items.push(newRow);
           }
           
@@ -22814,6 +22824,15 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
     
     const saveRecord = () => {
       const newRow = collectFormData();
+      st.columnNames.forEach(function(cName, ci) {
+        var cAtt = getAtt(st, ci);
+        if (cAtt && isMultiKind(cAtt)) {
+          var activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+          if (newRow[ci] && typeof newRow[ci] === 'object') {
+            newRow[ci] = cleanMultiKindForSave(newRow[ci], activeKind);
+          }
+        }
+      });
       stampAuditFields(st, newRow, true);
       st.relation.items.push(newRow);
       const newRowIdx = st.relation.items.length - 1;
