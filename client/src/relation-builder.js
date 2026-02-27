@@ -9466,7 +9466,7 @@ function formatCellValue(value, type, colName, st) {
   }
   if (type === 'code') {
     if (!value) return '';
-    const codeVal = typeof value === 'object' ? value : { code: String(value), language: 'javascript' };
+    const codeVal = (value && typeof value === 'object') ? value : { code: String(value || ''), language: 'javascript' };
     const codeStr = codeVal.code || '';
     const lang = codeVal.language || 'javascript';
     const firstLine = codeStr.split('\n')[0] || '';
@@ -12658,7 +12658,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     if (type === 'code') {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly code-cell-display';
-      const codeVal = typeof value === 'object' ? value : { code: String(value || ''), language: 'javascript' };
+      const codeVal = (value && typeof value === 'object') ? value : { code: String(value || ''), language: 'javascript' };
       const preview = (codeVal.code || '').split('\n')[0] || '—';
       const lang = codeVal.language || 'javascript';
       span.innerHTML = '<span class="code-lang-badge">' + escapeHtml(lang) + '</span> <code>' + escapeHtml(preview.substring(0, 40)) + '</code>';
@@ -12868,7 +12868,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     return wrapper;
   }
   if (type === 'code') {
-    const codeVal = typeof value === 'object' ? value : { code: String(value || ''), language: 'javascript' };
+    const codeVal = (value && typeof value === 'object') ? value : { code: String(value || ''), language: 'javascript' };
     const codeState = { code: codeVal.code || '', language: codeVal.language || 'javascript', function_name: codeVal.function_name || '', parameters: codeVal.parameters || '', return_type: codeVal.return_type || '' };
     const form = document.createElement('div');
     form.className = 'code-editor-form';
