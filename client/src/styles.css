@@ -872,3 +872,92 @@ textarea.input.has-scroll {
     height: 12px;
   }
 }
+
+/* ===== Touch-Friendly Tooltip System ===== */
+@media (pointer: coarse) {
+  [title]:not(iframe):not(.touch-tooltip-popup) {
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--slate-400, #94a3b8);
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+  }
+  button[title],
+  [role="button"][title],
+  input[title],
+  select[title],
+  .btn[title],
+  .keyboard-key[title],
+  svg[title] {
+    text-decoration: none;
+    outline: 1px dotted var(--slate-400, #94a3b8);
+    outline-offset: 1px;
+  }
+  input[title],
+  select[title],
+  textarea[title] {
+    outline: none;
+    border-style: dotted;
+  }
+}
+
+.touch-tooltip-popup {
+  position: fixed;
+  z-index: 200000;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #fff;
+  background: var(--slate-800, #1e293b);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.touch-tooltip-popup.touch-tooltip-below {
+  transform: translateY(-4px);
+}
+
+.touch-tooltip-popup.touch-tooltip-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.touch-tooltip-popup::before {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  margin-left: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--slate-800, #1e293b);
+}
+
+.touch-tooltip-popup.touch-tooltip-below::before {
+  bottom: auto;
+  top: -5px;
+  border-top: none;
+  border-bottom: 5px solid var(--slate-800, #1e293b);
+}
+
+[data-theme="dark"] .touch-tooltip-popup {
+  background: var(--slate-100, #f1f5f9);
+  color: var(--slate-900, #0f172a);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .touch-tooltip-popup::before {
+  border-top-color: var(--slate-100, #f1f5f9);
+}
+
+[data-theme="dark"] .touch-tooltip-popup.touch-tooltip-below::before {
+  border-top-color: transparent;
+  border-bottom-color: var(--slate-100, #f1f5f9);
+}

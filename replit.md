@@ -88,6 +88,16 @@ Offers comprehensive Unicode character input:
 -   **Inline Mode**: On the dedicated keyboard.html page, the keyboard renders inline (not as a fixed overlay) with `keyboard-panel-inline` class, avoiding double scrollbars. Keyboard is visible by default on standalone page.
 -   **Compact UI**: Keys sized at 34×36px, character font 16px, controls and selects have compact padding. Minimum font size enforced at 10px throughout. Unicode block hierarchy popup at 280px width with tight spacing.
 
+### Touch-Friendly Tooltip System
+Global tooltip accessibility system (`touch-tooltip.js`) loaded on all pages:
+-   **Long-press**: On touch devices, 600ms press on any element with `title` shows a custom floating tooltip popup. The click event is suppressed when long-press is detected.
+-   **Visual indicator**: On `pointer: coarse` devices, elements with `title` get a dotted underline (text) or dotted outline (buttons/inputs) to signal tooltip availability.
+-   **Tooltip popup**: Styled floating div with arrow, auto-positioned above/below element, dark/light theme support, smooth fade-in animation.
+-   **Dismissal**: Taps elsewhere dismiss the tooltip; auto-dismiss after 4 seconds.
+-   **Desktop**: Native `title` hover behavior preserved unchanged.
+-   **Event delegation**: Single set of document-level touch listeners handles all elements dynamically — no per-element setup needed.
+-   **Files**: `client/src/touch-tooltip.js` (JS), `client/src/styles.css` (CSS at end).
+
 ### Agenda Calendar
 Provides a comprehensive calendar interface with five view modes:
 -   **Year Grid**: 4x3 month grid.
