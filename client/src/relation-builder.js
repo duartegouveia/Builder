@@ -21768,6 +21768,12 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
     return '<a href="' + escapeHtml(String(value)) + '" target="_blank" rel="noopener">' + escapeHtml(String(value)) + '</a>';
   }
 
+  if (type === 'isbn' && value) {
+    const formatted = formatISBN(String(value));
+    const valid = validateISBN(String(value));
+    return '<span class="isbn-cell-display' + (valid ? '' : ' isbn-invalid') + '">' + escapeHtml(formatted) + '</span>';
+  }
+
   if (type === 'email' && value) {
     return '<a href="mailto:' + escapeHtml(String(value)) + '">' + escapeHtml(String(value)) + '</a>';
   }
@@ -22522,7 +22528,7 @@ function initSpecialKindEditorsInContainer(container, st, row, mode) {
   container.querySelectorAll('.guid-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('guid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('guid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
     if (cell._getValue) wrapper._getValue = cell._getValue;
   });
@@ -22530,7 +22536,7 @@ function initSpecialKindEditorsInContainer(container, st, row, mode) {
   container.querySelectorAll('.ulid-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('ulid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('ulid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
     if (cell._getValue) wrapper._getValue = cell._getValue;
   });
@@ -22538,7 +22544,7 @@ function initSpecialKindEditorsInContainer(container, st, row, mode) {
   container.querySelectorAll('.fid-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('fid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('fid', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
     if (cell._getValue) wrapper._getValue = cell._getValue;
   });
@@ -22546,28 +22552,35 @@ function initSpecialKindEditorsInContainer(container, st, row, mode) {
   container.querySelectorAll('.credit-card-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('credit_card', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('credit_card', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
   });
 
   container.querySelectorAll('.bank-account-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('bank_account', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('bank_account', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
   });
 
   container.querySelectorAll('.regex-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('regular_expression', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('regular_expression', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
   });
 
   container.querySelectorAll('.code-edit-wrapper').forEach(wrapper => {
     const colIdx = parseInt(wrapper.dataset.col);
     wrapper.innerHTML = '';
-    const cell = createInputForType('code', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, !isEditMode, st);
+    const cell = createInputForType('code', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
+    wrapper.appendChild(cell);
+  });
+
+  container.querySelectorAll('.isbn-edit-wrapper').forEach(wrapper => {
+    const colIdx = parseInt(wrapper.dataset.col);
+    wrapper.innerHTML = '';
+    const cell = createInputForType('isbn', row[colIdx], rowIdx >= 0 ? rowIdx : 0, colIdx, isEditMode, st);
     wrapper.appendChild(cell);
   });
 }
@@ -23616,6 +23629,9 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
         } else if (type === 'code') {
           const codeForm = container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
           newRow[colIdx] = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : defaultRow[colIdx];
+        } else if (type === 'isbn') {
+          const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
+          newRow[colIdx] = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : defaultRow[colIdx];
         } else {
           const colAtt = getAtt(st, colIdx);
           if (isMultiBehavior(type, colAtt)) {
@@ -23938,6 +23954,9 @@ function showRowEditDialog(st, rowIdx) {
               } else if (type === 'code') {
                 const codeForm = input.closest ? input : container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
                 value = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'isbn') {
+                const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
+                value = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : st.relation.items[targetRowIdx][colIdx];
               } else {
                 value = input.value;
               }
@@ -35530,6 +35549,9 @@ function createEditInputHtml(type, value, colIdx, st) {
   } else if (type === 'code') {
     const valJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : { code: '', language: 'javascript' }));
     return `<div class="code-edit-wrapper" data-col="${colIdx}" data-value="${valJson}"></div>`;
+  } else if (type === 'isbn') {
+    const valStr = escapeHtml(value || '');
+    return `<div class="isbn-edit-wrapper" data-col="${colIdx}" data-value="${valStr}"></div>`;
   } else if (type === 'color') {
     return `<div class="color-edit-row"><input type="color" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value || '#000000'}"><button type="button" class="color-edit-btn color-edit-palette-btn" data-col="${colIdx}" data-testid="button-color-palette-${colIdx}">🎨 ${t('relation.color.palette')}</button><button type="button" class="color-edit-btn color-edit-named-btn" data-col="${colIdx}" data-testid="button-color-named-${colIdx}">📛 ${t('relation.color.named_colors')}</button></div>`;
   } else if (type === 'range') {
