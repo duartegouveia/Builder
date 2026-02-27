@@ -30,7 +30,7 @@
     var idx = {};
     if (!dateSets) return idx;
     dateSets.forEach(function (ds, si) {
-      if (ds.hidden || !ds.dates) return;
+      if (ds.hidden || ds.visible === false || !ds.dates) return;
       ds.dates.forEach(function (entry) {
         var key = typeof entry.date === 'string' ? entry.date.slice(0, 10) : '';
         if (!key) return;
@@ -326,7 +326,7 @@
     dateSets.forEach(function (ds, i) {
       var item = el('label', 'rel-agenda-legend-item');
       var cb = el('input', '', { type: 'checkbox', 'data-testid': 'legend-toggle-' + i });
-      cb.checked = !ds.hidden;
+      cb.checked = ds.visible !== false && !ds.hidden;
       cb.onchange = function () {
         if (onToggle) onToggle(i, cb.checked);
       };

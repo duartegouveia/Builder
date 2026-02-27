@@ -2538,22 +2538,43 @@ function checkSoDConflicts(username) {
 }
 
 function extractAgendaDates(st) {
-  if (!st || !st.data || !st.columnTypes) return [];
+  const items = st?.relation?.items || st?.data;
+  if (!items || !st.columnTypes) return [];
   const dateSets = [];
   const colors = ['#4a9eff', '#e53935', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#d81b60', '#5c6bc0'];
   let colorIdx = 0;
   for (let c = 0; c < st.columnTypes.length; c++) {
-    const kind = st.columnTypes[c];
+    const rawKind = st.columnTypes[c];
+    const kind = resolveColumnKind(rawKind);
     if (kind !== 'date' && kind !== 'datetime') continue;
-    const name = st.columnNames[c] || 'Date ' + c;
+    const name = getAttI18nTitle(st, c) || st.columnNames[c] || 'Date ' + c;
     const dates = [];
-    for (let r = 0; r < st.data.length; r++) {
-      const val = st.data[r][c];
-      if (val) {
+    for (let r = 0; r < items.length; r++) {
+      const val = items[r][c];
+      if (!val) continue;
+      let dateStr = null;
+      if (typeof val === 'object' && val.numeric !== undefined) {
+        const jdn = Math.round(val.numeric);
+        const greg = jdnToGregorian(jdn);
+        if (greg) {
+          dateStr = greg.year + '-' + String(greg.month).padStart(2, '0') + '-' + String(greg.day).padStart(2, '0');
+        }
+      } else if (typeof val === 'string') {
         const d = new Date(val);
         if (!isNaN(d.getTime())) {
-          dates.push({ date: d, rowId: r });
+          dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
+      } else if (typeof val === 'number') {
+        const jdn = Math.round(val);
+        const greg = jdnToGregorian(jdn);
+        if (greg) {
+          dateStr = greg.year + '-' + String(greg.month).padStart(2, '0') + '-' + String(greg.day).padStart(2, '0');
+        }
+      } else if (val instanceof Date) {
+        dateStr = val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
+      }
+      if (dateStr) {
+        dates.push({ date: dateStr, rowId: r });
       }
     }
     dateSets.push({ name: name, color: colors[colorIdx % colors.length], dates: dates, visible: true, colIdx: c });
@@ -25099,18 +25120,28 @@ function renderAgendaView(st) {
       onDayClick: function(date, sets) {
         const drillContainer = document.createElement('div');
         drillContainer.className = 'rel-agenda-drill-container';
-        const dateStr = date.toISOString().split('T')[0];
-        let tableHtml = '<h4>' + dateStr + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d2 = String(date.getDate()).padStart(2, '0');
+        const clickedKey = y + '-' + m + '-' + d2;
+        let tableHtml = '<h4>' + clickedKey + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
         const visibleCols = st.columnNames.slice(0, Math.min(st.columnNames.length, 6));
-        visibleCols.forEach(c => { tableHtml += '<th>' + c + '</th>'; });
+        visibleCols.forEach(c => { tableHtml += '<th>' + escapeHtml(c) + '</th>'; });
         tableHtml += '</tr></thead><tbody>';
         const matchingRows = new Set();
-        sets.forEach(s => { s.dates.forEach(d => { if (d.date.toDateString() === date.toDateString()) matchingRows.add(d.rowId); }); });
+        sets.forEach(s => { s.dates.forEach(entry => { if (entry.date === clickedKey) matchingRows.add(entry.rowId); }); });
         matchingRows.forEach(rowIdx => {
-          const row = st.data[rowIdx];
+          const drillItems = st.relation?.items || st.data || [];
+          const row = drillItems[rowIdx];
           if (!row) return;
           tableHtml += '<tr>';
-          visibleCols.forEach((_, ci) => { tableHtml += '<td>' + (row[ci] != null ? String(row[ci]) : '') + '</td>'; });
+          visibleCols.forEach((_, ci) => {
+            let cellVal = row[ci];
+            if (cellVal && typeof cellVal === 'object' && cellVal.numeric !== undefined) {
+              cellVal = numericToGregorianDisplay(cellVal.numeric);
+            }
+            tableHtml += '<td>' + escapeHtml(cellVal != null ? String(cellVal) : '') + '</td>';
+          });
           tableHtml += '</tr>';
         });
         tableHtml += '</tbody></table>';
@@ -31357,8 +31388,9 @@ function switchViewForInstance(st, view) {
     renderSaved(st);
   } else if (view === 'structure') {
     renderStructure(st);
+  } else if (view === 'agenda') {
+    renderAgendaView(st);
   } else {
-    // Other views show placeholder for now
     if (viewWrapper) {
       const inner = viewWrapper.querySelector('p');
       if (inner) inner.textContent = `Vista "${view}" - funcionalidade completa em desenvolvimento.`;
@@ -36482,6 +36514,8 @@ function init() {
         ["3", "b3c4d5e6-f7a8-4b9c-0d1e-2f3a4b5c6d7e", "01HGW3A1P2CDEFGHJKMNPQRS", "X003", "Empty", null, null, null, null, null, null, null, null, null, "MariaSilva", "2025-02-20 08:00:00", "MariaSilva", "2025-02-20 08:00:00"]
       ]
     }, null, 2);
+    const dateDemo = JSON.parse(textarea.value);
+    createMainRelationInstance(dateDemo);
   });
 
   document.querySelector('.btn-demo-tabsheet')?.addEventListener('click', () => {
@@ -36671,6 +36705,8 @@ function init() {
         ["5", "a1b2c3d4-0005-4a7b-8c9d-000000000005", "01HGW7E5P4EFGHJKMNPQRSTV", "X005", "Zero", 0, 0.0, -50, -40.0, 0, 0, "Admin", "2025-01-20 07:30:00", "MariaSilva", "2025-02-15 12:00:00"]
       ]
     }, null, 2);
+    const tabsheetDemo = JSON.parse(textarea.value);
+    createMainRelationInstance(tabsheetDemo);
   });
 
   document.querySelector('.btn-demo-checkbox')?.addEventListener('click', () => {
