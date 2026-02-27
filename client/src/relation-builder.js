@@ -36029,6 +36029,7 @@ function init() {
   btnGenerate?.addEventListener('click', () => {
     const demo = generateDemoRelation();
     textarea.value = JSON.stringify(demo, null, 2);
+    createMainRelationInstance(demo);
   });
   
   const btnLoadProducts = document.querySelector('.btn-load-products');
