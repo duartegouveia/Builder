@@ -6831,6 +6831,36 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   cursor: default;
 }
 .assoc-cell-empty { color: var(--text-muted, #888); }
+.assoc-open-tab-btn {
+  background: none;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  color: var(--primary, #4a90d9);
+  line-height: 1;
+  transition: background 0.15s;
+}
+.assoc-open-tab-btn:hover { background: var(--primary, #4a90d9); color: #fff; }
+.nav-context-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--primary-light, #e3f2fd);
+  color: var(--primary, #4a90d9);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
+}
+.nav-context-lock {
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+.nav-context-lock:hover { opacity: 1; }
 
 .assoc-toolbar-buttons {
   display: flex;
@@ -10128,6 +10158,18 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: #11111b;
   border-color: #313244;
   color: #7ab8ff;
+}
+[data-theme="dark"] .assoc-open-tab-btn {
+  border-color: #313244;
+  color: #89b4fa;
+}
+[data-theme="dark"] .assoc-open-tab-btn:hover {
+  background: #89b4fa;
+  color: #1e1e2e;
+}
+[data-theme="dark"] .nav-context-badge {
+  background: #1e1e2e;
+  color: #89b4fa;
 }
 [data-theme="dark"] .assoc-select-dialog {
   background: #1e1e2e;

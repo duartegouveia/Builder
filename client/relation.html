@@ -22,6 +22,7 @@
   </script>
   <link rel="stylesheet" href="/src/styles.css">
   <link rel="stylesheet" href="/src/styles_relation.css">
+  <link rel="stylesheet" href="/src/styles_virtual_keyboard.css">
 </head>
 <body>
   <div id="app">
@@ -128,6 +129,8 @@
               <a href="#" class="nav-dropdown-item" data-testid="menu-users">Users</a>
               <a href="#" class="nav-dropdown-item" data-testid="menu-audit-log">Audit Log</a>
               <a href="#" class="nav-dropdown-item" data-testid="menu-data-management">Data Management</a>
+              <a href="#" class="nav-dropdown-item" data-testid="menu-text-options">Text Options</a>
+              <a href="#" class="nav-dropdown-item" data-testid="menu-color-options">Color Options</a>
             </div>
           </div>
         </nav>
@@ -221,7 +224,9 @@
       </div>
     </div>
   </div>
+  <div id="keyboard-container"></div>
   <script src="/src/relation-translations.js"></script>
+  <script type="module" src="/src/virtual-keyboard.js"></script>
   <script type="module" src="/src/relation-builder.js"></script>
 </body>
 </html>

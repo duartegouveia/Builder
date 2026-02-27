@@ -34,7 +34,10 @@ const unicodeNames = {};
 function isValidTextField(el) {
   if (!el) return false;
   if (el.tagName === 'TEXTAREA') return true;
-  if (el.tagName === 'INPUT' && el.type === 'text') return true;
+  if (el.tagName === 'INPUT') {
+    const validTypes = ['text', 'search', 'email', 'tel', 'url', ''];
+    return validTypes.includes(el.type);
+  }
   return false;
 }
 
@@ -1596,6 +1599,7 @@ function handleEnd() {
   if (state.activeExternalField) {
     state.activeExternalField.value = text;
     state.activeExternalField.setSelectionRange(cursorPos, cursorPos);
+    state.activeExternalField.dispatchEvent(new Event('input', { bubbles: true }));
     state.activeExternalField.focus();
   } else {
     // No external field - copy to clipboard as fallback

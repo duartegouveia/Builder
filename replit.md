@@ -44,7 +44,9 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **AI Assistant**: Integrates with multi-provider AI (OpenAI, OpenRouter) for data analysis and natural language queries, with dynamic model fetching and selection persistence.
 -   **Views**: Table, Cards, Pivot (with charting/regression), Analysis, AI, and Saved views.
 -   **Data Operations**: Import (CSV, TSV, JSON, XML, HTML, Excel XML) and export (CSV, TSV, Excel, XML, HTML, PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB Line Protocol, DBUnit XML).
--   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, pointer, guid, ulid, credit_card, bank_account, isbn, and regular_expression. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
+-   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, pointer, guid, ulid, credit_card, bank_account, isbn, regular_expression, fid, and code. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
+-   **FID Kind**: Friendly Identifier with NATO phonetic tooltips, configurable segments, and scoped auto-increment sequences.
+-   **Code Kind**: Code editor with language selection (JavaScript/Python), function name, parameters, return type. Syntax-highlighted textarea with Tab support.
 -   **Identifier Kinds**: GUID (UUID v4) and ULID with auto-generation on New, regeneration on Copy, read-only display with generate buttons, and ULID timestamp tooltip.
 -   **Credit Card Kind**: PCI DSS-compliant card data storage (masked number, last4, network, expiry). Luhn validation, card network auto-detection (Visa, Mastercard, Amex, etc.), masking on blur.
 -   **Bank Account Kind**: IBAN with mod-97 validation, country-specific length checks, BIC/SWIFT validation, bank name derivation from BIC prefix. Country flag display.
@@ -63,6 +65,10 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Color Kind Enhancements**: Color inputs offer native picker, palette selection with WCAG contrast, and named colors dialog with PCA scatter view (139 CSS colors, 7 panels). Duplicate hex entries merged (Aqua/Cyan, Fuchsia/Magenta), Lavender Blush added, grey variant names in English. PCA scatter uses -10..110 coordinate space, rendered to HTML5 Canvas with force-directed dot separation (no overlaps), smart label placement with callout lines (no right-margin overflow, language-aware measureText), and PNG/GIF download buttons. Canvas-based click detection and hover tooltips.
 -   **AI Configuration**: Centralized `server/ai-config.js` manages AI providers, models, API keys, and reasoning model prefixes.
 -   **Dialog Stacking**: Child dialogs (color palette, named colors) use `closeChildDialogs()` instead of `closeAllMenus()` to preserve parent edit dialogs. This prevents destruction of the edit form when opening picker dialogs from within it.
+-   **Relation Navigation**: Association cells have "Open in new tab" (↗) button to open nested relations independently. `openRelationInNewTab()` serializes relation data and loads it in a new browser tab.
+-   **Options Source System**: Select/radio columns can reference external TextOptions or ColorOptions relation templates instead of inline options. `options_source` att property with entity/name config; cached loading engine with `loadOptionsFromSource()`, `getResolvedOptions()`. Structure View toggle between inline and external options.
+-   **TextOptions/ColorOptions Templates**: Centralized option set management via relation templates. TextOptions: grouped by name, key/value pairs with i18n. ColorOptions: same + color column. Available via Administration menu.
+-   **Virtual Keyboard Integration**: Virtual Keyboard imported into Relation Builder page. Ctrl key activates keyboard for any focused text input. `handleEnd()` dispatches input events for state sync.
 
 ### Virtual Keyboard
 Offers comprehensive Unicode character input:

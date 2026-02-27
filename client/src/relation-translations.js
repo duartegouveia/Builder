@@ -764,6 +764,21 @@ window.RELATION_TRANSLATIONS = {
   "relation.assoc.update_from_edit": { pt: "Atualizar da Edição", en: "Update from Edit", es: "Actualizar desde Edición", fr: "Mettre à jour depuis l'Édition", it: "Aggiorna dalla Modifica", de: "Aus Bearbeitung aktualisieren" },
   "relation.assoc.edit_text": { pt: "Editar Texto", en: "Edit Text", es: "Editar Texto", fr: "Modifier le Texte", it: "Modifica Testo", de: "Text Bearbeiten" },
 
+  // Navigation
+  "relation.nav.open_in_new_tab": { pt: "Abrir em novo separador", en: "Open in new tab", es: "Abrir en nueva pestaña", fr: "Ouvrir dans un nouvel onglet", it: "Apri in una nuova scheda", de: "In neuem Tab öffnen" },
+  "relation.nav.drill_down": { pt: "Navegar para dentro", en: "Drill down", es: "Profundizar", fr: "Explorer en détail", it: "Esplora nel dettaglio", de: "Details anzeigen" },
+  "relation.nav.context_prefilled": { pt: "Pré-preenchido do contexto", en: "Pre-filled from context", es: "Pre-rellenado del contexto", fr: "Pré-rempli du contexte", it: "Pre-compilato dal contesto", de: "Aus Kontext vorausgefüllt" },
+  "relation.nav.unlock_field": { pt: "Desbloquear campo", en: "Unlock field", es: "Desbloquear campo", fr: "Déverrouiller le champ", it: "Sblocca campo", de: "Feld entsperren" },
+  "relation.nav.back_to_parent": { pt: "Voltar à relação pai", en: "Back to parent relation", es: "Volver a la relación padre", fr: "Retour à la relation parente", it: "Torna alla relazione padre", de: "Zurück zur übergeordneten Relation" },
+
+  // Options Source
+  "relation.options_source.title": { pt: "Fonte de Opções", en: "Options Source", es: "Fuente de Opciones", fr: "Source des Options", it: "Fonte delle Opzioni", de: "Optionsquelle" },
+  "relation.options_source.inline": { pt: "Opções inline", en: "Inline options", es: "Opciones inline", fr: "Options en ligne", it: "Opzioni inline", de: "Inline-Optionen" },
+  "relation.options_source.external": { pt: "Fonte externa", en: "External source", es: "Fuente externa", fr: "Source externe", it: "Fonte esterna", de: "Externe Quelle" },
+  "relation.options_source.entity": { pt: "Tipo de fonte", en: "Source type", es: "Tipo de fuente", fr: "Type de source", it: "Tipo di fonte", de: "Quellentyp" },
+  "relation.options_source.name": { pt: "Nome do conjunto", en: "Option set name", es: "Nombre del conjunto", fr: "Nom de l'ensemble", it: "Nome del set", de: "Optionssatzname" },
+  "relation.options_source.not_found": { pt: "Conjunto de opções não encontrado", en: "Option set not found", es: "Conjunto de opciones no encontrado", fr: "Ensemble d'options non trouvé", it: "Set di opzioni non trovato", de: "Optionssatz nicht gefunden" },
+
   // Import specific
   "relation.import.generic_template": { pt: "Genérico (default)", en: "Generic (default)", es: "Genérico (predeterminado)", fr: "Générique (par défaut)", it: "Generico (predefinito)", de: "Standard (Standard)" },
   "relation.import.ignore_column": { pt: "(ignorar)", en: "(ignore)", es: "(ignorar)", fr: "(ignorer)", it: "(ignora)", de: "(ignorieren)" },

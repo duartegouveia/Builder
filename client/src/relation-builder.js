@@ -1112,10 +1112,78 @@ function getAttFullName(st, colIdx) {
   return st.columnNames[colIdx];
 }
 
+const _optionsSourceCache = new Map();
+
+function loadOptionsFromSource(att) {
+  if (!att?.options_source?.entity || !att?.options_source?.name) return null;
+  const { entity, name } = att.options_source;
+  const cacheKey = entity + '::' + name;
+  if (_optionsSourceCache.has(cacheKey)) return _optionsSourceCache.get(cacheKey);
+  const sourceRel = all_entities[entity];
+  if (!sourceRel || !sourceRel.items) {
+    console.warn('[options_source] Entity "' + entity + '" not found');
+    return null;
+  }
+  const cols = Object.keys(sourceRel.columns || {});
+  const nameIdx = cols.indexOf('name');
+  const keyIdx = cols.indexOf('key');
+  const valueIdx = cols.indexOf('value');
+  const colorIdx = cols.indexOf('color');
+  const activeIdx = cols.indexOf('active');
+  const orderIdx = cols.indexOf('order');
+  if (nameIdx < 0 || keyIdx < 0 || valueIdx < 0) return null;
+  const lang = window.currentLang || 'pt';
+  let filtered = sourceRel.items.filter(row => {
+    if (String(row[nameIdx]) !== name) return false;
+    if (activeIdx >= 0 && row[activeIdx] === false) return false;
+    return true;
+  });
+  if (orderIdx >= 0) filtered.sort((a, b) => (a[orderIdx] || 0) - (b[orderIdx] || 0));
+  const options = {};
+  const colors = colorIdx >= 0 ? {} : null;
+  for (const row of filtered) {
+    const key = String(row[keyIdx] || '');
+    const val = row[valueIdx];
+    if (typeof val === 'object' && val !== null) {
+      options[key] = val[lang] || val.en || val.pt || Object.values(val)[0] || key;
+    } else {
+      options[key] = val != null ? String(val) : key;
+    }
+    if (colors && colorIdx >= 0) {
+      colors[key] = row[colorIdx] || null;
+    }
+  }
+  const result = { options, colors };
+  _optionsSourceCache.set(cacheKey, result);
+  return result;
+}
+
+function invalidateOptionsSourceCache(entity, name) {
+  if (entity && name) {
+    _optionsSourceCache.delete(entity + '::' + name);
+  } else {
+    _optionsSourceCache.clear();
+  }
+}
+
+function getResolvedOptions(att) {
+  if (att?.options_source?.entity && att?.options_source?.name) {
+    const loaded = loadOptionsFromSource(att);
+    if (loaded) return loaded.options;
+  }
+  return att?.options || {};
+}
+
 function getColumnOptions(st, colName) {
   const colDef = st.relation?.columns?.[colName];
-  if (isAttObject(colDef) && colDef.options && typeof colDef.options === 'object') {
-    return resolveOptionsForDisplay(colDef.options);
+  if (isAttObject(colDef)) {
+    if (colDef.options_source?.entity && colDef.options_source?.name) {
+      const loaded = loadOptionsFromSource(colDef);
+      if (loaded) return loaded.options;
+    }
+    if (colDef.options && typeof colDef.options === 'object') {
+      return resolveOptionsForDisplay(colDef.options);
+    }
   }
   return st.options?.[colName] || {};
 }
@@ -2561,6 +2629,122 @@ const USER_PREFERENCES_JSON = {
     ["1", "", "mr", "Duarte", "Gouveia", "DG", "Sr. Duarte Gouveia", "", "male", "m", "Replit", "engineering", "Software Architect", "123456789", "12-3456789", "123-45-6789", "pt", "next-generation", "Embrace scalable solutions", "Innovate or stagnate"],
     ["2", "", "ms", "Ana", "Silva", "AS", "Sra. Ana Silva", "", "female", "f", "Startup Co", "marketing", "Marketing Director", "987654321", "98-7654321", "987-65-4321", "en", "synergy", "Think outside the box", "Quality first"],
     ["3", "", "dr", "João", "Santos", "JS", "Dr. João Santos", "phd", "male", "m", "University", "it", "Research Lead", "555666777", "55-5666777", "555-66-7777", "pt", "paradigm", "Push the envelope", "Knowledge is power"]
+  ]
+};
+
+const TEXT_OPTIONS_JSON = {
+  "pot": "relation",
+  "guid": "",
+  "name": "text_options",
+  "columns": {
+    "ID": "id",
+    "name": "string",
+    "key": "string",
+    "value": {
+      "attribute_kind": ["object"],
+      "name": { "pt": "Valor", "en": "Value", "es": "Valor", "fr": "Valeur", "it": "Valore", "de": "Wert" },
+      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+    },
+    "description": {
+      "attribute_kind": ["object"],
+      "name": { "pt": "Descrição", "en": "Description", "es": "Descripción", "fr": "Description", "it": "Descrizione", "de": "Beschreibung" },
+      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+    },
+    "order": "int",
+    "active": "boolean"
+  },
+  "options": {
+    "relation.single_item_mode": ["dialog", "right", "bottom"],
+    "name": [
+      {"name": {"pt": "Nome", "en": "Name", "es": "Nombre", "fr": "Nom", "it": "Nome", "de": "Name"}}
+    ],
+    "key": [
+      {"key": {"pt": "Chave", "en": "Key", "es": "Clave", "fr": "Clé", "it": "Chiave", "de": "Schlüssel"}}
+    ],
+    "order": [
+      {"order": {"pt": "Ordem", "en": "Order", "es": "Orden", "fr": "Ordre", "it": "Ordine", "de": "Reihenfolge"}}
+    ],
+    "active": [
+      {"active": {"pt": "Ativo", "en": "Active", "es": "Activo", "fr": "Actif", "it": "Attivo", "de": "Aktiv"}}
+    ]
+  },
+  "rel_options": {
+    "editable": true,
+    "show_filter_comparison": true,
+    "show_groupby": true
+  },
+  "unique_candidate_keys": [["name", "key"]],
+  "items": [
+    ["1", "priorities", "low", {"pt": "Baixo", "en": "Low", "es": "Bajo", "fr": "Bas", "it": "Basso", "de": "Niedrig"}, {"pt": "Prioridade baixa", "en": "Low priority", "es": "Prioridad baja", "fr": "Priorité basse", "it": "Priorità bassa", "de": "Niedrige Priorität"}, 1, true],
+    ["2", "priorities", "medium", {"pt": "Médio", "en": "Medium", "es": "Medio", "fr": "Moyen", "it": "Medio", "de": "Mittel"}, {"pt": "Prioridade média", "en": "Medium priority", "es": "Prioridad media", "fr": "Priorité moyenne", "it": "Priorità media", "de": "Mittlere Priorität"}, 2, true],
+    ["3", "priorities", "high", {"pt": "Alto", "en": "High", "es": "Alto", "fr": "Haut", "it": "Alto", "de": "Hoch"}, {"pt": "Prioridade alta", "en": "High priority", "es": "Prioridad alta", "fr": "Priorité haute", "it": "Priorità alta", "de": "Hohe Priorität"}, 3, true],
+    ["4", "priorities", "critical", {"pt": "Crítico", "en": "Critical", "es": "Crítico", "fr": "Critique", "it": "Critico", "de": "Kritisch"}, {"pt": "Prioridade crítica", "en": "Critical priority", "es": "Prioridad crítica", "fr": "Priorité critique", "it": "Priorità critica", "de": "Kritische Priorität"}, 4, true],
+    ["5", "countries", "pt", {"pt": "Portugal", "en": "Portugal", "es": "Portugal", "fr": "Portugal", "it": "Portogallo", "de": "Portugal"}, {"pt": "República Portuguesa", "en": "Portuguese Republic", "es": "República Portuguesa", "fr": "République portugaise", "it": "Repubblica portoghese", "de": "Portugiesische Republik"}, 1, true],
+    ["6", "countries", "br", {"pt": "Brasil", "en": "Brazil", "es": "Brasil", "fr": "Brésil", "it": "Brasile", "de": "Brasilien"}, {"pt": "República Federativa do Brasil", "en": "Federative Republic of Brazil", "es": "República Federativa del Brasil", "fr": "République fédérative du Brésil", "it": "Repubblica Federativa del Brasile", "de": "Föderative Republik Brasilien"}, 2, true],
+    ["7", "countries", "us", {"pt": "Estados Unidos", "en": "United States", "es": "Estados Unidos", "fr": "États-Unis", "it": "Stati Uniti", "de": "Vereinigte Staaten"}, {"pt": "Estados Unidos da América", "en": "United States of America", "es": "Estados Unidos de América", "fr": "États-Unis d'Amérique", "it": "Stati Uniti d'America", "de": "Vereinigte Staaten von Amerika"}, 3, true],
+    ["8", "countries", "uk", {"pt": "Reino Unido", "en": "United Kingdom", "es": "Reino Unido", "fr": "Royaume-Uni", "it": "Regno Unito", "de": "Vereinigtes Königreich"}, {"pt": "Reino Unido da Grã-Bretanha", "en": "United Kingdom of Great Britain", "es": "Reino Unido de Gran Bretaña", "fr": "Royaume-Uni de Grande-Bretagne", "it": "Regno Unito di Gran Bretagna", "de": "Vereinigtes Königreich Großbritannien"}, 4, true],
+    ["9", "countries", "es", {"pt": "Espanha", "en": "Spain", "es": "España", "fr": "Espagne", "it": "Spagna", "de": "Spanien"}, {"pt": "Reino de Espanha", "en": "Kingdom of Spain", "es": "Reino de España", "fr": "Royaume d'Espagne", "it": "Regno di Spagna", "de": "Königreich Spanien"}, 5, true],
+    ["10", "countries", "fr", {"pt": "França", "en": "France", "es": "Francia", "fr": "France", "it": "Francia", "de": "Frankreich"}, {"pt": "República Francesa", "en": "French Republic", "es": "República Francesa", "fr": "République française", "it": "Repubblica francese", "de": "Französische Republik"}, 6, true],
+    ["11", "countries", "it", {"pt": "Itália", "en": "Italy", "es": "Italia", "fr": "Italie", "it": "Italia", "de": "Italien"}, {"pt": "República Italiana", "en": "Italian Republic", "es": "República Italiana", "fr": "République italienne", "it": "Repubblica Italiana", "de": "Italienische Republik"}, 7, true],
+    ["12", "countries", "de", {"pt": "Alemanha", "en": "Germany", "es": "Alemania", "fr": "Allemagne", "it": "Germania", "de": "Deutschland"}, {"pt": "República Federal da Alemanha", "en": "Federal Republic of Germany", "es": "República Federal de Alemania", "fr": "République fédérale d'Allemagne", "it": "Repubblica Federale di Germania", "de": "Bundesrepublik Deutschland"}, 8, true]
+  ]
+};
+
+const COLOR_OPTIONS_JSON = {
+  "pot": "relation",
+  "guid": "",
+  "name": "color_options",
+  "columns": {
+    "ID": "id",
+    "name": "string",
+    "key": "string",
+    "value": {
+      "attribute_kind": ["object"],
+      "name": { "pt": "Valor", "en": "Value", "es": "Valor", "fr": "Valeur", "it": "Valore", "de": "Wert" },
+      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+    },
+    "color": "color",
+    "description": {
+      "attribute_kind": ["object"],
+      "name": { "pt": "Descrição", "en": "Description", "es": "Descripción", "fr": "Description", "it": "Descrizione", "de": "Beschreibung" },
+      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+    },
+    "order": "int",
+    "active": "boolean"
+  },
+  "options": {
+    "relation.single_item_mode": ["dialog", "right", "bottom"],
+    "name": [
+      {"name": {"pt": "Nome", "en": "Name", "es": "Nombre", "fr": "Nom", "it": "Nome", "de": "Name"}}
+    ],
+    "key": [
+      {"key": {"pt": "Chave", "en": "Key", "es": "Clave", "fr": "Clé", "it": "Chiave", "de": "Schlüssel"}}
+    ],
+    "color": [
+      {"color": {"pt": "Cor", "en": "Color", "es": "Color", "fr": "Couleur", "it": "Colore", "de": "Farbe"}}
+    ],
+    "order": [
+      {"order": {"pt": "Ordem", "en": "Order", "es": "Orden", "fr": "Ordre", "it": "Ordine", "de": "Reihenfolge"}}
+    ],
+    "active": [
+      {"active": {"pt": "Ativo", "en": "Active", "es": "Activo", "fr": "Actif", "it": "Attivo", "de": "Aktiv"}}
+    ]
+  },
+  "rel_options": {
+    "editable": true,
+    "show_filter_comparison": true,
+    "show_groupby": true
+  },
+  "unique_candidate_keys": [["name", "key"]],
+  "items": [
+    ["1", "status_colors", "active", {"pt": "Ativo", "en": "Active", "es": "Activo", "fr": "Actif", "it": "Attivo", "de": "Aktiv"}, "#00AA00", {"pt": "Estado ativo", "en": "Active status", "es": "Estado activo", "fr": "Statut actif", "it": "Stato attivo", "de": "Aktiver Status"}, 1, true],
+    ["2", "status_colors", "warning", {"pt": "Aviso", "en": "Warning", "es": "Advertencia", "fr": "Avertissement", "it": "Avviso", "de": "Warnung"}, "#FFAA00", {"pt": "Estado de aviso", "en": "Warning status", "es": "Estado de advertencia", "fr": "Statut d'avertissement", "it": "Stato di avviso", "de": "Warnstatus"}, 2, true],
+    ["3", "status_colors", "error", {"pt": "Erro", "en": "Error", "es": "Error", "fr": "Erreur", "it": "Errore", "de": "Fehler"}, "#FF0000", {"pt": "Estado de erro", "en": "Error status", "es": "Estado de error", "fr": "Statut d'erreur", "it": "Stato di errore", "de": "Fehlerstatus"}, 3, true],
+    ["4", "status_colors", "inactive", {"pt": "Inativo", "en": "Inactive", "es": "Inactivo", "fr": "Inactif", "it": "Inattivo", "de": "Inaktiv"}, "#999999", {"pt": "Estado inativo", "en": "Inactive status", "es": "Estado inactivo", "fr": "Statut inactif", "it": "Stato inattivo", "de": "Inaktiver Status"}, 4, true],
+    ["5", "priority_colors", "low", {"pt": "Baixo", "en": "Low", "es": "Bajo", "fr": "Bas", "it": "Basso", "de": "Niedrig"}, "#4CAF50", {"pt": "Prioridade baixa", "en": "Low priority", "es": "Prioridad baja", "fr": "Priorité basse", "it": "Priorità bassa", "de": "Niedrige Priorität"}, 1, true],
+    ["6", "priority_colors", "medium", {"pt": "Médio", "en": "Medium", "es": "Medio", "fr": "Moyen", "it": "Medio", "de": "Mittel"}, "#FF9800", {"pt": "Prioridade média", "en": "Medium priority", "es": "Prioridad media", "fr": "Priorité moyenne", "it": "Priorità media", "de": "Mittlere Priorität"}, 2, true],
+    ["7", "priority_colors", "high", {"pt": "Alto", "en": "High", "es": "Alto", "fr": "Haut", "it": "Alto", "de": "Hoch"}, "#F44336", {"pt": "Prioridade alta", "en": "High priority", "es": "Prioridad alta", "fr": "Priorité haute", "it": "Priorità alta", "de": "Hohe Priorität"}, 3, true],
+    ["8", "priority_colors", "critical", {"pt": "Crítico", "en": "Critical", "es": "Crítico", "fr": "Critique", "it": "Critico", "de": "Kritisch"}, "#9C27B0", {"pt": "Prioridade crítica", "en": "Critical priority", "es": "Prioridad crítica", "fr": "Priorité critique", "it": "Priorità critica", "de": "Kritische Priorität"}, 4, true]
   ]
 };
 
@@ -9188,6 +9372,9 @@ function updateJsonOutput(st = state) {
   const name = st.relation && st.relation.name;
   if (name && all_entities[name]) {
     all_entities[name] = st.relation;
+    if (name === 'text_options' || name === 'color_options') {
+      invalidateOptionsSourceCache();
+    }
   }
 }
 
@@ -9468,6 +9655,20 @@ function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, actualR
   return container;
 }
 
+function openRelationInNewTab(relationData, st, colIdx) {
+  const colName = st.columnNames[colIdx] || '';
+  const relName = relationData?.name || colName;
+  const serialized = JSON.stringify(relationData);
+  const token = 'rel_tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  try {
+    sessionStorage.setItem(token, serialized);
+  } catch (e) {
+    console.warn('[openRelationInNewTab] sessionStorage failed, using localStorage fallback', e);
+    try { localStorage.setItem(token, serialized); } catch (e2) { /* ignore */ }
+  }
+  window.open('/relation.html?open_tab_token=' + encodeURIComponent(token) + '&open_tab_rel=' + encodeURIComponent(relName), '_blank');
+}
+
 function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
   const wrapper = document.createElement('div');
   wrapper.className = 'assoc-cell';
@@ -9536,6 +9737,15 @@ function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
     btn.dataset.row = rowIdx;
     btn.dataset.col = colIdx;
     wrapper.appendChild(btn);
+    const openTabBtn = document.createElement('button');
+    openTabBtn.className = 'assoc-open-tab-btn';
+    openTabBtn.innerHTML = '↗';
+    openTabBtn.title = t('relation.nav.open_in_new_tab') || 'Open in new tab';
+    openTabBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openRelationInNewTab(value, st, colIdx);
+    });
+    wrapper.appendChild(openTabBtn);
   }
 
   return wrapper;
@@ -31607,10 +31817,81 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
         body.style.gap = '8px';
 
         if (currentKind === 'select' || currentKind === 'radio') {
+          const currentSrc = currentAtt?.options_source || null;
+          const srcToggleDiv = document.createElement('div');
+          srcToggleDiv.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:6px;';
+          const srcLabelInline = document.createElement('label');
+          srcLabelInline.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          const srcRadioInline = document.createElement('input');
+          srcRadioInline.type = 'radio';
+          srcRadioInline.name = 'opts_source_' + idx;
+          srcRadioInline.checked = !currentSrc;
+          srcLabelInline.appendChild(srcRadioInline);
+          srcLabelInline.appendChild(document.createTextNode(t('relation.options_source.inline') || 'Inline options'));
+          const srcLabelExt = document.createElement('label');
+          srcLabelExt.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          const srcRadioExt = document.createElement('input');
+          srcRadioExt.type = 'radio';
+          srcRadioExt.name = 'opts_source_' + idx;
+          srcRadioExt.checked = !!currentSrc;
+          srcLabelExt.appendChild(srcRadioExt);
+          srcLabelExt.appendChild(document.createTextNode(t('relation.options_source.external') || 'External source'));
+          srcToggleDiv.appendChild(srcLabelInline);
+          srcToggleDiv.appendChild(srcLabelExt);
+          body.appendChild(srcToggleDiv);
+
+          const srcConfigDiv = document.createElement('div');
+          srcConfigDiv.style.cssText = 'display:' + (currentSrc ? 'flex' : 'none') + ';flex-direction:column;gap:4px;padding:4px 0;';
+          const srcEntitySelect = document.createElement('select');
+          srcEntitySelect.style.cssText = 'font-size:12px;padding:2px 6px;';
+          ['text_options', 'color_options'].forEach(ent => {
+            const o = document.createElement('option');
+            o.value = ent;
+            o.textContent = ent === 'text_options' ? 'TextOptions' : 'ColorOptions';
+            if (currentSrc?.entity === ent) o.selected = true;
+            srcEntitySelect.appendChild(o);
+          });
+          const srcNameInput = document.createElement('input');
+          srcNameInput.type = 'text';
+          srcNameInput.placeholder = t('relation.options_source.name') || 'Option set name';
+          srcNameInput.value = currentSrc?.name || '';
+          srcNameInput.style.cssText = 'font-size:12px;padding:2px 6px;';
+          const srcEntityLabel = document.createElement('label');
+          srcEntityLabel.style.cssText = 'font-size:11px;';
+          srcEntityLabel.textContent = t('relation.options_source.entity') || 'Source type';
+          srcEntityLabel.appendChild(srcEntitySelect);
+          const srcNameLabel = document.createElement('label');
+          srcNameLabel.style.cssText = 'font-size:11px;';
+          srcNameLabel.textContent = t('relation.options_source.name') || 'Option set name';
+          srcNameLabel.appendChild(srcNameInput);
+          srcConfigDiv.appendChild(srcEntityLabel);
+          srcConfigDiv.appendChild(srcNameLabel);
+          body.appendChild(srcConfigDiv);
+
+          const inlineWrap = document.createElement('div');
+          inlineWrap.style.display = currentSrc ? 'none' : '';
+
+          const commitSource = () => {
+            ensureChanges();
+            if (srcRadioExt.checked) {
+              pendingChanges[idx].att.options_source = { entity: srcEntitySelect.value, name: srcNameInput.value };
+              srcConfigDiv.style.display = 'flex';
+              inlineWrap.style.display = 'none';
+            } else {
+              pendingChanges[idx].att.options_source = null;
+              srcConfigDiv.style.display = 'none';
+              inlineWrap.style.display = '';
+            }
+          };
+          srcRadioInline.addEventListener('change', commitSource);
+          srcRadioExt.addEventListener('change', commitSource);
+          srcEntitySelect.addEventListener('change', commitSource);
+          srcNameInput.addEventListener('input', commitSource);
+
           const optLabel = document.createElement('label');
           optLabel.textContent = t('relation.misc.options_key_label');
           optLabel.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);font-weight:500;';
-          body.appendChild(optLabel);
+          inlineWrap.appendChild(optLabel);
 
           const currentOptions = currentAtt?.options || {};
           const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
@@ -31788,7 +32069,7 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
           }
 
           let editorContainer = buildOptionsEditor(optEntries);
-          body.appendChild(editorContainer);
+          inlineWrap.appendChild(editorContainer);
 
           function rebuildEditor() {
             const newEditor = buildOptionsEditor(optEntries);
@@ -31817,8 +32098,9 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
               reRender();
             });
             migrateInfo.appendChild(migrateBtn);
-            body.appendChild(migrateInfo);
+            inlineWrap.appendChild(migrateInfo);
           }
+          body.appendChild(inlineWrap);
         }
 
         if (currentKind === 'range') {
@@ -34180,7 +34462,9 @@ function init() {
     ['menu-imports-detail-states', STOCK_IMPORTS_STATES_DETAILS_JSON],
     ['menu-data-management', ADMIN_DATA_MANAGEMENT_JSON],
     ['menu-distributor', DISTRIBUTOR_JSON],
-    ['menu-all-stocks', ALL_STOCKS_JSON]
+    ['menu-all-stocks', ALL_STOCKS_JSON],
+    ['menu-text-options', TEXT_OPTIONS_JSON],
+    ['menu-color-options', COLOR_OPTIONS_JSON]
   ];
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
@@ -34194,7 +34478,8 @@ function init() {
     PRODUCT_CATALOG_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON,
     ALL_PRICELISTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_SPECIES_JSON,
     PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON,
-    ALL_COMPANIES_JSON
+    ALL_COMPANIES_JSON,
+    TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON
   ];
   ALL_ENTITY_JSONS.forEach(json => {
     if (json && json.name) {
@@ -34210,13 +34495,29 @@ function init() {
     });
   });
 
-  const _firstNavItem = document.querySelector('.nav-item');
-  if (_firstNavItem) {
-    const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
-    if (_firstSub) {
-      const _tid = _firstSub.getAttribute('data-testid');
-      const _m = menuMapping.find(([id]) => id === _tid);
-      if (_m) loadRelationFromEntity(_m[1]);
+  const _urlParams = new URLSearchParams(window.location.search);
+  const _openTabToken = _urlParams.get('open_tab_token');
+  if (_openTabToken) {
+    let _tabJson = sessionStorage.getItem(_openTabToken) || localStorage.getItem(_openTabToken);
+    if (_tabJson) {
+      try {
+        sessionStorage.removeItem(_openTabToken);
+        localStorage.removeItem(_openTabToken);
+        const _tabData = JSON.parse(_tabJson);
+        createMainRelationInstance(_tabData);
+      } catch (e) {
+        console.error('[openRelationInNewTab] Failed to parse tab data:', e);
+      }
+    }
+  } else {
+    const _firstNavItem = document.querySelector('.nav-item');
+    if (_firstNavItem) {
+      const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
+      if (_firstSub) {
+        const _tid = _firstSub.getAttribute('data-testid');
+        const _m = menuMapping.find(([id]) => id === _tid);
+        if (_m) loadRelationFromEntity(_m[1]);
+      }
     }
   }
   
