@@ -9482,10 +9482,18 @@ function formatCellValue(value, type, colName, st) {
   }
   
   if (Array.isArray(value)) {
-    return value.map(v => escapeHtml(String(v ?? ''))).join('<br>');
+    return value.map(v => {
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'object') { try { return escapeHtml(JSON.stringify(v)); } catch(e) { return escapeHtml(String(v)); } }
+      return escapeHtml(String(v));
+    }).join('<br>');
   }
 
-  return String(value);
+  if (value && typeof value === 'object') {
+    try { return escapeHtml(JSON.stringify(value)); } catch(e) { return escapeHtml(String(value)); }
+  }
+
+  return escapeHtml(String(value));
 }
 
 // ─── Integrity Check ───────────────────────────────────────────────────
@@ -12708,6 +12716,22 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
         span.textContent = '/' + (value.pattern || '') + '/' + (value.flags || '');
       } else if (value) {
         span.textContent = String(value);
+      } else {
+        span.textContent = '—';
+      }
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
+    if (type === 'isbn') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly isbn-cell-display';
+      if (value) {
+        const formatted = formatISBN(String(value));
+        const valid = validateISBN(String(value));
+        if (!valid) span.classList.add('isbn-invalid');
+        span.textContent = formatted;
+        span.title = formatted;
       } else {
         span.textContent = '—';
       }
@@ -21784,7 +21808,11 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
   }
   
   if (Array.isArray(value)) {
-    return value.map(v => `<span class="string-value">${escapeHtml(String(v ?? ''))}</span>`).join('<br>');
+    return value.map(v => {
+      if (v === null || v === undefined) return '<span class="string-value"></span>';
+      if (typeof v === 'object') { try { return '<span class="string-value">' + escapeHtml(JSON.stringify(v)) + '</span>'; } catch(e) {} }
+      return '<span class="string-value">' + escapeHtml(String(v)) + '</span>';
+    }).join('<br>');
   }
 
   if (value && typeof value === 'object') {
@@ -23632,6 +23660,15 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
         } else if (type === 'isbn') {
           const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
           newRow[colIdx] = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : defaultRow[colIdx];
+        } else if (type === 'guid') {
+          const guidInput = container.querySelector(`.guid-input-wrapper input[data-col="${colIdx}"]`);
+          newRow[colIdx] = guidInput ? guidInput.value : defaultRow[colIdx];
+        } else if (type === 'ulid') {
+          const ulidInput = container.querySelector(`.ulid-input-wrapper input[data-col="${colIdx}"]`);
+          newRow[colIdx] = ulidInput ? ulidInput.value : defaultRow[colIdx];
+        } else if (type === 'fid') {
+          const fidInput = container.querySelector(`.fid-input-wrapper input[data-col="${colIdx}"]`);
+          newRow[colIdx] = fidInput ? fidInput.value : defaultRow[colIdx];
         } else {
           const colAtt = getAtt(st, colIdx);
           if (isMultiBehavior(type, colAtt)) {
@@ -23957,6 +23994,15 @@ function showRowEditDialog(st, rowIdx) {
               } else if (type === 'isbn') {
                 const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
                 value = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'guid') {
+                const guidInput = container.querySelector(`.guid-input-wrapper input[data-col="${colIdx}"]`);
+                value = guidInput ? guidInput.value : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'ulid') {
+                const ulidInput = container.querySelector(`.ulid-input-wrapper input[data-col="${colIdx}"]`);
+                value = ulidInput ? ulidInput.value : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'fid') {
+                const fidInput = container.querySelector(`.fid-input-wrapper input[data-col="${colIdx}"]`);
+                value = fidInput ? fidInput.value : st.relation.items[targetRowIdx][colIdx];
               } else {
                 value = input.value;
               }
@@ -35571,7 +35617,10 @@ function createEditInputHtml(type, value, colIdx, st) {
     html += '</div>';
     return html;
   } else {
-    return `<input type="${getInputType(type)}" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${value !== null ? escapeHtml(value) : ''}">`;
+    const displayVal = value !== null && value !== undefined
+      ? (typeof value === 'object' ? escapeHtml(JSON.stringify(value)) : escapeHtml(value))
+      : '';
+    return `<input type="${getInputType(type)}" class="relation-input ${sizeClass}" data-col="${colIdx}" value="${displayVal}">`;
   }
 }
 
