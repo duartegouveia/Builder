@@ -16428,7 +16428,7 @@ function showMultiViewDialog(st) {
     bodyRef = container;
     container.innerHTML = '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
-  }, `👁 ${tf('relation.multiops.multi_view', {count: checkedIndices.length})}`, footerHtml);
+  }, `👁 ${tf('relation.multiops.multi_view', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
   setTimeout(() => {
     const wrapper = bodyRef?.closest('.detail-panel-content, .nested-relation-dialog');
@@ -16810,7 +16810,7 @@ function showMultiCopyDialog(st) {
     bodyRef = container;
     container.innerHTML = '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
-  }, `📋 ${tf('relation.multiops.multi_copy', {count: checkedIndices.length})}`, footerHtml);
+  }, `📋 ${tf('relation.multiops.multi_copy', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
   setTimeout(() => {
     const wrapper = bodyRef?.closest('.detail-panel-content, .nested-relation-dialog');
@@ -16872,7 +16872,7 @@ function showMultiDeleteDialog(st) {
     bodyRef = container;
     container.innerHTML = '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
-  }, `🗑️ ${tf('relation.multiops.multi_delete', {count: checkedIndices.length})}`, footerHtml);
+  }, `🗑️ ${tf('relation.multiops.multi_delete', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
   setTimeout(() => {
     const wrapper = bodyRef?.closest('.detail-panel-content, .nested-relation-dialog');
@@ -23195,7 +23195,7 @@ function showRowViewDialog(st, rowIdx) {
         });
       }
     }, 0);
-  }, title, footerButtons);
+  }, title, footerButtons, { skipFocus: true });
 }
 
 function showRowCopyDialog(st, rowIdx) {
@@ -23253,7 +23253,7 @@ function showRowCopyDialog(st, rowIdx) {
         });
       }
     }, 0);
-  }, title, footerButtons);
+  }, title, footerButtons, { skipFocus: true });
 }
 
 function showRowDeleteDialog(st, rowIdx) {
@@ -23625,7 +23625,7 @@ function showRowPaperFormDialog(st, rowIdx) {
         });
       }
     }, 0);
-  }, title, footerButtons);
+  }, title, footerButtons, { skipFocus: true });
 }
 
 function showRowPrintDialog(st, rowIdx) {
@@ -23668,7 +23668,7 @@ function showRowPrintDialog(st, rowIdx) {
         });
       }
     }, 0);
-  }, title, footerButtons);
+  }, title, footerButtons, { skipFocus: true });
 }
 
 function showRowEditDialog(st, rowIdx) {
@@ -23920,24 +23920,21 @@ function focusFirstElement(container) {
   if (focusable) focusable.focus();
 }
 
-function showContentBasedOnMode(st, contentBuilder, title = '', footerButtonsHtml = '') {
+function showContentBasedOnMode(st, contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   
   if (singleItemMode === 'dialog') {
-    // Show in popup dialog
-    return showContentInPopup(contentBuilder, title, footerButtonsHtml);
+    return showContentInPopup(contentBuilder, title, footerButtonsHtml, options);
   } else {
-    // Show in detail panel (right or bottom based on flex class already set)
-    return showContentInDetailPanel(st, contentBuilder, title, footerButtonsHtml);
+    return showContentInDetailPanel(st, contentBuilder, title, footerButtonsHtml, options);
   }
 }
 
 // Show content in the detail panel (for single_item_mode: 'right' or 'bottom')
-function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsHtml = '') {
+function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   const detailPanel = getDetailPanel(st);
   if (!detailPanel) {
-    // Fallback to popup if no detail panel exists
-    return showContentInPopup(contentBuilder, title, footerButtonsHtml);
+    return showContentInPopup(contentBuilder, title, footerButtonsHtml, options);
   }
   
   // Clear existing content
@@ -23968,7 +23965,6 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
   // Toggle .has-detail class on wrapper for proper layout
   updateDetailPanelState(st);
   
-  // Scroll detail panel to top and into view, then focus first element
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   setTimeout(() => {
     detailPanel.scrollTop = 0;
@@ -23978,7 +23974,9 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
     } else if (singleItemMode === 'right') {
       detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    focusFirstElement(body);
+    if (!options.skipFocus) {
+      focusFirstElement(body);
+    }
   }, 50);
   
   // Set up close handler
@@ -23993,7 +23991,7 @@ function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsH
 }
 
 // Show content in a popup dialog (for single_item_mode: 'dialog')
-function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '') {
+function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   // Close any existing content dialogs before opening a new one
   document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
   
@@ -24027,7 +24025,7 @@ function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '') 
   const body = dialog.querySelector('.popup-content-body');
   contentBuilder(body);
   
-  setTimeout(() => { focusFirstElement(body); }, 50);
+  setTimeout(() => { if (!options.skipFocus) focusFirstElement(body); }, 50);
 
   const closeDialog = () => {
     overlay.remove();
