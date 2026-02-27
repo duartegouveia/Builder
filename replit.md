@@ -84,6 +84,9 @@ Offers comprehensive Unicode character input:
 -   **Transliteration**: Displays Latin transliterations for non-Latin scripts.
 -   **Output**: Editable textarea with cursor control, copy, clear, and integration with external fields.
 -   **Features**: Draggable floating panel, physical keyboard mapping, autocomplete, and mobile responsiveness.
+-   **i18n**: Full internationalization (6 languages) using `window.t()` translation system with `keyboard.*` translation keys. All buttons, tooltips, labels, and placeholders are translated.
+-   **Inline Mode**: On the dedicated keyboard.html page, the keyboard renders inline (not as a fixed overlay) with `keyboard-panel-inline` class, avoiding double scrollbars. Keyboard is visible by default on standalone page.
+-   **Compact UI**: Keys sized at 34×36px, character font 16px, controls and selects have compact padding. Minimum font size enforced at 10px throughout. Unicode block hierarchy popup at 280px width with tight spacing.
 
 ### Agenda Calendar
 Provides a comprehensive calendar interface with five view modes:

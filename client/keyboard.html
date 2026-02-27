@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <title>Virtual Keyboard</title>
+  <title data-i18n="keyboard.title">Virtual Keyboard</title>
   <link rel="stylesheet" href="/src/styles.css">
   <link rel="stylesheet" href="/src/styles_virtual_keyboard.css">
 </head>
@@ -44,10 +44,10 @@
               Agenda
             </a>
           </nav>
-          <h1 class="text-3xl font-bold text-foreground tracking-tight">
+          <h1 class="text-3xl font-bold text-foreground tracking-tight" data-i18n="keyboard.title">
             Virtual Keyboard
           </h1>
-          <p class="text-muted-foreground text-lg" style="max-width: 42rem; margin: 0 auto;">
+          <p class="text-muted-foreground text-lg" style="max-width: 42rem; margin: 0 auto;" data-i18n="keyboard.subtitle">
             Virtual keyboard for input and experimentation
           </p>
         </header>
@@ -55,28 +55,28 @@
         <section class="space-y-4">
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">Test Fields</h3>
+              <h3 class="card-title" data-i18n="keyboard.test_fields">Test Fields</h3>
             </div>
             <div class="card-content">
               <div class="test-fields-grid">
                 <div class="test-field-group">
-                  <label for="test-input-1">Text Input 1:</label>
-                  <input type="text" id="test-input-1" class="test-input" placeholder="Click and press Control or keyboard button...">
+                  <label for="test-input-1" data-i18n="keyboard.text_input">Text Input 1:</label>
+                  <input type="text" id="test-input-1" class="test-input" data-i18n-placeholder="keyboard.placeholder_click_ctrl" placeholder="Click and press Control or keyboard button...">
                 </div>
                 <div class="test-field-group">
-                  <label for="test-input-2">Text Input 2:</label>
-                  <input type="text" id="test-input-2" class="test-input" placeholder="Another text input field...">
+                  <label for="test-input-2" data-i18n="keyboard.text_input">Text Input 2:</label>
+                  <input type="text" id="test-input-2" class="test-input" data-i18n-placeholder="keyboard.placeholder_another_input" placeholder="Another text input field...">
                 </div>
                 <div class="test-field-group">
-                  <label for="test-textarea-1">Textarea 1:</label>
-                  <textarea id="test-textarea-1" class="test-textarea" rows="3" placeholder="Multi-line text area..."></textarea>
+                  <label for="test-textarea-1" data-i18n="keyboard.textarea">Textarea 1:</label>
+                  <textarea id="test-textarea-1" class="test-textarea" rows="3" data-i18n-placeholder="keyboard.placeholder_multiline" placeholder="Multi-line text area..."></textarea>
                 </div>
                 <div class="test-field-group">
-                  <label for="test-textarea-2">Textarea 2:</label>
-                  <textarea id="test-textarea-2" class="test-textarea" rows="3" placeholder="Another textarea..."></textarea>
+                  <label for="test-textarea-2" data-i18n="keyboard.textarea">Textarea 2:</label>
+                  <textarea id="test-textarea-2" class="test-textarea" rows="3" data-i18n-placeholder="keyboard.placeholder_another_textarea" placeholder="Another textarea..."></textarea>
                 </div>
                 <div class="test-field-group">
-                  <label for="test-number">Number Input (keyboard ignored):</label>
+                  <label for="test-number" data-i18n="keyboard.number_input">Number Input (keyboard ignored):</label>
                   <input type="number" id="test-number" class="test-input" placeholder="123">
                 </div>
               </div>
@@ -89,6 +89,14 @@
       </div>
     </div>
   </div>
+  <script src="/src/relation-translations.js"></script>
   <script type="module" src="/src/virtual-keyboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.applyTranslations) {
+        window.applyTranslations();
+      }
+    });
+  </script>
 </body>
 </html>

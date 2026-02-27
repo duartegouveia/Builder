@@ -27,6 +27,14 @@ const state = {
   physicalShiftPressed: false // Physical Shift key is being held down
 };
 
+function kt(key, fallback) {
+  return window.t ? window.t(key) : (fallback || key);
+}
+
+function ktf(key, vars, fallback) {
+  return window.tf ? window.tf(key, vars) : (fallback || key);
+}
+
 // Unicode character names cache
 const unicodeNames = {};
 
@@ -156,6 +164,10 @@ function detectPhysicalKeyboard() {
 
 function init() {
   state.hasPhysicalKeyboard = detectPhysicalKeyboard();
+  var isStandalone = window.location.pathname.indexOf('keyboard') !== -1;
+  if (isStandalone) {
+    state.keyboardVisible = true;
+  }
   renderKeyboard();
   attachEventListeners();
   setupExternalFieldTracking();
@@ -169,19 +181,22 @@ function renderKeyboard() {
   const container = document.getElementById('keyboard-container');
   if (!container) return;
   
+  var isStandalone = window.location.pathname.indexOf('keyboard') !== -1;
+  var inlineClass = isStandalone ? ' keyboard-panel-inline' : '';
+  
   container.innerHTML = `
-    <button id="keyboard-toggle-btn" class="keyboard-toggle-btn" style="display: none;" title="Toggle virtual keyboard"><span class="keyboard-toggle-icon">⌨</span><span class="keyboard-toggle-ctrl"></span></button>
+    <button id="keyboard-toggle-btn" class="keyboard-toggle-btn" style="display: none;" title="${kt('keyboard.toggle', 'Toggle virtual keyboard')}"><span class="keyboard-toggle-icon">⌨</span><span class="keyboard-toggle-ctrl"></span></button>
     
-    <div id="keyboard-panel" class="keyboard-panel keyboard-position-${state.keyboardPosition}${state.keyboardVisible ? '' : ' keyboard-panel-hidden'}">
+    <div id="keyboard-panel" class="keyboard-panel keyboard-position-${state.keyboardPosition}${inlineClass}${state.keyboardVisible ? '' : ' keyboard-panel-hidden'}">
       <div class="keyboard-panel-header">
-        <span class="keyboard-panel-title">Virtual Keyboard</span>
+        <span class="keyboard-panel-title">${kt('keyboard.title', 'Virtual Keyboard')}</span>
         <div class="keyboard-position-controls">
-          <button id="pos-top" class="btn btn-xs btn-outline" title="Top">↑</button>
-          <button id="pos-bottom" class="btn btn-xs btn-outline" title="Bottom">↓</button>
-          <button id="pos-left" class="btn btn-xs btn-outline" title="Left 1/3">←</button>
-          <button id="pos-right" class="btn btn-xs btn-outline" title="Right 1/3">→</button>
-          <button id="pos-fullscreen" class="btn btn-xs btn-outline" title="Fullscreen">⛶</button>
-          <button id="keyboard-close-btn" class="btn btn-xs btn-outline" title="Close">✕</button>
+          <button id="pos-top" class="btn btn-xs btn-outline" title="${kt('keyboard.pos_top', 'Top')}">↑</button>
+          <button id="pos-bottom" class="btn btn-xs btn-outline" title="${kt('keyboard.pos_bottom', 'Bottom')}">↓</button>
+          <button id="pos-left" class="btn btn-xs btn-outline" title="${kt('keyboard.pos_left', 'Left 1/3')}">←</button>
+          <button id="pos-right" class="btn btn-xs btn-outline" title="${kt('keyboard.pos_right', 'Right 1/3')}">→</button>
+          <button id="pos-fullscreen" class="btn btn-xs btn-outline" title="${kt('keyboard.pos_fullscreen', 'Fullscreen')}">⛶</button>
+          <button id="keyboard-close-btn" class="btn btn-xs btn-outline" title="${kt('keyboard.close', 'Close')}">✕</button>
         </div>
       </div>
       
@@ -195,45 +210,45 @@ function renderKeyboard() {
         
         <div class="keyboard-controls-unified">
           <div class="keyboard-controls-left">
-            <button id="btn-backspace" class="btn btn-sm btn-outline" title="Backspace">⌫</button>
-            <button id="btn-delete" class="btn btn-sm btn-outline" title="Delete">Del</button>
-            <button id="btn-enter" class="btn btn-sm btn-outline" title="New line">↵</button>
-            <button id="btn-copy-output" class="btn btn-sm btn-outline" title="Copy to clipboard">Copy</button>
-            <button id="btn-clear-output" class="btn btn-sm btn-outline" title="Clear output">Clear</button>
-            <button id="btn-end" class="btn btn-sm btn-primary" title="Finish and send to input">End</button>
+            <button id="btn-backspace" class="btn btn-sm btn-outline" title="${kt('keyboard.backspace', 'Backspace')}">⌫</button>
+            <button id="btn-delete" class="btn btn-sm btn-outline" title="${kt('keyboard.delete', 'Delete')}">${kt('keyboard.delete_label', 'Del')}</button>
+            <button id="btn-enter" class="btn btn-sm btn-outline" title="${kt('keyboard.newline', 'New line')}">↵</button>
+            <button id="btn-copy-output" class="btn btn-sm btn-outline" title="${kt('keyboard.copy_tooltip', 'Copy to clipboard')}">${kt('keyboard.copy_label', 'Copy')}</button>
+            <button id="btn-clear-output" class="btn btn-sm btn-outline" title="${kt('keyboard.clear_tooltip', 'Clear output')}">${kt('keyboard.clear_label', 'Clear')}</button>
+            <button id="btn-end" class="btn btn-sm btn-primary" title="${kt('keyboard.end_tooltip', 'Finish and send to input')}">${kt('keyboard.end_label', 'End')}</button>
           </div>
           <div class="keyboard-controls-right">
-            <button id="hierarchy-expand-btn" class="btn btn-sm btn-outline hierarchy-expand-btn" title="Browse all languages">☰</button>
+            <button id="hierarchy-expand-btn" class="btn btn-sm btn-outline hierarchy-expand-btn" title="${kt('keyboard.browse_languages', 'Browse all languages')}">☰</button>
             <div id="hierarchy-popup" class="hierarchy-popup" style="display: none;"></div>
             <div class="keyboard-shift-control">
-              <button id="shift-button" class="btn btn-outline shift-btn" title="Shift: minúscula / maiúscula / maiúscula presa">
+              <button id="shift-button" class="btn btn-outline shift-btn" title="${kt('keyboard.shift_tooltip', 'Shift: lowercase / uppercase / caps lock')}">
                 <span id="shift-icon">⇧</span>
               </button>
-              <span id="shift-label" class="shift-label">minúscula</span>
+              <span id="shift-label" class="shift-label">${kt('keyboard.shift_lowercase', 'minúscula')}</span>
             </div>
             <div class="keyboard-layout-selector">
               <select id="layout-select" class="keyboard-select">
-                <optgroup label="Clássicos">
+                <optgroup label="${kt('keyboard.layout_classics', 'Classic')}">
                   <option value="qwerty">QWERTY</option>
                   <option value="azerty">AZERTY</option>
                   <option value="qwertz">QWERTZ</option>
                 </optgroup>
-                <optgroup label="Nacionais">
+                <optgroup label="${kt('keyboard.layout_national', 'National')}">
                   <option value="qwerty-pt">QWERTY PT</option>
                   <option value="abnt2">ABNT2</option>
                   <option value="bepo">BÉPO</option>
                 </optgroup>
-                <optgroup label="Ergonómicos">
+                <optgroup label="${kt('keyboard.layout_ergonomic', 'Ergonomic')}">
                   <option value="dvorak">Dvorak</option>
                   <option value="colemak">Colemak</option>
                   <option value="workman">Workman</option>
                 </optgroup>
-                <optgroup label="Ordenação">
-                  <option value="alphabetic" selected>Alfabética</option>
+                <optgroup label="${kt('keyboard.layout_sorting', 'Sorting')}">
+                  <option value="alphabetic" selected>${kt('keyboard.layout_alphabetic', 'Alphabetic')}</option>
                   <option value="unicode">Unicode</option>
                 </optgroup>
               </select>
-              <select id="dictionary-language" class="keyboard-select" title="Autocomplete dictionary">
+              <select id="dictionary-language" class="keyboard-select" title="${kt('keyboard.autocomplete_dict', 'Autocomplete dictionary')}">
                 <option value="none">-</option>
                 <option value="pt">PT</option>
                 <option value="en">EN</option>
@@ -248,8 +263,8 @@ function renderKeyboard() {
         <div class="keyboard-blocks-bar" id="keyboard-hierarchy"></div>
         
         <div class="keyboard-composition" id="keyboard-composition" style="display: none;">
-          <label>Type romanization:</label>
-          <input type="text" id="composition-input" class="keyboard-input" placeholder="e.g., ka, shi, tsu..." autocomplete="off">
+          <label>${kt('keyboard.type_romanization', 'Type romanization:')}</label>
+          <input type="text" id="composition-input" class="keyboard-input" placeholder="${kt('keyboard.composition_placeholder', 'e.g., ka, shi, tsu...')}" autocomplete="off">
           <div class="composition-matches" id="composition-matches"></div>
         </div>
         
@@ -288,9 +303,9 @@ function renderOutputField() {
   const currentValue = state.output || '';
   
   if (isMultiline) {
-    wrapper.innerHTML = `<textarea id="keyboard-output" class="keyboard-output" autocomplete="off" placeholder="Click characters to add them here..."></textarea>`;
+    wrapper.innerHTML = `<textarea id="keyboard-output" class="keyboard-output" autocomplete="off" placeholder="${kt('keyboard.output_placeholder', 'Click characters to add them here...')}"></textarea>`;
   } else {
-    wrapper.innerHTML = `<input type="text" id="keyboard-output" class="keyboard-output keyboard-output-single" autocomplete="off" placeholder="Click characters to add them here...">`;
+    wrapper.innerHTML = `<input type="text" id="keyboard-output" class="keyboard-output keyboard-output-single" autocomplete="off" placeholder="${kt('keyboard.output_placeholder', 'Click characters to add them here...')}">`;
   }
   
   const outputEl = document.getElementById('keyboard-output');
@@ -336,7 +351,7 @@ function renderHierarchy() {
     removeBtn.className = 'btn btn-xs hierarchy-recent-remove';
     removeBtn.dataset.block = block;
     removeBtn.textContent = '✕';
-    removeBtn.title = 'Remove from recent';
+    removeBtn.title = kt('keyboard.remove_recent', 'Remove from recent');
     wrapper.appendChild(removeBtn);
     
     compactNav.appendChild(wrapper);
@@ -352,7 +367,7 @@ function renderHierarchy() {
       
       const header = document.createElement('div');
       header.className = 'hierarchy-popup-header';
-      header.innerHTML = '<span>Browse Unicode Blocks</span><button id="hierarchy-close-btn" class="btn btn-xs btn-outline">✕</button>';
+      header.innerHTML = '<span>' + kt('keyboard.browse_blocks', 'Browse Unicode Blocks') + '</span><button id="hierarchy-close-btn" class="btn btn-xs btn-outline">✕</button>';
       popup.appendChild(header);
       
       const tree = document.createElement('div');
@@ -626,7 +641,7 @@ function renderRecentBlocks() {
   
   const label = document.createElement('span');
   label.className = 'recent-label';
-  label.textContent = 'Recent:';
+  label.textContent = kt('keyboard.recent', 'Recent:');
   container.appendChild(label);
   
   state.recentBlocks.forEach(block => {
@@ -645,7 +660,7 @@ function renderCharacterGrid() {
   
   const block = unicodeBlocks[state.currentBlock];
   if (!block) {
-    container.innerHTML = '<div class="keyboard-empty">Block not found</div>';
+    container.innerHTML = '<div class="keyboard-empty">' + kt('keyboard.block_not_found', 'Block not found') + '</div>';
     return;
   }
   
@@ -862,7 +877,7 @@ function renderCharacterGrid() {
     spaceBtn.className = 'keyboard-key keyboard-space-key';
     spaceBtn.dataset.char = ' ';
     spaceBtn.dataset.isLetter = 'false';
-    spaceBtn.title = 'Space';
+    spaceBtn.title = kt('keyboard.space', 'Space');
     
     const spaceLabel = document.createElement('span');
     spaceLabel.className = 'key-char';
@@ -917,7 +932,7 @@ function renderCharacterGrid() {
   if (truncated) {
     const truncMsg = document.createElement('div');
     truncMsg.className = 'keyboard-truncated';
-    truncMsg.textContent = `Showing first ${maxChars} of ${block.end - block.start + 1}+ characters`;
+    truncMsg.textContent = ktf('keyboard.showing_first', {count: maxChars, total: block.end - block.start + 1}, 'Showing first ' + maxChars + ' of ' + (block.end - block.start + 1) + '+ characters');
     container.appendChild(truncMsg);
   }
 }
@@ -929,7 +944,7 @@ function updateShiftUI() {
   
   if (icon) icon.textContent = SHIFT_ICONS[state.shiftState];
   if (label) {
-    const labels = { lowercase: 'minúscula', uppercase: 'MAIÚSCULA', capslock: 'MAIÚSCULA PRESA' };
+    const labels = { lowercase: kt('keyboard.shift_lowercase', 'lowercase'), uppercase: kt('keyboard.shift_uppercase', 'UPPERCASE'), capslock: kt('keyboard.shift_capslock', 'CAPS LOCK') };
     label.textContent = labels[state.shiftState];
   }
   if (btn) {
@@ -1621,7 +1636,7 @@ function copyOutput() {
     const btn = document.getElementById('btn-copy-output');
     if (btn) {
       const original = btn.textContent;
-      btn.textContent = 'Copied!';
+      btn.textContent = kt('keyboard.copied', 'Copied!');
       setTimeout(() => { btn.textContent = original; }, 1500);
     }
     // Restore focus and cursor position
@@ -1664,8 +1679,10 @@ function setKeyboardPosition(position) {
   state.keyboardPosition = position;
   const panel = document.getElementById('keyboard-panel');
   if (panel) {
+    var isStandalone = window.location.pathname.indexOf('keyboard') !== -1;
+    var inlineClass = isStandalone ? ' keyboard-panel-inline' : '';
     const hiddenClass = state.keyboardVisible ? '' : ' keyboard-panel-hidden';
-    panel.className = `keyboard-panel keyboard-position-${position}${hiddenClass}`;
+    panel.className = `keyboard-panel keyboard-position-${position}${inlineClass}${hiddenClass}`;
   }
   
   // Update active button state
@@ -1804,7 +1821,7 @@ function showSelectionVariantsPopup(char, targetEl) {
   const closeBtn = document.createElement('button');
   closeBtn.className = 'variants-popup-close';
   closeBtn.innerHTML = '×';
-  closeBtn.title = 'Close';
+  closeBtn.title = kt('keyboard.close', 'Close');
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     hideVariantsPopup();
@@ -1844,7 +1861,7 @@ function showSelectionVariantsPopup(char, targetEl) {
     
     const variantsTitle = document.createElement('div');
     variantsTitle.className = 'variants-title';
-    variantsTitle.textContent = 'Variants';
+    variantsTitle.textContent = kt('keyboard.variants', 'Variants');
     variantsSection.appendChild(variantsTitle);
     
     const grid = document.createElement('div');
@@ -1903,7 +1920,7 @@ function showSkinTonePopup(keyBtn) {
   const closeBtn = document.createElement('button');
   closeBtn.className = 'variants-popup-close';
   closeBtn.innerHTML = '×';
-  closeBtn.title = 'Close';
+  closeBtn.title = kt('keyboard.close', 'Close');
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     hideVariantsPopup();
@@ -1912,7 +1929,7 @@ function showSkinTonePopup(keyBtn) {
   
   const title = document.createElement('div');
   title.className = 'variants-title';
-  title.textContent = `Skin tones for ${char}`;
+  title.textContent = ktf('keyboard.skin_tones_for', {char: char}, 'Skin tones for ' + char);
   popup.appendChild(title);
   
   const grid = document.createElement('div');
@@ -1922,7 +1939,7 @@ function showSkinTonePopup(keyBtn) {
   const defaultBtn = document.createElement('button');
   defaultBtn.className = 'variant-key';
   defaultBtn.dataset.char = char;
-  defaultBtn.title = 'Default';
+  defaultBtn.title = kt('keyboard.default', 'Default');
   const defaultSpan = document.createElement('span');
   defaultSpan.className = 'key-char';
   defaultSpan.textContent = char;
@@ -2431,7 +2448,7 @@ function showUnicodeInfoPopup(keyBtn) {
   const closeBtn = document.createElement('button');
   closeBtn.className = 'variants-popup-close';
   closeBtn.innerHTML = '×';
-  closeBtn.title = 'Close';
+  closeBtn.title = kt('keyboard.close', 'Close');
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     hideVariantsPopup();
@@ -2474,7 +2491,7 @@ function showUnicodeInfoPopup(keyBtn) {
     
     const variantsTitle = document.createElement('div');
     variantsTitle.className = 'variants-title';
-    variantsTitle.textContent = 'Variants';
+    variantsTitle.textContent = kt('keyboard.variants', 'Variants');
     variantsSection.appendChild(variantsTitle);
     
     const grid = document.createElement('div');
@@ -2527,7 +2544,7 @@ function showUnicodeInfoPopupForChar(char) {
   const closeBtn = document.createElement('button');
   closeBtn.className = 'variants-popup-close';
   closeBtn.innerHTML = '×';
-  closeBtn.title = 'Close';
+  closeBtn.title = kt('keyboard.close', 'Close');
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     hideVariantsPopup();
@@ -2570,7 +2587,7 @@ function showUnicodeInfoPopupForChar(char) {
     
     const variantsTitle = document.createElement('div');
     variantsTitle.className = 'variants-title';
-    variantsTitle.textContent = 'Variants';
+    variantsTitle.textContent = kt('keyboard.variants', 'Variants');
     variantsSection.appendChild(variantsTitle);
     
     const grid = document.createElement('div');

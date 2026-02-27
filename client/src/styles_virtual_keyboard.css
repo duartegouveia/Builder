@@ -70,7 +70,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-family: var(--font-mono);
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   resize: vertical;
   background: var(--card);
 }
@@ -172,14 +172,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .keyboard-controls-left {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
@@ -187,7 +187,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: auto;
 }
 
@@ -294,7 +294,7 @@
 .hierarchy-popup {
   position: fixed;
   z-index: 100002;
-  width: 320px;
+  width: 280px;
   max-height: 70vh;
   background: var(--card);
   border: 1px solid var(--border);
@@ -308,7 +308,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border);
   background: var(--slate-50);
   font-weight: 600;
@@ -320,7 +320,7 @@
   flex: 1 1 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--space-2);
+  padding: var(--space-1);
   min-height: 0;
   max-height: calc(70vh - 50px);
 }
@@ -330,14 +330,14 @@
 }
 
 .hierarchy-branch {
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 
 .hierarchy-header {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 4px 8px;
+  gap: 4px;
+  padding: 2px 6px;
   cursor: pointer;
   border-radius: var(--radius-sm);
   user-select: none;
@@ -358,11 +358,11 @@
 }
 
 .hierarchy-children {
-  padding-left: var(--space-4);
+  padding-left: 12px;
 }
 
 .hierarchy-group {
-  margin-bottom: 4px;
+  margin-bottom: 1px;
 }
 
 .hierarchy-header.hierarchy-leaf {
@@ -374,12 +374,12 @@
 .hierarchy-blocks {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px 0 4px 20px;
+  gap: 2px;
+  padding: 2px 0 2px 12px;
 }
 
 .hierarchy-block {
-  padding: 3px 8px;
+  padding: 2px 5px;
   font-size: var(--text-xs);
   background: var(--slate-100);
   border: 1px solid var(--border);
@@ -402,16 +402,16 @@
 .keyboard-layout-selector {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+  gap: 4px;
+  font-size: 12px;
 }
 
 .keyboard-select {
-  padding: 6px 10px;
+  padding: 4px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
-  font-size: var(--text-sm);
+  font-size: 12px;
 }
 
 .keyboard-grid-container {
@@ -455,15 +455,15 @@
 
 .keyboard-digits-section .keyboard-grid-inner {
   display: grid;
-  grid-template-columns: repeat(5, 42px);
-  gap: 4px;
+  grid-template-columns: repeat(5, 34px);
+  gap: 3px;
 }
 
 .keyboard-digits-section .keyboard-key {
-  width: 42px;
-  min-width: 42px;
-  max-width: 42px;
-  min-height: 48px;
+  width: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  min-height: 36px;
 }
 
 .keyboard-symbols-section {
@@ -475,22 +475,22 @@
 
 .keyboard-grid-inner {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 3px;
 }
 
 /* Row-based layout for QWERTY etc */
 .keyboard-row {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   justify-content: center;
   width: 100%;
 }
 
 .keyboard-row .keyboard-key {
-  flex: 0 0 42px;
-  min-width: 42px;
-  max-width: 52px;
+  flex: 0 0 34px;
+  min-width: 34px;
+  max-width: 42px;
 }
 
 .keyboard-key {
@@ -499,8 +499,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 4px;
+  min-height: 36px;
+  padding: 2px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -530,14 +530,14 @@
 }
 
 .key-char {
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1;
 }
 
 .key-translit {
-  font-size: 8px;
+  font-size: 10px;
   color: var(--muted-foreground);
-  margin-top: 2px;
+  margin-top: 1px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -548,7 +548,7 @@
   position: absolute;
   top: 2px;
   right: 2px;
-  font-size: 6px;
+  font-size: 10px;
   color: var(--primary-500);
 }
 
@@ -755,8 +755,8 @@
 .keyboard-controls-right {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  min-width: 160px;
+  gap: var(--space-2);
+  min-width: 140px;
 }
 
 /* Key Alternatives Badge */
@@ -764,7 +764,7 @@
   position: absolute;
   top: 2px;
   right: 3px;
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 400;
   color: var(--muted-foreground);
   line-height: 1;
@@ -775,13 +775,13 @@
 .keyboard-shift-control {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .shift-btn {
-  width: 32px;
-  height: 32px;
-  font-size: 16px;
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -813,9 +813,9 @@
 }
 
 .shift-label {
-  font-size: var(--text-sm);
+  font-size: 12px;
   color: var(--muted-foreground);
-  min-width: 70px;
+  min-width: 50px;
 }
 
 /* Keyboard Row (for QWERTY/AZERTY/QWERTZ/HCESAR layouts) */
@@ -842,8 +842,8 @@
 /* Space Key */
 .keyboard-space-key {
   flex: 0 0 auto;
-  width: calc(3 * 42px + 2 * 4px); /* 3 letter widths with gaps */
-  max-width: calc(3 * 42px + 2 * 4px);
+  width: calc(3 * 34px + 2 * 3px);
+  max-width: calc(3 * 34px + 2 * 3px);
   background: var(--card);
   margin-top: var(--space-2);
   align-self: center;
@@ -1012,11 +1012,26 @@
   overflow-y: auto;
 }
 
+/* Inline mode: keyboard on its own dedicated page (not floating) */
+.keyboard-panel.keyboard-panel-inline {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  z-index: auto;
+}
+
 .keyboard-panel-hidden {
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
+}
+
+.keyboard-panel.keyboard-panel-inline.keyboard-panel-hidden {
+  transform: none;
 }
 
 /* Panel Header */
@@ -1134,7 +1149,7 @@
 
 .keyboard-position-left .keyboard-key,
 .keyboard-position-right .keyboard-key {
-  min-height: 40px;
+  min-height: 34px;
   padding: 2px;
 }
 
@@ -1147,7 +1162,7 @@
 
 .keyboard-position-left .key-char,
 .keyboard-position-right .key-char {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .keyboard-position-left .keyboard-top-row,
@@ -1191,13 +1206,26 @@
 }
 
 .keyboard-position-fullscreen .keyboard-grid {
-  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
 }
 
 .keyboard-position-fullscreen .keyboard-row .keyboard-key {
-  flex: 0 0 52px;
-  min-width: 48px;
-  max-width: 60px;
+  flex: 0 0 40px;
+  min-width: 38px;
+  max-width: 48px;
+}
+
+/* Inline fullscreen override: no fixed positioning */
+.keyboard-panel.keyboard-panel-inline.keyboard-position-fullscreen {
+  position: static;
+  width: auto;
+  height: auto;
+  max-height: none;
+}
+
+.keyboard-panel.keyboard-panel-inline.keyboard-position-fullscreen .keyboard-wrapper {
+  height: auto;
+  overflow: visible;
 }
 
 /* Mobile: smaller keys for all positions */
@@ -1206,23 +1234,23 @@
     flex: 0 0 28px;
     min-width: 26px;
     max-width: 32px;
-    min-height: 40px;
+    min-height: 34px;
     padding: 2px;
   }
   
   .keyboard-panel .key-char {
-    font-size: 16px;
+    font-size: 14px;
   }
   
   .keyboard-panel .key-label {
-    font-size: 7px;
+    font-size: 10px;
   }
   
   .keyboard-panel .keyboard-digits-section .keyboard-key {
     width: 32px;
     min-width: 28px;
     max-width: 36px;
-    min-height: 40px;
+    min-height: 34px;
   }
   
   .keyboard-panel .keyboard-digits-section .keyboard-grid-inner {
@@ -1236,7 +1264,7 @@
   }
   
   .keyboard-panel .keyboard-key {
-    min-height: 40px;
+    min-height: 34px;
     padding: 2px;
   }
 }
