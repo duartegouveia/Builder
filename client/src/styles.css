@@ -966,7 +966,7 @@ textarea.input.has-scroll {
 .regex-flags-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 4px 10px;
   padding: 4px 0;
 }
 
@@ -974,14 +974,24 @@ textarea.input.has-scroll {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--text-sm);
-  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   cursor: pointer;
   user-select: none;
 }
 
 .regex-flag-label input[type="checkbox"] {
   margin: 0;
+}
+
+.regex-flag-code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+
+.regex-flag-desc {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
 }
 
 /* Code Editor: Parameters Section */

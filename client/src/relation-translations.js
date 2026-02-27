@@ -1843,6 +1843,14 @@ window.RELATION_TRANSLATIONS = {
   "relation.kind.regular_expression": { pt: "Expressão Regular", en: "Regular Expression", es: "Expresión Regular", fr: "Expression Régulière", it: "Espressione Regolare", de: "Regulärer Ausdruck" },
   "relation.regex.pattern": { pt: "Padrão", en: "Pattern", es: "Patrón", fr: "Motif", it: "Modello", de: "Muster" },
   "relation.regex.flags": { pt: "Flags", en: "Flags", es: "Banderas", fr: "Drapeaux", it: "Flag", de: "Flags" },
+  "relation.regex.flag_g": { pt: "global", en: "global", es: "global", fr: "global", it: "globale", de: "global" },
+  "relation.regex.flag_i": { pt: "ignorar maiúsc.", en: "ignore case", es: "ignorar mayúsc.", fr: "ignorer casse", it: "ignora maius.", de: "Groß/Klein ign." },
+  "relation.regex.flag_m": { pt: "multilinha", en: "multiline", es: "multilínea", fr: "multiligne", it: "multilinea", de: "mehrzeilig" },
+  "relation.regex.flag_s": { pt: "ponto incl. \\n", en: "dot matches \\n", es: "punto incl. \\n", fr: "point incl. \\n", it: "punto incl. \\n", de: "Punkt inkl. \\n" },
+  "relation.regex.flag_u": { pt: "unicode", en: "unicode", es: "unicode", fr: "unicode", it: "unicode", de: "Unicode" },
+  "relation.regex.flag_v": { pt: "conj. unicode", en: "unicode sets", es: "conj. unicode", fr: "ens. unicode", it: "ins. unicode", de: "Unicode-Mengen" },
+  "relation.regex.flag_y": { pt: "aderente", en: "sticky", es: "adherente", fr: "adhérent", it: "aderente", de: "klebrig" },
+  "relation.regex.flag_d": { pt: "índices", en: "indices", es: "índices", fr: "indices", it: "indici", de: "Indizes" },
   "relation.regex.test_string": { pt: "Testar", en: "Test", es: "Probar", fr: "Tester", it: "Testare", de: "Testen" },
 
   // ─── FRIENDLY IDENTIFIER (FID) ─────────────────────────────────────────

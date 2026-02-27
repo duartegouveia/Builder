@@ -10733,6 +10733,16 @@ tr.drag-over-bottom {
   font-weight: 600;
 }
 
+.accordion-select-separator {
+  padding: 4px 10px 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground, #64748b);
+  cursor: default;
+  border-top: 1px solid var(--border, #e2e8f0);
+  margin-top: 2px;
+}
+
 /* ===== Association Companion Dropdown ===== */
 .assoc-companion-container {
   position: relative;

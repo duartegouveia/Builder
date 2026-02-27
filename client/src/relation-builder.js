@@ -2732,6 +2732,8 @@ function resolveOptionsForDisplay(opts) {
         return typeof item === 'string' ? item : String(item);
       });
       resolved[k] = labels.join(', ');
+    } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      resolved[k] = v[lang] || v.en || v.pt || Object.values(v)[0] || k;
     } else {
       resolved[k] = v;
     }
@@ -2988,9 +2990,18 @@ function buildAccordionSelectWidget(st, colIdx, currentValue) {
     container.innerHTML = '';
     let entries = Object.entries(allOptions);
     if (alphabetical) {
-      entries = entries.slice().sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+      entries = entries.filter(([k]) => !k.startsWith('---')).slice().sort((a, b) => String(a[1]).localeCompare(String(b[1])));
     }
     entries.forEach(([key, label]) => {
+      if (key.startsWith('---')) {
+        if (!alphabetical) {
+          const sep = document.createElement('div');
+          sep.className = 'accordion-select-separator';
+          sep.textContent = label || '';
+          container.appendChild(sep);
+        }
+        return;
+      }
       const opt = document.createElement('div');
       opt.className = 'accordion-select-option';
       opt.setAttribute('data-testid', 'accordion-option-' + key);
@@ -13448,14 +13459,14 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     const flagsContainer = document.createElement('div');
     flagsContainer.className = 'regex-flags-container';
     const REGEX_FLAGS = [
-      { flag: 'g', label: 'global' },
-      { flag: 'i', label: 'ignoreCase' },
-      { flag: 'm', label: 'multiline' },
-      { flag: 's', label: 'dotAll' },
-      { flag: 'u', label: 'unicode' },
-      { flag: 'v', label: 'unicodeSets' },
-      { flag: 'y', label: 'sticky' },
-      { flag: 'd', label: 'hasIndices' }
+      { flag: 'g', i18n: 'relation.regex.flag_g', fallback: 'global' },
+      { flag: 'i', i18n: 'relation.regex.flag_i', fallback: 'ignore case' },
+      { flag: 'm', i18n: 'relation.regex.flag_m', fallback: 'multiline' },
+      { flag: 's', i18n: 'relation.regex.flag_s', fallback: 'dot matches \\n' },
+      { flag: 'u', i18n: 'relation.regex.flag_u', fallback: 'unicode' },
+      { flag: 'v', i18n: 'relation.regex.flag_v', fallback: 'unicode sets' },
+      { flag: 'y', i18n: 'relation.regex.flag_y', fallback: 'sticky' },
+      { flag: 'd', i18n: 'relation.regex.flag_d', fallback: 'indices' }
     ];
     function rebuildFlagsFromCheckboxes() {
       let flags = '';
@@ -13473,8 +13484,14 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       cb.checked = reState.flags.includes(f.flag);
       cb.addEventListener('change', rebuildFlagsFromCheckboxes);
       cbLabel.appendChild(cb);
-      cbLabel.appendChild(document.createTextNode(' ' + f.flag));
-      cbLabel.title = f.label;
+      const flagText = document.createElement('span');
+      flagText.className = 'regex-flag-code';
+      flagText.textContent = f.flag;
+      cbLabel.appendChild(flagText);
+      const descText = document.createElement('span');
+      descText.className = 'regex-flag-desc';
+      descText.textContent = t(f.i18n) || f.fallback;
+      cbLabel.appendChild(descText);
       flagsContainer.appendChild(cbLabel);
     });
     const testArea = document.createElement('div');
@@ -13565,6 +13582,14 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     select.appendChild(emptyOpt);
     
     for (const [key, html] of Object.entries(colOptions)) {
+      if (key.startsWith('---')) {
+        const sep = document.createElement('option');
+        sep.disabled = true;
+        sep.textContent = html;
+        sep.style.fontWeight = '600';
+        select.appendChild(sep);
+        continue;
+      }
       const opt = document.createElement('option');
       opt.value = key;
       opt.innerHTML = html;
@@ -36485,7 +36510,14 @@ function init() {
         },
         "street": "string",
         "city": "string",
-        "country": "select",
+        "country": { "attribute_kind": ["select"], "name": { "pt": "País", "en": "Country", "es": "País", "fr": "Pays", "it": "Paese", "de": "Land" }, "options": {
+          "---europa": { "pt": "── Europa ──", "en": "── Europe ──", "es": "── Europa ──", "fr": "── Europe ──", "it": "── Europa ──", "de": "── Europa ──" },
+          "pt": "🇵🇹 Portugal", "es": "🇪🇸 España", "fr": "🇫🇷 France", "de": "🇩🇪 Deutschland", "it": "🇮🇹 Italia", "uk": "🇬🇧 United Kingdom", "nl": "🇳🇱 Nederland", "be": "🇧🇪 Belgique", "ch": "🇨🇭 Schweiz", "at": "🇦🇹 Österreich",
+          "---americas": { "pt": "── Américas ──", "en": "── Americas ──", "es": "── Américas ──", "fr": "── Amériques ──", "it": "── Americhe ──", "de": "── Amerika ──" },
+          "us": "🇺🇸 United States", "br": "🇧🇷 Brasil", "ca": "🇨🇦 Canada", "mx": "🇲🇽 México", "ar": "🇦🇷 Argentina",
+          "---asia": { "pt": "── Ásia ──", "en": "── Asia ──", "es": "── Asia ──", "fr": "── Asie ──", "it": "── Asia ──", "de": "── Asien ──" },
+          "jp": "🇯🇵 Japan", "cn": "🇨🇳 China", "in": "🇮🇳 India", "kr": "🇰🇷 South Korea"
+        }},
         "work_info": {
           "attribute_kind": ["tabsheet"],
           "name": { "pt": "Trabalho", "en": "Work" },
@@ -36500,7 +36532,6 @@ function init() {
         "modified_when": { "attribute_kind": ["last_modified_when"], "name": { "pt": "Data de modificação", "en": "Modified when", "es": "Fecha de modificación", "fr": "Date de modification", "it": "Data di modifica", "de": "Änderungsdatum" } }
       },
       "options": {
-        "country": { "pt": "Portugal", "es": "Espanha", "fr": "França", "de": "Alemanha", "uk": "Reino Unido" },
         "relation.single_item_mode": ["dialog", "right", "bottom"]
       },
       "rel_options": { "editable": false, "show_id": true, "show_column_kind": true, "single_item_mode": "dialog", "general_view_options": ["Table", "Cards", "Agenda", "Pivot", "Analysis", "AI", "Saved", "Structure"], "general_line_options": ["View", "Edit", "Copy", "New", "New Fast", "Delete", "Paper Form"], "general_always_visible_options": ["New", "New Fast", "Advanced Search", "Remove Duplicates", "Paper Form", "Select One", "Select Many", "Choose Many", "Import from File", "Export to file", "Integrity Check", "Output State", "Output State Full", "Relation JSON"], "general_multi_options": ["Invert Page", "Invert All", "Remove Checked", "Remove Unchecked", "Multi View", "Multi Edit", "Multi Copy", "Multi Delete", "Group Edit", "Merge"] },
