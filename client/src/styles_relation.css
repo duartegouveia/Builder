@@ -11732,8 +11732,9 @@ tr.drag-over-bottom {
 /* Code Kind */
 .code-cell-display {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   font-size: 0.9em;
 }
 
