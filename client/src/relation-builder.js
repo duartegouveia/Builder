@@ -472,14 +472,21 @@ function formatISBN(isbn) {
   return isbn;
 }
 
-function getISBNBookstoreLinks(isbn) {
+var DEFAULT_ISBN_SITES = {
+  "Amazon": "https://www.amazon.com/dp/$isbn$",
+  "Google Books": "https://books.google.com/books?vid=ISBN$isbn$",
+  "OpenLibrary": "https://openlibrary.org/isbn/$isbn$",
+  "WorldCat": "https://search.worldcat.org/search?q=bn:$isbn$"
+};
+
+function getISBNBookstoreLinks(isbn, att) {
   const d = isbn.replace(/[-\s]/g, '');
-  return {
-    amazon: `https://www.amazon.com/dp/${d}`,
-    google_books: `https://books.google.com/books?vid=ISBN${d}`,
-    openlibrary: `https://openlibrary.org/isbn/${d}`,
-    worldcat: `https://www.worldcat.org/isbn/${d}`
-  };
+  const sites = (att && att.isbn_sites && typeof att.isbn_sites === 'object') ? att.isbn_sites : DEFAULT_ISBN_SITES;
+  const result = {};
+  Object.entries(sites).forEach(([name, urlTemplate]) => {
+    result[name] = urlTemplate.replace(/\$isbn\$/g, d);
+  });
+  return result;
 }
 
 // ─── Regular Expression Utilities ────────────────────────────────────────────
@@ -9526,7 +9533,7 @@ const KNOWN_ATT_KEYS = new Set([
   'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
   'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
   'counterparts', 'counterpart_display_atts', 'counterpart_visible_columns', '_active_kind',
-  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source', 'fid'
+  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source', 'fid', 'isbn_sites', 'code'
 ]);
 const KNOWN_REL_OPTIONS_KEYS = new Set([...Object.keys(DEFAULT_REL_OPTIONS), 'uiState']);
 const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
@@ -13391,7 +13398,8 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     linksBtn.addEventListener('click', () => {
       const raw = inp.value.replace(/[-\s]/g, '');
       if (!raw) return;
-      const links = getISBNBookstoreLinks(raw);
+      const isbnAtt = st ? getAtt(st, colIdx) : null;
+      const links = getISBNBookstoreLinks(raw, isbnAtt);
       const popup = document.createElement('div');
       popup.className = 'isbn-links-popup';
       Object.entries(links).forEach(([name, url]) => {
@@ -36359,7 +36367,7 @@ function init() {
         "modified_when": { "attribute_kind": ["last_modified_when"], "name": { "pt": "Data de modificação", "en": "Modified when", "es": "Fecha de modificación", "fr": "Date de modification", "it": "Data di modifica", "de": "Änderungsdatum" } },
         "credit_card_col": { "attribute_kind": ["credit_card"], "name": { "pt": "Cartão de Crédito", "en": "Credit Card", "es": "Tarjeta de Crédito", "fr": "Carte de Crédit", "it": "Carta di Credito", "de": "Kreditkarte" } },
         "bank_account_col": { "attribute_kind": ["bank_account"], "name": { "pt": "Conta Bancária", "en": "Bank Account", "es": "Cuenta Bancaria", "fr": "Compte Bancaire", "it": "Conto Bancario", "de": "Bankkonto" } },
-        "isbn_col": { "attribute_kind": ["isbn"], "name": { "pt": "ISBN", "en": "ISBN", "es": "ISBN", "fr": "ISBN", "it": "ISBN", "de": "ISBN" } },
+        "isbn_col": { "attribute_kind": ["isbn"], "name": { "pt": "ISBN", "en": "ISBN", "es": "ISBN", "fr": "ISBN", "it": "ISBN", "de": "ISBN" }, "isbn_sites": { "Amazon": "https://www.amazon.com/dp/$isbn$", "Google Books": "https://books.google.com/books?vid=ISBN$isbn$", "OpenLibrary": "https://openlibrary.org/isbn/$isbn$", "WorldCat": "https://search.worldcat.org/search?q=bn:$isbn$" } },
         "regex_col": { "attribute_kind": ["regular_expression"], "name": { "pt": "Expressão Regular", "en": "Regular Expression", "es": "Expresión Regular", "fr": "Expression Régulière", "it": "Espressione Regolare", "de": "Regulärer Ausdruck" } },
         "code_js": { "attribute_kind": ["code"], "name": { "pt": "Código JS", "en": "Code JS", "es": "Código JS", "fr": "Code JS", "it": "Codice JS", "de": "Code JS" }, "code": { "language": "javascript" } },
         "code_py": { "attribute_kind": ["code"], "name": { "pt": "Código Python", "en": "Code Python", "es": "Código Python", "fr": "Code Python", "it": "Codice Python", "de": "Code Python" }, "code": { "language": "python" } }

@@ -50,7 +50,7 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Identifier Kinds**: GUID (UUID v4) and ULID with auto-generation on New, regeneration on Copy, read-only display with generate buttons, and ULID timestamp tooltip.
 -   **Credit Card Kind**: PCI DSS-compliant card data storage (masked number, last4, network, expiry). Luhn validation, card network auto-detection (Visa, Mastercard, Amex, etc.), masking on blur.
 -   **Bank Account Kind**: IBAN with mod-97 validation, country-specific length checks, BIC/SWIFT validation, bank name derivation from BIC prefix. Country flag display.
--   **ISBN Kind**: ISBN-10 and ISBN-13 validation with checksum, conversion between formats, bookstore links (Amazon, Google Books, OpenLibrary, WorldCat).
+-   **ISBN Kind**: ISBN-10 and ISBN-13 validation with checksum, conversion between formats, bookstore links (Amazon, Google Books, OpenLibrary, WorldCat). Configurable `isbn_sites` att property with `$isbn$` placeholder URLs; defaults to `DEFAULT_ISBN_SITES`.
 -   **Regular Expression Kind**: Pattern editor with flag checkboxes (g/i/m/s/u/v/y/d), live test area with translated placeholder and match/no-match/error indicators.
 -   **Uniqueness Constraints**: `unique_in_relation` (no duplicate values per column), `unique_in_multiple` (no duplicates within multi-value fields), `unique_candidate_keys` (composite unique keys at relation level).
 -   **Validation Regex**: General `validation_regex` att property for any column kind. RegExp pattern blocks save if value doesn't match.
