@@ -43,8 +43,15 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Grouping and Nesting**: Supports column grouping and infinite relation nesting.
 -   **AI Assistant**: Integrates with multi-provider AI (OpenAI, OpenRouter) for data analysis and natural language queries, with dynamic model fetching and selection persistence.
 -   **Views**: Table, Cards, Pivot (with charting/regression), Analysis, AI, and Saved views.
--   **Data Operations**: Import (CSV, TSV, JSON, XML, HTML, Excel XML) and export (CSV, Excel, XML, HTML, PDF).
--   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, and pointer. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
+-   **Data Operations**: Import (CSV, TSV, JSON, XML, HTML, Excel XML) and export (CSV, TSV, Excel, XML, HTML, PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB Line Protocol, DBUnit XML).
+-   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, pointer, guid, ulid, credit_card, bank_account, isbn, and regular_expression. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
+-   **Identifier Kinds**: GUID (UUID v4) and ULID with auto-generation on New, regeneration on Copy, read-only display with generate buttons, and ULID timestamp tooltip.
+-   **Credit Card Kind**: PCI DSS-compliant card data storage (masked number, last4, network, expiry). Luhn validation, card network auto-detection (Visa, Mastercard, Amex, etc.), masking on blur.
+-   **Bank Account Kind**: IBAN with mod-97 validation, country-specific length checks, BIC/SWIFT validation, bank name derivation from BIC prefix. Country flag display.
+-   **ISBN Kind**: ISBN-10 and ISBN-13 validation with checksum, conversion between formats, bookstore links (Amazon, Google Books, OpenLibrary, WorldCat).
+-   **Regular Expression Kind**: Pattern editor with flags, live test area with match/no-match/error indicators.
+-   **Uniqueness Constraints**: `unique_in_relation` (no duplicate values per column), `unique_in_multiple` (no duplicates within multi-value fields), `unique_candidate_keys` (composite unique keys at relation level).
+-   **Validation Regex**: General `validation_regex` att property for any column kind. RegExp pattern blocks save if value doesn't match.
 -   **Derived Columns**: System for creating new columns based on various functions.
 -   **Hierarchy Navigation**: Breadcrumb trail for hierarchical data with intelligent parent ID resolution.
 -   **Column Dependencies**: Tracks and recalculates dependent lookup columns automatically when source fields change.

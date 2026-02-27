@@ -101,8 +101,391 @@ const ATT_KIND_MAP = {
   'created_by': 'string',
   'last_modified_by': 'string',
   'created_when': 'string',
-  'last_modified_when': 'string'
+  'last_modified_when': 'string',
+  'guid': 'guid',
+  'ulid': 'ulid',
+  'credit_card': 'credit_card',
+  'bank_account': 'bank_account',
+  'isbn': 'isbn',
+  'regular_expression': 'regular_expression'
 };
+
+// ─── GUID Utilities ───────────────────────────────────────────────────
+function generateGuid() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+function validateGuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+function formatGuidValue(value) {
+  if (!value) return '';
+  const clean = String(value).replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+  if (clean.length === 32) {
+    return `${clean.slice(0,8)}-${clean.slice(8,12)}-${clean.slice(12,16)}-${clean.slice(16,20)}-${clean.slice(20)}`;
+  }
+  return String(value).toLowerCase();
+}
+
+// ─── ULID Utilities ───────────────────────────────────────────────────
+const ULID_CHARS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function generateUlid() {
+  const now = Date.now();
+  let ts = '';
+  let t = now;
+  for (let i = 0; i < 10; i++) {
+    ts = ULID_CHARS[t % 32] + ts;
+    t = Math.floor(t / 32);
+  }
+  const rand = new Uint8Array(10);
+  crypto.getRandomValues(rand);
+  let r = '';
+  for (let i = 0; i < 16; i++) {
+    r += ULID_CHARS[rand[i % 10] & 31];
+  }
+  return ts + r;
+}
+function validateUlid(value) {
+  return /^[0-9A-HJKMNP-TV-Z]{26}$/i.test(value);
+}
+function formatUlidValue(value) {
+  return value ? String(value).toUpperCase() : '';
+}
+function ulidTimestamp(ulid) {
+  if (!ulid || ulid.length < 10) return null;
+  let ts = 0;
+  for (let i = 0; i < 10; i++) {
+    const idx = ULID_CHARS.indexOf(ulid[i].toUpperCase());
+    if (idx < 0) return null;
+    ts = ts * 32 + idx;
+  }
+  return new Date(ts);
+}
+
+// ─── Credit Card Utilities ────────────────────────────────────────────
+function detectCardNetwork(pan) {
+  if (!pan) return 'other';
+  const d = pan.replace(/\D/g, '');
+  if (!d) return 'other';
+  const n2 = parseInt(d.substring(0, 2), 10);
+  const n4 = parseInt(d.substring(0, 4), 10);
+  const n6 = parseInt(d.substring(0, 6), 10);
+  if (/^4/.test(d)) return 'visa';
+  if ((n2 >= 51 && n2 <= 55) || (n4 >= 2221 && n4 <= 2720)) return 'mastercard';
+  if (n2 === 34 || n2 === 37) return 'amex';
+  if (n4 === 6011 || (n2 >= 64 && n2 <= 65) || (n6 >= 644000 && n6 <= 649999)) return 'discover';
+  if (n4 >= 3528 && n4 <= 3589) return 'jcb';
+  if (/^62/.test(d)) return 'unionpay';
+  if ((n4 >= 3000 && n4 <= 3059) || n2 === 36 || n2 === 38) return 'diners';
+  if ([5018, 5020, 5038, 6304, 6759, 6761, 6763].includes(n4)) return 'maestro';
+  return 'other';
+}
+
+function validateLuhn(pan) {
+  if (!pan) return false;
+  const d = pan.replace(/\D/g, '');
+  if (d.length < 12 || d.length > 19) return false;
+  let sum = 0;
+  let alt = false;
+  for (let i = d.length - 1; i >= 0; i--) {
+    let n = parseInt(d[i], 10);
+    if (alt) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+function formatCardNumber(pan) {
+  if (!pan) return '';
+  const d = pan.replace(/\D/g, '');
+  if (detectCardNetwork(d) === 'amex') return d.replace(/(\d{4})(\d{6})(\d{5})/, '$1 $2 $3').trim();
+  return d.replace(/(\d{4})/g, '$1 ').trim();
+}
+
+function maskCardNumber(pan) {
+  if (!pan) return '';
+  const d = pan.replace(/\D/g, '');
+  if (d.length < 4) return d;
+  const last4 = d.slice(-4);
+  const masked = '*'.repeat(d.length - 4) + last4;
+  if (detectCardNetwork(d) === 'amex') return masked.replace(/(.{4})(.{6})(.{5})/, '$1 $2 $3').trim();
+  return masked.replace(/(.{4})/g, '$1 ').trim();
+}
+
+function parseCreditCardValue(val) {
+  if (!val || typeof val !== 'object') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
+  return {
+    masked_number: val.masked_number || '',
+    last4: val.last4 || '',
+    cardholder_name: val.cardholder_name || '',
+    card_network: val.card_network || '',
+    expiry_month: val.expiry_month || null,
+    expiry_year: val.expiry_year || null,
+    payment_token: val.payment_token || ''
+  };
+}
+
+const CARD_NETWORK_SYMBOLS = { visa: '💳V', mastercard: '💳M', amex: '💳A', discover: '💳D', jcb: '💳J', unionpay: '💳U', diners: '💳Di', maestro: '💳Ma', other: '💳' };
+
+// ─── Bank Account Utilities ────────────────────────────────────────────
+const IBAN_LENGTHS = { AL:28, AD:24, AT:20, AZ:28, BH:22, BY:28, BE:16, BA:20, BR:29, BG:22, CR:22, HR:21, CY:28, CZ:24, DK:18, DO:28, EG:29, EE:20, FO:18, FI:18, FR:27, GE:22, DE:22, GI:23, GR:27, GL:18, GT:28, HU:28, IS:26, IQ:23, IE:22, IL:23, IT:27, JO:30, KZ:20, XK:20, KW:30, LV:21, LB:28, LI:21, LT:20, LU:20, MT:31, MR:27, MU:30, MD:24, MC:27, ME:22, NL:18, MK:19, NO:15, PK:24, PS:29, PL:28, PT:25, QA:29, RO:24, LC:32, SM:27, SA:24, RS:22, SC:31, SK:24, SI:19, ES:24, SE:24, CH:21, TL:23, TN:24, TR:26, UA:29, AE:23, GB:22, VA:22, VG:24 };
+
+function validateIBAN(iban) {
+  if (!iban) return false;
+  const clean = iban.replace(/\s/g, '').toUpperCase();
+  if (clean.length < 5) return false;
+  const cc = clean.substring(0, 2);
+  if (IBAN_LENGTHS[cc] && clean.length !== IBAN_LENGTHS[cc]) return false;
+  const rearranged = clean.substring(4) + clean.substring(0, 4);
+  let numStr = '';
+  for (const ch of rearranged) {
+    if (ch >= '0' && ch <= '9') numStr += ch;
+    else if (ch >= 'A' && ch <= 'Z') numStr += (ch.charCodeAt(0) - 55).toString();
+    else return false;
+  }
+  let remainder = 0;
+  for (let i = 0; i < numStr.length; i++) {
+    remainder = (remainder * 10 + parseInt(numStr[i], 10)) % 97;
+  }
+  return remainder === 1;
+}
+
+function formatIBAN(iban) {
+  if (!iban) return '';
+  return iban.replace(/\s/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
+}
+
+function getIBANCountry(iban) {
+  if (!iban || iban.length < 2) return '';
+  return iban.replace(/\s/g, '').substring(0, 2).toUpperCase();
+}
+
+function validateBIC(bic) {
+  if (!bic) return false;
+  return /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic.toUpperCase());
+}
+
+function parseBIC(bic) {
+  if (!bic) return null;
+  const b = bic.toUpperCase();
+  return { bank_code: b.substring(0, 4), country: b.substring(4, 6), location: b.substring(6, 8), branch: b.length === 11 ? b.substring(8, 11) : 'XXX' };
+}
+
+const MAJOR_BANKS_BIC = { DEUT: 'Deutsche Bank', COBADEFF: 'Commerzbank', BNPAFRPP: 'BNP Paribas', SOGEFRPP: 'Société Générale', BSCHESMM: 'Banco Santander', BBVAESMM: 'BBVA', CGDIPTPL: 'Caixa Geral de Depósitos', BPIPPTPL: 'Banco BPI', UNICRIT: 'UniCredit', ISPB: 'Intesa Sanpaolo', BARCGB: 'Barclays', NWBKGB: 'NatWest', HSBCGB: 'HSBC', LOYDGB: 'Lloyds', INGBNL: 'ING', ABNANL: 'ABN AMRO', RABONL: 'Rabobank', KREDBEBB: 'KBC', GEBABEBB: 'BNP Paribas Fortis' };
+
+function deriveBankName(bic) {
+  if (!bic) return '';
+  const b = bic.toUpperCase().replace(/\s/g, '');
+  for (const [prefix, name] of Object.entries(MAJOR_BANKS_BIC)) {
+    if (b.startsWith(prefix)) return name;
+  }
+  return '';
+}
+
+function parseBankAccountValue(val) {
+  if (!val || typeof val !== 'object') return { iban: '', bic_swift: '', bank_name: '', account_holder: '', account_type: 'current', currency: 'EUR' };
+  return {
+    iban: val.iban || '',
+    bic_swift: val.bic_swift || '',
+    bank_name: val.bank_name || '',
+    account_holder: val.account_holder || '',
+    account_type: val.account_type || 'current',
+    currency: val.currency || 'EUR'
+  };
+}
+
+const COUNTRY_FLAGS = { AL:'🇦🇱', AD:'🇦🇩', AT:'🇦🇹', AZ:'🇦🇿', BH:'🇧🇭', BY:'🇧🇾', BE:'🇧🇪', BA:'🇧🇦', BR:'🇧🇷', BG:'🇧🇬', CR:'🇨🇷', HR:'🇭🇷', CY:'🇨🇾', CZ:'🇨🇿', DK:'🇩🇰', DO:'🇩🇴', EG:'🇪🇬', EE:'🇪🇪', FO:'🇫🇴', FI:'🇫🇮', FR:'🇫🇷', GE:'🇬🇪', DE:'🇩🇪', GI:'🇬🇮', GR:'🇬🇷', GL:'🇬🇱', GT:'🇬🇹', HU:'🇭🇺', IS:'🇮🇸', IQ:'🇮🇶', IE:'🇮🇪', IL:'🇮🇱', IT:'🇮🇹', JO:'🇯🇴', KZ:'🇰🇿', XK:'🇽🇰', KW:'🇰🇼', LV:'🇱🇻', LB:'🇱🇧', LI:'🇱🇮', LT:'🇱🇹', LU:'🇱🇺', MT:'🇲🇹', MR:'🇲🇷', MU:'🇲🇺', MD:'🇲🇩', MC:'🇲🇨', ME:'🇲🇪', NL:'🇳🇱', MK:'🇲🇰', NO:'🇳🇴', PK:'🇵🇰', PS:'🇵🇸', PL:'🇵🇱', PT:'🇵🇹', QA:'🇶🇦', RO:'🇷🇴', LC:'🇱🇨', SM:'🇸🇲', SA:'🇸🇦', RS:'🇷🇸', SC:'🇸🇨', SK:'🇸🇰', SI:'🇸🇮', ES:'🇪🇸', SE:'🇸🇪', CH:'🇨🇭', TL:'🇹🇱', TN:'🇹🇳', TR:'🇹🇷', UA:'🇺🇦', AE:'🇦🇪', GB:'🇬🇧', VA:'🇻🇦', VG:'🇻🇬' };
+
+// ─── ISBN Utilities ────────────────────────────────────────────
+function validateISBN10(isbn) {
+  const d = isbn.replace(/[-\s]/g, '');
+  if (d.length !== 10) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    if (d[i] < '0' || d[i] > '9') return false;
+    sum += parseInt(d[i], 10) * (10 - i);
+  }
+  const check = d[9].toUpperCase();
+  sum += check === 'X' ? 10 : parseInt(check, 10);
+  if (isNaN(sum)) return false;
+  return sum % 11 === 0;
+}
+
+function validateISBN13(isbn) {
+  const d = isbn.replace(/[-\s]/g, '');
+  if (d.length !== 13) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    if (d[i] < '0' || d[i] > '9') return false;
+    sum += parseInt(d[i], 10) * (i % 2 === 0 ? 1 : 3);
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return parseInt(d[12], 10) === check;
+}
+
+function validateISBN(isbn) {
+  if (!isbn) return false;
+  const d = isbn.replace(/[-\s]/g, '');
+  if (d.length === 10) return validateISBN10(isbn);
+  if (d.length === 13) return validateISBN13(isbn);
+  return false;
+}
+
+function isbn10to13(isbn10) {
+  const d = isbn10.replace(/[-\s]/g, '');
+  if (d.length !== 10) return null;
+  const body = '978' + d.substring(0, 9);
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += parseInt(body[i], 10) * (i % 2 === 0 ? 1 : 3);
+  const check = (10 - (sum % 10)) % 10;
+  return body + check;
+}
+
+function isbn13to10(isbn13) {
+  const d = isbn13.replace(/[-\s]/g, '');
+  if (d.length !== 13 || !d.startsWith('978')) return null;
+  const body = d.substring(3, 12);
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(body[i], 10) * (10 - i);
+  const check = (11 - (sum % 11)) % 11;
+  return body + (check === 10 ? 'X' : String(check));
+}
+
+function formatISBN(isbn) {
+  if (!isbn) return '';
+  const d = isbn.replace(/[-\s]/g, '');
+  if (d.length === 13) return d.replace(/(\d{3})(\d{1})(\d+)(\d{1})/, '$1-$2-$3-$4');
+  if (d.length === 10) return d.replace(/(\d{1})(\d+)([\dX])/, '$1-$2-$3');
+  return isbn;
+}
+
+function getISBNBookstoreLinks(isbn) {
+  const d = isbn.replace(/[-\s]/g, '');
+  return {
+    amazon: `https://www.amazon.com/dp/${d}`,
+    google_books: `https://books.google.com/books?vid=ISBN${d}`,
+    openlibrary: `https://openlibrary.org/isbn/${d}`,
+    worldcat: `https://www.worldcat.org/isbn/${d}`
+  };
+}
+
+// ─── Regular Expression Utilities ────────────────────────────────────────────
+function validateRegExpPattern(pattern) {
+  try { new RegExp(pattern); return true; } catch (e) { return false; }
+}
+
+function testRegExpPattern(pattern, flags, testString) {
+  try {
+    const re = new RegExp(pattern, flags || '');
+    return { match: re.test(testString), groups: testString.match(re) };
+  } catch (e) {
+    return { match: false, error: e.message };
+  }
+}
+
+// ─── Validation Utilities ────────────────────────────────────────────
+function validateUniqueInRelation(st, colIdx, value, excludeRowIdx) {
+  if (value === null || value === undefined || value === '') return true;
+  const strVal = String(value);
+  for (let i = 0; i < st.relation.items.length; i++) {
+    if (i === excludeRowIdx) continue;
+    const rowVal = st.relation.items[i][colIdx];
+    if (rowVal !== null && rowVal !== undefined && String(rowVal) === strVal) return false;
+  }
+  return true;
+}
+
+function validateUniqueInMultiple(values) {
+  if (!Array.isArray(values)) return true;
+  const seen = new Set();
+  for (const v of values) {
+    const key = String(v ?? '');
+    if (key === '') continue;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
+}
+
+function validateCandidateKeys(st, row, excludeRowIdx) {
+  const keys = st.relation.rel_options?.unique_candidate_keys;
+  if (!keys || !Array.isArray(keys) || keys.length === 0) return null;
+  for (const keyGroup of keys) {
+    if (!Array.isArray(keyGroup) || keyGroup.length < 2) continue;
+    const colIndices = keyGroup.map(name => st.columnNames.indexOf(name)).filter(i => i >= 0);
+    if (colIndices.length < 2) continue;
+    const rowVals = colIndices.map(ci => String(row[ci] ?? ''));
+    for (let i = 0; i < st.relation.items.length; i++) {
+      if (i === excludeRowIdx) continue;
+      const other = st.relation.items[i];
+      const otherVals = colIndices.map(ci => String(other[ci] ?? ''));
+      if (rowVals.every((v, idx) => v === otherVals[idx])) {
+        return keyGroup.join(', ');
+      }
+    }
+  }
+  return null;
+}
+
+function validateRegex(value, pattern) {
+  if (!pattern || value === null || value === undefined || value === '') return true;
+  try {
+    return new RegExp(pattern).test(String(value));
+  } catch (e) {
+    return true;
+  }
+}
+
+function runRowValidations(st, row, excludeRowIdx) {
+  const errors = [];
+  st.columnNames.forEach((colName, colIdx) => {
+    const type = st.columnTypes[colIdx];
+    if (type === 'id') return;
+    const att = getAtt(st, colIdx);
+    const value = row[colIdx];
+    if (att && att.unique_in_relation && !validateUniqueInRelation(st, colIdx, value, excludeRowIdx)) {
+      errors.push(tf('relation.unique.duplicate_value', { col: colName }));
+    }
+    if (att && att.unique_in_multiple && Array.isArray(value) && !validateUniqueInMultiple(value)) {
+      errors.push(t('relation.unique.duplicate_multi'));
+    }
+    if (att && att.validation_regex && !validateRegex(value, att.validation_regex)) {
+      errors.push(tf('relation.validation.regex_fail', { pattern: att.validation_regex }));
+    }
+    if (type === 'guid' && value && !validateGuid(value)) {
+      errors.push(t('relation.guid.invalid'));
+    }
+    if (type === 'ulid' && value && !validateUlid(value)) {
+      errors.push(t('relation.ulid.invalid'));
+    }
+    if (type === 'isbn' && value && !validateISBN(String(value))) {
+      errors.push(t('relation.isbn.invalid') || 'Invalid ISBN');
+    }
+    if (type === 'credit_card' && value && typeof value === 'object') {
+      const cc = parseCreditCardValue(value);
+      if (cc.last4 && cc.expiry_month && cc.expiry_year) {
+        const now = new Date();
+        const expDate = new Date(cc.expiry_year, cc.expiry_month, 0);
+        if (expDate < now) errors.push(t('relation.credit_card.expired') || 'Card expired');
+      }
+    }
+    if (type === 'bank_account' && value && typeof value === 'object') {
+      const ba = parseBankAccountValue(value);
+      if (ba.iban && !validateIBAN(ba.iban)) errors.push(t('relation.bank_account.invalid_iban') || 'Invalid IBAN');
+      if (ba.bic_swift && !validateBIC(ba.bic_swift)) errors.push(t('relation.bank_account.invalid_bic') || 'Invalid BIC/SWIFT');
+    }
+  });
+  const ckViolation = validateCandidateKeys(st, row, excludeRowIdx);
+  if (ckViolation) {
+    errors.push(tf('relation.unique.candidate_key_violation', { keys: ckViolation }));
+  }
+  return errors;
+}
 
 const DEFAULT_ATT = {
   attribute_kind: ['text'],
@@ -157,7 +540,11 @@ const DEFAULT_ATT = {
   visible_in_export_excel: true,
   visible_in_export_csv: true,
   multiple: false,
-  association: null
+  association: null,
+  unique_in_relation: false,
+  unique_in_multiple: false,
+  validation_regex: null,
+  options_source: null
 };
 
 const DEFAULT_NUMBER_CONFIG = {
@@ -1242,6 +1629,7 @@ const DEFAULT_REL_OPTIONS = {
   filters: {},
   formatting: {},
   groupByColumns: [],
+  unique_candidate_keys: [],
   order: {
     DragDrop_Order: true,
     Coluna_Order: 'order'
@@ -4932,7 +5320,8 @@ function parseRelation(jsonStr) {
       show_groupby: parsedRelOptions.show_groupby ?? DEFAULT_REL_OPTIONS.show_groupby,
       kind_specific: parsedRelOptions.kind_specific ?? DEFAULT_REL_OPTIONS.kind_specific,
       cardinality_min: parsedRelOptions.cardinality_min ?? DEFAULT_REL_OPTIONS.cardinality_min,
-      cardinality_max: parsedRelOptions.cardinality_max ?? DEFAULT_REL_OPTIONS.cardinality_max
+      cardinality_max: parsedRelOptions.cardinality_max ?? DEFAULT_REL_OPTIONS.cardinality_max,
+      unique_candidate_keys: parsedRelOptions.unique_candidate_keys ?? DEFAULT_REL_OPTIONS.unique_candidate_keys
     };
 
     const gvo = data.rel_options.general_view_options;
@@ -6879,6 +7268,42 @@ function formatCellValue(value, type, colName, st) {
     const preview = stripped.substring(0, 50) + (stripped.length > 50 ? '...' : '');
     return '<span class="html-card-icon" data-html="' + escapeAttr(String(value)) + '" title="' + escapeHtml(preview) + '">📄 ' + escapeHtml(preview) + '</span>';
   }
+  if (type === 'guid') {
+    return value ? '<span class="guid-cell-display" title="' + escapeHtml(String(value)) + '">' + escapeHtml(String(value)) + '</span>' : '';
+  }
+  if (type === 'ulid') {
+    const ts = value ? ulidTimestamp(String(value)) : null;
+    const tip = ts ? escapeHtml(String(value) + ' (' + ts.toISOString() + ')') : escapeHtml(String(value || ''));
+    return value ? '<span class="ulid-cell-display" title="' + tip + '">' + escapeHtml(String(value)) + '</span>' : '';
+  }
+  if (type === 'credit_card') {
+    if (!value || typeof value !== 'object') return '';
+    const cc = parseCreditCardValue(value);
+    const networkSym = CARD_NETWORK_SYMBOLS[cc.card_network] || '💳';
+    const display = cc.masked_number || ('**** ' + (cc.last4 || ''));
+    const expiry = cc.expiry_month && cc.expiry_year ? String(cc.expiry_month).padStart(2, '0') + '/' + String(cc.expiry_year).slice(-2) : '';
+    return '<span class="credit-card-cell-display" title="' + escapeHtml(cc.cardholder_name + (expiry ? ' ' + expiry : '')) + '">' + networkSym + ' ' + escapeHtml(display) + (cc.cardholder_name ? ' <small>' + escapeHtml(cc.cardholder_name) + '</small>' : '') + '</span>';
+  }
+  if (type === 'bank_account') {
+    if (!value || typeof value !== 'object') return '';
+    const ba = parseBankAccountValue(value);
+    const cc = getIBANCountry(ba.iban);
+    const flag = COUNTRY_FLAGS[cc] || '';
+    const formatted = formatIBAN(ba.iban);
+    return '<span class="bank-account-cell-display" title="' + escapeHtml((ba.bank_name || '') + ' ' + (ba.account_holder || '')) + '">' + flag + ' ' + escapeHtml(formatted) + (ba.bank_name ? ' <small>' + escapeHtml(ba.bank_name) + '</small>' : '') + '</span>';
+  }
+  if (type === 'isbn') {
+    if (!value) return '';
+    const formatted = formatISBN(String(value));
+    const valid = validateISBN(String(value));
+    return '<span class="isbn-cell-display' + (valid ? '' : ' isbn-invalid') + '" title="' + escapeHtml(formatted) + '">' + escapeHtml(formatted) + '</span>';
+  }
+  if (type === 'regular_expression') {
+    if (!value) return '';
+    const pattern = typeof value === 'object' ? (value.pattern || '') : String(value);
+    const flags = typeof value === 'object' ? (value.flags || '') : '';
+    return '<span class="regex-cell-display" title="' + escapeHtml('/' + pattern + '/' + flags) + '">/' + escapeHtml(pattern) + '/' + escapeHtml(flags) + '</span>';
+  }
   if (type === 'button' && value) {
     return '<span class="button-card-icon" title="' + t('relation.cards.actions') + '">🔘</span>';
   }
@@ -6894,7 +7319,7 @@ function formatCellValue(value, type, colName, st) {
 }
 
 // ─── Integrity Check ───────────────────────────────────────────────────
-const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search']);
+const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression']);
 const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
@@ -6904,7 +7329,8 @@ const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
   'qr_code', 'tabsheet', 'object', 'group',
   'email', 'tel', 'url', 'i18n',
-  'created_by', 'last_modified_by', 'created_when', 'last_modified_when'
+  'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
+  'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression'
 ]);
 const KNOWN_ATT_KEYS = new Set([
   'attribute_kind', 'name', 'short_name', 'association', 'lookup', 'pointer',
@@ -6919,7 +7345,7 @@ const KNOWN_ATT_KEYS = new Set([
   'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
   'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
   'counterparts', 'counterpart_display_atts', 'counterpart_visible_columns', '_active_kind',
-  'options'
+  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source'
 ]);
 const KNOWN_REL_OPTIONS_KEYS = new Set([...Object.keys(DEFAULT_REL_OPTIONS), 'uiState']);
 const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
@@ -7465,6 +7891,145 @@ ${forPdf ? '@media print { body { margin: 0; } }' : ''}
   return html;
 }
 
+function exportToTSV(items, columnNames) {
+  const escape = v => {
+    const s = v == null ? '' : String(v);
+    return s.replace(/\t/g, ' ').replace(/\n/g, ' ');
+  };
+  const header = columnNames.map(escape).join('\t');
+  const rows = items.map(row => row.map((cell, i) => {
+    if (cell && typeof cell === 'object' && cell.pot === 'relation') return escape('[Relation]');
+    if (cell && typeof cell === 'object') return escape(JSON.stringify(cell));
+    return escape(cell);
+  }).join('\t'));
+  return header + '\n' + rows.join('\n');
+}
+
+function exportToSQL(items, columnNames, columnKinds, relationName, dialect) {
+  const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
+  dialect = dialect || 'postgresql';
+  const sqlType = (kind) => {
+    if (kind === 'int') return 'INTEGER';
+    if (kind === 'float') return 'REAL';
+    if (kind === 'boolean') return 'BOOLEAN';
+    if (kind === 'date') return 'DATE';
+    if (kind === 'datetime') return 'TIMESTAMP';
+    if (kind === 'credit_card' || kind === 'bank_account' || kind === 'object' || kind === 'regular_expression') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
+    if (kind === 'relation') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
+    return 'TEXT';
+  };
+  const escSQL = v => v == null ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'";
+  let sql = `CREATE TABLE ${tableName} (\n`;
+  sql += columnNames.map((n, i) => `  ${n.replace(/[^a-zA-Z0-9_]/g, '_')} ${sqlType(columnKinds[i])}`).join(',\n');
+  sql += '\n);\n\n';
+  items.forEach(row => {
+    const vals = row.map((cell, i) => {
+      if (cell == null) return 'NULL';
+      if (typeof cell === 'object') return escSQL(JSON.stringify(cell));
+      if (typeof cell === 'boolean') return cell ? 'TRUE' : 'FALSE';
+      if (typeof cell === 'number') return String(cell);
+      return escSQL(cell);
+    });
+    sql += `INSERT INTO ${tableName} (${columnNames.map(n => n.replace(/[^a-zA-Z0-9_]/g, '_')).join(', ')}) VALUES (${vals.join(', ')});\n`;
+  });
+  return sql;
+}
+
+function exportToCassandraCQL(items, columnNames, columnKinds, relationName) {
+  const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
+  const cqlType = (kind) => {
+    if (kind === 'int') return 'int';
+    if (kind === 'float') return 'double';
+    if (kind === 'boolean') return 'boolean';
+    if (kind === 'date' || kind === 'datetime') return 'timestamp';
+    return 'text';
+  };
+  const escCQL = v => v == null ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
+  let cql = `CREATE TABLE IF NOT EXISTS ${tableName} (\n`;
+  cql += columnNames.map((n, i) => `  ${n.replace(/[^a-zA-Z0-9_]/g, '_')} ${cqlType(columnKinds[i])}`).join(',\n');
+  const idCol = columnNames.find(n => n.toLowerCase() === 'id') || columnNames[0];
+  cql += `,\n  PRIMARY KEY (${idCol.replace(/[^a-zA-Z0-9_]/g, '_')})\n);\n\n`;
+  items.forEach(row => {
+    const vals = row.map((cell, i) => {
+      if (cell == null) return 'null';
+      if (typeof cell === 'object') return escCQL(JSON.stringify(cell));
+      if (typeof cell === 'boolean') return String(cell);
+      if (typeof cell === 'number') return String(cell);
+      return escCQL(cell);
+    });
+    cql += `INSERT INTO ${tableName} (${columnNames.map(n => n.replace(/[^a-zA-Z0-9_]/g, '_')).join(', ')}) VALUES (${vals.join(', ')});\n`;
+  });
+  return cql;
+}
+
+function exportToFirebaseJSON(items, columnNames, relationName) {
+  const collection = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
+  const result = {};
+  items.forEach((row, idx) => {
+    const doc = {};
+    columnNames.forEach((name, i) => {
+      let val = row[i];
+      if (val && typeof val === 'object' && val.pot === 'relation') val = { _type: 'relation', items_count: val.items?.length || 0 };
+      doc[name] = val;
+    });
+    const docId = row[0] != null ? String(row[0]) : `doc_${idx}`;
+    result[docId] = doc;
+  });
+  return JSON.stringify({ [collection]: result }, null, 2);
+}
+
+function exportToInfluxDBLineProtocol(items, columnNames, columnKinds, relationName) {
+  const measurement = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
+  const dateColIdx = columnKinds.findIndex(k => k === 'datetime' || k === 'date');
+  const lines = [];
+  items.forEach(row => {
+    const tags = [];
+    const fields = [];
+    let timestamp = '';
+    columnNames.forEach((name, i) => {
+      const val = row[i];
+      if (val == null) return;
+      if (i === dateColIdx) {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) timestamp = ' ' + d.getTime() + '000000';
+        return;
+      }
+      const safeName = name.replace(/[ ,=]/g, '_');
+      if (typeof val === 'string' && (columnKinds[i] === 'string' || columnKinds[i] === 'select')) {
+        tags.push(`${safeName}=${String(val).replace(/[ ,=]/g, '_')}`);
+      } else if (typeof val === 'number') {
+        fields.push(`${safeName}=${val}`);
+      } else if (typeof val === 'boolean') {
+        fields.push(`${safeName}=${val}`);
+      } else {
+        fields.push(`${safeName}="${String(val).replace(/"/g, '\\"')}"`);
+      }
+    });
+    if (fields.length === 0) fields.push('_count=1i');
+    const tagStr = tags.length > 0 ? ',' + tags.join(',') : '';
+    lines.push(`${measurement}${tagStr} ${fields.join(',')}${timestamp}`);
+  });
+  return lines.join('\n');
+}
+
+function exportToDBUnitXML(items, columnNames, relationName) {
+  const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<dataset>\n';
+  items.forEach(row => {
+    const attrs = [];
+    columnNames.forEach((name, i) => {
+      const val = row[i];
+      if (val != null && val !== '') {
+        const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+        attrs.push(`${name.replace(/[^a-zA-Z0-9_]/g, '_')}="${escapeXML(strVal)}"`);
+      }
+    });
+    xml += `  <${tableName} ${attrs.join(' ')} />\n`;
+  });
+  xml += '</dataset>';
+  return xml;
+}
+
 function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -7514,10 +8079,16 @@ function showExportDialog(st) {
         <label class="export-label">${t('relation.export.format')}</label>
         <div class="export-radios">
           <label><input type="radio" name="export-format" value="csv" checked> CSV</label>
+          <label><input type="radio" name="export-format" value="tsv"> TSV</label>
           <label><input type="radio" name="export-format" value="excel"> Excel</label>
           <label><input type="radio" name="export-format" value="xml"> XML</label>
           <label><input type="radio" name="export-format" value="word"> Word / HTML</label>
           <label><input type="radio" name="export-format" value="pdf"> PDF</label>
+          <label><input type="radio" name="export-format" value="sql"> SQL</label>
+          <label><input type="radio" name="export-format" value="cassandra"> Cassandra CQL</label>
+          <label><input type="radio" name="export-format" value="firebase"> Firebase JSON</label>
+          <label><input type="radio" name="export-format" value="influxdb"> InfluxDB</label>
+          <label><input type="radio" name="export-format" value="dbunit"> DBUnit XML</label>
         </div>
       </div>
       <div class="export-section export-template-section" style="display:none">
@@ -7624,6 +8195,30 @@ function showExportDialog(st) {
         content = exportToHTML(items, columnNames, columnKinds, relationName, true);
         filename = `${relationName}.html`;
         mimeType = 'text/html;charset=utf-8';
+      } else if (format === 'tsv') {
+        content = exportToTSV(items, columnNames);
+        filename = `${relationName}.tsv`;
+        mimeType = 'text/tab-separated-values;charset=utf-8';
+      } else if (format === 'sql') {
+        content = exportToSQL(items, columnNames, columnKinds, relationName, 'postgresql');
+        filename = `${relationName}.sql`;
+        mimeType = 'application/sql;charset=utf-8';
+      } else if (format === 'cassandra') {
+        content = exportToCassandraCQL(items, columnNames, columnKinds, relationName);
+        filename = `${relationName}.cql`;
+        mimeType = 'text/plain;charset=utf-8';
+      } else if (format === 'firebase') {
+        content = exportToFirebaseJSON(items, columnNames, relationName);
+        filename = `${relationName}_firebase.json`;
+        mimeType = 'application/json;charset=utf-8';
+      } else if (format === 'influxdb') {
+        content = exportToInfluxDBLineProtocol(items, columnNames, columnKinds, relationName);
+        filename = `${relationName}.lp`;
+        mimeType = 'text/plain;charset=utf-8';
+      } else if (format === 'dbunit') {
+        content = exportToDBUnitXML(items, columnNames, relationName);
+        filename = `${relationName}_dbunit.xml`;
+        mimeType = 'application/xml;charset=utf-8';
       }
     }
 
@@ -9822,6 +10417,25 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       return wrapper;
     }
 
+    if (type === 'guid') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly guid-cell-display';
+      span.textContent = value || '—';
+      span.title = value || '';
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
+    if (type === 'ulid') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly ulid-cell-display';
+      span.textContent = value || '—';
+      const ts = value ? ulidTimestamp(String(value)) : null;
+      span.title = ts ? `${value} (${ts.toISOString()})` : (value || '');
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
     if (type === 'color') {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly';
@@ -9944,6 +10558,396 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     return wrapper;
   }
   
+  if (type === 'guid') {
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'guid-input-wrapper';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = value || '';
+    inp.readOnly = true;
+    inp.maxLength = 36;
+    inp.className = 'guid-cell-display';
+    inp.placeholder = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+    inp.dataset.row = rowIdx;
+    inp.dataset.col = colIdx;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'guid-generate-btn';
+    btn.textContent = '🔄';
+    btn.title = t('relation.guid.generate');
+    btn.addEventListener('click', () => { inp.value = generateGuid(); inp.dispatchEvent(new Event('input', { bubbles: true })); });
+    inputWrap.appendChild(inp);
+    inputWrap.appendChild(btn);
+    wrapper.appendChild(inputWrap);
+    return wrapper;
+  }
+  if (type === 'ulid') {
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'ulid-input-wrapper';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = value || '';
+    inp.readOnly = true;
+    inp.maxLength = 26;
+    inp.className = 'ulid-cell-display';
+    inp.placeholder = 'CROCKFORD-BASE32-26-CHARS';
+    inp.dataset.row = rowIdx;
+    inp.dataset.col = colIdx;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ulid-generate-btn';
+    btn.textContent = '🔄';
+    btn.title = t('relation.ulid.generate');
+    btn.addEventListener('click', () => { inp.value = generateUlid(); inp.dispatchEvent(new Event('input', { bubbles: true })); });
+    inputWrap.appendChild(inp);
+    inputWrap.appendChild(btn);
+    wrapper.appendChild(inputWrap);
+    return wrapper;
+  }
+  if (type === 'credit_card') {
+    const cc = parseCreditCardValue(value);
+    const form = document.createElement('div');
+    form.className = 'credit-card-form';
+    form.dataset.row = rowIdx;
+    form.dataset.col = colIdx;
+    const ccState = { pan: '', masked_number: cc.masked_number, last4: cc.last4, cardholder_name: cc.cardholder_name, card_network: cc.card_network, expiry_month: cc.expiry_month, expiry_year: cc.expiry_year, payment_token: cc.payment_token };
+    const panLabel = document.createElement('label');
+    panLabel.textContent = t('relation.credit_card.card_number') || 'Card Number';
+    const panInput = document.createElement('input');
+    panInput.type = 'text';
+    panInput.className = 'credit-card-number-input';
+    panInput.maxLength = 23;
+    panInput.placeholder = cc.masked_number || '0000 0000 0000 0000';
+    panInput.dataset.testid = 'input-credit-card-pan';
+    panInput.addEventListener('input', () => {
+      const raw = panInput.value.replace(/\D/g, '');
+      panInput.value = formatCardNumber(raw);
+      ccState.pan = raw;
+      const detected = detectCardNetwork(raw);
+      if (detected !== 'other') { networkSelect.value = detected; ccState.card_network = detected; }
+    });
+    panInput.addEventListener('blur', () => {
+      if (ccState.pan && ccState.pan.length >= 12) {
+        if (!validateLuhn(ccState.pan)) {
+          panInput.classList.add('input-error');
+          panInput.title = t('relation.credit_card.invalid_luhn') || 'Invalid card number';
+        } else {
+          panInput.classList.remove('input-error');
+          panInput.title = '';
+          ccState.masked_number = maskCardNumber(ccState.pan);
+          ccState.last4 = ccState.pan.slice(-4);
+          ccState.card_network = detectCardNetwork(ccState.pan);
+          networkSelect.value = ccState.card_network;
+        }
+      }
+    });
+    const pciNotice = document.createElement('small');
+    pciNotice.className = 'credit-card-pci-notice';
+    pciNotice.textContent = t('relation.credit_card.pci_warning') || 'Full number is not stored (PCI DSS)';
+    const holderLabel = document.createElement('label');
+    holderLabel.textContent = t('relation.credit_card.cardholder') || 'Cardholder Name';
+    const holderInput = document.createElement('input');
+    holderInput.type = 'text';
+    holderInput.value = cc.cardholder_name;
+    holderInput.placeholder = 'CARDHOLDER NAME';
+    holderInput.dataset.testid = 'input-credit-card-holder';
+    holderInput.addEventListener('input', () => { holderInput.value = holderInput.value.toUpperCase(); ccState.cardholder_name = holderInput.value; });
+    const networkLabel = document.createElement('label');
+    networkLabel.textContent = t('relation.credit_card.network') || 'Network';
+    const networkSelect = document.createElement('select');
+    networkSelect.dataset.testid = 'select-credit-card-network';
+    ['visa', 'mastercard', 'amex', 'discover', 'jcb', 'unionpay', 'diners', 'maestro', 'other'].forEach(n => {
+      const opt = document.createElement('option');
+      opt.value = n;
+      opt.textContent = n.charAt(0).toUpperCase() + n.slice(1);
+      if (n === cc.card_network) opt.selected = true;
+      networkSelect.appendChild(opt);
+    });
+    networkSelect.addEventListener('change', () => { ccState.card_network = networkSelect.value; });
+    const expiryWrap = document.createElement('div');
+    expiryWrap.className = 'credit-card-expiry';
+    const expiryLabel = document.createElement('label');
+    expiryLabel.textContent = t('relation.credit_card.expiry') || 'Expiry';
+    const monthInput = document.createElement('input');
+    monthInput.type = 'number';
+    monthInput.min = 1;
+    monthInput.max = 12;
+    monthInput.value = cc.expiry_month || '';
+    monthInput.placeholder = 'MM';
+    monthInput.style.width = '50px';
+    monthInput.dataset.testid = 'input-credit-card-month';
+    monthInput.addEventListener('input', () => { ccState.expiry_month = parseInt(monthInput.value, 10) || null; });
+    const yearInput = document.createElement('input');
+    yearInput.type = 'number';
+    yearInput.min = 2020;
+    yearInput.max = 2099;
+    yearInput.value = cc.expiry_year || '';
+    yearInput.placeholder = 'YYYY';
+    yearInput.style.width = '70px';
+    yearInput.dataset.testid = 'input-credit-card-year';
+    yearInput.addEventListener('input', () => { ccState.expiry_year = parseInt(yearInput.value, 10) || null; });
+    expiryWrap.appendChild(expiryLabel);
+    expiryWrap.appendChild(monthInput);
+    expiryWrap.appendChild(document.createTextNode(' / '));
+    expiryWrap.appendChild(yearInput);
+    const tokenLabel = document.createElement('label');
+    tokenLabel.textContent = t('relation.credit_card.token') || 'Payment Token';
+    const tokenInput = document.createElement('input');
+    tokenInput.type = 'text';
+    tokenInput.value = cc.payment_token || '';
+    tokenInput.placeholder = 'token (optional)';
+    tokenInput.dataset.testid = 'input-credit-card-token';
+    tokenInput.addEventListener('input', () => { ccState.payment_token = tokenInput.value; });
+    form.appendChild(panLabel);
+    form.appendChild(panInput);
+    form.appendChild(pciNotice);
+    form.appendChild(holderLabel);
+    form.appendChild(holderInput);
+    form.appendChild(networkLabel);
+    form.appendChild(networkSelect);
+    form.appendChild(expiryWrap);
+    form.appendChild(tokenLabel);
+    form.appendChild(tokenInput);
+    form._getCreditCardValue = () => ({
+      masked_number: ccState.masked_number,
+      last4: ccState.last4,
+      cardholder_name: ccState.cardholder_name,
+      card_network: ccState.card_network,
+      expiry_month: ccState.expiry_month,
+      expiry_year: ccState.expiry_year,
+      payment_token: ccState.payment_token
+    });
+    wrapper.appendChild(form);
+    return wrapper;
+  }
+  if (type === 'bank_account') {
+    const ba = parseBankAccountValue(value);
+    const form = document.createElement('div');
+    form.className = 'bank-account-form';
+    form.dataset.row = rowIdx;
+    form.dataset.col = colIdx;
+    const baState = { ...ba };
+    const ibanLabel = document.createElement('label');
+    ibanLabel.textContent = t('relation.bank_account.iban') || 'IBAN';
+    const ibanInput = document.createElement('input');
+    ibanInput.type = 'text';
+    ibanInput.value = formatIBAN(ba.iban);
+    ibanInput.placeholder = 'XX00 0000 0000 0000 0000 00';
+    ibanInput.dataset.testid = 'input-bank-account-iban';
+    ibanInput.addEventListener('input', () => {
+      const raw = ibanInput.value.replace(/\s/g, '').toUpperCase();
+      ibanInput.value = formatIBAN(raw);
+      baState.iban = raw;
+    });
+    ibanInput.addEventListener('blur', () => {
+      if (baState.iban && !validateIBAN(baState.iban)) {
+        ibanInput.classList.add('input-error');
+        ibanInput.title = t('relation.bank_account.invalid_iban') || 'Invalid IBAN';
+      } else {
+        ibanInput.classList.remove('input-error');
+        ibanInput.title = '';
+      }
+    });
+    const bicLabel = document.createElement('label');
+    bicLabel.textContent = t('relation.bank_account.bic') || 'BIC/SWIFT';
+    const bicInput = document.createElement('input');
+    bicInput.type = 'text';
+    bicInput.value = ba.bic_swift;
+    bicInput.maxLength = 11;
+    bicInput.placeholder = 'BANKCCLL(XXX)';
+    bicInput.dataset.testid = 'input-bank-account-bic';
+    bicInput.addEventListener('input', () => {
+      bicInput.value = bicInput.value.toUpperCase();
+      baState.bic_swift = bicInput.value;
+      const derived = deriveBankName(bicInput.value);
+      if (derived && !bankNameInput.value) { bankNameInput.value = derived; baState.bank_name = derived; }
+    });
+    bicInput.addEventListener('blur', () => {
+      if (baState.bic_swift && !validateBIC(baState.bic_swift)) {
+        bicInput.classList.add('input-error');
+        bicInput.title = t('relation.bank_account.invalid_bic') || 'Invalid BIC/SWIFT';
+      } else {
+        bicInput.classList.remove('input-error');
+        bicInput.title = '';
+      }
+    });
+    const bankNameLabel = document.createElement('label');
+    bankNameLabel.textContent = t('relation.bank_account.bank_name') || 'Bank Name';
+    const bankNameInput = document.createElement('input');
+    bankNameInput.type = 'text';
+    bankNameInput.value = ba.bank_name;
+    bankNameInput.dataset.testid = 'input-bank-account-name';
+    bankNameInput.addEventListener('input', () => { baState.bank_name = bankNameInput.value; });
+    const holderLabel = document.createElement('label');
+    holderLabel.textContent = t('relation.bank_account.holder') || 'Account Holder';
+    const holderInput = document.createElement('input');
+    holderInput.type = 'text';
+    holderInput.value = ba.account_holder;
+    holderInput.dataset.testid = 'input-bank-account-holder';
+    holderInput.addEventListener('input', () => { baState.account_holder = holderInput.value; });
+    const typeLabel = document.createElement('label');
+    typeLabel.textContent = t('relation.bank_account.account_type') || 'Account Type';
+    const typeSelect = document.createElement('select');
+    typeSelect.dataset.testid = 'select-bank-account-type';
+    ['current', 'savings', 'business', 'joint', 'other'].forEach(tp => {
+      const opt = document.createElement('option');
+      opt.value = tp;
+      opt.textContent = t('relation.bank_account.type_' + tp) || tp;
+      if (tp === ba.account_type) opt.selected = true;
+      typeSelect.appendChild(opt);
+    });
+    typeSelect.addEventListener('change', () => { baState.account_type = typeSelect.value; });
+    const currLabel = document.createElement('label');
+    currLabel.textContent = t('relation.bank_account.currency') || 'Currency';
+    const currInput = document.createElement('input');
+    currInput.type = 'text';
+    currInput.value = ba.currency;
+    currInput.maxLength = 3;
+    currInput.placeholder = 'EUR';
+    currInput.dataset.testid = 'input-bank-account-currency';
+    currInput.addEventListener('input', () => { currInput.value = currInput.value.toUpperCase(); baState.currency = currInput.value; });
+    form.appendChild(ibanLabel);
+    form.appendChild(ibanInput);
+    form.appendChild(bicLabel);
+    form.appendChild(bicInput);
+    form.appendChild(bankNameLabel);
+    form.appendChild(bankNameInput);
+    form.appendChild(holderLabel);
+    form.appendChild(holderInput);
+    form.appendChild(typeLabel);
+    form.appendChild(typeSelect);
+    form.appendChild(currLabel);
+    form.appendChild(currInput);
+    form._getBankAccountValue = () => ({ ...baState });
+    wrapper.appendChild(form);
+    return wrapper;
+  }
+  if (type === 'isbn') {
+    const isbnWrap = document.createElement('div');
+    isbnWrap.className = 'isbn-input-wrapper';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = value ? formatISBN(String(value)) : '';
+    inp.maxLength = 17;
+    inp.placeholder = '978-0-00-000000-0';
+    inp.dataset.row = rowIdx;
+    inp.dataset.col = colIdx;
+    inp.dataset.testid = 'input-isbn';
+    inp.addEventListener('blur', () => {
+      const raw = inp.value.replace(/[-\s]/g, '');
+      if (raw && !validateISBN(raw)) {
+        inp.classList.add('input-error');
+        inp.title = t('relation.isbn.invalid') || 'Invalid ISBN';
+      } else {
+        inp.classList.remove('input-error');
+        inp.title = '';
+      }
+    });
+    const convertBtn = document.createElement('button');
+    convertBtn.type = 'button';
+    convertBtn.className = 'isbn-convert-btn';
+    convertBtn.textContent = '⇄';
+    convertBtn.title = t('relation.isbn.convert') || 'Convert ISBN-10 ↔ ISBN-13';
+    convertBtn.addEventListener('click', () => {
+      const raw = inp.value.replace(/[-\s]/g, '');
+      let converted = null;
+      if (raw.length === 10) converted = isbn10to13(raw);
+      else if (raw.length === 13) converted = isbn13to10(raw);
+      if (converted) { inp.value = formatISBN(converted); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    const linksBtn = document.createElement('button');
+    linksBtn.type = 'button';
+    linksBtn.className = 'isbn-links-btn';
+    linksBtn.textContent = '🔗';
+    linksBtn.title = t('relation.isbn.bookstores') || 'Bookstore Links';
+    linksBtn.addEventListener('click', () => {
+      const raw = inp.value.replace(/[-\s]/g, '');
+      if (!raw) return;
+      const links = getISBNBookstoreLinks(raw);
+      const popup = document.createElement('div');
+      popup.className = 'isbn-links-popup';
+      Object.entries(links).forEach(([name, url]) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = name.replace(/_/g, ' ');
+        popup.appendChild(a);
+      });
+      const closeP = (e) => { if (!popup.contains(e.target)) { popup.remove(); document.removeEventListener('click', closeP); } };
+      document.addEventListener('click', closeP);
+      isbnWrap.appendChild(popup);
+    });
+    isbnWrap.appendChild(inp);
+    isbnWrap.appendChild(convertBtn);
+    isbnWrap.appendChild(linksBtn);
+    wrapper.appendChild(isbnWrap);
+    return wrapper;
+  }
+  if (type === 'regular_expression') {
+    const reVal = typeof value === 'object' && value ? value : { pattern: value ? String(value) : '', flags: '', test_cases: [] };
+    const form = document.createElement('div');
+    form.className = 'regex-form';
+    form.dataset.row = rowIdx;
+    form.dataset.col = colIdx;
+    const reState = { pattern: reVal.pattern || '', flags: reVal.flags || '', test_cases: reVal.test_cases || [] };
+    const patternLabel = document.createElement('label');
+    patternLabel.textContent = t('relation.regex.pattern') || 'Pattern';
+    const patternInput = document.createElement('input');
+    patternInput.type = 'text';
+    patternInput.value = reState.pattern;
+    patternInput.placeholder = '^[a-z]+$';
+    patternInput.dataset.testid = 'input-regex-pattern';
+    patternInput.addEventListener('input', () => {
+      reState.pattern = patternInput.value;
+      if (!validateRegExpPattern(patternInput.value)) {
+        patternInput.classList.add('input-error');
+      } else {
+        patternInput.classList.remove('input-error');
+      }
+      updateTestResults();
+    });
+    const flagsLabel = document.createElement('label');
+    flagsLabel.textContent = t('relation.regex.flags') || 'Flags';
+    const flagsInput = document.createElement('input');
+    flagsInput.type = 'text';
+    flagsInput.value = reState.flags;
+    flagsInput.maxLength = 6;
+    flagsInput.placeholder = 'gimsuvy';
+    flagsInput.style.width = '60px';
+    flagsInput.dataset.testid = 'input-regex-flags';
+    flagsInput.addEventListener('input', () => { reState.flags = flagsInput.value; updateTestResults(); });
+    const testArea = document.createElement('div');
+    testArea.className = 'regex-test-area';
+    const testLabel = document.createElement('label');
+    testLabel.textContent = t('relation.regex.test_string') || 'Test';
+    const testInput = document.createElement('input');
+    testInput.type = 'text';
+    testInput.placeholder = 'test string...';
+    testInput.dataset.testid = 'input-regex-test';
+    const testResult = document.createElement('span');
+    testResult.className = 'regex-test-result';
+    function updateTestResults() {
+      if (!testInput.value) { testResult.textContent = ''; return; }
+      const result = testRegExpPattern(reState.pattern, reState.flags, testInput.value);
+      if (result.error) { testResult.textContent = '⚠ ' + result.error; testResult.className = 'regex-test-result regex-error'; }
+      else if (result.match) { testResult.textContent = '✓'; testResult.className = 'regex-test-result regex-match'; }
+      else { testResult.textContent = '✗'; testResult.className = 'regex-test-result regex-no-match'; }
+    }
+    testInput.addEventListener('input', updateTestResults);
+    testArea.appendChild(testLabel);
+    testArea.appendChild(testInput);
+    testArea.appendChild(testResult);
+    form.appendChild(patternLabel);
+    form.appendChild(patternInput);
+    form.appendChild(flagsLabel);
+    form.appendChild(flagsInput);
+    form.appendChild(testArea);
+    form._getRegexValue = () => ({ pattern: reState.pattern, flags: reState.flags, test_cases: reState.test_cases });
+    wrapper.appendChild(form);
+    return wrapper;
+  }
+
   if (type === 'pointer') {
     return buildPointerCell(value, rowIdx, colIdx, true, st);
   } else if (type === 'relation') {
@@ -13512,6 +14516,10 @@ function showMultiCopyDialog(st) {
         for (let i = 0; i < count; i++) {
           const newRow = [...row];
           if (idColIdx !== -1) newRow[idColIdx] = getNextNegativeId(st);
+          st.columnTypes.forEach((ct, ci) => {
+            if (ct === 'guid') newRow[ci] = generateGuid();
+            if (ct === 'ulid') newRow[ci] = generateUlid();
+          });
           st.relation.items.push(newRow);
           totalCopied++;
         }
@@ -19894,10 +20902,12 @@ function showRowCopyDialog(st, rowIdx) {
             const newRow = [...row];
             if (idColIdx !== -1) {
               newRow[idColIdx] = getNextNegativeId(st);
-              st.relation.items.push(newRow);
-            } else {
-              st.relation.items.push(newRow);
             }
+            st.columnTypes.forEach((ct, ci) => {
+              if (ct === 'guid') newRow[ci] = generateGuid();
+              if (ct === 'ulid') newRow[ci] = generateUlid();
+            });
+            st.relation.items.push(newRow);
           }
           
           setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -19936,6 +20946,11 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
   const defaultRow = st.columnTypes.map((type, idx) => {
     if (type === 'id') return getNextNegativeId(st);
     if (type === 'boolean') return false;
+    if (type === 'guid') return generateGuid();
+    if (type === 'ulid') return generateUlid();
+    if (type === 'credit_card') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
+    if (type === 'bank_account') return { iban: '', bic_swift: '', bank_name: '', account_holder: '', account_type: 'current', currency: 'EUR' };
+    if (type === 'regular_expression') return { pattern: '', flags: '', test_cases: [] };
     const att = getAtt(st, idx);
     if (isAssociationAtt(att)) return createEmptyAssociationRelation();
     if (type === 'relation') return null;
@@ -20064,6 +21079,15 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
           newRow[colIdx] = defaultRow[colIdx];
         } else if (type === 'i18n' || type === 'object') {
           newRow[colIdx] = defaultRow[colIdx];
+        } else if (type === 'credit_card') {
+          const ccForm = container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
+          newRow[colIdx] = ccForm && ccForm._getCreditCardValue ? ccForm._getCreditCardValue() : defaultRow[colIdx];
+        } else if (type === 'bank_account') {
+          const baForm = container.querySelector(`.bank-account-form[data-col="${colIdx}"]`);
+          newRow[colIdx] = baForm && baForm._getBankAccountValue ? baForm._getBankAccountValue() : defaultRow[colIdx];
+        } else if (type === 'regular_expression') {
+          const reForm = container.querySelector(`.regex-form[data-col="${colIdx}"]`);
+          newRow[colIdx] = reForm && reForm._getRegexValue ? reForm._getRegexValue() : defaultRow[colIdx];
         } else {
           const colAtt = getAtt(st, colIdx);
           if (isMultiBehavior(type, colAtt)) {
@@ -20365,6 +21389,15 @@ function showRowEditDialog(st, rowIdx) {
               } else if (type === 'radio') {
                 const checked = input.querySelector('input[type="radio"]:checked');
                 value = checked ? checked.value : null;
+              } else if (type === 'credit_card') {
+                const ccForm = input.closest ? input : container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
+                value = ccForm && ccForm._getCreditCardValue ? ccForm._getCreditCardValue() : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'bank_account') {
+                const baForm = input.closest ? input : container.querySelector(`.bank-account-form[data-col="${colIdx}"]`);
+                value = baForm && baForm._getBankAccountValue ? baForm._getBankAccountValue() : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'regular_expression') {
+                const reForm = input.closest ? input : container.querySelector(`.regex-form[data-col="${colIdx}"]`);
+                value = reForm && reForm._getRegexValue ? reForm._getRegexValue() : st.relation.items[targetRowIdx][colIdx];
               } else {
                 value = input.value;
               }
@@ -26660,6 +27693,7 @@ function initRelationInstance(container, relationData, options = {}) {
     kind_specific: parsedRelOptions.kind_specific ?? DEFAULT_REL_OPTIONS.kind_specific,
     cardinality_min: parsedRelOptions.cardinality_min ?? DEFAULT_REL_OPTIONS.cardinality_min,
     cardinality_max: parsedRelOptions.cardinality_max ?? DEFAULT_REL_OPTIONS.cardinality_max,
+    unique_candidate_keys: parsedRelOptions.unique_candidate_keys ?? DEFAULT_REL_OPTIONS.unique_candidate_keys,
     columns_visible: parsedRelOptions.columns_visible ?? null,
     sortCriteria: parsedRelOptions.sortCriteria ?? [],
     filters: parsedRelOptions.filters ?? {},
@@ -28335,7 +29369,8 @@ function getAllKindTypes() {
     'multi_int', 'multi_float', 'multi_boolean', 'multi_date',
     'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
     'multi_email', 'multi_tel', 'multi_url', 'multi_color',
-    'multi_search', 'qr_code', 'tabsheet', 'object', 'i18n', 'group'
+    'multi_search', 'qr_code', 'tabsheet', 'object', 'i18n', 'group',
+    'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression'
   ];
 }
 
@@ -28821,6 +29856,36 @@ function buildRelOptionsPanel(st, reRender) {
   secCardinality.appendChild(makeNumberRow('relation.structure.ro_cardinality_min', 'cardinality_min', { min: 0 }));
   secCardinality.appendChild(makeNumberRow('relation.structure.ro_cardinality_max', 'cardinality_max', { nullable: true }));
   body.appendChild(secCardinality);
+
+  const secCandidateKeys = makeSection(t('relation.unique.candidate_keys') || 'Candidate Keys');
+  const ckRow = document.createElement('div');
+  ckRow.className = 'ro-field-row';
+  const ckLabel = document.createElement('label');
+  ckLabel.textContent = t('relation.unique.candidate_keys') || 'Candidate Keys (JSON)';
+  ckLabel.title = 'Array of arrays of column names, min 2 each: [["col1","col2"], ["col3","col4"]]';
+  const ckInput = document.createElement('textarea');
+  ckInput.className = 'ro-input ro-json-input';
+  ckInput.rows = 3;
+  ckInput.style.width = '100%';
+  ckInput.style.fontFamily = 'monospace';
+  ckInput.style.fontSize = '12px';
+  ckInput.value = JSON.stringify(ro.unique_candidate_keys || [], null, 2);
+  ckInput.addEventListener('change', () => {
+    try {
+      const parsed = JSON.parse(ckInput.value);
+      if (Array.isArray(parsed)) {
+        ro.unique_candidate_keys = parsed;
+        ckInput.classList.remove('input-error');
+        commitChange('unique_candidate_keys', ro.unique_candidate_keys);
+      }
+    } catch (e) {
+      ckInput.classList.add('input-error');
+    }
+  });
+  ckRow.appendChild(ckLabel);
+  ckRow.appendChild(ckInput);
+  secCandidateKeys.appendChild(ckRow);
+  body.appendChild(secCandidateKeys);
 
   const secHierarchy = makeSection('relation.structure.ro_hierarchy_section');
   secHierarchy.appendChild(makeToggleRow('relation.structure.ro_show_hierarchy', 'show_hierarchy'));
@@ -29909,6 +30974,18 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
       makeField(body, 'Interface Width', 'select', [currentAtt?.interface_width || '', ['', 'tiny', 'short', 'doubleshort', 'long']], (val) => {
         ensureChanges();
         pendingChanges[idx].att.interface_width = val || undefined;
+      });
+      makeField(body, t('relation.structure.unique_in_relation') || 'Unique in Relation', 'checkbox', currentAtt?.unique_in_relation || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.unique_in_relation = val;
+      });
+      makeField(body, t('relation.structure.unique_in_multiple') || 'Unique in Multiple', 'checkbox', currentAtt?.unique_in_multiple || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.unique_in_multiple = val;
+      });
+      makeField(body, t('relation.structure.validation_regex') || 'Validation Regex', 'text', currentAtt?.validation_regex || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.validation_regex = val || null;
       });
     }
   }));

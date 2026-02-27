@@ -1661,6 +1661,122 @@ window.RELATION_TRANSLATIONS = {
   "relation.audit.created_when": { pt: "Data de criação", en: "Creation date", es: "Fecha de creación", fr: "Date de création", it: "Data di creazione", de: "Erstellungsdatum" },
   "relation.audit.last_modified_by": { pt: "Modificado por", en: "Modified by", es: "Modificado por", fr: "Modifié par", it: "Modificato da", de: "Geändert von" },
   "relation.audit.last_modified_when": { pt: "Data de modificação", en: "Modification date", es: "Fecha de modificación", fr: "Date de modificación", it: "Data di modifica", de: "Änderungsdatum" },
+
+  // ─── GUID & ULID KINDS ──────────────────────────────────────────
+  "relation.kind.guid": { pt: "GUID", en: "GUID", es: "GUID", fr: "GUID", it: "GUID", de: "GUID" },
+  "relation.kind.ulid": { pt: "ULID", en: "ULID", es: "ULID", fr: "ULID", it: "ULID", de: "ULID" },
+  "relation.guid.generate": { pt: "Gerar GUID", en: "Generate GUID", es: "Generar GUID", fr: "Générer GUID", it: "Genera GUID", de: "GUID generieren" },
+  "relation.guid.invalid": { pt: "GUID inválido", en: "Invalid GUID", es: "GUID inválido", fr: "GUID invalide", it: "GUID non valido", de: "Ungültige GUID" },
+  "relation.guid.regenerate": { pt: "Regenerar", en: "Regenerate", es: "Regenerar", fr: "Régénérer", it: "Rigenera", de: "Neu generieren" },
+  "relation.ulid.generate": { pt: "Gerar ULID", en: "Generate ULID", es: "Generar ULID", fr: "Générer ULID", it: "Genera ULID", de: "ULID generieren" },
+  "relation.ulid.invalid": { pt: "ULID inválido", en: "Invalid ULID", es: "ULID inválido", fr: "ULID invalide", it: "ULID non valido", de: "Ungültige ULID" },
+  "relation.ulid.timestamp": { pt: "Criado em", en: "Created at", es: "Creado en", fr: "Créé le", it: "Creato il", de: "Erstellt am" },
+
+  // ─── UNIQUENESS CONSTRAINTS ─────────────────────────────────────
+  "relation.unique.duplicate_value": { pt: "Valor duplicado na coluna '{col}'", en: "Duplicate value in column '{col}'", es: "Valor duplicado en la columna '{col}'", fr: "Valeur en double dans la colonne '{col}'", it: "Valore duplicato nella colonna '{col}'", de: "Doppelter Wert in Spalte '{col}'" },
+  "relation.unique.duplicate_multi": { pt: "Valor duplicado dentro do campo múltiplo", en: "Duplicate value within multi-value field", es: "Valor duplicado dentro del campo múltiple", fr: "Valeur en double dans le champ multiple", it: "Valore duplicato nel campo multiplo", de: "Doppelter Wert im Mehrfachfeld" },
+  "relation.unique.candidate_key_violation": { pt: "Violação de chave candidata: {keys}", en: "Candidate key violation: {keys}", es: "Violación de clave candidata: {keys}", fr: "Violation de clé candidate : {keys}", it: "Violazione chiave candidata: {keys}", de: "Kandidatenschlüssel-Verletzung: {keys}" },
+  "relation.structure.unique_in_relation": { pt: "Único na relação", en: "Unique in relation", es: "Único en la relación", fr: "Unique dans la relation", it: "Unico nella relazione", de: "Eindeutig in der Relation" },
+  "relation.structure.unique_in_multiple": { pt: "Único no múltiplo", en: "Unique in multiple", es: "Único en el múltiple", fr: "Unique dans le multiple", it: "Unico nel multiplo", de: "Eindeutig im Mehrfachfeld" },
+  "relation.structure.unique_candidate_keys": { pt: "Chaves candidatas", en: "Candidate keys", es: "Claves candidatas", fr: "Clés candidates", it: "Chiavi candidate", de: "Kandidatenschlüssel" },
+
+  // ─── VALIDATION REGEX ───────────────────────────────────────────
+  "relation.validation.regex_fail": { pt: "Valor não corresponde ao padrão: {pattern}", en: "Value does not match pattern: {pattern}", es: "El valor no coincide con el patrón: {pattern}", fr: "La valeur ne correspond pas au motif : {pattern}", it: "Il valore non corrisponde al pattern: {pattern}", de: "Wert entspricht nicht dem Muster: {pattern}" },
+  "relation.structure.validation_regex": { pt: "Expressão regular de validação", en: "Validation regex", es: "Expresión regular de validación", fr: "Expression régulière de validation", it: "Espressione regolare di validazione", de: "Validierungs-Regex" },
+
+  // ─── OPTIONS SOURCE ─────────────────────────────────────────────
+  "relation.structure.options_source": { pt: "Origem das opções", en: "Options source", es: "Origen de las opciones", fr: "Source des options", it: "Origine delle opzioni", de: "Optionsquelle" },
+  "relation.structure.options_source_inline": { pt: "Opções internas", en: "Inline options", es: "Opciones internas", fr: "Options internes", it: "Opzioni interne", de: "Inline-Optionen" },
+  "relation.structure.options_source_external": { pt: "Origem externa", en: "External source", es: "Origen externo", fr: "Source externe", it: "Origine esterna", de: "Externe Quelle" },
+  "relation.structure.options_source_type": { pt: "Tipo de origem", en: "Source type", es: "Tipo de origen", fr: "Type de source", it: "Tipo di origine", de: "Quellentyp" },
+  "relation.structure.options_source_name": { pt: "Nome do conjunto de opções", en: "Option set name", es: "Nombre del conjunto de opciones", fr: "Nom du jeu d'options", it: "Nome del set di opzioni", de: "Optionssatzname" },
+  "relation.options_source.not_found": { pt: "Conjunto de opções não encontrado", en: "Option set not found", es: "Conjunto de opciones no encontrado", fr: "Jeu d'options non trouvé", it: "Set di opzioni non trovato", de: "Optionssatz nicht gefunden" },
+
+  // ─── MENUS ──────────────────────────────────────────────────────
+  "relation.kind.menu": { pt: "Menu", en: "Menu", es: "Menú", fr: "Menu", it: "Menu", de: "Menü" },
+  "relation.menu.horizontal": { pt: "Horizontal", en: "Horizontal", es: "Horizontal", fr: "Horizontal", it: "Orizzontale", de: "Horizontal" },
+  "relation.menu.vertical": { pt: "Vertical", en: "Vertical", es: "Vertical", fr: "Vertical", it: "Verticale", de: "Vertikal" },
+  "relation.menu.no_action": { pt: "Nenhuma ação configurada", en: "No action configured", es: "Ninguna acción configurada", fr: "Aucune action configurée", it: "Nessuna azione configurata", de: "Keine Aktion konfiguriert" },
+  "relation.menu.execute": { pt: "Executar", en: "Execute", es: "Ejecutar", fr: "Exécuter", it: "Esegui", de: "Ausführen" },
+  "relation.menu.code_error": { pt: "Erro na execução do código", en: "Code execution failed", es: "Error en la ejecución del código", fr: "Échec de l'exécution du code", it: "Errore nell'esecuzione del codice", de: "Codeausführung fehlgeschlagen" },
+
+  // ─── RBAC ───────────────────────────────────────────────────────
+  "relation.rbac.role_name": { pt: "Nome do papel", en: "Role name", es: "Nombre del rol", fr: "Nom du rôle", it: "Nome del ruolo", de: "Rollenname" },
+  "relation.rbac.description": { pt: "Descrição", en: "Description", es: "Descripción", fr: "Description", it: "Descrizione", de: "Beschreibung" },
+  "relation.rbac.priority": { pt: "Prioridade", en: "Priority", es: "Prioridad", fr: "Priorité", it: "Priorità", de: "Priorität" },
+  "relation.rbac.active": { pt: "Ativo", en: "Active", es: "Activo", fr: "Actif", it: "Attivo", de: "Aktiv" },
+  "relation.rbac.mutually_exclusive": { pt: "Mutuamente exclusivo com", en: "Mutually exclusive with", es: "Mutuamente exclusivo con", fr: "Mutuellement exclusif avec", it: "Mutuamente esclusivo con", de: "Gegenseitig ausschließend mit" },
+  "relation.rbac.max_members": { pt: "Máximo de membros", en: "Maximum members", es: "Máximo de miembros", fr: "Nombre max de membres", it: "Massimo di membri", de: "Maximale Mitglieder" },
+  "relation.rbac.usernames": { pt: "Nomes de utilizador", en: "Usernames", es: "Nombres de usuario", fr: "Noms d'utilisateur", it: "Nomi utente", de: "Benutzernamen" },
+  "relation.rbac.actor_role": { pt: "Papel do ator", en: "Actor role", es: "Rol del actor", fr: "Rôle de l'acteur", it: "Ruolo dell'attore", de: "Akteurrolle" },
+  "relation.rbac.resource_type": { pt: "Tipo de recurso", en: "Resource type", es: "Tipo de recurso", fr: "Type de ressource", it: "Tipo di risorsa", de: "Ressourcentyp" },
+  "relation.rbac.resource_id": { pt: "ID do recurso", en: "Resource ID", es: "ID del recurso", fr: "ID de la ressource", it: "ID della risorsa", de: "Ressourcen-ID" },
+  "relation.rbac.action": { pt: "Ação", en: "Action", es: "Acción", fr: "Action", it: "Azione", de: "Aktion" },
+  "relation.rbac.effect": { pt: "Efeito", en: "Effect", es: "Efecto", fr: "Effet", it: "Effetto", de: "Wirkung" },
+  "relation.rbac.allow": { pt: "Permitir", en: "Allow", es: "Permitir", fr: "Autoriser", it: "Consenti", de: "Erlauben" },
+  "relation.rbac.deny": { pt: "Negar", en: "Deny", es: "Denegar", fr: "Refuser", it: "Nega", de: "Verweigern" },
+  "relation.rbac.permission_matrix": { pt: "Matriz de permissões", en: "Permission matrix", es: "Matriz de permisos", fr: "Matrice des permissions", it: "Matrice permessi", de: "Berechtigungsmatrix" },
+  "relation.rbac.effective_permissions": { pt: "Permissões efetivas", en: "Effective permissions", es: "Permisos efectivos", fr: "Permissions effectives", it: "Permessi effettivi", de: "Effektive Berechtigungen" },
+  "relation.rbac.role_hierarchy": { pt: "Hierarquia de papéis", en: "Role hierarchy", es: "Jerarquía de roles", fr: "Hiérarchie des rôles", it: "Gerarchia dei ruoli", de: "Rollenhierarchie" },
+  "relation.rbac.separation_of_duty": { pt: "Separação de funções", en: "Separation of duty", es: "Separación de funciones", fr: "Séparation des fonctions", it: "Separazione dei compiti", de: "Aufgabentrennung" },
+  "relation.rbac.insufficient_permissions": { pt: "Permissões insuficientes", en: "Insufficient permissions", es: "Permisos insuficientes", fr: "Permissions insuffisantes", it: "Permessi insufficienti", de: "Unzureichende Berechtigungen" },
+  "relation.rbac.not_configured": { pt: "RBAC não configurado — todas as ações permitidas", en: "RBAC not configured — all actions allowed", es: "RBAC no configurado — todas las acciones permitidas", fr: "RBAC non configuré — toutes les actions autorisées", it: "RBAC non configurato — tutte le azioni consentite", de: "RBAC nicht konfiguriert — alle Aktionen erlaubt" },
+  "relation.rbac.sod_violation": { pt: "O papel '{roleA}' é mutuamente exclusivo com '{roleB}'. Um ator não pode ter ambos.", en: "Role '{roleA}' is mutually exclusive with '{roleB}'. An actor cannot hold both.", es: "El rol '{roleA}' es mutuamente exclusivo con '{roleB}'. Un actor no puede tener ambos.", fr: "Le rôle '{roleA}' est mutuellement exclusif avec '{roleB}'. Un acteur ne peut pas avoir les deux.", it: "Il ruolo '{roleA}' è mutuamente esclusivo con '{roleB}'. Un attore non può avere entrambi.", de: "Rolle '{roleA}' ist gegenseitig ausschließend mit '{roleB}'. Ein Akteur kann nicht beide haben." },
+  "relation.rbac.max_members_exceeded": { pt: "O papel '{role}' atingiu o máximo de {max} membros.", en: "Role '{role}' has reached its maximum of {max} members.", es: "El rol '{role}' ha alcanzado su máximo de {max} miembros.", fr: "Le rôle '{role}' a atteint son maximum de {max} membres.", it: "Il ruolo '{role}' ha raggiunto il massimo di {max} membri.", de: "Rolle '{role}' hat das Maximum von {max} Mitgliedern erreicht." },
+  "relation.rbac.action_category": { pt: "Categoria da ação", en: "Action category", es: "Categoría de acción", fr: "Catégorie d'action", it: "Categoria azione", de: "Aktionskategorie" },
+  "relation.rbac.always_visible": { pt: "Sempre visível", en: "Always visible", es: "Siempre visible", fr: "Toujours visible", it: "Sempre visibile", de: "Immer sichtbar" },
+  "relation.rbac.line_action": { pt: "Ação de linha", en: "Line action", es: "Acción de línea", fr: "Action de ligne", it: "Azione di riga", de: "Zeilenaktion" },
+  "relation.rbac.multi_checked": { pt: "Ação múltipla", en: "Multi-checked action", es: "Acción múltiple", fr: "Action multi-sélection", it: "Azione multi-selezione", de: "Mehrfachauswahl-Aktion" },
+  "relation.rbac.view": { pt: "Vista", en: "View", es: "Vista", fr: "Vue", it: "Vista", de: "Ansicht" },
+  "relation.rbac.column": { pt: "Coluna", en: "Column", es: "Columna", fr: "Colonne", it: "Colonna", de: "Spalte" },
+  "relation.rbac.menu": { pt: "Menu", en: "Menu", es: "Menú", fr: "Menu", it: "Menu", de: "Menü" },
+  "relation.rbac.relation": { pt: "Relação", en: "Relation", es: "Relación", fr: "Relation", it: "Relazione", de: "Relation" },
+
+  // ─── TEXT OPTIONS & COLOR OPTIONS ───────────────────────────────
+  "relation.template.text_options": { pt: "Opções de Texto", en: "Text Options", es: "Opciones de Texto", fr: "Options de Texte", it: "Opzioni di Testo", de: "Textoptionen" },
+  "relation.template.color_options": { pt: "Opções de Cor", en: "Color Options", es: "Opciones de Color", fr: "Options de Couleur", it: "Opzioni di Colore", de: "Farboptionen" },
+  "relation.template.menus": { pt: "Menus", en: "Menus", es: "Menús", fr: "Menus", it: "Menu", de: "Menüs" },
+  "relation.template.roles": { pt: "Papéis", en: "Roles", es: "Roles", fr: "Rôles", it: "Ruoli", de: "Rollen" },
+  "relation.template.actors": { pt: "Atores", en: "Actors", es: "Actores", fr: "Acteurs", it: "Attori", de: "Akteure" },
+  "relation.template.permissions": { pt: "Permissões", en: "Permissions", es: "Permisos", fr: "Permissions", it: "Permessi", de: "Berechtigungen" },
+
+  // ─── CREDIT CARD ────────────────────────────────────────────────────
+  "relation.kind.credit_card": { pt: "Cartão de Crédito", en: "Credit Card", es: "Tarjeta de Crédito", fr: "Carte de Crédit", it: "Carta di Credito", de: "Kreditkarte" },
+  "relation.credit_card.card_number": { pt: "Número do Cartão", en: "Card Number", es: "Número de Tarjeta", fr: "Numéro de Carte", it: "Numero della Carta", de: "Kartennummer" },
+  "relation.credit_card.cardholder": { pt: "Nome no Cartão", en: "Cardholder Name", es: "Nombre en la Tarjeta", fr: "Nom sur la Carte", it: "Nome sulla Carta", de: "Karteninhaber" },
+  "relation.credit_card.expiry": { pt: "Validade", en: "Expiry", es: "Vencimiento", fr: "Expiration", it: "Scadenza", de: "Gültig bis" },
+  "relation.credit_card.network": { pt: "Rede", en: "Network", es: "Red", fr: "Réseau", it: "Circuito", de: "Netzwerk" },
+  "relation.credit_card.token": { pt: "Token de Pagamento", en: "Payment Token", es: "Token de Pago", fr: "Jeton de Paiement", it: "Token di Pagamento", de: "Zahlungstoken" },
+  "relation.credit_card.invalid_luhn": { pt: "Número de cartão inválido", en: "Invalid card number", es: "Número de tarjeta inválido", fr: "Numéro de carte invalide", it: "Numero di carta non valido", de: "Ungültige Kartennummer" },
+  "relation.credit_card.expired": { pt: "Cartão expirado", en: "Card expired", es: "Tarjeta expirada", fr: "Carte expirée", it: "Carta scaduta", de: "Karte abgelaufen" },
+  "relation.credit_card.pci_warning": { pt: "O número completo não é armazenado (PCI DSS)", en: "Full number is not stored (PCI DSS)", es: "El número completo no se almacena (PCI DSS)", fr: "Le numéro complet n'est pas stocké (PCI DSS)", it: "Il numero completo non viene memorizzato (PCI DSS)", de: "Die vollständige Nummer wird nicht gespeichert (PCI DSS)" },
+
+  // ─── BANK ACCOUNT ───────────────────────────────────────────────────
+  "relation.kind.bank_account": { pt: "Conta Bancária", en: "Bank Account", es: "Cuenta Bancaria", fr: "Compte Bancaire", it: "Conto Bancario", de: "Bankkonto" },
+  "relation.bank_account.iban": { pt: "IBAN", en: "IBAN", es: "IBAN", fr: "IBAN", it: "IBAN", de: "IBAN" },
+  "relation.bank_account.bic": { pt: "BIC/SWIFT", en: "BIC/SWIFT", es: "BIC/SWIFT", fr: "BIC/SWIFT", it: "BIC/SWIFT", de: "BIC/SWIFT" },
+  "relation.bank_account.bank_name": { pt: "Nome do Banco", en: "Bank Name", es: "Nombre del Banco", fr: "Nom de la Banque", it: "Nome della Banca", de: "Bankname" },
+  "relation.bank_account.holder": { pt: "Titular", en: "Account Holder", es: "Titular", fr: "Titulaire", it: "Titolare", de: "Kontoinhaber" },
+  "relation.bank_account.account_type": { pt: "Tipo de Conta", en: "Account Type", es: "Tipo de Cuenta", fr: "Type de Compte", it: "Tipo di Conto", de: "Kontotyp" },
+  "relation.bank_account.currency": { pt: "Moeda", en: "Currency", es: "Moneda", fr: "Devise", it: "Valuta", de: "Währung" },
+  "relation.bank_account.type_current": { pt: "Corrente", en: "Current", es: "Corriente", fr: "Courant", it: "Corrente", de: "Girokonto" },
+  "relation.bank_account.type_savings": { pt: "Poupança", en: "Savings", es: "Ahorro", fr: "Épargne", it: "Risparmio", de: "Sparkonto" },
+  "relation.bank_account.type_business": { pt: "Empresarial", en: "Business", es: "Empresarial", fr: "Professionnel", it: "Aziendale", de: "Geschäftskonto" },
+  "relation.bank_account.type_joint": { pt: "Conjunta", en: "Joint", es: "Conjunta", fr: "Joint", it: "Cointestato", de: "Gemeinschaftskonto" },
+  "relation.bank_account.invalid_iban": { pt: "IBAN inválido", en: "Invalid IBAN", es: "IBAN inválido", fr: "IBAN invalide", it: "IBAN non valido", de: "Ungültige IBAN" },
+  "relation.bank_account.invalid_bic": { pt: "BIC/SWIFT inválido", en: "Invalid BIC/SWIFT", es: "BIC/SWIFT inválido", fr: "BIC/SWIFT invalide", it: "BIC/SWIFT non valido", de: "Ungültige BIC/SWIFT" },
+
+  // ─── ISBN ──────────────────────────────────────────────────────────
+  "relation.kind.isbn": { pt: "ISBN", en: "ISBN", es: "ISBN", fr: "ISBN", it: "ISBN", de: "ISBN" },
+  "relation.isbn.invalid": { pt: "ISBN inválido", en: "Invalid ISBN", es: "ISBN inválido", fr: "ISBN invalide", it: "ISBN non valido", de: "Ungültige ISBN" },
+  "relation.isbn.convert": { pt: "Converter ISBN-10 ↔ ISBN-13", en: "Convert ISBN-10 ↔ ISBN-13", es: "Convertir ISBN-10 ↔ ISBN-13", fr: "Convertir ISBN-10 ↔ ISBN-13", it: "Converti ISBN-10 ↔ ISBN-13", de: "ISBN-10 ↔ ISBN-13 konvertieren" },
+  "relation.isbn.bookstores": { pt: "Links de Livrarias", en: "Bookstore Links", es: "Enlaces de Librerías", fr: "Liens de Librairies", it: "Link Librerie", de: "Buchhandlungs-Links" },
+
+  // ─── REGULAR EXPRESSION ────────────────────────────────────────────
+  "relation.kind.regular_expression": { pt: "Expressão Regular", en: "Regular Expression", es: "Expresión Regular", fr: "Expression Régulière", it: "Espressione Regolare", de: "Regulärer Ausdruck" },
+  "relation.regex.pattern": { pt: "Padrão", en: "Pattern", es: "Patrón", fr: "Motif", it: "Modello", de: "Muster" },
+  "relation.regex.flags": { pt: "Flags", en: "Flags", es: "Banderas", fr: "Drapeaux", it: "Flag", de: "Flags" },
+  "relation.regex.test_string": { pt: "Testar", en: "Test", es: "Probar", fr: "Tester", it: "Testare", de: "Testen" },
 };
 
 // Translation function — returns translated string for key
