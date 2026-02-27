@@ -25103,10 +25103,6 @@ function renderAgendaView(st) {
   if (!container) return;
   container.innerHTML = '';
   const dateSets = extractAgendaDates(st);
-  if (dateSets.length === 0) {
-    container.innerHTML = '<p style="padding:16px;color:var(--text-secondary,#666);">' + (window.t ? window.t('relation.agenda.no_date_columns') : 'No date columns found') + '</p>';
-    return;
-  }
   if (typeof window.createAgendaView === 'function') {
     const agendaConfig = (st.rel_options && st.rel_options.agenda_config) || {};
     const view = window.createAgendaView(container, {
