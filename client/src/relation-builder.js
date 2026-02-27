@@ -25113,22 +25113,19 @@ function renderAgendaView(st) {
       dateSets: dateSets,
       locale: window.currentLang || 'en',
       t: window.t || function(k) { return k; },
-      onDayClick: function(date, sets) {
+      onDayClick: function(key, entries) {
+        if (!entries || !entries.length) return;
         const drillContainer = document.createElement('div');
         drillContainer.className = 'rel-agenda-drill-container';
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d2 = String(date.getDate()).padStart(2, '0');
-        const clickedKey = y + '-' + m + '-' + d2;
-        let tableHtml = '<h4>' + clickedKey + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
+        let tableHtml = '<h4>' + escapeHtml(key) + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
         const visibleCols = st.columnNames.slice(0, Math.min(st.columnNames.length, 6));
         visibleCols.forEach(c => { tableHtml += '<th>' + escapeHtml(c) + '</th>'; });
         tableHtml += '</tr></thead><tbody>';
         const matchingRows = new Set();
-        sets.forEach(s => { s.dates.forEach(entry => { if (entry.date === clickedKey) matchingRows.add(entry.rowId); }); });
+        entries.forEach(e => { if (e.rowId !== undefined) matchingRows.add(e.rowId); });
+        const items = st.relation?.items || [];
         matchingRows.forEach(rowIdx => {
-          const drillItems = st.relation?.items || st.data || [];
-          const row = drillItems[rowIdx];
+          const row = items[rowIdx];
           if (!row) return;
           tableHtml += '<tr>';
           visibleCols.forEach((_, ci) => {
@@ -25153,7 +25150,7 @@ function renderAgendaView(st) {
     if (typeof window.renderAgendaLegend === 'function') {
       window.renderAgendaLegend(legendContainer, dateSets, function(idx, visible) {
         dateSets[idx].visible = visible;
-        if (view && view.update) view.update({ dateSets: dateSets });
+        if (view && view.setDateSets) view.setDateSets(dateSets);
       });
     }
   } else {
