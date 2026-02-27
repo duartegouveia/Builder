@@ -42,7 +42,7 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Table Features**: Pagination, row selection, multi-column sorting, advanced filtering, conditional formatting, binning, and per-column statistics.
 -   **Grouping and Nesting**: Supports column grouping and infinite relation nesting.
 -   **AI Assistant**: Integrates with multi-provider AI (OpenAI, OpenRouter) for data analysis and natural language queries, with dynamic model fetching and selection persistence.
--   **Views**: Table, Cards, Pivot (with charting/regression), Analysis, AI, and Saved views.
+-   **Views**: Table, Cards, Agenda, Pivot (with charting/regression), Analysis, AI, and Saved views.
 -   **Data Operations**: Import (CSV, TSV, JSON, XML, HTML, Excel XML) and export (CSV, TSV, Excel, XML, HTML, PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB Line Protocol, DBUnit XML).
 -   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, pointer, guid, ulid, credit_card, bank_account, isbn, regular_expression, fid, and code. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
 -   **FID Kind**: Friendly Identifier with NATO phonetic tooltips, configurable segments, and scoped auto-increment sequences.
@@ -69,6 +69,11 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Options Source System**: Select/radio columns can reference external TextOptions or ColorOptions relation templates instead of inline options. `options_source` att property with entity/name config; cached loading engine with `loadOptionsFromSource()`, `getResolvedOptions()`. Structure View toggle between inline and external options.
 -   **TextOptions/ColorOptions Templates**: Centralized option set management via relation templates. TextOptions: grouped by name, key/value pairs with i18n. ColorOptions: same + color column. Available via Administration menu.
 -   **Virtual Keyboard Integration**: Virtual Keyboard imported into Relation Builder page. Ctrl key activates keyboard for any focused text input. `handleEnd()` dispatches input events for state sync.
+-   **Agenda View**: Calendar view tab integrated into Relation Builder. Displays relation data on calendar views (Year Grid, Year Rows, Month, Week, Day). Auto-detects date/datetime columns with configurable colors. Click-to-drill shows matching records below calendar. Uses `relation-agenda.js` module (`window.createAgendaView`).
+-   **MultiKind (Union Types)**: `att.kind` can be an array of kind names enabling a single attribute to accept values of different types. Dark bar with ▼ dropdown next to label for kind switching. `isMultiKind()`, `switchMultiKind()`, `cleanMultiKindForSave()`, `initMultiKindConfig()` helpers. Kind switching preserves previously entered values internally.
+-   **Collection Kinds**: Set, Bag, and Tuple kinds built over the object kind system. Tuple: `(val1, val2, ...)` fixed-length ordered. Set: `{val1, val2, ...}` unique elements. Bag: `⟅val ×count, ...⟆` multiset with counts. Interactive collection editor with add/remove items.
+-   **RBAC (Role-Based Access Control)**: NIST RBAC3 implementation with hierarchical roles, static separation of duty. Resolution engine: `checkPermission()`, `getUserRoles()`, `getRoleHierarchy()`, `getEffectivePermissions()`, `checkSoDConflicts()`. Enforcement hooks: menu visibility (`rbacEnforceMenuVisibility`), relation CRUD actions (`rbacEnforceRelationActions`), column visibility (`rbacEnforceColumnVisibility` with `_rbac_hidden` flag honored in `isAttVisibleInOperation`), view tabs (`rbacEnforceViewTabs`). Graceful degradation when RBAC relations not loaded.
+-   **RBAC Templates**: Roles relation (i18n name, parent role hierarchy, mutually_exclusive_with SoD, max_members), Actors relation (usernames to roles mapping), Permissions relation (role, resource_type, resource_id with wildcard, action CRUD, allow/deny effect).
 
 ### Virtual Keyboard
 Offers comprehensive Unicode character input:

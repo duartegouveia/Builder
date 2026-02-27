@@ -109,7 +109,113 @@ const ATT_KIND_MAP = {
   'isbn': 'isbn',
   'regular_expression': 'regular_expression',
   'fid': 'fid',
-  'code': 'code'
+  'code': 'code',
+  'set': 'set',
+  'bag': 'bag',
+  'tuple': 'tuple',
+  'variable': 'variable',
+  'constant': 'constant',
+  'addition': 'addition',
+  'subtraction': 'subtraction',
+  'multiplication': 'multiplication',
+  'division': 'division',
+  'exponentiation': 'exponentiation',
+  'square_root': 'square_root',
+  'nth_root': 'nth_root',
+  'negation_sign': 'negation_sign',
+  'sine': 'sine',
+  'cosine': 'cosine',
+  'tangent': 'tangent',
+  'arcsine': 'arcsine',
+  'arccosine': 'arccosine',
+  'arctangent': 'arctangent',
+  'cosecant': 'cosecant',
+  'secant': 'secant',
+  'cotangent': 'cotangent',
+  'arccosecant': 'arccosecant',
+  'arcsecant': 'arcsecant',
+  'arccotangent': 'arccotangent',
+  'sinh': 'sinh',
+  'cosh': 'cosh',
+  'tanh': 'tanh',
+  'coth': 'coth',
+  'sech': 'sech',
+  'csch': 'csch',
+  'arcsinh': 'arcsinh',
+  'arccosh': 'arccosh',
+  'arctanh': 'arctanh',
+  'arccoth': 'arccoth',
+  'arcsech': 'arcsech',
+  'arccsch': 'arccsch',
+  'natural_log': 'natural_log',
+  'logarithm': 'logarithm',
+  'derivative': 'derivative',
+  'integral': 'integral',
+  'summation': 'summation',
+  'product_op': 'product_op',
+  'factorial': 'factorial',
+  'parentheses': 'parentheses',
+  'equals': 'equals',
+  'not_equals': 'not_equals',
+  'greater_than': 'greater_than',
+  'less_than': 'less_than',
+  'greater_or_equal': 'greater_or_equal',
+  'less_or_equal': 'less_or_equal',
+  'not': 'not',
+  'and': 'and',
+  'or': 'or',
+  'xor': 'xor',
+  'implies': 'implies',
+  'equivalent': 'equivalent',
+  'belongs_to': 'belongs_to',
+  'not_belongs_to': 'not_belongs_to',
+  'contained_in': 'contained_in',
+  'not_contained_in': 'not_contained_in',
+  'strictly_contained_in': 'strictly_contained_in',
+  'not_strictly_contained_in': 'not_strictly_contained_in',
+  'contains': 'contains',
+  'strictly_contains': 'strictly_contains',
+  'universal_quantifier': 'universal_quantifier',
+  'existential_quantifier': 'existential_quantifier',
+  'monomial': 'monomial',
+  'polynomial': 'polynomial',
+  'floor': 'floor',
+  'ceiling': 'ceiling',
+  'min': 'min',
+  'max': 'max',
+  'gcd': 'gcd',
+  'lcm': 'lcm',
+  'binomial_coefficient': 'binomial_coefficient',
+  'percentage': 'percentage',
+  'union_set': 'union_set',
+  'intersection_set': 'intersection_set',
+  'set_difference': 'set_difference',
+  'complement': 'complement',
+  'cartesian_product': 'cartesian_product',
+  'power_set': 'power_set',
+  'cardinality': 'cardinality',
+  'empty_set': 'empty_set',
+  'interval': 'interval',
+  'function_application': 'function_application',
+  'function_definition': 'function_definition',
+  'composition': 'composition',
+  'partial_derivative': 'partial_derivative',
+  'limit': 'limit',
+  'vector': 'vector',
+  'matrix': 'matrix',
+  'determinant': 'determinant',
+  'transpose': 'transpose',
+  'dot_product': 'dot_product',
+  'cross_product': 'cross_product',
+  'nand': 'nand',
+  'nor': 'nor',
+  'tautology': 'tautology',
+  'contradiction': 'contradiction',
+  'unique_existence': 'unique_existence',
+  'pi': 'pi',
+  'euler_number': 'euler_number',
+  'imaginary_unit': 'imaginary_unit',
+  'number_set': 'number_set'
 };
 
 // ─── GUID Utilities ───────────────────────────────────────────────────
@@ -1038,6 +1144,789 @@ function resolveColumnKind(colValue) {
   return 'string';
 }
 
+function isMultiKind(att) {
+  return att && Array.isArray(att.attribute_kind) && att.attribute_kind.length >= 2;
+}
+
+function getMultiKindOptions(att) {
+  if (!isMultiKind(att)) return [];
+  return att.attribute_kind.map(k => ATT_KIND_MAP[k] || k);
+}
+
+function setActiveKind(att, kindName) {
+  if (att) att._active_kind = kindName;
+}
+
+function getMultiKindActiveValue(cellValue, activeKind) {
+  if (!cellValue || typeof cellValue !== 'object') return cellValue;
+  return cellValue[activeKind] !== undefined ? cellValue[activeKind] : null;
+}
+
+function setMultiKindValue(cellValue, kind, value) {
+  if (!cellValue || typeof cellValue !== 'object') cellValue = {};
+  cellValue[kind] = value;
+  return cellValue;
+}
+
+function cleanMultiKindForSave(cellValue, activeKind) {
+  if (!cellValue || typeof cellValue !== 'object') return cellValue;
+  const result = {};
+  if (activeKind && cellValue[activeKind] !== undefined) {
+    result[activeKind] = cellValue[activeKind];
+  }
+  return result;
+}
+
+function initMultiKindConfig(att) {
+  if (!att || att.multikind || !isMultiKind(att)) return;
+  att.multikind = { original: {} };
+  const skip = new Set(['multikind', '_active_kind', 'attribute_kind', 'name']);
+  for (const key in att) {
+    if (!skip.has(key) && att.hasOwnProperty(key)) {
+      try { att.multikind.original[key] = JSON.parse(JSON.stringify(att[key])); } catch(e) { att.multikind.original[key] = att[key]; }
+    }
+  }
+}
+
+function switchMultiKind(att, newKind, st, colIdx) {
+  if (!att || !att.multikind) return;
+  const preserve = new Set(['multikind', '_active_kind', 'attribute_kind', 'name']);
+  for (const key in att) {
+    if (!preserve.has(key) && att.hasOwnProperty(key)) {
+      delete att[key];
+    }
+  }
+  if (att.multikind.original) {
+    for (const key in att.multikind.original) {
+      try { att[key] = JSON.parse(JSON.stringify(att.multikind.original[key])); } catch(e) { att[key] = att.multikind.original[key]; }
+    }
+  }
+  if (att.multikind[newKind]) {
+    for (const key in att.multikind[newKind]) {
+      att[key] = att.multikind[newKind][key];
+    }
+  }
+  att._active_kind = newKind;
+}
+
+function buildMultiKindSelectorHtml(att, colIdx) {
+  if (!isMultiKind(att)) return '';
+  const kinds = att.attribute_kind;
+  const activeKind = att._active_kind || kinds[0];
+  const kindLabel = ATT_KIND_MAP[activeKind] || activeKind;
+  const translatedLabel = window.t ? window.t('relation.kind.' + activeKind) || kindLabel : kindLabel;
+  let html = '<div class="multikind-selector-bar" data-col="' + colIdx + '" data-testid="multikind-bar-' + colIdx + '">';
+  html += '<span class="multikind-active-label">' + escapeHtml(translatedLabel) + '</span>';
+  html += '<button class="multikind-dropdown-btn" data-testid="multikind-dropdown-' + colIdx + '" title="Switch kind">&#9660;</button>';
+  html += '<div class="multikind-dropdown-menu" style="display:none;">';
+  kinds.forEach(function(k) {
+    const kLabel = ATT_KIND_MAP[k] || k;
+    const kTranslated = window.t ? window.t('relation.kind.' + k) || kLabel : kLabel;
+    const isActive = k === activeKind ? ' active' : '';
+    html += '<div class="multikind-option' + isActive + '" data-kind="' + escapeHtml(k) + '" data-testid="multikind-opt-' + k + '">' + escapeHtml(kTranslated) + '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function initMultiKindSelectors(container, st, row) {
+  container.querySelectorAll('.multikind-selector-bar').forEach(function(bar) {
+    const colIdx = parseInt(bar.dataset.col);
+    const att = getAtt(st, colIdx);
+    if (!att || !isMultiKind(att)) return;
+    const dropdownBtn = bar.querySelector('.multikind-dropdown-btn');
+    const menu = bar.querySelector('.multikind-dropdown-menu');
+    if (dropdownBtn && menu) {
+      dropdownBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+      });
+      menu.querySelectorAll('.multikind-option').forEach(function(opt) {
+        opt.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const newKind = opt.dataset.kind;
+          switchMultiKind(att, newKind, st, colIdx);
+          menu.style.display = 'none';
+          const fieldWrapper = bar.closest('.row-field');
+          if (fieldWrapper) {
+            const inputArea = fieldWrapper.querySelector('.multikind-input-area');
+            if (inputArea) {
+              const val = row[colIdx];
+              const activeVal = getMultiKindActiveValue(val, newKind);
+              inputArea.innerHTML = createEditInputHtml(newKind, activeVal, colIdx, st);
+              initRelationFieldsInContainer(inputArea, st, row, 'edit');
+            }
+          }
+          bar.querySelector('.multikind-active-label').textContent = window.t ? window.t('relation.kind.' + newKind) || newKind : newKind;
+          bar.querySelectorAll('.multikind-option').forEach(function(o) { o.classList.toggle('active', o.dataset.kind === newKind); });
+        });
+      });
+    }
+  });
+}
+
+function formatCollectionForDisplay(value, type) {
+  if (value === null || value === undefined) return '';
+  if (type === 'tuple') {
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const keys = Object.keys(value).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+      const items = keys.map(function(k) { return value[k] != null ? String(value[k]) : 'null'; });
+      return '(' + items.join(', ') + ')';
+    }
+    if (Array.isArray(value)) return '(' + value.join(', ') + ')';
+    return String(value);
+  }
+  if (type === 'set') {
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const keys = Object.keys(value).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+      const items = keys.map(function(k) { return value[k] != null ? String(value[k]) : 'null'; });
+      return '{' + items.join(', ') + '}';
+    }
+    if (Array.isArray(value)) return '{' + value.join(', ') + '}';
+    return String(value);
+  }
+  if (type === 'bag') {
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const keys = Object.keys(value).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+      const items = keys.map(function(k) {
+        const entry = value[k];
+        if (entry && typeof entry === 'object' && entry.value !== undefined) {
+          return String(entry.value) + ' ×' + (entry.count || 1);
+        }
+        return String(entry);
+      });
+      return '⟅' + items.join(', ') + '⟆';
+    }
+    return String(value);
+  }
+  return String(value);
+}
+
+function buildCollectionEditor(value, type, colIdx, att) {
+  const editorId = 'collection-editor-' + colIdx + '-' + Date.now();
+  let html = '<div class="collection-editor" data-col="' + colIdx + '" data-type="' + type + '" id="' + editorId + '">';
+  const items = [];
+  if (Array.isArray(value)) {
+    value.forEach(function(v) { items.push(v); });
+  } else if (value && typeof value === 'object') {
+    const keys = Object.keys(value).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+    keys.forEach(function(k) { items.push(value[k]); });
+  }
+  const elementKind = (att && att.element_kind) || 'string';
+  items.forEach(function(item, idx) {
+    let displayVal = '';
+    if (type === 'bag' && item && typeof item === 'object' && item.value !== undefined) {
+      displayVal = String(item.value);
+      html += '<div class="collection-item" data-idx="' + idx + '">';
+      html += '<input type="text" class="collection-item-value" value="' + escapeHtml(displayVal) + '" data-testid="collection-val-' + colIdx + '-' + idx + '" />';
+      html += ' ×<input type="number" class="collection-item-count" value="' + (item.count || 1) + '" min="0" style="width:50px" data-testid="collection-count-' + colIdx + '-' + idx + '" />';
+      html += '<button class="btn-collection-remove" data-testid="collection-remove-' + colIdx + '-' + idx + '">✕</button>';
+      html += '</div>';
+    } else {
+      displayVal = item != null ? String(item) : '';
+      html += '<div class="collection-item" data-idx="' + idx + '">';
+      html += '<input type="text" class="collection-item-value" value="' + escapeHtml(displayVal) + '" data-testid="collection-val-' + colIdx + '-' + idx + '" />';
+      html += '<button class="btn-collection-remove" data-testid="collection-remove-' + colIdx + '-' + idx + '">✕</button>';
+      html += '</div>';
+    }
+  });
+  html += '<button class="btn btn-sm btn-outline btn-collection-add" data-testid="collection-add-' + colIdx + '">+ Add</button>';
+  html += '</div>';
+  return html;
+}
+
+function rbacEnforceMenuVisibility(menuContainer) {
+  if (!menuContainer) return;
+  const username = window.currentUser || '';
+  if (!username) return;
+  menuContainer.querySelectorAll('.nav-dropdown-item[data-required-roles]').forEach(function(item) {
+    const roles = item.dataset.requiredRoles;
+    if (!roles) return;
+    const requiredList = roles.split(',').map(function(r) { return r.trim(); });
+    const userRoles = typeof getUserRoles === 'function' ? getUserRoles(username) : [];
+    const hasRole = requiredList.some(function(r) { return userRoles.includes(r); });
+    item.style.display = hasRole ? '' : 'none';
+  });
+}
+
+function rbacEnforceRelationActions(st) {
+  if (!st || !st.container) return;
+  const username = window.currentUser || '';
+  if (!username) return;
+  const entityName = st.relation && st.relation.name ? st.relation.name : '';
+  if (!entityName) return;
+  const actions = ['create', 'update', 'delete'];
+  actions.forEach(function(action) {
+    const allowed = typeof checkPermission === 'function' ? checkPermission('relation', entityName, action, username) : true;
+    const selectors = {
+      create: '.btn-new-record, .btn-new-quick, [data-testid="button-new"]',
+      update: '.btn-edit-row, [data-action="edit"]',
+      delete: '.btn-delete-row, [data-action="delete"]'
+    };
+    if (!allowed) {
+      st.container.querySelectorAll(selectors[action] || '').forEach(function(btn) {
+        btn.style.display = 'none';
+        btn.disabled = true;
+      });
+    }
+  });
+}
+
+function rbacEnforceColumnVisibility(st) {
+  if (!st) return;
+  const username = window.currentUser || '';
+  if (!username) return;
+  const entityName = st.relation && st.relation.name ? st.relation.name : '';
+  if (!entityName) return;
+  st.columnNames.forEach(function(colName, colIdx) {
+    const canRead = typeof checkPermission === 'function' ? checkPermission('column', entityName + '.' + colName, 'read', username) : true;
+    if (!canRead) {
+      const att = getAtt(st, colIdx);
+      if (att) {
+        att._rbac_hidden = true;
+      }
+    }
+  });
+}
+
+function rbacEnforceViewTabs(st) {
+  if (!st || !st.container) return;
+  const username = window.currentUser || '';
+  if (!username) return;
+  const entityName = st.relation && st.relation.name ? st.relation.name : '';
+  st.container.querySelectorAll('.view-tab').forEach(function(tab) {
+    const viewName = tab.dataset.view;
+    if (!viewName) return;
+    const allowed = typeof checkPermission === 'function' ? checkPermission('view', entityName + '.' + viewName, 'read', username) : true;
+    if (!allowed) {
+      tab.style.display = 'none';
+    }
+  });
+}
+
+function applyRbacEnforcement(st) {
+  if (typeof getRbacData !== 'function') return;
+  try {
+    const rbac = getRbacData();
+    if (!rbac || (!rbac.roles && !rbac.actors && !rbac.permissions)) return;
+    rbacEnforceRelationActions(st);
+    rbacEnforceColumnVisibility(st);
+    rbacEnforceViewTabs(st);
+  } catch(e) {
+  }
+}
+
+function initCollectionEditors(container, st, row) {
+  container.querySelectorAll('.collection-editor').forEach(function(editor) {
+    const colIdx = parseInt(editor.dataset.col);
+    const type = editor.dataset.type;
+    editor.querySelectorAll('.btn-collection-remove').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const item = btn.closest('.collection-item');
+        if (item) item.remove();
+        gatherCollectionValue(editor, row, colIdx, type);
+      });
+    });
+    const addBtn = editor.querySelector('.btn-collection-add');
+    if (addBtn) {
+      addBtn.addEventListener('click', function() {
+        const items = editor.querySelectorAll('.collection-item');
+        const newIdx = items.length;
+        const newItem = document.createElement('div');
+        newItem.className = 'collection-item';
+        newItem.dataset.idx = newIdx;
+        if (type === 'bag') {
+          newItem.innerHTML = '<input type="text" class="collection-item-value" value="" data-testid="collection-val-' + colIdx + '-' + newIdx + '" /> ×<input type="number" class="collection-item-count" value="1" min="0" style="width:50px" data-testid="collection-count-' + colIdx + '-' + newIdx + '" /><button class="btn-collection-remove" data-testid="collection-remove-' + colIdx + '-' + newIdx + '">✕</button>';
+        } else {
+          newItem.innerHTML = '<input type="text" class="collection-item-value" value="" data-testid="collection-val-' + colIdx + '-' + newIdx + '" /><button class="btn-collection-remove" data-testid="collection-remove-' + colIdx + '-' + newIdx + '">✕</button>';
+        }
+        addBtn.parentNode.insertBefore(newItem, addBtn);
+        newItem.querySelector('.btn-collection-remove').addEventListener('click', function() {
+          newItem.remove();
+          gatherCollectionValue(editor, row, colIdx, type);
+        });
+        const valInput = newItem.querySelector('.collection-item-value');
+        if (valInput) valInput.addEventListener('change', function() { gatherCollectionValue(editor, row, colIdx, type); });
+        const countInput = newItem.querySelector('.collection-item-count');
+        if (countInput) countInput.addEventListener('change', function() { gatherCollectionValue(editor, row, colIdx, type); });
+      });
+    }
+    editor.querySelectorAll('.collection-item-value, .collection-item-count').forEach(function(inp) {
+      inp.addEventListener('change', function() { gatherCollectionValue(editor, row, colIdx, type); });
+    });
+  });
+}
+
+function gatherCollectionValue(editor, row, colIdx, type) {
+  const result = {};
+  const items = editor.querySelectorAll('.collection-item');
+  items.forEach(function(item, idx) {
+    const valInput = item.querySelector('.collection-item-value');
+    const val = valInput ? valInput.value : '';
+    if (type === 'bag') {
+      const countInput = item.querySelector('.collection-item-count');
+      const count = countInput ? parseInt(countInput.value) || 0 : 1;
+      result[String(idx)] = { value: val, count: count };
+    } else if (type === 'set') {
+      const existingVals = Object.values(result);
+      if (!existingVals.includes(val)) {
+        result[String(idx)] = val;
+      }
+    } else {
+      result[String(idx)] = val;
+    }
+  });
+  row[colIdx] = result;
+}
+
+const OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS = {
+  key_mode: 'free',
+  value_constraint: 'json_primitive',
+  max_depth: 3,
+  display_mode: 'vertical',
+  properties: []
+};
+
+function getObjectConfig(att) {
+  if (!att || !att.object) return { ...OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS };
+  return { ...OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, ...att.object };
+}
+
+function validateObjectValue(value, objectConfig, depth) {
+  depth = depth || 0;
+  const errors = [];
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return errors;
+  const config = objectConfig || OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS;
+  if (depth > (config.max_depth || 3)) {
+    errors.push({ path: '', message: window.tf ? window.tf('relation.object.error_max_depth', { max: config.max_depth || 3 }) : 'Maximum depth exceeded' });
+    return errors;
+  }
+  if (config.key_mode === 'fixed' && config.properties) {
+    config.properties.forEach(prop => {
+      if (prop.required && (value[prop.key] === undefined || value[prop.key] === null || value[prop.key] === '')) {
+        errors.push({ path: prop.key, message: window.tf ? window.tf('relation.object.error_required_key', { key: prop.key }) : 'Required property missing: ' + prop.key });
+      }
+    });
+    Object.keys(value).forEach(key => {
+      if (!config.properties.find(p => p.key === key)) {
+        errors.push({ path: key, message: window.tf ? window.tf('relation.object.error_unknown_key', { key: key }) : 'Unknown key: ' + key });
+      }
+    });
+  }
+  if (config.value_constraint === 'json_primitive') {
+    Object.entries(value).forEach(([key, val]) => {
+      if (val !== null && typeof val !== 'string' && typeof val !== 'number' && typeof val !== 'boolean') {
+        errors.push({ path: key, message: window.t ? window.t('relation.object.error_invalid_json') : 'Not a valid JSON primitive' });
+      }
+    });
+  }
+  return errors;
+}
+
+const NUMERIC_EXPRESSION_KINDS = new Set([
+  'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division',
+  'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign',
+  'sine', 'cosine', 'tangent', 'arcsine', 'arccosine', 'arctangent',
+  'cosecant', 'secant', 'cotangent', 'arccosecant', 'arcsecant', 'arccotangent',
+  'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch',
+  'arcsinh', 'arccosh', 'arctanh', 'arccoth', 'arcsech', 'arccsch',
+  'natural_log', 'logarithm', 'derivative', 'integral', 'summation', 'product_op',
+  'factorial', 'parentheses', 'pi', 'euler_number', 'imaginary_unit',
+  'monomial', 'polynomial', 'floor', 'ceiling', 'min', 'max',
+  'gcd', 'lcm', 'binomial_coefficient', 'percentage',
+  'function_application', 'partial_derivative', 'limit',
+  'dot_product', 'cross_product', 'determinant'
+]);
+
+const PROPOSITION_KINDS = new Set([
+  'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal',
+  'not', 'and', 'or', 'xor', 'implies', 'equivalent',
+  'belongs_to', 'not_belongs_to', 'contained_in', 'not_contained_in',
+  'strictly_contained_in', 'not_strictly_contained_in', 'contains', 'strictly_contains',
+  'universal_quantifier', 'existential_quantifier', 'unique_existence',
+  'tautology', 'contradiction', 'nand', 'nor'
+]);
+
+const SET_KINDS = new Set([
+  'number_set', 'empty_set', 'union_set', 'intersection_set', 'set_difference',
+  'complement', 'cartesian_product', 'power_set', 'interval', 'variable'
+]);
+
+const EXPRESSION_OPERATOR_REGISTRY = {
+  addition: { arity: [0, Infinity], infix: '+', identity: 0, terms: NUMERIC_EXPRESSION_KINDS },
+  subtraction: { arity: [2, 2], infix: '−', terms: NUMERIC_EXPRESSION_KINDS },
+  multiplication: { arity: [0, Infinity], infix: '×', identity: 1, terms: NUMERIC_EXPRESSION_KINDS },
+  division: { arity: [2, 2], prefix: '', infix: '/', terms: NUMERIC_EXPRESSION_KINDS },
+  exponentiation: { arity: [2, 2], terms: NUMERIC_EXPRESSION_KINDS },
+  square_root: { arity: [1, 1], prefix: '√', terms: NUMERIC_EXPRESSION_KINDS },
+  nth_root: { arity: [2, 2], terms: NUMERIC_EXPRESSION_KINDS },
+  modulus: { arity: [1, 1], prefix: '|', suffix: '|', terms: NUMERIC_EXPRESSION_KINDS },
+  negation_sign: { arity: [1, 1], prefix: '−', terms: NUMERIC_EXPRESSION_KINDS },
+  pi: { arity: [0, 0], symbol: 'π' },
+  euler_number: { arity: [0, 0], symbol: 'e' },
+  imaginary_unit: { arity: [0, 0], symbol: 'i' },
+  number_set: { arity: [0, 0], values: { natural: 'ℕ', integer: 'ℤ', rational: 'ℚ', real: 'ℝ', complex: 'ℂ' } },
+  sine: { arity: [1, 1], prefix_i18n: { pt: 'sen(', en: 'sin(', es: 'sen(', fr: 'sin(', it: 'sen(', de: 'sin(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  cosine: { arity: [1, 1], prefix: 'cos(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  tangent: { arity: [1, 1], prefix_i18n: { pt: 'tg(', en: 'tan(', es: 'tg(', fr: 'tg(', it: 'tg(', de: 'tan(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arcsine: { arity: [1, 1], prefix_i18n: { pt: 'arcsen(', en: 'arcsin(', es: 'arcsen(', fr: 'arcsin(', it: 'arcsen(', de: 'arcsin(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccosine: { arity: [1, 1], prefix: 'arccos(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arctangent: { arity: [1, 1], prefix_i18n: { pt: 'arctg(', en: 'arctan(', es: 'arctg(', fr: 'arctg(', it: 'arctg(', de: 'arctan(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  cosecant: { arity: [1, 1], prefix_i18n: { pt: 'cossec(', en: 'csc(', es: 'csc(', fr: 'csc(', it: 'csc(', de: 'csc(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  secant: { arity: [1, 1], prefix: 'sec(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  cotangent: { arity: [1, 1], prefix_i18n: { pt: 'cotg(', en: 'cot(', es: 'cot(', fr: 'cot(', it: 'cot(', de: 'cot(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccosecant: { arity: [1, 1], prefix_i18n: { pt: 'arccossec(', en: 'arccsc(', es: 'arccsc(', fr: 'arccsc(', it: 'arccsc(', de: 'arccsc(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arcsecant: { arity: [1, 1], prefix: 'arcsec(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccotangent: { arity: [1, 1], prefix_i18n: { pt: 'arccotg(', en: 'arccot(', es: 'arccot(', fr: 'arccot(', it: 'arccot(', de: 'arccot(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  sinh: { arity: [1, 1], prefix: 'sinh(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  cosh: { arity: [1, 1], prefix: 'cosh(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  tanh: { arity: [1, 1], prefix_i18n: { pt: 'tgh(', en: 'tanh(', es: 'tgh(', fr: 'tgh(', it: 'tgh(', de: 'tanh(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  coth: { arity: [1, 1], prefix_i18n: { pt: 'cotgh(', en: 'coth(', es: 'coth(', fr: 'coth(', it: 'coth(', de: 'coth(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  sech: { arity: [1, 1], prefix: 'sech(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  csch: { arity: [1, 1], prefix_i18n: { pt: 'cossech(', en: 'csch(', es: 'csch(', fr: 'csch(', it: 'csch(', de: 'csch(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arcsinh: { arity: [1, 1], prefix: 'arcsinh(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccosh: { arity: [1, 1], prefix: 'arccosh(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arctanh: { arity: [1, 1], prefix_i18n: { pt: 'arctgh(', en: 'arctanh(', es: 'arctgh(', fr: 'arctgh(', it: 'arctgh(', de: 'arctanh(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccoth: { arity: [1, 1], prefix_i18n: { pt: 'arccotgh(', en: 'arccoth(', es: 'arccoth(', fr: 'arccoth(', it: 'arccoth(', de: 'arccoth(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arcsech: { arity: [1, 1], prefix: 'arcsech(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  arccsch: { arity: [1, 1], prefix_i18n: { pt: 'arccossech(', en: 'arccsch(', es: 'arccsch(', fr: 'arccsch(', it: 'arccsch(', de: 'arccsch(' }, suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  natural_log: { arity: [1, 1], prefix: 'ln(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  logarithm: { arity: [2, 2], prefix_i18n: { pt: 'log', en: 'log', es: 'log', fr: 'log', it: 'log', de: 'log' }, terms: NUMERIC_EXPRESSION_KINDS },
+  derivative: { arity: [2, 2], terms: NUMERIC_EXPRESSION_KINDS },
+  integral: { arity: [2, 4], terms: NUMERIC_EXPRESSION_KINDS },
+  summation: { arity: [4, 4], prefix: '∑', terms: NUMERIC_EXPRESSION_KINDS },
+  product_op: { arity: [4, 4], prefix: '∏', terms: NUMERIC_EXPRESSION_KINDS },
+  factorial: { arity: [1, 1], suffix: '!', terms: NUMERIC_EXPRESSION_KINDS },
+  parentheses: { arity: [1, 1], prefix: '(', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  equals: { arity: [2, 2], infix: '=', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  not_equals: { arity: [2, 2], infix: '≠', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  greater_than: { arity: [2, 2], infix: '>', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  less_than: { arity: [2, 2], infix: '<', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  greater_or_equal: { arity: [2, 2], infix: '≥', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  less_or_equal: { arity: [2, 2], infix: '≤', terms: NUMERIC_EXPRESSION_KINDS, result: 'proposition' },
+  not: { arity: [1, 1], prefix: '¬', terms: PROPOSITION_KINDS },
+  and: { arity: [0, Infinity], infix: '∧', identity: true, terms: PROPOSITION_KINDS },
+  or: { arity: [0, Infinity], infix: '∨', identity: false, terms: PROPOSITION_KINDS },
+  xor: { arity: [2, 2], infix: '⊕', terms: PROPOSITION_KINDS },
+  implies: { arity: [2, 2], infix: '⇒', terms: PROPOSITION_KINDS },
+  equivalent: { arity: [2, 2], infix: '⇔', terms: PROPOSITION_KINDS },
+  belongs_to: { arity: [2, 2], infix: '∈', result: 'proposition' },
+  not_belongs_to: { arity: [2, 2], infix: '∉', result: 'proposition' },
+  contained_in: { arity: [2, 2], infix: '⊆', terms: SET_KINDS, result: 'proposition' },
+  not_contained_in: { arity: [2, 2], infix: '⊄', terms: SET_KINDS, result: 'proposition' },
+  strictly_contained_in: { arity: [2, 2], infix: '⊂', terms: SET_KINDS, result: 'proposition' },
+  not_strictly_contained_in: { arity: [2, 2], infix: '⊄', terms: SET_KINDS, result: 'proposition' },
+  contains: { arity: [2, 2], infix: '⊇', terms: SET_KINDS, result: 'proposition' },
+  strictly_contains: { arity: [2, 2], infix: '⊃', terms: SET_KINDS, result: 'proposition' },
+  universal_quantifier: { arity: [2, 4], prefix: '∀' },
+  existential_quantifier: { arity: [2, 4], prefix: '∃' },
+  unique_existence: { arity: [2, 4], prefix: '∃!' },
+  monomial: { arity: [0, 0], leaf: true },
+  polynomial: { arity: [0, 0], leaf: true },
+  floor: { arity: [1, 1], prefix: '⌊', suffix: '⌋', terms: NUMERIC_EXPRESSION_KINDS },
+  ceiling: { arity: [1, 1], prefix: '⌈', suffix: '⌉', terms: NUMERIC_EXPRESSION_KINDS },
+  min: { arity: [2, Infinity], prefix_i18n: { pt: 'mín(', en: 'min(', es: 'mín(', fr: 'min(', it: 'min(', de: 'min(' }, infix: ',', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  max: { arity: [2, Infinity], prefix_i18n: { pt: 'máx(', en: 'max(', es: 'máx(', fr: 'max(', it: 'max(', de: 'max(' }, infix: ',', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  gcd: { arity: [2, Infinity], prefix_i18n: { pt: 'mdc(', en: 'gcd(', es: 'mcd(', fr: 'pgcd(', it: 'mcd(', de: 'ggT(' }, infix: ',', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  lcm: { arity: [2, Infinity], prefix_i18n: { pt: 'mmc(', en: 'lcm(', es: 'mcm(', fr: 'ppcm(', it: 'mcm(', de: 'kgV(' }, infix: ',', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  binomial_coefficient: { arity: [2, 2], prefix: 'C(', infix: ',', suffix: ')', terms: NUMERIC_EXPRESSION_KINDS },
+  percentage: { arity: [1, 1], suffix: '%', terms: NUMERIC_EXPRESSION_KINDS },
+  union_set: { arity: [2, Infinity], infix: '∪', terms: SET_KINDS },
+  intersection_set: { arity: [2, Infinity], infix: '∩', terms: SET_KINDS },
+  set_difference: { arity: [2, 2], infix: '∖', terms: SET_KINDS },
+  complement: { arity: [1, 1], suffix: 'ᶜ', terms: SET_KINDS },
+  cartesian_product: { arity: [2, Infinity], infix: '×', terms: SET_KINDS },
+  power_set: { arity: [1, 1], prefix: '℘(', suffix: ')', terms: SET_KINDS },
+  cardinality: { arity: [1, 1], prefix: '|', suffix: '|', terms: SET_KINDS },
+  empty_set: { arity: [0, 0], symbol: '∅' },
+  interval: { arity: [2, 2], terms: NUMERIC_EXPRESSION_KINDS },
+  function_application: { arity: [2, Infinity], terms: NUMERIC_EXPRESSION_KINDS },
+  function_definition: { arity: [3, 3] },
+  composition: { arity: [2, Infinity], infix: '∘' },
+  partial_derivative: { arity: [2, 2] },
+  limit: { arity: [3, 3], prefix: 'lim' },
+  vector: { arity: [1, Infinity], terms: NUMERIC_EXPRESSION_KINDS },
+  matrix: { arity: [0, 0], leaf: true },
+  determinant: { arity: [1, 1], prefix: 'det(', suffix: ')' },
+  transpose: { arity: [1, 1], suffix: 'ᵀ' },
+  dot_product: { arity: [2, 2], infix: '·' },
+  cross_product: { arity: [2, 2], infix: '×' },
+  nand: { arity: [2, 2], infix: '⊼', terms: PROPOSITION_KINDS },
+  nor: { arity: [2, 2], infix: '⊽', terms: PROPOSITION_KINDS },
+  tautology: { arity: [0, 0], symbol: '⊤' },
+  contradiction: { arity: [0, 0], symbol: '⊥' },
+  constant: { arity: [0, 0], leaf: true },
+  variable: { arity: [0, 0], leaf: true }
+};
+
+function renderExpressionValue(expr, lang) {
+  if (!expr || typeof expr !== 'object') return String(expr || '');
+  const kind = expr.kind;
+  const op = EXPRESSION_OPERATOR_REGISTRY[kind];
+  if (!op) return JSON.stringify(expr);
+  if (op.symbol) return op.symbol;
+  if (op.leaf) {
+    if (kind === 'variable') return expr.name || 'x';
+    if (kind === 'constant') return String(expr.value != null ? expr.value : '');
+    if (kind === 'monomial') {
+      const coef = expr.coefficient != null ? expr.coefficient : 1;
+      const v = expr.variable || 'x';
+      const exp = expr.exponent != null ? expr.exponent : 1;
+      if (coef === 0) return '0';
+      let s = '';
+      if (coef !== 1 || exp === 0) s += coef;
+      if (exp !== 0) { s += v; if (exp !== 1) s += superscript(exp); }
+      return s;
+    }
+    if (kind === 'polynomial') {
+      const terms = (expr.terms || []).slice().sort((a, b) => (b.exponent || 0) - (a.exponent || 0));
+      return terms.map((t, i) => {
+        let m = renderExpressionValue({ kind: 'monomial', ...t }, lang);
+        if (i > 0 && !m.startsWith('−') && !m.startsWith('-')) m = '+ ' + m;
+        return m;
+      }).join(' ');
+    }
+    if (kind === 'matrix') return '[Matrix]';
+    return JSON.stringify(expr);
+  }
+  lang = lang || window.currentLang || 'en';
+  const prefix = op.prefix_i18n ? (op.prefix_i18n[lang] || op.prefix_i18n.en || op.prefix || '') : (op.prefix || '');
+  const suffix = op.suffix || '';
+  const infix = op.infix || '';
+  const terms = expr.terms || [];
+  if (terms.length === 0) return prefix + suffix;
+  const rendered = terms.map(t => renderExpressionValue(t, lang));
+  if (op.arity[1] === 1 && terms.length === 1) return prefix + rendered[0] + suffix;
+  if (kind === 'exponentiation' && terms.length === 2) return rendered[0] + superscript(rendered[1]);
+  if (kind === 'derivative' && terms.length === 2) return 'd/d' + rendered[1] + ' ' + rendered[0];
+  if (kind === 'partial_derivative' && terms.length === 2) return '∂/∂' + rendered[1] + ' ' + rendered[0];
+  if (kind === 'integral') {
+    if (terms.length === 2) return '∫ ' + rendered[0] + ' d' + rendered[1];
+    if (terms.length === 4) return '∫' + subscript(rendered[2]) + superscript(rendered[3]) + ' ' + rendered[0] + ' d' + rendered[1];
+  }
+  if (kind === 'summation' || kind === 'product_op') {
+    const sym = kind === 'summation' ? '∑' : '∏';
+    return sym + subscript(rendered[0] + '=' + rendered[1]) + superscript(rendered[2]) + ' ' + rendered[3];
+  }
+  if (kind === 'limit') return 'lim' + subscript(rendered[0] + '→' + rendered[1]) + ' ' + rendered[2];
+  if (kind === 'logarithm') return prefix + subscript(rendered[0]) + '(' + rendered[1] + ')';
+  if (kind === 'universal_quantifier' || kind === 'existential_quantifier' || kind === 'unique_existence') {
+    const qSym = kind === 'universal_quantifier' ? '∀' : (kind === 'unique_existence' ? '∃!' : '∃');
+    if (terms.length >= 4) return qSym + rendered[0] + ' ' + rendered[1] + ' ' + rendered[2] + ', ' + rendered[3];
+    if (terms.length >= 2) return qSym + rendered[0] + ', ' + rendered[terms.length - 1];
+    return qSym + rendered.join(', ');
+  }
+  if (kind === 'interval') {
+    const cfg = expr.interval || {};
+    const lb = cfg.left_bound || 'closed';
+    const rb = cfg.right_bound || 'closed';
+    const continental = ['pt', 'es', 'fr', 'it'].includes(lang);
+    const left = lb === 'closed' ? '[' : (continental ? ']' : '(');
+    const right = rb === 'closed' ? ']' : (continental ? '[' : ')');
+    return left + rendered[0] + ', ' + rendered[1] + right;
+  }
+  if (kind === 'function_application') return rendered[0] + '(' + rendered.slice(1).join(', ') + ')';
+  if (kind === 'function_definition') return rendered[0] + ' → ' + rendered[1] + ', x ↦ ' + rendered[2];
+  if (kind === 'vector') return '(' + rendered.join(', ') + ')';
+  if (infix) return rendered.join(' ' + infix + ' ');
+  return prefix + rendered.join(', ') + suffix;
+}
+
+function superscript(val) {
+  const map = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺', 'n': 'ⁿ' };
+  return String(val).split('').map(c => map[c] || c).join('');
+}
+
+function subscript(val) {
+  const map = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '-': '₋', '+': '₊' };
+  return String(val).split('').map(c => map[c] || c).join('');
+}
+
+function isExpressionKind(kind) {
+  return NUMERIC_EXPRESSION_KINDS.has(kind) || PROPOSITION_KINDS.has(kind) || SET_KINDS.has(kind);
+}
+
+window._rbacCache = null;
+
+function getRbacData() {
+  if (window._rbacCache) return window._rbacCache;
+  const all = window.all_entities || [];
+  let rolesRel = null, actorsRel = null, permissionsRel = null;
+  for (const e of all) {
+    const name = (e.entity || '').toLowerCase();
+    if (name === 'roles' || name === 'role') rolesRel = e;
+    if (name === 'actors' || name === 'actor') actorsRel = e;
+    if (name === 'permissions' || name === 'permission') permissionsRel = e;
+  }
+  if (!rolesRel || !actorsRel || !permissionsRel) return null;
+  window._rbacCache = { roles: rolesRel, actors: actorsRel, permissions: permissionsRel };
+  return window._rbacCache;
+}
+
+function invalidateRbacCache() {
+  window._rbacCache = null;
+}
+
+function getUserRoles(username) {
+  const rbac = getRbacData();
+  if (!rbac) return [];
+  username = username || window.currentUser || 'DuarteGouveia';
+  const actorRows = rbac.actors.data || [];
+  const actorCols = rbac.actors.columns || [];
+  const usernamesIdx = actorCols.indexOf('usernames');
+  const rolesIdx = actorCols.indexOf('roles');
+  const roleNames = [];
+  for (const row of actorRows) {
+    const usernames = row[usernamesIdx];
+    const isMatch = Array.isArray(usernames) ? usernames.includes(username) : String(usernames) === username;
+    if (isMatch && row[rolesIdx]) {
+      const r = row[rolesIdx];
+      if (Array.isArray(r)) roleNames.push(...r);
+      else roleNames.push(String(r));
+    }
+  }
+  return roleNames;
+}
+
+function getRoleHierarchy(roleName, rbac) {
+  rbac = rbac || getRbacData();
+  if (!rbac) return [roleName];
+  const roles = rbac.roles.data || [];
+  const cols = rbac.roles.columns || [];
+  const nameIdx = cols.indexOf('name');
+  const parentIdx = cols.indexOf('parent_role');
+  const hierarchy = [roleName];
+  let current = roleName;
+  const visited = new Set();
+  while (current && !visited.has(current)) {
+    visited.add(current);
+    const row = roles.find(r => {
+      const n = r[nameIdx];
+      return (typeof n === 'object' ? (n[window.currentLang] || n.en || n.pt) : n) === current;
+    });
+    if (row && row[parentIdx]) {
+      const parent = typeof row[parentIdx] === 'object' ? (row[parentIdx][window.currentLang] || row[parentIdx].en || row[parentIdx].pt) : row[parentIdx];
+      if (parent && parent !== current) {
+        hierarchy.push(parent);
+        current = parent;
+      } else break;
+    } else break;
+  }
+  return hierarchy;
+}
+
+function checkPermission(resourceType, resourceId, action, username) {
+  const rbac = getRbacData();
+  if (!rbac) return true;
+  const userRoles = getUserRoles(username);
+  if (userRoles.length === 0) return true;
+  const allRoles = new Set();
+  for (const role of userRoles) {
+    getRoleHierarchy(role, rbac).forEach(r => allRoles.add(r));
+  }
+  const perms = rbac.permissions.data || [];
+  const cols = rbac.permissions.columns || [];
+  const roleColIdx = cols.indexOf('role');
+  const resTypeIdx = cols.indexOf('resource_type');
+  const resIdIdx = cols.indexOf('resource_id');
+  const actionIdx = cols.indexOf('action');
+  const effectIdx = cols.indexOf('effect');
+  let allowed = null;
+  for (const perm of perms) {
+    const permRole = typeof perm[roleColIdx] === 'object' ? (perm[roleColIdx][window.currentLang] || perm[roleColIdx].en || '') : String(perm[roleColIdx] || '');
+    if (!allRoles.has(permRole)) continue;
+    const permResType = String(perm[resTypeIdx] || '');
+    const permResId = String(perm[resIdIdx] || '');
+    const permAction = String(perm[actionIdx] || '');
+    const permEffect = String(perm[effectIdx] || '').toLowerCase();
+    const matchesType = permResType === '*' || permResType === resourceType;
+    const matchesId = permResId === '*' || permResId === resourceId;
+    const matchesAction = permAction === '*' || permAction === action;
+    if (matchesType && matchesId && matchesAction) {
+      if (permEffect === 'deny') return false;
+      if (permEffect === 'allow') allowed = true;
+    }
+  }
+  return allowed !== null ? allowed : true;
+}
+
+function getEffectivePermissions(username) {
+  const rbac = getRbacData();
+  if (!rbac) return { all: 'allow' };
+  const userRoles = getUserRoles(username);
+  const allRoles = new Set();
+  for (const role of userRoles) {
+    getRoleHierarchy(role, rbac).forEach(r => allRoles.add(r));
+  }
+  const perms = rbac.permissions.data || [];
+  const cols = rbac.permissions.columns || [];
+  const roleColIdx = cols.indexOf('role');
+  const resTypeIdx = cols.indexOf('resource_type');
+  const resIdIdx = cols.indexOf('resource_id');
+  const actionIdx = cols.indexOf('action');
+  const effectIdx = cols.indexOf('effect');
+  const effective = {};
+  for (const perm of perms) {
+    const permRole = typeof perm[roleColIdx] === 'object' ? (perm[roleColIdx][window.currentLang] || perm[roleColIdx].en || '') : String(perm[roleColIdx] || '');
+    if (!allRoles.has(permRole)) continue;
+    const key = String(perm[resTypeIdx] || '') + '::' + String(perm[resIdIdx] || '') + '::' + String(perm[actionIdx] || '');
+    const effect = String(perm[effectIdx] || '').toLowerCase();
+    if (effect === 'deny') effective[key] = 'deny';
+    else if (!effective[key]) effective[key] = 'allow';
+  }
+  return effective;
+}
+
+function checkSoDConflicts(username) {
+  const rbac = getRbacData();
+  if (!rbac) return [];
+  const userRoles = getUserRoles(username);
+  const roles = rbac.roles.data || [];
+  const cols = rbac.roles.columns || [];
+  const nameIdx = cols.indexOf('name');
+  const mexIdx = cols.indexOf('mutually_exclusive_with');
+  const conflicts = [];
+  for (let i = 0; i < userRoles.length; i++) {
+    const roleRow = roles.find(r => {
+      const n = r[nameIdx];
+      return (typeof n === 'object' ? (n[window.currentLang] || n.en || n.pt) : n) === userRoles[i];
+    });
+    if (!roleRow || !roleRow[mexIdx]) continue;
+    const exclusive = Array.isArray(roleRow[mexIdx]) ? roleRow[mexIdx] : [roleRow[mexIdx]];
+    for (let j = i + 1; j < userRoles.length; j++) {
+      if (exclusive.includes(userRoles[j])) {
+        conflicts.push({ role1: userRoles[i], role2: userRoles[j] });
+      }
+    }
+  }
+  return conflicts;
+}
+
+function extractAgendaDates(st) {
+  if (!st || !st.data || !st.columnTypes) return [];
+  const dateSets = [];
+  const colors = ['#4a9eff', '#e53935', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#d81b60', '#5c6bc0'];
+  let colorIdx = 0;
+  for (let c = 0; c < st.columnTypes.length; c++) {
+    const kind = st.columnTypes[c];
+    if (kind !== 'date' && kind !== 'datetime') continue;
+    const name = st.columnNames[c] || 'Date ' + c;
+    const dates = [];
+    for (let r = 0; r < st.data.length; r++) {
+      const val = st.data[r][c];
+      if (val) {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) {
+          dates.push({ date: d, rowId: r });
+        }
+      }
+    }
+    dateSets.push({ name: name, color: colors[colorIdx % colors.length], dates: dates, visible: true, colIdx: c });
+    colorIdx++;
+  }
+  return dateSets;
+}
+
 function isMultiType(type) {
   return typeof type === 'string' && type.startsWith('multi_');
 }
@@ -1841,7 +2730,7 @@ const DEFAULT_REL_OPTIONS = {
   single_item_mode: 'dialog',
   label_field_top_down: true,
   OnDoubleClickAction: 'view',
-  general_view_options: ['Table', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
+  general_view_options: ['Table', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
   general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Remove Duplicates', 'Paper Form', 'Select One', 'Select Many', 'Choose Many', 'Import from File', 'Export to file', 'Integrity Check', 'Output State', 'Output State Full', 'Relation JSON'],
   general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
   general_multi_options: ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'],
@@ -1864,7 +2753,8 @@ const DEFAULT_REL_OPTIONS = {
   order: {
     DragDrop_Order: true,
     Coluna_Order: 'order'
-  }
+  },
+  drill_down_rel_options: null
 };
 
 function resolveSingleItemMode(raw) {
@@ -2745,6 +3635,165 @@ const COLOR_OPTIONS_JSON = {
     ["6", "priority_colors", "medium", {"pt": "Médio", "en": "Medium", "es": "Medio", "fr": "Moyen", "it": "Medio", "de": "Mittel"}, "#FF9800", {"pt": "Prioridade média", "en": "Medium priority", "es": "Prioridad media", "fr": "Priorité moyenne", "it": "Priorità media", "de": "Mittlere Priorität"}, 2, true],
     ["7", "priority_colors", "high", {"pt": "Alto", "en": "High", "es": "Alto", "fr": "Haut", "it": "Alto", "de": "Hoch"}, "#F44336", {"pt": "Prioridade alta", "en": "High priority", "es": "Prioridad alta", "fr": "Priorité haute", "it": "Priorità alta", "de": "Hohe Priorität"}, 3, true],
     ["8", "priority_colors", "critical", {"pt": "Crítico", "en": "Critical", "es": "Crítico", "fr": "Critique", "it": "Critico", "de": "Kritisch"}, "#9C27B0", {"pt": "Prioridade crítica", "en": "Critical priority", "es": "Prioridad crítica", "fr": "Priorité critique", "it": "Priorità critica", "de": "Kritische Priorität"}, 4, true]
+  ]
+};
+
+const MENUS_JSON = {
+  pot: 'relation',
+  guid: 'menus-template-001',
+  name: 'menus',
+  columns: {
+    ID: 'id',
+    text: { attribute_kind: ['object'], description: 'Menu item label', mandatory: true },
+    parent: 'string',
+    icon: 'string',
+    code_ref: 'string',
+    order: 'int',
+    visible: 'boolean',
+    render_mode: { attribute_kind: ['select'], options: { horizontal: [{ horizontal: { pt: 'Horizontal', en: 'Horizontal', es: 'Horizontal', fr: 'Horizontal', it: 'Orizzontale', de: 'Horizontal' } }], vertical: [{ vertical: { pt: 'Vertical', en: 'Vertical', es: 'Vertical', fr: 'Vertical', it: 'Verticale', de: 'Vertikal' } }] } },
+    separator_before: 'boolean',
+    shortcut: 'string',
+    tooltip: { attribute_kind: ['object'], description: 'Hover tooltip' },
+    required_roles: 'string',
+    css_class: 'string'
+  },
+  options: {
+    text: { pt: 'Texto', en: 'Text', es: 'Texto', fr: 'Texte', it: 'Testo', de: 'Text' },
+    parent: { pt: 'Pai', en: 'Parent', es: 'Padre', fr: 'Parent', it: 'Genitore', de: 'Übergeordnet' },
+    icon: { pt: 'Ícone', en: 'Icon', es: 'Icono', fr: 'Icône', it: 'Icona', de: 'Symbol' },
+    code_ref: { pt: 'Ref. Código', en: 'Code Ref.', es: 'Ref. Código', fr: 'Réf. Code', it: 'Rif. Codice', de: 'Code-Ref.' },
+    order: { pt: 'Ordem', en: 'Order', es: 'Orden', fr: 'Ordre', it: 'Ordine', de: 'Reihenfolge' },
+    visible: { pt: 'Visível', en: 'Visible', es: 'Visible', fr: 'Visible', it: 'Visibile', de: 'Sichtbar' },
+    render_mode: { pt: 'Modo', en: 'Mode', es: 'Modo', fr: 'Mode', it: 'Modo', de: 'Modus' },
+    separator_before: { pt: 'Separador', en: 'Separator', es: 'Separador', fr: 'Séparateur', it: 'Separatore', de: 'Trennlinie' },
+    shortcut: { pt: 'Atalho', en: 'Shortcut', es: 'Atajo', fr: 'Raccourci', it: 'Scorciatoia', de: 'Tastenkürzel' },
+    tooltip: { pt: 'Dica', en: 'Tooltip', es: 'Info', fr: 'Info-bulle', it: 'Suggerimento', de: 'Tooltip' },
+    required_roles: { pt: 'Papéis', en: 'Roles', es: 'Roles', fr: 'Rôles', it: 'Ruoli', de: 'Rollen' },
+    css_class: { pt: 'Classe CSS', en: 'CSS Class', es: 'Clase CSS', fr: 'Classe CSS', it: 'Classe CSS', de: 'CSS-Klasse' }
+  },
+  rel_options: {
+    editable: true,
+    show_hierarchy: true,
+    hierarchy_column: 'parent',
+    show_id: true,
+    show_filter_comparison: true
+  },
+  items: [
+    [1, {pt:'Ficheiro',en:'File',es:'Archivo',fr:'Fichier',it:'File',de:'Datei'}, '', '📁', '', 0, true, 'horizontal', false, '', {pt:'Menu ficheiro',en:'File menu'}, '', ''],
+    [2, {pt:'Novo',en:'New',es:'Nuevo',fr:'Nouveau',it:'Nuovo',de:'Neu'}, '1', '📄', '', 0, true, 'vertical', false, 'Ctrl+N', {pt:'Criar novo',en:'Create new'}, '', ''],
+    [3, {pt:'Abrir',en:'Open',es:'Abrir',fr:'Ouvrir',it:'Apri',de:'Öffnen'}, '1', '📂', '', 1, true, 'vertical', false, 'Ctrl+O', {pt:'Abrir ficheiro',en:'Open file'}, '', ''],
+    [4, {pt:'Guardar',en:'Save',es:'Guardar',fr:'Enregistrer',it:'Salva',de:'Speichern'}, '1', '💾', '', 2, true, 'vertical', false, 'Ctrl+S', {pt:'Guardar ficheiro',en:'Save file'}, '', ''],
+    [5, {pt:'Editar',en:'Edit',es:'Editar',fr:'Modifier',it:'Modifica',de:'Bearbeiten'}, '', '✏️', '', 1, true, 'horizontal', false, '', {pt:'Menu editar',en:'Edit menu'}, '', ''],
+    [6, {pt:'Copiar',en:'Copy',es:'Copiar',fr:'Copier',it:'Copia',de:'Kopieren'}, '5', '📋', '', 0, true, 'vertical', false, 'Ctrl+C', null, '', ''],
+    [7, {pt:'Colar',en:'Paste',es:'Pegar',fr:'Coller',it:'Incolla',de:'Einfügen'}, '5', '📌', '', 1, true, 'vertical', false, 'Ctrl+V', null, '', ''],
+    [8, {pt:'Ver',en:'View',es:'Ver',fr:'Affichage',it:'Visualizza',de:'Ansicht'}, '', '👁️', '', 2, true, 'horizontal', false, '', null, '', ''],
+    [9, {pt:'Tabela',en:'Table',es:'Tabla',fr:'Tableau',it:'Tabella',de:'Tabelle'}, '8', '📊', '', 0, true, 'vertical', false, '', null, '', ''],
+    [10, {pt:'Cartões',en:'Cards',es:'Tarjetas',fr:'Cartes',it:'Schede',de:'Karten'}, '8', '🃏', '', 1, true, 'vertical', false, '', null, '', ''],
+    [11, {pt:'Ferramentas',en:'Tools',es:'Herramientas',fr:'Outils',it:'Strumenti',de:'Werkzeuge'}, '', '🔧', '', 3, true, 'horizontal', false, '', null, '', ''],
+    [12, {pt:'Importar',en:'Import',es:'Importar',fr:'Importer',it:'Importa',de:'Importieren'}, '11', '📥', '', 0, true, 'vertical', true, '', null, '', ''],
+    [13, {pt:'Exportar',en:'Export',es:'Exportar',fr:'Exporter',it:'Esporta',de:'Exportieren'}, '11', '📤', '', 1, true, 'vertical', false, '', null, '', '']
+  ]
+};
+
+const ROLES_JSON = {
+  pot: 'relation',
+  guid: 'rbac-roles-001',
+  name: 'roles',
+  columns: {
+    ID: 'id',
+    role_name: { attribute_kind: ['object'], description: 'Role name (i18n)', mandatory: true },
+    description: { attribute_kind: ['object'], description: 'Role description (i18n)' },
+    parent: 'string',
+    priority: 'int',
+    active: 'boolean',
+    mutually_exclusive_with: 'string',
+    max_members: 'int'
+  },
+  options: {
+    role_name: { pt: 'Nome do Papel', en: 'Role Name', es: 'Nombre del Rol', fr: 'Nom du Rôle', it: 'Nome Ruolo', de: 'Rollenname' },
+    description: { pt: 'Descrição', en: 'Description', es: 'Descripción', fr: 'Description', it: 'Descrizione', de: 'Beschreibung' },
+    parent: { pt: 'Pai', en: 'Parent', es: 'Padre', fr: 'Parent', it: 'Genitore', de: 'Übergeordnet' },
+    priority: { pt: 'Prioridade', en: 'Priority', es: 'Prioridad', fr: 'Priorité', it: 'Priorità', de: 'Priorität' },
+    active: { pt: 'Ativo', en: 'Active', es: 'Activo', fr: 'Actif', it: 'Attivo', de: 'Aktiv' },
+    mutually_exclusive_with: { pt: 'Mutuamente Exclusivo', en: 'Mutually Exclusive', es: 'Mutuamente Exclusivo', fr: 'Mutuellement Exclusif', it: 'Mutuamente Esclusivo', de: 'Gegenseitig Ausschließend' },
+    max_members: { pt: 'Máx. Membros', en: 'Max Members', es: 'Máx. Miembros', fr: 'Max. Membres', it: 'Max Membri', de: 'Max. Mitglieder' }
+  },
+  rel_options: { editable: true, show_hierarchy: true, hierarchy_column: 'parent', show_id: true },
+  items: [
+    [1, {pt:'Administrador',en:'Admin',es:'Administrador',fr:'Administrateur',it:'Amministratore',de:'Administrator'}, {pt:'Acesso total',en:'Full access',es:'Acceso total',fr:'Accès complet',it:'Accesso completo',de:'Vollzugriff'}, '', 100, true, '', null],
+    [2, {pt:'Gestor',en:'Manager',es:'Gestor',fr:'Gestionnaire',it:'Gestore',de:'Manager'}, {pt:'Gestão de dados',en:'Data management',es:'Gestión de datos',fr:'Gestion des données',it:'Gestione dati',de:'Datenverwaltung'}, '1', 75, true, '', null],
+    [3, {pt:'Editor',en:'Editor',es:'Editor',fr:'Éditeur',it:'Editore',de:'Bearbeiter'}, {pt:'Criar e editar conteúdo',en:'Create and edit content',es:'Crear y editar contenido',fr:'Créer et modifier le contenu',it:'Creare e modificare contenuti',de:'Inhalte erstellen und bearbeiten'}, '2', 50, true, '', null],
+    [4, {pt:'Visualizador',en:'Viewer',es:'Visualizador',fr:'Lecteur',it:'Visualizzatore',de:'Betrachter'}, {pt:'Apenas leitura',en:'Read-only access',es:'Solo lectura',fr:'Accès en lecture seule',it:'Solo lettura',de:'Nur Lesen'}, '3', 25, true, '', null],
+    [5, {pt:'Convidado',en:'Guest',es:'Invitado',fr:'Invité',it:'Ospite',de:'Gast'}, {pt:'Acesso mínimo',en:'Minimal access',es:'Acceso mínimo',fr:'Accès minimal',it:'Accesso minimo',de:'Minimaler Zugriff'}, '', 10, true, '', null],
+    [6, {pt:'Auditor',en:'Auditor',es:'Auditor',fr:'Auditeur',it:'Revisore',de:'Prüfer'}, {pt:'Auditoria e conformidade',en:'Audit and compliance',es:'Auditoría y cumplimiento',fr:'Audit et conformité',it:'Audit e conformità',de:'Audit und Compliance'}, '', 60, true, 'Admin', 2]
+  ]
+};
+
+const ACTORS_JSON = {
+  pot: 'relation',
+  guid: 'rbac-actors-001',
+  name: 'actors',
+  columns: {
+    ID: 'id',
+    name: { attribute_kind: ['object'], description: 'Actor name (i18n)', mandatory: true },
+    description: { attribute_kind: ['object'] },
+    usernames: 'string',
+    actor_role: 'string',
+    active: 'boolean',
+    email: 'email',
+    avatar: 'url'
+  },
+  options: {
+    name: { pt: 'Nome', en: 'Name', es: 'Nombre', fr: 'Nom', it: 'Nome', de: 'Name' },
+    description: { pt: 'Descrição', en: 'Description', es: 'Descripción', fr: 'Description', it: 'Descrizione', de: 'Beschreibung' },
+    usernames: { pt: 'Utilizadores', en: 'Usernames', es: 'Usuarios', fr: 'Utilisateurs', it: 'Utenti', de: 'Benutzernamen' },
+    actor_role: { pt: 'Papel', en: 'Role', es: 'Rol', fr: 'Rôle', it: 'Ruolo', de: 'Rolle' },
+    active: { pt: 'Ativo', en: 'Active', es: 'Activo', fr: 'Actif', it: 'Attivo', de: 'Aktiv' },
+    email: { pt: 'Email', en: 'Email', es: 'Email', fr: 'Email', it: 'Email', de: 'Email' },
+    avatar: { pt: 'Avatar', en: 'Avatar', es: 'Avatar', fr: 'Avatar', it: 'Avatar', de: 'Avatar' }
+  },
+  rel_options: { editable: true, show_id: true },
+  items: [
+    [1, {pt:'Duarte Gouveia',en:'Duarte Gouveia'}, {pt:'Administrador do sistema',en:'System administrator'}, 'DuarteGouveia', 'Admin', true, 'duarte@example.com', 'https://robohash.org/DuarteGouveia?set=set4'],
+    [2, {pt:'Ana Silva',en:'Ana Silva'}, {pt:'Gestora de dados',en:'Data manager'}, 'AnaSilva', 'Manager', true, 'ana@example.com', 'https://robohash.org/AnaSilva?set=set4'],
+    [3, {pt:'Carlos Santos',en:'Carlos Santos'}, {pt:'Editor de conteúdo',en:'Content editor'}, 'CarlosSantos', 'Editor', true, 'carlos@example.com', 'https://robohash.org/CarlosSantos?set=set4']
+  ]
+};
+
+const PERMISSIONS_JSON = {
+  pot: 'relation',
+  guid: 'rbac-permissions-001',
+  name: 'permissions',
+  columns: {
+    ID: 'id',
+    role: 'string',
+    resource_type: { attribute_kind: ['select'], options: { relation: [{relation:{pt:'Relação',en:'Relation',es:'Relación',fr:'Relation',it:'Relazione',de:'Relation'}}], column: [{column:{pt:'Coluna',en:'Column',es:'Columna',fr:'Colonne',it:'Colonna',de:'Spalte'}}], view: [{view:{pt:'Vista',en:'View',es:'Vista',fr:'Vue',it:'Vista',de:'Ansicht'}}], menu: [{menu:{pt:'Menu',en:'Menu',es:'Menú',fr:'Menu',it:'Menu',de:'Menü'}}], action: [{action:{pt:'Ação',en:'Action',es:'Acción',fr:'Action',it:'Azione',de:'Aktion'}}] } },
+    resource_id: 'string',
+    action: { attribute_kind: ['select'], options: { create: [{create:{pt:'Criar',en:'Create',es:'Crear',fr:'Créer',it:'Creare',de:'Erstellen'}}], read: [{read:{pt:'Ler',en:'Read',es:'Leer',fr:'Lire',it:'Leggere',de:'Lesen'}}], update: [{update:{pt:'Atualizar',en:'Update',es:'Actualizar',fr:'Mettre à jour',it:'Aggiornare',de:'Aktualisieren'}}], delete_action: [{delete_action:{pt:'Eliminar',en:'Delete',es:'Eliminar',fr:'Supprimer',it:'Eliminare',de:'Löschen'}}], execute: [{execute:{pt:'Executar',en:'Execute',es:'Ejecutar',fr:'Exécuter',it:'Eseguire',de:'Ausführen'}}], admin: [{admin:{pt:'Administrar',en:'Admin',es:'Administrar',fr:'Administrer',it:'Amministrare',de:'Verwalten'}}] } },
+    effect: { attribute_kind: ['select'], options: { allow: [{allow:{pt:'Permitir',en:'Allow',es:'Permitir',fr:'Autoriser',it:'Consentire',de:'Erlauben'}}], deny: [{deny:{pt:'Negar',en:'Deny',es:'Denegar',fr:'Refuser',it:'Negare',de:'Verweigern'}}] } },
+    description: 'string'
+  },
+  options: {
+    role: { pt: 'Papel', en: 'Role', es: 'Rol', fr: 'Rôle', it: 'Ruolo', de: 'Rolle' },
+    resource_type: { pt: 'Tipo de Recurso', en: 'Resource Type', es: 'Tipo de Recurso', fr: 'Type de Ressource', it: 'Tipo di Risorsa', de: 'Ressourcentyp' },
+    resource_id: { pt: 'ID do Recurso', en: 'Resource ID', es: 'ID del Recurso', fr: 'ID de Ressource', it: 'ID Risorsa', de: 'Ressourcen-ID' },
+    action: { pt: 'Ação', en: 'Action', es: 'Acción', fr: 'Action', it: 'Azione', de: 'Aktion' },
+    effect: { pt: 'Efeito', en: 'Effect', es: 'Efecto', fr: 'Effet', it: 'Effetto', de: 'Effekt' },
+    description: { pt: 'Descrição', en: 'Description', es: 'Descripción', fr: 'Description', it: 'Descrizione', de: 'Beschreibung' }
+  },
+  rel_options: { editable: true, show_id: true, show_filter_comparison: true },
+  items: [
+    [1, 'Admin', 'relation', '*', 'admin', 'allow', 'Full admin access to all relations'],
+    [2, 'Manager', 'relation', '*', 'create', 'allow', 'Can create in all relations'],
+    [3, 'Manager', 'relation', '*', 'read', 'allow', 'Can read all relations'],
+    [4, 'Manager', 'relation', '*', 'update', 'allow', 'Can update all relations'],
+    [5, 'Editor', 'relation', '*', 'create', 'allow', 'Can create content'],
+    [6, 'Editor', 'relation', '*', 'read', 'allow', 'Can read content'],
+    [7, 'Editor', 'relation', '*', 'update', 'allow', 'Can update content'],
+    [8, 'Viewer', 'relation', '*', 'read', 'allow', 'Read-only access'],
+    [9, 'Guest', 'relation', '*', 'read', 'allow', 'Guest read access'],
+    [10, 'Auditor', 'relation', '*', 'read', 'allow', 'Audit read access'],
+    [11, 'Auditor', 'relation', 'audit_log', 'admin', 'allow', 'Full audit log access']
   ]
 };
 
@@ -7772,7 +8821,7 @@ function formatCellValue(value, type, colName, st) {
 }
 
 // ─── Integrity Check ───────────────────────────────────────────────────
-const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code']);
+const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code', 'object', 'set', 'bag', 'tuple', 'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division', 'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign', 'sine', 'cosine', 'tangent', 'arcsine', 'arccosine', 'arctangent', 'cosecant', 'secant', 'cotangent', 'arccosecant', 'arcsecant', 'arccotangent', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'arcsinh', 'arccosh', 'arctanh', 'arccoth', 'arcsech', 'arccsch', 'natural_log', 'logarithm', 'derivative', 'integral', 'summation', 'product_op', 'factorial', 'parentheses', 'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal', 'not', 'and', 'or', 'xor', 'implies', 'equivalent', 'belongs_to', 'not_belongs_to', 'contained_in', 'not_contained_in', 'strictly_contained_in', 'not_strictly_contained_in', 'contains', 'strictly_contains', 'universal_quantifier', 'existential_quantifier', 'monomial', 'polynomial', 'floor', 'ceiling', 'min', 'max', 'gcd', 'lcm', 'binomial_coefficient', 'percentage', 'union_set', 'intersection_set', 'set_difference', 'complement', 'cartesian_product', 'power_set', 'cardinality', 'empty_set', 'interval', 'function_application', 'function_definition', 'composition', 'partial_derivative', 'limit', 'vector', 'matrix', 'determinant', 'transpose', 'dot_product', 'cross_product', 'nand', 'nor', 'tautology', 'contradiction', 'unique_existence', 'pi', 'euler_number', 'imaginary_unit', 'number_set']);
 const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
@@ -9364,6 +10413,19 @@ function updateTextarea(st = state) {
     ? st.container.querySelector('.relation-json')
     : el('.relation-json');
   if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
+}
+
+function getNavigationBreadcrumbs(st) {
+  const crumbs = [];
+  let current = st;
+  while (current && current._parentAssociation) {
+    const pa = current._parentAssociation;
+    const parentName = pa.parentSt?.relation?.name || '';
+    const colName = pa.parentSt?.columnNames?.[pa.parentColIdx] || '';
+    crumbs.unshift({ label: parentName + ' > ' + colName, st: pa.parentSt, rowIdx: pa.parentRowIdx, colIdx: pa.parentColIdx });
+    current = pa.parentSt;
+  }
+  return crumbs;
 }
 
 // Alias for updateTextarea
@@ -15362,6 +16424,7 @@ function renderTable(st = state) {
   applyFilters(st);
   applySorting(st);
   
+  applyRbacEnforcement(st);
   const pageIndices = getCurrentPageIndices(st);
   
   const tableWrapper = document.createElement('div');
@@ -19662,6 +20725,7 @@ function getNextNegativeId(st) {
 function isAttVisibleInOperation(st, colIdx, mode) {
   const att = getAtt(st, colIdx);
   if (!att) return true;
+  if (att._rbac_hidden) return false;
   if (isAuditAtt(att) && ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode)) return false;
   if (att.visible === false) return false;
   const modeMap = {
@@ -19716,7 +20780,8 @@ function generateRowFormattedContent(st, row, mode = 'view') {
     if (isEditMode && att && att.mandatory) labelClasses.push('att-mandatory-label');
     if (isEditMode && att && att.recomended) labelClasses.push('att-recomended-label');
     const labelClassStr = labelClasses.length ? ' ' + labelClasses.join(' ') : '';
-    const fullLabelHtml = showLabel ? `${escapeHtml(labelPrefix)}<span class="row-field-label-text${labelClassStr}">${escapeHtml(displayName)}</span>${escapeHtml(labelSuffix)}` : '';
+    const multiKindBarHtml = (isEditMode && att && isMultiKind(att)) ? buildMultiKindSelectorHtml(att, colIdx) : '';
+    const fullLabelHtml = showLabel ? `${escapeHtml(labelPrefix)}<span class="row-field-label-text${labelClassStr}">${escapeHtml(displayName)}</span>${escapeHtml(labelSuffix)}${multiKindBarHtml}` : '';
     const fieldLabelOrientation = att && att.label_field_orientation ? att.label_field_orientation : '';
     const useTopDown = fieldLabelOrientation === 'vertical' || (fieldLabelOrientation === '' && labelTopDown);
     
@@ -19867,6 +20932,10 @@ function formatValueForViewDisplay(value, type, st, colIdx) {
       const display = Array.isArray(v) ? '[' + v.join(', ') + ']' : (typeof v === 'object' && v !== null ? '{...}' : String(v));
       return '<b>' + escapeHtml(k) + '</b>: ' + escapeHtml(display);
     }).join('<br>');
+  }
+
+  if ((type === 'set' || type === 'bag' || type === 'tuple') && value != null) {
+    return '<span class="collection-display collection-' + type + '">' + formatCollectionForDisplay(value, type) + '</span>';
   }
 
   const att = st && colIdx >= 0 ? getAtt(st, colIdx) : null;
@@ -20046,6 +21115,8 @@ function initRelationFieldsInContainer(container, st, row, mode) {
   initNumberEditorsInContainer(container, st, row, mode);
   initColorEditorsInContainer(container);
   initAccordionSelectsInContainer(container, st);
+  initMultiKindSelectors(container, st, row);
+  initCollectionEditors(container, st, row);
 }
 
 function initMultiInputsInContainer(container, st, row, mode) {
@@ -21560,6 +22631,24 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
     return null;
   });
   
+  if (st._parentAssociation) {
+    const pa = st._parentAssociation;
+    const parentEntity = pa.parentSt?.relation?.name || '';
+    const parentIdColIdx = pa.parentSt?.columnNames?.indexOf('ID') >= 0 ? pa.parentSt.columnNames.indexOf('ID') : pa.parentSt?.columnNames?.indexOf('id');
+    if (parentIdColIdx >= 0 && pa.parentRowIdx >= 0) {
+      const parentId = pa.parentSt.relation.items[pa.parentRowIdx]?.[parentIdColIdx];
+      for (let ci = 0; ci < st.columnNames.length; ci++) {
+        const att = getAtt(st, ci);
+        const config = att?.association;
+        if (config && config.counterpart_entity === parentEntity) {
+          if (!defaultRow[ci] || !defaultRow[ci].items || defaultRow[ci].items.length === 0) {
+            defaultRow[ci] = { pot: 'relation', columns: { id: 'id', entity: 'string', foreign_key: 'string' }, rel_options: {}, options: {}, items: [[1, parentEntity, String(parentId)]] };
+          }
+        }
+      }
+    }
+  }
+
   const title = mode === 'new-fast' ? t('relation.dialog.new_fast_record') : t('relation.dialog.new_record');
   
   let footerButtons = '';
@@ -22015,6 +23104,16 @@ function showRowEditDialog(st, rowIdx) {
             }
           });
           
+          st.columnNames.forEach((cName, ci) => {
+            const cAtt = getAtt(st, ci);
+            if (cAtt && isMultiKind(cAtt)) {
+              const activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+              const cellVal = st.relation.items[targetRowIdx][ci];
+              if (cellVal && typeof cellVal === 'object') {
+                st.relation.items[targetRowIdx][ci] = cleanMultiKindForSave(cellVal, activeKind);
+              }
+            }
+          });
           if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
             stampAuditFields(st, st.relation.items[targetRowIdx], false);
             const logEntry = { op: 'edit_row', id: rowId, changes };
@@ -22482,7 +23581,8 @@ const VIEW_TAB_ICONS = {
   analysis: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/><circle cx="7" cy="16" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="19" cy="6" r="1.5"/></svg>',
   ai: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
   saved: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>',
-  structure: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="10" y1="6.5" x2="14" y2="6.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/><line x1="6.5" y1="10" x2="6.5" y2="14"/><line x1="17.5" y1="10" x2="17.5" y2="14"/></svg>'
+  structure: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="10" y1="6.5" x2="14" y2="6.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/><line x1="6.5" y1="10" x2="6.5" y2="14"/><line x1="17.5" y1="10" x2="17.5" y2="14"/></svg>',
+  agenda: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
 };
 
 // Render view tabs dynamically based on general_view_options
@@ -22878,6 +23978,66 @@ function switchView(viewName) {
     renderSaved(state);
   } else if (viewName === 'structure') {
     renderStructure(state);
+  } else if (viewName === 'agenda') {
+    renderAgendaView(state);
+  }
+}
+
+function renderAgendaView(st) {
+  if (!st) st = state;
+  const container = st.container ? st.container.querySelector('.view-agenda') : elMain('.view-agenda');
+  if (!container) return;
+  container.innerHTML = '';
+  const dateSets = extractAgendaDates(st);
+  if (dateSets.length === 0) {
+    container.innerHTML = '<p style="padding:16px;color:var(--text-secondary,#666);">' + (window.t ? window.t('relation.agenda.no_date_columns') : 'No date columns found') + '</p>';
+    return;
+  }
+  if (typeof window.createAgendaView === 'function') {
+    const agendaConfig = (st.rel_options && st.rel_options.agenda_config) || {};
+    const view = window.createAgendaView(container, {
+      viewMode: agendaConfig.viewMode || 'month',
+      year: new Date().getFullYear(),
+      month: new Date().getMonth(),
+      day: new Date().getDate(),
+      dateSets: dateSets,
+      locale: window.currentLang || 'en',
+      t: window.t || function(k) { return k; },
+      onDayClick: function(date, sets) {
+        const drillContainer = document.createElement('div');
+        drillContainer.className = 'rel-agenda-drill-container';
+        const dateStr = date.toISOString().split('T')[0];
+        let tableHtml = '<h4>' + dateStr + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
+        const visibleCols = st.columnNames.slice(0, Math.min(st.columnNames.length, 6));
+        visibleCols.forEach(c => { tableHtml += '<th>' + c + '</th>'; });
+        tableHtml += '</tr></thead><tbody>';
+        const matchingRows = new Set();
+        sets.forEach(s => { s.dates.forEach(d => { if (d.date.toDateString() === date.toDateString()) matchingRows.add(d.rowId); }); });
+        matchingRows.forEach(rowIdx => {
+          const row = st.data[rowIdx];
+          if (!row) return;
+          tableHtml += '<tr>';
+          visibleCols.forEach((_, ci) => { tableHtml += '<td>' + (row[ci] != null ? String(row[ci]) : '') + '</td>'; });
+          tableHtml += '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+        drillContainer.innerHTML = tableHtml;
+        const existing = container.querySelector('.rel-agenda-drill-container');
+        if (existing) existing.remove();
+        container.appendChild(drillContainer);
+      }
+    });
+    const legendContainer = document.createElement('div');
+    legendContainer.className = 'rel-agenda-legend';
+    container.appendChild(legendContainer);
+    if (typeof window.renderAgendaLegend === 'function') {
+      window.renderAgendaLegend(legendContainer, dateSets, function(idx, visible) {
+        dateSets[idx].visible = visible;
+        if (view && view.update) view.update({ dateSets: dateSets });
+      });
+    }
+  } else {
+    container.innerHTML = '<p style="padding:16px;">Agenda module not loaded.</p>';
   }
 }
 
@@ -28348,8 +29508,18 @@ function initRelationInstance(container, relationData, options = {}) {
     filters: parsedRelOptions.filters ?? {},
     formatting: parsedRelOptions.formatting ?? {},
     groupByColumns: parsedRelOptions.groupByColumns ?? [],
+    drill_down_rel_options: parsedRelOptions.drill_down_rel_options ?? DEFAULT_REL_OPTIONS.drill_down_rel_options,
     uiState: deserializeUiState(parsedRelOptions.uiState || { ...DEFAULT_UI_STATE })
   };
+
+  if (instanceState._parentAssociation && instanceState.rel_options.drill_down_rel_options) {
+    const ddOpts = instanceState.rel_options.drill_down_rel_options;
+    for (const key of Object.keys(ddOpts)) {
+      if (key !== 'uiState') {
+        instanceState.rel_options[key] = ddOpts[key];
+      }
+    }
+  }
 
   resolveRelOptionsNamedReferences(instanceState);
 
@@ -28483,6 +29653,11 @@ function initRelationInstance(container, relationData, options = {}) {
       </div>
     </div>
     
+    <div class="view-agenda view-content" style="display: none;">
+      <div class="agenda-view-wrapper" data-testid="agenda-view-wrapper"></div>
+      <div class="rel-agenda-drill-container" data-testid="agenda-drill-container"></div>
+    </div>
+
     <div class="view-pivot view-content" style="display: none;">
       <span class="analysis-help-badge analysis-panel-help-badge pivot-help-badge" title="${t('relation.pivot.help_text')}" data-testid="button-pivot-help">ℹ</span>
       <div class="pivot-help-panel" style="display: none;">
@@ -28866,7 +30041,37 @@ function initRelationInstance(container, relationData, options = {}) {
   `;
   
   container.innerHTML = html;
-  
+
+  if (instanceState._parentAssociation) {
+    const navBar = document.createElement('div');
+    navBar.className = 'nav-breadcrumb-bar';
+    const crumbs = getNavigationBreadcrumbs(instanceState);
+    crumbs.forEach((crumb, i) => {
+      const span = document.createElement('span');
+      span.className = 'nav-breadcrumb-item';
+      span.textContent = crumb.label;
+      span.title = t('relation.nav.back_to_parent') || 'Back to parent relation';
+      span.addEventListener('click', () => {
+        if (crumb.st && crumb.st.container) {
+          crumb.st.container.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      navBar.appendChild(span);
+      if (i < crumbs.length - 1) {
+        const sep = document.createElement('span');
+        sep.className = 'nav-breadcrumb-sep';
+        sep.textContent = ' > ';
+        navBar.appendChild(sep);
+      }
+    });
+    const currentSpan = document.createElement('span');
+    currentSpan.className = 'nav-breadcrumb-current';
+    currentSpan.textContent = instanceState.relation?.name || 'Nested';
+    navBar.appendChild(document.createTextNode(' > '));
+    navBar.appendChild(currentSpan);
+    container.insertBefore(navBar, container.firstChild);
+  }
+
   // Set up MutationObserver on detail panel to auto-toggle .has-detail class
   const detailPanel = container.querySelector('.relation-detail-panel');
   if (detailPanel) {
@@ -33371,6 +34576,11 @@ function createEditInputHtml(type, value, colIdx, st) {
     const objJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : {}));
     return `<div class="object-editor" data-col="${colIdx}" data-values="${objJson}"></div>`;
   }
+  if (type === 'set' || type === 'bag' || type === 'tuple') {
+    
+    return buildCollectionEditor(value, type, colIdx, att);
+
+  }
   if (isMultiBehavior(type, att)) {
     const baseType = getMultiBaseType(type);
     const arrJson = escapeAttr(JSON.stringify(Array.isArray(value) ? value : []));
@@ -34464,7 +35674,11 @@ function init() {
     ['menu-distributor', DISTRIBUTOR_JSON],
     ['menu-all-stocks', ALL_STOCKS_JSON],
     ['menu-text-options', TEXT_OPTIONS_JSON],
-    ['menu-color-options', COLOR_OPTIONS_JSON]
+    ['menu-color-options', COLOR_OPTIONS_JSON],
+    ['menu-menus', MENUS_JSON],
+    ['menu-roles', ROLES_JSON],
+    ['menu-actors', ACTORS_JSON],
+    ['menu-permissions', PERMISSIONS_JSON]
   ];
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
@@ -34479,7 +35693,9 @@ function init() {
     ALL_PRICELISTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_SPECIES_JSON,
     PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON,
     ALL_COMPANIES_JSON,
-    TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON
+    TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON,
+    MENUS_JSON,
+    ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON
   ];
   ALL_ENTITY_JSONS.forEach(json => {
     if (json && json.name) {
@@ -34494,6 +35710,7 @@ function init() {
       loadRelationFromEntity(jsonData);
     });
   });
+  rbacEnforceMenuVisibility(document.querySelector('.main-nav-menu'));
 
   const _urlParams = new URLSearchParams(window.location.search);
   const _openTabToken = _urlParams.get('open_tab_token');
