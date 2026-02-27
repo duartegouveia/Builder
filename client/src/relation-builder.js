@@ -1335,16 +1335,639 @@ function buildCollectionEditor(value, type, colIdx, att) {
   return html;
 }
 
+function renderMenuFromRelation(menuRel, options) {
+  if (!menuRel || !menuRel.items) return null;
+  options = options || {};
+  var mode = options.mode || 'horizontal';
+  var onAction = options.onAction || null;
+  var colKeys = Object.keys(menuRel.columns || {});
+  var idIdx = colKeys.indexOf('ID');
+  var textIdx = colKeys.indexOf('text');
+  var parentIdx = colKeys.indexOf('parent');
+  var iconIdx = colKeys.indexOf('icon');
+  var codeRefIdx = colKeys.indexOf('code_ref');
+  var orderIdx = colKeys.indexOf('order');
+  var visibleIdx = colKeys.indexOf('visible');
+  var sepIdx = colKeys.indexOf('separator_before');
+  var shortcutIdx = colKeys.indexOf('shortcut');
+  var tooltipIdx = colKeys.indexOf('tooltip');
+  var rolesIdx = colKeys.indexOf('required_roles');
+  var cssIdx = colKeys.indexOf('css_class');
+
+  var items = menuRel.items.map(function(row) {
+    var lang = window.currentLang || 'pt';
+    var textVal = textIdx >= 0 ? row[textIdx] : '';
+    var label = typeof textVal === 'object' ? (textVal[lang] || textVal.en || textVal.pt || '') : String(textVal || '');
+    var tooltipVal = tooltipIdx >= 0 ? row[tooltipIdx] : '';
+    var tip = typeof tooltipVal === 'object' ? (tooltipVal[lang] || tooltipVal.en || tooltipVal.pt || '') : String(tooltipVal || '');
+    return {
+      id: idIdx >= 0 ? String(row[idIdx]) : '',
+      label: label,
+      parent: parentIdx >= 0 ? String(row[parentIdx] || '') : '',
+      icon: iconIdx >= 0 ? String(row[iconIdx] || '') : '',
+      codeRef: codeRefIdx >= 0 ? String(row[codeRefIdx] || '') : '',
+      order: orderIdx >= 0 ? (parseInt(row[orderIdx]) || 0) : 0,
+      visible: visibleIdx >= 0 ? (row[visibleIdx] !== false && row[visibleIdx] !== 'false') : true,
+      separatorBefore: sepIdx >= 0 ? (row[sepIdx] === true || row[sepIdx] === 'true') : false,
+      shortcut: shortcutIdx >= 0 ? String(row[shortcutIdx] || '') : '',
+      tooltip: tip,
+      requiredRoles: rolesIdx >= 0 ? String(row[rolesIdx] || '') : '',
+      cssClass: cssIdx >= 0 ? String(row[cssIdx] || '') : ''
+    };
+  }).filter(function(it) { return it.visible; });
+
+  items.sort(function(a, b) { return a.order - b.order; });
+
+  function buildTree(parentId) {
+    return items.filter(function(it) { return it.parent === parentId; });
+  }
+
+  function buildSubmenu(children) {
+    var ul = document.createElement('ul');
+    ul.className = 'rel-menu-submenu';
+    children.forEach(function(child) {
+      if (child.separatorBefore) {
+        var sep = document.createElement('li');
+        sep.className = 'rel-menu-separator';
+        ul.appendChild(sep);
+      }
+      var li = document.createElement('li');
+      li.className = 'rel-menu-item' + (child.cssClass ? ' ' + child.cssClass : '');
+      if (child.requiredRoles) li.setAttribute('data-required-roles', child.requiredRoles);
+      li.setAttribute('data-menu-id', child.id);
+      li.setAttribute('tabindex', '0');
+      if (child.tooltip) li.title = child.tooltip;
+
+      var content = document.createElement('span');
+      content.className = 'rel-menu-item-content';
+      if (child.icon) {
+        var iconSpan = document.createElement('span');
+        iconSpan.className = 'rel-menu-icon';
+        iconSpan.textContent = child.icon;
+        content.appendChild(iconSpan);
+      }
+      var labelSpan = document.createElement('span');
+      labelSpan.className = 'rel-menu-label';
+      labelSpan.textContent = child.label;
+      content.appendChild(labelSpan);
+      if (child.shortcut) {
+        var sc = document.createElement('span');
+        sc.className = 'rel-menu-shortcut';
+        sc.textContent = child.shortcut;
+        content.appendChild(sc);
+      }
+      li.appendChild(content);
+
+      var grandchildren = buildTree(child.id);
+      if (grandchildren.length > 0) {
+        li.classList.add('has-submenu');
+        var arrow = document.createElement('span');
+        arrow.className = 'rel-menu-arrow';
+        arrow.textContent = '▸';
+        li.appendChild(arrow);
+        li.appendChild(buildSubmenu(grandchildren));
+      }
+
+      li.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (grandchildren.length > 0) {
+          li.classList.toggle('submenu-open');
+          return;
+        }
+        executeMenuAction(child, onAction);
+        closeAllRelMenus(container);
+      });
+
+      li.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          li.click();
+        } else if (e.key === 'Escape') {
+          closeAllRelMenus(container);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          var next = li.nextElementSibling;
+          while (next && next.classList.contains('rel-menu-separator')) next = next.nextElementSibling;
+          if (next) next.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          var prev = li.previousElementSibling;
+          while (prev && prev.classList.contains('rel-menu-separator')) prev = prev.previousElementSibling;
+          if (prev) prev.focus();
+        } else if (e.key === 'ArrowRight' && grandchildren.length > 0) {
+          e.preventDefault();
+          li.classList.add('submenu-open');
+          var firstChild = li.querySelector('.rel-menu-submenu > .rel-menu-item');
+          if (firstChild) firstChild.focus();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          var parentLi = li.closest('.rel-menu-submenu')?.closest('.rel-menu-item');
+          if (parentLi) {
+            li.closest('.rel-menu-submenu')?.closest('.rel-menu-item')?.classList.remove('submenu-open');
+            parentLi.focus();
+          }
+        }
+      });
+
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  var container = document.createElement('div');
+  container.className = 'rel-menu-bar rel-menu-' + mode;
+  container.setAttribute('role', 'menubar');
+
+  var topItems = buildTree('');
+  topItems.forEach(function(topItem) {
+    if (topItem.separatorBefore && mode === 'vertical') {
+      var sep = document.createElement('div');
+      sep.className = 'rel-menu-separator';
+      container.appendChild(sep);
+    }
+    var topBtn = document.createElement('div');
+    topBtn.className = 'rel-menu-top-item' + (topItem.cssClass ? ' ' + topItem.cssClass : '');
+    topBtn.setAttribute('tabindex', '0');
+    topBtn.setAttribute('role', 'menuitem');
+    topBtn.setAttribute('data-menu-id', topItem.id);
+    if (topItem.requiredRoles) topBtn.setAttribute('data-required-roles', topItem.requiredRoles);
+    if (topItem.tooltip) topBtn.title = topItem.tooltip;
+
+    if (topItem.icon) {
+      var iconSpan = document.createElement('span');
+      iconSpan.className = 'rel-menu-icon';
+      iconSpan.textContent = topItem.icon;
+      topBtn.appendChild(iconSpan);
+    }
+    var labelSpan = document.createElement('span');
+    labelSpan.className = 'rel-menu-label';
+    labelSpan.textContent = topItem.label;
+    topBtn.appendChild(labelSpan);
+
+    var children = buildTree(topItem.id);
+    if (children.length > 0) {
+      topBtn.classList.add('has-submenu');
+      topBtn.appendChild(buildSubmenu(children));
+    }
+
+    topBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (children.length > 0) {
+        var wasOpen = topBtn.classList.contains('submenu-open');
+        closeAllRelMenus(container);
+        if (!wasOpen) topBtn.classList.add('submenu-open');
+      } else {
+        executeMenuAction(topItem, onAction);
+        closeAllRelMenus(container);
+      }
+    });
+
+    topBtn.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        topBtn.click();
+      } else if (e.key === 'Escape') {
+        closeAllRelMenus(container);
+      } else if (mode === 'horizontal' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        var siblings = Array.from(container.querySelectorAll(':scope > .rel-menu-top-item'));
+        var idx = siblings.indexOf(topBtn);
+        var nextIdx = e.key === 'ArrowRight' ? (idx + 1) % siblings.length : (idx - 1 + siblings.length) % siblings.length;
+        siblings[nextIdx].focus();
+      } else if (e.key === 'ArrowDown' && children.length > 0) {
+        e.preventDefault();
+        topBtn.classList.add('submenu-open');
+        var first = topBtn.querySelector('.rel-menu-submenu > .rel-menu-item');
+        if (first) first.focus();
+      }
+    });
+
+    container.appendChild(topBtn);
+  });
+
+  function _menuDocClickHandler(e) {
+    if (!document.body.contains(container)) {
+      document.removeEventListener('click', _menuDocClickHandler);
+      return;
+    }
+    if (!container.contains(e.target)) {
+      closeAllRelMenus(container);
+    }
+  }
+  document.addEventListener('click', _menuDocClickHandler);
+
+  container._destroyMenu = function() {
+    document.removeEventListener('click', _menuDocClickHandler);
+  };
+
+  rbacEnforceMenuVisibility(container);
+  return container;
+}
+
+function closeAllRelMenus(container) {
+  if (!container) return;
+  container.querySelectorAll('.submenu-open').forEach(function(el) {
+    el.classList.remove('submenu-open');
+  });
+}
+
+function executeMenuAction(menuItem, onAction) {
+  if (onAction && typeof onAction === 'function') {
+    onAction(menuItem);
+    return;
+  }
+  if (!menuItem.codeRef) {
+    showToast(t('relation.menu.no_action') || 'No action configured', 'info');
+    return;
+  }
+  try {
+    var codeEntity = all_entities[menuItem.codeRef];
+    if (codeEntity && codeEntity.items && codeEntity.items.length > 0) {
+      var codeColKeys = Object.keys(codeEntity.columns || {});
+      var langIdx = codeColKeys.indexOf('language');
+      var bodyIdx = codeColKeys.indexOf('body');
+      if (bodyIdx < 0) bodyIdx = codeColKeys.indexOf('code');
+      var firstRow = codeEntity.items[0];
+      var codeLang = langIdx >= 0 ? String(firstRow[langIdx] || 'javascript') : 'javascript';
+      var codeBody = bodyIdx >= 0 ? String(firstRow[bodyIdx] || '') : '';
+      if (codeLang === 'javascript' && codeBody) {
+        var fn = new Function('menuItem', 'state', 'all_entities', 't', codeBody);
+        fn(menuItem, window._currentRelationState || null, all_entities, t);
+        return;
+      } else if (codeLang === 'python') {
+        showToast('Python execution not available in browser', 'warning');
+        return;
+      }
+    }
+    var fn2 = new Function('menuItem', 'state', 'all_entities', 't', menuItem.codeRef);
+    fn2(menuItem, window._currentRelationState || null, all_entities, t);
+  } catch (err) {
+    console.error('[Menu] Code execution error:', err);
+    showToast((t('relation.menu.code_error') || 'Code execution failed') + ': ' + err.message, 'error');
+  }
+}
+
+function showRbacAdminDialog() {
+  var rbac = getRbacData();
+  var overlay = document.createElement('div');
+  overlay.className = 'generic-dialog-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
+  var dialog = document.createElement('div');
+  dialog.style.cssText = 'background:var(--card-bg,#fff);border-radius:8px;padding:20px;max-width:900px;width:95%;max-height:85vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
+
+  var header = document.createElement('div');
+  header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
+  var titleEl = document.createElement('h3');
+  titleEl.style.margin = '0';
+  titleEl.textContent = 'RBAC — ' + (t('relation.rbac.permission_matrix') || 'Administration');
+  var closeBtn = document.createElement('button');
+  closeBtn.style.cssText = 'background:none;border:none;font-size:20px;cursor:pointer;color:var(--text);';
+  closeBtn.textContent = '✕';
+  closeBtn.addEventListener('click', function() { overlay.remove(); });
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+  header.appendChild(titleEl);
+  header.appendChild(closeBtn);
+  dialog.appendChild(header);
+
+  var content = document.createElement('div');
+  content.className = 'rbac-admin-panel';
+  var tabBar = document.createElement('div');
+  tabBar.className = 'rbac-admin-tabs';
+  var tabs = [
+    { id: 'matrix', label: t('relation.rbac.permission_matrix') || 'Permission Matrix' },
+    { id: 'effective', label: t('relation.rbac.effective_permissions') || 'Effective Permissions' },
+    { id: 'hierarchy', label: t('relation.rbac.role_hierarchy') || 'Role Hierarchy' },
+    { id: 'sod', label: t('relation.rbac.separation_of_duty') || 'Separation of Duty' }
+  ];
+  var panels = {};
+
+  tabs.forEach(function(tab) {
+    var btn = document.createElement('button');
+    btn.className = 'rbac-admin-tab';
+    btn.textContent = tab.label;
+    btn.setAttribute('data-tab', tab.id);
+    btn.addEventListener('click', function() {
+      tabBar.querySelectorAll('.rbac-admin-tab').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      Object.values(panels).forEach(function(p) { p.style.display = 'none'; });
+      panels[tab.id].style.display = '';
+    });
+    tabBar.appendChild(btn);
+  });
+  content.appendChild(tabBar);
+
+  panels.matrix = buildPermissionMatrixPanel(rbac);
+  panels.effective = buildEffectivePermissionsPanel(rbac);
+  panels.hierarchy = buildRoleHierarchyPanel(rbac);
+  panels.sod = buildSoDPanel(rbac);
+
+  Object.values(panels).forEach(function(p) {
+    p.style.display = 'none';
+    content.appendChild(p);
+  });
+
+  tabBar.querySelector('.rbac-admin-tab').classList.add('active');
+  panels.matrix.style.display = '';
+
+  dialog.appendChild(content);
+  overlay.appendChild(dialog);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+function buildPermissionMatrixPanel(rbac) {
+  var panel = document.createElement('div');
+  panel.className = 'rbac-panel rbac-matrix-panel';
+  if (!rbac) {
+    panel.innerHTML = '<p class="rbac-notice">' + (t('relation.rbac.not_configured') || 'RBAC not configured — all actions allowed') + '</p>';
+    return panel;
+  }
+  var rolesRel = rbac.roles;
+  var permsRel = rbac.permissions;
+  var roleColKeys = Object.keys(rolesRel.columns || {});
+  var roleNameIdx = roleColKeys.indexOf('role_name');
+  var roleNames = (rolesRel.items || []).map(function(r) {
+    var v = roleNameIdx >= 0 ? r[roleNameIdx] : '';
+    return typeof v === 'object' ? (v[window.currentLang] || v.en || v.pt || '') : String(v || '');
+  });
+
+  var permColKeys = Object.keys(permsRel.columns || {});
+  var pRoleIdx = permColKeys.indexOf('role');
+  var pResTypeIdx = permColKeys.indexOf('resource_type');
+  var pResIdIdx = permColKeys.indexOf('resource_id');
+  var pActionIdx = permColKeys.indexOf('action');
+  var pEffectIdx = permColKeys.indexOf('effect');
+  var actions = ['create', 'read', 'update', 'delete_action', 'execute', 'admin'];
+
+  var resourceSet = new Set();
+  (permsRel.items || []).forEach(function(p) {
+    var resType = String(p[pResTypeIdx] || '');
+    var resId = String(p[pResIdIdx] || '');
+    resourceSet.add(resType + ':' + resId);
+  });
+  var resources = Array.from(resourceSet).sort();
+
+  var table = document.createElement('table');
+  table.className = 'rbac-matrix';
+  var thead = '<tr><th>' + (t('relation.rbac.role_name') || 'Role') + '</th>';
+  resources.forEach(function(r) {
+    actions.forEach(function(a) {
+      thead += '<th class="rbac-matrix-header"><span class="rbac-res">' + r + '</span><br><span class="rbac-act">' + a + '</span></th>';
+    });
+  });
+  thead += '</tr>';
+  table.innerHTML = thead;
+
+  function checkPermissionForRole(roleName, resType, resId, action) {
+    var allRoles = new Set();
+    getRoleHierarchy(roleName, rbac).forEach(function(r) { allRoles.add(r); });
+    var perms = rbac.permissions.items || [];
+    var allowed = null;
+    for (var i = 0; i < perms.length; i++) {
+      var perm = perms[i];
+      var permRole = typeof perm[pRoleIdx] === 'object' ? (perm[pRoleIdx][window.currentLang] || perm[pRoleIdx].en || '') : String(perm[pRoleIdx] || '');
+      if (!allRoles.has(permRole)) continue;
+      var prt = String(perm[pResTypeIdx] || '');
+      var pri = String(perm[pResIdIdx] || '');
+      var pa = String(perm[pActionIdx] || '');
+      var pe = String(perm[pEffectIdx] || '').toLowerCase();
+      var mt = prt === '*' || prt === resType;
+      var mi = pri === '*' || pri === resId;
+      var ma = pa === '*' || pa === action;
+      if (mt && mi && ma) {
+        if (pe === 'deny') return false;
+        if (pe === 'allow') allowed = true;
+      }
+    }
+    return allowed !== null ? allowed : false;
+  }
+
+  var tbody = document.createElement('tbody');
+  roleNames.forEach(function(roleName) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="rbac-role-cell">' + roleName + '</td>';
+    resources.forEach(function(res) {
+      actions.forEach(function(act) {
+        var parts = res.split(':');
+        var resType = parts[0];
+        var resId = parts.slice(1).join(':');
+        var result = checkPermissionForRole(roleName, resType, resId, act);
+        var td = document.createElement('td');
+        td.className = result ? 'allow' : 'deny';
+        td.textContent = result ? '✓' : '✗';
+        td.title = roleName + ' → ' + res + ' → ' + act + ': ' + (result ? 'Allow' : 'Deny');
+        tr.appendChild(td);
+      });
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  panel.appendChild(table);
+  return panel;
+}
+
+function buildEffectivePermissionsPanel(rbac) {
+  var panel = document.createElement('div');
+  panel.className = 'rbac-panel rbac-effective-panel';
+  if (!rbac) {
+    panel.innerHTML = '<p class="rbac-notice">' + (t('relation.rbac.not_configured') || 'RBAC not configured') + '</p>';
+    return panel;
+  }
+
+  var inputRow = document.createElement('div');
+  inputRow.className = 'rbac-input-row';
+  var label = document.createElement('label');
+  label.textContent = (t('relation.rbac.usernames') || 'Username') + ': ';
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'rbac-username-input';
+  input.value = window.currentUser || 'DuarteGouveia';
+  input.placeholder = 'Username';
+  var checkBtn = document.createElement('button');
+  checkBtn.className = 'btn btn-sm btn-primary';
+  checkBtn.textContent = '🔍';
+  inputRow.appendChild(label);
+  inputRow.appendChild(input);
+  inputRow.appendChild(checkBtn);
+  panel.appendChild(inputRow);
+
+  var resultDiv = document.createElement('div');
+  resultDiv.className = 'rbac-effective-result';
+  panel.appendChild(resultDiv);
+
+  function renderEffective() {
+    var username = input.value.trim();
+    var roles = getUserRoles(username);
+    var effective = getEffectivePermissions(username);
+    var html = '<h4>' + username + '</h4>';
+    html += '<p><strong>' + (t('relation.rbac.actor_role') || 'Roles') + ':</strong> ' + (roles.length > 0 ? roles.join(', ') : '<em>none</em>') + '</p>';
+    var keys = Object.keys(effective);
+    if (keys.length === 1 && keys[0] === 'all') {
+      html += '<p>' + (t('relation.rbac.not_configured') || 'All actions allowed') + '</p>';
+    } else {
+      html += '<table class="rbac-effective-table"><tr><th>Resource</th><th>Action</th><th>Effect</th></tr>';
+      keys.forEach(function(k) {
+        var parts = k.split('::');
+        var cls = effective[k] === 'deny' ? 'deny' : 'allow';
+        html += '<tr class="' + cls + '"><td>' + parts[0] + ':' + parts[1] + '</td><td>' + parts[2] + '</td><td>' + effective[k] + '</td></tr>';
+      });
+      html += '</table>';
+    }
+    resultDiv.innerHTML = html;
+  }
+  checkBtn.addEventListener('click', renderEffective);
+  renderEffective();
+  return panel;
+}
+
+function buildRoleHierarchyPanel(rbac) {
+  var panel = document.createElement('div');
+  panel.className = 'rbac-panel rbac-hierarchy-panel';
+  if (!rbac) {
+    panel.innerHTML = '<p class="rbac-notice">' + (t('relation.rbac.not_configured') || 'RBAC not configured') + '</p>';
+    return panel;
+  }
+  var rolesRel = rbac.roles;
+  var colKeys = Object.keys(rolesRel.columns || {});
+  var nameIdx = colKeys.indexOf('role_name');
+  var parentIdx = colKeys.indexOf('parent');
+  var priorityIdx = colKeys.indexOf('priority');
+
+  var roles = (rolesRel.items || []).map(function(r) {
+    var nameVal = nameIdx >= 0 ? r[nameIdx] : '';
+    return {
+      name: typeof nameVal === 'object' ? (nameVal[window.currentLang] || nameVal.en || nameVal.pt || '') : String(nameVal || ''),
+      parent: parentIdx >= 0 ? String(r[parentIdx] || '') : '',
+      priority: priorityIdx >= 0 ? (parseInt(r[priorityIdx]) || 0) : 0
+    };
+  });
+
+  function buildTreeHtml(parentId, depth) {
+    var children = roles.filter(function(r) { return r.parent === parentId; });
+    if (children.length === 0) return '';
+    var html = '<ul class="rbac-tree-level">';
+    children.sort(function(a, b) { return b.priority - a.priority; });
+    children.forEach(function(child) {
+      html += '<li class="rbac-tree-node">';
+      html += '<span class="rbac-tree-role" style="margin-left:' + (depth * 16) + 'px">';
+      html += '📋 <strong>' + child.name + '</strong>';
+      html += ' <small>(P:' + child.priority + ')</small>';
+      html += '</span>';
+      html += buildTreeHtml(child.name, depth + 1);
+      html += '</li>';
+    });
+    html += '</ul>';
+    return html;
+  }
+
+  var rootRoles = roles.filter(function(r) { return !r.parent; });
+  var html = '<h4>' + (t('relation.rbac.role_hierarchy') || 'Role Hierarchy') + '</h4>';
+  rootRoles.sort(function(a, b) { return b.priority - a.priority; });
+  html += '<ul class="rbac-tree-level">';
+  rootRoles.forEach(function(root) {
+    html += '<li class="rbac-tree-node">';
+    html += '<span class="rbac-tree-role">🏛️ <strong>' + root.name + '</strong>';
+    html += ' <small>(P:' + root.priority + ')</small></span>';
+    html += buildTreeHtml(root.name, 1);
+    html += '</li>';
+  });
+  html += '</ul>';
+  panel.innerHTML = html;
+  return panel;
+}
+
+function buildSoDPanel(rbac) {
+  var panel = document.createElement('div');
+  panel.className = 'rbac-panel rbac-sod-panel';
+  if (!rbac) {
+    panel.innerHTML = '<p class="rbac-notice">' + (t('relation.rbac.not_configured') || 'RBAC not configured') + '</p>';
+    return panel;
+  }
+
+  var html = '<h4>' + (t('relation.rbac.separation_of_duty') || 'Separation of Duty') + '</h4>';
+
+  var rolesRel = rbac.roles;
+  var colKeys = Object.keys(rolesRel.columns || {});
+  var nameIdx = colKeys.indexOf('role_name');
+  var mexIdx = colKeys.indexOf('mutually_exclusive_with');
+  var maxIdx = colKeys.indexOf('max_members');
+  var sodPairs = [];
+
+  (rolesRel.items || []).forEach(function(r) {
+    var nameVal = nameIdx >= 0 ? r[nameIdx] : '';
+    var name = typeof nameVal === 'object' ? (nameVal[window.currentLang] || nameVal.en || nameVal.pt || '') : String(nameVal || '');
+    var mex = mexIdx >= 0 ? String(r[mexIdx] || '') : '';
+    var maxM = maxIdx >= 0 ? r[maxIdx] : null;
+    if (mex) {
+      sodPairs.push({ role: name, exclusive: mex });
+    }
+    if (maxM && maxM > 0) {
+      sodPairs.push({ role: name, maxMembers: maxM });
+    }
+  });
+
+  if (sodPairs.length === 0) {
+    html += '<p>No SoD constraints defined.</p>';
+  } else {
+    html += '<table class="rbac-sod-table"><tr><th>Role</th><th>Constraint</th></tr>';
+    sodPairs.forEach(function(s) {
+      if (s.exclusive) {
+        html += '<tr><td>' + s.role + '</td><td>Mutually exclusive with: <strong>' + s.exclusive + '</strong></td></tr>';
+      }
+      if (s.maxMembers) {
+        html += '<tr><td>' + s.role + '</td><td>Max members: <strong>' + s.maxMembers + '</strong></td></tr>';
+      }
+    });
+    html += '</table>';
+  }
+
+  var actorsRel = rbac.actors;
+  var actColKeys = Object.keys(actorsRel.columns || {});
+  var actNameIdx = actColKeys.indexOf('name');
+  var actUsernameIdx = actColKeys.indexOf('usernames');
+  var actRoleIdx = actColKeys.indexOf('actor_role');
+
+  var violations = [];
+  (actorsRel.items || []).forEach(function(actor) {
+    var actorNameVal = actNameIdx >= 0 ? actor[actNameIdx] : '';
+    var actorName = typeof actorNameVal === 'object' ? (actorNameVal[window.currentLang] || actorNameVal.en || actorNameVal.pt || '') : String(actorNameVal || '');
+    var username = actUsernameIdx >= 0 ? String(actor[actUsernameIdx] || '') : '';
+    var conflicts = checkSoDConflicts(username);
+    conflicts.forEach(function(c) {
+      violations.push({ actor: actorName, username: username, role1: c.role1, role2: c.role2 });
+    });
+  });
+
+  if (violations.length > 0) {
+    html += '<h4 class="rbac-sod-warning-title">⚠️ Active Violations</h4>';
+    html += '<div class="rbac-sod-violations">';
+    violations.forEach(function(v) {
+      html += '<div class="rbac-sod-warning">';
+      html += '<strong>' + v.actor + '</strong> (' + v.username + '): ';
+      html += tf('relation.rbac.sod_violation', { roleA: v.role1, roleB: v.role2 });
+      html += '</div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<p style="color: var(--success, #40a02b);">✓ No active SoD violations found.</p>';
+  }
+
+  panel.innerHTML = html;
+  return panel;
+}
+
 function rbacEnforceMenuVisibility(menuContainer) {
   if (!menuContainer) return;
-  const username = window.currentUser || '';
+  var rbac = getRbacData();
+  if (!rbac) return;
+  var username = window.currentUser || '';
   if (!username) return;
-  menuContainer.querySelectorAll('.nav-dropdown-item[data-required-roles]').forEach(function(item) {
-    const roles = item.dataset.requiredRoles;
+  menuContainer.querySelectorAll('[data-required-roles]').forEach(function(item) {
+    var roles = item.getAttribute('data-required-roles');
     if (!roles) return;
-    const requiredList = roles.split(',').map(function(r) { return r.trim(); });
-    const userRoles = typeof getUserRoles === 'function' ? getUserRoles(username) : [];
-    const hasRole = requiredList.some(function(r) { return userRoles.includes(r); });
+    var requiredList = roles.split(',').map(function(r) { return r.trim(); });
+    var userRoles = getUserRoles(username);
+    var hasRole = requiredList.some(function(r) { return userRoles.includes(r); });
     item.style.display = hasRole ? '' : 'none';
   });
 }
@@ -1779,7 +2402,9 @@ function getUserRoles(username) {
   username = username || window.currentUser || 'DuarteGouveia';
   const actorRows = rbac.actors.items || [];
   const usernamesIdx = rbacColIndex(rbac.actors, 'usernames');
-  const rolesIdx = rbacColIndex(rbac.actors, 'roles');
+  var rolesIdx = rbacColIndex(rbac.actors, 'roles');
+  if (rolesIdx < 0) rolesIdx = rbacColIndex(rbac.actors, 'actor_role');
+  if (rolesIdx < 0) rolesIdx = rbacColIndex(rbac.actors, 'role');
   const roleNames = [];
   for (const row of actorRows) {
     const usernames = row[usernamesIdx];
@@ -1797,8 +2422,10 @@ function getRoleHierarchy(roleName, rbac) {
   rbac = rbac || getRbacData();
   if (!rbac) return [roleName];
   const roles = rbac.roles.items || [];
-  const nameIdx = rbacColIndex(rbac.roles, 'name');
-  const parentIdx = rbacColIndex(rbac.roles, 'parent_role');
+  var nameIdx = rbacColIndex(rbac.roles, 'name');
+  if (nameIdx < 0) nameIdx = rbacColIndex(rbac.roles, 'role_name');
+  var parentIdx = rbacColIndex(rbac.roles, 'parent_role');
+  if (parentIdx < 0) parentIdx = rbacColIndex(rbac.roles, 'parent');
   const hierarchy = [roleName];
   let current = roleName;
   const visited = new Set();
@@ -35729,6 +36356,15 @@ function init() {
       loadRelationFromEntity(jsonData);
     });
   });
+
+  var rbacAdminBtn = document.querySelector('[data-testid="menu-rbac-admin"]');
+  if (rbacAdminBtn) {
+    rbacAdminBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      showRbacAdminDialog();
+    });
+  }
+
   rbacEnforceMenuVisibility(document.querySelector('.main-nav-menu'));
 
   const _urlParams = new URLSearchParams(window.location.search);
