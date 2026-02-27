@@ -25104,8 +25104,17 @@ function renderAgendaView(st) {
   container.innerHTML = '';
   const dateSets = extractAgendaDates(st);
   if (typeof window.createAgendaView === 'function') {
+    const calendarContainer = document.createElement('div');
+    calendarContainer.className = 'rel-agenda-calendar-wrap';
+    container.appendChild(calendarContainer);
+    const legendContainer = document.createElement('div');
+    legendContainer.className = 'rel-agenda-legend-wrap';
+    container.appendChild(legendContainer);
+    const drillArea = document.createElement('div');
+    drillArea.className = 'rel-agenda-drill-area';
+    container.appendChild(drillArea);
     const agendaConfig = (st.rel_options && st.rel_options.agenda_config) || {};
-    const view = window.createAgendaView(container, {
+    const view = window.createAgendaView(calendarContainer, {
       viewMode: agendaConfig.viewMode || 'month',
       year: new Date().getFullYear(),
       month: new Date().getMonth(),
@@ -25114,9 +25123,8 @@ function renderAgendaView(st) {
       locale: window.currentLang || 'en',
       t: window.t || function(k) { return k; },
       onDayClick: function(key, entries) {
+        drillArea.innerHTML = '';
         if (!entries || !entries.length) return;
-        const drillContainer = document.createElement('div');
-        drillContainer.className = 'rel-agenda-drill-container';
         let tableHtml = '<h4>' + escapeHtml(key) + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
         const visibleCols = st.columnNames.slice(0, Math.min(st.columnNames.length, 6));
         visibleCols.forEach(c => { tableHtml += '<th>' + escapeHtml(c) + '</th>'; });
@@ -25138,15 +25146,9 @@ function renderAgendaView(st) {
           tableHtml += '</tr>';
         });
         tableHtml += '</tbody></table>';
-        drillContainer.innerHTML = tableHtml;
-        const existing = container.querySelector('.rel-agenda-drill-container');
-        if (existing) existing.remove();
-        container.appendChild(drillContainer);
+        drillArea.innerHTML = tableHtml;
       }
     });
-    const legendContainer = document.createElement('div');
-    legendContainer.className = 'rel-agenda-legend';
-    container.appendChild(legendContainer);
     if (typeof window.renderAgendaLegend === 'function') {
       window.renderAgendaLegend(legendContainer, dateSets, function(idx, visible) {
         dateSets[idx].visible = visible;
