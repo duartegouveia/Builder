@@ -35940,9 +35940,9 @@ function init() {
       "title": { "pt": "Variantes Numéricas", "en": "Number Variants", "es": "Variantes Numéricas", "fr": "Variantes Numériques", "it": "Varianti Numeriche", "de": "Numerische Varianten" },
       "columns": {
         "id": "id",
-        "guid_col": "guid",
-        "ulid_col": "ulid",
-        "fid_col": { "attribute_kind": ["fid"], "name": { "pt": "FID", "en": "FID" }, "fid": { "segments": [{ "type": "literal", "value": "X" }, { "type": "sequence", "padding": 3 }], "scope": "relation" } },
+        "guid_col": { "attribute_kind": ["guid"], "name": { "pt": "GUID", "en": "GUID" }, "readonly": true },
+        "ulid_col": { "attribute_kind": ["ulid"], "name": { "pt": "ULID", "en": "ULID" }, "readonly": true },
+        "fid_col": { "attribute_kind": ["fid"], "name": { "pt": "FID", "en": "FID" }, "readonly": true, "fid": { "segments": [{ "type": "literal", "value": "X" }, { "type": "sequence", "padding": 3 }], "scope": "relation" } },
         "int_basic": "int",
         "float_basic": "float",
         "number_att": { "attribute_kind": ["number"], "name": { "pt": "Número (att)", "en": "Number (att)" }, "short_name": "Num" },
