@@ -3076,6 +3076,9 @@ function resolveAttColumns(columns) {
       if (kind === 'range' && !val.interface_width) {
         merged.interface_width = 'long';
       }
+      if (!val.interface_width && (kind === 'number' || kind === 'int' || kind === 'float' || kind === 'multi_int' || kind === 'multi_float')) {
+        merged.interface_width = 'short';
+      }
       atts.push(merged);
     } else {
       types.push(val);
@@ -12943,7 +12946,18 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
   }
   if (type === 'code') {
     const codeVal = (value && typeof value === 'object') ? value : { code: String(value || ''), language: 'javascript' };
-    const codeState = { code: codeVal.code || '', language: codeVal.language || 'javascript', function_name: codeVal.function_name || '', parameters: codeVal.parameters || '', return_type: codeVal.return_type || '' };
+    const rawCode = codeVal.code || '';
+    const normalizedCode = typeof rawCode === 'string' ? rawCode.replace(/\\n/g, '\n').replace(/\\t/g, '\t') : rawCode;
+    const rawParams = codeVal.parameters;
+    const parsedParams = Array.isArray(rawParams) ? rawParams : (typeof rawParams === 'string' && rawParams ? rawParams.split(',').map(s => ({ name: s.trim(), type: '', test_value: '' })) : []);
+    const codeState = {
+      code: normalizedCode,
+      language: codeVal.language || 'javascript',
+      function_name: codeVal.function_name || '',
+      parameters: parsedParams,
+      return_type: codeVal.return_type || '',
+      expected_result: codeVal.expected_result !== undefined ? codeVal.expected_result : ''
+    };
     const form = document.createElement('div');
     form.className = 'code-editor-form';
     form.dataset.row = rowIdx;
@@ -12972,6 +12986,69 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     fnNameLabel.textContent = t('relation.code.function_name') || 'Function Name';
     fnNameLabel.appendChild(fnNameInput);
     form.appendChild(fnNameLabel);
+    const paramsSection = document.createElement('div');
+    paramsSection.className = 'code-params-section';
+    const paramsLabel = document.createElement('label');
+    paramsLabel.textContent = t('relation.code.parameters') || 'Parameters';
+    paramsSection.appendChild(paramsLabel);
+    const paramsList = document.createElement('div');
+    paramsList.className = 'code-params-list';
+    function renderParams() {
+      paramsList.innerHTML = '';
+      (codeState.parameters || []).forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'code-param-row';
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.value = p.name || '';
+        nameInp.placeholder = t('relation.code.param_name') || 'name';
+        nameInp.className = 'code-param-name';
+        nameInp.addEventListener('input', () => { codeState.parameters[i].name = nameInp.value; });
+        const typeInp = document.createElement('input');
+        typeInp.type = 'text';
+        typeInp.value = p.type || '';
+        typeInp.placeholder = t('relation.code.param_type') || 'type';
+        typeInp.className = 'code-param-type';
+        typeInp.addEventListener('input', () => { codeState.parameters[i].type = typeInp.value; });
+        const valInp = document.createElement('input');
+        valInp.type = 'text';
+        valInp.value = p.test_value !== undefined ? String(p.test_value) : '';
+        valInp.placeholder = t('relation.code.param_test_value') || 'test value';
+        valInp.className = 'code-param-test-value';
+        valInp.addEventListener('input', () => { codeState.parameters[i].test_value = valInp.value; });
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-xs btn-outline code-param-remove';
+        removeBtn.textContent = '✕';
+        removeBtn.title = t('relation.code.remove_param') || 'Remove parameter';
+        removeBtn.addEventListener('click', () => { codeState.parameters.splice(i, 1); renderParams(); });
+        row.appendChild(nameInp);
+        row.appendChild(typeInp);
+        row.appendChild(valInp);
+        row.appendChild(removeBtn);
+        paramsList.appendChild(row);
+      });
+    }
+    renderParams();
+    paramsSection.appendChild(paramsList);
+    const addParamBtn = document.createElement('button');
+    addParamBtn.type = 'button';
+    addParamBtn.className = 'btn btn-xs btn-outline code-add-param-btn';
+    addParamBtn.textContent = '+ ' + (t('relation.code.add_param') || 'Add Parameter');
+    addParamBtn.dataset.testid = 'button-add-param';
+    addParamBtn.addEventListener('click', () => { codeState.parameters.push({ name: '', type: '', test_value: '' }); renderParams(); });
+    paramsSection.appendChild(addParamBtn);
+    form.appendChild(paramsSection);
+    const returnLabel = document.createElement('label');
+    returnLabel.textContent = t('relation.code.return_type') || 'Return Type';
+    const returnInput = document.createElement('input');
+    returnInput.type = 'text';
+    returnInput.value = codeState.return_type;
+    returnInput.placeholder = t('relation.code.return_type') || 'Return Type';
+    returnInput.className = 'code-return-type-input';
+    returnInput.addEventListener('input', () => { codeState.return_type = returnInput.value; });
+    returnLabel.appendChild(returnInput);
+    form.appendChild(returnLabel);
     const codeArea = document.createElement('textarea');
     codeArea.className = 'code-editor-textarea';
     codeArea.value = codeState.code;
@@ -12994,12 +13071,63 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     });
     langSelect.addEventListener('change', () => { codeState.language = langSelect.value; });
     form.appendChild(codeArea);
+    const testSection = document.createElement('div');
+    testSection.className = 'code-test-section';
+    const expectedLabel = document.createElement('label');
+    expectedLabel.textContent = t('relation.code.expected_result') || 'Expected Result';
+    const expectedInput = document.createElement('input');
+    expectedInput.type = 'text';
+    expectedInput.value = codeState.expected_result !== undefined ? String(codeState.expected_result) : '';
+    expectedInput.placeholder = t('relation.code.expected_placeholder') || 'Expected return value...';
+    expectedInput.className = 'code-expected-input';
+    expectedInput.addEventListener('input', () => { codeState.expected_result = expectedInput.value; });
+    expectedLabel.appendChild(expectedInput);
+    testSection.appendChild(expectedLabel);
+    const runBtn = document.createElement('button');
+    runBtn.type = 'button';
+    runBtn.className = 'btn btn-sm btn-outline code-run-btn';
+    runBtn.textContent = '▶ ' + (t('relation.code.run_test') || 'Run Test');
+    runBtn.dataset.testid = 'button-code-run-test';
+    const testResultEl = document.createElement('div');
+    testResultEl.className = 'code-test-result';
+    runBtn.addEventListener('click', () => {
+      try {
+        const paramNames = (codeState.parameters || []).map(p => p.name).filter(Boolean);
+        const paramValues = (codeState.parameters || []).map(p => {
+          const v = p.test_value;
+          if (v === '' || v === undefined) return undefined;
+          try { return JSON.parse(v); } catch(e) { return v; }
+        });
+        const fnBody = codeState.code;
+        const fn = new Function(...paramNames, fnBody);
+        const result = fn(...paramValues);
+        const resultStr = result === undefined ? 'undefined' : JSON.stringify(result);
+        const expected = codeState.expected_result;
+        if (expected !== '' && expected !== undefined) {
+          let expectedParsed;
+          try { expectedParsed = JSON.parse(expected); } catch(e) { expectedParsed = expected; }
+          const match = JSON.stringify(result) === JSON.stringify(expectedParsed) || String(result) === String(expected);
+          testResultEl.className = 'code-test-result ' + (match ? 'code-test-pass' : 'code-test-fail');
+          testResultEl.textContent = (match ? '✓ ' : '✗ ') + resultStr;
+        } else {
+          testResultEl.className = 'code-test-result code-test-neutral';
+          testResultEl.textContent = '→ ' + resultStr;
+        }
+      } catch(err) {
+        testResultEl.className = 'code-test-result code-test-fail';
+        testResultEl.textContent = '⚠ ' + err.message;
+      }
+    });
+    testSection.appendChild(runBtn);
+    testSection.appendChild(testResultEl);
+    form.appendChild(testSection);
     form._getCodeValue = () => ({
       code: codeState.code,
       language: codeState.language,
       function_name: codeState.function_name,
       parameters: codeState.parameters,
-      return_type: codeState.return_type
+      return_type: codeState.return_type,
+      expected_result: codeState.expected_result
     });
     wrapper.appendChild(form);
     return wrapper;
@@ -13309,21 +13437,45 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     });
     const flagsLabel = document.createElement('label');
     flagsLabel.textContent = t('relation.regex.flags') || 'Flags';
-    const flagsInput = document.createElement('input');
-    flagsInput.type = 'text';
-    flagsInput.value = reState.flags;
-    flagsInput.maxLength = 6;
-    flagsInput.placeholder = 'gimsuvy';
-    flagsInput.style.width = '60px';
-    flagsInput.dataset.testid = 'input-regex-flags';
-    flagsInput.addEventListener('input', () => { reState.flags = flagsInput.value; updateTestResults(); });
+    const flagsContainer = document.createElement('div');
+    flagsContainer.className = 'regex-flags-container';
+    const REGEX_FLAGS = [
+      { flag: 'g', label: 'global' },
+      { flag: 'i', label: 'ignoreCase' },
+      { flag: 'm', label: 'multiline' },
+      { flag: 's', label: 'dotAll' },
+      { flag: 'u', label: 'unicode' },
+      { flag: 'v', label: 'unicodeSets' },
+      { flag: 'y', label: 'sticky' },
+      { flag: 'd', label: 'hasIndices' }
+    ];
+    function rebuildFlagsFromCheckboxes() {
+      let flags = '';
+      flagsContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => { if (cb.checked) flags += cb.dataset.flag; });
+      reState.flags = flags;
+      updateTestResults();
+    }
+    REGEX_FLAGS.forEach(f => {
+      const cbLabel = document.createElement('label');
+      cbLabel.className = 'regex-flag-label';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.flag = f.flag;
+      cb.dataset.testid = 'checkbox-regex-flag-' + f.flag;
+      cb.checked = reState.flags.includes(f.flag);
+      cb.addEventListener('change', rebuildFlagsFromCheckboxes);
+      cbLabel.appendChild(cb);
+      cbLabel.appendChild(document.createTextNode(' ' + f.flag));
+      cbLabel.title = f.label;
+      flagsContainer.appendChild(cbLabel);
+    });
     const testArea = document.createElement('div');
     testArea.className = 'regex-test-area';
     const testLabel = document.createElement('label');
     testLabel.textContent = t('relation.regex.test_string') || 'Test';
     const testInput = document.createElement('input');
     testInput.type = 'text';
-    testInput.placeholder = 'test string...';
+    testInput.placeholder = t('relation.regex.test_placeholder') || 'Type text to test...';
     testInput.dataset.testid = 'input-regex-test';
     const testResult = document.createElement('span');
     testResult.className = 'regex-test-result';
@@ -13341,7 +13493,7 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     form.appendChild(patternLabel);
     form.appendChild(patternInput);
     form.appendChild(flagsLabel);
-    form.appendChild(flagsInput);
+    form.appendChild(flagsContainer);
     form.appendChild(testArea);
     form._getRegexValue = () => ({ pattern: reState.pattern, flags: reState.flags, test_cases: reState.test_cases });
     wrapper.appendChild(form);
@@ -23495,7 +23647,7 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
     if (type === 'guid') return generateGuid();
     if (type === 'ulid') return generateUlid();
     if (type === 'fid') return generateFid(st, idx, null);
-    if (type === 'code') return { code: '', language: 'javascript', function_name: '', parameters: '', return_type: '' };
+    if (type === 'code') return { code: '', language: 'javascript', function_name: '', parameters: [], return_type: '', expected_result: '' };
     if (type === 'credit_card') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
     if (type === 'bank_account') return { iban: '', bic_swift: '', bank_name: '', account_holder: '', account_type: 'current', currency: 'EUR' };
     if (type === 'regular_expression') return { pattern: '', flags: '', test_cases: [] };

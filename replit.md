@@ -46,12 +46,12 @@ This tool provides an advanced data table interface with comprehensive features:
 -   **Data Operations**: Import (CSV, TSV, JSON, XML, HTML, Excel XML) and export (CSV, TSV, Excel, XML, HTML, PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB Line Protocol, DBUnit XML).
 -   **Extended Column Kinds**: Supports specialized input types including password, email, tel, url, search, color, radio, file, gps, html, button, qr_code, date, range, association, pointer, guid, ulid, credit_card, bank_account, isbn, regular_expression, fid, and code. These have rich rendering in Cards view and advanced handling in Pivot/Analysis views.
 -   **FID Kind**: Friendly Identifier with NATO phonetic tooltips, configurable segments, and scoped auto-increment sequences.
--   **Code Kind**: Code editor with language selection (JavaScript/Python), function name, parameters, return type. Syntax-highlighted textarea with Tab support.
+-   **Code Kind**: Code editor with language selection (JavaScript/Python), function name, structured parameters (name/type/test_value array with add/remove), return type. Syntax-highlighted textarea with Tab support. `\n`/`\t` literals normalized to real whitespace on load. Test section: expected result input + Run Test button executes code via `new Function()` and compares output. Legacy string parameters auto-migrated to array format.
 -   **Identifier Kinds**: GUID (UUID v4) and ULID with auto-generation on New, regeneration on Copy, read-only display with generate buttons, and ULID timestamp tooltip.
 -   **Credit Card Kind**: PCI DSS-compliant card data storage (masked number, last4, network, expiry). Luhn validation, card network auto-detection (Visa, Mastercard, Amex, etc.), masking on blur.
 -   **Bank Account Kind**: IBAN with mod-97 validation, country-specific length checks, BIC/SWIFT validation, bank name derivation from BIC prefix. Country flag display.
 -   **ISBN Kind**: ISBN-10 and ISBN-13 validation with checksum, conversion between formats, bookstore links (Amazon, Google Books, OpenLibrary, WorldCat).
--   **Regular Expression Kind**: Pattern editor with flags, live test area with match/no-match/error indicators.
+-   **Regular Expression Kind**: Pattern editor with flag checkboxes (g/i/m/s/u/v/y/d), live test area with translated placeholder and match/no-match/error indicators.
 -   **Uniqueness Constraints**: `unique_in_relation` (no duplicate values per column), `unique_in_multiple` (no duplicates within multi-value fields), `unique_candidate_keys` (composite unique keys at relation level).
 -   **Validation Regex**: General `validation_regex` att property for any column kind. RegExp pattern blocks save if value doesn't match.
 -   **Derived Columns**: System for creating new columns based on various functions.

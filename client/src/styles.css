@@ -961,3 +961,121 @@ textarea.input.has-scroll {
   border-top-color: transparent;
   border-bottom-color: var(--slate-100, #f1f5f9);
 }
+
+/* Regex Flags Checkboxes */
+.regex-flags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 4px 0;
+}
+
+.regex-flag-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  user-select: none;
+}
+
+.regex-flag-label input[type="checkbox"] {
+  margin: 0;
+}
+
+/* Code Editor: Parameters Section */
+.code-params-section {
+  margin: var(--space-2) 0;
+}
+
+.code-params-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--space-1);
+}
+
+.code-param-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.code-param-name,
+.code-param-type,
+.code-param-test-value {
+  flex: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+}
+
+.code-param-name { max-width: 120px; }
+.code-param-type { max-width: 90px; }
+.code-param-test-value { flex: 2; }
+
+.code-param-remove {
+  flex-shrink: 0;
+}
+
+.code-add-param-btn {
+  margin-top: var(--space-1);
+}
+
+.code-return-type-input {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+/* Code Editor: Test Section */
+.code-test-section {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.code-expected-input {
+  display: block;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  margin-bottom: var(--space-1);
+}
+
+.code-run-btn {
+  margin-bottom: var(--space-1);
+}
+
+.code-test-result {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  min-height: 1.5em;
+}
+
+.code-test-pass {
+  color: var(--success, #16a34a);
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.code-test-fail {
+  color: var(--destructive, #dc2626);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.code-test-neutral {
+  color: var(--muted-foreground);
+  background: var(--slate-50);
+}
