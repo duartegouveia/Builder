@@ -107,7 +107,9 @@ const ATT_KIND_MAP = {
   'credit_card': 'credit_card',
   'bank_account': 'bank_account',
   'isbn': 'isbn',
-  'regular_expression': 'regular_expression'
+  'regular_expression': 'regular_expression',
+  'fid': 'fid',
+  'code': 'code'
 };
 
 // ─── GUID Utilities ───────────────────────────────────────────────────
@@ -386,6 +388,167 @@ function testRegExpPattern(pattern, flags, testString) {
   } catch (e) {
     return { match: false, error: e.message };
   }
+}
+
+// ─── FID (Friendly Identifier) Utilities ─────────────────────────────
+const NATO_PHONETIC = {
+  'A': 'Alpha', 'B': 'Bravo', 'C': 'Charlie', 'D': 'Delta', 'E': 'Echo',
+  'F': 'Foxtrot', 'G': 'Golf', 'H': 'Hotel', 'I': 'India', 'J': 'Juliet',
+  'K': 'Kilo', 'L': 'Lima', 'M': 'Mike', 'N': 'November', 'O': 'Oscar',
+  'P': 'Papa', 'Q': 'Quebec', 'R': 'Romeo', 'S': 'Sierra', 'T': 'Tango',
+  'U': 'Uniform', 'V': 'Victor', 'W': 'Whiskey', 'X': 'X-ray', 'Y': 'Yankee',
+  'Z': 'Zulu', '0': 'Zero', '1': 'One', '2': 'Two', '3': 'Three', '4': 'Four',
+  '5': 'Five', '6': 'Six', '7': 'Seven', '8': 'Eight', '9': 'Niner'
+};
+
+function fidToNatoPhonetic(fid) {
+  if (!fid) return '';
+  return Array.from(String(fid)).map(ch => {
+    const upper = ch.toUpperCase();
+    return NATO_PHONETIC[upper] || ch;
+  }).join(' ');
+}
+
+const _fidSequenceCounters = {};
+
+function getNextFidSequence(scope) {
+  const key = scope || '__global__';
+  if (!_fidSequenceCounters[key]) _fidSequenceCounters[key] = 0;
+  _fidSequenceCounters[key]++;
+  return _fidSequenceCounters[key];
+}
+
+function resetFidSequence(scope) {
+  const key = scope || '__global__';
+  _fidSequenceCounters[key] = 0;
+}
+
+function initFidSequenceFromRelation(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (!att || !att.fid) return;
+  const segments = att.fid.segments || [];
+  let maxSeq = 0;
+  st.relation.items.forEach(row => {
+    const val = row[colIdx];
+    if (!val) return;
+    segments.forEach((seg, sIdx) => {
+      if (seg.type === 'sequence') {
+        const parts = parseFidValue(val, segments);
+        if (parts && parts[sIdx]) {
+          const num = parseInt(parts[sIdx], 10);
+          if (!isNaN(num) && num > maxSeq) maxSeq = num;
+        }
+      }
+    });
+  });
+  const scope = att.fid.scope || '__global__';
+  _fidSequenceCounters[scope] = maxSeq;
+}
+
+function parseFidValue(fid, segments) {
+  if (!fid || !segments || !segments.length) return null;
+  const parts = [];
+  let pos = 0;
+  const fidStr = String(fid);
+  for (const seg of segments) {
+    if (seg.type === 'literal') {
+      const lit = seg.value || '';
+      if (fidStr.substring(pos, pos + lit.length) === lit) {
+        parts.push(lit);
+        pos += lit.length;
+      } else {
+        parts.push('');
+      }
+    } else if (seg.type === 'sequence') {
+      const pad = seg.padding || 1;
+      let numStr = '';
+      while (pos < fidStr.length && /\d/.test(fidStr[pos])) {
+        numStr += fidStr[pos];
+        pos++;
+      }
+      parts.push(numStr);
+    } else if (seg.type === 'date') {
+      const fmt = seg.format || 'YYYY';
+      const len = fmt.length;
+      parts.push(fidStr.substring(pos, pos + len));
+      pos += len;
+    } else if (seg.type === 'reference') {
+      let refStr = '';
+      const nextSeg = segments[segments.indexOf(seg) + 1];
+      const nextLit = nextSeg && nextSeg.type === 'literal' ? (nextSeg.value || '') : null;
+      while (pos < fidStr.length) {
+        if (nextLit && fidStr.substring(pos, pos + nextLit.length) === nextLit) break;
+        refStr += fidStr[pos];
+        pos++;
+      }
+      parts.push(refStr);
+    } else {
+      parts.push('');
+    }
+  }
+  return parts;
+}
+
+function generateFid(st, colIdx, row) {
+  const att = getAtt(st, colIdx);
+  if (!att || !att.fid || !att.fid.segments) return '';
+  const segments = att.fid.segments;
+  const scope = att.fid.scope || '__global__';
+  let result = '';
+  for (const seg of segments) {
+    if (seg.type === 'literal') {
+      result += seg.value || '';
+    } else if (seg.type === 'sequence') {
+      const num = getNextFidSequence(scope);
+      const pad = seg.padding || 3;
+      result += String(num).padStart(pad, '0');
+    } else if (seg.type === 'date') {
+      const now = new Date();
+      const fmt = seg.format || 'YYYY';
+      let dateStr = fmt;
+      dateStr = dateStr.replace('YYYY', now.getFullYear());
+      dateStr = dateStr.replace('YY', String(now.getFullYear()).slice(-2));
+      dateStr = dateStr.replace('MM', String(now.getMonth() + 1).padStart(2, '0'));
+      dateStr = dateStr.replace('DD', String(now.getDate()).padStart(2, '0'));
+      result += dateStr;
+    } else if (seg.type === 'reference') {
+      const refCol = seg.column;
+      if (refCol && row) {
+        const refIdx = st.columnNames.indexOf(refCol);
+        if (refIdx >= 0) {
+          const refVal = row[refIdx];
+          const maxLen = seg.max_length || 10;
+          result += String(refVal || '').substring(0, maxLen);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+function validateFid(value) {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function getDefaultFidConfig() {
+  return {
+    segments: [
+      { type: 'literal', value: 'ID-' },
+      { type: 'sequence', padding: 4 }
+    ],
+    scope: '__global__'
+  };
+}
+
+function resetFidSequences(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (!att || !att.fid) return;
+  const scope = att.fid.scope || '__global__';
+  resetFidSequence(scope);
+  const items = st.relation.items;
+  items.forEach(row => {
+    row[colIdx] = generateFid(st, colIdx, row);
+  });
 }
 
 // ─── Validation Utilities ────────────────────────────────────────────
@@ -2308,6 +2471,97 @@ const ADMIN_DATA_MANAGEMENT_JSON = {
     "single_item_mode": "dialog",
   },
   "items": []
+};
+
+const USER_PREFERENCES_JSON = {
+  "pot": "relation",
+  "guid": "",
+  "name": "user_preferences",
+  "columns": {
+    "id": "id",
+    "avatar": "file",
+    "title": "select",
+    "first_name": "string",
+    "last_name": "string",
+    "short_name": "string",
+    "full_name": "string",
+    "suffix": "select",
+    "gender": "select",
+    "gender_abbrev": "select",
+    "company_name": "string",
+    "department": "select",
+    "job_title": "string",
+    "duns_number": { "attribute_kind": ["text"], "name": "DUNS Number", "validation_regex": "^\\d{9}$" },
+    "ein": { "attribute_kind": ["text"], "name": "EIN", "validation_regex": "^\\d{2}-\\d{7}$" },
+    "ssn": { "attribute_kind": ["text"], "name": "SSN", "validation_regex": "^\\d{3}-\\d{2}-\\d{4}$" },
+    "preferred_language": "select",
+    "buzzword": "string",
+    "catch_phrase": "string",
+    "slogan": "string"
+  },
+  "options": {
+    "relation.single_item_mode": ["dialog", "right", "bottom"],
+    "title": [
+      {"mr": {"pt":"Sr.", "en":"Mr.", "es":"Sr.", "fr":"M.", "it":"Sig.", "de":"Hr."}},
+      {"ms": {"pt":"Sra.", "en":"Ms.", "es":"Sra.", "fr":"Mme", "it":"Sig.ra", "de":"Fr."}},
+      {"dr": {"pt":"Dr.", "en":"Dr.", "es":"Dr.", "fr":"Dr", "it":"Dr.", "de":"Dr."}},
+      {"prof": {"pt":"Prof.", "en":"Prof.", "es":"Prof.", "fr":"Prof.", "it":"Prof.", "de":"Prof."}}
+    ],
+    "suffix": [
+      {"jr": {"pt":"Jr.", "en":"Jr.", "es":"Jr.", "fr":"Jr", "it":"Jr.", "de":"Jr."}},
+      {"sr": {"pt":"Sr.", "en":"Sr.", "es":"Sr.", "fr":"Sr", "it":"Sr.", "de":"Sr."}},
+      {"phd": {"pt":"Ph.D.", "en":"Ph.D.", "es":"Ph.D.", "fr":"Ph.D.", "it":"Ph.D.", "de":"Ph.D."}},
+      {"md": {"pt":"M.D.", "en":"M.D.", "es":"M.D.", "fr":"M.D.", "it":"M.D.", "de":"M.D."}}
+    ],
+    "gender": [
+      {"female": {"pt":"Feminino", "en":"Female", "es":"Femenino", "fr":"Féminin", "it":"Femminile", "de":"Weiblich"}},
+      {"male": {"pt":"Masculino", "en":"Male", "es":"Masculino", "fr":"Masculin", "it":"Maschile", "de":"Männlich"}},
+      {"non_binary": {"pt":"Não-binário", "en":"Non-binary", "es":"No binario", "fr":"Non-binaire", "it":"Non binario", "de":"Nicht-binär"}}
+    ],
+    "gender_abbrev": [
+      {"f": {"pt":"F", "en":"F", "es":"F", "fr":"F", "it":"F", "de":"W"}},
+      {"m": {"pt":"M", "en":"M", "es":"M", "fr":"M", "it":"M", "de":"M"}},
+      {"nb": {"pt":"NB", "en":"NB", "es":"NB", "fr":"NB", "it":"NB", "de":"NB"}}
+    ],
+    "department": [
+      {"hr": {"pt":"Recursos Humanos", "en":"Human Resources", "es":"Recursos Humanos", "fr":"Ressources Humaines", "it":"Risorse Umane", "de":"Personalwesen"}},
+      {"engineering": {"pt":"Engenharia", "en":"Engineering", "es":"Ingeniería", "fr":"Ingénierie", "it":"Ingegneria", "de":"Ingenieurwesen"}},
+      {"marketing": {"pt":"Marketing", "en":"Marketing", "es":"Marketing", "fr":"Marketing", "it":"Marketing", "de":"Marketing"}},
+      {"sales": {"pt":"Vendas", "en":"Sales", "es":"Ventas", "fr":"Ventes", "it":"Vendite", "de":"Vertrieb"}},
+      {"it": {"pt":"Tecnologias de Informação", "en":"IT", "es":"Tecnología", "fr":"Informatique", "it":"IT", "de":"IT"}},
+      {"finance": {"pt":"Finanças", "en":"Finance", "es":"Finanzas", "fr":"Finance", "it":"Finanza", "de":"Finanzen"}},
+      {"legal": {"pt":"Jurídico", "en":"Legal", "es":"Legal", "fr":"Juridique", "it":"Legale", "de":"Rechtsabteilung"}},
+      {"operations": {"pt":"Operações", "en":"Operations", "es":"Operaciones", "fr":"Opérations", "it":"Operazioni", "de":"Betrieb"}}
+    ],
+    "preferred_language": [
+      {"en": {"pt":"Inglês", "en":"English", "es":"Inglés", "fr":"Anglais", "it":"Inglese", "de":"Englisch"}},
+      {"pt": {"pt":"Português", "en":"Portuguese", "es":"Portugués", "fr":"Portugais", "it":"Portoghese", "de":"Portugiesisch"}},
+      {"es": {"pt":"Espanhol", "en":"Spanish", "es":"Español", "fr":"Espagnol", "it":"Spagnolo", "de":"Spanisch"}},
+      {"fr": {"pt":"Francês", "en":"French", "es":"Francés", "fr":"Français", "it":"Francese", "de":"Französisch"}},
+      {"de": {"pt":"Alemão", "en":"German", "es":"Alemán", "fr":"Allemand", "it":"Tedesco", "de":"Deutsch"}},
+      {"it": {"pt":"Italiano", "en":"Italian", "es":"Italiano", "fr":"Italien", "it":"Italiano", "de":"Italienisch"}},
+      {"zh": {"pt":"Chinês", "en":"Chinese", "es":"Chino", "fr":"Chinois", "it":"Cinese", "de":"Chinesisch"}},
+      {"ja": {"pt":"Japonês", "en":"Japanese", "es":"Japonés", "fr":"Japonais", "it":"Giapponese", "de":"Japanisch"}},
+      {"ko": {"pt":"Coreano", "en":"Korean", "es":"Coreano", "fr":"Coréen", "it":"Coreano", "de":"Koreanisch"}},
+      {"ar": {"pt":"Árabe", "en":"Arabic", "es":"Árabe", "fr":"Arabe", "it":"Arabo", "de":"Arabisch"}},
+      {"ru": {"pt":"Russo", "en":"Russian", "es":"Ruso", "fr":"Russe", "it":"Russo", "de":"Russisch"}},
+      {"nl": {"pt":"Neerlandês", "en":"Dutch", "es":"Neerlandés", "fr":"Néerlandais", "it":"Olandese", "de":"Niederländisch"}}
+    ]
+  },
+  "rel_options": {
+    "editable": true,
+    "show_multicheck": true,
+    "show_natural_order": true,
+    "show_id": true,
+    "show_column_kind": true,
+    "show_stats": true,
+    "single_item_mode": "dialog"
+  },
+  "items": [
+    ["1", "", "mr", "Duarte", "Gouveia", "DG", "Sr. Duarte Gouveia", "", "male", "m", "Replit", "engineering", "Software Architect", "123456789", "12-3456789", "123-45-6789", "pt", "next-generation", "Embrace scalable solutions", "Innovate or stagnate"],
+    ["2", "", "ms", "Ana", "Silva", "AS", "Sra. Ana Silva", "", "female", "f", "Startup Co", "marketing", "Marketing Director", "987654321", "98-7654321", "987-65-4321", "en", "synergy", "Think outside the box", "Quality first"],
+    ["3", "", "dr", "João", "Santos", "JS", "Dr. João Santos", "phd", "male", "m", "University", "it", "Research Lead", "555666777", "55-5666777", "555-66-7777", "pt", "paradigm", "Push the envelope", "Knowledge is power"]
+  ]
 };
 
 const STOCK_IMPORTS_STATES_DETAILS_JSON = {
@@ -7304,6 +7558,21 @@ function formatCellValue(value, type, colName, st) {
     const flags = typeof value === 'object' ? (value.flags || '') : '';
     return '<span class="regex-cell-display" title="' + escapeHtml('/' + pattern + '/' + flags) + '">/' + escapeHtml(pattern) + '/' + escapeHtml(flags) + '</span>';
   }
+  if (type === 'fid') {
+    if (!value) return '';
+    const nato = fidToNatoPhonetic(String(value));
+    return '<span class="fid-cell-display" title="' + escapeHtml(nato) + '">' + escapeHtml(String(value)) + '</span>';
+  }
+  if (type === 'code') {
+    if (!value) return '';
+    const codeVal = typeof value === 'object' ? value : { code: String(value), language: 'javascript' };
+    const codeStr = codeVal.code || '';
+    const lang = codeVal.language || 'javascript';
+    const firstLine = codeStr.split('\n')[0] || '';
+    const preview = firstLine.substring(0, 50) + (firstLine.length > 50 ? '...' : '');
+    const badge = '<span class="code-lang-badge">' + escapeHtml(lang) + '</span>';
+    return '<span class="code-cell-display" title="' + escapeHtml(codeStr.substring(0, 200)) + '">' + badge + ' <code>' + escapeHtml(preview) + '</code></span>';
+  }
   if (type === 'button' && value) {
     return '<span class="button-card-icon" title="' + t('relation.cards.actions') + '">🔘</span>';
   }
@@ -7319,7 +7588,7 @@ function formatCellValue(value, type, colName, st) {
 }
 
 // ─── Integrity Check ───────────────────────────────────────────────────
-const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression']);
+const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code']);
 const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
@@ -7330,7 +7599,7 @@ const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'qr_code', 'tabsheet', 'object', 'group',
   'email', 'tel', 'url', 'i18n',
   'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
-  'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression'
+  'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
 ]);
 const KNOWN_ATT_KEYS = new Set([
   'attribute_kind', 'name', 'short_name', 'association', 'lookup', 'pointer',
@@ -7345,7 +7614,7 @@ const KNOWN_ATT_KEYS = new Set([
   'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
   'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
   'counterparts', 'counterpart_display_atts', 'counterpart_visible_columns', '_active_kind',
-  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source'
+  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source', 'fid'
 ]);
 const KNOWN_REL_OPTIONS_KEYS = new Set([...Object.keys(DEFAULT_REL_OPTIONS), 'uiState']);
 const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
@@ -7914,7 +8183,8 @@ function exportToSQL(items, columnNames, columnKinds, relationName, dialect) {
     if (kind === 'boolean') return 'BOOLEAN';
     if (kind === 'date') return 'DATE';
     if (kind === 'datetime') return 'TIMESTAMP';
-    if (kind === 'credit_card' || kind === 'bank_account' || kind === 'object' || kind === 'regular_expression') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
+    if (kind === 'credit_card' || kind === 'bank_account' || kind === 'object' || kind === 'regular_expression' || kind === 'code') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
+    if (kind === 'fid') return 'VARCHAR(100)';
     if (kind === 'relation') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
     return 'TEXT';
   };
@@ -10436,6 +10706,27 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
       return wrapper;
     }
 
+    if (type === 'fid') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly fid-cell-display';
+      span.textContent = value || '—';
+      span.title = value ? fidToNatoPhonetic(String(value)) : '';
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
+    if (type === 'code') {
+      const span = document.createElement('span');
+      span.className = 'relation-cell-readonly code-cell-display';
+      const codeVal = typeof value === 'object' ? value : { code: String(value || ''), language: 'javascript' };
+      const preview = (codeVal.code || '').split('\n')[0] || '—';
+      const lang = codeVal.language || 'javascript';
+      span.innerHTML = '<span class="code-lang-badge">' + escapeHtml(lang) + '</span> <code>' + escapeHtml(preview.substring(0, 40)) + '</code>';
+      span.title = (codeVal.code || '').substring(0, 200);
+      wrapper.appendChild(span);
+      return wrapper;
+    }
+
     if (type === 'color') {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly';
@@ -10602,6 +10893,101 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     inputWrap.appendChild(inp);
     inputWrap.appendChild(btn);
     wrapper.appendChild(inputWrap);
+    return wrapper;
+  }
+  if (type === 'fid') {
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'fid-input-wrapper';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = value || '';
+    inp.readOnly = true;
+    inp.className = 'fid-cell-display';
+    inp.placeholder = t('relation.fid.placeholder') || 'ID-0001';
+    inp.dataset.row = rowIdx;
+    inp.dataset.col = colIdx;
+    inp.title = value ? fidToNatoPhonetic(String(value)) : '';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fid-generate-btn';
+    btn.textContent = '🔄';
+    btn.title = t('relation.fid.regenerate') || 'Regenerate FID';
+    btn.addEventListener('click', () => {
+      const newFid = generateFid(st, colIdx, null);
+      inp.value = newFid;
+      inp.title = fidToNatoPhonetic(newFid);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    inputWrap.appendChild(inp);
+    inputWrap.appendChild(btn);
+    const natoTip = document.createElement('small');
+    natoTip.className = 'fid-nato-tooltip';
+    natoTip.textContent = value ? fidToNatoPhonetic(String(value)) : '';
+    inputWrap.appendChild(natoTip);
+    wrapper.appendChild(inputWrap);
+    return wrapper;
+  }
+  if (type === 'code') {
+    const codeVal = typeof value === 'object' ? value : { code: String(value || ''), language: 'javascript' };
+    const codeState = { code: codeVal.code || '', language: codeVal.language || 'javascript', function_name: codeVal.function_name || '', parameters: codeVal.parameters || '', return_type: codeVal.return_type || '' };
+    const form = document.createElement('div');
+    form.className = 'code-editor-form';
+    form.dataset.row = rowIdx;
+    form.dataset.col = colIdx;
+    const langSelect = document.createElement('select');
+    langSelect.className = 'code-language-select';
+    langSelect.dataset.testid = 'select-code-language';
+    ['javascript', 'python'].forEach(lang => {
+      const opt = document.createElement('option');
+      opt.value = lang;
+      opt.textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
+      if (lang === codeState.language) opt.selected = true;
+      langSelect.appendChild(opt);
+    });
+    const langLabel = document.createElement('label');
+    langLabel.textContent = t('relation.code.language') || 'Language';
+    langLabel.appendChild(langSelect);
+    form.appendChild(langLabel);
+    const fnNameInput = document.createElement('input');
+    fnNameInput.type = 'text';
+    fnNameInput.value = codeState.function_name;
+    fnNameInput.placeholder = t('relation.code.function_name') || 'Function Name';
+    fnNameInput.className = 'code-fn-name-input';
+    fnNameInput.addEventListener('input', () => { codeState.function_name = fnNameInput.value; });
+    const fnNameLabel = document.createElement('label');
+    fnNameLabel.textContent = t('relation.code.function_name') || 'Function Name';
+    fnNameLabel.appendChild(fnNameInput);
+    form.appendChild(fnNameLabel);
+    const codeArea = document.createElement('textarea');
+    codeArea.className = 'code-editor-textarea';
+    codeArea.value = codeState.code;
+    codeArea.rows = 10;
+    codeArea.spellcheck = false;
+    codeArea.style.fontFamily = "'Courier New', monospace";
+    codeArea.style.fontSize = '13px';
+    codeArea.style.tabSize = '2';
+    codeArea.dataset.testid = 'textarea-code-editor';
+    codeArea.addEventListener('input', () => { codeState.code = codeArea.value; });
+    codeArea.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = codeArea.selectionStart;
+        const end = codeArea.selectionEnd;
+        codeArea.value = codeArea.value.substring(0, start) + '  ' + codeArea.value.substring(end);
+        codeArea.selectionStart = codeArea.selectionEnd = start + 2;
+        codeState.code = codeArea.value;
+      }
+    });
+    langSelect.addEventListener('change', () => { codeState.language = langSelect.value; });
+    form.appendChild(codeArea);
+    form._getCodeValue = () => ({
+      code: codeState.code,
+      language: codeState.language,
+      function_name: codeState.function_name,
+      parameters: codeState.parameters,
+      return_type: codeState.return_type
+    });
+    wrapper.appendChild(form);
     return wrapper;
   }
   if (type === 'credit_card') {
@@ -14519,6 +14905,7 @@ function showMultiCopyDialog(st) {
           st.columnTypes.forEach((ct, ci) => {
             if (ct === 'guid') newRow[ci] = generateGuid();
             if (ct === 'ulid') newRow[ci] = generateUlid();
+            if (ct === 'fid') newRow[ci] = generateFid(st, ci, newRow);
           });
           st.relation.items.push(newRow);
           totalCopied++;
@@ -20906,6 +21293,7 @@ function showRowCopyDialog(st, rowIdx) {
             st.columnTypes.forEach((ct, ci) => {
               if (ct === 'guid') newRow[ci] = generateGuid();
               if (ct === 'ulid') newRow[ci] = generateUlid();
+              if (ct === 'fid') newRow[ci] = generateFid(st, ci, newRow);
             });
             st.relation.items.push(newRow);
           }
@@ -20948,6 +21336,8 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
     if (type === 'boolean') return false;
     if (type === 'guid') return generateGuid();
     if (type === 'ulid') return generateUlid();
+    if (type === 'fid') return generateFid(st, idx, null);
+    if (type === 'code') return { code: '', language: 'javascript', function_name: '', parameters: '', return_type: '' };
     if (type === 'credit_card') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
     if (type === 'bank_account') return { iban: '', bic_swift: '', bank_name: '', account_holder: '', account_type: 'current', currency: 'EUR' };
     if (type === 'regular_expression') return { pattern: '', flags: '', test_cases: [] };
@@ -21088,6 +21478,9 @@ function showRowNewDialog(st, rowIdx, mode = 'new') {
         } else if (type === 'regular_expression') {
           const reForm = container.querySelector(`.regex-form[data-col="${colIdx}"]`);
           newRow[colIdx] = reForm && reForm._getRegexValue ? reForm._getRegexValue() : defaultRow[colIdx];
+        } else if (type === 'code') {
+          const codeForm = container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
+          newRow[colIdx] = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : defaultRow[colIdx];
         } else {
           const colAtt = getAtt(st, colIdx);
           if (isMultiBehavior(type, colAtt)) {
@@ -21398,6 +21791,9 @@ function showRowEditDialog(st, rowIdx) {
               } else if (type === 'regular_expression') {
                 const reForm = input.closest ? input : container.querySelector(`.regex-form[data-col="${colIdx}"]`);
                 value = reForm && reForm._getRegexValue ? reForm._getRegexValue() : st.relation.items[targetRowIdx][colIdx];
+              } else if (type === 'code') {
+                const codeForm = input.closest ? input : container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
+                value = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : st.relation.items[targetRowIdx][colIdx];
               } else {
                 value = input.value;
               }
@@ -22326,6 +22722,49 @@ function renderCardsView(st = state) {
   const endIdx = Math.min(startIdx + getCardsPageSize(st), totalItems);
   const pageIndices = indices.slice(startIdx, endIdx);
   
+  const existingBcPrev = wrapper.querySelector('.cards-breadcrumb-bar');
+  if (existingBcPrev) existingBcPrev.remove();
+  const showHierarchy = shouldShowHierarchy(st);
+  if (showHierarchy) {
+    let breadcrumbHtml = '<div class="cards-breadcrumb-bar hierarchy-breadcrumb-bar" data-testid="cards-hierarchy-breadcrumb">';
+    const hierPath = buildHierarchyPath(st);
+    hierPath.forEach((segment, segIdx) => {
+      if (segIdx > 0) breadcrumbHtml += '<span class="hierarchy-breadcrumb-sep"> > </span>';
+      const direct = countDirectChildren(st, segment.value);
+      const total = countAllDescendants(st, segment.value);
+      breadcrumbHtml += '<span class="hierarchy-breadcrumb-segment' + (segIdx === hierPath.length - 1 ? ' active' : '') + '" data-testid="cards-breadcrumb-' + segIdx + '" data-hier-value="' + escapeHtml(String(segment.value)) + '">';
+      breadcrumbHtml += escapeHtml(segment.label) + ' ' + direct + '>' + total;
+      breadcrumbHtml += '</span>';
+    });
+    const showAllChecked = getShowAllDescendants(st) ? ' checked' : '';
+    breadcrumbHtml += '<label class="hierarchy-show-all-label"><input type="checkbox" class="hierarchy-show-all-checkbox cards-show-all-descendants"' + showAllChecked + '> <span>' + t('relation.hierarchy.show_all_descendants') + '</span></label>';
+    breadcrumbHtml += '</div>';
+    cardsContent.insertAdjacentHTML('beforebegin', breadcrumbHtml);
+    const bcBar = wrapper.querySelector('.cards-breadcrumb-bar');
+    if (bcBar) {
+      bcBar.querySelectorAll('.hierarchy-breadcrumb-segment').forEach(seg => {
+        seg.style.cursor = 'pointer';
+        seg.addEventListener('click', () => {
+          const val = seg.dataset.hierValue;
+          setCurrentHierarchyValue(st, val === 'undefined' ? '' : val);
+          setCurrentPage(st, 1);
+          renderCardsView(st);
+        });
+      });
+      const showAllCb = bcBar.querySelector('.cards-show-all-descendants');
+      if (showAllCb) {
+        showAllCb.addEventListener('change', () => {
+          setShowAllDescendants(st, showAllCb.checked);
+          setCurrentPage(st, 1);
+          renderCardsView(st);
+        });
+      }
+    }
+  } else {
+    const existingBc = wrapper.querySelector('.cards-breadcrumb-bar');
+    if (existingBc) existingBc.remove();
+  }
+
   // Render cards grid in first div
   let cardsHtml = '<div class="cards-grid" style="display: grid; grid-template-columns: repeat(' + cardsPerRow + ', 1fr); gap: 16px;">';
   
@@ -29370,7 +29809,7 @@ function getAllKindTypes() {
     'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
     'multi_email', 'multi_tel', 'multi_url', 'multi_color',
     'multi_search', 'qr_code', 'tabsheet', 'object', 'i18n', 'group',
-    'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression'
+    'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
   ];
 }
 
@@ -31020,6 +31459,16 @@ function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRende
       ],
       select: [
         { key: 'options', label: 'Options', type: 'json' }
+      ],
+      fid: [
+        { key: 'segments', label: 'Segments', type: 'json' },
+        { key: 'scope', label: 'Scope', type: 'text' }
+      ],
+      code: [
+        { key: 'language', label: 'Language', type: 'select', options: ['javascript', 'python'] },
+        { key: 'function_name', label: 'Function Name', type: 'text' },
+        { key: 'parameters', label: 'Parameters', type: 'text' },
+        { key: 'return_type', label: 'Return Type', type: 'text' }
       ]
     };
 
@@ -32951,6 +33400,9 @@ function init() {
   btnLoadPriceLists?.addEventListener('click', () => {
     loadRelationFromEntity(PRICELISTS_JSON);
   });
+
+  const btnLoadUserPrefs = document.querySelector('.btn-load-user-preferences');
+  if (btnLoadUserPrefs) btnLoadUserPrefs.addEventListener('click', () => { loadRelationFromEntity(USER_PREFERENCES_JSON); renderTable(state); });
   
   const btnSimpleObj = document.querySelector('.btn-simple-obj');
   btnSimpleObj?.addEventListener('click', () => {
@@ -33733,7 +34185,7 @@ function init() {
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
     USERS_JSON, AUDITLOG_JSON, COMPANY_TYPES_JSON, ALL_STOCKS_JSON,
-    DISTRIBUTOR_JSON, ADMIN_DATA_MANAGEMENT_JSON,
+    DISTRIBUTOR_JSON, ADMIN_DATA_MANAGEMENT_JSON, USER_PREFERENCES_JSON,
     STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON,
     STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORT_JSON,
     STOCK_WAREHOUSE_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON,

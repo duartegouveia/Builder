@@ -1777,6 +1777,28 @@ window.RELATION_TRANSLATIONS = {
   "relation.regex.pattern": { pt: "Padrão", en: "Pattern", es: "Patrón", fr: "Motif", it: "Modello", de: "Muster" },
   "relation.regex.flags": { pt: "Flags", en: "Flags", es: "Banderas", fr: "Drapeaux", it: "Flag", de: "Flags" },
   "relation.regex.test_string": { pt: "Testar", en: "Test", es: "Probar", fr: "Tester", it: "Testare", de: "Testen" },
+
+  // ─── FRIENDLY IDENTIFIER (FID) ─────────────────────────────────────────
+  "relation.kind.fid": { pt: "FID", en: "FID", es: "FID", fr: "FID", it: "FID", de: "FID" },
+  "relation.fid.generate": { pt: "Gerar FID", en: "Generate FID", es: "Generar FID", fr: "Générer FID", it: "Genera FID", de: "FID generieren" },
+  "relation.fid.regenerate": { pt: "Regenerar FID", en: "Regenerate FID", es: "Regenerar FID", fr: "Régénérer FID", it: "Rigenera FID", de: "FID neu generieren" },
+  "relation.fid.invalid": { pt: "FID inválido", en: "Invalid FID", es: "FID inválido", fr: "FID invalide", it: "FID non valido", de: "Ungültiges FID" },
+  "relation.fid.placeholder": { pt: "Ex: ID-0001", en: "E.g.: ID-0001", es: "Ej: ID-0001", fr: "Ex: ID-0001", it: "Es: ID-0001", de: "Z.B.: ID-0001" },
+  "relation.fid.nato_tooltip": { pt: "Alfabeto NATO", en: "NATO Phonetic", es: "Alfabeto NATO", fr: "Alphabet OTAN", it: "Alfabeto NATO", de: "NATO-Alphabet" },
+  "relation.fid.reset_sequences": { pt: "Reiniciar sequências", en: "Reset sequences", es: "Reiniciar secuencias", fr: "Réinitialiser séquences", it: "Reimposta sequenze", de: "Sequenzen zurücksetzen" },
+  "relation.fid.scope": { pt: "Âmbito", en: "Scope", es: "Ámbito", fr: "Portée", it: "Ambito", de: "Gültigkeitsbereich" },
+  "relation.fid.segments": { pt: "Segmentos", en: "Segments", es: "Segmentos", fr: "Segments", it: "Segmenti", de: "Segmente" },
+  "relation.fid.segment_literal": { pt: "Literal", en: "Literal", es: "Literal", fr: "Littéral", it: "Letterale", de: "Literal" },
+  "relation.fid.segment_sequence": { pt: "Sequência", en: "Sequence", es: "Secuencia", fr: "Séquence", it: "Sequenza", de: "Sequenz" },
+  "relation.fid.segment_date": { pt: "Data", en: "Date", es: "Fecha", fr: "Date", it: "Data", de: "Datum" },
+  "relation.fid.segment_reference": { pt: "Referência", en: "Reference", es: "Referencia", fr: "Référence", it: "Riferimento", de: "Referenz" },
+  "relation.kind.code": { pt: "Código", en: "Code", es: "Código", fr: "Code", it: "Codice", de: "Code" },
+  "relation.code.language": { pt: "Linguagem", en: "Language", es: "Lenguaje", fr: "Langage", it: "Linguaggio", de: "Sprache" },
+  "relation.code.function_name": { pt: "Nome da Função", en: "Function Name", es: "Nombre de Función", fr: "Nom de Fonction", it: "Nome Funzione", de: "Funktionsname" },
+  "relation.code.parameters": { pt: "Parâmetros", en: "Parameters", es: "Parámetros", fr: "Paramètres", it: "Parametri", de: "Parameter" },
+  "relation.code.return_type": { pt: "Tipo de Retorno", en: "Return Type", es: "Tipo de Retorno", fr: "Type de Retour", it: "Tipo di Ritorno", de: "Rückgabetyp" },
+  "relation.code.editor": { pt: "Editor de Código", en: "Code Editor", es: "Editor de Código", fr: "Éditeur de Code", it: "Editor di Codice", de: "Code-Editor" },
+  "relation.code.template": { pt: "Modelo", en: "Template", es: "Plantilla", fr: "Modèle", it: "Modello", de: "Vorlage" },
 };
 
 // Translation function — returns translated string for key
