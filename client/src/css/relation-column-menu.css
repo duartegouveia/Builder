@@ -15,11 +15,15 @@
 
 .column-menu-header {
   padding: var(--space-2) var(--space-3);
-  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
+  background: var(--palette-3-tint-1);
   color: var(--palette-3-shade-2);
   font-weight: var(--font-semibold);
   font-size: var(--text-base);
   border-bottom: 1px solid var(--border);
+}
+
+:root:not([data-theme="dark"]) .column-menu-header {
+  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
 }
 
 .column-menu-accordion {

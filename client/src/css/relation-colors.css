@@ -323,19 +323,6 @@
   font-style: italic;
 }
 
-[data-theme='dark'] .fid-cell-display {
-  color: var(--palette-2);
-}
-
-[data-theme='dark'] .fid-generate-btn {
-  background: var(--palette-2-dark);
-  border-color: var(--palette-2);
-  color: var(--palette-2-light);
-}
-
-[data-theme='dark'] .fid-nato-tooltip {
-  color: var(--muted-foreground);
-}
 
 /* Code Kind */
 .code-cell-display {
@@ -403,11 +390,3 @@
   resize: vertical;
 }
 
-[data-theme='dark'] .code-cell-display code {
-  background: var(--slate-200);
-  color: var(--foreground);
-}
-
-[data-theme='dark'] .code-lang-badge {
-  background: var(--palette-1);
-}

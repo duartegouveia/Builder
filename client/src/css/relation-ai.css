@@ -1,10 +1,14 @@
 /* AI Panel Styles */
 .ai-panel {
-  background: linear-gradient(135deg, var(--palette-5-tint-1) 0%, var(--slate-50) 100%);
+  background: var(--palette-5-tint-1);
   border: 1px solid var(--palette-5-tint-2);
   border-radius: var(--radius);
   margin-bottom: var(--space-4);
   overflow: hidden;
+}
+
+:root:not([data-theme="dark"]) .ai-panel {
+  background: linear-gradient(135deg, var(--palette-5-tint-1) 0%, var(--slate-50) 100%);
 }
 
 .ai-panel-header {
@@ -12,10 +16,14 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
+  background: var(--palette-3-tint-1);
   border-bottom: 1px solid var(--palette-3-tint-2);
   font-weight: var(--font-semibold);
   color: var(--palette-3-shade-2);
+}
+
+:root:not([data-theme="dark"]) .ai-panel-header {
+  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
 }
 
 .ai-panel-content {

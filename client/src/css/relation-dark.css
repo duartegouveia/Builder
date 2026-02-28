@@ -1,39 +1,39 @@
 /* ===== Dark Mode Overrides (Consolidated) ===== */
-/* Architecture: In tokens.css, dark mode redefines all --palette-N-tint-* and
-   --palette-N-alpha-* to neutral surface vars. This means ANY CSS using those
-   vars for backgrounds automatically gets neutral backgrounds in dark mode.
-   This file only handles cases that need specific text colors, border tweaks,
-   or gradient removal (gradients don't adapt via vars). */
+/* ALL dark mode overrides go here — never in other CSS files.
+   Architecture: In tokens.css, dark mode redefines --palette-N-tint-* and
+   --palette-N-alpha-* to neutral surface vars. Gradients are scoped to
+   light mode only via :root:not([data-theme="dark"]) in component files.
+   This file provides dark mode specific backgrounds, text and border tweaks. */
 
-/* --- Gradient removal (gradients bypass the var system) --- */
+/* --- Headers: subtle slate gradient + colored border accent --- */
 [data-theme="dark"] .relation-table th {
-  background: var(--palette-1-tint-1);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
 [data-theme="dark"] .nested-relation-table th {
-  background: var(--palette-1-tint-1);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
 [data-theme="dark"] .column-menu-header {
-  background: var(--palette-3-tint-1);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
 [data-theme="dark"] .stats-panel-header {
-  background: var(--palette-3-tint-1);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
 [data-theme="dark"] .ai-panel-header {
-  background: var(--palette-3-tint-1);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
   border-bottom-color: var(--slate-300);
 }
 
 [data-theme="dark"] .ai-panel {
-  background: var(--palette-5-tint-1);
+  background: var(--surface-subtle);
   border-color: var(--slate-300);
 }
 
@@ -41,10 +41,10 @@
 [data-theme="dark"] .view-analysis,
 [data-theme="dark"] .view-saved,
 [data-theme="dark"] .view-structure {
-  background: var(--palette-5-tint-1);
+  background: var(--surface-subtle);
 }
 
-/* --- Text color overrides (ensure palette colors only on text, not bg) --- */
+/* --- Text color overrides (palette colors on text, not bg) --- */
 [data-theme="dark"] .relation-th-sortable:hover {
   color: var(--palette-2);
 }
@@ -112,7 +112,11 @@
   color: var(--palette-3);
 }
 
-/* --- FID / Code badges --- */
+/* --- FID / Code (moved from relation-colors.css) --- */
+[data-theme="dark"] .fid-cell-display {
+  color: var(--palette-2);
+}
+
 [data-theme="dark"] .fid-generate-btn {
   background: var(--surface-raised);
   color: var(--palette-2);
@@ -121,6 +125,15 @@
 
 [data-theme="dark"] .fid-generate-btn:hover {
   background: var(--surface-overlay);
+}
+
+[data-theme="dark"] .fid-nato-tooltip {
+  color: var(--muted-foreground);
+}
+
+[data-theme="dark"] .code-cell-display code {
+  background: var(--slate-200);
+  color: var(--foreground);
 }
 
 [data-theme="dark"] .code-lang-badge {
@@ -137,7 +150,7 @@
   border-color: var(--primary-300);
 }
 
-/* --- Inputs (brighter background, white text in dark mode) --- */
+/* --- Inputs (brighter background in dark mode) --- */
 [data-theme="dark"] .relation-cell-input input,
 [data-theme="dark"] .relation-cell-input select,
 [data-theme="dark"] .relation-cell-input textarea {

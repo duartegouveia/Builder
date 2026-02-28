@@ -23,8 +23,12 @@
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
   font-weight: var(--font-semibold);
-  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
+  background: var(--palette-3-tint-1);
   color: var(--palette-3-shade-2);
+}
+
+:root:not([data-theme="dark"]) .stats-panel-header {
+  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
 }
 
 .stats-panel-content {

@@ -59,11 +59,15 @@
 }
 
 .relation-table th {
-  background: linear-gradient(135deg, var(--palette-1-tint-2) 0%, var(--palette-1-tint-1) 100%);
+  background: var(--palette-1-tint-1);
   font-weight: var(--font-semibold);
   position: sticky;
   top: 0;
   z-index: 10;
+}
+
+:root:not([data-theme="dark"]) .relation-table th {
+  background: linear-gradient(135deg, var(--palette-1-tint-2) 0%, var(--palette-1-tint-1) 100%);
 }
 
 .relation-th-content {
