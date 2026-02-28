@@ -1,0 +1,435 @@
+/* ===== Dark Mode: Color Edit & Named Colors ===== */
+
+[data-theme="dark"] .named-colors-bg-toggle button.active {
+  border-color: var(--primary-300);
+  box-shadow: 0 0 0 2px rgba(137, 180, 250, 0.3);
+}
+
+/* ─── GUID & ULID ──────────────────────────────────────────── */
+.guid-cell-display,
+.ulid-cell-display {
+  font-family: var(--font-code);
+  font-size: var(--text-md);
+  letter-spacing: 0.02em;
+  color: var(--text-primary, var(--slate-700));
+  user-select: all;
+}
+
+.guid-input-wrapper,
+.ulid-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.guid-input-wrapper input,
+.ulid-input-wrapper input {
+  font-family: var(--font-code);
+  font-size: var(--text-md);
+  flex: 1;
+  min-width: 280px;
+  background: var(--bg-secondary, var(--slate-100));
+  border: 1px solid var(--border-color, var(--slate-200));
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--text-primary, var(--slate-700));
+}
+
+.guid-generate-btn,
+.ulid-generate-btn {
+  background: none;
+  border: 1px solid var(--border-color, var(--slate-200));
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 1em;
+  transition: background 0.2s;
+}
+
+.guid-generate-btn:hover,
+.ulid-generate-btn:hover {
+  background: var(--hover-bg, var(--slate-200));
+}
+
+.ulid-timestamp-tooltip {
+  font-size: 0.8em;
+  color: var(--text-secondary, var(--slate-500));
+  margin-left: 4px;
+}
+
+/* ─── RBAC ─────────────────────────────────────────────────── */
+.rbac-permission-matrix {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-md);
+}
+
+.rbac-permission-matrix th,
+.rbac-permission-matrix td {
+  border: 1px solid var(--border-color, var(--slate-200));
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.rbac-cell-allow {
+  background: var(--success-200);
+  color: var(--success-700);
+}
+
+.rbac-cell-deny {
+  background: rgba(244, 67, 54, 0.15);
+  color: #c62828;
+}
+
+.rbac-cell-inherited {
+  background: var(--bg-secondary, var(--slate-100));
+  color: var(--text-secondary, var(--slate-400));
+}
+
+.rbac-disabled-action {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.rbac-hierarchy-tree {
+  padding: 8px;
+}
+
+.rbac-tree-node {
+  padding: 4px 8px;
+  margin: 2px 0;
+  border-radius: 4px;
+  background: var(--bg-secondary, var(--slate-100));
+}
+
+.rbac-tree-connector {
+  border-left: 2px solid var(--border-color, var(--slate-200));
+  margin-left: 12px;
+  padding-left: 12px;
+}
+
+.rbac-conflict-warning {
+  background: rgba(255, 152, 0, 0.15);
+  border: 1px solid #ff9800;
+  border-radius: 4px;
+  padding: 8px;
+  margin: 4px 0;
+  color: #e65100;
+}
+
+[data-theme="dark"] .rbac-cell-allow {
+  background: var(--success-200);
+  color: #81c784;
+}
+
+[data-theme="dark"] .rbac-cell-deny {
+  background: rgba(244, 67, 54, 0.2);
+  color: #ef9a9a;
+}
+
+[data-theme="dark"] .rbac-conflict-warning {
+  background: rgba(255, 152, 0, 0.2);
+  color: #ffb74d;
+}
+
+/* ─── Credit Card ──────────────────────────────────────────── */
+.credit-card-cell-display {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  align-items: center;
+}
+
+.credit-card-cell-display small {
+  color: var(--muted-foreground);
+  font-size: 0.8em;
+}
+
+.credit-card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+}
+
+.credit-card-number-input {
+  font-family: var(--font-mono);
+  letter-spacing: 2px;
+}
+
+.credit-card-pci-notice {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.credit-card-expiry {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ─── Bank Account ────────────────────────────────────────── */
+.bank-account-cell-display {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  align-items: center;
+}
+
+.bank-account-cell-display small {
+  color: var(--muted-foreground);
+  font-size: 0.8em;
+}
+
+.bank-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 450px;
+}
+
+/* ─── ISBN ────────────────────────────────────────────────── */
+.isbn-cell-display {
+  font-family: var(--font-mono);
+}
+
+.isbn-invalid {
+  color: var(--danger-color, var(--error-600));
+  text-decoration: line-through;
+}
+
+.isbn-input-wrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  align-items: center;
+}
+
+.isbn-convert-btn,
+.isbn-links-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--white);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.isbn-convert-btn:hover,
+.isbn-links-btn:hover {
+  background: var(--slate-50);
+  border-color: var(--border);
+}
+
+.isbn-links-popup {
+  position: absolute;
+  z-index: 999;
+  background: var(--background);
+  border: 1px solid var(--border-color, var(--border));
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 4px 12px var(--shadow-xs);
+}
+
+.isbn-links-popup a {
+  color: var(--accent-color, var(--purple-600));
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 3px;
+  transition: background-color 0.15s;
+}
+
+.isbn-links-popup a:hover {
+  background-color: var(--accent, var(--purple-600));
+  color: var(--white);
+}
+
+/* ─── Regular Expression ───────────────────────────────────── */
+.regex-cell-display {
+  font-family: var(--font-mono);
+  color: var(--accent-color, var(--purple-600));
+}
+
+.regex-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+}
+
+.regex-test-area {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  align-items: center;
+}
+
+.regex-test-result {
+  font-weight: bold;
+}
+
+.regex-match {
+  color: var(--success-600);
+}
+
+.regex-no-match {
+  color: var(--error-600);
+}
+
+.regex-error {
+  color: var(--amber-500);
+}
+
+/* ─── Input Error (General) ────────────────────────────────── */
+.input-error {
+  border-color: var(--error-600);
+  outline-color: var(--danger-color, var(--error-600)) !important;
+}
+
+/* FID Kind */
+.fid-cell-display {
+  font-family: var(--font-code);
+  font-size: var(--text-md);
+  letter-spacing: 0.5px;
+  color: var(--success-700);
+  cursor: default;
+}
+
+.fid-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fid-input-wrapper input {
+  font-family: var(--font-code);
+  font-size: var(--text-md);
+  letter-spacing: 0.5px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.fid-generate-btn {
+  background: #d8f3dc;
+  border: 1px solid #95d5b2;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: var(--text-md);
+  transition: background 0.15s;
+}
+
+.fid-generate-btn:hover {
+  background: #b7e4c7;
+}
+
+.fid-nato-tooltip {
+  display: block;
+  width: 100%;
+  font-size: 0.75em;
+  color: #6c757d;
+  margin-top: 2px;
+  font-style: italic;
+}
+
+[data-theme='dark'] .fid-cell-display {
+  color: #95d5b2;
+}
+
+[data-theme='dark'] .fid-generate-btn {
+  background: #1b4332;
+  border-color: var(--success-700);
+  color: #b7e4c7;
+}
+
+[data-theme='dark'] .fid-nato-tooltip {
+  color: #8b949e;
+}
+
+/* Code Kind */
+.code-cell-display {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: var(--text-md);
+}
+
+.code-cell-display code {
+  font-family: var(--font-code);
+  background: var(--slate-100);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: var(--text-md);
+}
+
+.code-lang-badge {
+  display: inline-block;
+  background: #0d6efd;
+  color: var(--white);
+  font-size: 0.7em;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.code-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.code-editor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.code-language-select {
+  padding: 4px 8px;
+  border: 1px solid var(--slate-300);
+  border-radius: 4px;
+  font-size: var(--text-md);
+}
+
+.code-fn-name-input {
+  font-family: var(--font-code);
+  padding: 4px 8px;
+  border: 1px solid var(--slate-300);
+  border-radius: 4px;
+}
+
+.code-editor-textarea {
+  width: 100%;
+  min-height: 200px;
+  border: 1px solid var(--slate-300);
+  border-radius: 4px;
+  padding: 8px;
+  resize: vertical;
+}
+
+[data-theme='dark'] .code-cell-display code {
+  background: #2d333b;
+  color: #adbac7;
+}
+
+[data-theme='dark'] .code-lang-badge {
+  background: #1f6feb;
+}

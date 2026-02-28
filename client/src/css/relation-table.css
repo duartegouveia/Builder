@@ -1,0 +1,152 @@
+/* ===== Relation Builder Specific Styles ===== */
+/* Styles for the Relation Builder page (relation.html) */
+
+/* Reduce overall page padding for relation builder */
+body .min-h-screen.bg-background.p-4 {
+  padding: 0.5rem 0.5rem;
+}
+body .min-h-screen .max-w-3xl {
+  max-width: 100%;
+}
+
+/* Hidden class for conditional visibility */
+.hidden {
+  display: none !important;
+}
+
+/* ===== Relation Flex Wrapper ===== */
+/* Wrapper structure for relation instances with detail panel */
+
+.relation-flex-wrapper {
+  width: 100%;
+}
+
+/* Vertical flex: each child takes natural space */
+.flex-wrapper-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.flex-wrapper-vertical > .relation-main-panel,
+.flex-wrapper-vertical > .relation-detail-panel {
+  flex: 0 0 auto;
+}
+
+/* Horizontal flex: second child empty = first 100%, both have content = 50/50 */
+.flex-wrapper-horizontal {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-4);
+}
+
+.flex-wrapper-horizontal > .relation-main-panel {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.flex-wrapper-horizontal > .relation-detail-panel {
+  flex: 0 0 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* When detail panel has content, add .has-detail class to wrapper via JS */
+.flex-wrapper-horizontal.has-detail > .relation-main-panel {
+  flex: 1 1 50%;
+}
+
+.flex-wrapper-horizontal.has-detail > .relation-detail-panel {
+  flex: 1 1 50%;
+}
+
+/* ===== Detail Panel Content ===== */
+.detail-panel-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.detail-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  flex-shrink: 0;
+}
+
+.detail-panel-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.detail-panel-footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--muted);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  flex-shrink: 0;
+}
+
+.detail-panel-footer .btn {
+  background: var(--white);
+  color: var(--slate-700);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-2) var(--space-3);
+}
+
+.detail-panel-footer .btn:hover:not(:disabled) {
+  background: var(--slate-50);
+  border-color: var(--slate-300);
+  box-shadow: var(--shadow-sm);
+}
+
+.detail-panel-footer .close-panel {
+  margin-left: auto;
+}
+
+.detail-panel-title {
+  font-weight: 600;
+  font-size: var(--text-md);
+  color: var(--foreground);
+}
+
+.btn-close-detail-panel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-lg);
+  color: var(--muted-foreground);
+  padding: 0.25rem;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+
+.btn-close-detail-panel:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.detail-panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-3);
+}
+
+.popup-content-body {
+  padding: var(--space-4);
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}

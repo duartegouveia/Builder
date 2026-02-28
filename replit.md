@@ -26,7 +26,32 @@ Currently, data is managed with an in-memory implementation (MemStorage), with a
 Vite is used for client-side builds, generating static assets. esbuild bundles server-side code.
 
 ### UI/UX and Theming
-The application supports light and dark modes (Catppuccin-inspired dark palette) with a toggle, persisting the choice in `localStorage`. CSS variables are used for design tokens. Internationalization (i18n) supports 6 languages (Portuguese, English, Spanish, French, Italian, German) with a robust translation system and fallback mechanism. A UTC timezone selector is also integrated.
+The application supports light and dark modes (Catppuccin-inspired dark palette) with a toggle, persisting the choice in `localStorage`. Internationalization (i18n) supports 6 languages (Portuguese, English, Spanish, French, Italian, German) with a robust translation system and fallback mechanism. A UTC timezone selector is also integrated.
+
+### CSS Architecture
+Modular CSS with centralized design tokens:
+-   **`css/tokens.css`** — Single source of truth for all design tokens: color palettes with full scales (50-900), typography (4 font families: `--font-sans`, `--font-mono`, `--font-serif`, `--font-code`; 9-step size scale: `--text-2xs` to `--text-3xl`), spacing, radii, shadows, transitions. Dark mode defined via `[data-theme="dark"]` variable overrides.
+-   **`css/surfaces.css`** — Composable surface classes that always pair background + text color (`.surface-base`, `.surface-primary`, `.surface-card`, `.surface-error`, `.surface-success`, `.surface-warning`, `.surface-code`, etc.). Automatically adapt to dark mode.
+-   **`css/relation.css`** — Barrel file importing 16 relation modules:
+    -   `relation-table.css` — Table base, flex wrapper, detail panel
+    -   `relation-nav.css` — Navigation menu, view tabs, column/row menus, pagination, filters, stats, AI panel
+    -   `relation-views.css` — Pivot, Analysis, Saved, Structure view panels
+    -   `relation-instance.css` — Nested relation instance styles
+    -   `relation-help.css` — Help panels, keyboard badge, tooltips
+    -   `relation-search.css` — Advanced search panel
+    -   `relation-mobile.css` — Responsive media queries
+    -   `relation-options.css` — Relation options panel
+    -   `relation-dark.css` — Minimal dark mode overrides (non-variable values only)
+    -   `relation-widgets.css` — Accordion select, association companion dropdown
+    -   `relation-colors.css` — Color edit, named colors dialog
+    -   `relation-agenda.css` — Agenda view styles
+    -   `relation-kinds.css` — GUID, ULID, credit card, bank account, ISBN, regex, math expression, object, multikind, collection
+    -   `relation-dark-extra.css` — Dark overrides for newer features
+    -   `relation-menu-engine.css` — Menu rendering engine
+    -   `relation-rbac.css` — RBAC admin UI
+-   **`css/virtual-keyboard.css`** — Virtual keyboard styles
+-   **`styles.css`** — Imports tokens.css + surfaces.css, then defines reset, base styles, and utility classes
+-   **Design principles**: No ID selectors (classes only), no hardcoded font-family (all via `--font-*` variables), font-sizes via `--text-*` scale, colors via CSS variables (dark mode automatic), minimal `!important` (14 utility-only).
 
 ### Relation Builder
 This tool provides an advanced data table interface with comprehensive features including:

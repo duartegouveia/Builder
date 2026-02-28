@@ -1,0 +1,16 @@
+@import './relation-table.css';
+@import './relation-nav.css';
+@import './relation-views.css';
+@import './relation-instance.css';
+@import './relation-help.css';
+@import './relation-search.css';
+@import './relation-mobile.css';
+@import './relation-options.css';
+@import './relation-dark.css';
+@import './relation-widgets.css';
+@import './relation-colors.css';
+@import './relation-agenda.css';
+@import './relation-kinds.css';
+@import './relation-dark-extra.css';
+@import './relation-menu-engine.css';
+@import './relation-rbac.css';

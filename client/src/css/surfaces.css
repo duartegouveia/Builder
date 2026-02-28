@@ -1,0 +1,79 @@
+.surface-base {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.surface-subtle {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.surface-muted {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.surface-primary {
+  background: var(--bg-primary);
+  color: var(--primary-foreground);
+}
+
+.surface-card {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.surface-card:hover {
+  background: var(--bg-hover);
+}
+
+.surface-hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.surface-selected {
+  background: var(--row-selected);
+  color: var(--text-primary);
+}
+
+.surface-input {
+  background: var(--bg-input);
+  color: var(--foreground);
+}
+
+.surface-secondary {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.surface-dark {
+  background: var(--slate-800);
+  color: var(--slate-100);
+}
+
+.surface-error {
+  background: var(--error-50);
+  color: var(--error-700);
+}
+
+.surface-success {
+  background: var(--success-50);
+  color: var(--success-700);
+}
+
+.surface-warning {
+  background: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.surface-code {
+  background: var(--bg-code);
+  color: var(--foreground);
+  font-family: var(--font-code);
+}
+
+.surface-accent {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}

@@ -1,0 +1,146 @@
+/* ===== Rel Options Panel ===== */
+.relation-info-panel {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color, var(--slate-200));
+  border-radius: 6px;
+  background: var(--card-bg, var(--white));
+}
+.rel-options-panel {
+  margin-top: 16px;
+  border: 1px solid var(--border-color, var(--slate-200));
+  border-radius: 6px;
+  background: var(--card-bg, var(--white));
+}
+.rel-options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--row-hover, var(--slate-50));
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+.rel-options-header:hover {
+  background: var(--row-selected, #eef1f5);
+}
+.rel-options-toggle-icon {
+  font-size: var(--text-xs);
+  color: var(--text-secondary, var(--slate-400));
+}
+.rel-options-body {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-color, var(--slate-200));
+}
+.rel-options-section {
+  margin-bottom: 14px;
+}
+.rel-options-section:last-child {
+  margin-bottom: 0;
+}
+.rel-options-section-title {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  color: var(--primary, var(--primary-500));
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-color, var(--slate-200));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rel-options-section-tristate {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: var(--primary, var(--primary-500));
+  flex-shrink: 0;
+}
+.rel-options-apply-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0 4px;
+  margin-top: 8px;
+  border-top: 2px solid var(--primary, var(--primary-500));
+  justify-content: flex-end;
+}
+.rel-options-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+}
+.rel-options-toggle-row {
+  cursor: pointer;
+}
+.rel-options-toggle-row:hover {
+  background: var(--row-hover, var(--slate-50));
+  border-radius: 4px;
+}
+.rel-options-toggle-row input[type="checkbox"] {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+}
+.rel-options-text-row {
+  gap: 6px;
+}
+.rel-options-text-row > label {
+  min-width: 140px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary, var(--slate-600));
+}
+.rel-options-input {
+  flex: 1;
+  max-width: 200px;
+  padding: 3px 6px;
+  font-size: var(--text-sm);
+  border: 1px solid var(--border-color, var(--slate-200));
+  border-radius: 4px;
+  background: var(--input-bg, var(--white));
+}
+.rel-options-input:focus {
+  outline: none;
+  border-color: var(--primary, var(--primary-500));
+}
+.rel-options-default-tag {
+  font-size: var(--text-2xs);
+  color: var(--text-secondary, var(--slate-400));
+  background: var(--row-hover, var(--slate-100));
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.rel-options-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px 12px;
+}
+.rel-options-chk-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.rel-options-chk-item:hover {
+  background: var(--row-hover, var(--slate-50));
+}
+.rel-options-chk-item input[type="checkbox"] {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+.rel-options-item-default {
+  font-size: var(--text-2xs);
+  color: var(--primary, var(--primary-500));
+  margin-left: 2px;
+  opacity: 0.6;
+}

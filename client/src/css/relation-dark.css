@@ -1,0 +1,165 @@
+/* ===== Dark Mode Overrides ===== */
+/* Override hardcoded colors for 
+
+/* --- Table Elements --- */
+
+/* --- Hierarchy / Parent Rows --- */
+
+/* --- Mandatory / Recommended Labels --- */
+
+/* --- Inputs / Selects / Textareas --- */
+
+/* --- Pagination --- */
+
+/* --- View Tabs --- */
+
+/* --- Column Menu --- */
+
+/* --- Row Operations Menu --- */
+
+/* --- Filter Dialog --- */
+
+/* --- Stats Panel --- */
+
+/* --- AI Panel --- */
+
+/* --- Help Panels --- */
+
+/* --- Pivot Config & Table --- */
+
+/* --- Pivot Chart --- */
+
+/* --- Correlation --- */
+
+/* --- Normality --- */
+
+/* --- Stat Explanations --- */
+
+/* --- Shape Charts --- */
+
+/* --- Cards View --- */
+
+/* --- Group By Indicator --- */
+
+/* --- Nested Relation Dialog --- */
+
+/* --- Export Dialog --- */
+
+/* --- Integrity Check Dialog --- */
+
+/* --- Toasts --- */
+
+/* --- Selection Dialog --- */
+
+/* --- Diagram --- */
+
+/* --- Analysis Tabs --- */
+
+/* --- Dark Mode: Global Button Overrides --- */
+
+[data-theme="dark"] .btn-primary:hover:not(:disabled),
+[data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {
+  background: var(--primary-400);
+}
+
+/* --- Icon Set Dialog --- */
+
+/* --- Chart Options Dialog --- */
+
+/* --- Sort Panel --- */
+
+/* --- Structure View --- */
+
+/* --- Advanced Search --- */
+
+[data-theme="dark"] .adv-op-header-join {
+  background: #1e1030;
+}
+
+/* --- Paper Form (print) --- */
+
+/* --- File Upload --- */
+
+/* --- Association Cells --- */
+
+/* --- Multi-Input --- */
+
+/* --- i18n Editor --- */
+
+/* --- Object Editor --- */
+
+/* --- Number Input --- */
+
+/* --- Rel Options Panel --- */
+
+/* --- AI Comparison Content --- */
+
+/* --- AI Response Table --- */
+
+/* --- Hierarchy Show All Label --- */
+
+/* --- Binned Value --- */
+
+/* --- Quick Search --- */
+
+/* --- Selection Actions --- */
+
+/* --- Relation Cell Button --- */
+
+/* --- Btn Primary (hardcoded var(--white)) --- */
+
+/* --- Multivariate Column Selector --- */
+
+/* --- Range Controls --- */
+
+/* --- Filter Regex Help --- */
+
+/* --- Always Visible Actions --- */
+
+/* --- Checked Actions Menu --- */
+
+/* --- Saved Prompts --- */
+
+/* --- Filter Sort Select --- */
+
+/* --- Copy Count Input --- */
+
+/* --- Dark Mode Scrollbars --- */
+
+[data-theme="dark"] *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: var(--slate-300);
+  border-radius: 5px;
+  border: 2px solid var(--card);
+}
+
+.drag-handle {
+  cursor: grab;
+  user-select: none;
+  font-size: var(--text-md);
+  color: var(--slate-400, var(--slate-400));
+  padding: 0 2px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.drag-handle:hover {
+  color: var(--slate-600, var(--slate-600));
+}
+
+tr.drag-drop-enabled {
+  cursor: grab;
+}
+tr.dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+tr.drag-over-top {
+  border-top: 2px solid var(--primary-500);
+}
+tr.drag-over-bottom {
+  border-bottom: 2px solid var(--primary-500);
+}

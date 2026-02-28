@@ -36,8 +36,8 @@
   white-space: nowrap;
   max-width: 100%;
   scrollbar-width: thin;
-  background: #f1f5f9;
-  border: 2px solid #94a3b8;
+  background: var(--slate-100);
+  border: 2px solid var(--slate-400);
   border-radius: var(--radius-sm);
   margin-top: var(--space-1);
   min-height: 40px;
@@ -201,7 +201,7 @@
 }
 
 .keyboard-blocks-bar .recent-block {
-  font-size: 11px;
+  font-size: var(--text-xs);
   padding: 1px 4px;
   background: transparent;
   border: none;
@@ -238,7 +238,7 @@
 
 .hierarchy-recent-remove {
   padding: 2px 4px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1;
   opacity: 0.5;
   background: transparent;
@@ -249,7 +249,7 @@
 
 .hierarchy-recent-remove:hover {
   opacity: 1;
-  color: var(--destructive, #dc2626);
+  color: var(--destructive, var(--error-600));
 }
 
 .hierarchy-expand-btn {
@@ -348,7 +348,7 @@
 }
 
 .hierarchy-arrow {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--slate-500);
   width: 12px;
 }
@@ -403,7 +403,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .keyboard-select {
@@ -411,7 +411,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .keyboard-grid-container {
@@ -530,12 +530,12 @@
 }
 
 .key-char {
-  font-size: 16px;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 
 .key-translit {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--muted-foreground);
   margin-top: 1px;
   max-width: 100%;
@@ -548,7 +548,7 @@
   position: absolute;
   top: 2px;
   right: 2px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--primary-500);
 }
 
@@ -589,7 +589,7 @@
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--text-lg);
   line-height: 1;
   display: flex;
   align-items: center;
@@ -634,7 +634,7 @@
 }
 
 .variant-key .key-char {
-  font-size: 18px;
+  font-size: var(--text-xl);
 }
 
 /* Unicode Info Section (in popup) */
@@ -764,7 +764,7 @@
   position: absolute;
   top: 2px;
   right: 3px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 400;
   color: var(--muted-foreground);
   line-height: 1;
@@ -781,7 +781,7 @@
 .shift-btn {
   width: 26px;
   height: 26px;
-  font-size: 14px;
+  font-size: var(--text-md);
   padding: 0;
   display: flex;
   align-items: center;
@@ -813,7 +813,7 @@
 }
 
 .shift-label {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
   min-width: 50px;
 }
@@ -916,7 +916,7 @@
 }
 
 .match-char {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 
 .match-translit {
@@ -969,7 +969,7 @@
   background: var(--primary);
   color: white;
   border: none;
-  font-size: 20px;
+  font-size: var(--text-xl);
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   z-index: 1000;
@@ -983,11 +983,11 @@
 }
 
 .keyboard-toggle-icon {
-  font-size: 24px;
+  font-size: var(--text-2xl);
 }
 
 .keyboard-toggle-ctrl {
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.5px;
 }
@@ -1059,7 +1059,7 @@
 
 .btn-xs {
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1;
 }
 
@@ -1162,7 +1162,7 @@
 
 .keyboard-position-left .key-char,
 .keyboard-position-right .key-char {
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .keyboard-position-left .keyboard-top-row,
@@ -1239,11 +1239,11 @@
   }
   
   .keyboard-panel .key-char {
-    font-size: 14px;
+    font-size: var(--text-md);
   }
   
   .keyboard-panel .key-label {
-    font-size: 10px;
+    font-size: var(--text-2xs);
   }
   
   .keyboard-panel .keyboard-digits-section .keyboard-key {
@@ -1282,7 +1282,7 @@
 
   .test-input,
   .test-textarea {
-    font-size: 0.875rem;
+    font-size: var(--text-md);
   }
 }
 
@@ -1292,7 +1292,7 @@
   }
 
   .keyboard-output-section textarea {
-    font-size: 0.875rem;
+    font-size: var(--text-md);
     min-height: 60px;
   }
 

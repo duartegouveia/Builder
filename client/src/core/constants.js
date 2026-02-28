@@ -29,8 +29,26 @@ export const ALL_FILES_JS = [
 
 export const ALL_FILES_CSS = [
   'styles.css',
-  'styles_relation.css',
-  'styles_virtual_keyboard.css',
+  'css/tokens.css',
+  'css/surfaces.css',
+  'css/relation.css',
+  'css/relation-table.css',
+  'css/relation-nav.css',
+  'css/relation-views.css',
+  'css/relation-instance.css',
+  'css/relation-help.css',
+  'css/relation-search.css',
+  'css/relation-mobile.css',
+  'css/relation-options.css',
+  'css/relation-dark.css',
+  'css/relation-widgets.css',
+  'css/relation-colors.css',
+  'css/relation-agenda.css',
+  'css/relation-kinds.css',
+  'css/relation-dark-extra.css',
+  'css/relation-menu-engine.css',
+  'css/relation-rbac.css',
+  'css/virtual-keyboard.css',
 ];
 
 export const COLUMN_TYPES = ['id', 'boolean', 'string', 'textarea', 'int', 'float', 'date', 'datetime', 'time', 'relation', 'select', 'color'];
