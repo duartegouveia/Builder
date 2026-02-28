@@ -27,6 +27,12 @@ export const ALL_FILES_JS = [
   'data/integrity.js',
 ];
 
+export const ALL_FILES_CSS = [
+  'styles.css',
+  'styles_relation.css',
+  'styles_virtual_keyboard.css',
+];
+
 export const COLUMN_TYPES = ['id', 'boolean', 'string', 'textarea', 'int', 'float', 'date', 'datetime', 'time', 'relation', 'select', 'color'];
 
 export const ALL_LANGUAGES = {
