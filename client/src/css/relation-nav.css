@@ -24,13 +24,13 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--font-medium);
   color: var(--foreground);
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: var(--transition-colors);
 }
 
 .nav-btn:hover {
@@ -56,9 +56,9 @@
   left: 0;
   min-width: 200px;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  box-shadow: 0 4px 12px var(--shadow-xs);
+  box-shadow: var(--shadow-md);
   z-index: 1000;
   padding: 0.25rem 0;
   padding-top: 0.5rem;
@@ -89,7 +89,7 @@
   font-size: var(--text-md);
   color: var(--foreground);
   text-decoration: none;
-  transition: background-color 0.15s;
+  transition: background-color var(--transition-fast);
 }
 
 .nav-dropdown-item:hover {
@@ -218,7 +218,7 @@
 
 .relation-table th {
   background: var(--slate-100);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -227,11 +227,11 @@
 .relation-th-content {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .relation-col-name {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--foreground);
 }
 
@@ -251,9 +251,9 @@
 
 .att-validation-msg {
   font-size: var(--text-sm);
-  padding: 2px 4px;
+  padding: var(--space-1) var(--space-1);
   margin-top: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .att-validation-error {
   color: var(--error-700);
@@ -287,11 +287,11 @@
 
 .att-mandatory-label {
   color: var(--error-700);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 .att-recomended-label {
   color: var(--primary-700);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .att-width-long { width: 100% !important; }
@@ -302,7 +302,7 @@
 .att-cell-wrapper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .att-cell-wrapper.att-orientation-vertical {
   flex-direction: column;
@@ -318,7 +318,7 @@
 .color-scale-legend {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin-top: 4px;
   font-size: var(--text-2xs);
   color: var(--muted-foreground);
@@ -328,7 +328,7 @@
   flex: 1;
   height: 8px;
   min-width: 40px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
 }
 
@@ -347,10 +347,10 @@
   font-size: var(--text-sm);
   color: var(--primary-600);
   background: var(--primary-100);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   vertical-align: middle;
-  transition: background 0.15s, color 0.15s;
+  transition: var(--transition-colors);
 }
 
 .filter-icon:hover {
@@ -369,7 +369,7 @@
 }
 
 .relation-table tbody tr:hover {
-  background: var(--slate-50);
+  background: var(--bg-hover, var(--slate-50));
 }
 
 .relation-cell-input {
@@ -387,11 +387,12 @@
 .relation-textarea,
 .relation-select {
   width: 100%;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-base);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   background: var(--white);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .relation-input:focus,
@@ -399,6 +400,7 @@
 .relation-select:focus {
   outline: none;
   border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-100);
 }
 
 .relation-select {
@@ -407,7 +409,7 @@
 }
 
 .relation-select option {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .select-display {
@@ -481,7 +483,7 @@
   padding: var(--space-4);
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color var(--transition-normal), background-color var(--transition-normal);
   min-height: 80px;
   display: flex;
   flex-direction: column;
@@ -523,14 +525,14 @@
 .file-upload-progress-bar {
   height: 4px;
   background: var(--slate-200);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
 }
 
 .file-upload-progress-bar .progress-fill {
   height: 100%;
   background: var(--primary);
-  transition: width 0.3s;
+  transition: width var(--transition-slow);
   width: 0%;
 }
 
@@ -554,13 +556,13 @@
   background: var(--slate-50);
   cursor: pointer;
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   user-select: none;
 }
 
 .file-gallery-header .accordion-arrow {
   font-size: var(--text-2xs);
-  transition: transform 0.2s;
+  transition: transform var(--transition-normal);
 }
 
 .file-gallery-header.expanded .accordion-arrow {
@@ -627,7 +629,7 @@
 }
 
 .file-gallery-pagination button {
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
 }
 
@@ -636,7 +638,7 @@
   width: 18px;
   height: 18px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   vertical-align: middle;
   margin-right: 4px;
 }
@@ -670,7 +672,7 @@
 
 .relation-cell-readonly {
   display: block;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-base);
 }
 
@@ -681,7 +683,7 @@
 
 .relation-bool-true {
   color: var(--green-600);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .relation-bool-false {
@@ -732,9 +734,9 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .bool-display-true {
@@ -763,7 +765,7 @@
   width: 24px;
   min-width: 24px;
   text-align: center;
-  padding: 2px;
+  padding: var(--space-1);
 }
 
 .hierarchy-breadcrumb-row {
@@ -772,7 +774,7 @@
 }
 
 .hierarchy-breadcrumb-row > th {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   font-weight: normal;
   border-bottom: 1px solid var(--border);
   background: var(--primary-50, var(--primary-50));
@@ -784,7 +786,7 @@
 }
 
 .relation-table th.relation-th-parent {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border);
   font-weight: normal;
   background: var(--success-100);
@@ -834,7 +836,7 @@
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   line-height: 1;
   color: white;
@@ -868,7 +870,7 @@
 .sort-indicator {
   margin-left: 4px;
   color: var(--primary);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .sort-priority {
@@ -956,8 +958,8 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .cardinality-warning {
   font-size: var(--text-sm);
-  font-weight: 600;
-  padding: 1px 6px;
+  font-weight: var(--font-semibold);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
 }
 
@@ -977,7 +979,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .pagination-size select {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
@@ -1021,7 +1023,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .page-indicator input {
   width: 50px;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1069,7 +1071,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .column-menu-header {
   padding: var(--space-2) var(--space-3);
   background: var(--slate-100);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-base);
   border-bottom: 1px solid var(--border);
 }
@@ -1106,7 +1108,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .accordion-arrow {
   font-size: var(--text-2xs);
   color: var(--muted-foreground);
-  transition: transform 0.15s ease;
+  transition: var(--transition-transform);
 }
 
 .accordion-section.open .accordion-arrow {
@@ -1159,7 +1161,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .column-menu-sublabel {
   padding: 4px 12px 2px;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--text-secondary, var(--text-muted));
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1172,10 +1174,10 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--blue-400, var(--primary-400));
+  background: var(--primary-400);
   color: white;
   font-size: var(--text-xs);
-  font-weight: bold;
+  font-weight: var(--font-semibold);
   cursor: help;
   margin-left: 4px;
   position: relative;
@@ -1184,14 +1186,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .column-menu-item-inline {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   padding-left: var(--space-4);
   font-size: var(--text-base);
 }
 
 .filter-position-select {
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1202,7 +1204,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .filter-n-input {
   width: 50px;
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1248,7 +1250,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .filter-outlier-method,
 .filter-outlier-mode {
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1258,7 +1260,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .filter-mult-input {
   width: 50px;
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1286,7 +1288,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .btn-info-small:hover {
@@ -1330,7 +1332,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   color: var(--primary);
   cursor: pointer;
   opacity: 0.8;
-  transition: opacity 0.15s;
+  transition: opacity var(--transition-fast);
 }
 
 .bin-info-badge:hover {
@@ -1354,7 +1356,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-md);
 }
 
@@ -1364,7 +1366,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   cursor: pointer;
   font-size: var(--text-md);
   color: var(--text-secondary);
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
 }
 
@@ -1390,7 +1392,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .bin-interval-item {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   font-size: var(--text-base);
   font-family: var(--font-mono);
   border-bottom: 1px dashed var(--border);
@@ -1424,7 +1426,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .binning-help-dialog .method-name {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--primary-600);
 }
 
@@ -1449,7 +1451,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   background: var(--slate-100);
-  padding: 1px 4px;
+  padding: var(--space-1) var(--space-1);
   border-radius: var(--radius);
   cursor: help;
 }
@@ -1479,7 +1481,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-md);
 }
 
@@ -1652,7 +1654,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .regex-help-title {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--foreground);
   margin-bottom: 4px;
 }
@@ -1660,15 +1662,15 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .regex-help-grid {
   display: grid;
   grid-template-columns: auto 1fr auto 1fr;
-  gap: 2px 8px;
+  gap: var(--space-1) 8px;
   color: var(--muted-foreground);
 }
 
 .regex-code {
   font-family: var(--font-mono);
   background: var(--background);
-  padding: 0 4px;
-  border-radius: 2px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
   color: var(--primary-600);
 }
 
@@ -1680,8 +1682,8 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .regex-examples code {
   font-family: var(--font-mono);
   background: var(--background);
-  padding: 0 4px;
-  border-radius: 2px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
   color: var(--primary-600);
 }
 
@@ -1736,7 +1738,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   align-items: center;
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .stats-panel-content {
@@ -1763,7 +1765,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .stats-subtitle {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-sm);
   color: var(--muted-foreground);
   margin-top: var(--space-2);
@@ -1798,7 +1800,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .boxplot-legend > span {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .legend-dot {
@@ -1846,7 +1848,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .violin-toggle-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   margin-bottom: var(--space-2);
   align-self: flex-start;
 }
@@ -1854,7 +1856,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .violin-toggle-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--foreground);
   cursor: pointer;
@@ -1870,14 +1872,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .boxplot-download-row {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: var(--space-2);
   justify-content: flex-end;
 }
 
 .boxplot-download-btn {
   font-size: var(--text-xs);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .violin-info-badge {
@@ -1915,14 +1917,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .freq-table th,
 .freq-table td {
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   text-align: left;
   border-bottom: 1px solid var(--border-light);
 }
 
 .freq-table th {
   background: var(--background);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
@@ -1951,7 +1953,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--muted-foreground);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   vertical-align: middle;
   min-width: 120px;
 }
@@ -1991,7 +1993,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .btn-stats {
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   background: transparent;
   border: none;
@@ -1999,7 +2001,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   cursor: pointer;
   color: var(--muted-foreground);
   opacity: 0.5;
-  transition: opacity 0.15s, color 0.15s;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
 }
 
 .btn-stats:hover {
@@ -2036,7 +2038,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .shape-chart-title {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--foreground);
   margin-bottom: var(--space-1);
 }
@@ -2099,14 +2101,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   background: var(--white);
   border: 1px solid var(--primary-200);
   border-radius: var(--radius-sm);
 }
 
 .group-value-select {
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -2121,7 +2123,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .btn-clear-groups {
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   background: var(--white);
   border: 1px solid var(--primary-200);
@@ -2135,7 +2137,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .btn-remove-group {
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   font-size: var(--text-xs);
   background: transparent;
   border: none;
@@ -2160,7 +2162,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   width: 36px;
   min-width: 36px;
   text-align: center;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 .btn-row-ops {
@@ -2196,7 +2198,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 /* Nested Relation Cell Button */
 .relation-cell-btn {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   background: var(--slate-100);
   border: 1px solid var(--border);
@@ -2296,7 +2298,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   border-radius: var(--radius) var(--radius) 0 0;
   cursor: pointer;
   font-size: var(--text-base);
-  transition: background 0.2s;
+  transition: background-color var(--transition-normal);
 }
 
 .nested-view-tab:hover {
@@ -2306,7 +2308,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .nested-view-tab.active {
   background: var(--white);
   border-bottom-color: var(--white);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .nested-view-content {
@@ -2341,7 +2343,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .nested-card-header {
   background: var(--slate-100);
   padding: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-sm);
   border-bottom: 1px solid var(--border);
 }
@@ -2397,7 +2399,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .nested-relation-table-dynamic th {
   background: var(--slate-100);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   position: sticky;
   top: 0;
 }
@@ -2455,7 +2457,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .nested-relation-table th {
   background: var(--slate-100);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 /* Group Columns Dialog */
@@ -2571,7 +2573,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .row-field-label {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
   text-transform: uppercase;
@@ -2615,7 +2617,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .id-value {
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .number-value {
@@ -2691,7 +2693,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .paper-form-label {
   display: block;
-  font-weight: bold;
+  font-weight: var(--font-semibold);
   margin-bottom: 5px;
   font-size: var(--text-sm);
 }
@@ -2717,14 +2719,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .paper-form-radio {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   font-size: var(--text-xs);
 }
 
 .paper-form-checkbox {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 /* Row operation inputs - same styling as table */
@@ -2775,7 +2777,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   padding: var(--space-3) var(--space-4);
   background: var(--primary-100);
   border-bottom: 1px solid var(--primary-200);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--primary-700);
 }
 
@@ -2841,7 +2843,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .ai-response strong {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--foreground);
 }
 
@@ -2865,7 +2867,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .ai-response th {
   background: var(--slate-100);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
 }
 
 .ai-response tr:nth-child(even) td {
@@ -2875,7 +2877,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .ai-response code {
   background: var(--slate-100);
   padding: 0.15em 0.4em;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-mono);
   font-size: 0.875em;
 }
@@ -2970,7 +2972,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   border: none;
   border-radius: 50%;
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   line-height: 1;
   padding: 0;
   cursor: pointer;
@@ -2981,7 +2983,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   align-items: center;
   justify-content: center;
   opacity: 0.75;
-  transition: opacity 0.15s, transform 0.15s;
+  transition: opacity var(--transition-fast), var(--transition-transform);
 }
 
 .btn-new-quick:hover {
@@ -3000,12 +3002,12 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   padding: var(--space-1) var(--space-2);
   padding-right: 24px;
   font-size: var(--text-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--foreground);
   width: 120px;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .quick-search-input:hover {
@@ -3015,7 +3017,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .quick-search-input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--ring);
+  box-shadow: 0 0 0 2px var(--primary-100);
 }
 
 .quick-search-input::placeholder {
@@ -3032,7 +3034,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--muted-foreground);
   font-size: var(--text-2xs);
   cursor: pointer;
-  padding: 2px;
+  padding: var(--space-1);
   display: none;
   line-height: 1;
 }
@@ -3073,10 +3075,10 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px var(--shadow-xs);
+  box-shadow: var(--shadow-md);
   min-width: 180px;
   max-width: 280px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .always-visible-menu.open {
@@ -3087,8 +3089,8 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .always-visible-menu .column-menu-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: none;
   background: transparent;
   color: var(--foreground);
@@ -3134,10 +3136,10 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px var(--shadow-xs);
+  box-shadow: var(--shadow-md);
   min-width: 180px;
   max-width: 280px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   overflow-x: auto;
   overflow-y: auto;
   box-sizing: border-box;
@@ -3151,8 +3153,8 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .checked-actions-menu .column-menu-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: none;
   background: transparent;
   color: var(--foreground);
@@ -3177,13 +3179,14 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--font-medium);
   color: var(--muted-foreground);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: var(--transition-colors);
 }
 
 .view-tab:hover {
@@ -3194,7 +3197,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .view-tab.active {
   background: var(--primary-50);
   color: var(--primary-600);
-  border-color: var(--primary-200);
+  border-bottom-color: var(--primary);
 }
 
 .view-content {
@@ -3245,17 +3248,18 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .data-card {
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-2);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  transition: box-shadow 0.15s ease;
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .data-card:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .data-card.selected {
@@ -3302,7 +3306,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   display: flex;
   flex-direction: row;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 }
@@ -3315,12 +3319,12 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: 4px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
   background: var(--surface, var(--slate-100));
   font-size: var(--text-base);
-  transition: background 0.15s;
+  transition: background-color var(--transition-fast);
 }
 .gps-card-icon:hover, .html-card-icon:hover, .button-card-icon:hover {
   background: var(--primary-bg, #e0e0ff);
@@ -3329,8 +3333,8 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   display: inline-block;
 }
 .qr-card-canvas {
-  border: 1px solid var(--border, var(--slate-200));
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
   image-rendering: pixelated;
 }
 .qr-card-text {
@@ -3356,7 +3360,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .field-tagline-label {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--muted-foreground);
   text-transform: uppercase;
   font-size: var(--text-2xs);
@@ -3422,7 +3426,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .cards-page-size {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
@@ -3435,7 +3439,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .cards-selection-actions {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);

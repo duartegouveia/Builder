@@ -45,7 +45,7 @@
   font-size: var(--text-md);
   color: var(--muted-foreground);
   border-bottom: 2px solid transparent;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .nested-relation-builder-container .view-tab:hover {
@@ -87,7 +87,7 @@
 
 .nested-relation-builder-container .data-table th {
   background: var(--muted);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   position: sticky;
   top: 0;
 }
@@ -138,7 +138,7 @@
   padding: var(--space-1) var(--space-2);
   background: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   color: var(--muted-foreground);
 }
 

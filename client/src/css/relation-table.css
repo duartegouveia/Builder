@@ -117,7 +117,7 @@ body .min-h-screen .max-w-3xl {
 }
 
 .detail-panel-title {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
   font-size: var(--text-md);
   color: var(--foreground);
 }

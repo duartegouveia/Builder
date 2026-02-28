@@ -30,7 +30,7 @@ The application supports light and dark modes (Catppuccin-inspired dark palette)
 
 ### CSS Architecture
 Modular CSS with centralized design tokens:
--   **`css/tokens.css`** — Single source of truth for all design tokens: color palettes with full scales (50-900), typography (4 font families: `--font-sans`, `--font-mono`, `--font-serif`, `--font-code`; 9-step size scale: `--text-2xs` to `--text-3xl`), spacing, radii, shadows, transitions. Dark mode defined via `[data-theme="dark"]` variable overrides.
+-   **`css/tokens.css`** — Single source of truth for all design tokens: color palettes with full scales (50-900), typography (4 font families: `--font-sans`, `--font-mono`, `--font-serif`, `--font-code`; 9-step size scale: `--text-2xs` to `--text-3xl`), spacing (`--space-1` to `--space-12`), radii (`--radius-xs` 3px to `--radius-full`), shadows, transitions (`--transition-fast/normal/slow` + `--transition-colors/all/transform`), font-weights (`--font-regular/medium/semibold`), opacity (`--opacity-disabled/muted/soft`), touch targets (`--touch-target-min: 36px`), row heights (`--row-height/row-height-compact`). Dark mode defined via `[data-theme="dark"]` variable overrides.
 -   **`css/surfaces.css`** — Composable surface classes that always pair background + text color (`.surface-base`, `.surface-primary`, `.surface-card`, `.surface-error`, `.surface-success`, `.surface-warning`, `.surface-code`, etc.). Automatically adapt to dark mode.
 -   **`css/relation.css`** — Barrel file importing 16 relation modules:
     -   `relation-table.css` — Table base, flex wrapper, detail panel
@@ -51,7 +51,7 @@ Modular CSS with centralized design tokens:
     -   `relation-rbac.css` — RBAC admin UI
 -   **`css/virtual-keyboard.css`** — Virtual keyboard styles
 -   **`styles.css`** — Imports tokens.css + surfaces.css, then defines reset, base styles, and utility classes
--   **Design principles**: No ID selectors (classes only), no hardcoded font-family (all via `--font-*` variables), font-sizes via `--text-*` scale, colors via CSS variables (dark mode automatic), minimal `!important` (14 utility-only).
+-   **Design principles**: No ID selectors (classes only), no hardcoded font-family (all via `--font-*` variables), font-sizes via `--text-*` scale, colors via CSS variables (dark mode automatic), minimal `!important` (14 utility-only). All border-radius via `--radius-*` tokens, all spacing via `--space-*` scale, all transitions via `--transition-*` variables, font-weights via `--font-regular/medium/semibold`. Touch targets ≥36px (`--touch-target-min`) on mobile <480px. Zero hardcoded px for radius, gap, or transition durations.
 
 ### Relation Builder
 This tool provides an advanced data table interface with comprehensive features including:

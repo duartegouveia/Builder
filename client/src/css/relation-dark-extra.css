@@ -4,23 +4,23 @@
 [data-theme="dark"] .rbac-matrix .deny { background: rgba(243, 139, 168, 0.15); color: #f38ba8; }
 [data-theme="dark"] .rbac-sod-warning { background: rgba(250, 179, 135, 0.15); color: #fab387; }
 
-.multikind-selector-bar { display: inline-flex; align-items: center; gap: 4px; background: var(--bg-dark, var(--slate-700)); border-radius: 4px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; position: relative; }
+.multikind-selector-bar { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--bg-dark, var(--slate-700)); border-radius: var(--radius-xs); padding: var(--space-1) var(--space-2); margin-left: 6px; vertical-align: middle; position: relative; }
 .multikind-active-label { color: var(--white); font-size: var(--text-xs); font-weight: 500; }
-.multikind-dropdown-btn { background: none; border: none; color: var(--white); cursor: pointer; font-size: var(--text-2xs); padding: 0 2px; line-height: 1; }
-.multikind-dropdown-menu { position: absolute; top: 100%; left: 0; z-index: 1060; background: var(--bg-primary, var(--white)); border: 1px solid var(--border-color, var(--slate-300)); border-radius: 4px; box-shadow: 0 4px 12px var(--shadow-xs); min-width: 140px; padding: 4px 0; margin-top: 2px; }
-.multikind-option { padding: 6px 12px; cursor: pointer; font-size: var(--text-base); }
+.multikind-dropdown-btn { background: none; border: none; color: var(--white); cursor: pointer; font-size: var(--text-2xs); padding: 0 var(--space-1); line-height: 1; }
+.multikind-dropdown-menu { position: absolute; top: 100%; left: 0; z-index: 1060; background: var(--bg-primary, var(--white)); border: 1px solid var(--border); border-radius: var(--radius-xs); box-shadow: var(--shadow-md); min-width: 140px; padding: var(--space-1) 0; margin-top: 2px; }
+.multikind-option { padding: var(--space-2) var(--space-3); cursor: pointer; font-size: var(--text-base); }
 .multikind-option:hover { background: var(--bg-hover, var(--primary-50)); }
-.multikind-option.active { background: var(--accent-bg, #e8f0fe); font-weight: 600; }
+.multikind-option.active { background: var(--accent-bg, #e8f0fe); font-weight: var(--font-semibold); }
 .multikind-input-area { margin-top: 4px; }
 
 .collection-display { font-family: var(--font-mono); font-size: var(--text-base); }
 .collection-set { color: var(--text-primary, var(--slate-700)); }
 .collection-bag { color: var(--text-primary, var(--slate-700)); }
 .collection-tuple { color: var(--text-primary, var(--slate-700)); }
-.collection-editor { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--border-color, var(--slate-200)); border-radius: 6px; background: var(--bg-secondary, #fafafa); }
-.collection-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
-.collection-item-value { flex: 1; padding: 4px 8px; border: 1px solid var(--border-color, var(--slate-300)); border-radius: 4px; font-size: var(--text-base); background: var(--bg-primary, var(--white)); }
-.collection-item-count { width: 50px; padding: 4px; border: 1px solid var(--border-color, var(--slate-300)); border-radius: 4px; font-size: var(--text-base); text-align: center; }
-.btn-collection-remove { background: none; border: none; color: var(--danger, #e64553); cursor: pointer; font-size: var(--text-md); padding: 2px 6px; border-radius: 3px; }
+.collection-editor { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-secondary, #fafafa); }
+.collection-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
+.collection-item-value { flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: var(--text-base); background: var(--bg-primary, var(--white)); }
+.collection-item-count { width: 50px; padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: var(--text-base); text-align: center; }
+.btn-collection-remove { background: none; border: none; color: var(--danger, #e64553); cursor: pointer; font-size: var(--text-md); padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); }
 .btn-collection-remove:hover { background: rgba(230,69,83,0.1); }
 .btn-collection-add { margin-top: 4px; align-self: flex-start; }

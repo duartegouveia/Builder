@@ -133,7 +133,7 @@
 
 [data-theme="dark"] *::-webkit-scrollbar-thumb {
   background: var(--slate-300);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   border: 2px solid var(--card);
 }
 
@@ -142,7 +142,7 @@
   user-select: none;
   font-size: var(--text-md);
   color: var(--slate-400, var(--slate-400));
-  padding: 0 2px;
+  padding: 0 var(--space-1);
   display: inline-block;
   vertical-align: middle;
 }
