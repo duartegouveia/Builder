@@ -13,7 +13,7 @@
 
 /* --- Table Headers --- */
 [data-theme="dark"] .relation-table th {
-  background: var(--surface-raised);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
@@ -28,13 +28,13 @@
 }
 
 [data-theme="dark"] .nested-relation-table th {
-  background: var(--surface-raised);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
 /* --- Column Menu --- */
 [data-theme="dark"] .column-menu-header {
-  background: var(--surface-raised);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
@@ -45,7 +45,7 @@
 
 /* --- Stats Panel --- */
 [data-theme="dark"] .stats-panel-header {
-  background: var(--surface-raised);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
@@ -67,7 +67,7 @@
 }
 
 [data-theme="dark"] .ai-panel-header {
-  background: var(--surface-raised);
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
   border-bottom-color: var(--palette-3-alpha-25);
 }
@@ -157,6 +157,14 @@
 [data-theme="dark"] .accordion-select-sort-toggle:hover {
   background: var(--primary-alpha);
   color: var(--palette-1-light);
+}
+
+/* --- Inputs (brighter background in dark mode) --- */
+[data-theme="dark"] .relation-cell-input input,
+[data-theme="dark"] .relation-cell-input select,
+[data-theme="dark"] .relation-cell-input textarea {
+  background: var(--slate-200);
+  border-color: var(--slate-300);
 }
 
 /* --- Agenda --- */

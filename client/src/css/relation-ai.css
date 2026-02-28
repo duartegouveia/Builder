@@ -12,7 +12,7 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--space-3) var(--space-4);
-  background: var(--palette-3-tint-1);
+  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
   border-bottom: 1px solid var(--palette-3-tint-2);
   font-weight: var(--font-semibold);
   color: var(--palette-3-shade-2);

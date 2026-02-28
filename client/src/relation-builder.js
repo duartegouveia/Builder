@@ -1,6 +1,8 @@
 import './styles.css';
 import { CALENDAR_DEFINITIONS, UTC_OFFSETS, CALENDAR_VALIDATION_MESSAGES, CALENDAR_DESCRIPTIONS, isGregorianLeapYear, gregorianDaysInMonth, gregorianDaysInYear, gregorianToJDN, jdnToGregorian, gregorianWeekday, weekdayFromJDN, isHijriLeapYear, hijriDaysInMonth, hijriToJDN, jdnToHijri, isJulianLeapYear, julianToJDN, jdnToJulian, rumiToJDN, jdnToRumi, isFrenchRepublicanLeapYear, frenchRepublicanToJDN, jdnToFrenchRepublican, chineseApproxToJDN, jdnToChineseApprox, getJapaneseEra, japaneseToJDN, jdnToJapanese, convertBetweenCalendars, calendarToJDN, jdnToCalendar, timeToFraction, fractionToTime, timeToSwatchBeats, swatchBeatsToTime, timeToDecimal, decimalToTime, applyTimezoneOffset, dateToNumericValue, numericValueToDate, validateDateComponents, getCalendarUnitRange, canUseNativeDateInput, checkCalendarConsistency, formatCalendarDate, getCalendarDescription } from './calendar-engine.js';
 import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS, VISUAL_THEMES, VISUAL_STYLES, FONT_SCALE_STEPS, FONT_SCALE_DEFAULT } from './core/constants.js';
+import { createColorWheel } from './ui/color-wheel.js';
+import { HARMONY_STRATEGIES, COLOR_ROLE_LABELS, generateHarmony, hexToHsl, hslToHex } from './core/color-harmony.js';
 
 const all_entities = {};
 
@@ -31222,6 +31224,15 @@ function init() {
     collapseAllExpandOnlyCurrent();
 
     function findThemeById(id) {
+      if (id === 'custom') {
+        const cp = getCustomPalette();
+        if (cp && cp.colors) {
+          const lang = window.currentLang || 'pt';
+          const customLabels = { pt: 'Customizado', en: 'Custom', es: 'Personalizado', fr: 'Personnalisé', it: 'Personalizzato', de: 'Benutzerdefiniert' };
+          return { id: 'custom', label: customLabels, colors: cp.colors, strategy: cp.strategy || 'custom' };
+        }
+        return null;
+      }
       for (const g of VISUAL_THEMES) {
         for (const th of g.themes) {
           if (th.id === id) return th;
@@ -31240,12 +31251,44 @@ function init() {
       return g.groupLabel[lang] || g.groupLabel.en || g.group;
     }
 
+    function applyCustomPaletteColors(colors) {
+      const root = document.documentElement;
+      colors.forEach((hex, i) => {
+        root.style.setProperty('--palette-' + (i + 1), hex);
+      });
+    }
+
+    function clearCustomPaletteColors() {
+      const root = document.documentElement;
+      for (let i = 1; i <= 5; i++) {
+        root.style.removeProperty('--palette-' + i);
+      }
+    }
+
+    function getCustomPalette() {
+      try { return JSON.parse(localStorage.getItem('relation_custom_palette')); } catch { return null; }
+    }
+
     function applyTheme(id) {
       currentThemeId = id;
-      if (id === 'default') {
+      if (id === 'custom') {
         document.documentElement.removeAttribute('data-visual-theme');
+        const custom = getCustomPalette();
+        if (custom && custom.colors) {
+          applyCustomPaletteColors(custom.colors);
+          if (custom.fonts) {
+            Object.entries(custom.fonts).forEach(([k, v]) => {
+              if (v) document.documentElement.style.setProperty(k, v);
+            });
+          }
+        }
       } else {
-        document.documentElement.setAttribute('data-visual-theme', id);
+        clearCustomPaletteColors();
+        if (id === 'default') {
+          document.documentElement.removeAttribute('data-visual-theme');
+        } else {
+          document.documentElement.setAttribute('data-visual-theme', id);
+        }
       }
       localStorage.setItem('relation_visual_theme', id);
       collapseAllExpandOnlyCurrent();
@@ -31276,6 +31319,33 @@ function init() {
       dropdown.setAttribute('aria-label', 'Visual theme');
       dropdown.style.display = 'none';
       themePicker.appendChild(dropdown);
+
+      const customPalette = getCustomPalette();
+      if (customPalette && customPalette.colors) {
+        const customSection = document.createElement('div');
+        customSection.className = 'theme-picker-group';
+        const customOpt = document.createElement('div');
+        customOpt.className = 'theme-picker-option' + (currentThemeId === 'custom' ? ' active' : '');
+        customOpt.setAttribute('data-testid', 'theme-option-custom');
+        customOpt.setAttribute('role', 'option');
+        customOpt.setAttribute('aria-selected', currentThemeId === 'custom' ? 'true' : 'false');
+        customOpt.setAttribute('tabindex', '0');
+        const customLang = window.currentLang || 'pt';
+        const customLabels = { pt: 'Customizado', en: 'Custom', es: 'Personalizado', fr: 'Personnalisé', it: 'Personalizzato', de: 'Benutzerdefiniert' };
+        let customInner = '<span class="theme-picker-swatches">';
+        customPalette.colors.forEach(c => { customInner += '<span class="theme-picker-swatch" style="background:' + c + '"></span>'; });
+        customInner += '</span>';
+        customInner += '<span>' + escapeHtml(customLabels[customLang] || customLabels.en) + '</span>';
+        if (currentThemeId === 'custom') customInner += '<span class="theme-picker-check">✓</span>';
+        customOpt.innerHTML = customInner;
+        customOpt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyTheme('custom');
+          dropdown.style.display = 'none';
+        });
+        customSection.appendChild(customOpt);
+        dropdown.appendChild(customSection);
+      }
 
       VISUAL_THEMES.forEach(group => {
         const section = document.createElement('div');
@@ -31379,7 +31449,17 @@ function init() {
     }
 
     renderPicker();
-    if (currentThemeId && currentThemeId !== 'default') {
+    if (currentThemeId === 'custom') {
+      const cp = getCustomPalette();
+      if (cp && cp.colors) {
+        applyCustomPaletteColors(cp.colors);
+        if (cp.fonts) {
+          Object.entries(cp.fonts).forEach(([k, v]) => {
+            if (v) document.documentElement.style.setProperty(k, v);
+          });
+        }
+      }
+    } else if (currentThemeId && currentThemeId !== 'default') {
       document.documentElement.setAttribute('data-visual-theme', currentThemeId);
     }
 
@@ -31391,6 +31471,265 @@ function init() {
     });
 
     window.addEventListener('languageChanged', renderPicker);
+
+    const cwToggle = document.getElementById('color-wheel-toggle');
+    if (cwToggle) {
+      let cwPanel = null;
+      let cwInstance = null;
+      let cwCurrentColors = ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'];
+      let cwCurrentStrategy = 'analogous';
+      let cwCurrentFonts = { '--font-sans': '', '--font-mono': '', '--font-display': '' };
+
+      const savedCustom = getCustomPalette();
+      if (savedCustom) {
+        if (savedCustom.colors) cwCurrentColors = savedCustom.colors;
+        if (savedCustom.strategy) cwCurrentStrategy = savedCustom.strategy;
+        if (savedCustom.fonts) cwCurrentFonts = { ...cwCurrentFonts, ...savedCustom.fonts };
+      }
+
+      function closeCwPanel() {
+        if (cwPanel) {
+          if (cwInstance) { cwInstance.destroy(); cwInstance = null; }
+          cwPanel.remove();
+          cwPanel = null;
+        }
+      }
+
+      function applyColorsLive(colors) {
+        const root = document.documentElement;
+        colors.forEach((hex, i) => { root.style.setProperty('--palette-' + (i + 1), hex); });
+      }
+
+      function openCwPanel() {
+        if (cwPanel) { closeCwPanel(); return; }
+        const lang = window.currentLang || 'pt';
+        cwPanel = document.createElement('div');
+        cwPanel.className = 'cw-panel';
+        const titleLabels = { pt: 'Paleta de Cores', en: 'Color Palette', es: 'Paleta de Colores', fr: 'Palette de Couleurs', it: 'Tavolozza Colori', de: 'Farbpalette' };
+        cwPanel.innerHTML = '<div class="cw-panel-title">' + (titleLabels[lang] || titleLabels.en) + '</div>';
+
+        const harmonySection = document.createElement('div');
+        harmonySection.className = 'cw-section';
+        const harmonyLabel = document.createElement('div');
+        harmonyLabel.className = 'cw-section-label';
+        const harmLabelTexts = { pt: 'Harmonia', en: 'Harmony', es: 'Armonía', fr: 'Harmonie', it: 'Armonia', de: 'Harmonie' };
+        harmonyLabel.textContent = harmLabelTexts[lang] || harmLabelTexts.en;
+        harmonySection.appendChild(harmonyLabel);
+
+        const harmSelect = document.createElement('select');
+        harmSelect.className = 'cw-harmony-select';
+        harmSelect.setAttribute('data-testid', 'select-harmony');
+        HARMONY_STRATEGIES.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.label[lang] || s.label.en;
+          if (s.id === cwCurrentStrategy) opt.selected = true;
+          harmSelect.appendChild(opt);
+        });
+        harmonySection.appendChild(harmSelect);
+
+        const wheelContainer = document.createElement('div');
+        wheelContainer.setAttribute('data-testid', 'color-wheel-container');
+        harmonySection.appendChild(wheelContainer);
+
+        const colorsRow = document.createElement('div');
+        colorsRow.className = 'cw-colors-row';
+        const hexInputs = [];
+        const swatchEls = [];
+        for (let i = 0; i < 5; i++) {
+          const item = document.createElement('div');
+          item.className = 'cw-color-item';
+          const swatch = document.createElement('div');
+          swatch.className = 'cw-color-swatch';
+          swatch.style.background = cwCurrentColors[i];
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.value = cwCurrentColors[i];
+          colorInput.setAttribute('data-testid', 'input-color-' + i);
+          swatch.appendChild(colorInput);
+          item.appendChild(swatch);
+
+          const hexInput = document.createElement('input');
+          hexInput.type = 'text';
+          hexInput.className = 'cw-color-hex';
+          hexInput.value = cwCurrentColors[i];
+          hexInput.setAttribute('data-testid', 'input-hex-' + i);
+          item.appendChild(hexInput);
+
+          const roleLabel = document.createElement('div');
+          roleLabel.className = 'cw-color-role';
+          const rl = COLOR_ROLE_LABELS[i];
+          roleLabel.textContent = rl ? (rl[lang] || rl.en) : '';
+          item.appendChild(roleLabel);
+          colorsRow.appendChild(item);
+          hexInputs.push(hexInput);
+          swatchEls.push(swatch);
+
+          colorInput.addEventListener('input', () => {
+            cwCurrentColors[i] = colorInput.value;
+            hexInput.value = colorInput.value;
+            swatch.style.background = colorInput.value;
+            applyColorsLive(cwCurrentColors);
+            if (cwInstance) cwInstance.setColors(cwCurrentColors);
+          });
+
+          hexInput.addEventListener('change', () => {
+            let val = hexInput.value.trim();
+            if (val.length === 6 && !val.startsWith('#')) val = '#' + val;
+            if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+              cwCurrentColors[i] = val;
+              colorInput.value = val;
+              swatch.style.background = val;
+              applyColorsLive(cwCurrentColors);
+              if (cwInstance) cwInstance.setColors(cwCurrentColors);
+            } else {
+              hexInput.value = cwCurrentColors[i];
+            }
+          });
+        }
+        harmonySection.appendChild(colorsRow);
+        cwPanel.appendChild(harmonySection);
+
+        const fontSection = document.createElement('div');
+        fontSection.className = 'cw-section';
+        const fontLabel = document.createElement('div');
+        fontLabel.className = 'cw-section-label';
+        const fontLabelTexts = { pt: 'Fontes', en: 'Fonts', es: 'Fuentes', fr: 'Polices', it: 'Caratteri', de: 'Schriften' };
+        fontLabel.textContent = fontLabelTexts[lang] || fontLabelTexts.en;
+        fontSection.appendChild(fontLabel);
+
+        const fontOptions = [
+          { value: '', label: 'Default (system-ui)' },
+          { value: 'Inter, system-ui, sans-serif', label: 'Inter' },
+          { value: 'Georgia, serif', label: 'Georgia' },
+          { value: '"Segoe UI", Tahoma, sans-serif', label: 'Segoe UI' },
+          { value: 'Verdana, sans-serif', label: 'Verdana' },
+          { value: '"Trebuchet MS", sans-serif', label: 'Trebuchet MS' },
+          { value: '"Palatino Linotype", serif', label: 'Palatino' },
+          { value: '"Courier New", monospace', label: 'Courier New' },
+          { value: 'Consolas, monospace', label: 'Consolas' },
+          { value: '"Lucida Console", monospace', label: 'Lucida Console' },
+        ];
+
+        const fontEntries = [
+          { key: '--font-sans', label: { pt: 'Texto', en: 'Text', es: 'Texto', fr: 'Texte', it: 'Testo', de: 'Text' } },
+          { key: '--font-mono', label: { pt: 'Código', en: 'Code', es: 'Código', fr: 'Code', it: 'Codice', de: 'Code' } },
+          { key: '--font-display', label: { pt: 'Display', en: 'Display', es: 'Display', fr: 'Display', it: 'Display', de: 'Display' } },
+        ];
+
+        fontEntries.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'cw-font-row';
+          const lbl = document.createElement('span');
+          lbl.className = 'cw-font-label';
+          lbl.textContent = entry.label[lang] || entry.label.en;
+          row.appendChild(lbl);
+          const sel = document.createElement('select');
+          sel.className = 'cw-font-select';
+          sel.setAttribute('data-testid', 'select-font-' + entry.key);
+          fontOptions.forEach(fo => {
+            const opt = document.createElement('option');
+            opt.value = fo.value;
+            opt.textContent = fo.label;
+            if (fo.value === (cwCurrentFonts[entry.key] || '')) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener('change', () => {
+            cwCurrentFonts[entry.key] = sel.value;
+            if (sel.value) {
+              document.documentElement.style.setProperty(entry.key, sel.value);
+            } else {
+              document.documentElement.style.removeProperty(entry.key);
+            }
+          });
+          row.appendChild(sel);
+          fontSection.appendChild(row);
+        });
+        cwPanel.appendChild(fontSection);
+
+        const actions = document.createElement('div');
+        actions.className = 'cw-actions';
+        const applyLabels = { pt: 'Aplicar', en: 'Apply', es: 'Aplicar', fr: 'Appliquer', it: 'Applica', de: 'Anwenden' };
+        const resetLabels = { pt: 'Reset', en: 'Reset', es: 'Restablecer', fr: 'Réinitialiser', it: 'Ripristina', de: 'Zurücksetzen' };
+
+        const resetBtn = document.createElement('button');
+        resetBtn.className = 'cw-btn';
+        resetBtn.textContent = resetLabels[lang] || resetLabels.en;
+        resetBtn.setAttribute('data-testid', 'button-cw-reset');
+        resetBtn.addEventListener('click', () => {
+          localStorage.removeItem('relation_custom_palette');
+          clearCustomPaletteColors();
+          Object.keys(cwCurrentFonts).forEach(k => document.documentElement.style.removeProperty(k));
+          cwCurrentFonts = { '--font-sans': '', '--font-mono': '', '--font-display': '' };
+          const prevId = currentThemeId === 'custom' ? 'default' : currentThemeId;
+          applyTheme(prevId);
+          closeCwPanel();
+        });
+        actions.appendChild(resetBtn);
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'cw-btn cw-btn-primary';
+        applyBtn.textContent = applyLabels[lang] || applyLabels.en;
+        applyBtn.setAttribute('data-testid', 'button-cw-apply');
+        applyBtn.addEventListener('click', () => {
+          const data = { colors: [...cwCurrentColors], strategy: cwCurrentStrategy, fonts: { ...cwCurrentFonts } };
+          localStorage.setItem('relation_custom_palette', JSON.stringify(data));
+          applyTheme('custom');
+          closeCwPanel();
+        });
+        actions.appendChild(applyBtn);
+        cwPanel.appendChild(actions);
+
+        const headerBar = cwToggle.closest('.header-appearance-bar');
+        if (headerBar) {
+          headerBar.style.position = 'relative';
+          headerBar.appendChild(cwPanel);
+        } else {
+          cwToggle.parentElement.appendChild(cwPanel);
+        }
+
+        function syncUI(colors) {
+          for (let i = 0; i < 5; i++) {
+            hexInputs[i].value = colors[i];
+            swatchEls[i].style.background = colors[i];
+            const ci = swatchEls[i].querySelector('input[type="color"]');
+            if (ci) ci.value = colors[i];
+          }
+        }
+
+        cwInstance = createColorWheel(wheelContainer, {
+          size: 200,
+          colors: cwCurrentColors,
+          strategy: cwCurrentStrategy,
+          onChange: (colors, isCustom) => {
+            cwCurrentColors = [...colors];
+            syncUI(colors);
+            applyColorsLive(colors);
+          }
+        });
+
+        harmSelect.addEventListener('change', () => {
+          cwCurrentStrategy = harmSelect.value;
+          if (cwInstance) {
+            cwInstance.setStrategy(cwCurrentStrategy);
+            cwCurrentColors = cwInstance.getColors();
+            syncUI(cwCurrentColors);
+            applyColorsLive(cwCurrentColors);
+          }
+        });
+      }
+
+      cwToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCwPanel();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (cwPanel && !cwPanel.contains(e.target) && e.target !== cwToggle) {
+          closeCwPanel();
+        }
+      });
+    }
   }
 
   const fontDecreaseBtn = document.getElementById('font-decrease');
