@@ -54,6 +54,7 @@ import { setDemoDeps, generateDemoRelation } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav } from './ui/schema-nav.js';
+import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
 
 function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
@@ -6018,6 +6019,12 @@ function init() {
   ALL_ENTITY_JSONS.forEach(json => {
     if (json && json.name) {
       all_entities[json.name] = json;
+    }
+  });
+
+  ALL_SCHEMA_ENTITIES.forEach(function(entity) {
+    if (entity && entity.name && !all_entities[entity.name]) {
+      all_entities[entity.name] = entity;
     }
   });
 
