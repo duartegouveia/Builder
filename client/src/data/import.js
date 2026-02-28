@@ -1,4 +1,5 @@
 // ─── Import from File ───────────────────────────────────────────────────
+import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
 function _rb(name) { return window._rb && window._rb[name]; }
 
 

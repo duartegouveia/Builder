@@ -48,7 +48,7 @@ Semantic surface variables (defined in tokens.css):
 - `--border-subtle`, `--border-strong`, `--text-muted`
 
 ### JavaScript Module Architecture (Refactored)
-The `relation-builder.js` (~21.3K lines) is supported by extracted modules across 5 directories:
+The `relation-builder.js` (~11.3K lines) is supported by extracted modules across 5 directories (33.2K→11.3K, ~66% reduction over 3 phases):
 
 **Core modules** (`client/src/core/`):
 - **constants.js** — Shared constants, column types, palettes, expression registries
@@ -73,6 +73,7 @@ The `relation-builder.js` (~21.3K lines) is supported by extracted modules acros
 - **matrix.js** — Correlation matrix heatmap, multivariate analysis UI
 - **ai.js** — AI view, prompt history, model fetching, AI history relation
 - **saved.js** — Saved view snapshots, restore, delete, listing
+- **structure.js** — Structure view, column editor, kind types, diagram view, relation options panel
 
 **UI modules** (`client/src/ui/`):
 - **color-wheel.js** — HSL color wheel canvas with drag-and-drop handles
@@ -80,6 +81,10 @@ The `relation-builder.js` (~21.3K lines) is supported by extracted modules acros
 - **menu-engine.js** — Relation-based horizontal/vertical menu rendering with keyboard navigation
 - **theme-manager.js** — Theme/palette picker, visual styles, color wheel panel, font scale, custom palettes
 - **advanced-search.js** — Advanced search pipeline, operators, criteria, joins, grouping, save/load
+- **column-menu.js** — Column menu, filters, statistics panel, binning, color scales, grouping, visibility
+- **row-operations.js** — Row CRUD dialogs, editors (i18n, object, calendar, number, color, file), nested relations, content display
+- **selection-dialogs.js** — Select one/many/choose many dialogs, selection search
+- **multi-operations.js** — Multi-record edit, merge, copy, delete, group edit
 
 **Kind modules** (`client/src/kinds/`):
 - **expression.js** — Mathematical expression rendering (superscript, subscript)
@@ -88,6 +93,8 @@ The `relation-builder.js` (~21.3K lines) is supported by extracted modules acros
 
 **Data modules** (`client/src/data/`):
 - **export.js**, **import.js**, **integrity.js** — Data import/export and integrity checks
+- **parsers.js** — CSV/JSON/XML/HTML/ExcelXML file parsers (pure functions)
+- **schema.js** — Relation serialization, output formatting, defaults filtering/expansion
 
 ### Key Features
 -   **Relation Builder**: An advanced data table interface supporting pagination, selection, multi-column sorting, advanced filtering, conditional formatting, grouping, infinite relation nesting, and an AI assistant integration. It handles various data types (Extended Column Kinds), uniqueness constraints, derived columns, and provides multiple views (Table, Cards, Agenda, Pivot, Analysis, AI, Saved). Role-Based Access Control (RBAC) with an administrative UI is implemented for granular permissions.

@@ -1,0 +1,2325 @@
+import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG } from '../core/constants.js';
+import { state } from '../core/state.js';
+import { escapeHtml } from '../core/utils.js';
+import { parseNumberInput } from '../core/validation.js';
+import { renderDiagram, setupDiagramClickHandler, runClustering, addClustersAsColumn, reinitRelationFromStructure } from './clustering.js';
+
+let _deps = {};
+
+export function setStructureDeps(deps) {
+  _deps = deps;
+}
+
+function t(k) { return (window.t || function(x) { return x; })(k); }
+function tf(k, v) { return (window.tf || function(x) { return x; })(k, v); }
+function el(sel, st) { return _deps.el(sel, st || state); }
+function elMain(sel, st) { return _deps.elMain(sel, st || state); }
+function getAtt(st, colIdx) { return _deps.getAtt(st, colIdx); }
+function isAttObject(colValue) { return _deps.isAttObject(colValue); }
+function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName(st, colIdx); }
+function translateKind(kind) { return _deps.translateKind(kind); }
+function resolveAttColumns(columns) { return _deps.resolveAttColumns(columns); }
+function buildColumnDependencies(st) { return _deps.buildColumnDependencies(st); }
+function updateJsonOutput(st) { return _deps.updateJsonOutput(st); }
+function renderTable(st) { return _deps.renderTable(st); }
+function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+function buildObjectEditor(obj, editable, onChange, title) { return _deps.buildObjectEditor(obj, editable, onChange, title); }
+
+export function getAllKindTypes() {
+  return [
+    'id', 'string', 'textarea', 'int', 'float', 'boolean',
+    'date', 'datetime', 'time', 'select', 'radio', 'color',
+    'password', 'email', 'tel', 'url', 'search', 'file',
+    'relation', 'range', 'association', 'pointer', 'lookup',
+    'button', 'gps', 'html', 'multi_text', 'multi_string',
+    'multi_int', 'multi_float', 'multi_boolean', 'multi_date',
+    'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
+    'multi_email', 'multi_tel', 'multi_url', 'multi_color',
+    'multi_search', 'qr_code', 'tabsheet', 'object', 'i18n', 'group',
+    'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
+  ];
+}
+
+export function getAttKindFromType(type) {
+  for (const [kind, mapped] of Object.entries(ATT_KIND_MAP)) {
+    if (mapped === type) return kind;
+  }
+  return type;
+}
+
+export function buildStructureColumnRows(st) {
+  const rows = [];
+  if (!st.columnNames || !st.relation?.columns) return rows;
+  for (let i = 0; i < st.columnNames.length; i++) {
+    const name = st.columnNames[i];
+    const rawCol = st.relation.columns[name];
+    const type = st.columnTypes[i];
+    const att = getAtt(st, i);
+    const isAtt = isAttObject(rawCol);
+    const displayName = isAtt ? getAttDisplayName(st, i) : name;
+    const shortName = isAtt ? (typeof att.short_name === 'object' ? (att.short_name.pt || '') : (att.short_name || '')) : '';
+    rows.push({
+      order: i,
+      name: name,
+      kind: type,
+      isAtt: isAtt,
+      displayName: displayName,
+      shortName: shortName,
+      att: isAtt ? { ...att } : null,
+      originalKind: type,
+      rawCol: rawCol
+    });
+  }
+  return rows;
+}
+
+export function convertValueForKindChange(value, fromType, toType) {
+  if (value === null || value === undefined) return null;
+
+  const numericTypes = ['int', 'float', 'range'];
+  const stringTypes = ['string', 'textarea', 'password', 'email', 'tel', 'url', 'search', 'html'];
+  const complexTypes = ['relation', 'file', 'pointer'];
+
+  if (fromType === toType) return value;
+
+  if (complexTypes.includes(fromType) || complexTypes.includes(toType)) return null;
+
+  if (toType === 'number') {
+    if (fromType === 'number') return value;
+    if (numericTypes.includes(fromType)) {
+      return { input: String(value), value: Number(value), error: null };
+    }
+    if (typeof value === 'boolean') return { input: value ? '1' : '0', value: value ? 1 : 0, error: null };
+    const parsed = parseNumberInput(String(value), DEFAULT_NUMBER_CONFIG);
+    return parsed.value !== null ? parsed : null;
+  }
+  if (fromType === 'number') {
+    const numVal = (value && typeof value === 'object' && 'value' in value) ? value.value : null;
+    if (numericTypes.includes(toType)) {
+      if (numVal === null || typeof numVal !== 'number') return null;
+      return toType === 'int' ? Math.round(numVal) : numVal;
+    }
+    if (toType === 'boolean') return numVal !== null && numVal !== 0;
+    if (stringTypes.includes(toType)) return numVal !== null ? String(numVal) : '';
+    return numVal;
+  }
+
+  if (numericTypes.includes(toType)) {
+    if (numericTypes.includes(fromType)) {
+      return toType === 'int' ? Math.round(Number(value)) : Number(value);
+    }
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    const n = Number(value);
+    if (isNaN(n)) return null;
+    return toType === 'int' ? Math.round(n) : n;
+  }
+
+  if (toType === 'boolean') {
+    if (numericTypes.includes(fromType)) return value !== 0;
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase().trim();
+      return lower === 'true' || lower === '1' || lower === 'yes' || lower === 'sim';
+    }
+    return Boolean(value);
+  }
+
+  if (stringTypes.includes(toType)) {
+    if (typeof value === 'boolean') return String(value);
+    return String(value);
+  }
+
+  if (toType === 'date') {
+    if (fromType === 'datetime') return String(value).split('T')[0].split(' ')[0];
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d.toISOString().split('T')[0];
+  }
+
+  if (toType === 'datetime') {
+    if (fromType === 'date') return value + ' 00:00:00';
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d.toISOString().replace('T', ' ').substring(0, 19);
+  }
+
+  if (toType === 'time') {
+    if (fromType === 'datetime') return String(value).split('T').pop()?.split(' ').pop()?.substring(0, 8) || null;
+    return null;
+  }
+
+  if (toType === 'select' || toType === 'radio') {
+    return String(value);
+  }
+
+  if (toType === 'color') {
+    if (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)) return value;
+    return null;
+  }
+
+  return null;
+}
+
+export function canConvertKind(fromType, toType) {
+  if (fromType === toType) return { possible: true, lossless: true };
+  const complexTypes = ['relation', 'file', 'pointer', 'association'];
+  if (complexTypes.includes(fromType) || complexTypes.includes(toType)) {
+    return { possible: false, lossless: false };
+  }
+  const numericTypes = ['int', 'float', 'range'];
+  const stringTypes = ['string', 'textarea', 'password', 'email', 'tel', 'url', 'search', 'html'];
+  if (numericTypes.includes(fromType) && numericTypes.includes(toType)) {
+    return { possible: true, lossless: fromType !== 'float' || toType !== 'int' };
+  }
+  if (stringTypes.includes(fromType) && stringTypes.includes(toType)) {
+    return { possible: true, lossless: true };
+  }
+  return { possible: true, lossless: false };
+}
+
+export function buildKindSelect(currentKind, onChange) {
+  const select = document.createElement('select');
+
+  const simpleKinds = ['id', 'string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'select', 'radio', 'color', 'relation'];
+  const attKinds = Object.keys(ATT_KIND_MAP);
+
+  const grpSimple = document.createElement('optgroup');
+  grpSimple.label = t('relation.structure.simple_types');
+  simpleKinds.forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = translateKind(k);
+    if (k === currentKind) opt.selected = true;
+    grpSimple.appendChild(opt);
+  });
+  select.appendChild(grpSimple);
+
+  const grpAtt = document.createElement('optgroup');
+  grpAtt.label = t('relation.structure.att_kinds');
+  attKinds.forEach(k => {
+    if (k.startsWith('multi_')) return;
+    const resolved = ATT_KIND_MAP[k];
+    if (simpleKinds.includes(resolved) && k !== 'association') return;
+    const opt = document.createElement('option');
+    opt.value = resolved;
+    opt.textContent = translateKind(k);
+    if (resolved === currentKind && !simpleKinds.includes(currentKind)) opt.selected = true;
+    grpAtt.appendChild(opt);
+  });
+  select.appendChild(grpAtt);
+
+  const grpExtra = document.createElement('optgroup');
+  grpExtra.label = t('relation.structure.extended_types');
+  const extraKinds = ['password', 'email', 'tel', 'url', 'search', 'file', 'range', 'pointer', 'association', 'lookup', 'button', 'gps', 'html', 'qr_code', 'tabsheet', 'object', 'group'];
+  extraKinds.forEach(k => {
+    if (simpleKinds.includes(k)) return;
+    if (k.startsWith('multi_')) return;
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = translateKind(k);
+    if (k === currentKind) opt.selected = true;
+    grpExtra.appendChild(opt);
+  });
+  select.appendChild(grpExtra);
+
+  select.addEventListener('change', () => onChange(select.value));
+  return select;
+}
+
+export function buildRelOptionsPanel(st, reRender) {
+  const panel = document.createElement('div');
+  panel.className = 'rel-options-panel';
+
+  const header = document.createElement('div');
+  header.className = 'rel-options-header';
+  header.innerHTML = '<span class="rel-options-title">' + escapeHtml(t('relation.structure.rel_options_title')) + '</span><span class="rel-options-toggle-icon">▶</span>';
+  panel.appendChild(header);
+
+  const body = document.createElement('div');
+  body.className = 'rel-options-body';
+  body.style.display = 'none';
+  panel.appendChild(body);
+
+  header.addEventListener('click', () => {
+    const open = body.style.display !== 'none';
+    body.style.display = open ? 'none' : '';
+    header.querySelector('.rel-options-toggle-icon').textContent = open ? '▶' : '▼';
+    requestAnimationFrame(() => {
+      if (open) {
+        const table = panel.closest('.structure-panel')?.querySelector('.structure-columns-table');
+        if (table) table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  const ro = st.rel_options;
+  const dro = DEFAULT_REL_OPTIONS;
+  const pending = {};
+  let hasPending = false;
+
+  function getEffective(key) {
+    return key in pending ? pending[key] : ro[key];
+  }
+
+  function isDefaultEffective(key) {
+    const cur = getEffective(key);
+    const def = dro[key];
+    if (Array.isArray(cur) && Array.isArray(def)) return JSON.stringify(cur) === JSON.stringify(def);
+    return cur === def;
+  }
+
+  function markPending(key, value) {
+    pending[key] = value;
+    hasPending = true;
+    updateApplyButtons();
+  }
+
+  function defaultTag() {
+    const sp = document.createElement('span');
+    sp.className = 'rel-options-default-tag';
+    sp.textContent = t('relation.structure.ro_default_tag');
+    return sp;
+  }
+
+  function makeSection(titleKey, triStateConfig) {
+    const sec = document.createElement('div');
+    sec.className = 'rel-options-section';
+    const h = document.createElement('div');
+    h.className = 'rel-options-section-title';
+    if (triStateConfig) {
+      const triChk = document.createElement('input');
+      triChk.type = 'checkbox';
+      triChk.className = 'rel-options-section-tristate';
+      triStateConfig._triCheckbox = triChk;
+      triStateConfig._childCheckboxes = [];
+      triChk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const allChecked = triStateConfig._childCheckboxes.every(c => c.checkbox.checked);
+        const newState = !allChecked;
+        triStateConfig._childCheckboxes.forEach(c => {
+          c.checkbox.checked = newState;
+          c.onChange(newState);
+        });
+        updateTriState(triStateConfig);
+      });
+      h.appendChild(triChk);
+    }
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = t(titleKey);
+    h.appendChild(titleSpan);
+    sec.appendChild(h);
+    return sec;
+  }
+
+  function updateTriState(config) {
+    if (!config || !config._triCheckbox || !config._childCheckboxes.length) return;
+    const checked = config._childCheckboxes.filter(c => c.checkbox.checked).length;
+    const total = config._childCheckboxes.length;
+    config._triCheckbox.checked = checked > 0;
+    config._triCheckbox.indeterminate = checked > 0 && checked < total;
+  }
+
+  function makeToggleRow(labelKey, optKey, triStateConfig) {
+    const row = document.createElement('label');
+    row.className = 'rel-options-row rel-options-toggle-row';
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = !!getEffective(optKey);
+    const onChangeHandler = (val) => {
+      markPending(optKey, val);
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    };
+    chk.addEventListener('change', () => {
+      onChangeHandler(chk.checked);
+      if (triStateConfig) updateTriState(triStateConfig);
+    });
+    if (triStateConfig) {
+      triStateConfig._childCheckboxes.push({ checkbox: chk, onChange: onChangeHandler });
+    }
+    row.appendChild(chk);
+    const lbl = document.createElement('span');
+    lbl.textContent = t(labelKey);
+    row.appendChild(lbl);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    row.appendChild(tag);
+    return row;
+  }
+
+  function makeTextRow(labelKey, optKey, placeholder) {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = t(labelKey);
+    row.appendChild(lbl);
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'rel-options-input';
+    inp.value = getEffective(optKey) != null ? String(getEffective(optKey)) : '';
+    inp.placeholder = placeholder || '';
+    inp.addEventListener('change', () => {
+      markPending(optKey, inp.value || '');
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    });
+    row.appendChild(inp);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    row.appendChild(tag);
+    return row;
+  }
+
+  function makeNumberRow(labelKey, optKey, opts = {}) {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = t(labelKey);
+    row.appendChild(lbl);
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.className = 'rel-options-input';
+    inp.value = getEffective(optKey) != null ? String(getEffective(optKey)) : '';
+    inp.placeholder = opts.placeholder || t('relation.structure.ro_unlimited');
+    if (opts.min !== undefined) inp.min = String(opts.min);
+    inp.addEventListener('change', () => {
+      const val = inp.value.trim();
+      markPending(optKey, val === '' ? (opts.nullable ? null : 0) : parseInt(val));
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    });
+    row.appendChild(inp);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    row.appendChild(tag);
+    return row;
+  }
+
+  function makeSelectRow(labelKey, optKey, options) {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = t(labelKey);
+    row.appendChild(lbl);
+    const sel = document.createElement('select');
+    sel.className = 'rel-options-input';
+    options.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.label;
+      if (String(getEffective(optKey)) === String(o.value)) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      markPending(optKey, sel.value);
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    });
+    row.appendChild(sel);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    row.appendChild(tag);
+    return row;
+  }
+
+  function makeChecklistSection(titleKey, optKey, allItems) {
+    const triStateConfig = { _triCheckbox: null, _childCheckboxes: [] };
+    const sec = document.createElement('div');
+    sec.className = 'rel-options-section';
+    const h = document.createElement('div');
+    h.className = 'rel-options-section-title';
+    const triChk = document.createElement('input');
+    triChk.type = 'checkbox';
+    triChk.className = 'rel-options-section-tristate';
+    triStateConfig._triCheckbox = triChk;
+    triChk.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const allChecked = triStateConfig._childCheckboxes.every(c => c.checkbox.checked);
+      const newState = !allChecked;
+      triStateConfig._childCheckboxes.forEach(c => {
+        c.checkbox.checked = newState;
+        c.onChange(newState);
+      });
+      updateTriState(triStateConfig);
+    });
+    h.appendChild(triChk);
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = t(titleKey);
+    h.appendChild(titleSpan);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    h.appendChild(tag);
+    sec.appendChild(h);
+
+    const grid = document.createElement('div');
+    grid.className = 'rel-options-checklist';
+    const current = getEffective(optKey) || [];
+
+    allItems.forEach(item => {
+      const lbl = document.createElement('label');
+      lbl.className = 'rel-options-chk-item';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = current.includes(item);
+      const onChangeHandler = (val) => {
+        const cur = getEffective(optKey) ? [...getEffective(optKey)] : [];
+        let updated;
+        if (val) {
+          updated = cur.includes(item) ? cur : [...cur, item];
+        } else {
+          updated = cur.filter(v => v !== item);
+        }
+        markPending(optKey, updated);
+        tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+      };
+      chk.addEventListener('change', () => {
+        onChangeHandler(chk.checked);
+        updateTriState(triStateConfig);
+      });
+      triStateConfig._childCheckboxes.push({ checkbox: chk, onChange: onChangeHandler });
+      lbl.appendChild(chk);
+      const sp = document.createElement('span');
+      sp.textContent = item;
+      lbl.appendChild(sp);
+      const inDefault = dro[optKey].includes(item);
+      if (inDefault) {
+        const dTag = document.createElement('span');
+        dTag.className = 'rel-options-item-default';
+        dTag.textContent = '●';
+        dTag.title = t('relation.structure.ro_default_tag');
+        lbl.appendChild(dTag);
+      }
+      grid.appendChild(lbl);
+    });
+
+    sec.appendChild(grid);
+    requestAnimationFrame(() => updateTriState(triStateConfig));
+    return sec;
+  }
+
+  const triGeneral = { _triCheckbox: null, _childCheckboxes: [] };
+  const secGeneral = makeSection('relation.structure.ro_general', triGeneral);
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_editable', 'editable', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_multicheck', 'show_multicheck', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_natural_order', 'show_natural_order', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_id', 'show_id', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_column_kind', 'show_column_kind', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_show_stats', 'show_stats', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_label_field_top_down', 'label_field_top_down', triGeneral));
+  secGeneral.appendChild(makeToggleRow('relation.structure.ro_kind_specific', 'kind_specific', triGeneral));
+  requestAnimationFrame(() => updateTriState(triGeneral));
+  body.appendChild(secGeneral);
+
+  const secBehavior = makeSection('relation.structure.ro_behavior_section');
+  secBehavior.appendChild(makeSelectRow('relation.structure.ro_single_item_mode', 'single_item_mode', [
+    { value: 'dialog', label: 'Dialog' },
+    { value: 'right', label: 'Right Panel' },
+    { value: 'inline', label: 'Inline' }
+  ]));
+  secBehavior.appendChild(makeSelectRow('relation.structure.ro_double_click', 'OnDoubleClickAction', [
+    { value: 'view', label: 'View' },
+    { value: 'edit', label: 'Edit' },
+    { value: 'none', label: 'None' }
+  ]));
+  body.appendChild(secBehavior);
+
+  const secCardinality = makeSection('relation.structure.ro_cardinality_section');
+  secCardinality.appendChild(makeNumberRow('relation.structure.ro_cardinality_min', 'cardinality_min', { min: 0 }));
+  secCardinality.appendChild(makeNumberRow('relation.structure.ro_cardinality_max', 'cardinality_max', { nullable: true }));
+  body.appendChild(secCardinality);
+
+  const secCandidateKeys = makeSection(t('relation.unique.candidate_keys') || 'Candidate Keys');
+  const ckRow = document.createElement('div');
+  ckRow.className = 'ro-field-row';
+  const ckLabel = document.createElement('label');
+  ckLabel.textContent = t('relation.unique.candidate_keys') || 'Candidate Keys (JSON)';
+  ckLabel.title = 'Array of arrays of column names, min 2 each: [["col1","col2"], ["col3","col4"]]';
+  const ckInput = document.createElement('textarea');
+  ckInput.className = 'ro-input ro-json-input';
+  ckInput.rows = 3;
+  ckInput.style.width = '100%';
+  ckInput.style.fontFamily = 'monospace';
+  ckInput.style.fontSize = '12px';
+  ckInput.value = JSON.stringify(ro.unique_candidate_keys || [], null, 2);
+  ckInput.addEventListener('change', () => {
+    try {
+      const parsed = JSON.parse(ckInput.value);
+      if (Array.isArray(parsed)) {
+        ro.unique_candidate_keys = parsed;
+        ckInput.classList.remove('input-error');
+        commitChange('unique_candidate_keys', ro.unique_candidate_keys);
+      }
+    } catch (e) {
+      ckInput.classList.add('input-error');
+    }
+  });
+  ckRow.appendChild(ckLabel);
+  ckRow.appendChild(ckInput);
+  secCandidateKeys.appendChild(ckRow);
+  body.appendChild(secCandidateKeys);
+
+  const secHierarchy = makeSection('relation.structure.ro_hierarchy_section');
+  secHierarchy.appendChild(makeToggleRow('relation.structure.ro_show_hierarchy', 'show_hierarchy'));
+  secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_column', 'hierarchy_column', 'parent'));
+  secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_show_column', 'hierarchy_show_column', ''));
+  secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_root_value', 'hierarchy_root_value', ''));
+  secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_initial_value', 'hierarchy_initial_value', ''));
+  body.appendChild(secHierarchy);
+
+  const secOrder = makeSection('relation.structure.ro_order_section');
+  if (!ro.order) ro.order = { DragDrop_Order: true, Coluna_Order: 'order' };
+  const orderObj = ro.order;
+  const dOrder = dro.order;
+  {
+    const row1 = document.createElement('label');
+    row1.className = 'rel-options-row rel-options-toggle-row';
+    const chk1 = document.createElement('input');
+    chk1.type = 'checkbox';
+    chk1.checked = orderObj.DragDrop_Order !== false;
+    chk1.addEventListener('change', () => {
+      if (!pending._order) pending._order = { ...orderObj };
+      pending._order.DragDrop_Order = chk1.checked;
+      hasPending = true;
+      updateApplyButtons();
+      tag1.style.display = (chk1.checked === dOrder.DragDrop_Order) ? '' : 'none';
+    });
+    row1.appendChild(chk1);
+    const lbl1 = document.createElement('span');
+    lbl1.textContent = t('relation.structure.ro_dragdrop_order');
+    row1.appendChild(lbl1);
+    const tag1 = defaultTag();
+    if (orderObj.DragDrop_Order !== dOrder.DragDrop_Order) tag1.style.display = 'none';
+    row1.appendChild(tag1);
+    secOrder.appendChild(row1);
+
+    const row2 = document.createElement('div');
+    row2.className = 'rel-options-row rel-options-text-row';
+    const lbl2 = document.createElement('label');
+    lbl2.textContent = t('relation.structure.ro_coluna_order');
+    row2.appendChild(lbl2);
+    const inp2 = document.createElement('input');
+    inp2.type = 'text';
+    inp2.className = 'rel-options-input';
+    inp2.value = orderObj.Coluna_Order || 'order';
+    inp2.placeholder = 'order';
+    inp2.addEventListener('change', () => {
+      if (!pending._order) pending._order = { ...orderObj };
+      pending._order.Coluna_Order = inp2.value || 'order';
+      hasPending = true;
+      updateApplyButtons();
+      tag2.style.display = ((inp2.value || 'order') === dOrder.Coluna_Order) ? '' : 'none';
+    });
+    row2.appendChild(inp2);
+    const tag2 = defaultTag();
+    if (orderObj.Coluna_Order !== dOrder.Coluna_Order) tag2.style.display = 'none';
+    row2.appendChild(tag2);
+    secOrder.appendChild(row2);
+  }
+  body.appendChild(secOrder);
+
+  const triFilters = { _triCheckbox: null, _childCheckboxes: [] };
+  const secFilters = makeSection('relation.structure.ro_filters_section', triFilters);
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_comparison', 'show_filter_comparison', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_criteria', 'show_filter_criteria', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_topn', 'show_filter_topn', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_filter_outliers', 'show_filter_outliers', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_binning', 'show_binning', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_derived_columns', 'show_derived_columns', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_cartesian_product', 'show_cartesian_product', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_formatting', 'show_formatting', triFilters));
+  secFilters.appendChild(makeToggleRow('relation.structure.ro_show_groupby', 'show_groupby', triFilters));
+  requestAnimationFrame(() => updateTriState(triFilters));
+  body.appendChild(secFilters);
+
+  const allViewOptions = ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'];
+  body.appendChild(makeChecklistSection('relation.structure.ro_view_options', 'general_view_options', allViewOptions));
+
+  const allAlwaysVisible = ['New', 'New Fast', 'Advanced Search', 'Remove Duplicates', 'Paper Form', 'Select One', 'Select Many', 'Choose Many', 'Import from File', 'Export to file', 'Integrity Check', 'Output State', 'Output State Full', 'Relation JSON'];
+  body.appendChild(makeChecklistSection('relation.structure.ro_always_visible', 'general_always_visible_options', allAlwaysVisible));
+
+  const allLineActions = ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'];
+  body.appendChild(makeChecklistSection('relation.structure.ro_line_actions', 'general_line_options', allLineActions));
+
+  const allMultiActions = ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'];
+  body.appendChild(makeChecklistSection('relation.structure.ro_multi_actions', 'general_multi_options', allMultiActions));
+
+  const applyBar = document.createElement('div');
+  applyBar.className = 'rel-options-apply-bar';
+  applyBar.style.display = 'none';
+  const applyBtn = document.createElement('button');
+  applyBtn.className = 'btn btn-primary btn-sm';
+  applyBtn.textContent = t('relation.structure.ro_apply');
+  applyBtn.addEventListener('click', () => {
+    for (const [key, val] of Object.entries(pending)) {
+      if (key === '_order') {
+        Object.assign(orderObj, val);
+        if (st.relation.rel_options.order) Object.assign(st.relation.rel_options.order, val);
+      } else {
+        ro[key] = val;
+        st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
+      }
+    }
+    showToast(t('relation.toast.changes_applied'), 'success');
+    reinitRelationFromStructure(st);
+  });
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-outline btn-sm';
+  cancelBtn.textContent = t('relation.structure.ro_cancel');
+  cancelBtn.addEventListener('click', () => {
+    Object.keys(pending).forEach(k => delete pending[k]);
+    hasPending = false;
+    reRender();
+  });
+  applyBar.appendChild(applyBtn);
+  applyBar.appendChild(cancelBtn);
+  body.appendChild(applyBar);
+
+  function updateApplyButtons() {
+    applyBar.style.display = hasPending ? '' : 'none';
+  }
+
+  return panel;
+}
+
+export function buildRelationInfoPanel(st, reRender) {
+  const panel = document.createElement('div');
+  panel.className = 'relation-info-panel';
+
+  const header = document.createElement('div');
+  header.className = 'rel-options-header';
+  header.innerHTML = '<span class="rel-options-title">' + t('relation.structure.relation_info_title') + '</span><span class="rel-options-toggle-icon">▶</span>';
+  panel.appendChild(header);
+
+  const body = document.createElement('div');
+  body.className = 'rel-options-body';
+  body.style.display = 'none';
+  panel.appendChild(body);
+
+  header.addEventListener('click', () => {
+    const open = body.style.display !== 'none';
+    body.style.display = open ? 'none' : '';
+    header.querySelector('.rel-options-toggle-icon').textContent = open ? '▶' : '▼';
+  });
+
+  const rel = st.relation;
+  if (!rel) return panel;
+
+  const makeField = (label, value, onChange) => {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'rel-options-input';
+    inp.value = value || '';
+    inp.addEventListener('change', () => onChange(inp.value));
+    row.appendChild(inp);
+    return row;
+  };
+
+  body.appendChild(makeField('name', rel.name, (val) => {
+    rel.name = val;
+    updateJsonOutput(st);
+  }));
+
+  const langs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+  if (!rel.title) rel.title = {};
+
+  const titleSection = document.createElement('div');
+  titleSection.className = 'rel-options-section';
+  const titleHeader = document.createElement('div');
+  titleHeader.className = 'rel-options-section-title';
+  titleHeader.textContent = 'title (i18n)';
+  titleSection.appendChild(titleHeader);
+  langs.forEach(lang => {
+    titleSection.appendChild(makeField(lang, rel.title[lang] || '', (val) => {
+      if (val) { rel.title[lang] = val; } else { delete rel.title[lang]; }
+      updateJsonOutput(st);
+      const titleEl = st.container ? st.container.querySelector('.relation-title') : document.querySelector('.relation-title');
+      if (titleEl) {
+        const currentLang = window.currentLang || 'pt';
+        titleEl.textContent = rel.title[currentLang] || rel.title.en || rel.title.pt || rel.name || '';
+      }
+    }));
+  });
+  body.appendChild(titleSection);
+
+  const optionsSection = document.createElement('div');
+  optionsSection.className = 'rel-options-section';
+  const optionsHeader = document.createElement('div');
+  optionsHeader.className = 'rel-options-section-title';
+  optionsHeader.textContent = 'options';
+  optionsSection.appendChild(optionsHeader);
+
+  const optionsExcludeKeys = new Set(['relation.single_item_mode']);
+  const displayOptions = {};
+  if (rel.options) {
+    for (const [k, v] of Object.entries(rel.options)) {
+      if (!optionsExcludeKeys.has(k)) displayOptions[k] = v;
+    }
+  }
+  const optionsEditor = buildObjectEditor(displayOptions, true, (newVal) => {
+    const preserved = {};
+    if (rel.options) {
+      for (const k of optionsExcludeKeys) {
+        if (rel.options[k] !== undefined) preserved[k] = rel.options[k];
+      }
+    }
+    rel.options = { ...preserved, ...newVal };
+    st.options = rel.options;
+    updateJsonOutput(st);
+  });
+  optionsSection.appendChild(optionsEditor);
+  body.appendChild(optionsSection);
+
+  const applyBar = document.createElement('div');
+  applyBar.className = 'rel-options-apply-bar';
+  applyBar.style.cssText = 'margin-top:10px;';
+
+  const applyBtn = document.createElement('button');
+  applyBtn.type = 'button';
+  applyBtn.className = 'structure-btn-apply';
+  applyBtn.textContent = t('relation.structure.ro_apply');
+  applyBtn.addEventListener('click', () => {
+    reinitRelationFromStructure(st);
+  });
+  applyBar.appendChild(applyBtn);
+
+  body.appendChild(applyBar);
+
+  return panel;
+}
+
+export function renderStructure(st = state) {
+  const structurePanel = st.container ? st.container.querySelector('.structure-panel') : elMain('.structure-panel');
+  if (!structurePanel) return;
+
+  if (!st.relation) {
+    structurePanel.innerHTML = '<p style="color:var(--muted-foreground,#888);padding:16px;">' + t('relation.structure.no_relation_loaded') + '</p>';
+    return;
+  }
+
+  let structureRows = buildStructureColumnRows(st);
+  let selectedIdx = null;
+  let editingIdx = null;
+  let pendingChanges = {};
+  let detailIdx = null;
+  let detailSnapshot = null;
+
+  function applyRowChanges(rowIdx) {
+    const rowChanges = pendingChanges[rowIdx];
+    if (!rowChanges) { editingIdx = null; detailIdx = null; detailSnapshot = null; render(); return; }
+    const singlePending = { [rowIdx]: rowChanges };
+    applyAllStructureChanges(st, structureRows, singlePending);
+    delete pendingChanges[rowIdx];
+    showToast(t('relation.toast.changes_applied'), 'success');
+    reinitRelationFromStructure(st);
+  }
+
+  function hasPendingChanges() {
+    return Object.keys(pendingChanges).some(k => {
+      const c = pendingChanges[k];
+      return c && (c.kind || c.att || c.convertToAtt || c.newName || c.newOrder !== undefined || c.newDisplayName !== undefined || c.newShortName !== undefined || c.newMultiple !== undefined);
+    });
+  }
+
+  function buildDragHandle() {
+    const handle = document.createElement('span');
+    handle.className = 'structure-drag-handle';
+    handle.textContent = '⠿';
+    handle.title = t('relation.structure.drag_to_reorder') || 'Drag to reorder';
+    return handle;
+  }
+
+  function render() {
+    structurePanel.innerHTML = '';
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'structure-toolbar';
+
+    function addNewColumn() {
+      let baseName = 'new_column';
+      let name = baseName;
+      let counter = 1;
+      while (st.relation.columns[name]) {
+        name = baseName + '_' + counter;
+        counter++;
+      }
+      st.relation.columns[name] = 'string';
+      st.relation.items.forEach(item => { item[name] = ''; });
+      const resolved = resolveAttColumns(st.relation.columns);
+      st.columnNames = resolved.names;
+      st.columnTypes = resolved.types;
+      st.columnAtts = resolved.atts;
+      buildColumnDependencies(st);
+      structureRows = buildStructureColumnRows(st);
+      pendingChanges = {};
+      const newIdx = structureRows.findIndex(r => r.name === name);
+      selectedIdx = newIdx;
+      editingIdx = newIdx;
+      render();
+      renderTable(st);
+      updateJsonOutput(st);
+      showToast(tf('relation.toast.column_added', {col: name}), 'success');
+      requestAnimationFrame(() => {
+        const rows = structurePanel.querySelectorAll('.structure-columns-table tbody tr');
+        if (rows[newIdx]) rows[newIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    const newBtn = document.createElement('button');
+    newBtn.className = 'structure-btn-new';
+    newBtn.textContent = t('relation.structure.new_column_btn');
+    newBtn.addEventListener('click', addNewColumn);
+    toolbar.appendChild(newBtn);
+
+    if (selectedIdx !== null) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'structure-btn-delete';
+      delBtn.textContent = t('relation.structure.delete_column_btn');
+      delBtn.addEventListener('click', () => {
+        const row = structureRows[selectedIdx];
+        if (!row) return;
+        if (!confirm(tf('relation.structure.delete_col_confirm', {col: row.name}))) return;
+        delete st.relation.columns[row.name];
+        st.relation.items.forEach(item => { delete item[row.name]; });
+        const resolved = resolveAttColumns(st.relation.columns);
+        st.columnNames = resolved.names;
+        st.columnTypes = resolved.types;
+        st.columnAtts = resolved.atts;
+        buildColumnDependencies(st);
+        structureRows = buildStructureColumnRows(st);
+        selectedIdx = null;
+        editingIdx = null;
+        detailIdx = null;
+        pendingChanges = {};
+        render();
+        renderTable(st);
+        updateJsonOutput(st);
+        showToast(t('relation.toast.column_struct_deleted'), 'success');
+      });
+      toolbar.appendChild(delBtn);
+
+      const cancelEditBtn = document.createElement('button');
+      cancelEditBtn.className = 'structure-btn-cancel';
+      cancelEditBtn.setAttribute('data-testid', 'button-cancel-edit');
+      cancelEditBtn.textContent = t('relation.structure.cancel_edit_btn');
+      cancelEditBtn.addEventListener('click', () => {
+        if (pendingChanges[selectedIdx]) delete pendingChanges[selectedIdx];
+        selectedIdx = null;
+        editingIdx = null;
+        detailIdx = null;
+        render();
+      });
+      toolbar.appendChild(cancelEditBtn);
+    }
+
+    if (hasPendingChanges()) {
+      const applyAllBtn = document.createElement('button');
+      applyAllBtn.className = 'structure-btn-apply';
+      applyAllBtn.textContent = t('relation.structure.apply_all_btn');
+      applyAllBtn.addEventListener('click', () => {
+        applyAllStructureChanges(st, structureRows, pendingChanges);
+        pendingChanges = {};
+        structureRows = buildStructureColumnRows(st);
+        render();
+        renderTable(st);
+        updateJsonOutput(st);
+        showToast(t('relation.toast.changes_applied'), 'success');
+      });
+      toolbar.appendChild(applyAllBtn);
+
+      const cancelAllBtn = document.createElement('button');
+      cancelAllBtn.className = 'structure-btn-cancel';
+      cancelAllBtn.textContent = t('relation.structure.cancel_all_btn');
+      cancelAllBtn.addEventListener('click', () => {
+        pendingChanges = {};
+        structureRows = buildStructureColumnRows(st);
+        editingIdx = null;
+        detailIdx = null;
+        render();
+      });
+      toolbar.appendChild(cancelAllBtn);
+    }
+
+    structurePanel.appendChild(toolbar);
+
+    const conversionInfos = [];
+    for (const [k, c] of Object.entries(pendingChanges)) {
+      if (c && c.kind && c.kind !== structureRows[k]?.originalKind) {
+        const info = canConvertKind(structureRows[k].originalKind, c.kind);
+        let cls = 'lossless';
+        let msg = structureRows[k].name + ': ' + structureRows[k].originalKind + ' → ' + c.kind;
+        if (!info.possible) { cls = 'impossible'; msg += ' ' + t('relation.structure.data_null_warn'); }
+        else if (!info.lossless) { cls = 'lossy'; msg += ' ' + t('relation.structure.may_lose_precision'); }
+        else { msg += ' ' + t('relation.structure.lossless'); }
+        conversionInfos.push({ cls, msg });
+      }
+    }
+    conversionInfos.forEach(ci => {
+      const div = document.createElement('div');
+      div.className = 'structure-conversion-info ' + ci.cls;
+      div.textContent = ci.msg;
+      structurePanel.appendChild(div);
+    });
+
+    structurePanel.appendChild(buildRelationInfoPanel(st, render));
+
+    const table = document.createElement('table');
+    table.className = 'structure-columns-table';
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th class="struct-col-drag" style="width:30px"></th><th class="struct-col-order" style="width:40px">#</th><th class="struct-col-name">' + t('relation.structure.th_name') + '</th><th class="struct-col-kind">' + t('relation.structure.th_kind') + '</th><th class="struct-col-actions" style="width:60px"></th></tr>';
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    structureRows.forEach((row, idx) => {
+      const changes = pendingChanges[idx] || {};
+      const isEditing = editingIdx === idx;
+      const isSelected = selectedIdx === idx;
+      const tr = document.createElement('tr');
+      if (isSelected) tr.classList.add('selected');
+      tr.style.cursor = 'pointer';
+      tr.draggable = true;
+      tr.dataset.idx = idx;
+
+      const tdDrag = document.createElement('td');
+      tdDrag.className = 'structure-drag-cell struct-col-drag';
+      tdDrag.appendChild(buildDragHandle());
+      tr.appendChild(tdDrag);
+
+      tr.addEventListener('dragstart', (e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+        tr.classList.add('dragging');
+      });
+      tr.addEventListener('dragend', () => tr.classList.remove('dragging'));
+      tr.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        tr.classList.add('drag-over');
+      });
+      tr.addEventListener('dragleave', () => tr.classList.remove('drag-over'));
+      tr.addEventListener('drop', (e) => {
+        e.preventDefault();
+        tr.classList.remove('drag-over');
+        const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
+        const toIdx = idx;
+        if (fromIdx === toIdx || isNaN(fromIdx)) return;
+        const fromRow = structureRows[fromIdx];
+        const toRow = structureRows[toIdx];
+        if (!fromRow || !toRow) return;
+        const fromName = fromRow.name;
+        const colNames = Object.keys(st.relation.columns);
+        const fromColIdx = colNames.indexOf(fromName);
+        const toColIdx = colNames.indexOf(toRow.name);
+        if (fromColIdx === -1 || toColIdx === -1) return;
+        const reordered = [...colNames];
+        reordered.splice(fromColIdx, 1);
+        const insertAt = reordered.indexOf(toRow.name);
+        reordered.splice(insertAt >= 0 ? insertAt : toColIdx, 0, fromName);
+        const newColumns = {};
+        reordered.forEach(name => { newColumns[name] = st.relation.columns[name]; });
+        st.relation.columns = newColumns;
+        const resolved = resolveAttColumns(st.relation.columns);
+        st.columnNames = resolved.names;
+        st.columnTypes = resolved.types;
+        st.columnAtts = resolved.atts;
+        buildColumnDependencies(st);
+        structureRows = buildStructureColumnRows(st);
+        pendingChanges = {};
+        selectedIdx = null;
+        editingIdx = null;
+        detailIdx = null;
+        render();
+        renderTable(st);
+        updateJsonOutput(st);
+        showToast(t('relation.toast.columns_reordered'), 'success');
+      });
+
+      const isMobileStructure = window.innerWidth <= 480;
+
+      if (isEditing && !isMobileStructure) {
+        const tdOrder = document.createElement('td');
+        tdOrder.className = 'struct-col-order';
+        const orderInput = document.createElement('input');
+        orderInput.type = 'number';
+        orderInput.min = '0';
+        orderInput.max = String(structureRows.length - 1);
+        orderInput.value = changes.newOrder !== undefined ? changes.newOrder : row.order;
+        orderInput.addEventListener('change', () => {
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].newOrder = parseInt(orderInput.value) || 0;
+        });
+        tdOrder.appendChild(orderInput);
+        tr.appendChild(tdOrder);
+
+        const tdName = document.createElement('td');
+        tdName.className = 'struct-col-name';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = changes.newName || row.name;
+        nameInput.className = 'structure-inline-name';
+        nameInput.addEventListener('input', () => {
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].newName = nameInput.value;
+        });
+        nameInput.addEventListener('blur', () => {
+          let val = nameInput.value.trim();
+          if (!val) { nameInput.value = row.name; return; }
+          const otherNames = structureRows.filter((r, i) => i !== idx).map(r => r.name);
+          while (otherNames.includes(val)) { val += '_'; }
+          nameInput.value = val;
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].newName = val;
+        });
+        tdName.appendChild(nameInput);
+        tr.appendChild(tdName);
+
+        const tdKind = document.createElement('td');
+        tdKind.className = 'struct-col-kind';
+        const currentKind = changes.kind || row.kind;
+        const kindSel = buildKindSelect(currentKind, (val) => {
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].kind = val;
+          render();
+        });
+        tdKind.appendChild(kindSel);
+        tr.appendChild(tdKind);
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'structure-row-actions struct-col-actions';
+        const saveRowBtn = document.createElement('button');
+        saveRowBtn.className = 'structure-row-save';
+        saveRowBtn.title = t('relation.structure.save_row') || 'Save';
+        saveRowBtn.textContent = '✓';
+        saveRowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyRowChanges(idx);
+        });
+        const cancelRowBtn = document.createElement('button');
+        cancelRowBtn.className = 'structure-row-cancel';
+        cancelRowBtn.title = t('relation.structure.cancel_row') || 'Cancel';
+        cancelRowBtn.textContent = '✗';
+        cancelRowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          delete pendingChanges[idx];
+          editingIdx = null;
+          detailIdx = null;
+          detailSnapshot = null;
+          render();
+        });
+        const detailRowBtn = document.createElement('button');
+        detailRowBtn.className = 'structure-row-detail' + (detailIdx === idx ? ' open' : '');
+        detailRowBtn.title = t('relation.structure.open_detail') || 'Detail';
+        detailRowBtn.textContent = detailIdx === idx ? '▼' : '▶';
+        detailRowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (detailIdx === idx) {
+            detailIdx = null;
+            detailSnapshot = null;
+          } else {
+            detailIdx = idx;
+            const snapRow = structureRows[idx];
+            detailSnapshot = {
+              att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
+              pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
+              pendingKind: pendingChanges[idx]?.kind || null,
+              pendingConvert: pendingChanges[idx]?.convertToAtt || false
+            };
+          }
+          render();
+          if (detailIdx !== null) {
+            requestAnimationFrame(() => {
+              const editor = structurePanel.querySelector('.structure-att-editor');
+              if (editor) editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          }
+        });
+        tdActions.appendChild(saveRowBtn);
+        tdActions.appendChild(cancelRowBtn);
+        tdActions.appendChild(detailRowBtn);
+        tr.appendChild(tdActions);
+      } else if (isEditing && isMobileStructure) {
+        const tdName = document.createElement('td');
+        tdName.className = 'struct-col-name';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = changes.newName || row.name;
+        nameInput.className = 'structure-inline-name';
+        nameInput.addEventListener('input', () => {
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].newName = nameInput.value;
+        });
+        nameInput.addEventListener('blur', () => {
+          let val = nameInput.value.trim();
+          if (!val) { nameInput.value = row.name; return; }
+          const otherNames = structureRows.filter((r, i) => i !== idx).map(r => r.name);
+          while (otherNames.includes(val)) { val += '_'; }
+          nameInput.value = val;
+          if (!pendingChanges[idx]) pendingChanges[idx] = {};
+          pendingChanges[idx].newName = val;
+        });
+        tdName.appendChild(nameInput);
+        tr.appendChild(tdName);
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'structure-row-actions struct-col-actions';
+        const saveRowBtn = document.createElement('button');
+        saveRowBtn.className = 'structure-row-save';
+        saveRowBtn.title = t('relation.structure.save_row') || 'Save';
+        saveRowBtn.textContent = '✓';
+        saveRowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyRowChanges(idx);
+        });
+        const cancelRowBtn = document.createElement('button');
+        cancelRowBtn.className = 'structure-row-cancel';
+        cancelRowBtn.title = t('relation.structure.cancel_row') || 'Cancel';
+        cancelRowBtn.textContent = '✗';
+        cancelRowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          delete pendingChanges[idx];
+          editingIdx = null;
+          detailIdx = null;
+          detailSnapshot = null;
+          render();
+        });
+        tdActions.appendChild(saveRowBtn);
+        tdActions.appendChild(cancelRowBtn);
+        tr.appendChild(tdActions);
+
+        if (detailIdx !== idx) {
+          detailIdx = idx;
+          const snapRow = structureRows[idx];
+          detailSnapshot = {
+            att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
+            pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
+            pendingKind: pendingChanges[idx]?.kind || null,
+            pendingConvert: pendingChanges[idx]?.convertToAtt || false
+          };
+        }
+      } else {
+        const tdOrder2 = document.createElement('td');
+        tdOrder2.className = 'struct-col-order';
+        tdOrder2.textContent = row.order;
+        tr.appendChild(tdOrder2);
+        const tdName2 = document.createElement('td');
+        tdName2.className = 'struct-col-name';
+        tdName2.innerHTML = '<strong>' + escapeHtml(changes.newName || row.name) + '</strong>';
+        tr.appendChild(tdName2);
+        const tdKind2 = document.createElement('td');
+        tdKind2.className = 'struct-col-kind';
+        tdKind2.innerHTML = '<span class="structure-kind-badge ' + (row.isAtt ? 'kind-att' : '') + '">' + escapeHtml(translateKind(changes.kind || row.kind)) + (row.isAtt ? ' (att)' : '') + '</span>';
+        tr.appendChild(tdKind2);
+
+        const tdActions2 = document.createElement('td');
+        tdActions2.className = 'structure-row-actions struct-col-actions';
+        const detailRowBtn2 = document.createElement('button');
+        detailRowBtn2.className = 'structure-row-detail' + (detailIdx === idx ? ' open' : '');
+        detailRowBtn2.title = t('relation.structure.open_detail') || 'Detail';
+        detailRowBtn2.textContent = detailIdx === idx ? '▼' : '▶';
+        detailRowBtn2.addEventListener('click', (e) => {
+          e.stopPropagation();
+          editingIdx = idx;
+          selectedIdx = idx;
+          if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+            const oldRow = structureRows[detailIdx];
+            if (oldRow && detailSnapshot.att) {
+              st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+            }
+            if (detailSnapshot.pendingAtt) {
+              if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+              pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+            } else {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+            }
+            if (detailSnapshot.pendingKind) {
+              if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+              pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+            } else {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+            }
+            if (!detailSnapshot.pendingConvert) {
+              if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+            }
+          }
+          if (detailIdx === idx) {
+            detailIdx = null;
+            detailSnapshot = null;
+          } else {
+            detailIdx = idx;
+            const snapRow = structureRows[idx];
+            detailSnapshot = {
+              att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
+              pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
+              pendingKind: pendingChanges[idx]?.kind || null,
+              pendingConvert: pendingChanges[idx]?.convertToAtt || false
+            };
+          }
+          render();
+          if (detailIdx !== null) {
+            requestAnimationFrame(() => {
+              const editor = structurePanel.querySelector('.structure-att-editor');
+              if (editor) editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          }
+        });
+        tdActions2.appendChild(detailRowBtn2);
+        tr.appendChild(tdActions2);
+      }
+
+      tr.addEventListener('click', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+        if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+          const oldRow = structureRows[detailIdx];
+          if (oldRow && detailSnapshot.att) {
+            st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+          }
+          if (detailSnapshot.pendingAtt) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+          }
+          if (detailSnapshot.pendingKind) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+          }
+          if (!detailSnapshot.pendingConvert) {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+          }
+          detailIdx = null;
+          detailSnapshot = null;
+        }
+        selectedIdx = idx;
+        editingIdx = idx;
+        render();
+      });
+
+      tr.addEventListener('dblclick', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
+          const oldRow = structureRows[detailIdx];
+          if (oldRow && detailSnapshot.att) {
+            st.relation.columns[oldRow.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+          }
+          if (detailSnapshot.pendingAtt) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+          }
+          if (detailSnapshot.pendingKind) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+          }
+          if (!detailSnapshot.pendingConvert) {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+          }
+        }
+        selectedIdx = idx;
+        editingIdx = idx;
+        detailIdx = idx;
+        const snapRow = structureRows[idx];
+        detailSnapshot = {
+          att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
+          pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
+          pendingKind: pendingChanges[idx]?.kind || null,
+          pendingConvert: pendingChanges[idx]?.convertToAtt || false
+        };
+        render();
+        requestAnimationFrame(() => {
+          const editor = structurePanel.querySelector('.structure-att-editor');
+          if (editor) editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    structurePanel.appendChild(table);
+
+    const bottomToolbar = document.createElement('div');
+    bottomToolbar.className = 'structure-toolbar structure-toolbar-bottom';
+    const newBtnBottom = document.createElement('button');
+    newBtnBottom.className = 'structure-btn-new';
+    newBtnBottom.textContent = t('relation.structure.new_column_btn');
+    newBtnBottom.addEventListener('click', addNewColumn);
+    bottomToolbar.appendChild(newBtnBottom);
+    structurePanel.appendChild(bottomToolbar);
+
+    structurePanel.appendChild(buildRelOptionsPanel(st, render));
+
+    if (detailIdx !== null && detailIdx < structureRows.length) {
+      const onPanelSave = () => {
+        const hasAnyChanges = pendingChanges[detailIdx] && (
+          pendingChanges[detailIdx].kind || pendingChanges[detailIdx].att ||
+          pendingChanges[detailIdx].convertToAtt
+        );
+        if (hasAnyChanges) {
+          applySingleStructureChange(detailIdx, structureRows[detailIdx], st, pendingChanges[detailIdx]);
+          pendingChanges[detailIdx] = {};
+          showToast(t('relation.toast.changes_applied'), 'success');
+          reinitRelationFromStructure(st);
+          return;
+        }
+        const savedIdx = detailIdx;
+        detailIdx = null;
+        detailSnapshot = null;
+        render();
+        requestAnimationFrame(() => {
+          const rows = structurePanel.querySelectorAll('.structure-columns-table tbody tr');
+          if (rows[savedIdx]) rows[savedIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      };
+
+      const onPanelCancel = () => {
+        if (detailSnapshot) {
+          const row = structureRows[detailIdx];
+          if (detailSnapshot.att) {
+            st.relation.columns[row.name] = JSON.parse(JSON.stringify(detailSnapshot.att));
+          }
+          if (detailSnapshot.pendingAtt) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].att = JSON.parse(JSON.stringify(detailSnapshot.pendingAtt));
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].att;
+          }
+          if (detailSnapshot.pendingKind) {
+            if (!pendingChanges[detailIdx]) pendingChanges[detailIdx] = {};
+            pendingChanges[detailIdx].kind = detailSnapshot.pendingKind;
+          } else {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].kind;
+          }
+          if (!detailSnapshot.pendingConvert) {
+            if (pendingChanges[detailIdx]) delete pendingChanges[detailIdx].convertToAtt;
+          }
+        } else {
+          pendingChanges[detailIdx] = {};
+        }
+        detailIdx = null;
+        detailSnapshot = null;
+        render();
+      };
+      const editorEl = renderColumnEditor(structureRows[detailIdx], detailIdx, st, structureRows, pendingChanges, render, onPanelSave, onPanelCancel);
+      structurePanel.appendChild(editorEl);
+    }
+  }
+
+  render();
+}
+
+export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRender, onPanelSave, onPanelCancel) {
+  const editor = document.createElement('div');
+  editor.className = 'structure-att-editor';
+  const isMobileEditor = window.innerWidth <= 480;
+
+  const changes = pendingChanges[idx] || {};
+  const currentKind = changes.kind || row.kind;
+  const currentAtt = row.att ? { ...row.att, ...(changes.att || {}) } : null;
+  const isAtt = row.isAtt || !!changes.convertToAtt;
+
+  const title = document.createElement('div');
+  title.style.cssText = 'font-weight:600;font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;';
+  title.innerHTML = '<span>Column: ' + escapeHtml(row.name) + '</span>';
+
+  if (isMobileEditor) {
+    editor.appendChild(title);
+    const mobileFields = document.createElement('div');
+    mobileFields.className = 'structure-mobile-fields';
+
+    const makeField = (label, inputEl) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'structure-mobile-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = label;
+      wrap.appendChild(lbl);
+      wrap.appendChild(inputEl);
+      return wrap;
+    };
+
+    const orderInput = document.createElement('input');
+    orderInput.type = 'number';
+    orderInput.min = '0';
+    orderInput.max = String(structureRows.length - 1);
+    orderInput.value = changes.newOrder !== undefined ? changes.newOrder : row.order;
+    orderInput.addEventListener('change', () => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].newOrder = parseInt(orderInput.value) || 0;
+    });
+    mobileFields.appendChild(makeField(t('relation.structure.th_order') || '#', orderInput));
+
+    const kindSel = buildKindSelect(currentKind, (val) => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].kind = val;
+      reRender();
+    });
+    mobileFields.appendChild(makeField(t('relation.structure.th_kind'), kindSel));
+
+    const dispInput = document.createElement('input');
+    dispInput.type = 'text';
+    dispInput.value = changes.newDisplayName !== undefined ? changes.newDisplayName : row.displayName;
+    dispInput.placeholder = row.name;
+    dispInput.addEventListener('input', () => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].newDisplayName = dispInput.value;
+    });
+    mobileFields.appendChild(makeField(t('relation.structure.th_display_name'), dispInput));
+
+    const shortInput = document.createElement('input');
+    shortInput.type = 'text';
+    shortInput.value = changes.newShortName !== undefined ? changes.newShortName : row.shortName;
+    shortInput.addEventListener('input', () => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].newShortName = shortInput.value;
+    });
+    mobileFields.appendChild(makeField(t('relation.structure.th_short_name'), shortInput));
+
+    const multiWrap = document.createElement('div');
+    multiWrap.className = 'structure-mobile-field';
+    const multiLabel = document.createElement('label');
+    multiLabel.textContent = t('relation.structure.th_multiple');
+    const multiCheck = document.createElement('input');
+    multiCheck.type = 'checkbox';
+    multiCheck.checked = changes.newMultiple !== undefined ? changes.newMultiple : (row.att?.multiple || false);
+    multiCheck.addEventListener('change', () => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].newMultiple = multiCheck.checked;
+    });
+    multiWrap.appendChild(multiLabel);
+    multiWrap.appendChild(multiCheck);
+    mobileFields.appendChild(multiWrap);
+
+    editor.appendChild(mobileFields);
+  }
+
+  if (!isAtt) {
+    const convertBtn = document.createElement('button');
+    convertBtn.textContent = t('relation.misc.convert_att_object');
+    convertBtn.className = 'structure-btn-apply';
+    convertBtn.style.fontSize = '11px';
+    convertBtn.addEventListener('click', () => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].convertToAtt = true;
+      pendingChanges[idx].att = { ...DEFAULT_ATT, attribute_kind: [getAttKindFromType(row.kind)] };
+      reRender();
+    });
+    title.appendChild(convertBtn);
+  }
+  editor.appendChild(title);
+
+  const makeSection = (label, collapsed, buildBody) => {
+    const section = document.createElement('div');
+    section.className = 'structure-section' + (collapsed ? ' collapsed' : '');
+    const header = document.createElement('div');
+    header.className = 'structure-section-header';
+    header.innerHTML = '<span class="section-arrow">▼</span> ' + label;
+    header.addEventListener('click', () => {
+      section.classList.toggle('collapsed');
+    });
+    section.appendChild(header);
+    const body = document.createElement('div');
+    body.className = 'structure-section-body';
+    buildBody(body);
+    section.appendChild(body);
+    return section;
+  };
+
+  const makeField = (parent, label, type, value, onInput) => {
+    const field = document.createElement('div');
+    field.className = 'structure-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    field.appendChild(lbl);
+
+    if (type === 'checkbox') {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!value;
+      input.addEventListener('change', () => onInput(input.checked));
+      field.appendChild(input);
+    } else if (type === 'select' && Array.isArray(value)) {
+      const select = document.createElement('select');
+      const currentVal = value[0];
+      const options = value[1];
+      options.forEach(opt => {
+        const option = document.createElement('option');
+        option.value = opt;
+        option.textContent = opt;
+        if (opt === currentVal) option.selected = true;
+        select.appendChild(option);
+      });
+      select.addEventListener('change', () => onInput(select.value));
+      field.appendChild(select);
+    } else if (type === 'i18n') {
+      const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+      const i18nObj = (value && typeof value === 'object' && !Array.isArray(value)) ? value : (typeof value === 'string' && value ? { [window.currentLang || 'pt']: value } : {});
+      const i18nContainer = document.createElement('div');
+      i18nContainer.className = 'structure-i18n-container';
+      i18nLangs.forEach(lang => {
+        const row = document.createElement('div');
+        row.className = 'structure-i18n-row';
+        const langLabel = document.createElement('span');
+        langLabel.className = 'structure-i18n-lang';
+        langLabel.textContent = lang;
+        row.appendChild(langLabel);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'structure-i18n-input';
+        input.value = i18nObj[lang] || '';
+        input.placeholder = lang;
+        input.addEventListener('input', () => {
+          const updated = {};
+          i18nContainer.querySelectorAll('.structure-i18n-row').forEach(r => {
+            const lg = r.querySelector('.structure-i18n-lang').textContent;
+            const v = r.querySelector('.structure-i18n-input').value;
+            if (v) updated[lg] = v;
+          });
+          onInput(Object.keys(updated).length > 0 ? updated : undefined);
+        });
+        row.appendChild(input);
+        i18nContainer.appendChild(row);
+      });
+      field.appendChild(i18nContainer);
+    } else {
+      const input = document.createElement('input');
+      input.type = type === 'number' ? 'number' : 'text';
+      if (type === 'number') input.step = 'any';
+      input.value = value !== null && value !== undefined ? value : '';
+      input.addEventListener('input', () => {
+        if (type === 'number') {
+          onInput(input.value === '' ? null : Number(input.value));
+        } else {
+          onInput(input.value);
+        }
+      });
+      field.appendChild(input);
+    }
+    parent.appendChild(field);
+    return field;
+  };
+
+  const ensureChanges = () => {
+    if (!pendingChanges[idx]) pendingChanges[idx] = {};
+    if (!pendingChanges[idx].att) pendingChanges[idx].att = {};
+  };
+
+  editor.appendChild(makeSection('General', false, (body) => {
+    makeField(body, 'Name (readonly)', 'text', row.name, () => {});
+    body.querySelector('.structure-field:last-child input').disabled = true;
+
+    const allKinds = getAllKindTypes();
+    makeField(body, 'Kind', 'select', [currentKind, allKinds], (val) => {
+      if (!pendingChanges[idx]) pendingChanges[idx] = {};
+      pendingChanges[idx].kind = val;
+      reRender();
+    });
+
+    if (isAtt) {
+      makeField(body, 'Display Name', 'i18n', currentAtt?.name || {}, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.name = val;
+      });
+      makeField(body, 'Short Name', 'i18n', currentAtt?.short_name || {}, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.short_name = val;
+      });
+      makeField(body, 'Description', 'i18n', currentAtt?.description || {}, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.description = val;
+      });
+      makeField(body, 'Multiple', 'checkbox', currentAtt?.multiple || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.multiple = val;
+      });
+      makeField(body, 'Readonly', 'checkbox', currentAtt?.readonly || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.readonly = val;
+      });
+      makeField(body, 'Interface Width', 'select', [currentAtt?.interface_width || '', ['', 'tiny', 'short', 'doubleshort', 'long']], (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.interface_width = val || undefined;
+      });
+      makeField(body, t('relation.structure.unique_in_relation') || 'Unique in Relation', 'checkbox', currentAtt?.unique_in_relation || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.unique_in_relation = val;
+      });
+      makeField(body, t('relation.structure.unique_in_multiple') || 'Unique in Multiple', 'checkbox', currentAtt?.unique_in_multiple || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.unique_in_multiple = val;
+      });
+      makeField(body, t('relation.structure.validation_regex') || 'Validation Regex', 'text', currentAtt?.validation_regex || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.validation_regex = val || null;
+      });
+    }
+  }));
+
+  if (isAtt) {
+    const kindKey = (currentAtt?.attribute_kind?.[0]) || '';
+    const kindSubObj = currentAtt?.[kindKey];
+    const KIND_FIELD_DEFS = {
+      number: [
+        { key: 'group', label: 'Group', type: 'select', options: ['N', 'N0', 'Z', 'Z+', 'Z-', 'Z0+', 'Z0-', 'Q', 'Q+', 'Q-', 'Q0+', 'Q0-', 'R', 'R+', 'R-', 'R0+', 'R0-', 'C'] },
+        { key: 'min', label: 'Min', type: 'number' },
+        { key: 'max', label: 'Max', type: 'number' },
+        { key: 'step', label: 'Step', type: 'number' },
+        { key: 'decimal_units', label: 'Decimal Units', type: 'number' },
+        { key: 'continuous', label: 'Continuous', type: 'tristate' },
+        { key: 'autoincrement', label: 'Autoincrement', type: 'checkbox' },
+        { key: 'show_thousands_separator', label: 'Thousands Separator', type: 'checkbox' },
+        { key: 'show_spin_buttons', label: 'Spin Buttons', type: 'checkbox' },
+        { key: 'associated_error', label: 'Associated Error', type: 'text' }
+      ],
+      range: [
+        { key: 'min', label: 'Min', type: 'number' },
+        { key: 'max', label: 'Max', type: 'number' },
+        { key: 'step', label: 'Step', type: 'number' }
+      ],
+      date: [
+        { key: 'calendar_s', label: 'Calendars', type: 'json' }
+      ],
+      pointer: [
+        { key: 'entity', label: 'Entity', type: 'text' },
+        { key: 'display_atts', label: 'Display Atts', type: 'json' }
+      ],
+      select: [
+        { key: 'options', label: 'Options', type: 'json' }
+      ],
+      fid: [
+        { key: 'segments', label: 'Segments', type: 'json' },
+        { key: 'scope', label: 'Scope', type: 'text' }
+      ],
+      code: [
+        { key: 'language', label: 'Language', type: 'select', options: ['javascript', 'python'] },
+        { key: 'function_name', label: 'Function Name', type: 'text' },
+        { key: 'parameters', label: 'Parameters', type: 'text' },
+        { key: 'return_type', label: 'Return Type', type: 'text' }
+      ]
+    };
+
+    const fieldDefs = KIND_FIELD_DEFS[kindKey];
+    if (fieldDefs && fieldDefs.length > 0) {
+      editor.appendChild(makeSection(kindKey.charAt(0).toUpperCase() + kindKey.slice(1) + ' Properties', false, (body) => {
+        const subData = kindSubObj || {};
+        const ensureKindChanges = () => {
+          ensureChanges();
+          if (!pendingChanges[idx].att[kindKey]) {
+            pendingChanges[idx].att[kindKey] = { ...subData };
+          }
+        };
+        fieldDefs.forEach(def => {
+          const curVal = subData[def.key];
+          if (def.type === 'select') {
+            const allOpts = ['', ...(def.options || [])];
+            makeField(body, def.label, 'select', [curVal || '', allOpts], (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val || null;
+            });
+          } else if (def.type === 'checkbox') {
+            makeField(body, def.label, 'checkbox', !!curVal, (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val;
+            });
+          } else if (def.type === 'number') {
+            makeField(body, def.label, 'number', curVal != null ? curVal : '', (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val;
+            });
+          } else if (def.type === 'tristate') {
+            makeField(body, def.label, 'select', [curVal === null || curVal === undefined ? '' : String(curVal), ['', 'true', 'false']], (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val === '' ? null : val === 'true';
+            });
+          } else if (def.type === 'json') {
+            const jsonField = document.createElement('div');
+            jsonField.className = 'structure-field';
+            const jLbl = document.createElement('label');
+            jLbl.textContent = def.label;
+            jsonField.appendChild(jLbl);
+            const textarea = document.createElement('textarea');
+            textarea.className = 'structure-json-textarea';
+            textarea.rows = 4;
+            textarea.value = curVal != null ? JSON.stringify(curVal, null, 2) : '';
+            textarea.addEventListener('input', () => {
+              ensureKindChanges();
+              try {
+                pendingChanges[idx].att[kindKey][def.key] = JSON.parse(textarea.value);
+                textarea.style.borderColor = '';
+              } catch (e) {
+                textarea.style.borderColor = '#dc3545';
+              }
+            });
+            jsonField.appendChild(textarea);
+            body.appendChild(jsonField);
+          } else {
+            makeField(body, def.label, 'text', curVal != null ? String(curVal) : '', (val) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = val || null;
+            });
+          }
+        });
+      }));
+    }
+
+    editor.appendChild(makeSection('Visibility', true, (body) => {
+      const visFlags = [
+        'visible', 'visible_in_view', 'visible_in_edit', 'visible_in_new',
+        'visible_in_delete', 'visible_in_copy', 'visible_in_advanced_search',
+        'visible_in_multi_view', 'visible_in_multi_edit', 'visible_in_multi_delete',
+        'visible_in_multi_copy', 'visible_in_export_csv', 'visible_in_export_excel',
+        'visible_in_export_xml', 'visible_in_export_pdf'
+      ];
+      visFlags.forEach(flag => {
+        const val = currentAtt?.[flag] !== undefined ? currentAtt[flag] : true;
+        makeField(body, flag.replace('visible_in_', '').replace('visible', 'visible (global)'), 'checkbox', val, (v) => {
+          ensureChanges();
+          pendingChanges[idx].att[flag] = v;
+        });
+      });
+    }));
+
+    editor.appendChild(makeSection('Validation', true, (body) => {
+      makeField(body, 'Mandatory', 'checkbox', currentAtt?.mandatory || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.mandatory = val;
+      });
+      makeField(body, 'Recommended', 'checkbox', currentAtt?.recomended || false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.recomended = val;
+      });
+      makeField(body, 'Min Length', 'number', currentAtt?.length_min || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.length_min = val;
+      });
+      makeField(body, 'Max Length', 'number', currentAtt?.length_max || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.length_max = val;
+      });
+    }));
+
+    editor.appendChild(makeSection('Display', true, (body) => {
+      makeField(body, 'Prefix', 'text', currentAtt?.prefix || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.prefix = val;
+      });
+      makeField(body, 'Suffix', 'text', currentAtt?.suffix || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.suffix = val;
+      });
+      makeField(body, 'Label Prefix', 'text', currentAtt?.label_prefix || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.label_prefix = val;
+      });
+      makeField(body, 'Label Suffix', 'text', currentAtt?.label_suffix || '', (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.label_suffix = val;
+      });
+      makeField(body, 'Show Label', 'checkbox', currentAtt?.show_label !== false, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.show_label = val;
+      });
+      makeField(body, 'Display Orientation', 'select', [currentAtt?.display_orientation || '', ['', 'horizontal', 'vertical']], (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.display_orientation = val || undefined;
+      });
+    }));
+
+    const kindSpecificKinds = ['select', 'radio', 'range', 'pointer', 'association'];
+    if (kindSpecificKinds.includes(currentKind)) {
+      editor.appendChild(makeSection('Kind-specific (' + currentKind + ')', false, (body) => {
+        body.style.display = 'flex';
+        body.style.flexDirection = 'column';
+        body.style.gap = '8px';
+
+        if (currentKind === 'select' || currentKind === 'radio') {
+          const currentSrc = currentAtt?.options_source || null;
+          const srcToggleDiv = document.createElement('div');
+          srcToggleDiv.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:6px;';
+          const srcLabelInline = document.createElement('label');
+          srcLabelInline.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          const srcRadioInline = document.createElement('input');
+          srcRadioInline.type = 'radio';
+          srcRadioInline.name = 'opts_source_' + idx;
+          srcRadioInline.checked = !currentSrc;
+          srcLabelInline.appendChild(srcRadioInline);
+          srcLabelInline.appendChild(document.createTextNode(t('relation.options_source.inline') || 'Inline options'));
+          const srcLabelExt = document.createElement('label');
+          srcLabelExt.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          const srcRadioExt = document.createElement('input');
+          srcRadioExt.type = 'radio';
+          srcRadioExt.name = 'opts_source_' + idx;
+          srcRadioExt.checked = !!currentSrc;
+          srcLabelExt.appendChild(srcRadioExt);
+          srcLabelExt.appendChild(document.createTextNode(t('relation.options_source.external') || 'External source'));
+          srcToggleDiv.appendChild(srcLabelInline);
+          srcToggleDiv.appendChild(srcLabelExt);
+          body.appendChild(srcToggleDiv);
+
+          const srcConfigDiv = document.createElement('div');
+          srcConfigDiv.style.cssText = 'display:' + (currentSrc ? 'flex' : 'none') + ';flex-direction:column;gap:4px;padding:4px 0;';
+          const srcEntitySelect = document.createElement('select');
+          srcEntitySelect.style.cssText = 'font-size:12px;padding:2px 6px;';
+          ['text_options', 'color_options'].forEach(ent => {
+            const o = document.createElement('option');
+            o.value = ent;
+            o.textContent = ent === 'text_options' ? 'TextOptions' : 'ColorOptions';
+            if (currentSrc?.entity === ent) o.selected = true;
+            srcEntitySelect.appendChild(o);
+          });
+          const srcNameInput = document.createElement('input');
+          srcNameInput.type = 'text';
+          srcNameInput.placeholder = t('relation.options_source.name') || 'Option set name';
+          srcNameInput.value = currentSrc?.name || '';
+          srcNameInput.style.cssText = 'font-size:12px;padding:2px 6px;';
+          const srcEntityLabel = document.createElement('label');
+          srcEntityLabel.style.cssText = 'font-size:11px;';
+          srcEntityLabel.textContent = t('relation.options_source.entity') || 'Source type';
+          srcEntityLabel.appendChild(srcEntitySelect);
+          const srcNameLabel = document.createElement('label');
+          srcNameLabel.style.cssText = 'font-size:11px;';
+          srcNameLabel.textContent = t('relation.options_source.name') || 'Option set name';
+          srcNameLabel.appendChild(srcNameInput);
+          srcConfigDiv.appendChild(srcEntityLabel);
+          srcConfigDiv.appendChild(srcNameLabel);
+          body.appendChild(srcConfigDiv);
+
+          const inlineWrap = document.createElement('div');
+          inlineWrap.style.display = currentSrc ? 'none' : '';
+
+          const commitSource = () => {
+            ensureChanges();
+            if (srcRadioExt.checked) {
+              pendingChanges[idx].att.options_source = { entity: srcEntitySelect.value, name: srcNameInput.value };
+              srcConfigDiv.style.display = 'flex';
+              inlineWrap.style.display = 'none';
+            } else {
+              pendingChanges[idx].att.options_source = null;
+              srcConfigDiv.style.display = 'none';
+              inlineWrap.style.display = '';
+            }
+          };
+          srcRadioInline.addEventListener('change', commitSource);
+          srcRadioExt.addEventListener('change', commitSource);
+          srcEntitySelect.addEventListener('change', commitSource);
+          srcNameInput.addEventListener('input', commitSource);
+
+          const optLabel = document.createElement('label');
+          optLabel.textContent = t('relation.misc.options_key_label');
+          optLabel.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);font-weight:500;';
+          inlineWrap.appendChild(optLabel);
+
+          const currentOptions = currentAtt?.options || {};
+          const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+
+          function normalizeOptions(opts) {
+            const defLang = window.currentLang || 'pt';
+            if (Array.isArray(opts)) {
+              return opts.map(o => {
+                if (typeof o === 'string') return { key: o, items: [{ key: o, i18n: { [defLang]: o } }] };
+                if (o.key && o.items) return o;
+                if (o.key && o.label) {
+                  const i18n = typeof o.label === 'object' ? o.label : { [defLang]: String(o.label) };
+                  return { key: o.key, items: [{ key: o.key, i18n }] };
+                }
+                return { key: String(o), items: [{ key: String(o), i18n: { [defLang]: String(o) } }] };
+              });
+            }
+            return Object.entries(opts).map(([k, v]) => {
+              if (Array.isArray(v)) {
+                const items = v.map(item => {
+                  if (typeof item === 'object' && item !== null) {
+                    const entries = Object.entries(item);
+                    if (entries.length === 1) {
+                      const itemVal = entries[0][1];
+                      const i18n = typeof itemVal === 'object' && itemVal !== null ? itemVal : { [defLang]: String(itemVal) };
+                      return { key: entries[0][0], i18n };
+                    }
+                    return { key: JSON.stringify(item), i18n: {} };
+                  }
+                  return { key: String(item), i18n: { [defLang]: String(item) } };
+                });
+                return { key: k, items };
+              }
+              if (typeof v === 'object' && v !== null) {
+                return { key: k, items: [{ key: k, i18n: v }] };
+              }
+              return { key: k, items: [{ key: k, i18n: { [defLang]: String(v) } }] };
+            });
+          }
+
+          function serializeOptions(optEntries) {
+            const result = {};
+            optEntries.forEach(entry => {
+              if (!entry.key) return;
+              result[entry.key] = entry.items.map(item => {
+                const obj = {};
+                obj[item.key || entry.key] = { ...item.i18n };
+                return obj;
+              });
+            });
+            return result;
+          }
+
+          const optEntries = normalizeOptions(currentOptions);
+
+          function buildOptionsEditor(entries) {
+            const container = document.createElement('div');
+            container.className = 'structure-options-entries';
+
+            entries.forEach((entry, eIdx) => {
+              const entryDiv = document.createElement('div');
+              entryDiv.className = 'structure-options-entry';
+
+              const entryHeader = document.createElement('div');
+              entryHeader.className = 'structure-options-entry-header';
+              const keyInput = document.createElement('input');
+              keyInput.type = 'text';
+              keyInput.className = 'structure-options-key-input';
+              keyInput.placeholder = t('relation.assoc.key_placeholder');
+              keyInput.value = entry.key || '';
+              keyInput.addEventListener('input', () => {
+                entries[eIdx].key = keyInput.value;
+                commitOptions();
+              });
+              entryHeader.appendChild(keyInput);
+
+              const addItemBtn = document.createElement('button');
+              addItemBtn.type = 'button';
+              addItemBtn.className = 'structure-btn-apply';
+              addItemBtn.style.cssText = 'font-size:10px;padding:1px 6px;';
+              addItemBtn.textContent = '+';
+              addItemBtn.title = t('relation.structure.options_add_item');
+              addItemBtn.addEventListener('click', () => {
+                entries[eIdx].items.push({ key: '', i18n: {} });
+                rebuildEditor();
+                commitOptions();
+              });
+              entryHeader.appendChild(addItemBtn);
+
+              const removeEntryBtn = document.createElement('button');
+              removeEntryBtn.type = 'button';
+              removeEntryBtn.className = 'multi-input-remove';
+              removeEntryBtn.innerHTML = '✕';
+              removeEntryBtn.title = t('relation.multi.remove');
+              removeEntryBtn.addEventListener('click', () => {
+                entries.splice(eIdx, 1);
+                rebuildEditor();
+                commitOptions();
+              });
+              entryHeader.appendChild(removeEntryBtn);
+              entryDiv.appendChild(entryHeader);
+
+              entry.items.forEach((item, iIdx) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'structure-options-item';
+
+                const itemKeyInput = document.createElement('input');
+                itemKeyInput.type = 'text';
+                itemKeyInput.className = 'structure-options-item-key';
+                itemKeyInput.placeholder = t('relation.structure.options_item_key');
+                itemKeyInput.value = item.key || '';
+                itemKeyInput.addEventListener('input', () => {
+                  entries[eIdx].items[iIdx].key = itemKeyInput.value;
+                  commitOptions();
+                });
+                itemDiv.appendChild(itemKeyInput);
+
+                const i18nContainer = document.createElement('div');
+                i18nContainer.className = 'structure-i18n-container';
+                i18nLangs.forEach(lang => {
+                  const langRow = document.createElement('div');
+                  langRow.className = 'structure-i18n-row';
+                  const langLabel = document.createElement('span');
+                  langLabel.className = 'structure-i18n-lang';
+                  langLabel.textContent = lang;
+                  langRow.appendChild(langLabel);
+                  const langInput = document.createElement('input');
+                  langInput.type = 'text';
+                  langInput.className = 'structure-i18n-input';
+                  langInput.value = item.i18n?.[lang] || '';
+                  langInput.placeholder = lang;
+                  langInput.addEventListener('input', () => {
+                    if (!entries[eIdx].items[iIdx].i18n) entries[eIdx].items[iIdx].i18n = {};
+                    entries[eIdx].items[iIdx].i18n[lang] = langInput.value;
+                    commitOptions();
+                  });
+                  langRow.appendChild(langInput);
+                  i18nContainer.appendChild(langRow);
+                });
+                itemDiv.appendChild(i18nContainer);
+
+                if (entry.items.length > 1) {
+                  const removeItemBtn = document.createElement('button');
+                  removeItemBtn.type = 'button';
+                  removeItemBtn.className = 'multi-input-remove';
+                  removeItemBtn.style.cssText = 'align-self:flex-start;margin-top:2px;';
+                  removeItemBtn.innerHTML = '✕';
+                  removeItemBtn.title = t('relation.multi.remove');
+                  removeItemBtn.addEventListener('click', () => {
+                    entries[eIdx].items.splice(iIdx, 1);
+                    rebuildEditor();
+                    commitOptions();
+                  });
+                  itemDiv.appendChild(removeItemBtn);
+                }
+                entryDiv.appendChild(itemDiv);
+              });
+
+              container.appendChild(entryDiv);
+            });
+
+            const addEntryBtn = document.createElement('button');
+            addEntryBtn.type = 'button';
+            addEntryBtn.className = 'structure-btn-apply';
+            addEntryBtn.style.cssText = 'font-size:11px;margin-top:4px;padding:2px 10px;align-self:flex-start;';
+            addEntryBtn.textContent = '+ ' + t('relation.structure.options_add_entry');
+            addEntryBtn.addEventListener('click', () => {
+              entries.push({ key: '', items: [{ key: '', i18n: {} }] });
+              rebuildEditor();
+              commitOptions();
+            });
+            container.appendChild(addEntryBtn);
+
+            return container;
+          }
+
+          let editorContainer = buildOptionsEditor(optEntries);
+          inlineWrap.appendChild(editorContainer);
+
+          function rebuildEditor() {
+            const newEditor = buildOptionsEditor(optEntries);
+            editorContainer.replaceWith(newEditor);
+            editorContainer = newEditor;
+          }
+
+          function commitOptions() {
+            ensureChanges();
+            pendingChanges[idx].att.options = serializeOptions(optEntries);
+          }
+
+          const colName = row.name;
+          const externalOpts = st.options?.[colName];
+          if (externalOpts && typeof externalOpts === 'object' && Object.keys(externalOpts).length > 0 && (!currentAtt?.options || Object.keys(currentAtt.options).length === 0)) {
+            const migrateInfo = document.createElement('div');
+            migrateInfo.style.cssText = 'font-size:11px;color:var(--warning-foreground, #b58900);background:var(--warning-bg, #fff8e1);padding:6px 8px;border-radius:4px;margin-top:4px;';
+            migrateInfo.textContent = tf('relation.misc.options_migrate_warning', { col: colName });
+            const migrateBtn = document.createElement('button');
+            migrateBtn.textContent = t('relation.misc.options_migrate_btn');
+            migrateBtn.className = 'structure-btn-apply';
+            migrateBtn.style.cssText = 'font-size:11px;margin-left:8px;padding:2px 8px;';
+            migrateBtn.addEventListener('click', () => {
+              ensureChanges();
+              pendingChanges[idx].att.options = { ...externalOpts };
+              reRender();
+            });
+            migrateInfo.appendChild(migrateBtn);
+            inlineWrap.appendChild(migrateInfo);
+          }
+          body.appendChild(inlineWrap);
+        }
+
+        if (currentKind === 'range') {
+          makeField(body, 'Min', 'number', currentAtt?.range?.min ?? 0, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.range) pendingChanges[idx].att.range = { ...(currentAtt?.range || {}) };
+            pendingChanges[idx].att.range.min = val;
+          });
+          makeField(body, 'Max', 'number', currentAtt?.range?.max ?? 100, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.range) pendingChanges[idx].att.range = { ...(currentAtt?.range || {}) };
+            pendingChanges[idx].att.range.max = val;
+          });
+        }
+
+        if (currentKind === 'pointer') {
+          const targetInfo = document.createElement('div');
+          targetInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
+          const pc = currentAtt?.pointer || {};
+          targetInfo.textContent = t('relation.assoc.targets') + (pc.targets ? pc.targets.map(t => t.target_entity).join(', ') : 'none');
+          body.appendChild(targetInfo);
+        }
+
+        if (currentKind === 'association') {
+          const assocInfo = document.createElement('div');
+          assocInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
+          const ac = currentAtt?.association || {};
+          assocInfo.textContent = t('relation.assoc.counterparts') + (ac.counterparts ? ac.counterparts.join(', ') : 'none');
+          body.appendChild(assocInfo);
+        }
+      }));
+    }
+  }
+
+  const kindChanged = pendingChanges[idx]?.kind && pendingChanges[idx].kind !== row.originalKind;
+
+  if (kindChanged) {
+    const convInfo = canConvertKind(row.originalKind, pendingChanges[idx].kind);
+    const infoDiv = document.createElement('div');
+    infoDiv.style.cssText = 'margin-top:8px;padding:6px 10px;border-radius:4px;font-size:12px;';
+    if (!convInfo.possible) {
+      infoDiv.className = 'structure-conversion-info impossible';
+      infoDiv.textContent = tf('relation.misc.conversion_not_possible', {from: row.originalKind, to: pendingChanges[idx].kind});
+    } else if (!convInfo.lossless) {
+      infoDiv.className = 'structure-conversion-info lossy';
+      infoDiv.textContent = tf('relation.misc.conversion_lose_precision', {from: row.originalKind, to: pendingChanges[idx].kind});
+    } else {
+      infoDiv.className = 'structure-conversion-info lossless';
+      infoDiv.textContent = tf('relation.misc.conversion_lossless', {from: row.originalKind, to: pendingChanges[idx].kind});
+    }
+    editor.appendChild(infoDiv);
+  }
+
+  const panelActions = document.createElement('div');
+  panelActions.className = 'structure-att-panel-actions';
+
+  const panelSaveBtn = document.createElement('button');
+  panelSaveBtn.className = 'structure-btn-apply';
+  panelSaveBtn.innerHTML = '✓ ' + t('relation.structure.panel_save');
+  panelSaveBtn.addEventListener('click', () => {
+    if (typeof onPanelSave === 'function') onPanelSave();
+  });
+
+  const panelCancelBtn = document.createElement('button');
+  panelCancelBtn.className = 'structure-btn-cancel';
+  panelCancelBtn.innerHTML = '✗ ' + t('relation.structure.panel_cancel');
+  panelCancelBtn.addEventListener('click', () => {
+    if (typeof onPanelCancel === 'function') onPanelCancel();
+  });
+
+  panelActions.appendChild(panelSaveBtn);
+  panelActions.appendChild(panelCancelBtn);
+  editor.appendChild(panelActions);
+
+  return editor;
+}
+
+export function applySingleStructureChange(idx, row, st, changes) {
+  if (!changes) return;
+
+  const colName = row.name;
+
+  if (changes.kind && changes.kind !== row.originalKind) {
+    const newKind = changes.kind;
+    const oldKind = row.originalKind;
+
+    st.relation.items.forEach(item => {
+      if (item[colName] !== undefined) {
+        item[colName] = convertValueForKindChange(item[colName], oldKind, newKind);
+      }
+    });
+
+    if (st.relation.columns[colName]) {
+      if (isAttObject(st.relation.columns[colName])) {
+        st.relation.columns[colName].attribute_kind = [getAttKindFromType(newKind)];
+      } else {
+        st.relation.columns[colName] = newKind;
+      }
+    }
+  }
+
+  if (changes.convertToAtt) {
+    const currentType = changes.kind || row.originalKind;
+    const newAtt = { ...DEFAULT_ATT, attribute_kind: [getAttKindFromType(currentType)] };
+    if (changes.att) Object.assign(newAtt, changes.att);
+    st.relation.columns[colName] = newAtt;
+  } else if (changes.att && isAttObject(st.relation.columns[colName])) {
+    Object.assign(st.relation.columns[colName], changes.att);
+  }
+
+  if (changes.newDisplayName !== undefined && isAttObject(st.relation.columns[colName])) {
+    st.relation.columns[colName].name = changes.newDisplayName;
+  }
+  if (changes.newShortName !== undefined && isAttObject(st.relation.columns[colName])) {
+    st.relation.columns[colName].short_name = changes.newShortName;
+  }
+  if (changes.newMultiple !== undefined) {
+    if (!isAttObject(st.relation.columns[colName])) {
+      const currentType = changes.kind || row.originalKind;
+      st.relation.columns[colName] = { ...DEFAULT_ATT, attribute_kind: [getAttKindFromType(currentType)] };
+    }
+    st.relation.columns[colName].multiple = changes.newMultiple;
+  }
+
+  if (changes.newName && changes.newName !== colName) {
+    const newName = changes.newName.trim();
+    if (newName && !st.relation.columns[newName]) {
+      const newColumns = {};
+      for (const [k, v] of Object.entries(st.relation.columns)) {
+        if (k === colName) newColumns[newName] = v;
+        else newColumns[k] = v;
+      }
+      st.relation.columns = newColumns;
+      st.relation.items.forEach(item => {
+        if (colName in item) {
+          item[newName] = item[colName];
+          delete item[colName];
+        }
+      });
+    }
+  }
+}
+
+export function applyAllStructureChanges(st, structureRows, pendingChanges) {
+  for (const [idxStr, changes] of Object.entries(pendingChanges)) {
+    const idx = parseInt(idxStr);
+    if (isNaN(idx) || !structureRows[idx] || !changes) continue;
+    applySingleStructureChange(idx, structureRows[idx], st, changes);
+  }
+
+  const orderChanges = [];
+  for (const [idxStr, changes] of Object.entries(pendingChanges)) {
+    if (changes && changes.newOrder !== undefined) {
+      const idx = parseInt(idxStr);
+      orderChanges.push({ fromIdx: idx, toIdx: changes.newOrder, name: structureRows[idx].name });
+    }
+  }
+
+  if (orderChanges.length > 0) {
+    const colNames = Object.keys(st.relation.columns);
+    const reordered = [...colNames];
+
+    orderChanges.sort((a, b) => a.toIdx - b.toIdx);
+    orderChanges.forEach(oc => {
+      const currentPos = reordered.indexOf(oc.name);
+      if (currentPos === -1) return;
+      reordered.splice(currentPos, 1);
+      const insertAt = Math.max(0, Math.min(reordered.length, oc.toIdx));
+      reordered.splice(insertAt, 0, oc.name);
+    });
+
+    const newColumns = {};
+    reordered.forEach(name => {
+      newColumns[name] = st.relation.columns[name];
+    });
+    st.relation.columns = newColumns;
+  }
+
+  const resolved = resolveAttColumns(st.relation.columns);
+  st.columnNames = resolved.names;
+  st.columnTypes = resolved.types;
+  st.columnAtts = resolved.atts;
+  buildColumnDependencies(st);
+}
+
+export function initDiagramView(st = state) {
+  renderDiagram(st);
+  setupDiagramClickHandler(st);
+  
+  const diagramView = st.container ? st.container.querySelector('.view-analysis .analysis-clustering') : el('.view-analysis .analysis-clustering');
+  if (!diagramView) return;
+  
+  const clusterBtn = diagramView.querySelector('.btn-run-clustering');
+  if (clusterBtn) {
+    const newBtn = clusterBtn.cloneNode(true);
+    clusterBtn.parentNode.replaceChild(newBtn, clusterBtn);
+    newBtn.addEventListener('click', () => runClustering(st));
+  }
+  const clustersColBtn = diagramView.querySelector('.btn-clusters-as-column');
+  if (clustersColBtn) {
+    const newBtn2 = clustersColBtn.cloneNode(true);
+    clustersColBtn.parentNode.replaceChild(newBtn2, clustersColBtn);
+    newBtn2.addEventListener('click', () => addClustersAsColumn(st));
+  }
+}
