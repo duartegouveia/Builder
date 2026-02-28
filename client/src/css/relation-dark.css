@@ -304,6 +304,35 @@
   color: var(--palette-4);
 }
 
+/* --- Color Wheel Panel --- */
+[data-theme="dark"] .cw-btn {
+  background: var(--slate-200);
+  border-color: var(--slate-300);
+  color: var(--slate-900);
+}
+
+[data-theme="dark"] .cw-btn:hover {
+  background: var(--slate-300);
+}
+
+[data-theme="dark"] .cw-btn-primary {
+  background: var(--palette-1);
+  color: white;
+  border-color: var(--palette-1);
+}
+
+[data-theme="dark"] .cw-btn-primary:hover {
+  background: var(--palette-1);
+}
+
+[data-theme="dark"] .cw-harmony-select,
+[data-theme="dark"] .cw-font-select,
+[data-theme="dark"] .cw-color-hex {
+  background: var(--slate-200);
+  border-color: var(--slate-300);
+  color: var(--slate-900);
+}
+
 /* --- Agenda --- */
 [data-theme="dark"] .rel-agenda-cell.rel-agenda-empty {
   background: transparent;
