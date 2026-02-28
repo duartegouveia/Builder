@@ -52,12 +52,47 @@ export const ALL_FILES_CSS = [
 ];
 
 export const VISUAL_THEMES = [
-  { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' } },
-  { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
-  { id: 'warm', label: { pt: 'Quente', en: 'Warm', es: 'Cálido', fr: 'Chaud', it: 'Caldo', de: 'Warm' } },
-  { id: 'cool', label: { pt: 'Frio', en: 'Cool', es: 'Frío', fr: 'Froid', it: 'Freddo', de: 'Kühl' } },
-  { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' } },
-  { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' } },
+  {
+    group: 'general',
+    groupLabel: { pt: 'Geral', en: 'General', es: 'General', fr: 'Général', it: 'Generale', de: 'Allgemein' },
+    themes: [
+      { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' } },
+      { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
+      { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' } },
+      { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' } },
+    ]
+  },
+  {
+    group: 'colors',
+    groupLabel: { pt: 'Cores', en: 'Colors', es: 'Colores', fr: 'Couleurs', it: 'Colori', de: 'Farben' },
+    themes: [
+      { id: 'warm', label: { pt: 'Quente', en: 'Warm', es: 'Cálido', fr: 'Chaud', it: 'Caldo', de: 'Warm' }, swatch: '#d97706' },
+      { id: 'cool', label: { pt: 'Frio', en: 'Cool', es: 'Frío', fr: 'Froid', it: 'Freddo', de: 'Kühl' }, swatch: '#4f46e5' },
+      { id: 'ocean', label: { pt: 'Oceano', en: 'Ocean', es: 'Océano', fr: 'Océan', it: 'Oceano', de: 'Ozean' }, swatch: '#0ea5e9' },
+      { id: 'forest', label: { pt: 'Floresta', en: 'Forest', es: 'Bosque', fr: 'Forêt', it: 'Foresta', de: 'Wald' }, swatch: '#16a34a' },
+      { id: 'rose', label: { pt: 'Rosa', en: 'Rose', es: 'Rosa', fr: 'Rose', it: 'Rosa', de: 'Rosa' }, swatch: '#e11d48' },
+      { id: 'violet', label: { pt: 'Violeta', en: 'Violet', es: 'Violeta', fr: 'Violet', it: 'Viola', de: 'Violett' }, swatch: '#7c3aed' },
+      { id: 'slate', label: { pt: 'Ardósia', en: 'Slate', es: 'Pizarra', fr: 'Ardoise', it: 'Ardesia', de: 'Schiefer' }, swatch: '#475569' },
+    ]
+  },
+  {
+    group: 'seasons',
+    groupLabel: { pt: 'Estações', en: 'Seasons', es: 'Estaciones', fr: 'Saisons', it: 'Stagioni', de: 'Jahreszeiten' },
+    themes: [
+      { id: 'spring', label: { pt: 'Primavera', en: 'Spring', es: 'Primavera', fr: 'Printemps', it: 'Primavera', de: 'Frühling' }, swatch: '#10b981' },
+      { id: 'summer', label: { pt: 'Verão', en: 'Summer', es: 'Verano', fr: 'Été', it: 'Estate', de: 'Sommer' }, swatch: '#f97316' },
+      { id: 'autumn', label: { pt: 'Outono', en: 'Autumn', es: 'Otoño', fr: 'Automne', it: 'Autunno', de: 'Herbst' }, swatch: '#b45309' },
+      { id: 'winter', label: { pt: 'Inverno', en: 'Winter', es: 'Invierno', fr: 'Hiver', it: 'Inverno', de: 'Winter' }, swatch: '#06b6d4' },
+    ]
+  },
+  {
+    group: 'mood',
+    groupLabel: { pt: 'Atmosfera', en: 'Mood', es: 'Ambiente', fr: 'Ambiance', it: 'Atmosfera', de: 'Stimmung' },
+    themes: [
+      { id: 'zen', label: { pt: 'Zen', en: 'Zen', es: 'Zen', fr: 'Zen', it: 'Zen', de: 'Zen' }, swatch: '#6b7280' },
+      { id: 'retro', label: { pt: 'Retro', en: 'Retro', es: 'Retro', fr: 'Rétro', it: 'Retrò', de: 'Retro' }, swatch: '#a16207' },
+    ]
+  },
 ];
 
 export const FONT_SCALE_STEPS = [75, 85, 90, 95, 100, 105, 110, 120, 130, 150];

@@ -240,8 +240,25 @@
     min-height: var(--touch-target-min);
   }
 
-  #visual-theme-select {
-    max-width: 120px;
+  .theme-picker-display {
+    max-width: 100px;
+    min-height: var(--touch-target-min, 36px);
+  }
+
+  .theme-picker-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 60px;
+  }
+
+  .theme-picker-dropdown {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    max-height: 60vh;
+    min-width: auto;
   }
 
   #font-scale-display {
