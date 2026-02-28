@@ -217,7 +217,7 @@
 }
 
 .relation-table th {
-  background: var(--slate-100);
+  background: var(--palette-1-tint-1);
   font-weight: var(--font-semibold);
   position: sticky;
   top: 0;
@@ -369,7 +369,7 @@
 }
 
 .relation-table tbody tr:hover {
-  background: var(--bg-hover, var(--slate-50));
+  background: var(--bg-hover, var(--palette-2-alpha-5));
 }
 
 .relation-cell-input {
@@ -859,17 +859,17 @@
 }
 
 .relation-th-sortable:hover {
-  background: var(--slate-200);
+  background: var(--palette-2-tint-1);
 }
 
 .relation-th-content.filter-active {
-  background: var(--primary-50);
+  background: var(--palette-4-tint-2);
   border-radius: var(--radius-sm);
 }
 
 .sort-indicator {
   margin-left: 4px;
-  color: var(--primary);
+  color: var(--palette-4);
   font-weight: var(--font-semibold);
 }
 
@@ -880,11 +880,11 @@
 }
 
 .row-selected {
-  background: var(--primary-50);
+  background: var(--palette-1-alpha-10);
 }
 
 .row-selected:hover {
-  background: var(--primary-100);
+  background: var(--palette-1-alpha-25);
 }
 
 table.relation-table tbody tr.row-highlighted,
@@ -1006,7 +1006,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .btn-page:hover:not(:disabled) {
-  background: var(--slate-100);
+  background: var(--palette-2-alpha-10);
 }
 
 .btn-page:disabled {
@@ -1070,7 +1070,8 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 .column-menu-header {
   padding: var(--space-2) var(--space-3);
-  background: var(--slate-100);
+  background: var(--palette-3-tint-1);
+  color: var(--palette-3-shade-2);
   font-weight: var(--font-semibold);
   font-size: var(--text-base);
   border-bottom: 1px solid var(--border);
@@ -1102,7 +1103,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .accordion-header:hover {
-  background: var(--slate-50);
+  background: var(--palette-2-alpha-10);
 }
 
 .accordion-arrow {
@@ -1137,7 +1138,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .column-menu-item:hover {
-  background: var(--slate-100);
+  background: var(--palette-2-alpha-10);
 }
 
 .column-menu-item.disabled,
@@ -1739,6 +1740,8 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
   font-weight: var(--font-semibold);
+  background: var(--palette-3-tint-1);
+  color: var(--palette-3-shade-2);
 }
 
 .stats-panel-content {
@@ -1767,7 +1770,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 .stats-subtitle {
   font-weight: var(--font-semibold);
   font-size: var(--text-sm);
-  color: var(--muted-foreground);
+  color: var(--palette-3-shade-2);
   margin-top: var(--space-2);
   margin-bottom: var(--space-1);
 }
@@ -2414,7 +2417,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .nested-relation-table-dynamic tbody tr:hover {
-  background: var(--slate-50);
+  background: var(--palette-2-alpha-5);
 }
 
 .nested-pagination {
@@ -2456,7 +2459,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 }
 
 .nested-relation-table th {
-  background: var(--slate-100);
+  background: var(--palette-1-tint-1);
   font-weight: var(--font-semibold);
 }
 
@@ -2757,14 +2760,14 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
 
 /* Column menu active state */
 .column-menu-item.active {
-  background: var(--primary-50);
-  color: var(--primary-600);
+  background: var(--palette-4-tint-1);
+  color: var(--palette-4-shade-2);
 }
 
 /* AI Panel Styles */
 .ai-panel {
-  background: linear-gradient(135deg, var(--primary-50) 0%, var(--slate-50) 100%);
-  border: 1px solid var(--primary-200);
+  background: linear-gradient(135deg, var(--palette-5-tint-1) 0%, var(--slate-50) 100%);
+  border: 1px solid var(--palette-5-tint-2);
   border-radius: var(--radius);
   margin-bottom: var(--space-4);
   overflow: hidden;
@@ -2775,10 +2778,10 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   justify-content: space-between;
   align-items: center;
   padding: var(--space-3) var(--space-4);
-  background: var(--primary-100);
-  border-bottom: 1px solid var(--primary-200);
+  background: var(--palette-3-tint-1);
+  border-bottom: 1px solid var(--palette-3-tint-2);
   font-weight: var(--font-semibold);
-  color: var(--primary-700);
+  color: var(--palette-3-shade-2);
 }
 
 .ai-panel-content {
@@ -3101,7 +3104,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .always-visible-menu .column-menu-item:hover {
-  background: var(--muted);
+  background: var(--palette-2-alpha-10);
 }
 
 .always-visible-menu .column-menu-item:disabled {
@@ -3165,7 +3168,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .checked-actions-menu .column-menu-item:hover {
-  background: var(--muted);
+  background: var(--palette-2-alpha-10);
 }
 
 .checked-actions-menu .column-menu-item:disabled {
@@ -3190,14 +3193,14 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 
 .view-tab:hover {
-  background: var(--slate-100);
+  background: var(--palette-2-alpha-10);
   color: var(--foreground);
 }
 
 .view-tab.active {
-  background: var(--primary-50);
-  color: var(--primary-600);
-  border-bottom-color: var(--primary);
+  background: var(--palette-4-tint-1);
+  color: var(--palette-4-shade-2);
+  border-bottom-color: var(--palette-4);
 }
 
 .view-content {

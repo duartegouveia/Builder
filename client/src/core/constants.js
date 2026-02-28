@@ -51,17 +51,16 @@ export const ALL_FILES_CSS = [
   'css/virtual-keyboard.css',
 ];
 
+export const VISUAL_STYLES = [
+  { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Standard', it: 'Standard', de: 'Standard' } },
+  { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
+  { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Weich' } },
+  { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Haut Contraste', it: 'Alto Contrasto', de: 'Hoher Kontrast' } },
+  { id: 'spacious', label: { pt: 'Espaçoso', en: 'Spacious', es: 'Espacioso', fr: 'Spacieux', it: 'Spazioso', de: 'Geräumig' } },
+  { id: 'monospace', label: { pt: 'Monoespaçado', en: 'Monospace', es: 'Monoespaciado', fr: 'Monospace', it: 'Monospaziato', de: 'Monospace' } },
+];
+
 export const VISUAL_THEMES = [
-  {
-    group: 'general',
-    groupLabel: { pt: 'Geral', en: 'General', es: 'General', fr: 'Général', it: 'Generale', de: 'Allgemein' },
-    themes: [
-      { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
-      { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
-      { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
-      { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
-    ]
-  },
   {
     group: 'colors',
     groupLabel: { pt: 'Cores', en: 'Colors', es: 'Colores', fr: 'Couleurs', it: 'Colori', de: 'Farben' },

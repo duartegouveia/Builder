@@ -4,7 +4,7 @@
 .view-saved,
 .view-structure {
   padding: var(--space-4);
-  background: linear-gradient(135deg, var(--primary-50) 0%, var(--slate-50) 100%);
+  background: linear-gradient(135deg, var(--palette-5-tint-1) 0%, var(--slate-50) 100%);
   border-radius: var(--radius);
 }
 
@@ -17,7 +17,7 @@
   display: block;
   font-weight: var(--font-medium);
   font-size: var(--text-base);
-  color: var(--primary-700);
+  color: var(--palette-3-shade-2);
   margin-bottom: var(--space-1);
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -70,14 +70,14 @@
 .pivot-help-panel,
 .analysis-help-panel,
 .ai-help-panel {
-  background: var(--blue-50);
-  border: 1px solid var(--primary-200);
+  background: var(--palette-5-tint-1);
+  border: 1px solid var(--palette-5-tint-2);
   border-radius: var(--radius);
   padding: var(--space-3);
   margin-bottom: var(--space-3);
   font-size: var(--text-base);
   line-height: 1.5;
-  color: var(--slate-700);
+  color: var(--palette-5-shade-2);
   flex: 1;
 }
 
@@ -166,7 +166,7 @@
 }
 
 .ai-comparison-content tr:nth-child(even) td {
-  background: var(--palette-1-alpha);
+  background: var(--palette-5-alpha-5);
 }
 
 .ai-comparison-error {

@@ -1,6 +1,6 @@
 import './styles.css';
 import { CALENDAR_DEFINITIONS, UTC_OFFSETS, CALENDAR_VALIDATION_MESSAGES, CALENDAR_DESCRIPTIONS, isGregorianLeapYear, gregorianDaysInMonth, gregorianDaysInYear, gregorianToJDN, jdnToGregorian, gregorianWeekday, weekdayFromJDN, isHijriLeapYear, hijriDaysInMonth, hijriToJDN, jdnToHijri, isJulianLeapYear, julianToJDN, jdnToJulian, rumiToJDN, jdnToRumi, isFrenchRepublicanLeapYear, frenchRepublicanToJDN, jdnToFrenchRepublican, chineseApproxToJDN, jdnToChineseApprox, getJapaneseEra, japaneseToJDN, jdnToJapanese, convertBetweenCalendars, calendarToJDN, jdnToCalendar, timeToFraction, fractionToTime, timeToSwatchBeats, swatchBeatsToTime, timeToDecimal, decimalToTime, applyTimezoneOffset, dateToNumericValue, numericValueToDate, validateDateComponents, getCalendarUnitRange, canUseNativeDateInput, checkCalendarConsistency, formatCalendarDate, getCalendarDescription } from './calendar-engine.js';
-import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS, VISUAL_THEMES, FONT_SCALE_STEPS, FONT_SCALE_DEFAULT } from './core/constants.js';
+import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS, VISUAL_THEMES, VISUAL_STYLES, FONT_SCALE_STEPS, FONT_SCALE_DEFAULT } from './core/constants.js';
 
 const all_entities = {};
 
@@ -31159,6 +31159,43 @@ function init() {
         themeToggle.textContent = '🌙';
         localStorage.setItem('relation_theme', 'dark');
       }
+    });
+  }
+
+  const stylePicker = document.getElementById('visual-style-picker');
+  if (stylePicker) {
+    const savedStyle = localStorage.getItem('relation_visual_style') || 'default';
+    if (savedStyle && savedStyle !== 'default') {
+      document.documentElement.setAttribute('data-visual-style', savedStyle);
+    }
+    const lang = window.currentLang || 'pt';
+    const styleSelect = document.createElement('select');
+    styleSelect.setAttribute('data-testid', 'select-visual-style');
+    styleSelect.style.cssText = 'padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; cursor: pointer;';
+    VISUAL_STYLES.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.label[lang] || s.label.en || s.id;
+      if (s.id === savedStyle) opt.selected = true;
+      styleSelect.appendChild(opt);
+    });
+    styleSelect.addEventListener('change', () => {
+      const val = styleSelect.value;
+      if (val === 'default') {
+        document.documentElement.removeAttribute('data-visual-style');
+      } else {
+        document.documentElement.setAttribute('data-visual-style', val);
+      }
+      localStorage.setItem('relation_visual_style', val);
+    });
+    stylePicker.appendChild(styleSelect);
+    window.addEventListener('languageChanged', () => {
+      const curLang = window.currentLang || 'pt';
+      VISUAL_STYLES.forEach((s, i) => {
+        if (styleSelect.options[i]) {
+          styleSelect.options[i].textContent = s.label[curLang] || s.label.en || s.id;
+        }
+      });
     });
   }
 
