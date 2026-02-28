@@ -6369,13 +6369,13 @@ function updateHeaderCheckbox(st = state, container = null) {
     : el('.select-all-checkbox');
   if (!headerCheckbox) return;
   
-  const pageIndices = getCurrentPageIndices(st);
-  const selectedInPage = pageIndices.filter(i => getSelectedRows(st).has(i)).length;
+  const allIndices = getSortedIndices(st);
+  const selectedCount = allIndices.filter(i => getSelectedRows(st).has(i)).length;
   
-  if (selectedInPage === 0) {
+  if (selectedCount === 0) {
     headerCheckbox.checked = false;
     headerCheckbox.indeterminate = false;
-  } else if (selectedInPage === pageIndices.length) {
+  } else if (selectedCount === allIndices.length) {
     headerCheckbox.checked = true;
     headerCheckbox.indeterminate = false;
   } else {
@@ -6385,13 +6385,13 @@ function updateHeaderCheckbox(st = state, container = null) {
 }
 
 function toggleSelectAll(st = state) {
-  const pageIndices = getCurrentPageIndices(st);
-  const allSelected = pageIndices.every(i => getSelectedRows(st).has(i));
+  const allIndices = getSortedIndices(st);
+  const allSelected = allIndices.every(i => getSelectedRows(st).has(i));
   
   if (allSelected) {
-    pageIndices.forEach(i => getSelectedRows(st).delete(i));
+    allIndices.forEach(i => getSelectedRows(st).delete(i));
   } else {
-    pageIndices.forEach(i => getSelectedRows(st).add(i));
+    allIndices.forEach(i => getSelectedRows(st).add(i));
   }
   
   renderTable(st);
