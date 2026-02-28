@@ -30,6 +30,14 @@ The application supports light and dark modes (Catppuccin-inspired dark palette)
 
 ### Relation Builder
 This tool provides an advanced data table interface with comprehensive features including:
+-   **Modular Architecture**: Code is split into ES6 modules:
+    -   `relation-builder.js` — orchestrator (~33K lines, being progressively decomposed)
+    -   `kinds/guid.js`, `kinds/ulid.js`, `kinds/credit-card.js`, `kinds/bank-account.js`, `kinds/isbn.js`, `kinds/regexp.js`, `kinds/fid.js` — kind-specific validation/format/parse
+    -   `data/export.js`, `data/import.js`, `data/integrity.js` — I/O operations
+    -   `demo-data.js` — sample relation JSON data (~38 constants)
+    -   `core/kind-registry.js` — Strategy pattern registry for kind definitions
+    -   `core/logger.js` — internal logging system with Relation-compatible output
+    -   Extracted modules access main module functions via `window._rb` bridge
 -   **Data Structure**: Relations are JSON objects with columns, options, and row data.
 -   **State Management**: Centralized `relationsRegistry` with serializable UI state.
 -   **Table Features**: Pagination, selection, multi-column sorting, advanced filtering, conditional formatting, binning, and per-column statistics.
