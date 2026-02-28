@@ -10152,7 +10152,7 @@ export const SCHEMA_SPORTS_ACTIVITY_LOCATION_JSON = {
   "name": "SportsActivityLocation",
   "title": {
     "en": "Sports Activity Location",
-    "pt": "Local de Atividade Esportiva",
+    "pt": "Local de Atividade Desportiva",
     "es": "Lugar de Actividad Deportiva",
     "it": "Luogo di Attività Sportiva",
     "de": "Sportliche Aktivität Location",
@@ -10526,7 +10526,7 @@ export const SCHEMA_SPORTS_CLUB_JSON = {
   "name": "SportsClub",
   "title": {
     "en": "Sports Club",
-    "pt": "Clube Esportivo",
+    "pt": "Clube Desportivo",
     "es": "Club Deportivo",
     "it": "Club Sportivo",
     "de": "Sportverein",
@@ -12476,7 +12476,7 @@ export const SCHEMA_SPORTING_GOODS_STORE_JSON = {
   "name": "SportingGoodsStore",
   "title": {
     "en": "Sporting Goods Store",
-    "pt": "Loja de Artigos Esportivos",
+    "pt": "Loja de Artigos Desportivos",
     "es": "Tienda de Artículos Deportivos",
     "it": "Negozio di Articoli Sportivi",
     "de": "Sportgeschäft",
@@ -14736,7 +14736,7 @@ export const SCHEMA_SPORTS_ORGANIZATION_JSON = {
   "name": "SportsOrganization",
   "title": {
     "en": "Sports Organization",
-    "pt": "Organização Esportiva",
+    "pt": "Organização Desportiva",
     "es": "Organización Deportiva",
     "it": "Organizzazione Sportiva",
     "de": "Sportorganisation",
@@ -14853,7 +14853,7 @@ export const SCHEMA_SPORTS_TEAM_JSON = {
   "name": "SportsTeam",
   "title": {
     "en": "Sports Team",
-    "pt": "Equipe Esportiva",
+    "pt": "Equipa Desportiva",
     "es": "Equipo Deportivo",
     "it": "Squadra Sportiva",
     "de": "Sportteam",

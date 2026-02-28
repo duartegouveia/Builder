@@ -3140,7 +3140,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
   "name": "SportsEvent",
   "title": {
     "en": "Sports Event",
-    "pt": "Evento Esportivo",
+    "pt": "Evento Desportivo",
     "es": "Evento Deportivo",
     "it": "Evento Sportivo",
     "de": "Sportveranstaltung",

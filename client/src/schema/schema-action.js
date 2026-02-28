@@ -7568,7 +7568,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "name": "sportsActivityLocation",
       "title": {
         "en": "Sports Activity Location",
-        "pt": "Local de Atividade Esportiva",
+        "pt": "Local de Atividade Desportiva",
         "es": "Ubicación de Actividad Deportiva",
         "it": "Luogo dell'Attività Sportiva",
         "de": "Sportaktivitätsort",
