@@ -225,12 +225,18 @@
   color: var(--palette-1);
 }
 
-/* --- Inputs (brighter background in dark mode) --- */
+/* --- Inputs (brighter background, white text in dark mode) --- */
 [data-theme="dark"] .relation-cell-input input,
 [data-theme="dark"] .relation-cell-input select,
 [data-theme="dark"] .relation-cell-input textarea {
   background: var(--slate-200);
   border-color: var(--slate-300);
+  color: var(--slate-900);
+}
+
+[data-theme="dark"] .relation-cell-input input::placeholder,
+[data-theme="dark"] .relation-cell-input textarea::placeholder {
+  color: var(--slate-500);
 }
 
 /* --- Cards view --- */

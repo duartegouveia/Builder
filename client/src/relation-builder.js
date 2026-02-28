@@ -31680,13 +31680,7 @@ function init() {
         actions.appendChild(applyBtn);
         cwPanel.appendChild(actions);
 
-        const headerBar = cwToggle.closest('.header-appearance-bar');
-        if (headerBar) {
-          headerBar.style.position = 'relative';
-          headerBar.appendChild(cwPanel);
-        } else {
-          cwToggle.parentElement.appendChild(cwPanel);
-        }
+        document.body.appendChild(cwPanel);
 
         function syncUI(colors) {
           for (let i = 0; i < 5; i++) {

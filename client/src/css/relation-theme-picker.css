@@ -118,9 +118,10 @@
 }
 
 .cw-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   background: var(--dialog-bg);
   border: 1px solid var(--dialog-border);
   border-radius: var(--radius-lg);
@@ -129,6 +130,8 @@
   padding: var(--space-4);
   min-width: 320px;
   max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .cw-panel-title {
