@@ -30,7 +30,7 @@ The application supports light and dark modes (Catppuccin-inspired dark palette)
 
 ### CSS Architecture
 Modular CSS with centralized design tokens:
--   **`css/tokens.css`** — Single source of truth for all design tokens: color palettes with full scales (50-900), typography (4 font families: `--font-sans`, `--font-mono`, `--font-serif`, `--font-code`; 9-step size scale: `--text-2xs` to `--text-3xl`), spacing (`--space-1` to `--space-12`), radii (`--radius-xs` 3px to `--radius-full`), shadows, transitions (`--transition-fast/normal/slow` + `--transition-colors/all/transform`), font-weights (`--font-regular/medium/semibold`), opacity (`--opacity-disabled/muted/soft`), touch targets (`--touch-target-min: 36px`), row heights (`--row-height/row-height-compact`). Dark mode defined via `[data-theme="dark"]` variable overrides.
+-   **`css/tokens.css`** — Single source of truth for all design tokens: color palettes with full scales (50-900), typography (4 font families: `--font-sans`, `--font-mono`, `--font-serif`, `--font-code`; 9-step size scale: `--text-2xs` to `--text-3xl`), spacing (`--space-1` to `--space-12`), radii (`--radius-xs` 3px to `--radius-full`), shadows, transitions (`--transition-fast/normal/slow` + `--transition-colors/all/transform`), font-weights (`--font-regular/medium/semibold`), opacity (`--opacity-disabled/muted/soft`), touch targets (`--touch-target-min: 36px`), row heights (`--row-height/row-height-compact`). Dark mode defined via `[data-theme="dark"]` variable overrides. Visual themes defined via `[data-visual-theme="X"]` selectors (6 themes: default, compact, warm, cool, high-contrast, soft) — each overrides CSS variables for a distinct look&feel. Themes compose independently with dark/light mode.
 -   **`css/surfaces.css`** — Composable surface classes that always pair background + text color (`.surface-base`, `.surface-primary`, `.surface-card`, `.surface-error`, `.surface-success`, `.surface-warning`, `.surface-code`, etc.). Automatically adapt to dark mode.
 -   **`css/relation.css`** — Barrel file importing 16 relation modules:
     -   `relation-table.css` — Table base, flex wrapper, detail panel
@@ -60,7 +60,7 @@ This tool provides an advanced data table interface with comprehensive features 
     -   `kinds/guid.js`, `kinds/ulid.js`, `kinds/credit-card.js`, `kinds/bank-account.js`, `kinds/isbn.js`, `kinds/regexp.js`, `kinds/fid.js` — kind-specific validation/format/parse
     -   `data/export.js`, `data/import.js`, `data/integrity.js` — I/O operations
     -   `entities_as_json.js` — 38 entity JSON definitions + ENTITIES_AS_JSON consolidated array
-    -   `core/constants.js` — all shared constants and defaults (COLUMN_TYPES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, etc.)
+    -   `core/constants.js` — all shared constants and defaults (COLUMN_TYPES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, VISUAL_THEMES, FONT_SCALE_STEPS, FONT_SCALE_DEFAULT, etc.)
     -   `core/state.js` — state management (relationsRegistry, createRelationState, getUiState, all get/set accessors, serialization)
     -   `core/utils.js` — shared utilities (escapeHtml, isI18nObject, generateUID, logOperation, buildRowRecord, etc.)
     -   `core/kind-registry.js` — Strategy pattern registry for kind definitions

@@ -51,6 +51,18 @@ export const ALL_FILES_CSS = [
   'css/virtual-keyboard.css',
 ];
 
+export const VISUAL_THEMES = [
+  { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' } },
+  { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
+  { id: 'warm', label: { pt: 'Quente', en: 'Warm', es: 'Cálido', fr: 'Chaud', it: 'Caldo', de: 'Warm' } },
+  { id: 'cool', label: { pt: 'Frio', en: 'Cool', es: 'Frío', fr: 'Froid', it: 'Freddo', de: 'Kühl' } },
+  { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' } },
+  { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' } },
+];
+
+export const FONT_SCALE_STEPS = [75, 85, 90, 95, 100, 105, 110, 120, 130, 150];
+export const FONT_SCALE_DEFAULT = 100;
+
 export const COLUMN_TYPES = ['id', 'boolean', 'string', 'textarea', 'int', 'float', 'date', 'datetime', 'time', 'relation', 'select', 'color'];
 
 export const ALL_LANGUAGES = {

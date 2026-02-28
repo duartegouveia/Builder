@@ -240,6 +240,14 @@
     min-height: var(--touch-target-min);
   }
 
+  #visual-theme-select {
+    max-width: 120px;
+  }
+
+  #font-scale-display {
+    display: none;
+  }
+
   /* ──────────────────────────────────────────────────
      SECTION 1: Elements inside .relation
      .relation .X  (0-2-0+)  beats base .X  (0-1-0)

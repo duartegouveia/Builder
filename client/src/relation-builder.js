@@ -1,6 +1,6 @@
 import './styles.css';
 import { CALENDAR_DEFINITIONS, UTC_OFFSETS, CALENDAR_VALIDATION_MESSAGES, CALENDAR_DESCRIPTIONS, isGregorianLeapYear, gregorianDaysInMonth, gregorianDaysInYear, gregorianToJDN, jdnToGregorian, gregorianWeekday, weekdayFromJDN, isHijriLeapYear, hijriDaysInMonth, hijriToJDN, jdnToHijri, isJulianLeapYear, julianToJDN, jdnToJulian, rumiToJDN, jdnToRumi, isFrenchRepublicanLeapYear, frenchRepublicanToJDN, jdnToFrenchRepublican, chineseApproxToJDN, jdnToChineseApprox, getJapaneseEra, japaneseToJDN, jdnToJapanese, convertBetweenCalendars, calendarToJDN, jdnToCalendar, timeToFraction, fractionToTime, timeToSwatchBeats, swatchBeatsToTime, timeToDecimal, decimalToTime, applyTimezoneOffset, dateToNumericValue, numericValueToDate, validateDateComponents, getCalendarUnitRange, canUseNativeDateInput, checkCalendarConsistency, formatCalendarDate, getCalendarDescription } from './calendar-engine.js';
-import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS } from './core/constants.js';
+import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS, VISUAL_THEMES, FONT_SCALE_STEPS, FONT_SCALE_DEFAULT } from './core/constants.js';
 
 const all_entities = {};
 
@@ -31151,6 +31151,70 @@ function init() {
         themeToggle.textContent = '🌙';
         localStorage.setItem('relation_theme', 'dark');
       }
+    });
+  }
+
+  const visualThemeSelect = document.getElementById('visual-theme-select');
+  if (visualThemeSelect) {
+    const populateVisualThemes = () => {
+      const lang = window.currentLang || 'pt';
+      const currentVal = visualThemeSelect.value || localStorage.getItem('relation_visual_theme') || 'default';
+      visualThemeSelect.innerHTML = '';
+      VISUAL_THEMES.forEach(theme => {
+        const opt = document.createElement('option');
+        opt.value = theme.id;
+        opt.textContent = theme.label[lang] || theme.label.en || theme.id;
+        visualThemeSelect.appendChild(opt);
+      });
+      visualThemeSelect.value = currentVal;
+    };
+    populateVisualThemes();
+    const savedVisualTheme = localStorage.getItem('relation_visual_theme') || 'default';
+    if (savedVisualTheme && savedVisualTheme !== 'default') {
+      document.documentElement.setAttribute('data-visual-theme', savedVisualTheme);
+      visualThemeSelect.value = savedVisualTheme;
+    }
+    visualThemeSelect.addEventListener('change', () => {
+      const val = visualThemeSelect.value;
+      if (val === 'default') {
+        document.documentElement.removeAttribute('data-visual-theme');
+      } else {
+        document.documentElement.setAttribute('data-visual-theme', val);
+      }
+      localStorage.setItem('relation_visual_theme', val);
+    });
+    window.addEventListener('languageChanged', populateVisualThemes);
+  }
+
+  const fontDecreaseBtn = document.getElementById('font-decrease');
+  const fontIncreaseBtn = document.getElementById('font-increase');
+  const fontScaleDisplay = document.getElementById('font-scale-display');
+  if (fontDecreaseBtn && fontIncreaseBtn && fontScaleDisplay) {
+    const savedScale = parseInt(localStorage.getItem('relation_font_scale') || String(FONT_SCALE_DEFAULT), 10);
+    let scaleIndex = FONT_SCALE_STEPS.indexOf(savedScale);
+    if (scaleIndex === -1) scaleIndex = FONT_SCALE_STEPS.indexOf(FONT_SCALE_DEFAULT);
+    const applyFontScale = () => {
+      const pct = FONT_SCALE_STEPS[scaleIndex];
+      document.documentElement.style.fontSize = (pct / 100) + 'rem';
+      fontScaleDisplay.textContent = pct + '%';
+      fontDecreaseBtn.style.opacity = scaleIndex === 0 ? '0.4' : '1';
+      fontDecreaseBtn.style.cursor = scaleIndex === 0 ? 'not-allowed' : 'pointer';
+      fontIncreaseBtn.style.opacity = scaleIndex === FONT_SCALE_STEPS.length - 1 ? '0.4' : '1';
+      fontIncreaseBtn.style.cursor = scaleIndex === FONT_SCALE_STEPS.length - 1 ? 'not-allowed' : 'pointer';
+      localStorage.setItem('relation_font_scale', String(pct));
+    };
+    applyFontScale();
+    fontDecreaseBtn.addEventListener('click', () => {
+      if (scaleIndex > 0) { scaleIndex--; applyFontScale(); }
+    });
+    fontIncreaseBtn.addEventListener('click', () => {
+      if (scaleIndex < FONT_SCALE_STEPS.length - 1) { scaleIndex++; applyFontScale(); }
+    });
+    fontDecreaseBtn.title = t('relation.common.font_decrease');
+    fontIncreaseBtn.title = t('relation.common.font_increase');
+    window.addEventListener('languageChanged', () => {
+      fontDecreaseBtn.title = t('relation.common.font_decrease');
+      fontIncreaseBtn.title = t('relation.common.font_increase');
     });
   }
 
