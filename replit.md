@@ -48,7 +48,7 @@ Semantic surface variables (defined in tokens.css):
 - `--border-subtle`, `--border-strong`, `--text-muted`
 
 ### JavaScript Module Architecture (Refactored)
-The `relation-builder.js` (~11.3K lines) is supported by extracted modules across 5 directories (33.2K→11.3K, ~66% reduction over 3 phases):
+The `relation-builder.js` (~6.5K lines) is supported by extracted modules across 5 directories (33.2K→6.5K, ~80% reduction over 4 phases):
 
 **Core modules** (`client/src/core/`):
 - **constants.js** — Shared constants, column types, palettes, expression registries
@@ -65,6 +65,11 @@ The `relation-builder.js` (~11.3K lines) is supported by extracted modules acros
 - **lookups.js** — Lookup predicates, path validation, runtime path resolution
 - **pointers.js** — Pointer predicates, target validation
 - **audit.js** — Audit predicates, column detection, timestamp stamping, display formatting
+- **options.js** — Option source loading, resolution, supplementary options (recently/most used), tracking
+- **statistics.js** — Column statistics calculation engine
+- **demo.js** — Demo relation generation with random data
+- **filtering.js** — Filter engine, criteria matching, quick search
+- **sorting.js** — Sorting engine, value comparators, multi-column sort dialog
 
 **View modules** (`client/src/views/`):
 - **pivot.js** — Pivot table config, computation, chart rendering, trendlines, GIF export
@@ -74,6 +79,7 @@ The `relation-builder.js` (~11.3K lines) is supported by extracted modules acros
 - **ai.js** — AI view, prompt history, model fetching, AI history relation
 - **saved.js** — Saved view snapshots, restore, delete, listing
 - **structure.js** — Structure view, column editor, kind types, diagram view, relation options panel
+- **cards.js** — Cards view rendering with conditional formatting
 
 **UI modules** (`client/src/ui/`):
 - **color-wheel.js** — HSL color wheel canvas with drag-and-drop handles
@@ -85,6 +91,9 @@ The `relation-builder.js` (~11.3K lines) is supported by extracted modules acros
 - **row-operations.js** — Row CRUD dialogs, editors (i18n, object, calendar, number, color, file), nested relations, content display
 - **selection-dialogs.js** — Select one/many/choose many dialogs, selection search
 - **multi-operations.js** — Multi-record edit, merge, copy, delete, group edit
+- **cell-renderers.js** — Association/Pointer/Calendar cell builders, multi-input, association add/remove
+- **cell-editors.js** — Input factory for all column types (createInputForType)
+- **accordion.js** — Accordion select widget with collapsible sections
 
 **Kind modules** (`client/src/kinds/`):
 - **expression.js** — Mathematical expression rendering (superscript, subscript)
