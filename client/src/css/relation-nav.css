@@ -3572,3 +3572,60 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 [data-theme="dark"] .theme-picker-swatch {
   border-color: var(--slate-500);
 }
+
+/* ===== Dark mode: palette colors on text/borders, dark backgrounds ===== */
+[data-theme="dark"] .relation-table th {
+  background: var(--slate-100);
+  border-bottom: 2px solid var(--palette-1);
+}
+
+[data-theme="dark"] .relation-th-sortable:hover {
+  background: var(--slate-200);
+  color: var(--palette-2);
+}
+
+[data-theme="dark"] .relation-th-content.filter-active {
+  background: transparent;
+  border-left: 2px solid var(--palette-4);
+}
+
+[data-theme="dark"] .column-menu-header {
+  background: var(--slate-100);
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .column-menu-item.active {
+  background: var(--slate-200);
+  color: var(--palette-4);
+}
+
+[data-theme="dark"] .stats-panel-header {
+  background: var(--slate-100);
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .stats-subtitle {
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .view-tab.active {
+  background: var(--slate-200);
+  color: var(--palette-4);
+  border-bottom-color: var(--palette-4);
+}
+
+[data-theme="dark"] .nested-relation-table th {
+  background: var(--slate-100);
+  border-bottom: 2px solid var(--palette-1);
+}
+
+[data-theme="dark"] .ai-panel {
+  background: var(--slate-50);
+  border-color: var(--palette-5);
+}
+
+[data-theme="dark"] .ai-panel-header {
+  background: var(--slate-100);
+  color: var(--palette-3);
+  border-bottom-color: var(--palette-3-alpha-25);
+}
