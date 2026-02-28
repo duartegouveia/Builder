@@ -34,7 +34,7 @@ This tool provides an advanced data table interface with comprehensive features 
     -   `relation-builder.js` — orchestrator (~32.6K lines, being progressively decomposed)
     -   `kinds/guid.js`, `kinds/ulid.js`, `kinds/credit-card.js`, `kinds/bank-account.js`, `kinds/isbn.js`, `kinds/regexp.js`, `kinds/fid.js` — kind-specific validation/format/parse
     -   `data/export.js`, `data/import.js`, `data/integrity.js` — I/O operations
-    -   `demo-data.js` — sample relation JSON data (~38 constants)
+    -   `entities_as_json.js` — 38 entity JSON definitions + ENTITIES_AS_JSON consolidated array
     -   `core/constants.js` — all shared constants and defaults (COLUMN_TYPES, ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, etc.)
     -   `core/state.js` — state management (relationsRegistry, createRelationState, getUiState, all get/set accessors, serialization)
     -   `core/utils.js` — shared utilities (escapeHtml, isI18nObject, generateUID, logOperation, buildRowRecord, etc.)
