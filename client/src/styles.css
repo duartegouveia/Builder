@@ -33,8 +33,8 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-h1 { font-size: var(--text-3xl); }
-h2 { font-size: var(--text-2xl); }
+h1 { font-size: var(--text-3xl); font-family: var(--font-display); }
+h2 { font-size: var(--text-2xl); font-family: var(--font-display); }
 h3 { font-size: var(--text-xl); }
 h4 { font-size: var(--text-xl); }
 

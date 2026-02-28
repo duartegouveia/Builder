@@ -8041,7 +8041,15 @@ function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
     if (Array.isArray(value)) {
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly';
-      span.innerHTML = value.map(v => escapeHtml(String(v ?? ''))).join('<br>');
+      const att = getAtt(st, colIdx);
+      const baseType = isMultiType(type) ? getMultiBaseType(type) : type;
+      span.innerHTML = value.map(v => {
+        if (v && typeof v === 'object' && 'value' in v && (baseType === 'number' || baseType === 'int' || baseType === 'float')) {
+          const cfg = getNumberConfig(att);
+          return escapeHtml(formatNumberValue(v, cfg) || String(v.value ?? ''));
+        }
+        return escapeHtml(String(v ?? ''));
+      }).join('<br>');
       wrapper.appendChild(span);
       return wrapper;
     }

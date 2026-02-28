@@ -142,6 +142,7 @@
   --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
   --font-serif: 'Times New Roman', 'Georgia', serif;
   --font-code: 'Consolas', 'Monaco', 'Courier New', monospace;
+  --font-display: 'Playfair Display', Georgia, serif;
   --font-sm: 0.875rem;
 
   --text-2xs: 0.625rem;
