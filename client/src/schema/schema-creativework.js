@@ -15,9 +15,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -386,9 +380,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "headline"
-      },
+      "name": "headline",
       "title": {
         "en": "Headline",
         "pt": "Título",
@@ -410,9 +402,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "thumbnail"
-      },
+      "name": "thumbnail",
       "title": {
         "en": "Thumbnail",
         "pt": "Miniatura",
@@ -437,9 +427,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "about"
-      },
+      "name": "about",
       "title": {
         "en": "About",
         "pt": "Sobre",
@@ -471,9 +459,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "abstract"
-      },
+      "name": "abstract",
       "title": {
         "en": "Abstract",
         "pt": "Resumo",
@@ -497,9 +483,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "educationalLevel"
-      },
+      "name": "educationalLevel",
       "title": {
         "en": "Educational Level",
         "pt": "Nível Educacional",
@@ -526,9 +510,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "genre"
-      },
+      "name": "genre",
       "title": {
         "en": "Genre",
         "pt": "Gênero",
@@ -554,9 +536,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "inLanguage"
-      },
+      "name": "inLanguage",
       "title": {
         "en": "In Language",
         "pt": "Em Língua",
@@ -583,9 +563,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "keywords"
-      },
+      "name": "keywords",
       "title": {
         "en": "Keywords",
         "pt": "Palavras-chave",
@@ -610,9 +588,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "text"
-      },
+      "name": "text",
       "title": {
         "en": "Text",
         "pt": "Texto",
@@ -634,9 +610,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "discussionUrl"
-      },
+      "name": "discussionUrl",
       "title": {
         "en": "Discussion Url",
         "pt": "URL de discussão",
@@ -658,9 +632,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "thumbnailUrl"
-      },
+      "name": "thumbnailUrl",
       "title": {
         "en": "Thumbnail Url",
         "pt": "URL da Miniatura",
@@ -682,9 +654,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "author"
-      },
+      "name": "author",
       "title": {
         "en": "Author",
         "pt": "Autor",
@@ -712,9 +682,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "copyrightHolder"
-      },
+      "name": "copyrightHolder",
       "title": {
         "en": "Copyright Holder",
         "pt": "Detentor do Copyright",
@@ -742,9 +710,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "copyrightYear"
-      },
+      "name": "copyrightYear",
       "title": {
         "en": "Copyright Year",
         "pt": "Ano do Copyright",
@@ -766,9 +732,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "creator"
-      },
+      "name": "creator",
       "title": {
         "en": "Creator",
         "pt": "Criador",
@@ -797,9 +761,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "dateCreated"
-      },
+      "name": "dateCreated",
       "title": {
         "en": "Date Created",
         "pt": "Data de Criação",
@@ -822,9 +784,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "datePublished"
-      },
+      "name": "datePublished",
       "title": {
         "en": "Date Published",
         "pt": "Data de Publicação",
@@ -846,9 +806,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "producer"
-      },
+      "name": "producer",
       "title": {
         "en": "Producer",
         "pt": "Produtor",
@@ -876,9 +834,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "sdDatePublished"
-      },
+      "name": "sdDatePublished",
       "title": {
         "en": "Sd Date Published",
         "pt": "Data de publicação SD",
@@ -901,9 +857,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "dateModified"
-      },
+      "name": "dateModified",
       "title": {
         "en": "Date Modified",
         "pt": "Data de Modificação",
@@ -926,9 +880,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "expires"
-      },
+      "name": "expires",
       "title": {
         "en": "Expires",
         "pt": "Expira",
@@ -952,9 +904,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "temporalCoverage"
-      },
+      "name": "temporalCoverage",
       "title": {
         "en": "Temporal Coverage",
         "pt": "Cobertura Temporal",
@@ -977,9 +927,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessibilityAPI"
-      },
+      "name": "accessibilityAPI",
       "title": {
         "en": "Accessibility A P I",
         "pt": "API de acessibilidade",
@@ -1001,9 +949,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessibilityControl"
-      },
+      "name": "accessibilityControl",
       "title": {
         "en": "Accessibility Control",
         "pt": "Controle de Acessibilidade",
@@ -1025,9 +971,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessibilityFeature"
-      },
+      "name": "accessibilityFeature",
       "title": {
         "en": "Accessibility Feature",
         "pt": "Recurso de Acessibilidade",
@@ -1049,9 +993,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessibilityHazard"
-      },
+      "name": "accessibilityHazard",
       "title": {
         "en": "Accessibility Hazard",
         "pt": "Perigo de Acessibilidade",
@@ -1073,9 +1015,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessibilitySummary"
-      },
+      "name": "accessibilitySummary",
       "title": {
         "en": "Accessibility Summary",
         "pt": "Resumo de Acessibilidade",
@@ -1097,9 +1037,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessMode"
-      },
+      "name": "accessMode",
       "title": {
         "en": "Access Mode",
         "pt": "Modo de Acesso",
@@ -1121,9 +1059,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "alternativeHeadline"
-      },
+      "name": "alternativeHeadline",
       "title": {
         "en": "Alternative Headline",
         "pt": "Manchete Alternativa",
@@ -1145,9 +1081,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "award"
-      },
+      "name": "award",
       "title": {
         "en": "Award",
         "pt": "Prêmio",
@@ -1169,9 +1103,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "commentCount"
-      },
+      "name": "commentCount",
       "title": {
         "en": "Comment Count",
         "pt": "Contagem de Comentários",
@@ -1193,9 +1125,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "conditionsOfAccess"
-      },
+      "name": "conditionsOfAccess",
       "title": {
         "en": "Conditions Of Access",
         "pt": "Condições de Acesso",
@@ -1217,9 +1147,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "contentReferenceTime"
-      },
+      "name": "contentReferenceTime",
       "title": {
         "en": "Content Reference Time",
         "pt": "Tempo de Referência do Conteúdo",
@@ -1241,9 +1169,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "copyrightNotice"
-      },
+      "name": "copyrightNotice",
       "title": {
         "en": "Copyright Notice",
         "pt": "Aviso de Direitos Autorais",
@@ -1265,9 +1191,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "creditText"
-      },
+      "name": "creditText",
       "title": {
         "en": "Credit Text",
         "pt": "Texto de crédito",
@@ -1290,9 +1214,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "editEIDR"
-      },
+      "name": "editEIDR",
       "title": {
         "en": "Edit E I D R",
         "pt": "Editar EIDR",
@@ -1315,9 +1237,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "encodingFormat"
-      },
+      "name": "encodingFormat",
       "title": {
         "en": "Encoding Format",
         "pt": "Formato de Codificação",
@@ -1339,9 +1259,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "interactivityType"
-      },
+      "name": "interactivityType",
       "title": {
         "en": "Interactivity Type",
         "pt": "Tipo de interatividade",
@@ -1363,9 +1281,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isAccessibleForFree"
-      },
+      "name": "isAccessibleForFree",
       "title": {
         "en": "Is Accessible For Free",
         "pt": "É acessível gratuitamente",
@@ -1387,9 +1303,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isFamilyFriendly"
-      },
+      "name": "isFamilyFriendly",
       "title": {
         "en": "Is Family Friendly",
         "pt": "É Familiar",
@@ -1412,9 +1326,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "position"
-      },
+      "name": "position",
       "title": {
         "en": "Position",
         "pt": "Posição",
@@ -1437,9 +1349,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "schemaVersion"
-      },
+      "name": "schemaVersion",
       "title": {
         "en": "Schema Version",
         "pt": "Versão do Esquema",
@@ -1462,9 +1372,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "datetime"
       ],
-      "name": {
-        "en": "temporal"
-      },
+      "name": "temporal",
       "title": {
         "en": "Temporal",
         "pt": "Temporal",
@@ -1486,9 +1394,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "typicalAgeRange"
-      },
+      "name": "typicalAgeRange",
       "title": {
         "en": "Typical Age Range",
         "pt": "Faixa Etária Típica",
@@ -1511,9 +1417,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "version"
-      },
+      "name": "version",
       "title": {
         "en": "Version",
         "pt": "Versão",
@@ -1535,9 +1439,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "wordCount"
-      },
+      "name": "wordCount",
       "title": {
         "en": "Word Count",
         "pt": "Contagem de Palavras",
@@ -1559,9 +1461,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "aggregateRating"
-      },
+      "name": "aggregateRating",
       "title": {
         "en": "Aggregate Rating",
         "pt": "Avaliação Agregada",
@@ -1587,9 +1487,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "contentRating"
-      },
+      "name": "contentRating",
       "title": {
         "en": "Content Rating",
         "pt": "Classificação do Conteúdo",
@@ -1614,9 +1512,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "encoding"
-      },
+      "name": "encoding",
       "title": {
         "en": "Encoding",
         "pt": "Codificação",
@@ -1648,9 +1544,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "exampleOfWork"
-      },
+      "name": "exampleOfWork",
       "title": {
         "en": "Example Of Work",
         "pt": "Exemplo de Obra",
@@ -1682,9 +1576,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -1716,9 +1608,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "hasPart"
-      },
+      "name": "hasPart",
       "title": {
         "en": "Has Part",
         "pt": "Tem Parte",
@@ -1751,9 +1641,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "association"
       ],
-      "name": {
-        "en": "isPartOf"
-      },
+      "name": "isPartOf",
       "title": {
         "en": "Is Part Of",
         "pt": "É Parte De",
@@ -1785,9 +1673,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "mainEntity"
-      },
+      "name": "mainEntity",
       "title": {
         "en": "Main Entity",
         "pt": "Entidade Principal",
@@ -1819,9 +1705,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "offers"
-      },
+      "name": "offers",
       "title": {
         "en": "Offers",
         "pt": "Ofertas",
@@ -1857,9 +1741,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "recordedAt"
-      },
+      "name": "recordedAt",
       "title": {
         "en": "Recorded At",
         "pt": "Gravado Em",
@@ -1891,9 +1773,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "translationOfWork"
-      },
+      "name": "translationOfWork",
       "title": {
         "en": "Translation Of Work",
         "pt": "Tradução da obra",
@@ -1925,9 +1805,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "workExample"
-      },
+      "name": "workExample",
       "title": {
         "en": "Work Example",
         "pt": "Exemplo de Obra",
@@ -1959,9 +1837,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "workTranslation"
-      },
+      "name": "workTranslation",
       "title": {
         "en": "Work Translation",
         "pt": "Tradução da Obra",
@@ -1993,9 +1869,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "accessModeSufficient"
-      },
+      "name": "accessModeSufficient",
       "title": {
         "en": "Access Mode Sufficient",
         "pt": "Modo de Acesso Suficiente",
@@ -2020,9 +1894,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "accountablePerson"
-      },
+      "name": "accountablePerson",
       "title": {
         "en": "Accountable Person",
         "pt": "Pessoa Responsável",
@@ -2048,9 +1920,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "acquireLicensePage"
-      },
+      "name": "acquireLicensePage",
       "title": {
         "en": "Acquire License Page",
         "pt": "Página de Aquisição de Licença",
@@ -2076,9 +1946,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "archivedAt"
-      },
+      "name": "archivedAt",
       "title": {
         "en": "Archived At",
         "pt": "Arquivado Em",
@@ -2104,9 +1972,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "assesses"
-      },
+      "name": "assesses",
       "title": {
         "en": "Assesses",
         "pt": "Avalia",
@@ -2131,9 +1997,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedMedia"
-      },
+      "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
         "pt": "Mídia associada",
@@ -2158,9 +2022,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "audience"
-      },
+      "name": "audience",
       "title": {
         "en": "Audience",
         "pt": "Público",
@@ -2185,9 +2047,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "audio"
-      },
+      "name": "audio",
       "title": {
         "en": "Audio",
         "pt": "Áudio",
@@ -2216,9 +2076,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "character"
-      },
+      "name": "character",
       "title": {
         "en": "Character",
         "pt": "Personagem",
@@ -2244,9 +2102,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "citation"
-      },
+      "name": "citation",
       "title": {
         "en": "Citation",
         "pt": "Citação",
@@ -2271,9 +2127,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "comment"
-      },
+      "name": "comment",
       "title": {
         "en": "Comment",
         "pt": "Comentário",
@@ -2298,9 +2152,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "contentLocation"
-      },
+      "name": "contentLocation",
       "title": {
         "en": "Content Location",
         "pt": "Local do Conteúdo",
@@ -2325,9 +2177,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "contributor"
-      },
+      "name": "contributor",
       "title": {
         "en": "Contributor",
         "pt": "Contribuinte",
@@ -2357,9 +2207,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "correction"
-      },
+      "name": "correction",
       "title": {
         "en": "Correction",
         "pt": "Correção",
@@ -2384,9 +2232,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -2412,9 +2258,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "creativeWorkStatus"
-      },
+      "name": "creativeWorkStatus",
       "title": {
         "en": "Creative Work Status",
         "pt": "Status da Obra Criativa",
@@ -2439,9 +2283,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "digitalSourceType"
-      },
+      "name": "digitalSourceType",
       "title": {
         "en": "Digital Source Type",
         "pt": "Tipo de Fonte Digital",
@@ -2466,9 +2308,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "displayLocation"
-      },
+      "name": "displayLocation",
       "title": {
         "en": "Display Location",
         "pt": "Local de Exibição",
@@ -2493,9 +2333,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "editor"
-      },
+      "name": "editor",
       "title": {
         "en": "Editor",
         "pt": "Editor",
@@ -2520,9 +2358,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "educationalAlignment"
-      },
+      "name": "educationalAlignment",
       "title": {
         "en": "Educational Alignment",
         "pt": "Alinhamento educacional",
@@ -2548,9 +2384,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "educationalUse"
-      },
+      "name": "educationalUse",
       "title": {
         "en": "Educational Use",
         "pt": "Uso Educacional",
@@ -2575,9 +2409,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "funder"
-      },
+      "name": "funder",
       "title": {
         "en": "Funder",
         "pt": "Financiador",
@@ -2605,9 +2437,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "interactionStatistic"
-      },
+      "name": "interactionStatistic",
       "title": {
         "en": "Interaction Statistic",
         "pt": "Estatística de Interação",
@@ -2632,9 +2462,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "interpretedAsClaim"
-      },
+      "name": "interpretedAsClaim",
       "title": {
         "en": "Interpreted As Claim",
         "pt": "Interpretado Como Reivindicação",
@@ -2660,9 +2488,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "isBasedOn"
-      },
+      "name": "isBasedOn",
       "title": {
         "en": "Is Based On",
         "pt": "É Baseado Em",
@@ -2691,9 +2517,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "learningResourceType"
-      },
+      "name": "learningResourceType",
       "title": {
         "en": "Learning Resource Type",
         "pt": "Tipo de Recurso de Aprendizagem",
@@ -2719,9 +2543,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "license"
-      },
+      "name": "license",
       "title": {
         "en": "License",
         "pt": "Licença",
@@ -2746,9 +2568,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "locationCreated"
-      },
+      "name": "locationCreated",
       "title": {
         "en": "Location Created",
         "pt": "Local de Criação",
@@ -2773,9 +2593,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "maintainer"
-      },
+      "name": "maintainer",
       "title": {
         "en": "Maintainer",
         "pt": "Mantenedor",
@@ -2805,9 +2623,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "material"
-      },
+      "name": "material",
       "title": {
         "en": "Material",
         "pt": "Material",
@@ -2833,9 +2649,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "materialExtent"
-      },
+      "name": "materialExtent",
       "title": {
         "en": "Material Extent",
         "pt": "Extensão Material",
@@ -2860,9 +2674,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mentions"
-      },
+      "name": "mentions",
       "title": {
         "en": "Mentions",
         "pt": "Menciona",
@@ -2888,9 +2700,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "pattern"
-      },
+      "name": "pattern",
       "title": {
         "en": "Pattern",
         "pt": "Padrão",
@@ -2915,9 +2725,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "provider"
-      },
+      "name": "provider",
       "title": {
         "en": "Provider",
         "pt": "Provedor",
@@ -2945,9 +2753,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "publication"
-      },
+      "name": "publication",
       "title": {
         "en": "Publication",
         "pt": "Publicação",
@@ -2972,9 +2778,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "publisher"
-      },
+      "name": "publisher",
       "title": {
         "en": "Publisher",
         "pt": "Editor",
@@ -3002,9 +2806,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "publisherImprint"
-      },
+      "name": "publisherImprint",
       "title": {
         "en": "Publisher Imprint",
         "pt": "Editora",
@@ -3030,9 +2832,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "publishingPrinciples"
-      },
+      "name": "publishingPrinciples",
       "title": {
         "en": "Publishing Principles",
         "pt": "Princípios de publicação",
@@ -3057,9 +2857,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "releasedEvent"
-      },
+      "name": "releasedEvent",
       "title": {
         "en": "Released Event",
         "pt": "Evento de Lançamento",
@@ -3084,9 +2882,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "review"
-      },
+      "name": "review",
       "title": {
         "en": "Review",
         "pt": "Revisão",
@@ -3112,9 +2908,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "sdLicense"
-      },
+      "name": "sdLicense",
       "title": {
         "en": "Sd License",
         "pt": "Licença SD",
@@ -3139,9 +2933,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sdPublisher"
-      },
+      "name": "sdPublisher",
       "title": {
         "en": "Sd Publisher",
         "pt": "Editor SD",
@@ -3170,9 +2962,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "size"
-      },
+      "name": "size",
       "title": {
         "en": "Size",
         "pt": "Tamanho",
@@ -3201,9 +2991,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sourceOrganization"
-      },
+      "name": "sourceOrganization",
       "title": {
         "en": "Source Organization",
         "pt": "Organização Fonte",
@@ -3228,9 +3016,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "spatial"
-      },
+      "name": "spatial",
       "title": {
         "en": "Spatial",
         "pt": "Espacial",
@@ -3255,9 +3041,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "spatialCoverage"
-      },
+      "name": "spatialCoverage",
       "title": {
         "en": "Spatial Coverage",
         "pt": "Cobertura Espacial",
@@ -3282,9 +3066,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sponsor"
-      },
+      "name": "sponsor",
       "title": {
         "en": "Sponsor",
         "pt": "Patrocinador",
@@ -3313,9 +3095,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "teaches"
-      },
+      "name": "teaches",
       "title": {
         "en": "Teaches",
         "pt": "Ensina",
@@ -3340,9 +3120,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "timeRequired"
-      },
+      "name": "timeRequired",
       "title": {
         "en": "Time Required",
         "pt": "Tempo Necessário",
@@ -3367,9 +3145,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "translator"
-      },
+      "name": "translator",
       "title": {
         "en": "Translator",
         "pt": "Tradutor",
@@ -3398,9 +3174,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "usageInfo"
-      },
+      "name": "usageInfo",
       "title": {
         "en": "Usage Info",
         "pt": "Informações de uso",
@@ -3425,9 +3199,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "video"
-      },
+      "name": "video",
       "title": {
         "en": "Video",
         "pt": "Vídeo",
@@ -3476,9 +3248,7 @@ export const SCHEMA_AMP_STORY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3487,9 +3257,7 @@ export const SCHEMA_AMP_STORY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3546,9 +3314,7 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3557,9 +3323,7 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3591,9 +3355,7 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "holdingArchive"
-      },
+      "name": "holdingArchive",
       "title": {
         "en": "Holding Archive",
         "pt": "Arquivo Detentor",
@@ -3626,9 +3388,7 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "itemLocation"
-      },
+      "name": "itemLocation",
       "title": {
         "en": "Item Location",
         "pt": "Localização do Item",
@@ -3677,9 +3437,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3688,9 +3446,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3722,9 +3478,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -3780,9 +3534,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "articleBody"
-      },
+      "name": "articleBody",
       "title": {
         "en": "Article Body",
         "pt": "Corpo do Artigo",
@@ -3804,9 +3556,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "articleSection"
-      },
+      "name": "articleSection",
       "title": {
         "en": "Article Section",
         "pt": "Seção do Artigo",
@@ -3829,9 +3579,7 @@ export const SCHEMA_ARTICLE_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "pageEnd"
-      },
+      "name": "pageEnd",
       "title": {
         "en": "Page End",
         "pt": "Fim da Página",
@@ -3854,9 +3602,7 @@ export const SCHEMA_ARTICLE_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "pageStart"
-      },
+      "name": "pageStart",
       "title": {
         "en": "Page Start",
         "pt": "Início da Página",
@@ -3878,9 +3624,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pagination"
-      },
+      "name": "pagination",
       "title": {
         "en": "Pagination",
         "pt": "Paginação",
@@ -3902,9 +3646,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "wordCount"
-      },
+      "name": "wordCount",
       "title": {
         "en": "Word Count",
         "pt": "Contagem de Palavras",
@@ -3927,9 +3669,7 @@ export const SCHEMA_ARTICLE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "backstory"
-      },
+      "name": "backstory",
       "title": {
         "en": "Backstory",
         "pt": "Contexto",
@@ -3955,9 +3695,7 @@ export const SCHEMA_ARTICLE_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "speakable"
-      },
+      "name": "speakable",
       "title": {
         "en": "Speakable",
         "pt": "Falável",
@@ -4003,9 +3741,7 @@ export const SCHEMA_ADVERTISER_CONTENT_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4014,9 +3750,7 @@ export const SCHEMA_ADVERTISER_CONTENT_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4069,9 +3803,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4080,9 +3812,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4114,9 +3844,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4168,9 +3896,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "dateline"
-      },
+      "name": "dateline",
       "title": {
         "en": "Dateline",
         "pt": "Dateline",
@@ -4192,9 +3918,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "printColumn"
-      },
+      "name": "printColumn",
       "title": {
         "en": "Print Column",
         "pt": "Coluna Impressa",
@@ -4216,9 +3940,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "printEdition"
-      },
+      "name": "printEdition",
       "title": {
         "en": "Print Edition",
         "pt": "Edição Impressa",
@@ -4240,9 +3962,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "printPage"
-      },
+      "name": "printPage",
       "title": {
         "en": "Print Page",
         "pt": "Página Impressa",
@@ -4264,9 +3984,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "printSection"
-      },
+      "name": "printSection",
       "title": {
         "en": "Print Section",
         "pt": "Seção impressa",
@@ -4309,9 +4027,7 @@ export const SCHEMA_ANALYSIS_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4320,9 +4036,7 @@ export const SCHEMA_ANALYSIS_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4375,9 +4089,7 @@ export const SCHEMA_ASK_PUBLIC_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4386,9 +4098,7 @@ export const SCHEMA_ASK_PUBLIC_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4441,9 +4151,7 @@ export const SCHEMA_BACKGROUND_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4452,9 +4160,7 @@ export const SCHEMA_BACKGROUND_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4507,9 +4213,7 @@ export const SCHEMA_OPINION_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4518,9 +4222,7 @@ export const SCHEMA_OPINION_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4573,9 +4275,7 @@ export const SCHEMA_REPORTAGE_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4584,9 +4284,7 @@ export const SCHEMA_REPORTAGE_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4639,9 +4337,7 @@ export const SCHEMA_REVIEW_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4650,9 +4346,7 @@ export const SCHEMA_REVIEW_NEWS_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4709,9 +4403,7 @@ export const SCHEMA_REPORT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4720,9 +4412,7 @@ export const SCHEMA_REPORT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4754,9 +4444,7 @@ export const SCHEMA_REPORT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "reportNumber"
-      },
+      "name": "reportNumber",
       "title": {
         "en": "Report Number",
         "pt": "Número do Relatório",
@@ -4799,9 +4487,7 @@ export const SCHEMA_SATIRICAL_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4810,9 +4496,7 @@ export const SCHEMA_SATIRICAL_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4865,9 +4549,7 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4876,9 +4558,7 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4910,9 +4590,7 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4965,9 +4643,7 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4976,9 +4652,7 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5010,9 +4684,7 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "publicationType"
-      },
+      "name": "publicationType",
       "title": {
         "en": "Publication Type",
         "pt": "Tipo de Publicação",
@@ -5055,9 +4727,7 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5066,9 +4736,7 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5100,9 +4768,7 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5138,9 +4804,7 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sharedContent"
-      },
+      "name": "sharedContent",
       "title": {
         "en": "Shared Content",
         "pt": "Conteúdo Compartilhado",
@@ -5186,9 +4850,7 @@ export const SCHEMA_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5197,9 +4859,7 @@ export const SCHEMA_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5231,9 +4891,7 @@ export const SCHEMA_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5286,9 +4944,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5297,9 +4953,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5331,9 +4985,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "coverageEndTime"
-      },
+      "name": "coverageEndTime",
       "title": {
         "en": "Coverage End Time",
         "pt": "Hora de Fim da Cobertura",
@@ -5355,9 +5007,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "coverageStartTime"
-      },
+      "name": "coverageStartTime",
       "title": {
         "en": "Coverage Start Time",
         "pt": "Hora de Início da Cobertura",
@@ -5379,9 +5029,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "liveBlogUpdate"
-      },
+      "name": "liveBlogUpdate",
       "title": {
         "en": "Live Blog Update",
         "pt": "Atualização do Live Blog",
@@ -5427,9 +5075,7 @@ export const SCHEMA_DISCUSSION_FORUM_POSTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5438,9 +5084,7 @@ export const SCHEMA_DISCUSSION_FORUM_POSTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5493,9 +5137,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5504,9 +5146,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5538,9 +5178,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5572,9 +5210,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "dependencies"
-      },
+      "name": "dependencies",
       "title": {
         "en": "Dependencies",
         "pt": "Dependências",
@@ -5596,9 +5232,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "proficiencyLevel"
-      },
+      "name": "proficiencyLevel",
       "title": {
         "en": "Proficiency Level",
         "pt": "Nível de Proficiência",
@@ -5641,9 +5275,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5652,9 +5284,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5686,9 +5316,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "assemblyVersion"
-      },
+      "name": "assemblyVersion",
       "title": {
         "en": "Assembly Version",
         "pt": "Versão do Assembly",
@@ -5710,9 +5338,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "executableLibraryName"
-      },
+      "name": "executableLibraryName",
       "title": {
         "en": "Executable Library Name",
         "pt": "Nome do Arquivo da Biblioteca",
@@ -5734,9 +5360,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "programmingModel"
-      },
+      "name": "programmingModel",
       "title": {
         "en": "Programming Model",
         "pt": "Modelo de Programação",
@@ -5758,9 +5382,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "targetPlatform"
-      },
+      "name": "targetPlatform",
       "title": {
         "en": "Target Platform",
         "pt": "Plataforma Alvo",
@@ -5803,9 +5425,7 @@ export const SCHEMA_ATLAS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5814,9 +5434,7 @@ export const SCHEMA_ATLAS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5869,9 +5487,7 @@ export const SCHEMA_BLOG_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5880,9 +5496,7 @@ export const SCHEMA_BLOG_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5914,9 +5528,7 @@ export const SCHEMA_BLOG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "issn"
-      },
+      "name": "issn",
       "title": {
         "en": "Issn",
         "pt": "Issn",
@@ -5939,9 +5551,7 @@ export const SCHEMA_BLOG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "blogPost"
-      },
+      "name": "blogPost",
       "title": {
         "en": "Blog Post",
         "pt": "Post de Blog",
@@ -5987,9 +5597,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5998,9 +5606,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6032,9 +5638,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6070,9 +5674,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "isbn"
-      },
+      "name": "isbn",
       "title": {
         "en": "Isbn",
         "pt": "ISBN",
@@ -6095,9 +5697,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "abridged"
-      },
+      "name": "abridged",
       "title": {
         "en": "Abridged",
         "pt": "Abreviado",
@@ -6119,9 +5719,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "bookEdition"
-      },
+      "name": "bookEdition",
       "title": {
         "en": "Book Edition",
         "pt": "Edição do Livro",
@@ -6143,9 +5741,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfPages"
-      },
+      "name": "numberOfPages",
       "title": {
         "en": "Number Of Pages",
         "pt": "Número de Páginas",
@@ -6167,9 +5763,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "bookFormat"
-      },
+      "name": "bookFormat",
       "title": {
         "en": "Book Format",
         "pt": "Formato do Livro",
@@ -6194,9 +5788,7 @@ export const SCHEMA_BOOK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "illustrator"
-      },
+      "name": "illustrator",
       "title": {
         "en": "Illustrator",
         "pt": "Ilustrador",
@@ -6242,9 +5834,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6253,9 +5843,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6291,9 +5879,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -6322,9 +5908,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "readBy"
-      },
+      "name": "readBy",
       "title": {
         "en": "Read By",
         "pt": "Lido Por",
@@ -6370,9 +5954,7 @@ export const SCHEMA_SEQUENTIAL_ART_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6381,9 +5963,7 @@ export const SCHEMA_SEQUENTIAL_ART_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6440,9 +6020,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6451,9 +6029,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6486,9 +6062,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "logo"
-      },
+      "name": "logo",
       "title": {
         "en": "Logo",
         "pt": "Logo",
@@ -6513,9 +6087,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "about"
-      },
+      "name": "about",
       "title": {
         "en": "About",
         "pt": "Sobre",
@@ -6548,9 +6120,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "datePublished"
-      },
+      "name": "datePublished",
       "title": {
         "en": "Date Published",
         "pt": "Data de Publicação",
@@ -6573,9 +6143,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "validFrom"
-      },
+      "name": "validFrom",
       "title": {
         "en": "Valid From",
         "pt": "Válido A Partir De",
@@ -6598,9 +6166,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "expires"
-      },
+      "name": "expires",
       "title": {
         "en": "Expires",
         "pt": "Expira",
@@ -6623,9 +6189,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "auditDate"
-      },
+      "name": "auditDate",
       "title": {
         "en": "Audit Date",
         "pt": "Data da Auditoria",
@@ -6648,9 +6212,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "certificationIdentification"
-      },
+      "name": "certificationIdentification",
       "title": {
         "en": "Certification Identification",
         "pt": "Identificação da Certificação",
@@ -6675,9 +6237,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "certificationRating"
-      },
+      "name": "certificationRating",
       "title": {
         "en": "Certification Rating",
         "pt": "Classificação da Certificação",
@@ -6702,9 +6262,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "certificationStatus"
-      },
+      "name": "certificationStatus",
       "title": {
         "en": "Certification Status",
         "pt": "Status da Certificação",
@@ -6729,9 +6287,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMeasurement"
-      },
+      "name": "hasMeasurement",
       "title": {
         "en": "Has Measurement",
         "pt": "Possui Medida",
@@ -6756,9 +6312,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "issuedBy"
-      },
+      "name": "issuedBy",
       "title": {
         "en": "Issued By",
         "pt": "Emitido Por",
@@ -6783,9 +6337,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "validIn"
-      },
+      "name": "validIn",
       "title": {
         "en": "Valid In",
         "pt": "Válido Em",
@@ -6831,9 +6383,7 @@ export const SCHEMA_CHAPTER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6842,9 +6392,7 @@ export const SCHEMA_CHAPTER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6877,9 +6425,7 @@ export const SCHEMA_CHAPTER_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "pageEnd"
-      },
+      "name": "pageEnd",
       "title": {
         "en": "Page End",
         "pt": "Fim da Página",
@@ -6902,9 +6448,7 @@ export const SCHEMA_CHAPTER_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "pageStart"
-      },
+      "name": "pageStart",
       "title": {
         "en": "Page Start",
         "pt": "Início da Página",
@@ -6926,9 +6470,7 @@ export const SCHEMA_CHAPTER_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pagination"
-      },
+      "name": "pagination",
       "title": {
         "en": "Pagination",
         "pt": "Paginação",
@@ -6971,9 +6513,7 @@ export const SCHEMA_CLAIM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6982,9 +6522,7 @@ export const SCHEMA_CLAIM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7016,9 +6554,7 @@ export const SCHEMA_CLAIM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "appearance"
-      },
+      "name": "appearance",
       "title": {
         "en": "Appearance",
         "pt": "Aparência",
@@ -7043,9 +6579,7 @@ export const SCHEMA_CLAIM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "claimInterpreter"
-      },
+      "name": "claimInterpreter",
       "title": {
         "en": "Claim Interpreter",
         "pt": "Intérprete de Reivindicações",
@@ -7073,9 +6607,7 @@ export const SCHEMA_CLAIM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "firstAppearance"
-      },
+      "name": "firstAppearance",
       "title": {
         "en": "First Appearance",
         "pt": "Primeira Aparição",
@@ -7121,9 +6653,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7132,9 +6662,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7166,9 +6694,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7212,9 +6738,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -7240,9 +6764,7 @@ export const SCHEMA_CLIP_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "clipNumber"
-      },
+      "name": "clipNumber",
       "title": {
         "en": "Clip Number",
         "pt": "Número do Clipe",
@@ -7264,9 +6786,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -7295,9 +6815,7 @@ export const SCHEMA_CLIP_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "endOffset"
-      },
+      "name": "endOffset",
       "title": {
         "en": "End Offset",
         "pt": "Deslocamento Final",
@@ -7322,9 +6840,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -7352,9 +6868,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfEpisode"
-      },
+      "name": "partOfEpisode",
       "title": {
         "en": "Part Of Episode",
         "pt": "Parte do Episódio",
@@ -7379,9 +6893,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSeason"
-      },
+      "name": "partOfSeason",
       "title": {
         "en": "Part Of Season",
         "pt": "Parte da Temporada",
@@ -7406,9 +6918,7 @@ export const SCHEMA_CLIP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSeries"
-      },
+      "name": "partOfSeries",
       "title": {
         "en": "Part Of Series",
         "pt": "Parte da Série",
@@ -7434,9 +6944,7 @@ export const SCHEMA_CLIP_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "startOffset"
-      },
+      "name": "startOffset",
       "title": {
         "en": "Start Offset",
         "pt": "Deslocamento Inicial",
@@ -7482,9 +6990,7 @@ export const SCHEMA_MOVIE_CLIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7493,9 +6999,7 @@ export const SCHEMA_MOVIE_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7548,9 +7052,7 @@ export const SCHEMA_RADIO_CLIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7559,9 +7061,7 @@ export const SCHEMA_RADIO_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7614,9 +7114,7 @@ export const SCHEMA_TV_CLIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7625,9 +7123,7 @@ export const SCHEMA_TV_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7680,9 +7176,7 @@ export const SCHEMA_VIDEO_GAME_CLIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7691,9 +7185,7 @@ export const SCHEMA_VIDEO_GAME_CLIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7746,9 +7238,7 @@ export const SCHEMA_CODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7757,9 +7247,7 @@ export const SCHEMA_CODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7812,9 +7300,7 @@ export const SCHEMA_COLLECTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7823,9 +7309,7 @@ export const SCHEMA_COLLECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7857,9 +7341,7 @@ export const SCHEMA_COLLECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7891,9 +7373,7 @@ export const SCHEMA_COLLECTION_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "collectionSize"
-      },
+      "name": "collectionSize",
       "title": {
         "en": "Collection Size",
         "pt": "Tamanho da Coleção",
@@ -7936,9 +7416,7 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7947,9 +7425,7 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7985,9 +7461,7 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "includesObject"
-      },
+      "name": "includesObject",
       "title": {
         "en": "Includes Object",
         "pt": "Inclui Objeto",
@@ -8033,9 +7507,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8044,9 +7516,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8078,9 +7548,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -8112,9 +7580,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "artist"
-      },
+      "name": "artist",
       "title": {
         "en": "Artist",
         "pt": "Artista",
@@ -8139,9 +7605,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "colorist"
-      },
+      "name": "colorist",
       "title": {
         "en": "Colorist",
         "pt": "Colorista",
@@ -8166,9 +7630,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inker"
-      },
+      "name": "inker",
       "title": {
         "en": "Inker",
         "pt": "Arte-finalista",
@@ -8193,9 +7655,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "letterer"
-      },
+      "name": "letterer",
       "title": {
         "en": "Letterer",
         "pt": "Letrista",
@@ -8220,9 +7680,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "penciler"
-      },
+      "name": "penciler",
       "title": {
         "en": "Penciler",
         "pt": "Desenhista",
@@ -8268,9 +7726,7 @@ export const SCHEMA_COMIC_COVER_ART_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8279,9 +7735,7 @@ export const SCHEMA_COMIC_COVER_ART_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8338,9 +7792,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8349,9 +7801,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8383,9 +7833,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -8425,9 +7873,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "downvoteCount"
-      },
+      "name": "downvoteCount",
       "title": {
         "en": "Downvote Count",
         "pt": "Contagem de Votos Negativos",
@@ -8449,9 +7895,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "upvoteCount"
-      },
+      "name": "upvoteCount",
       "title": {
         "en": "Upvote Count",
         "pt": "Contagem de Votos Positivos",
@@ -8473,9 +7917,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "parentItem"
-      },
+      "name": "parentItem",
       "title": {
         "en": "Parent Item",
         "pt": "Item Pai",
@@ -8503,9 +7945,7 @@ export const SCHEMA_COMMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sharedContent"
-      },
+      "name": "sharedContent",
       "title": {
         "en": "Shared Content",
         "pt": "Conteúdo Compartilhado",
@@ -8551,9 +7991,7 @@ export const SCHEMA_ANSWER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8562,9 +8000,7 @@ export const SCHEMA_ANSWER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8596,9 +8032,7 @@ export const SCHEMA_ANSWER_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "answerExplanation"
-      },
+      "name": "answerExplanation",
       "title": {
         "en": "Answer Explanation",
         "pt": "Explicação da Resposta",
@@ -8626,9 +8060,7 @@ export const SCHEMA_ANSWER_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "parentItem"
-      },
+      "name": "parentItem",
       "title": {
         "en": "Parent Item",
         "pt": "Item Pai",
@@ -8677,9 +8109,7 @@ export const SCHEMA_CORRECTION_COMMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8688,9 +8118,7 @@ export const SCHEMA_CORRECTION_COMMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8743,9 +8171,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8754,9 +8180,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8788,9 +8212,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "answerCount"
-      },
+      "name": "answerCount",
       "title": {
         "en": "Answer Count",
         "pt": "Contagem de Respostas",
@@ -8812,9 +8234,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "eduQuestionType"
-      },
+      "name": "eduQuestionType",
       "title": {
         "en": "Edu Question Type",
         "pt": "Tipo de Pergunta Educacional",
@@ -8836,9 +8256,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "acceptedAnswer"
-      },
+      "name": "acceptedAnswer",
       "title": {
         "en": "Accepted Answer",
         "pt": "Resposta Aceita",
@@ -8866,9 +8284,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "parentItem"
-      },
+      "name": "parentItem",
       "title": {
         "en": "Parent Item",
         "pt": "Item Pai",
@@ -8896,9 +8312,7 @@ export const SCHEMA_QUESTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "suggestedAnswer"
-      },
+      "name": "suggestedAnswer",
       "title": {
         "en": "Suggested Answer",
         "pt": "Resposta Sugerida",
@@ -8947,9 +8361,7 @@ export const SCHEMA_CONVERSATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8958,9 +8370,7 @@ export const SCHEMA_CONVERSATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9013,9 +8423,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9024,9 +8432,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9062,9 +8468,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "courseCode"
-      },
+      "name": "courseCode",
       "title": {
         "en": "Course Code",
         "pt": "Código do Curso",
@@ -9086,9 +8490,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "totalHistoricalEnrollment"
-      },
+      "name": "totalHistoricalEnrollment",
       "title": {
         "en": "Total Historical Enrollment",
         "pt": "Total de Matrículas Históricas",
@@ -9111,9 +8513,7 @@ export const SCHEMA_COURSE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "availableLanguage"
-      },
+      "name": "availableLanguage",
       "title": {
         "en": "Available Language",
         "pt": "Idioma Disponível",
@@ -9139,9 +8539,7 @@ export const SCHEMA_COURSE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "coursePrerequisites"
-      },
+      "name": "coursePrerequisites",
       "title": {
         "en": "Course Prerequisites",
         "pt": "Pré-requisitos do Curso",
@@ -9171,9 +8569,7 @@ export const SCHEMA_COURSE_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "educationalCredentialAwarded"
-      },
+      "name": "educationalCredentialAwarded",
       "title": {
         "en": "Educational Credential Awarded",
         "pt": "Credencial Educacional Concedida",
@@ -9199,9 +8595,7 @@ export const SCHEMA_COURSE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "financialAidEligible"
-      },
+      "name": "financialAidEligible",
       "title": {
         "en": "Financial Aid Eligible",
         "pt": "Elegível para Ajuda Financeira",
@@ -9226,9 +8620,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasCourseInstance"
-      },
+      "name": "hasCourseInstance",
       "title": {
         "en": "Has Course Instance",
         "pt": "Tem Instância de Curso",
@@ -9254,9 +8646,7 @@ export const SCHEMA_COURSE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "numberOfCredits"
-      },
+      "name": "numberOfCredits",
       "title": {
         "en": "Number Of Credits",
         "pt": "Número de Créditos",
@@ -9283,9 +8673,7 @@ export const SCHEMA_COURSE_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "occupationalCredentialAwarded"
-      },
+      "name": "occupationalCredentialAwarded",
       "title": {
         "en": "Occupational Credential Awarded",
         "pt": "Credencial Ocupacional Concedida",
@@ -9310,9 +8698,7 @@ export const SCHEMA_COURSE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "syllabusSections"
-      },
+      "name": "syllabusSections",
       "title": {
         "en": "Syllabus Sections",
         "pt": "Seções do Cronograma",
@@ -9358,9 +8744,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9369,9 +8753,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9403,9 +8785,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -9445,9 +8825,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -9473,9 +8851,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "startDate"
-      },
+      "name": "startDate",
       "title": {
         "en": "Start Date",
         "pt": "Data de Início",
@@ -9499,9 +8875,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "endDate"
-      },
+      "name": "endDate",
       "title": {
         "en": "End Date",
         "pt": "Data Final",
@@ -9524,9 +8898,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfEpisodes"
-      },
+      "name": "numberOfEpisodes",
       "title": {
         "en": "Number Of Episodes",
         "pt": "Número de Episódios",
@@ -9549,9 +8921,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "seasonNumber"
-      },
+      "name": "seasonNumber",
       "title": {
         "en": "Season Number",
         "pt": "Número da Temporada",
@@ -9573,9 +8943,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -9603,9 +8971,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "episode"
-      },
+      "name": "episode",
       "title": {
         "en": "Episode",
         "pt": "Episódio",
@@ -9630,9 +8996,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSeries"
-      },
+      "name": "partOfSeries",
       "title": {
         "en": "Part Of Series",
         "pt": "Parte da Série",
@@ -9657,9 +9021,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -9684,9 +9046,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -9732,9 +9092,7 @@ export const SCHEMA_PODCAST_SEASON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9743,9 +9101,7 @@ export const SCHEMA_PODCAST_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9798,9 +9154,7 @@ export const SCHEMA_RADIO_SEASON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9809,9 +9163,7 @@ export const SCHEMA_RADIO_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9864,9 +9216,7 @@ export const SCHEMA_TV_SEASON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9875,9 +9225,7 @@ export const SCHEMA_TV_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9914,9 +9262,7 @@ export const SCHEMA_TV_SEASON_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "titleEIDR"
-      },
+      "name": "titleEIDR",
       "title": {
         "en": "Title E I D R",
         "pt": "Título EIDR",
@@ -9938,9 +9284,7 @@ export const SCHEMA_TV_SEASON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -9986,9 +9330,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9997,9 +9339,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10035,9 +9375,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -10093,9 +9431,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "issn"
-      },
+      "name": "issn",
       "title": {
         "en": "Issn",
         "pt": "Issn",
@@ -10119,9 +9455,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "startDate"
-      },
+      "name": "startDate",
       "title": {
         "en": "Start Date",
         "pt": "Data de Início",
@@ -10145,9 +9479,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "endDate"
-      },
+      "name": "endDate",
       "title": {
         "en": "End Date",
         "pt": "Data Final",
@@ -10191,9 +9523,7 @@ export const SCHEMA_BOOK_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10202,9 +9532,7 @@ export const SCHEMA_BOOK_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10257,9 +9585,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10268,9 +9594,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10302,9 +9626,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -10329,9 +9651,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -10359,9 +9679,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -10389,9 +9707,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -10416,9 +9732,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -10464,9 +9778,7 @@ export const SCHEMA_PERIODICAL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10475,9 +9787,7 @@ export const SCHEMA_PERIODICAL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10509,9 +9819,7 @@ export const SCHEMA_PERIODICAL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -10568,9 +9876,7 @@ export const SCHEMA_COMIC_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10579,9 +9885,7 @@ export const SCHEMA_COMIC_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10634,9 +9938,7 @@ export const SCHEMA_NEWSPAPER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10645,9 +9947,7 @@ export const SCHEMA_NEWSPAPER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10700,9 +10000,7 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10711,9 +10009,7 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10745,9 +10041,7 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -10776,9 +10070,7 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "webFeed"
-      },
+      "name": "webFeed",
       "title": {
         "en": "Web Feed",
         "pt": "Feed da Web",
@@ -10824,9 +10116,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10835,9 +10125,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10869,9 +10157,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -10896,9 +10182,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfEpisodes"
-      },
+      "name": "numberOfEpisodes",
       "title": {
         "en": "Number Of Episodes",
         "pt": "Número de Episódios",
@@ -10920,9 +10204,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfSeasons"
-      },
+      "name": "numberOfSeasons",
       "title": {
         "en": "Number Of Seasons",
         "pt": "Número de Temporadas",
@@ -10944,9 +10226,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -10974,9 +10254,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "containsSeason"
-      },
+      "name": "containsSeason",
       "title": {
         "en": "Contains Season",
         "pt": "Contém Temporada",
@@ -11001,9 +10279,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "episode"
-      },
+      "name": "episode",
       "title": {
         "en": "Episode",
         "pt": "Episódio",
@@ -11028,9 +10304,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -11058,9 +10332,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -11085,9 +10357,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -11133,9 +10403,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11144,9 +10412,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11182,9 +10448,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -11209,9 +10473,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfEpisodes"
-      },
+      "name": "numberOfEpisodes",
       "title": {
         "en": "Number Of Episodes",
         "pt": "Número de Episódios",
@@ -11233,9 +10495,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfSeasons"
-      },
+      "name": "numberOfSeasons",
       "title": {
         "en": "Number Of Seasons",
         "pt": "Número de Temporadas",
@@ -11258,9 +10518,7 @@ export const SCHEMA_TV_SERIES_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "titleEIDR"
-      },
+      "name": "titleEIDR",
       "title": {
         "en": "Title E I D R",
         "pt": "Título EIDR",
@@ -11282,9 +10540,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -11312,9 +10568,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "containsSeason"
-      },
+      "name": "containsSeason",
       "title": {
         "en": "Contains Season",
         "pt": "Contém Temporada",
@@ -11339,9 +10593,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -11366,9 +10618,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "episode"
-      },
+      "name": "episode",
       "title": {
         "en": "Episode",
         "pt": "Episódio",
@@ -11393,9 +10643,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -11423,9 +10671,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -11450,9 +10696,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -11498,9 +10742,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11509,9 +10751,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11543,9 +10783,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -11570,9 +10808,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfEpisodes"
-      },
+      "name": "numberOfEpisodes",
       "title": {
         "en": "Number Of Episodes",
         "pt": "Número de Episódios",
@@ -11594,9 +10830,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numberOfSeasons"
-      },
+      "name": "numberOfSeasons",
       "title": {
         "en": "Number Of Seasons",
         "pt": "Número de Temporadas",
@@ -11618,9 +10852,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -11648,9 +10880,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "characterAttribute"
-      },
+      "name": "characterAttribute",
       "title": {
         "en": "Character Attribute",
         "pt": "Atributo de Personagem",
@@ -11675,9 +10905,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "cheatCode"
-      },
+      "name": "cheatCode",
       "title": {
         "en": "Cheat Code",
         "pt": "Código de Trapaça",
@@ -11702,9 +10930,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "containsSeason"
-      },
+      "name": "containsSeason",
       "title": {
         "en": "Contains Season",
         "pt": "Contém Temporada",
@@ -11729,9 +10955,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "episode"
-      },
+      "name": "episode",
       "title": {
         "en": "Episode",
         "pt": "Episódio",
@@ -11756,9 +10980,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "gameItem"
-      },
+      "name": "gameItem",
       "title": {
         "en": "Game Item",
         "pt": "Item de Jogo",
@@ -11784,9 +11006,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "gameLocation"
-      },
+      "name": "gameLocation",
       "title": {
         "en": "Game Location",
         "pt": "Localização do Jogo",
@@ -11816,9 +11036,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "gamePlatform"
-      },
+      "name": "gamePlatform",
       "title": {
         "en": "Game Platform",
         "pt": "Plataforma de Jogo",
@@ -11843,9 +11061,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -11873,9 +11089,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "numberOfPlayers"
-      },
+      "name": "numberOfPlayers",
       "title": {
         "en": "Number Of Players",
         "pt": "Número de Jogadores",
@@ -11900,9 +11114,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "playMode"
-      },
+      "name": "playMode",
       "title": {
         "en": "Play Mode",
         "pt": "Modo de Jogo",
@@ -11927,9 +11139,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -11954,9 +11164,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "quest"
-      },
+      "name": "quest",
       "title": {
         "en": "Quest",
         "pt": "Missão",
@@ -11981,9 +11189,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -12029,9 +11235,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12040,9 +11244,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12074,9 +11276,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "dataset"
-      },
+      "name": "dataset",
       "title": {
         "en": "Dataset",
         "pt": "Conjunto de Dados",
@@ -12110,9 +11310,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "measurementMethod"
-      },
+      "name": "measurementMethod",
       "title": {
         "en": "Measurement Method",
         "pt": "Método de Medição",
@@ -12142,9 +11340,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "measurementTechnique"
-      },
+      "name": "measurementTechnique",
       "title": {
         "en": "Measurement Technique",
         "pt": "Técnica de Medição",
@@ -12193,9 +11389,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12204,9 +11398,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12238,9 +11430,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -12272,9 +11462,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "issn"
-      },
+      "name": "issn",
       "title": {
         "en": "Issn",
         "pt": "Issn",
@@ -12297,9 +11485,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "includedInDataCatalog"
-      },
+      "name": "includedInDataCatalog",
       "title": {
         "en": "Included In Data Catalog",
         "pt": "Incluído no Catálogo de Dados",
@@ -12331,9 +11517,7 @@ export const SCHEMA_DATASET_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "distribution"
-      },
+      "name": "distribution",
       "title": {
         "en": "Distribution",
         "pt": "Distribuição",
@@ -12360,9 +11544,7 @@ export const SCHEMA_DATASET_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "measurementMethod"
-      },
+      "name": "measurementMethod",
       "title": {
         "en": "Measurement Method",
         "pt": "Método de Medição",
@@ -12392,9 +11574,7 @@ export const SCHEMA_DATASET_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "measurementTechnique"
-      },
+      "name": "measurementTechnique",
       "title": {
         "en": "Measurement Technique",
         "pt": "Técnica de Medição",
@@ -12423,9 +11603,7 @@ export const SCHEMA_DATASET_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "variableMeasured"
-      },
+      "name": "variableMeasured",
       "title": {
         "en": "Variable Measured",
         "pt": "Variável Medida",
@@ -12475,9 +11653,7 @@ export const SCHEMA_DATA_FEED_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12486,9 +11662,7 @@ export const SCHEMA_DATA_FEED_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12520,9 +11694,7 @@ export const SCHEMA_DATA_FEED_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -12555,9 +11727,7 @@ export const SCHEMA_DATA_FEED_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "dataFeedElement"
-      },
+      "name": "dataFeedElement",
       "title": {
         "en": "Data Feed Element",
         "pt": "Elemento do Feed de Dados",
@@ -12606,9 +11776,7 @@ export const SCHEMA_COMPLETE_DATA_FEED_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12617,9 +11785,7 @@ export const SCHEMA_COMPLETE_DATA_FEED_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12672,9 +11838,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12683,9 +11847,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12717,9 +11879,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -12751,9 +11911,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "about"
-      },
+      "name": "about",
       "title": {
         "en": "About",
         "pt": "Sobre",
@@ -12785,9 +11943,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasDefinedTerm"
-      },
+      "name": "hasDefinedTerm",
       "title": {
         "en": "Has Defined Term",
         "pt": "Tem Termo Definido",
@@ -12833,9 +11989,7 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12844,9 +11998,7 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12878,9 +12030,7 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasCategoryCode"
-      },
+      "name": "hasCategoryCode",
       "title": {
         "en": "Has Category Code",
         "pt": "Tem Código de Categoria",
@@ -12926,9 +12076,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -12937,9 +12085,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -12975,9 +12121,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "dietFeatures"
-      },
+      "name": "dietFeatures",
       "title": {
         "en": "Diet Features",
         "pt": "Características da Dieta",
@@ -12999,9 +12143,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "expertConsiderations"
-      },
+      "name": "expertConsiderations",
       "title": {
         "en": "Expert Considerations",
         "pt": "Considerações de Especialistas",
@@ -13023,9 +12165,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "physiologicalBenefits"
-      },
+      "name": "physiologicalBenefits",
       "title": {
         "en": "Physiological Benefits",
         "pt": "Benefícios Fisiológicos",
@@ -13047,9 +12187,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "risks"
-      },
+      "name": "risks",
       "title": {
         "en": "Risks",
         "pt": "Riscos",
@@ -13071,9 +12209,7 @@ export const SCHEMA_DIET_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "endorsers"
-      },
+      "name": "endorsers",
       "title": {
         "en": "Endorsers",
         "pt": "Apoiadores",
@@ -13122,9 +12258,7 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13133,9 +12267,7 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13167,9 +12299,7 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -13213,9 +12343,7 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasDigitalDocumentPermission"
-      },
+      "name": "hasDigitalDocumentPermission",
       "title": {
         "en": "Has Digital Document Permission",
         "pt": "Tem Permissão de Documento Digital",
@@ -13261,9 +12389,7 @@ export const SCHEMA_NOTE_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13272,9 +12398,7 @@ export const SCHEMA_NOTE_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13327,9 +12451,7 @@ export const SCHEMA_PRESENTATION_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13338,9 +12460,7 @@ export const SCHEMA_PRESENTATION_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13393,9 +12513,7 @@ export const SCHEMA_SPREADSHEET_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13404,9 +12522,7 @@ export const SCHEMA_SPREADSHEET_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13459,9 +12575,7 @@ export const SCHEMA_TEXT_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13470,9 +12584,7 @@ export const SCHEMA_TEXT_DIGITAL_DOCUMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13525,9 +12637,7 @@ export const SCHEMA_DRAWING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13536,9 +12646,7 @@ export const SCHEMA_DRAWING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13591,9 +12699,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13602,9 +12708,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13638,9 +12742,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "educationalLevel"
-      },
+      "name": "educationalLevel",
       "title": {
         "en": "Educational Level",
         "pt": "Nível Educacional",
@@ -13667,9 +12769,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "competencyRequired"
-      },
+      "name": "competencyRequired",
       "title": {
         "en": "Competency Required",
         "pt": "Competência Necessária",
@@ -13696,9 +12796,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "credentialCategory"
-      },
+      "name": "credentialCategory",
       "title": {
         "en": "Credential Category",
         "pt": "Categoria de Credencial",
@@ -13723,9 +12821,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recognizedBy"
-      },
+      "name": "recognizedBy",
       "title": {
         "en": "Recognized By",
         "pt": "Reconhecido Por",
@@ -13750,9 +12846,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "validFor"
-      },
+      "name": "validFor",
       "title": {
         "en": "Valid For",
         "pt": "Válido Para",
@@ -13777,9 +12871,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "validIn"
-      },
+      "name": "validIn",
       "title": {
         "en": "Valid In",
         "pt": "Válido Em",
@@ -13825,9 +12917,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -13836,9 +12926,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -13870,9 +12958,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -13912,9 +12998,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -13939,9 +13023,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -13971,9 +13053,7 @@ export const SCHEMA_EPISODE_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "episodeNumber"
-      },
+      "name": "episodeNumber",
       "title": {
         "en": "Episode Number",
         "pt": "Número do Episódio",
@@ -13995,9 +13075,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -14025,9 +13103,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -14055,9 +13131,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSeason"
-      },
+      "name": "partOfSeason",
       "title": {
         "en": "Part Of Season",
         "pt": "Parte da Temporada",
@@ -14082,9 +13156,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSeries"
-      },
+      "name": "partOfSeries",
       "title": {
         "en": "Part Of Series",
         "pt": "Parte da Série",
@@ -14109,9 +13181,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -14136,9 +13206,7 @@ export const SCHEMA_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -14184,9 +13252,7 @@ export const SCHEMA_PODCAST_EPISODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -14195,9 +13261,7 @@ export const SCHEMA_PODCAST_EPISODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -14250,9 +13314,7 @@ export const SCHEMA_RADIO_EPISODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -14261,9 +13323,7 @@ export const SCHEMA_RADIO_EPISODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -14316,9 +13376,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -14327,9 +13385,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -14362,9 +13418,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "titleEIDR"
-      },
+      "name": "titleEIDR",
       "title": {
         "en": "Title E I D R",
         "pt": "Título EIDR",
@@ -14386,9 +13440,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -14414,9 +13466,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "subtitleLanguage"
-      },
+      "name": "subtitleLanguage",
       "title": {
         "en": "Subtitle Language",
         "pt": "Idioma da Legenda",
@@ -14462,9 +13512,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -14473,9 +13521,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -14511,9 +13557,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "additionalVariable"
-      },
+      "name": "additionalVariable",
       "title": {
         "en": "Additional Variable",
         "pt": "Variável Adicional",
@@ -14535,9 +13579,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "exerciseType"
-      },
+      "name": "exerciseType",
       "title": {
         "en": "Exercise Type",
         "pt": "Tipo de Exercício",
@@ -14559,9 +13601,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "activityDuration"
-      },
+      "name": "activityDuration",
       "title": {
         "en": "Activity Duration",
         "pt": "Duração da Atividade",
@@ -14590,9 +13630,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "activityFrequency"
-      },
+      "name": "activityFrequency",
       "title": {
         "en": "Activity Frequency",
         "pt": "Frequência da Atividade",
@@ -14618,9 +13656,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "intensity"
-      },
+      "name": "intensity",
       "title": {
         "en": "Intensity",
         "pt": "Intensidade",
@@ -14646,9 +13682,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "repetitions"
-      },
+      "name": "repetitions",
       "title": {
         "en": "Repetitions",
         "pt": "Repetições",
@@ -14674,9 +13708,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "restPeriods"
-      },
+      "name": "restPeriods",
       "title": {
         "en": "Rest Periods",
         "pt": "Períodos de Descanso",
@@ -14701,9 +13733,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "workload"
-      },
+      "name": "workload",
       "title": {
         "en": "Workload",
         "pt": "Carga de Trabalho",
@@ -14752,9 +13782,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -14763,9 +13791,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -14797,9 +13823,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -14831,9 +13855,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "characterAttribute"
-      },
+      "name": "characterAttribute",
       "title": {
         "en": "Character Attribute",
         "pt": "Atributo de Personagem",
@@ -14858,9 +13880,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "gameItem"
-      },
+      "name": "gameItem",
       "title": {
         "en": "Game Item",
         "pt": "Item de Jogo",
@@ -14886,9 +13906,7 @@ export const SCHEMA_GAME_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "gameLocation"
-      },
+      "name": "gameLocation",
       "title": {
         "en": "Game Location",
         "pt": "Localização do Jogo",
@@ -14916,9 +13934,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "numberOfPlayers"
-      },
+      "name": "numberOfPlayers",
       "title": {
         "en": "Number Of Players",
         "pt": "Número de Jogadores",
@@ -14943,9 +13959,7 @@ export const SCHEMA_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "quest"
-      },
+      "name": "quest",
       "title": {
         "en": "Quest",
         "pt": "Missão",
@@ -14991,9 +14005,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -15002,9 +14014,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -15040,9 +14050,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -15067,9 +14075,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "gameEdition"
-      },
+      "name": "gameEdition",
       "title": {
         "en": "Game Edition",
         "pt": "Edição do Jogo",
@@ -15091,9 +14097,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "gameServer"
-      },
+      "name": "gameServer",
       "title": {
         "en": "Game Server",
         "pt": "Servidor de Jogo",
@@ -15125,9 +14129,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -15155,9 +14157,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "cheatCode"
-      },
+      "name": "cheatCode",
       "title": {
         "en": "Cheat Code",
         "pt": "Código de Trapaça",
@@ -15184,9 +14184,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "gamePlatform"
-      },
+      "name": "gamePlatform",
       "title": {
         "en": "Game Platform",
         "pt": "Plataforma de Jogo",
@@ -15211,9 +14209,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "gameTip"
-      },
+      "name": "gameTip",
       "title": {
         "en": "Game Tip",
         "pt": "Dica de Jogo",
@@ -15238,9 +14234,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -15268,9 +14262,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "playMode"
-      },
+      "name": "playMode",
       "title": {
         "en": "Play Mode",
         "pt": "Modo de Jogo",
@@ -15295,9 +14287,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -15343,9 +14333,7 @@ export const SCHEMA_GUIDE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -15354,9 +14342,7 @@ export const SCHEMA_GUIDE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -15390,9 +14376,7 @@ export const SCHEMA_GUIDE_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "category"
-      },
+      "name": "category",
       "title": {
         "en": "Category",
         "pt": "Categoria",
@@ -15422,9 +14406,7 @@ export const SCHEMA_GUIDE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "reviewAspect"
-      },
+      "name": "reviewAspect",
       "title": {
         "en": "Review Aspect",
         "pt": "Aspecto da Análise",
@@ -15470,9 +14452,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -15481,9 +14461,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -15515,9 +14493,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -15549,9 +14525,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "totalTime"
-      },
+      "name": "totalTime",
       "title": {
         "en": "Total Time",
         "pt": "Tempo Total",
@@ -15578,9 +14552,7 @@ export const SCHEMA_HOW_TO_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "estimatedCost"
-      },
+      "name": "estimatedCost",
       "title": {
         "en": "Estimated Cost",
         "pt": "Custo Estimado",
@@ -15605,9 +14577,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "performTime"
-      },
+      "name": "performTime",
       "title": {
         "en": "Perform Time",
         "pt": "Tempo de Execução",
@@ -15633,9 +14603,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "prepTime"
-      },
+      "name": "prepTime",
       "title": {
         "en": "Prep Time",
         "pt": "Tempo de Preparação",
@@ -15662,9 +14630,7 @@ export const SCHEMA_HOW_TO_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "step"
-      },
+      "name": "step",
       "title": {
         "en": "Step",
         "pt": "Passo",
@@ -15694,9 +14660,7 @@ export const SCHEMA_HOW_TO_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "supply"
-      },
+      "name": "supply",
       "title": {
         "en": "Supply",
         "pt": "Suprimento",
@@ -15722,9 +14686,7 @@ export const SCHEMA_HOW_TO_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "tool"
-      },
+      "name": "tool",
       "title": {
         "en": "Tool",
         "pt": "Ferramenta",
@@ -15750,9 +14712,7 @@ export const SCHEMA_HOW_TO_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "yield"
-      },
+      "name": "yield",
       "title": {
         "en": "Yield",
         "pt": "Rendimento",
@@ -15798,9 +14758,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -15809,9 +14767,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -15843,9 +14799,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "cookingMethod"
-      },
+      "name": "cookingMethod",
       "title": {
         "en": "Cooking Method",
         "pt": "Método de Cozedura",
@@ -15867,9 +14821,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "recipeCategory"
-      },
+      "name": "recipeCategory",
       "title": {
         "en": "Recipe Category",
         "pt": "Categoria da Receita",
@@ -15891,9 +14843,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "recipeCuisine"
-      },
+      "name": "recipeCuisine",
       "title": {
         "en": "Recipe Cuisine",
         "pt": "Culinária da Receita",
@@ -15915,9 +14865,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "cookTime"
-      },
+      "name": "cookTime",
       "title": {
         "en": "Cook Time",
         "pt": "Tempo de Cozimento",
@@ -15943,9 +14891,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "nutrition"
-      },
+      "name": "nutrition",
       "title": {
         "en": "Nutrition",
         "pt": "Nutrição",
@@ -15971,9 +14917,7 @@ export const SCHEMA_RECIPE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "recipeIngredient"
-      },
+      "name": "recipeIngredient",
       "title": {
         "en": "Recipe Ingredient",
         "pt": "Ingrediente da Receita",
@@ -16002,9 +14946,7 @@ export const SCHEMA_RECIPE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "recipeInstructions"
-      },
+      "name": "recipeInstructions",
       "title": {
         "en": "Recipe Instructions",
         "pt": "Instruções da Receita",
@@ -16033,9 +14975,7 @@ export const SCHEMA_RECIPE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "recipeYield"
-      },
+      "name": "recipeYield",
       "title": {
         "en": "Recipe Yield",
         "pt": "Rendimento da Receita",
@@ -16060,9 +15000,7 @@ export const SCHEMA_RECIPE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "suitableForDiet"
-      },
+      "name": "suitableForDiet",
       "title": {
         "en": "Suitable For Diet",
         "pt": "Adequado para Dieta",
@@ -16108,9 +15046,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16119,9 +15055,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16157,9 +15091,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "totalTime"
-      },
+      "name": "totalTime",
       "title": {
         "en": "Total Time",
         "pt": "Tempo Total",
@@ -16186,9 +15118,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "afterMedia"
-      },
+      "name": "afterMedia",
       "title": {
         "en": "After Media",
         "pt": "Depois da Mídia",
@@ -16214,9 +15144,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "beforeMedia"
-      },
+      "name": "beforeMedia",
       "title": {
         "en": "Before Media",
         "pt": "Antes da Mídia",
@@ -16242,9 +15170,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "duringMedia"
-      },
+      "name": "duringMedia",
       "title": {
         "en": "During Media",
         "pt": "Durante Mídia",
@@ -16269,9 +15195,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "performTime"
-      },
+      "name": "performTime",
       "title": {
         "en": "Perform Time",
         "pt": "Tempo de Execução",
@@ -16297,9 +15221,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "prepTime"
-      },
+      "name": "prepTime",
       "title": {
         "en": "Prep Time",
         "pt": "Tempo de Preparação",
@@ -16326,9 +15248,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "supply"
-      },
+      "name": "supply",
       "title": {
         "en": "Supply",
         "pt": "Suprimento",
@@ -16354,9 +15274,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "tool"
-      },
+      "name": "tool",
       "title": {
         "en": "Tool",
         "pt": "Ferramenta",
@@ -16402,9 +15320,7 @@ export const SCHEMA_HOW_TO_SECTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16413,9 +15329,7 @@ export const SCHEMA_HOW_TO_SECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16476,9 +15390,7 @@ export const SCHEMA_HOW_TO_STEP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16487,9 +15399,7 @@ export const SCHEMA_HOW_TO_STEP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16550,9 +15460,7 @@ export const SCHEMA_HOW_TO_TIP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16561,9 +15469,7 @@ export const SCHEMA_HOW_TO_TIP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16620,9 +15526,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16631,9 +15535,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16665,9 +15567,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedMedia"
-      },
+      "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
         "pt": "Mídia associada",
@@ -16692,9 +15592,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "tocEntry"
-      },
+      "name": "tocEntry",
       "title": {
         "en": "Toc Entry",
         "pt": "Entrada do Índice",
@@ -16740,9 +15638,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16751,9 +15647,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16785,9 +15679,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "utterances"
-      },
+      "name": "utterances",
       "title": {
         "en": "Utterances",
         "pt": "Enunciados",
@@ -16809,9 +15701,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedMedia"
-      },
+      "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
         "pt": "Mídia associada",
@@ -16836,9 +15726,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "tocContinuation"
-      },
+      "name": "tocContinuation",
       "title": {
         "en": "Toc Continuation",
         "pt": "Continuação do Índice",
@@ -16884,9 +15772,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -16895,9 +15781,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -16929,9 +15813,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -16973,9 +15855,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "educationalLevel"
-      },
+      "name": "educationalLevel",
       "title": {
         "en": "Educational Level",
         "pt": "Nível Educacional",
@@ -17001,9 +15881,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "assesses"
-      },
+      "name": "assesses",
       "title": {
         "en": "Assesses",
         "pt": "Avalia",
@@ -17030,9 +15908,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "competencyRequired"
-      },
+      "name": "competencyRequired",
       "title": {
         "en": "Competency Required",
         "pt": "Competência Necessária",
@@ -17057,9 +15933,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "educationalAlignment"
-      },
+      "name": "educationalAlignment",
       "title": {
         "en": "Educational Alignment",
         "pt": "Alinhamento educacional",
@@ -17085,9 +15959,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "educationalUse"
-      },
+      "name": "educationalUse",
       "title": {
         "en": "Educational Use",
         "pt": "Uso Educacional",
@@ -17113,9 +15985,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "learningResourceType"
-      },
+      "name": "learningResourceType",
       "title": {
         "en": "Learning Resource Type",
         "pt": "Tipo de Recurso de Aprendizagem",
@@ -17141,9 +16011,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "teaches"
-      },
+      "name": "teaches",
       "title": {
         "en": "Teaches",
         "pt": "Ensina",
@@ -17189,9 +16057,7 @@ export const SCHEMA_QUIZ_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -17200,9 +16066,7 @@ export const SCHEMA_QUIZ_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -17255,9 +16119,7 @@ export const SCHEMA_SYLLABUS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -17266,9 +16128,7 @@ export const SCHEMA_SYLLABUS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -17321,9 +16181,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -17332,9 +16190,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -17366,9 +16222,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -17400,9 +16254,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "legislationDate"
-      },
+      "name": "legislationDate",
       "title": {
         "en": "Legislation Date",
         "pt": "Data da Legislação",
@@ -17424,9 +16276,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "legislationDateOfApplicability"
-      },
+      "name": "legislationDateOfApplicability",
       "title": {
         "en": "Legislation Date Of Applicability",
         "pt": "Data de Aplicabilidade da Legislação",
@@ -17448,9 +16298,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "legislationDateVersion"
-      },
+      "name": "legislationDateVersion",
       "title": {
         "en": "Legislation Date Version",
         "pt": "Versão da Data da Legislação",
@@ -17473,9 +16321,7 @@ export const SCHEMA_LEGISLATION_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "legislationIdentifier"
-      },
+      "name": "legislationIdentifier",
       "title": {
         "en": "Legislation Identifier",
         "pt": "Identificador da Legislação",
@@ -17498,9 +16344,7 @@ export const SCHEMA_LEGISLATION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "jurisdiction"
-      },
+      "name": "jurisdiction",
       "title": {
         "en": "Jurisdiction",
         "pt": "Jurisdição",
@@ -17525,9 +16369,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationAmends"
-      },
+      "name": "legislationAmends",
       "title": {
         "en": "Legislation Amends",
         "pt": "A Legislação Altera",
@@ -17552,9 +16394,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationApplies"
-      },
+      "name": "legislationApplies",
       "title": {
         "en": "Legislation Applies",
         "pt": "A Legislação Aplica-se",
@@ -17579,9 +16419,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationChanges"
-      },
+      "name": "legislationChanges",
       "title": {
         "en": "Legislation Changes",
         "pt": "A Legislação Altera",
@@ -17606,9 +16444,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationCommences"
-      },
+      "name": "legislationCommences",
       "title": {
         "en": "Legislation Commences",
         "pt": "Legislação Entra em Vigor",
@@ -17633,9 +16469,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationConsolidates"
-      },
+      "name": "legislationConsolidates",
       "title": {
         "en": "Legislation Consolidates",
         "pt": "Legislação Consolida",
@@ -17660,9 +16494,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationCorrects"
-      },
+      "name": "legislationCorrects",
       "title": {
         "en": "Legislation Corrects",
         "pt": "A Legislação Corrige",
@@ -17687,9 +16519,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationCountersignedBy"
-      },
+      "name": "legislationCountersignedBy",
       "title": {
         "en": "Legislation Countersigned By",
         "pt": "Legislação Contrasignada Por",
@@ -17717,9 +16547,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationEnsuresImplementationOf"
-      },
+      "name": "legislationEnsuresImplementationOf",
       "title": {
         "en": "Legislation Ensures Implementation Of",
         "pt": "A Legislação Garante a Implementação de",
@@ -17745,9 +16573,7 @@ export const SCHEMA_LEGISLATION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "legislationJurisdiction"
-      },
+      "name": "legislationJurisdiction",
       "title": {
         "en": "Legislation Jurisdiction",
         "pt": "Jurisdição da Legislação",
@@ -17772,9 +16598,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationLegalForce"
-      },
+      "name": "legislationLegalForce",
       "title": {
         "en": "Legislation Legal Force",
         "pt": "Força Legal da Legislação",
@@ -17799,9 +16623,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationPassedBy"
-      },
+      "name": "legislationPassedBy",
       "title": {
         "en": "Legislation Passed By",
         "pt": "Legislação Aprovada Por",
@@ -17829,9 +16651,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationRepeals"
-      },
+      "name": "legislationRepeals",
       "title": {
         "en": "Legislation Repeals",
         "pt": "Legislação Revoga",
@@ -17856,9 +16676,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationResponsible"
-      },
+      "name": "legislationResponsible",
       "title": {
         "en": "Legislation Responsible",
         "pt": "Legislação Responsável",
@@ -17886,9 +16704,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationTransposes"
-      },
+      "name": "legislationTransposes",
       "title": {
         "en": "Legislation Transposes",
         "pt": "Legislação Transpõe",
@@ -17914,9 +16730,7 @@ export const SCHEMA_LEGISLATION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "legislationType"
-      },
+      "name": "legislationType",
       "title": {
         "en": "Legislation Type",
         "pt": "Tipo de Legislação",
@@ -17962,9 +16776,7 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -17973,9 +16785,7 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -18011,9 +16821,7 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "legislationLegalValue"
-      },
+      "name": "legislationLegalValue",
       "title": {
         "en": "Legislation Legal Value",
         "pt": "Valor Legal da Legislação",
@@ -18059,9 +16867,7 @@ export const SCHEMA_MANUSCRIPT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -18070,9 +16876,7 @@ export const SCHEMA_MANUSCRIPT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -18125,9 +16929,7 @@ export const SCHEMA_MAP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -18136,9 +16938,7 @@ export const SCHEMA_MAP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -18170,9 +16970,7 @@ export const SCHEMA_MAP_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mapType"
-      },
+      "name": "mapType",
       "title": {
         "en": "Map Type",
         "pt": "Tipo de Mapa",
@@ -18218,9 +17016,7 @@ export const SCHEMA_MATH_SOLVER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -18229,9 +17025,7 @@ export const SCHEMA_MATH_SOLVER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -18264,9 +17058,7 @@ export const SCHEMA_MATH_SOLVER_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "mathExpression"
-      },
+      "name": "mathExpression",
       "title": {
         "en": "Math Expression",
         "pt": "Expressão Matemática",
@@ -18312,9 +17104,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -18323,9 +17113,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -18357,9 +17145,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -18419,9 +17205,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "contentUrl"
-      },
+      "name": "contentUrl",
       "title": {
         "en": "Content Url",
         "pt": "URL do Conteúdo",
@@ -18443,9 +17227,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "embedUrl"
-      },
+      "name": "embedUrl",
       "title": {
         "en": "Embed Url",
         "pt": "URL de Incorporação",
@@ -18468,9 +17250,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "datetime",
         "text"
       ],
-      "name": {
-        "en": "startTime"
-      },
+      "name": "startTime",
       "title": {
         "en": "Start Time",
         "pt": "Hora de Início",
@@ -18492,9 +17272,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -18524,9 +17302,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "datetime",
         "text"
       ],
-      "name": {
-        "en": "endTime"
-      },
+      "name": "endTime",
       "title": {
         "en": "End Time",
         "pt": "Hora de Término",
@@ -18548,9 +17324,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "bitrate"
-      },
+      "name": "bitrate",
       "title": {
         "en": "Bitrate",
         "pt": "Taxa de Bits",
@@ -18573,9 +17347,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "contentSize"
-      },
+      "name": "contentSize",
       "title": {
         "en": "Content Size",
         "pt": "Tamanho do Conteúdo",
@@ -18598,9 +17370,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "encodingFormat"
-      },
+      "name": "encodingFormat",
       "title": {
         "en": "Encoding Format",
         "pt": "Formato de Codificação",
@@ -18622,9 +17392,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "playerType"
-      },
+      "name": "playerType",
       "title": {
         "en": "Player Type",
         "pt": "Tipo de Reprodutor",
@@ -18646,9 +17414,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "sha256"
-      },
+      "name": "sha256",
       "title": {
         "en": "Sha256",
         "pt": "Sha256",
@@ -18671,9 +17437,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "uploadDate"
-      },
+      "name": "uploadDate",
       "title": {
         "en": "Upload Date",
         "pt": "Data de Carregamento",
@@ -18695,9 +17459,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "height"
-      },
+      "name": "height",
       "title": {
         "en": "Height",
         "pt": "Altura",
@@ -18725,9 +17487,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "width"
-      },
+      "name": "width",
       "title": {
         "en": "Width",
         "pt": "Largura",
@@ -18755,9 +17515,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "encodesCreativeWork"
-      },
+      "name": "encodesCreativeWork",
       "title": {
         "en": "Encodes Creative Work",
         "pt": "Codifica Obra Criativa",
@@ -18789,9 +17547,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedArticle"
-      },
+      "name": "associatedArticle",
       "title": {
         "en": "Associated Article",
         "pt": "Artigo Associado",
@@ -18817,9 +17573,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "ineligibleRegion"
-      },
+      "name": "ineligibleRegion",
       "title": {
         "en": "Ineligible Region",
         "pt": "Região Inelegível",
@@ -18848,9 +17602,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "interpretedAsClaim"
-      },
+      "name": "interpretedAsClaim",
       "title": {
         "en": "Interpreted As Claim",
         "pt": "Interpretado Como Reivindicação",
@@ -18875,9 +17627,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -18902,9 +17652,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "regionsAllowed"
-      },
+      "name": "regionsAllowed",
       "title": {
         "en": "Regions Allowed",
         "pt": "Regiões Permitidas",
@@ -18931,9 +17679,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
         "checkbox",
         "pointer"
       ],
-      "name": {
-        "en": "requiresSubscription"
-      },
+      "name": "requiresSubscription",
       "title": {
         "en": "Requires Subscription",
         "pt": "Requer Assinatura",
@@ -18979,9 +17725,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -18990,9 +17734,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19024,9 +17766,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -19062,9 +17802,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "embeddedTextCaption"
-      },
+      "name": "embeddedTextCaption",
       "title": {
         "en": "Embedded Text Caption",
         "pt": "Legenda de Texto Incorporada",
@@ -19086,9 +17824,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "transcript"
-      },
+      "name": "transcript",
       "title": {
         "en": "Transcript",
         "pt": "Transcrição",
@@ -19111,9 +17847,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "caption"
-      },
+      "name": "caption",
       "title": {
         "en": "Caption",
         "pt": "Legenda",
@@ -19159,9 +17893,7 @@ export const SCHEMA_AUDIO_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19170,9 +17902,7 @@ export const SCHEMA_AUDIO_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19225,9 +17955,7 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19236,9 +17964,7 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19272,9 +17998,7 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "measurementMethod"
-      },
+      "name": "measurementMethod",
       "title": {
         "en": "Measurement Method",
         "pt": "Método de Medição",
@@ -19304,9 +18028,7 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "measurementTechnique"
-      },
+      "name": "measurementTechnique",
       "title": {
         "en": "Measurement Technique",
         "pt": "Técnica de Medição",
@@ -19355,9 +18077,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19366,9 +18086,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19400,9 +18118,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -19438,9 +18154,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "embeddedTextCaption"
-      },
+      "name": "embeddedTextCaption",
       "title": {
         "en": "Embedded Text Caption",
         "pt": "Legenda de Texto Incorporada",
@@ -19462,9 +18176,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "representativeOfPage"
-      },
+      "name": "representativeOfPage",
       "title": {
         "en": "Representative Of Page",
         "pt": "Representativo da Página",
@@ -19487,9 +18199,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "caption"
-      },
+      "name": "caption",
       "title": {
         "en": "Caption",
         "pt": "Legenda",
@@ -19515,9 +18225,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "exifData"
-      },
+      "name": "exifData",
       "title": {
         "en": "Exif Data",
         "pt": "Dados Exif",
@@ -19563,9 +18271,7 @@ export const SCHEMA_BARCODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19574,9 +18280,7 @@ export const SCHEMA_BARCODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19629,9 +18333,7 @@ export const SCHEMA_IMAGE_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19640,9 +18342,7 @@ export const SCHEMA_IMAGE_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19695,9 +18395,7 @@ export const SCHEMA_MUSIC_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19706,9 +18404,7 @@ export const SCHEMA_MUSIC_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19761,9 +18457,7 @@ export const SCHEMA_TEXT_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19772,9 +18466,7 @@ export const SCHEMA_TEXT_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19827,9 +18519,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -19838,9 +18528,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -19872,9 +18560,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -19906,9 +18592,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -19933,9 +18617,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "embeddedTextCaption"
-      },
+      "name": "embeddedTextCaption",
       "title": {
         "en": "Embedded Text Caption",
         "pt": "Legenda de Texto Incorporada",
@@ -19957,9 +18639,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "transcript"
-      },
+      "name": "transcript",
       "title": {
         "en": "Transcript",
         "pt": "Transcrição",
@@ -19981,9 +18661,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "videoFrameSize"
-      },
+      "name": "videoFrameSize",
       "title": {
         "en": "Video Frame Size",
         "pt": "Tamanho do Quadro de Vídeo",
@@ -20005,9 +18683,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "videoQuality"
-      },
+      "name": "videoQuality",
       "title": {
         "en": "Video Quality",
         "pt": "Qualidade do Vídeo",
@@ -20029,9 +18705,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -20060,9 +18734,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "caption"
-      },
+      "name": "caption",
       "title": {
         "en": "Caption",
         "pt": "Legenda",
@@ -20087,9 +18759,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -20138,9 +18808,7 @@ export const SCHEMA_VIDEO_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20149,9 +18817,7 @@ export const SCHEMA_VIDEO_OBJECT_SNAPSHOT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20204,9 +18870,7 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20215,9 +18879,7 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20249,9 +18911,7 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mediaItemAppearance"
-      },
+      "name": "mediaItemAppearance",
       "title": {
         "en": "Media Item Appearance",
         "pt": "Aparência do Item de Mídia",
@@ -20297,9 +18957,7 @@ export const SCHEMA_MENU_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20308,9 +18966,7 @@ export const SCHEMA_MENU_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20342,9 +18998,7 @@ export const SCHEMA_MENU_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMenuItem"
-      },
+      "name": "hasMenuItem",
       "title": {
         "en": "Has Menu Item",
         "pt": "Tem Item de Menu",
@@ -20369,9 +19023,7 @@ export const SCHEMA_MENU_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMenuSection"
-      },
+      "name": "hasMenuSection",
       "title": {
         "en": "Has Menu Section",
         "pt": "Tem Seção de Menu",
@@ -20417,9 +19069,7 @@ export const SCHEMA_MENU_SECTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20428,9 +19078,7 @@ export const SCHEMA_MENU_SECTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20462,9 +19110,7 @@ export const SCHEMA_MENU_SECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMenuItem"
-      },
+      "name": "hasMenuItem",
       "title": {
         "en": "Has Menu Item",
         "pt": "Tem Item de Menu",
@@ -20489,9 +19135,7 @@ export const SCHEMA_MENU_SECTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMenuSection"
-      },
+      "name": "hasMenuSection",
       "title": {
         "en": "Has Menu Section",
         "pt": "Tem Seção de Menu",
@@ -20537,9 +19181,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20548,9 +19190,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20582,9 +19222,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -20617,9 +19255,7 @@ export const SCHEMA_MESSAGE_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "dateRead"
-      },
+      "name": "dateRead",
       "title": {
         "en": "Date Read",
         "pt": "Data de Leitura",
@@ -20641,9 +19277,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "dateReceived"
-      },
+      "name": "dateReceived",
       "title": {
         "en": "Date Received",
         "pt": "Data de Recebimento",
@@ -20665,9 +19299,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "dateSent"
-      },
+      "name": "dateSent",
       "title": {
         "en": "Date Sent",
         "pt": "Data de Envio",
@@ -20689,9 +19321,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "bccRecipient"
-      },
+      "name": "bccRecipient",
       "title": {
         "en": "Bcc Recipient",
         "pt": "Destinatário Cco",
@@ -20720,9 +19350,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "ccRecipient"
-      },
+      "name": "ccRecipient",
       "title": {
         "en": "Cc Recipient",
         "pt": "Destinatário CC",
@@ -20751,9 +19379,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "messageAttachment"
-      },
+      "name": "messageAttachment",
       "title": {
         "en": "Message Attachment",
         "pt": "Anexo de Mensagem",
@@ -20778,9 +19404,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -20810,9 +19434,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sender"
-      },
+      "name": "sender",
       "title": {
         "en": "Sender",
         "pt": "Remetente",
@@ -20841,9 +19463,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "toRecipient"
-      },
+      "name": "toRecipient",
       "title": {
         "en": "To Recipient",
         "pt": "Para Destinatário",
@@ -20894,9 +19514,7 @@ export const SCHEMA_EMAIL_MESSAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20905,9 +19523,7 @@ export const SCHEMA_EMAIL_MESSAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -20960,9 +19576,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -20971,9 +19585,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -21005,9 +19617,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -21032,9 +19642,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -21064,9 +19672,7 @@ export const SCHEMA_MOVIE_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "titleEIDR"
-      },
+      "name": "titleEIDR",
       "title": {
         "en": "Title E I D R",
         "pt": "Título EIDR",
@@ -21088,9 +19694,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -21118,9 +19722,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -21145,9 +19747,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicBy"
-      },
+      "name": "musicBy",
       "title": {
         "en": "Music By",
         "pt": "Música Por",
@@ -21175,9 +19775,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "productionCompany"
-      },
+      "name": "productionCompany",
       "title": {
         "en": "Production Company",
         "pt": "Empresa de Produção",
@@ -21203,9 +19801,7 @@ export const SCHEMA_MOVIE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "subtitleLanguage"
-      },
+      "name": "subtitleLanguage",
       "title": {
         "en": "Subtitle Language",
         "pt": "Idioma da Legenda",
@@ -21230,9 +19826,7 @@ export const SCHEMA_MOVIE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailer"
-      },
+      "name": "trailer",
       "title": {
         "en": "Trailer",
         "pt": "Trailer",
@@ -21278,9 +19872,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -21289,9 +19881,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -21323,9 +19913,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "composer"
-      },
+      "name": "composer",
       "title": {
         "en": "Composer",
         "pt": "Compositor",
@@ -21353,9 +19941,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "iswcCode"
-      },
+      "name": "iswcCode",
       "title": {
         "en": "Iswc Code",
         "pt": "ISWC Code",
@@ -21377,9 +19963,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "musicalKey"
-      },
+      "name": "musicalKey",
       "title": {
         "en": "Musical Key",
         "pt": "Tonalidade Musical",
@@ -21401,9 +19985,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "musicCompositionForm"
-      },
+      "name": "musicCompositionForm",
       "title": {
         "en": "Music Composition Form",
         "pt": "Forma de Composição Musical",
@@ -21425,9 +20007,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "recordedAs"
-      },
+      "name": "recordedAs",
       "title": {
         "en": "Recorded As",
         "pt": "Gravado Como",
@@ -21459,9 +20039,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "firstPerformance"
-      },
+      "name": "firstPerformance",
       "title": {
         "en": "First Performance",
         "pt": "Primeira Performance",
@@ -21486,9 +20064,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "includedComposition"
-      },
+      "name": "includedComposition",
       "title": {
         "en": "Included Composition",
         "pt": "Composição Incluída",
@@ -21513,9 +20089,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "lyricist"
-      },
+      "name": "lyricist",
       "title": {
         "en": "Lyricist",
         "pt": "Letrista",
@@ -21540,9 +20114,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "lyrics"
-      },
+      "name": "lyrics",
       "title": {
         "en": "Lyrics",
         "pt": "Letras",
@@ -21567,9 +20139,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicArrangement"
-      },
+      "name": "musicArrangement",
       "title": {
         "en": "Music Arrangement",
         "pt": "Arranjo Musical",
@@ -21615,9 +20185,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -21626,9 +20194,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -21660,9 +20226,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -21698,9 +20262,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "numTracks"
-      },
+      "name": "numTracks",
       "title": {
         "en": "Num Tracks",
         "pt": "Número de Faixas",
@@ -21722,9 +20284,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "track"
-      },
+      "name": "track",
       "title": {
         "en": "Track",
         "pt": "Faixa",
@@ -21773,9 +20333,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -21784,9 +20342,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -21818,9 +20374,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "albumRelease"
-      },
+      "name": "albumRelease",
       "title": {
         "en": "Album Release",
         "pt": "Lançamento do Álbum",
@@ -21852,9 +20406,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "albumProductionType"
-      },
+      "name": "albumProductionType",
       "title": {
         "en": "Album Production Type",
         "pt": "Tipo de Produção do Álbum",
@@ -21879,9 +20431,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "albumReleaseType"
-      },
+      "name": "albumReleaseType",
       "title": {
         "en": "Album Release Type",
         "pt": "Tipo de Lançamento do Álbum",
@@ -21906,9 +20456,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "byArtist"
-      },
+      "name": "byArtist",
       "title": {
         "en": "By Artist",
         "pt": "Por Artista",
@@ -21957,9 +20505,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -21968,9 +20514,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22002,9 +20546,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "catalogNumber"
-      },
+      "name": "catalogNumber",
       "title": {
         "en": "Catalog Number",
         "pt": "Número de Catálogo",
@@ -22026,9 +20568,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -22057,9 +20597,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "releaseOf"
-      },
+      "name": "releaseOf",
       "title": {
         "en": "Release Of",
         "pt": "Lançamento de",
@@ -22091,9 +20629,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "creditedTo"
-      },
+      "name": "creditedTo",
       "title": {
         "en": "Credited To",
         "pt": "Creditado a",
@@ -22121,9 +20657,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "musicReleaseFormat"
-      },
+      "name": "musicReleaseFormat",
       "title": {
         "en": "Music Release Format",
         "pt": "Formato de Lançamento de Música",
@@ -22148,9 +20682,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recordLabel"
-      },
+      "name": "recordLabel",
       "title": {
         "en": "Record Label",
         "pt": "Gravadora",
@@ -22196,9 +20728,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22207,9 +20737,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22241,9 +20769,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -22272,9 +20798,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "isrcCode"
-      },
+      "name": "isrcCode",
       "title": {
         "en": "Isrc Code",
         "pt": "Código ISRC",
@@ -22296,9 +20820,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "recordingOf"
-      },
+      "name": "recordingOf",
       "title": {
         "en": "Recording Of",
         "pt": "Gravação de",
@@ -22330,9 +20852,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "byArtist"
-      },
+      "name": "byArtist",
       "title": {
         "en": "By Artist",
         "pt": "Por Artista",
@@ -22360,9 +20880,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inAlbum"
-      },
+      "name": "inAlbum",
       "title": {
         "en": "In Album",
         "pt": "No Álbum",
@@ -22387,9 +20905,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inPlaylist"
-      },
+      "name": "inPlaylist",
       "title": {
         "en": "In Playlist",
         "pt": "Na Lista de Reprodução",
@@ -22435,9 +20951,7 @@ export const SCHEMA_PAINTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22446,9 +20960,7 @@ export const SCHEMA_PAINTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22501,9 +21013,7 @@ export const SCHEMA_PHOTOGRAPH_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22512,9 +21022,7 @@ export const SCHEMA_PHOTOGRAPH_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22567,9 +21075,7 @@ export const SCHEMA_PLAY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22578,9 +21084,7 @@ export const SCHEMA_PLAY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22633,9 +21137,7 @@ export const SCHEMA_POSTER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22644,9 +21146,7 @@ export const SCHEMA_POSTER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22699,9 +21199,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22710,9 +21208,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22744,9 +21240,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -22779,9 +21273,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "issueNumber"
-      },
+      "name": "issueNumber",
       "title": {
         "en": "Issue Number",
         "pt": "Número da Edição",
@@ -22804,9 +21296,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "pageEnd"
-      },
+      "name": "pageEnd",
       "title": {
         "en": "Page End",
         "pt": "Fim da Página",
@@ -22829,9 +21319,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "pageStart"
-      },
+      "name": "pageStart",
       "title": {
         "en": "Page Start",
         "pt": "Início da Página",
@@ -22853,9 +21341,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pagination"
-      },
+      "name": "pagination",
       "title": {
         "en": "Pagination",
         "pt": "Paginação",
@@ -22898,9 +21384,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -22909,9 +21393,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -22943,9 +21425,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "variantCover"
-      },
+      "name": "variantCover",
       "title": {
         "en": "Variant Cover",
         "pt": "Capa Variante",
@@ -22967,9 +21447,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "artist"
-      },
+      "name": "artist",
       "title": {
         "en": "Artist",
         "pt": "Artista",
@@ -22994,9 +21472,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "colorist"
-      },
+      "name": "colorist",
       "title": {
         "en": "Colorist",
         "pt": "Colorista",
@@ -23021,9 +21497,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inker"
-      },
+      "name": "inker",
       "title": {
         "en": "Inker",
         "pt": "Arte-finalista",
@@ -23048,9 +21522,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "letterer"
-      },
+      "name": "letterer",
       "title": {
         "en": "Letterer",
         "pt": "Letrista",
@@ -23075,9 +21547,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "penciler"
-      },
+      "name": "penciler",
       "title": {
         "en": "Penciler",
         "pt": "Desenhista",
@@ -23123,9 +21593,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23134,9 +21602,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -23169,9 +21635,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "pageEnd"
-      },
+      "name": "pageEnd",
       "title": {
         "en": "Page End",
         "pt": "Fim da Página",
@@ -23194,9 +21658,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "pageStart"
-      },
+      "name": "pageStart",
       "title": {
         "en": "Page Start",
         "pt": "Início da Página",
@@ -23218,9 +21680,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pagination"
-      },
+      "name": "pagination",
       "title": {
         "en": "Pagination",
         "pt": "Paginação",
@@ -23243,9 +21703,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "volumeNumber"
-      },
+      "name": "volumeNumber",
       "title": {
         "en": "Volume Number",
         "pt": "Número do Volume",
@@ -23288,9 +21746,7 @@ export const SCHEMA_QUOTATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23299,9 +21755,7 @@ export const SCHEMA_QUOTATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -23333,9 +21787,7 @@ export const SCHEMA_QUOTATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "spokenByCharacter"
-      },
+      "name": "spokenByCharacter",
       "title": {
         "en": "Spoken By Character",
         "pt": "Falado por Personagem",
@@ -23384,9 +21836,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23395,9 +21845,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -23429,9 +21877,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -23483,9 +21929,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "reviewBody"
-      },
+      "name": "reviewBody",
       "title": {
         "en": "Review Body",
         "pt": "Corpo da Avaliação",
@@ -23507,9 +21951,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedClaimReview"
-      },
+      "name": "associatedClaimReview",
       "title": {
         "en": "Associated Claim Review",
         "pt": "Revisão de Declaração Associada",
@@ -23534,9 +21976,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedMediaReview"
-      },
+      "name": "associatedMediaReview",
       "title": {
         "en": "Associated Media Review",
         "pt": "Revisão de Mídia Associada",
@@ -23561,9 +22001,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedReview"
-      },
+      "name": "associatedReview",
       "title": {
         "en": "Associated Review",
         "pt": "Avaliação Associada",
@@ -23588,9 +22026,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "itemReviewed"
-      },
+      "name": "itemReviewed",
       "title": {
         "en": "Item Reviewed",
         "pt": "Item Avaliado",
@@ -23616,9 +22052,7 @@ export const SCHEMA_REVIEW_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "negativeNotes"
-      },
+      "name": "negativeNotes",
       "title": {
         "en": "Negative Notes",
         "pt": "Observações Negativas",
@@ -23648,9 +22082,7 @@ export const SCHEMA_REVIEW_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "positiveNotes"
-      },
+      "name": "positiveNotes",
       "title": {
         "en": "Positive Notes",
         "pt": "Observações Positivas",
@@ -23680,9 +22112,7 @@ export const SCHEMA_REVIEW_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "reviewAspect"
-      },
+      "name": "reviewAspect",
       "title": {
         "en": "Review Aspect",
         "pt": "Aspecto da Análise",
@@ -23707,9 +22137,7 @@ export const SCHEMA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "reviewRating"
-      },
+      "name": "reviewRating",
       "title": {
         "en": "Review Rating",
         "pt": "Classificação da Avaliação",
@@ -23755,9 +22183,7 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23766,9 +22192,7 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -23800,9 +22224,7 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "claimReviewed"
-      },
+      "name": "claimReviewed",
       "title": {
         "en": "Claim Reviewed",
         "pt": "Afirmação Revisada",
@@ -23845,9 +22267,7 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23856,9 +22276,7 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -23890,9 +22308,7 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -23945,9 +22361,7 @@ export const SCHEMA_EMPLOYER_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -23956,9 +22370,7 @@ export const SCHEMA_EMPLOYER_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24011,9 +22423,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24022,9 +22432,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24056,9 +22464,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "originalMediaContextDescription"
-      },
+      "name": "originalMediaContextDescription",
       "title": {
         "en": "Original Media Context Description",
         "pt": "Descrição do Contexto de Mídia Original",
@@ -24080,9 +22486,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mediaAuthenticityCategory"
-      },
+      "name": "mediaAuthenticityCategory",
       "title": {
         "en": "Media Authenticity Category",
         "pt": "Categoria de Autenticidade de Mídia",
@@ -24108,9 +22512,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "originalMediaLink"
-      },
+      "name": "originalMediaLink",
       "title": {
         "en": "Original Media Link",
         "pt": "Link de Mídia Original",
@@ -24159,9 +22561,7 @@ export const SCHEMA_RECOMMENDATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24170,9 +22570,7 @@ export const SCHEMA_RECOMMENDATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24206,9 +22604,7 @@ export const SCHEMA_RECOMMENDATION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "category"
-      },
+      "name": "category",
       "title": {
         "en": "Category",
         "pt": "Categoria",
@@ -24258,9 +22654,7 @@ export const SCHEMA_USER_REVIEW_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24269,9 +22663,7 @@ export const SCHEMA_USER_REVIEW_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24324,9 +22716,7 @@ export const SCHEMA_SCULPTURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24335,9 +22725,7 @@ export const SCHEMA_SCULPTURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24390,9 +22778,7 @@ export const SCHEMA_SEASON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24401,9 +22787,7 @@ export const SCHEMA_SEASON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24456,9 +22840,7 @@ export const SCHEMA_SHEET_MUSIC_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24467,9 +22849,7 @@ export const SCHEMA_SHEET_MUSIC_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24522,9 +22902,7 @@ export const SCHEMA_SHORT_STORY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24533,9 +22911,7 @@ export const SCHEMA_SHORT_STORY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24588,9 +22964,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -24599,9 +22973,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -24633,9 +23005,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -24683,9 +23053,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "downloadUrl"
-      },
+      "name": "downloadUrl",
       "title": {
         "en": "Download Url",
         "pt": "URL de Download",
@@ -24707,9 +23075,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "installUrl"
-      },
+      "name": "installUrl",
       "title": {
         "en": "Install Url",
         "pt": "URL de Instalação",
@@ -24732,9 +23098,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "applicationCategory"
-      },
+      "name": "applicationCategory",
       "title": {
         "en": "Application Category",
         "pt": "Categoria da Aplicação",
@@ -24757,9 +23121,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "applicationSubCategory"
-      },
+      "name": "applicationSubCategory",
       "title": {
         "en": "Application Sub Category",
         "pt": "Subcategoria de Aplicação",
@@ -24781,9 +23143,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "applicationSuite"
-      },
+      "name": "applicationSuite",
       "title": {
         "en": "Application Suite",
         "pt": "Pacote de Aplicações",
@@ -24805,9 +23165,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "availableOnDevice"
-      },
+      "name": "availableOnDevice",
       "title": {
         "en": "Available On Device",
         "pt": "Disponível no Dispositivo",
@@ -24829,9 +23187,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "countriesNotSupported"
-      },
+      "name": "countriesNotSupported",
       "title": {
         "en": "Countries Not Supported",
         "pt": "Países Não Suportados",
@@ -24854,9 +23210,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "countriesSupported"
-      },
+      "name": "countriesSupported",
       "title": {
         "en": "Countries Supported",
         "pt": "Países Suportados",
@@ -24880,9 +23234,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "featureList"
-      },
+      "name": "featureList",
       "title": {
         "en": "Feature List",
         "pt": "Lista de Recursos",
@@ -24904,9 +23256,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "fileSize"
-      },
+      "name": "fileSize",
       "title": {
         "en": "File Size",
         "pt": "Tamanho do Arquivo",
@@ -24929,9 +23279,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "memoryRequirements"
-      },
+      "name": "memoryRequirements",
       "title": {
         "en": "Memory Requirements",
         "pt": "Requisitos de Memória",
@@ -24953,9 +23301,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "permissions"
-      },
+      "name": "permissions",
       "title": {
         "en": "Permissions",
         "pt": "Permissões",
@@ -24977,9 +23323,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "processorRequirements"
-      },
+      "name": "processorRequirements",
       "title": {
         "en": "Processor Requirements",
         "pt": "Requisitos do Processador",
@@ -25002,9 +23346,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "releaseNotes"
-      },
+      "name": "releaseNotes",
       "title": {
         "en": "Release Notes",
         "pt": "Notas de Lançamento",
@@ -25026,9 +23368,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "softwareVersion"
-      },
+      "name": "softwareVersion",
       "title": {
         "en": "Software Version",
         "pt": "Versão do Software",
@@ -25051,9 +23391,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "storageRequirements"
-      },
+      "name": "storageRequirements",
       "title": {
         "en": "Storage Requirements",
         "pt": "Requisitos de Armazenamento",
@@ -25076,9 +23414,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "operatingSystem"
-      },
+      "name": "operatingSystem",
       "title": {
         "en": "Operating System",
         "pt": "Sistema Operacional",
@@ -25104,9 +23440,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "runtimePlatform"
-      },
+      "name": "runtimePlatform",
       "title": {
         "en": "Runtime Platform",
         "pt": "Plataforma de Tempo de Execução",
@@ -25132,9 +23466,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "screenshot"
-      },
+      "name": "screenshot",
       "title": {
         "en": "Screenshot",
         "pt": "Captura de Tela",
@@ -25159,9 +23491,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "softwareAddOn"
-      },
+      "name": "softwareAddOn",
       "title": {
         "en": "Software Add On",
         "pt": "Add-on de Software",
@@ -25186,9 +23516,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "softwareHelp"
-      },
+      "name": "softwareHelp",
       "title": {
         "en": "Software Help",
         "pt": "Ajuda do Software",
@@ -25215,9 +23543,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "softwareRequirements"
-      },
+      "name": "softwareRequirements",
       "title": {
         "en": "Software Requirements",
         "pt": "Requisitos de Software",
@@ -25242,9 +23568,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "supportingData"
-      },
+      "name": "supportingData",
       "title": {
         "en": "Supporting Data",
         "pt": "Dados de Suporte",
@@ -25290,9 +23614,7 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25301,9 +23623,7 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25335,9 +23655,7 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "carrierRequirements"
-      },
+      "name": "carrierRequirements",
       "title": {
         "en": "Carrier Requirements",
         "pt": "Requisitos da Operadora",
@@ -25380,9 +23698,7 @@ export const SCHEMA_OPERATING_SYSTEM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25391,9 +23707,7 @@ export const SCHEMA_OPERATING_SYSTEM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25446,9 +23760,7 @@ export const SCHEMA_RUNTIME_PLATFORM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25457,9 +23769,7 @@ export const SCHEMA_RUNTIME_PLATFORM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25512,9 +23822,7 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25523,9 +23831,7 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25557,9 +23863,7 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "browserRequirements"
-      },
+      "name": "browserRequirements",
       "title": {
         "en": "Browser Requirements",
         "pt": "Requisitos do Navegador",
@@ -25602,9 +23906,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25613,9 +23915,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25647,9 +23947,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "codeRepository"
-      },
+      "name": "codeRepository",
       "title": {
         "en": "Code Repository",
         "pt": "Repositório de Código",
@@ -25671,9 +23969,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "codeSampleType"
-      },
+      "name": "codeSampleType",
       "title": {
         "en": "Code Sample Type",
         "pt": "Tipo de Amostra de Código",
@@ -25696,9 +23992,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "programmingLanguage"
-      },
+      "name": "programmingLanguage",
       "title": {
         "en": "Programming Language",
         "pt": "Linguagem de Programação",
@@ -25724,9 +24018,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "runtimePlatform"
-      },
+      "name": "runtimePlatform",
       "title": {
         "en": "Runtime Platform",
         "pt": "Plataforma de Tempo de Execução",
@@ -25751,9 +24043,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "targetProduct"
-      },
+      "name": "targetProduct",
       "title": {
         "en": "Target Product",
         "pt": "Produto Alvo",
@@ -25799,9 +24089,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -25810,9 +24098,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -25846,9 +24132,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "category"
-      },
+      "name": "category",
       "title": {
         "en": "Category",
         "pt": "Categoria",
@@ -25878,9 +24162,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "datePosted"
-      },
+      "name": "datePosted",
       "title": {
         "en": "Date Posted",
         "pt": "Data da Publicação",
@@ -25902,9 +24184,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "announcementLocation"
-      },
+      "name": "announcementLocation",
       "title": {
         "en": "Announcement Location",
         "pt": "Local do Anúncio",
@@ -25933,9 +24213,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "diseasePreventionInfo"
-      },
+      "name": "diseasePreventionInfo",
       "title": {
         "en": "Disease Prevention Info",
         "pt": "Informações sobre Prevenção de Doenças",
@@ -25961,9 +24239,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "diseaseSpreadStatistics"
-      },
+      "name": "diseaseSpreadStatistics",
       "title": {
         "en": "Disease Spread Statistics",
         "pt": "Estatísticas de Propagação de Doenças",
@@ -25993,9 +24269,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "gettingTestedInfo"
-      },
+      "name": "gettingTestedInfo",
       "title": {
         "en": "Getting Tested Info",
         "pt": "Informações sobre Testes",
@@ -26020,9 +24294,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "governmentBenefitsInfo"
-      },
+      "name": "governmentBenefitsInfo",
       "title": {
         "en": "Government Benefits Info",
         "pt": "Informação sobre Benefícios Governamentais",
@@ -26048,9 +24320,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "newsUpdatesAndGuidelines"
-      },
+      "name": "newsUpdatesAndGuidelines",
       "title": {
         "en": "News Updates And Guidelines",
         "pt": "Notícias e Orientações",
@@ -26076,9 +24346,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "publicTransportClosuresInfo"
-      },
+      "name": "publicTransportClosuresInfo",
       "title": {
         "en": "Public Transport Closures Info",
         "pt": "Informações sobre Fechamento de Transporte Público",
@@ -26104,9 +24372,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "quarantineGuidelines"
-      },
+      "name": "quarantineGuidelines",
       "title": {
         "en": "Quarantine Guidelines",
         "pt": "Diretrizes de Quarentena",
@@ -26132,9 +24398,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "schoolClosuresInfo"
-      },
+      "name": "schoolClosuresInfo",
       "title": {
         "en": "School Closures Info",
         "pt": "Informações de Fechamento de Escolas",
@@ -26160,9 +24424,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "travelBans"
-      },
+      "name": "travelBans",
       "title": {
         "en": "Travel Bans",
         "pt": "Proibições de Viagem",
@@ -26188,9 +24450,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "webFeed"
-      },
+      "name": "webFeed",
       "title": {
         "en": "Web Feed",
         "pt": "Feed da Web",
@@ -26236,9 +24496,7 @@ export const SCHEMA_STATEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26247,9 +24505,7 @@ export const SCHEMA_STATEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -26302,9 +24558,7 @@ export const SCHEMA_THESIS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26313,9 +24567,7 @@ export const SCHEMA_THESIS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -26347,9 +24599,7 @@ export const SCHEMA_THESIS_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "inSupportOf"
-      },
+      "name": "inSupportOf",
       "title": {
         "en": "In Support Of",
         "pt": "Em Apoio A",
@@ -26392,9 +24642,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26403,9 +24651,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -26437,9 +24683,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -26476,9 +24720,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
         "text",
         "number"
       ],
-      "name": {
-        "en": "artEdition"
-      },
+      "name": "artEdition",
       "title": {
         "en": "Art Edition",
         "pt": "Edição de Arte",
@@ -26501,9 +24743,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "artform"
-      },
+      "name": "artform",
       "title": {
         "en": "Artform",
         "pt": "Forma de Arte",
@@ -26526,9 +24766,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "artMedium"
-      },
+      "name": "artMedium",
       "title": {
         "en": "Art Medium",
         "pt": "Técnica de Arte",
@@ -26551,9 +24789,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "artworkSurface"
-      },
+      "name": "artworkSurface",
       "title": {
         "en": "Artwork Surface",
         "pt": "Superfície da Obra de Arte",
@@ -26575,9 +24811,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "artist"
-      },
+      "name": "artist",
       "title": {
         "en": "Artist",
         "pt": "Artista",
@@ -26602,9 +24836,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "depth"
-      },
+      "name": "depth",
       "title": {
         "en": "Depth",
         "pt": "Profundidade",
@@ -26632,9 +24864,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "height"
-      },
+      "name": "height",
       "title": {
         "en": "Height",
         "pt": "Altura",
@@ -26662,9 +24892,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "weight"
-      },
+      "name": "weight",
       "title": {
         "en": "Weight",
         "pt": "Peso",
@@ -26692,9 +24920,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "width"
-      },
+      "name": "width",
       "title": {
         "en": "Width",
         "pt": "Largura",
@@ -26722,9 +24948,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "colorist"
-      },
+      "name": "colorist",
       "title": {
         "en": "Colorist",
         "pt": "Colorista",
@@ -26749,9 +24973,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inker"
-      },
+      "name": "inker",
       "title": {
         "en": "Inker",
         "pt": "Arte-finalista",
@@ -26776,9 +24998,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "letterer"
-      },
+      "name": "letterer",
       "title": {
         "en": "Letterer",
         "pt": "Letrista",
@@ -26803,9 +25023,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "penciler"
-      },
+      "name": "penciler",
       "title": {
         "en": "Penciler",
         "pt": "Desenhista",
@@ -26851,9 +25069,7 @@ export const SCHEMA_COVER_ART_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26862,9 +25078,7 @@ export const SCHEMA_COVER_ART_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -26896,9 +25110,7 @@ export const SCHEMA_COVER_ART_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -26951,9 +25163,7 @@ export const SCHEMA_WEB_CONTENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26962,9 +25172,7 @@ export const SCHEMA_WEB_CONTENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -26996,9 +25204,7 @@ export const SCHEMA_WEB_CONTENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -27051,9 +25257,7 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27062,9 +25266,7 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27096,9 +25298,7 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasHealthAspect"
-      },
+      "name": "hasHealthAspect",
       "title": {
         "en": "Has Health Aspect",
         "pt": "Tem Aspecto de Saúde",
@@ -27144,9 +25344,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27155,9 +25353,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27189,9 +25385,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -27263,9 +25457,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "relatedLink"
-      },
+      "name": "relatedLink",
       "title": {
         "en": "Related Link",
         "pt": "Link Relacionado",
@@ -27287,9 +25479,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "significantLink"
-      },
+      "name": "significantLink",
       "title": {
         "en": "Significant Link",
         "pt": "Link Significativo",
@@ -27311,9 +25501,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "lastReviewed"
-      },
+      "name": "lastReviewed",
       "title": {
         "en": "Last Reviewed",
         "pt": "Última Revisão",
@@ -27336,9 +25524,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "breadcrumb"
-      },
+      "name": "breadcrumb",
       "title": {
         "en": "Breadcrumb",
         "pt": "Caminho da Navegação",
@@ -27363,9 +25549,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mainContentOfPage"
-      },
+      "name": "mainContentOfPage",
       "title": {
         "en": "Main Content Of Page",
         "pt": "Conteúdo Principal da Página",
@@ -27390,9 +25574,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "primaryImageOfPage"
-      },
+      "name": "primaryImageOfPage",
       "title": {
         "en": "Primary Image Of Page",
         "pt": "Imagem Principal da Página",
@@ -27417,9 +25599,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "reviewedBy"
-      },
+      "name": "reviewedBy",
       "title": {
         "en": "Reviewed By",
         "pt": "Revisado Por",
@@ -27448,9 +25628,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "speakable"
-      },
+      "name": "speakable",
       "title": {
         "en": "Speakable",
         "pt": "Falável",
@@ -27475,9 +25653,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "specialty"
-      },
+      "name": "specialty",
       "title": {
         "en": "Specialty",
         "pt": "Especialidade",
@@ -27523,9 +25699,7 @@ export const SCHEMA_ABOUT_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27534,9 +25708,7 @@ export const SCHEMA_ABOUT_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27589,9 +25761,7 @@ export const SCHEMA_CHECKOUT_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27600,9 +25770,7 @@ export const SCHEMA_CHECKOUT_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27655,9 +25823,7 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27666,9 +25832,7 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27700,9 +25864,7 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -27755,9 +25917,7 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27766,9 +25926,7 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27800,9 +25958,7 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -27859,9 +26015,7 @@ export const SCHEMA_IMAGE_GALLERY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27870,9 +26024,7 @@ export const SCHEMA_IMAGE_GALLERY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27925,9 +26077,7 @@ export const SCHEMA_VIDEO_GALLERY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -27936,9 +26086,7 @@ export const SCHEMA_VIDEO_GALLERY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -27991,9 +26139,7 @@ export const SCHEMA_CONTACT_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28002,9 +26148,7 @@ export const SCHEMA_CONTACT_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28057,9 +26201,7 @@ export const SCHEMA_FAQ_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28068,9 +26210,7 @@ export const SCHEMA_FAQ_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28123,9 +26263,7 @@ export const SCHEMA_ITEM_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28134,9 +26272,7 @@ export const SCHEMA_ITEM_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28189,9 +26325,7 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28200,9 +26334,7 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28234,9 +26366,7 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "medicalAudience"
-      },
+      "name": "medicalAudience",
       "title": {
         "en": "Medical Audience",
         "pt": "Público Médico",
@@ -28285,9 +26415,7 @@ export const SCHEMA_PROFILE_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28296,9 +26424,7 @@ export const SCHEMA_PROFILE_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28351,9 +26477,7 @@ export const SCHEMA_QA_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28362,9 +26486,7 @@ export const SCHEMA_QA_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28417,9 +26539,7 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28428,9 +26548,7 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28463,9 +26581,7 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "datePosted"
-      },
+      "name": "datePosted",
       "title": {
         "en": "Date Posted",
         "pt": "Data da Publicação",
@@ -28487,9 +26603,7 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "leaseLength"
-      },
+      "name": "leaseLength",
       "title": {
         "en": "Lease Length",
         "pt": "Duração do Aluguer",
@@ -28538,9 +26652,7 @@ export const SCHEMA_SEARCH_RESULTS_PAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28549,9 +26661,7 @@ export const SCHEMA_SEARCH_RESULTS_PAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28604,9 +26714,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28615,9 +26723,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28649,9 +26755,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -28703,9 +26807,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "cssSelector"
-      },
+      "name": "cssSelector",
       "title": {
         "en": "Css Selector",
         "pt": "Seletor CSS",
@@ -28727,9 +26829,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "xpath"
-      },
+      "name": "xpath",
       "title": {
         "en": "Xpath",
         "pt": "XPath",
@@ -28772,9 +26872,7 @@ export const SCHEMA_SITE_NAVIGATION_ELEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28783,9 +26881,7 @@ export const SCHEMA_SITE_NAVIGATION_ELEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28838,9 +26934,7 @@ export const SCHEMA_TABLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28849,9 +26943,7 @@ export const SCHEMA_TABLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28904,9 +26996,7 @@ export const SCHEMA_WP_AD_BLOCK_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28915,9 +27005,7 @@ export const SCHEMA_WP_AD_BLOCK_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -28970,9 +27058,7 @@ export const SCHEMA_WP_FOOTER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -28981,9 +27067,7 @@ export const SCHEMA_WP_FOOTER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -29036,9 +27120,7 @@ export const SCHEMA_WP_HEADER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -29047,9 +27129,7 @@ export const SCHEMA_WP_HEADER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -29102,9 +27182,7 @@ export const SCHEMA_WP_SIDE_BAR_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -29113,9 +27191,7 @@ export const SCHEMA_WP_SIDE_BAR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -29168,9 +27244,7 @@ export const SCHEMA_WEB_SITE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -29179,9 +27253,7 @@ export const SCHEMA_WEB_SITE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -29213,9 +27285,7 @@ export const SCHEMA_WEB_SITE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "issn"
-      },
+      "name": "issn",
       "title": {
         "en": "Issn",
         "pt": "Issn",

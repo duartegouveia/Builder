@@ -15,9 +15,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -186,9 +180,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "about"
-      },
+      "name": "about",
       "title": {
         "en": "About",
         "pt": "Sobre",
@@ -221,9 +213,7 @@ export const SCHEMA_EVENT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "inLanguage"
-      },
+      "name": "inLanguage",
       "title": {
         "en": "In Language",
         "pt": "Em Língua",
@@ -250,9 +240,7 @@ export const SCHEMA_EVENT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "keywords"
-      },
+      "name": "keywords",
       "title": {
         "en": "Keywords",
         "pt": "Palavras-chave",
@@ -277,9 +265,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "composer"
-      },
+      "name": "composer",
       "title": {
         "en": "Composer",
         "pt": "Compositor",
@@ -307,9 +293,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "director"
-      },
+      "name": "director",
       "title": {
         "en": "Director",
         "pt": "Diretor",
@@ -335,9 +319,7 @@ export const SCHEMA_EVENT_JSON = {
         "text",
         "datetime"
       ],
-      "name": {
-        "en": "doorTime"
-      },
+      "name": "doorTime",
       "title": {
         "en": "Door Time",
         "pt": "Hora de Abertura",
@@ -360,9 +342,7 @@ export const SCHEMA_EVENT_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "startDate"
-      },
+      "name": "startDate",
       "title": {
         "en": "Start Date",
         "pt": "Data de Início",
@@ -385,9 +365,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duration"
-      },
+      "name": "duration",
       "title": {
         "en": "Duration",
         "pt": "Duração",
@@ -417,9 +395,7 @@ export const SCHEMA_EVENT_JSON = {
         "datetime",
         "date"
       ],
-      "name": {
-        "en": "endDate"
-      },
+      "name": "endDate",
       "title": {
         "en": "End Date",
         "pt": "Data Final",
@@ -443,9 +419,7 @@ export const SCHEMA_EVENT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "location"
-      },
+      "name": "location",
       "title": {
         "en": "Location",
         "pt": "Localização",
@@ -474,9 +448,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isAccessibleForFree"
-      },
+      "name": "isAccessibleForFree",
       "title": {
         "en": "Is Accessible For Free",
         "pt": "É acessível gratuitamente",
@@ -498,9 +470,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "maximumAttendeeCapacity"
-      },
+      "name": "maximumAttendeeCapacity",
       "title": {
         "en": "Maximum Attendee Capacity",
         "pt": "Capacidade Máxima de Participantes",
@@ -522,9 +492,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "maximumPhysicalAttendeeCapacity"
-      },
+      "name": "maximumPhysicalAttendeeCapacity",
       "title": {
         "en": "Maximum Physical Attendee Capacity",
         "pt": "Capacidade Máxima de Participantes Físicos",
@@ -546,9 +514,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "maximumVirtualAttendeeCapacity"
-      },
+      "name": "maximumVirtualAttendeeCapacity",
       "title": {
         "en": "Maximum Virtual Attendee Capacity",
         "pt": "Capacidade Máxima de Participantes Virtuais",
@@ -570,9 +536,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "previousStartDate"
-      },
+      "name": "previousStartDate",
       "title": {
         "en": "Previous Start Date",
         "pt": "Data de Início Anterior",
@@ -594,9 +558,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "remainingAttendeeCapacity"
-      },
+      "name": "remainingAttendeeCapacity",
       "title": {
         "en": "Remaining Attendee Capacity",
         "pt": "Capacidade Restante de Participantes",
@@ -618,9 +580,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "typicalAgeRange"
-      },
+      "name": "typicalAgeRange",
       "title": {
         "en": "Typical Age Range",
         "pt": "Faixa Etária Típica",
@@ -642,9 +602,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "aggregateRating"
-      },
+      "name": "aggregateRating",
       "title": {
         "en": "Aggregate Rating",
         "pt": "Avaliação Agregada",
@@ -669,9 +627,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "eventStatus"
-      },
+      "name": "eventStatus",
       "title": {
         "en": "Event Status",
         "pt": "Estado do Evento",
@@ -696,9 +652,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -730,9 +684,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "offers"
-      },
+      "name": "offers",
       "title": {
         "en": "Offers",
         "pt": "Ofertas",
@@ -768,9 +720,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "recordedIn"
-      },
+      "name": "recordedIn",
       "title": {
         "en": "Recorded In",
         "pt": "Gravado Em",
@@ -802,9 +752,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "subEvent"
-      },
+      "name": "subEvent",
       "title": {
         "en": "Sub Event",
         "pt": "Sub-Evento",
@@ -836,9 +784,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "superEvent"
-      },
+      "name": "superEvent",
       "title": {
         "en": "Super Event",
         "pt": "Super Evento",
@@ -870,9 +816,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actor"
-      },
+      "name": "actor",
       "title": {
         "en": "Actor",
         "pt": "Ator",
@@ -900,9 +844,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "attendee"
-      },
+      "name": "attendee",
       "title": {
         "en": "Attendee",
         "pt": "Participante",
@@ -930,9 +872,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "audience"
-      },
+      "name": "audience",
       "title": {
         "en": "Audience",
         "pt": "Público",
@@ -957,9 +897,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "contributor"
-      },
+      "name": "contributor",
       "title": {
         "en": "Contributor",
         "pt": "Contribuinte",
@@ -987,9 +925,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "eventAttendanceMode"
-      },
+      "name": "eventAttendanceMode",
       "title": {
         "en": "Event Attendance Mode",
         "pt": "Modo de Participação do Evento",
@@ -1014,9 +950,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "eventSchedule"
-      },
+      "name": "eventSchedule",
       "title": {
         "en": "Event Schedule",
         "pt": "Agenda do Evento",
@@ -1041,9 +975,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "funder"
-      },
+      "name": "funder",
       "title": {
         "en": "Funder",
         "pt": "Financiador",
@@ -1071,9 +1003,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasParticipationOffer"
-      },
+      "name": "hasParticipationOffer",
       "title": {
         "en": "Has Participation Offer",
         "pt": "Tem Oferta de Participação",
@@ -1098,9 +1028,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasSponsorshipOffer"
-      },
+      "name": "hasSponsorshipOffer",
       "title": {
         "en": "Has Sponsorship Offer",
         "pt": "Tem Oferta de Patrocínio",
@@ -1125,9 +1053,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "organizer"
-      },
+      "name": "organizer",
       "title": {
         "en": "Organizer",
         "pt": "Organizador",
@@ -1155,9 +1081,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "performer"
-      },
+      "name": "performer",
       "title": {
         "en": "Performer",
         "pt": "Artista",
@@ -1185,9 +1109,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "review"
-      },
+      "name": "review",
       "title": {
         "en": "Review",
         "pt": "Revisão",
@@ -1212,9 +1134,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sponsor"
-      },
+      "name": "sponsor",
       "title": {
         "en": "Sponsor",
         "pt": "Patrocinador",
@@ -1242,9 +1162,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "translator"
-      },
+      "name": "translator",
       "title": {
         "en": "Translator",
         "pt": "Tradutor",
@@ -1272,9 +1190,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "workFeatured"
-      },
+      "name": "workFeatured",
       "title": {
         "en": "Work Featured",
         "pt": "Obra Destacada",
@@ -1299,9 +1215,7 @@ export const SCHEMA_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "workPerformed"
-      },
+      "name": "workPerformed",
       "title": {
         "en": "Work Performed",
         "pt": "Obra Executada",
@@ -1347,9 +1261,7 @@ export const SCHEMA_BUSINESS_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1358,9 +1270,7 @@ export const SCHEMA_BUSINESS_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1413,9 +1323,7 @@ export const SCHEMA_CHILDRENS_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1424,9 +1332,7 @@ export const SCHEMA_CHILDRENS_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1479,9 +1385,7 @@ export const SCHEMA_COMEDY_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1490,9 +1394,7 @@ export const SCHEMA_COMEDY_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1545,9 +1447,7 @@ export const SCHEMA_CONFERENCE_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1556,9 +1456,7 @@ export const SCHEMA_CONFERENCE_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1611,9 +1509,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1622,9 +1518,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1657,9 +1551,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "courseMode"
-      },
+      "name": "courseMode",
       "title": {
         "en": "Course Mode",
         "pt": "Modo do Curso",
@@ -1681,9 +1573,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "courseWorkload"
-      },
+      "name": "courseWorkload",
       "title": {
         "en": "Course Workload",
         "pt": "Carga Horária do Curso",
@@ -1705,9 +1595,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "courseSchedule"
-      },
+      "name": "courseSchedule",
       "title": {
         "en": "Course Schedule",
         "pt": "Programação do Curso",
@@ -1732,9 +1620,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "instructor"
-      },
+      "name": "instructor",
       "title": {
         "en": "Instructor",
         "pt": "Instrutor",
@@ -1780,9 +1666,7 @@ export const SCHEMA_DANCE_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1791,9 +1675,7 @@ export const SCHEMA_DANCE_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1846,9 +1728,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1857,9 +1737,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1891,9 +1769,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "accessCode"
-      },
+      "name": "accessCode",
       "title": {
         "en": "Access Code",
         "pt": "Código de Acesso",
@@ -1915,9 +1791,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "availableFrom"
-      },
+      "name": "availableFrom",
       "title": {
         "en": "Available From",
         "pt": "Disponível A Partir De",
@@ -1939,9 +1813,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "datetime"
       ],
-      "name": {
-        "en": "availableThrough"
-      },
+      "name": "availableThrough",
       "title": {
         "en": "Available Through",
         "pt": "Disponível Até",
@@ -1963,9 +1835,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasDeliveryMethod"
-      },
+      "name": "hasDeliveryMethod",
       "title": {
         "en": "Has Delivery Method",
         "pt": "Tem Método de Entrega",
@@ -2011,9 +1881,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2022,9 +1890,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2058,9 +1924,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "educationalLevel"
-      },
+      "name": "educationalLevel",
       "title": {
         "en": "Educational Level",
         "pt": "Nível Educacional",
@@ -2086,9 +1950,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "assesses"
-      },
+      "name": "assesses",
       "title": {
         "en": "Assesses",
         "pt": "Avalia",
@@ -2114,9 +1976,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "teaches"
-      },
+      "name": "teaches",
       "title": {
         "en": "Teaches",
         "pt": "Ensina",
@@ -2162,9 +2022,7 @@ export const SCHEMA_EVENT_SERIES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2173,9 +2031,7 @@ export const SCHEMA_EVENT_SERIES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2232,9 +2088,7 @@ export const SCHEMA_EXHIBITION_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2243,9 +2097,7 @@ export const SCHEMA_EXHIBITION_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2298,9 +2150,7 @@ export const SCHEMA_FESTIVAL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2309,9 +2159,7 @@ export const SCHEMA_FESTIVAL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2364,9 +2212,7 @@ export const SCHEMA_FOOD_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2375,9 +2221,7 @@ export const SCHEMA_FOOD_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2430,9 +2274,7 @@ export const SCHEMA_HACKATHON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2441,9 +2283,7 @@ export const SCHEMA_HACKATHON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2496,9 +2336,7 @@ export const SCHEMA_LITERARY_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2507,9 +2345,7 @@ export const SCHEMA_LITERARY_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2562,9 +2398,7 @@ export const SCHEMA_MUSIC_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2573,9 +2407,7 @@ export const SCHEMA_MUSIC_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2628,9 +2460,7 @@ export const SCHEMA_PERFORMING_ARTS_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2639,9 +2469,7 @@ export const SCHEMA_PERFORMING_ARTS_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2694,9 +2522,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2705,9 +2531,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2739,9 +2563,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2777,9 +2599,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "publishedBy"
-      },
+      "name": "publishedBy",
       "title": {
         "en": "Published By",
         "pt": "Publicado Por",
@@ -2807,9 +2627,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "publishedOn"
-      },
+      "name": "publishedOn",
       "title": {
         "en": "Published On",
         "pt": "Publicado Em",
@@ -2855,9 +2673,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2866,9 +2682,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2900,9 +2714,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isLiveBroadcast"
-      },
+      "name": "isLiveBroadcast",
       "title": {
         "en": "Is Live Broadcast",
         "pt": "É Transmissão Ao Vivo",
@@ -2924,9 +2736,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "videoFormat"
-      },
+      "name": "videoFormat",
       "title": {
         "en": "Video Format",
         "pt": "Formato de Vídeo",
@@ -2948,9 +2758,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "broadcastOfEvent"
-      },
+      "name": "broadcastOfEvent",
       "title": {
         "en": "Broadcast Of Event",
         "pt": "Transmissão do Evento",
@@ -2976,9 +2784,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "subtitleLanguage"
-      },
+      "name": "subtitleLanguage",
       "title": {
         "en": "Subtitle Language",
         "pt": "Idioma da Legenda",
@@ -3024,9 +2830,7 @@ export const SCHEMA_ON_DEMAND_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3035,9 +2839,7 @@ export const SCHEMA_ON_DEMAND_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3090,9 +2892,7 @@ export const SCHEMA_SALE_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3101,9 +2901,7 @@ export const SCHEMA_SALE_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3156,9 +2954,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3167,9 +2963,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3201,9 +2995,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "videoFormat"
-      },
+      "name": "videoFormat",
       "title": {
         "en": "Video Format",
         "pt": "Formato de Vídeo",
@@ -3226,9 +3018,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "subtitleLanguage"
-      },
+      "name": "subtitleLanguage",
       "title": {
         "en": "Subtitle Language",
         "pt": "Idioma da Legenda",
@@ -3253,9 +3043,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "workPresented"
-      },
+      "name": "workPresented",
       "title": {
         "en": "Work Presented",
         "pt": "Obra Apresentada",
@@ -3301,9 +3089,7 @@ export const SCHEMA_SOCIAL_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3312,9 +3098,7 @@ export const SCHEMA_SOCIAL_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3367,9 +3151,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3378,9 +3160,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3413,9 +3193,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "sport"
-      },
+      "name": "sport",
       "title": {
         "en": "Sport",
         "pt": "Esporte",
@@ -3437,9 +3215,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "awayTeam"
-      },
+      "name": "awayTeam",
       "title": {
         "en": "Away Team",
         "pt": "Time Visitante",
@@ -3467,9 +3243,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "competitor"
-      },
+      "name": "competitor",
       "title": {
         "en": "Competitor",
         "pt": "Competidor",
@@ -3497,9 +3271,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "homeTeam"
-      },
+      "name": "homeTeam",
       "title": {
         "en": "Home Team",
         "pt": "Time da Casa",
@@ -3527,9 +3299,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "referee"
-      },
+      "name": "referee",
       "title": {
         "en": "Referee",
         "pt": "Árbitro",
@@ -3575,9 +3345,7 @@ export const SCHEMA_THEATER_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3586,9 +3354,7 @@ export const SCHEMA_THEATER_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3641,9 +3407,7 @@ export const SCHEMA_USER_INTERACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3652,9 +3416,7 @@ export const SCHEMA_USER_INTERACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3686,9 +3448,7 @@ export const SCHEMA_USER_INTERACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -3773,9 +3533,7 @@ export const SCHEMA_USER_BLOCKS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3784,9 +3542,7 @@ export const SCHEMA_USER_BLOCKS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3839,9 +3595,7 @@ export const SCHEMA_USER_CHECKINS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3850,9 +3604,7 @@ export const SCHEMA_USER_CHECKINS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3905,9 +3657,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3916,9 +3666,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3950,9 +3698,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "creator"
-      },
+      "name": "creator",
       "title": {
         "en": "Creator",
         "pt": "Criador",
@@ -3980,9 +3726,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "commentText"
-      },
+      "name": "commentText",
       "title": {
         "en": "Comment Text",
         "pt": "Texto do Comentário",
@@ -4005,9 +3749,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "commentTime"
-      },
+      "name": "commentTime",
       "title": {
         "en": "Comment Time",
         "pt": "Hora do Comentário",
@@ -4029,9 +3771,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "replyToUrl"
-      },
+      "name": "replyToUrl",
       "title": {
         "en": "Reply To Url",
         "pt": "URL de Resposta",
@@ -4053,9 +3793,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "discusses"
-      },
+      "name": "discusses",
       "title": {
         "en": "Discusses",
         "pt": "Discute",
@@ -4101,9 +3839,7 @@ export const SCHEMA_USER_DOWNLOADS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4112,9 +3848,7 @@ export const SCHEMA_USER_DOWNLOADS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4167,9 +3901,7 @@ export const SCHEMA_USER_LIKES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4178,9 +3910,7 @@ export const SCHEMA_USER_LIKES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4233,9 +3963,7 @@ export const SCHEMA_USER_PAGE_VISITS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4244,9 +3972,7 @@ export const SCHEMA_USER_PAGE_VISITS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4299,9 +4025,7 @@ export const SCHEMA_USER_PLAYS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4310,9 +4034,7 @@ export const SCHEMA_USER_PLAYS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4365,9 +4087,7 @@ export const SCHEMA_USER_PLUS_ONES_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4376,9 +4096,7 @@ export const SCHEMA_USER_PLUS_ONES_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4431,9 +4149,7 @@ export const SCHEMA_USER_TWEETS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4442,9 +4158,7 @@ export const SCHEMA_USER_TWEETS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4497,9 +4211,7 @@ export const SCHEMA_VISUAL_ARTS_EVENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4508,9 +4220,7 @@ export const SCHEMA_VISUAL_ARTS_EVENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",

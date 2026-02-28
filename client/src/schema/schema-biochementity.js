@@ -15,9 +15,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -106,9 +100,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -140,9 +132,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "hasBioChemEntityPart"
-      },
+      "name": "hasBioChemEntityPart",
       "title": {
         "en": "Has Bio Chem Entity Part",
         "pt": "Tem Parte de Entidade Bioquímica",
@@ -174,9 +164,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "isEncodedByBioChemEntity"
-      },
+      "name": "isEncodedByBioChemEntity",
       "title": {
         "en": "Is Encoded By Bio Chem Entity",
         "pt": "É Codificado Por Entidade Bioquímica",
@@ -208,9 +196,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "isPartOfBioChemEntity"
-      },
+      "name": "isPartOfBioChemEntity",
       "title": {
         "en": "Is Part Of Bio Chem Entity",
         "pt": "É Parte de Entidade Bioquímica",
@@ -243,9 +229,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "associatedDisease"
-      },
+      "name": "associatedDisease",
       "title": {
         "en": "Associated Disease",
         "pt": "Doença Associada",
@@ -273,9 +257,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "bioChemInteraction"
-      },
+      "name": "bioChemInteraction",
       "title": {
         "en": "Bio Chem Interaction",
         "pt": "Interação Bioquímica",
@@ -300,9 +282,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "bioChemSimilarity"
-      },
+      "name": "bioChemSimilarity",
       "title": {
         "en": "Bio Chem Similarity",
         "pt": "Similaridade Bioquímica",
@@ -327,9 +307,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "biologicalRole"
-      },
+      "name": "biologicalRole",
       "title": {
         "en": "Biological Role",
         "pt": "Papel Biológico",
@@ -355,9 +333,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "hasMolecularFunction"
-      },
+      "name": "hasMolecularFunction",
       "title": {
         "en": "Has Molecular Function",
         "pt": "Tem Função Molecular",
@@ -387,9 +363,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "hasRepresentation"
-      },
+      "name": "hasRepresentation",
       "title": {
         "en": "Has Representation",
         "pt": "Tem Representação",
@@ -415,9 +389,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "isInvolvedInBiologicalProcess"
-      },
+      "name": "isInvolvedInBiologicalProcess",
       "title": {
         "en": "Is Involved In Biological Process",
         "pt": "Está Envolvido Em Processo Biológico",
@@ -446,9 +418,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "isLocatedInSubcellularLocation"
-      },
+      "name": "isLocatedInSubcellularLocation",
       "title": {
         "en": "Is Located In Subcellular Location",
         "pt": "Está Localizado Em Localização Subcelular",
@@ -478,9 +448,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "taxonomicRange"
-      },
+      "name": "taxonomicRange",
       "title": {
         "en": "Taxonomic Range",
         "pt": "Alcance Taxonômico",
@@ -529,9 +497,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -540,9 +506,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -574,9 +538,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "chemicalComposition"
-      },
+      "name": "chemicalComposition",
       "title": {
         "en": "Chemical Composition",
         "pt": "Composição Química",
@@ -598,9 +560,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "chemicalRole"
-      },
+      "name": "chemicalRole",
       "title": {
         "en": "Chemical Role",
         "pt": "Papel Químico",
@@ -625,9 +585,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "potentialUse"
-      },
+      "name": "potentialUse",
       "title": {
         "en": "Potential Use",
         "pt": "Uso Potencial",
@@ -673,9 +631,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -684,9 +640,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -718,9 +672,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "hasBioPolymerSequence"
-      },
+      "name": "hasBioPolymerSequence",
       "title": {
         "en": "Has Bio Polymer Sequence",
         "pt": "Tem Sequência de Biopolímero",
@@ -742,9 +694,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "encodesBioChemEntity"
-      },
+      "name": "encodesBioChemEntity",
       "title": {
         "en": "Encodes Bio Chem Entity",
         "pt": "Codifica Entidade Bioquímica",
@@ -776,9 +726,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "alternativeOf"
-      },
+      "name": "alternativeOf",
       "title": {
         "en": "Alternative Of",
         "pt": "Alternativa De",
@@ -803,9 +751,7 @@ export const SCHEMA_GENE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "expressedIn"
-      },
+      "name": "expressedIn",
       "title": {
         "en": "Expressed In",
         "pt": "Expresso Em",
@@ -856,9 +802,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -867,9 +811,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -901,9 +843,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "inChI"
-      },
+      "name": "inChI",
       "title": {
         "en": "In Ch I",
         "pt": "In Ch I",
@@ -925,9 +865,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "inChIKey"
-      },
+      "name": "inChIKey",
       "title": {
         "en": "In Ch I Key",
         "pt": "In Ch I Key",
@@ -949,9 +887,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "iupacName"
-      },
+      "name": "iupacName",
       "title": {
         "en": "Iupac Name",
         "pt": "Nome IUPAC",
@@ -973,9 +909,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "molecularFormula"
-      },
+      "name": "molecularFormula",
       "title": {
         "en": "Molecular Formula",
         "pt": "Fórmula Molecular",
@@ -997,9 +931,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "smiles"
-      },
+      "name": "smiles",
       "title": {
         "en": "Smiles",
         "pt": "Smiles",
@@ -1021,9 +953,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "chemicalRole"
-      },
+      "name": "chemicalRole",
       "title": {
         "en": "Chemical Role",
         "pt": "Papel Químico",
@@ -1049,9 +979,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "molecularWeight"
-      },
+      "name": "molecularWeight",
       "title": {
         "en": "Molecular Weight",
         "pt": "Peso Molecular",
@@ -1077,9 +1005,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "monoisotopicMolecularWeight"
-      },
+      "name": "monoisotopicMolecularWeight",
       "title": {
         "en": "Monoisotopic Molecular Weight",
         "pt": "Peso Molecular Monoisotópico",
@@ -1104,9 +1030,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "potentialUse"
-      },
+      "name": "potentialUse",
       "title": {
         "en": "Potential Use",
         "pt": "Uso Potencial",
@@ -1152,9 +1076,7 @@ export const SCHEMA_PROTEIN_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1163,9 +1085,7 @@ export const SCHEMA_PROTEIN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1197,9 +1117,7 @@ export const SCHEMA_PROTEIN_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "hasBioPolymerSequence"
-      },
+      "name": "hasBioPolymerSequence",
       "title": {
         "en": "Has Bio Polymer Sequence",
         "pt": "Tem Sequência de Biopolímero",

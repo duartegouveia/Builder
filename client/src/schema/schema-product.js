@@ -15,9 +15,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -122,9 +116,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "brand"
-      },
+      "name": "brand",
       "title": {
         "en": "Brand",
         "pt": "Marca",
@@ -153,9 +145,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "logo"
-      },
+      "name": "logo",
       "title": {
         "en": "Logo",
         "pt": "Logo",
@@ -180,9 +170,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "slogan"
-      },
+      "name": "slogan",
       "title": {
         "en": "Slogan",
         "pt": "Slogan",
@@ -205,9 +193,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "text",
         "url"
       ],
-      "name": {
-        "en": "gtin"
-      },
+      "name": "gtin",
       "title": {
         "en": "Gtin",
         "pt": "GTIN",
@@ -230,9 +216,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "gtin12"
-      },
+      "name": "gtin12",
       "title": {
         "en": "Gtin12",
         "pt": "GTIN-12",
@@ -255,9 +239,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "gtin13"
-      },
+      "name": "gtin13",
       "title": {
         "en": "Gtin13",
         "pt": "GTIN-13",
@@ -280,9 +262,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "gtin14"
-      },
+      "name": "gtin14",
       "title": {
         "en": "Gtin14",
         "pt": "GTIN-14",
@@ -305,9 +285,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "gtin8"
-      },
+      "name": "gtin8",
       "title": {
         "en": "Gtin8",
         "pt": "GTIN-8",
@@ -330,9 +308,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "mpn"
-      },
+      "name": "mpn",
       "title": {
         "en": "Mpn",
         "pt": "Mpn",
@@ -354,9 +330,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "nsn"
-      },
+      "name": "nsn",
       "title": {
         "en": "Nsn",
         "pt": "NSN",
@@ -378,9 +352,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "productID"
-      },
+      "name": "productID",
       "title": {
         "en": "Product I D",
         "pt": "ID do Produto",
@@ -402,9 +374,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "sku"
-      },
+      "name": "sku",
       "title": {
         "en": "Sku",
         "pt": "SKU",
@@ -428,9 +398,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "category"
-      },
+      "name": "category",
       "title": {
         "en": "Category",
         "pt": "Categoria",
@@ -461,9 +429,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "keywords"
-      },
+      "name": "keywords",
       "title": {
         "en": "Keywords",
         "pt": "Palavras-chave",
@@ -488,9 +454,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "hasGS1DigitalLink"
-      },
+      "name": "hasGS1DigitalLink",
       "title": {
         "en": "Has G S1 Digital Link",
         "pt": "Tem GS1 Digital Link",
@@ -513,9 +477,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "asin"
-      },
+      "name": "asin",
       "title": {
         "en": "Asin",
         "pt": "Asin",
@@ -537,9 +499,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "award"
-      },
+      "name": "award",
       "title": {
         "en": "Award",
         "pt": "Prêmio",
@@ -561,9 +521,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "color"
-      },
+      "name": "color",
       "title": {
         "en": "Color",
         "pt": "Cor",
@@ -585,9 +543,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "countryOfAssembly"
-      },
+      "name": "countryOfAssembly",
       "title": {
         "en": "Country Of Assembly",
         "pt": "País de Montagem",
@@ -609,9 +565,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "countryOfLastProcessing"
-      },
+      "name": "countryOfLastProcessing",
       "title": {
         "en": "Country Of Last Processing",
         "pt": "País da Última Processamento",
@@ -633,9 +587,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "inProductGroupWithID"
-      },
+      "name": "inProductGroupWithID",
       "title": {
         "en": "In Product Group With I D",
         "pt": "No Grupo de Produtos Com ID",
@@ -657,9 +609,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isFamilyFriendly"
-      },
+      "name": "isFamilyFriendly",
       "title": {
         "en": "Is Family Friendly",
         "pt": "É Familiar",
@@ -681,9 +631,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "mobileUrl"
-      },
+      "name": "mobileUrl",
       "title": {
         "en": "Mobile Url",
         "pt": "URL Móvel",
@@ -705,9 +653,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "productionDate"
-      },
+      "name": "productionDate",
       "title": {
         "en": "Production Date",
         "pt": "Data de Produção",
@@ -729,9 +675,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "purchaseDate"
-      },
+      "name": "purchaseDate",
       "title": {
         "en": "Purchase Date",
         "pt": "Data de Compra",
@@ -753,9 +697,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "releaseDate"
-      },
+      "name": "releaseDate",
       "title": {
         "en": "Release Date",
         "pt": "Data de Lançamento",
@@ -777,9 +719,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "aggregateRating"
-      },
+      "name": "aggregateRating",
       "title": {
         "en": "Aggregate Rating",
         "pt": "Avaliação Agregada",
@@ -804,9 +744,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "depth"
-      },
+      "name": "depth",
       "title": {
         "en": "Depth",
         "pt": "Profundidade",
@@ -834,9 +772,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "height"
-      },
+      "name": "height",
       "title": {
         "en": "Height",
         "pt": "Altura",
@@ -864,9 +800,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "weight"
-      },
+      "name": "weight",
       "title": {
         "en": "Weight",
         "pt": "Peso",
@@ -894,9 +828,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "width"
-      },
+      "name": "width",
       "title": {
         "en": "Width",
         "pt": "Largura",
@@ -924,9 +856,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -959,9 +889,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "association"
       ],
-      "name": {
-        "en": "isVariantOf"
-      },
+      "name": "isVariantOf",
       "title": {
         "en": "Is Variant Of",
         "pt": "É Variante De",
@@ -996,9 +924,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "offers"
-      },
+      "name": "offers",
       "title": {
         "en": "Offers",
         "pt": "Ofertas",
@@ -1034,9 +960,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "additionalProperty"
-      },
+      "name": "additionalProperty",
       "title": {
         "en": "Additional Property",
         "pt": "Propriedade Adicional",
@@ -1061,9 +985,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "audience"
-      },
+      "name": "audience",
       "title": {
         "en": "Audience",
         "pt": "Público",
@@ -1089,9 +1011,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "colorSwatch"
-      },
+      "name": "colorSwatch",
       "title": {
         "en": "Color Swatch",
         "pt": "Amostra de Cor",
@@ -1116,9 +1036,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "countryOfOrigin"
-      },
+      "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
         "pt": "País de origem",
@@ -1143,9 +1061,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "displayLocation"
-      },
+      "name": "displayLocation",
       "title": {
         "en": "Display Location",
         "pt": "Local de Exibição",
@@ -1170,9 +1086,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasAdultConsideration"
-      },
+      "name": "hasAdultConsideration",
       "title": {
         "en": "Has Adult Consideration",
         "pt": "Tem Consideração de Adulto",
@@ -1197,9 +1111,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasCertification"
-      },
+      "name": "hasCertification",
       "title": {
         "en": "Has Certification",
         "pt": "Tem Certificação",
@@ -1224,9 +1136,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasEnergyConsumptionDetails"
-      },
+      "name": "hasEnergyConsumptionDetails",
       "title": {
         "en": "Has Energy Consumption Details",
         "pt": "Tem Detalhes de Consumo de Energia",
@@ -1251,9 +1161,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMeasurement"
-      },
+      "name": "hasMeasurement",
       "title": {
         "en": "Has Measurement",
         "pt": "Possui Medida",
@@ -1278,9 +1186,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasMerchantReturnPolicy"
-      },
+      "name": "hasMerchantReturnPolicy",
       "title": {
         "en": "Has Merchant Return Policy",
         "pt": "Tem Política de Devolução do Comerciante",
@@ -1305,9 +1211,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "isAccessoryOrSparePartFor"
-      },
+      "name": "isAccessoryOrSparePartFor",
       "title": {
         "en": "Is Accessory Or Spare Part For",
         "pt": "É Acessório Ou Peça Sobressalente Para",
@@ -1332,9 +1236,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "isConsumableFor"
-      },
+      "name": "isConsumableFor",
       "title": {
         "en": "Is Consumable For",
         "pt": "É Consumível Para",
@@ -1359,9 +1261,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "isRelatedTo"
-      },
+      "name": "isRelatedTo",
       "title": {
         "en": "Is Related To",
         "pt": "Está Relacionado A",
@@ -1389,9 +1289,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "isSimilarTo"
-      },
+      "name": "isSimilarTo",
       "title": {
         "en": "Is Similar To",
         "pt": "É Similar A",
@@ -1419,9 +1317,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "itemCondition"
-      },
+      "name": "itemCondition",
       "title": {
         "en": "Item Condition",
         "pt": "Condição do Item",
@@ -1446,9 +1342,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "manufacturer"
-      },
+      "name": "manufacturer",
       "title": {
         "en": "Manufacturer",
         "pt": "Fabricante",
@@ -1475,9 +1369,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "material"
-      },
+      "name": "material",
       "title": {
         "en": "Material",
         "pt": "Material",
@@ -1503,9 +1395,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "model"
-      },
+      "name": "model",
       "title": {
         "en": "Model",
         "pt": "Modelo",
@@ -1531,9 +1421,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "negativeNotes"
-      },
+      "name": "negativeNotes",
       "title": {
         "en": "Negative Notes",
         "pt": "Observações Negativas",
@@ -1563,9 +1451,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "pattern"
-      },
+      "name": "pattern",
       "title": {
         "en": "Pattern",
         "pt": "Padrão",
@@ -1591,9 +1477,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "positiveNotes"
-      },
+      "name": "positiveNotes",
       "title": {
         "en": "Positive Notes",
         "pt": "Observações Positivas",
@@ -1622,9 +1506,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "review"
-      },
+      "name": "review",
       "title": {
         "en": "Review",
         "pt": "Revisão",
@@ -1650,9 +1532,7 @@ export const SCHEMA_PRODUCT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "size"
-      },
+      "name": "size",
       "title": {
         "en": "Size",
         "pt": "Tamanho",
@@ -1702,9 +1582,7 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1713,9 +1591,7 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1747,9 +1623,7 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "serialNumber"
-      },
+      "name": "serialNumber",
       "title": {
         "en": "Serial Number",
         "pt": "Número de Série",
@@ -1792,9 +1666,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1803,9 +1675,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1837,9 +1707,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "productGroupID"
-      },
+      "name": "productGroupID",
       "title": {
         "en": "Product Group I D",
         "pt": "ID do Grupo de Produtos",
@@ -1861,9 +1729,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "hasVariant"
-      },
+      "name": "hasVariant",
       "title": {
         "en": "Has Variant",
         "pt": "Tem Variante",
@@ -1896,9 +1762,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "variesBy"
-      },
+      "name": "variesBy",
       "title": {
         "en": "Varies By",
         "pt": "Varia Por",
@@ -1944,9 +1808,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1955,9 +1817,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1990,9 +1850,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
         "pointer",
         "association"
       ],
-      "name": {
-        "en": "isVariantOf"
-      },
+      "name": "isVariantOf",
       "title": {
         "en": "Is Variant Of",
         "pt": "É Variante De",
@@ -2027,9 +1885,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "predecessorOf"
-      },
+      "name": "predecessorOf",
       "title": {
         "en": "Predecessor Of",
         "pt": "Predecessor De",
@@ -2054,9 +1910,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "successorOf"
-      },
+      "name": "successorOf",
       "title": {
         "en": "Successor Of",
         "pt": "Sucessor De",
@@ -2102,9 +1956,7 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2113,9 +1965,7 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2147,9 +1997,7 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "inventoryLevel"
-      },
+      "name": "inventoryLevel",
       "title": {
         "en": "Inventory Level",
         "pt": "Nível de Inventário",
@@ -2195,9 +2043,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2206,9 +2052,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2240,9 +2084,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2286,9 +2128,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "callSign"
-      },
+      "name": "callSign",
       "title": {
         "en": "Call Sign",
         "pt": "Sinal de Chamada",
@@ -2310,9 +2150,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "vehicleIdentificationNumber"
-      },
+      "name": "vehicleIdentificationNumber",
       "title": {
         "en": "Vehicle Identification Number",
         "pt": "Número de Identificação do Veículo",
@@ -2334,9 +2172,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "dateVehicleFirstRegistered"
-      },
+      "name": "dateVehicleFirstRegistered",
       "title": {
         "en": "Date Vehicle First Registered",
         "pt": "Data da Primeira Matrícula do Veículo",
@@ -2358,9 +2194,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "emissionsCO2"
-      },
+      "name": "emissionsCO2",
       "title": {
         "en": "Emissions C O2",
         "pt": "Emissões De CO2",
@@ -2382,9 +2216,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "knownVehicleDamages"
-      },
+      "name": "knownVehicleDamages",
       "title": {
         "en": "Known Vehicle Damages",
         "pt": "Danos Conhecidos Do Veículo",
@@ -2406,9 +2238,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "modelDate"
-      },
+      "name": "modelDate",
       "title": {
         "en": "Model Date",
         "pt": "Data do Modelo",
@@ -2431,9 +2261,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "numberOfAirbags"
-      },
+      "name": "numberOfAirbags",
       "title": {
         "en": "Number Of Airbags",
         "pt": "Número de Airbags",
@@ -2455,9 +2283,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "productionDate"
-      },
+      "name": "productionDate",
       "title": {
         "en": "Production Date",
         "pt": "Data de Produção",
@@ -2479,9 +2305,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "purchaseDate"
-      },
+      "name": "purchaseDate",
       "title": {
         "en": "Purchase Date",
         "pt": "Data de Compra",
@@ -2503,9 +2327,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "vehicleConfiguration"
-      },
+      "name": "vehicleConfiguration",
       "title": {
         "en": "Vehicle Configuration",
         "pt": "Configuração do Veículo",
@@ -2527,9 +2349,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "vehicleInteriorColor"
-      },
+      "name": "vehicleInteriorColor",
       "title": {
         "en": "Vehicle Interior Color",
         "pt": "Cor Interior do Veículo",
@@ -2551,9 +2371,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "vehicleInteriorType"
-      },
+      "name": "vehicleInteriorType",
       "title": {
         "en": "Vehicle Interior Type",
         "pt": "Tipo De Interior Do Veículo",
@@ -2575,9 +2393,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "vehicleModelDate"
-      },
+      "name": "vehicleModelDate",
       "title": {
         "en": "Vehicle Model Date",
         "pt": "Data do Modelo do Veículo",
@@ -2599,9 +2415,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "cargoVolume"
-      },
+      "name": "cargoVolume",
       "title": {
         "en": "Cargo Volume",
         "pt": "Volume de Carga",
@@ -2626,9 +2440,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fuelCapacity"
-      },
+      "name": "fuelCapacity",
       "title": {
         "en": "Fuel Capacity",
         "pt": "Capacidade do Tanque de Combustível",
@@ -2653,9 +2465,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fuelConsumption"
-      },
+      "name": "fuelConsumption",
       "title": {
         "en": "Fuel Consumption",
         "pt": "Consumo de Combustível",
@@ -2680,9 +2490,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "mileageFromOdometer"
-      },
+      "name": "mileageFromOdometer",
       "title": {
         "en": "Mileage From Odometer",
         "pt": "Quilometragem Do Odômetro",
@@ -2709,9 +2517,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "numberOfAxles"
-      },
+      "name": "numberOfAxles",
       "title": {
         "en": "Number Of Axles",
         "pt": "Número de Eixos",
@@ -2737,9 +2543,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "numberOfDoors"
-      },
+      "name": "numberOfDoors",
       "title": {
         "en": "Number Of Doors",
         "pt": "Número De Portas",
@@ -2765,9 +2569,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "number",
         "pointer"
       ],
-      "name": {
-        "en": "numberOfForwardGears"
-      },
+      "name": "numberOfForwardGears",
       "title": {
         "en": "Number Of Forward Gears",
         "pt": "Número De Marchas À Frente",
@@ -2793,9 +2595,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "numberOfPreviousOwners"
-      },
+      "name": "numberOfPreviousOwners",
       "title": {
         "en": "Number Of Previous Owners",
         "pt": "Número de Proprietários Anteriores",
@@ -2820,9 +2620,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "payload"
-      },
+      "name": "payload",
       "title": {
         "en": "Payload",
         "pt": "Carga Útil",
@@ -2849,9 +2647,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "seatingCapacity"
-      },
+      "name": "seatingCapacity",
       "title": {
         "en": "Seating Capacity",
         "pt": "Capacidade De Lugares",
@@ -2876,9 +2672,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "weightTotal"
-      },
+      "name": "weightTotal",
       "title": {
         "en": "Weight Total",
         "pt": "Peso Total",
@@ -2904,9 +2698,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "wheelbase"
-      },
+      "name": "wheelbase",
       "title": {
         "en": "Wheelbase",
         "pt": "Distância entre Eixos",
@@ -2932,9 +2724,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "accelerationTime"
-      },
+      "name": "accelerationTime",
       "title": {
         "en": "Acceleration Time",
         "pt": "Tempo De Aceleração",
@@ -2961,9 +2751,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "bodyType"
-      },
+      "name": "bodyType",
       "title": {
         "en": "Body Type",
         "pt": "Tipo de Carroceria",
@@ -2989,9 +2777,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "driveWheelConfiguration"
-      },
+      "name": "driveWheelConfiguration",
       "title": {
         "en": "Drive Wheel Configuration",
         "pt": "Configuração da Tração nas Rodas",
@@ -3016,9 +2802,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fuelEfficiency"
-      },
+      "name": "fuelEfficiency",
       "title": {
         "en": "Fuel Efficiency",
         "pt": "Eficiência de Combustível",
@@ -3045,9 +2829,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "fuelType"
-      },
+      "name": "fuelType",
       "title": {
         "en": "Fuel Type",
         "pt": "Tipo do Combustível",
@@ -3074,9 +2856,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "meetsEmissionStandard"
-      },
+      "name": "meetsEmissionStandard",
       "title": {
         "en": "Meets Emission Standard",
         "pt": "Atende Padrão De Emissão",
@@ -3101,9 +2881,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "speed"
-      },
+      "name": "speed",
       "title": {
         "en": "Speed",
         "pt": "Velocidade",
@@ -3129,9 +2907,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "steeringPosition"
-      },
+      "name": "steeringPosition",
       "title": {
         "en": "Steering Position",
         "pt": "Posição Da Direção",
@@ -3156,9 +2932,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "tongueWeight"
-      },
+      "name": "tongueWeight",
       "title": {
         "en": "Tongue Weight",
         "pt": "Peso da Barra de Reboque",
@@ -3184,9 +2958,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trailerWeight"
-      },
+      "name": "trailerWeight",
       "title": {
         "en": "Trailer Weight",
         "pt": "Peso do Reboque",
@@ -3212,9 +2984,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "vehicleEngine"
-      },
+      "name": "vehicleEngine",
       "title": {
         "en": "Vehicle Engine",
         "pt": "Motor do Veículo",
@@ -3240,9 +3010,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "vehicleSeatingCapacity"
-      },
+      "name": "vehicleSeatingCapacity",
       "title": {
         "en": "Vehicle Seating Capacity",
         "pt": "Capacidade De Assentos Do Veículo",
@@ -3268,9 +3036,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "vehicleSpecialUsage"
-      },
+      "name": "vehicleSpecialUsage",
       "title": {
         "en": "Vehicle Special Usage",
         "pt": "Uso Especial Do Veículo",
@@ -3297,9 +3063,7 @@ export const SCHEMA_VEHICLE_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "vehicleTransmission"
-      },
+      "name": "vehicleTransmission",
       "title": {
         "en": "Vehicle Transmission",
         "pt": "Transmissão Do Veículo",
@@ -3345,9 +3109,7 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3356,9 +3118,7 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3390,9 +3150,7 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "acrissCode"
-      },
+      "name": "acrissCode",
       "title": {
         "en": "Acriss Code",
         "pt": "Código ACRISS",
@@ -3414,9 +3172,7 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "roofLoad"
-      },
+      "name": "roofLoad",
       "title": {
         "en": "Roof Load",
         "pt": "Carga no Teto",
@@ -3463,9 +3219,7 @@ export const SCHEMA_CAR_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3474,9 +3228,7 @@ export const SCHEMA_CAR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3508,9 +3260,7 @@ export const SCHEMA_CAR_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "acrissCode"
-      },
+      "name": "acrissCode",
       "title": {
         "en": "Acriss Code",
         "pt": "Código ACRISS",
@@ -3532,9 +3282,7 @@ export const SCHEMA_CAR_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "roofLoad"
-      },
+      "name": "roofLoad",
       "title": {
         "en": "Roof Load",
         "pt": "Carga no Teto",
@@ -3581,9 +3329,7 @@ export const SCHEMA_MOTORCYCLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3592,9 +3338,7 @@ export const SCHEMA_MOTORCYCLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3647,9 +3391,7 @@ export const SCHEMA_MOTORIZED_BICYCLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3658,9 +3400,7 @@ export const SCHEMA_MOTORIZED_BICYCLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",

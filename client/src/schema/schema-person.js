@@ -15,9 +15,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -94,9 +88,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "additionalName"
-      },
+      "name": "additionalName",
       "title": {
         "en": "Additional Name",
         "pt": "Nome Adicional",
@@ -118,9 +110,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "brand"
-      },
+      "name": "brand",
       "title": {
         "en": "Brand",
         "pt": "Marca",
@@ -148,9 +138,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "callSign"
-      },
+      "name": "callSign",
       "title": {
         "en": "Call Sign",
         "pt": "Sinal de Chamada",
@@ -172,9 +160,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "familyName"
-      },
+      "name": "familyName",
       "title": {
         "en": "Family Name",
         "pt": "Sobrenome",
@@ -196,9 +182,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "givenName"
-      },
+      "name": "givenName",
       "title": {
         "en": "Given Name",
         "pt": "Nome",
@@ -220,9 +204,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "honorificPrefix"
-      },
+      "name": "honorificPrefix",
       "title": {
         "en": "Honorific Prefix",
         "pt": "Prefixo Honorífico",
@@ -244,9 +226,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "honorificSuffix"
-      },
+      "name": "honorificSuffix",
       "title": {
         "en": "Honorific Suffix",
         "pt": "Sufixo Honorífico",
@@ -268,9 +248,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "duns"
-      },
+      "name": "duns",
       "title": {
         "en": "Duns",
         "pt": "DUNS",
@@ -292,9 +270,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "globalLocationNumber"
-      },
+      "name": "globalLocationNumber",
       "title": {
         "en": "Global Location Number",
         "pt": "Número Global de Localização",
@@ -316,9 +292,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "isicV4"
-      },
+      "name": "isicV4",
       "title": {
         "en": "Isic V4",
         "pt": "ISIC V4",
@@ -340,9 +314,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "naics"
-      },
+      "name": "naics",
       "title": {
         "en": "Naics",
         "pt": "NAICS",
@@ -364,9 +336,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "taxID"
-      },
+      "name": "taxID",
       "title": {
         "en": "Tax I D",
         "pt": "ID de imposto",
@@ -388,9 +358,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "vatID"
-      },
+      "name": "vatID",
       "title": {
         "en": "Vat I D",
         "pt": "ID de IVA",
@@ -413,9 +381,7 @@ export const SCHEMA_PERSON_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "gender"
-      },
+      "name": "gender",
       "title": {
         "en": "Gender",
         "pt": "Gênero",
@@ -440,9 +406,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "nationality"
-      },
+      "name": "nationality",
       "title": {
         "en": "Nationality",
         "pt": "Nacionalidade",
@@ -467,9 +431,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "birthDate"
-      },
+      "name": "birthDate",
       "title": {
         "en": "Birth Date",
         "pt": "Data de Nascimento",
@@ -491,9 +453,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "birthPlace"
-      },
+      "name": "birthPlace",
       "title": {
         "en": "Birth Place",
         "pt": "Local de Nascimento",
@@ -518,9 +478,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "deathDate"
-      },
+      "name": "deathDate",
       "title": {
         "en": "Death Date",
         "pt": "Data de Falecimento",
@@ -542,9 +500,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "deathPlace"
-      },
+      "name": "deathPlace",
       "title": {
         "en": "Death Place",
         "pt": "Local de Falecimento",
@@ -570,9 +526,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "address"
-      },
+      "name": "address",
       "title": {
         "en": "Address",
         "pt": "Endereço",
@@ -597,9 +551,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "contactPoint"
-      },
+      "name": "contactPoint",
       "title": {
         "en": "Contact Point",
         "pt": "Ponto de Contato",
@@ -624,9 +576,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "email"
-      },
+      "name": "email",
       "title": {
         "en": "Email",
         "pt": "Email",
@@ -648,9 +598,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "faxNumber"
-      },
+      "name": "faxNumber",
       "title": {
         "en": "Fax Number",
         "pt": "Número de Fax",
@@ -673,9 +621,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "homeLocation"
-      },
+      "name": "homeLocation",
       "title": {
         "en": "Home Location",
         "pt": "Localização Residencial",
@@ -703,9 +649,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "telephone"
-      },
+      "name": "telephone",
       "title": {
         "en": "Telephone",
         "pt": "Telefone",
@@ -728,9 +672,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "workLocation"
-      },
+      "name": "workLocation",
       "title": {
         "en": "Work Location",
         "pt": "Local de Trabalho",
@@ -758,9 +700,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "award"
-      },
+      "name": "award",
       "title": {
         "en": "Award",
         "pt": "Prêmio",
@@ -782,9 +722,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "height"
-      },
+      "name": "height",
       "title": {
         "en": "Height",
         "pt": "Altura",
@@ -812,9 +750,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "netWorth"
-      },
+      "name": "netWorth",
       "title": {
         "en": "Net Worth",
         "pt": "Patrimônio Líquido",
@@ -842,9 +778,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "spouse"
-      },
+      "name": "spouse",
       "title": {
         "en": "Spouse",
         "pt": "Cônjuge",
@@ -869,9 +803,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "weight"
-      },
+      "name": "weight",
       "title": {
         "en": "Weight",
         "pt": "Peso",
@@ -899,9 +831,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "alumniOf"
-      },
+      "name": "alumniOf",
       "title": {
         "en": "Alumni Of",
         "pt": "Ex-aluno de",
@@ -937,9 +867,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -971,9 +899,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "makesOffer"
-      },
+      "name": "makesOffer",
       "title": {
         "en": "Makes Offer",
         "pt": "Faz Oferta",
@@ -1006,9 +932,7 @@ export const SCHEMA_PERSON_JSON = {
         "association",
         "pointer"
       ],
-      "name": {
-        "en": "memberOf"
-      },
+      "name": "memberOf",
       "title": {
         "en": "Member Of",
         "pt": "Membro De",
@@ -1047,9 +971,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "owns"
-      },
+      "name": "owns",
       "title": {
         "en": "Owns",
         "pt": "Possui",
@@ -1081,9 +1003,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "affiliation"
-      },
+      "name": "affiliation",
       "title": {
         "en": "Affiliation",
         "pt": "Afiliação",
@@ -1108,9 +1028,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "agentInteractionStatistic"
-      },
+      "name": "agentInteractionStatistic",
       "title": {
         "en": "Agent Interaction Statistic",
         "pt": "Estatística de Interação do Agente",
@@ -1135,9 +1053,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "children"
-      },
+      "name": "children",
       "title": {
         "en": "Children",
         "pt": "Filhos",
@@ -1163,9 +1079,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "colleague"
-      },
+      "name": "colleague",
       "title": {
         "en": "Colleague",
         "pt": "Colega",
@@ -1190,9 +1104,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "follows"
-      },
+      "name": "follows",
       "title": {
         "en": "Follows",
         "pt": "Segue",
@@ -1217,9 +1129,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "funder"
-      },
+      "name": "funder",
       "title": {
         "en": "Funder",
         "pt": "Financiador",
@@ -1247,9 +1157,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasCertification"
-      },
+      "name": "hasCertification",
       "title": {
         "en": "Has Certification",
         "pt": "Tem Certificação",
@@ -1274,9 +1182,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasCredential"
-      },
+      "name": "hasCredential",
       "title": {
         "en": "Has Credential",
         "pt": "Tem Credencial",
@@ -1301,9 +1207,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasOccupation"
-      },
+      "name": "hasOccupation",
       "title": {
         "en": "Has Occupation",
         "pt": "Tem Ocupação",
@@ -1328,9 +1232,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasOfferCatalog"
-      },
+      "name": "hasOfferCatalog",
       "title": {
         "en": "Has Offer Catalog",
         "pt": "Tem Catálogo de Ofertas",
@@ -1355,9 +1257,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasPOS"
-      },
+      "name": "hasPOS",
       "title": {
         "en": "Has P O S",
         "pt": "Tem PDV",
@@ -1382,9 +1282,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "interactionStatistic"
-      },
+      "name": "interactionStatistic",
       "title": {
         "en": "Interaction Statistic",
         "pt": "Estatística de Interação",
@@ -1410,9 +1308,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "jobTitle"
-      },
+      "name": "jobTitle",
       "title": {
         "en": "Job Title",
         "pt": "Cargo",
@@ -1437,9 +1333,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "knows"
-      },
+      "name": "knows",
       "title": {
         "en": "Knows",
         "pt": "Conhece",
@@ -1466,9 +1360,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "knowsAbout"
-      },
+      "name": "knowsAbout",
       "title": {
         "en": "Knows About",
         "pt": "Sabe Sobre",
@@ -1494,9 +1386,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "knowsLanguage"
-      },
+      "name": "knowsLanguage",
       "title": {
         "en": "Knows Language",
         "pt": "Conhece Idioma",
@@ -1521,9 +1411,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "lifeEvent"
-      },
+      "name": "lifeEvent",
       "title": {
         "en": "Life Event",
         "pt": "Evento da Vida",
@@ -1548,9 +1436,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "parent"
-      },
+      "name": "parent",
       "title": {
         "en": "Parent",
         "pt": "Pai/Mãe",
@@ -1575,9 +1461,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "performerIn"
-      },
+      "name": "performerIn",
       "title": {
         "en": "Performer In",
         "pt": "Participante em",
@@ -1603,9 +1487,7 @@ export const SCHEMA_PERSON_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "pronouns"
-      },
+      "name": "pronouns",
       "title": {
         "en": "Pronouns",
         "pt": "Pronomes",
@@ -1634,9 +1516,7 @@ export const SCHEMA_PERSON_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "publishingPrinciples"
-      },
+      "name": "publishingPrinciples",
       "title": {
         "en": "Publishing Principles",
         "pt": "Princípios de publicação",
@@ -1661,9 +1541,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedTo"
-      },
+      "name": "relatedTo",
       "title": {
         "en": "Related To",
         "pt": "Relacionado a",
@@ -1688,9 +1566,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "seeks"
-      },
+      "name": "seeks",
       "title": {
         "en": "Seeks",
         "pt": "Procura",
@@ -1715,9 +1591,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sibling"
-      },
+      "name": "sibling",
       "title": {
         "en": "Sibling",
         "pt": "Irmão",
@@ -1743,9 +1617,7 @@ export const SCHEMA_PERSON_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "skills"
-      },
+      "name": "skills",
       "title": {
         "en": "Skills",
         "pt": "Habilidades",
@@ -1770,9 +1642,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sponsor"
-      },
+      "name": "sponsor",
       "title": {
         "en": "Sponsor",
         "pt": "Patrocinador",
@@ -1800,9 +1670,7 @@ export const SCHEMA_PERSON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "worksFor"
-      },
+      "name": "worksFor",
       "title": {
         "en": "Works For",
         "pt": "Trabalha Para",

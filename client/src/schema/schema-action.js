@@ -15,9 +15,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -60,9 +56,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -155,9 +149,7 @@ export const SCHEMA_ACTION_JSON = {
         "datetime",
         "text"
       ],
-      "name": {
-        "en": "startTime"
-      },
+      "name": "startTime",
       "title": {
         "en": "Start Time",
         "pt": "Hora de Início",
@@ -180,9 +172,7 @@ export const SCHEMA_ACTION_JSON = {
         "datetime",
         "text"
       ],
-      "name": {
-        "en": "endTime"
-      },
+      "name": "endTime",
       "title": {
         "en": "End Time",
         "pt": "Hora de Término",
@@ -205,9 +195,7 @@ export const SCHEMA_ACTION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "location"
-      },
+      "name": "location",
       "title": {
         "en": "Location",
         "pt": "Localização",
@@ -236,9 +224,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actionStatus"
-      },
+      "name": "actionStatus",
       "title": {
         "en": "Action Status",
         "pt": "Status da Ação",
@@ -263,9 +249,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actionProcess"
-      },
+      "name": "actionProcess",
       "title": {
         "en": "Action Process",
         "pt": "Processo de Ação",
@@ -290,9 +274,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "agent"
-      },
+      "name": "agent",
       "title": {
         "en": "Agent",
         "pt": "Agente",
@@ -320,9 +302,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "error"
-      },
+      "name": "error",
       "title": {
         "en": "Error",
         "pt": "Erro",
@@ -347,9 +327,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "instrument"
-      },
+      "name": "instrument",
       "title": {
         "en": "Instrument",
         "pt": "Instrumento",
@@ -374,9 +352,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "object"
-      },
+      "name": "object",
       "title": {
         "en": "Object",
         "pt": "Objeto",
@@ -401,9 +377,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "participant"
-      },
+      "name": "participant",
       "title": {
         "en": "Participant",
         "pt": "Participante",
@@ -431,9 +405,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "provider"
-      },
+      "name": "provider",
       "title": {
         "en": "Provider",
         "pt": "Provedor",
@@ -461,9 +433,7 @@ export const SCHEMA_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "result"
-      },
+      "name": "result",
       "title": {
         "en": "Result",
         "pt": "Resultado",
@@ -489,9 +459,7 @@ export const SCHEMA_ACTION_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "target"
-      },
+      "name": "target",
       "title": {
         "en": "Target",
         "pt": "Alvo",
@@ -537,9 +505,7 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -548,9 +514,7 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -582,9 +546,7 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -645,9 +607,7 @@ export const SCHEMA_LOSE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -656,9 +616,7 @@ export const SCHEMA_LOSE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -690,9 +648,7 @@ export const SCHEMA_LOSE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "winner"
-      },
+      "name": "winner",
       "title": {
         "en": "Winner",
         "pt": "Vencedor",
@@ -738,9 +694,7 @@ export const SCHEMA_TIE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -749,9 +703,7 @@ export const SCHEMA_TIE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -804,9 +756,7 @@ export const SCHEMA_WIN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -815,9 +765,7 @@ export const SCHEMA_WIN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -849,9 +797,7 @@ export const SCHEMA_WIN_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "loser"
-      },
+      "name": "loser",
       "title": {
         "en": "Loser",
         "pt": "Perdedor",
@@ -897,9 +843,7 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -908,9 +852,7 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -942,9 +884,7 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -1009,9 +949,7 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1020,9 +958,7 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1054,9 +990,7 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -1089,9 +1023,7 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "actionOption"
-      },
+      "name": "actionOption",
       "title": {
         "en": "Action Option",
         "pt": "Opção de Ação",
@@ -1137,9 +1069,7 @@ export const SCHEMA_VOTE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1148,9 +1078,7 @@ export const SCHEMA_VOTE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1182,9 +1110,7 @@ export const SCHEMA_VOTE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "candidate"
-      },
+      "name": "candidate",
       "title": {
         "en": "Candidate",
         "pt": "Candidato",
@@ -1230,9 +1156,7 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1241,9 +1165,7 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1296,9 +1218,7 @@ export const SCHEMA_REACT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1307,9 +1227,7 @@ export const SCHEMA_REACT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1341,9 +1259,7 @@ export const SCHEMA_REACT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -1416,9 +1332,7 @@ export const SCHEMA_AGREE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1427,9 +1341,7 @@ export const SCHEMA_AGREE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1482,9 +1394,7 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1493,9 +1403,7 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1548,9 +1456,7 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1559,9 +1465,7 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1614,9 +1518,7 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1625,9 +1527,7 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1659,9 +1559,7 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "endorsee"
-      },
+      "name": "endorsee",
       "title": {
         "en": "Endorsee",
         "pt": "Apoiado",
@@ -1710,9 +1608,7 @@ export const SCHEMA_LIKE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1721,9 +1617,7 @@ export const SCHEMA_LIKE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1776,9 +1670,7 @@ export const SCHEMA_WANT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1787,9 +1679,7 @@ export const SCHEMA_WANT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1842,9 +1732,7 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1853,9 +1741,7 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1887,9 +1773,7 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "resultReview"
-      },
+      "name": "resultReview",
       "title": {
         "en": "Result Review",
         "pt": "Revisão do Resultado",
@@ -1935,9 +1819,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1946,9 +1828,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1980,9 +1860,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2046,9 +1924,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "actionAccessibilityRequirement"
-      },
+      "name": "actionAccessibilityRequirement",
       "title": {
         "en": "Action Accessibility Requirement",
         "pt": "Requisito de Acessibilidade da Ação",
@@ -2073,9 +1949,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "expectsAcceptanceOf"
-      },
+      "name": "expectsAcceptanceOf",
       "title": {
         "en": "Expects Acceptance Of",
         "pt": "Espera Aceitação De",
@@ -2121,9 +1995,7 @@ export const SCHEMA_DRINK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2132,9 +2004,7 @@ export const SCHEMA_DRINK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2187,9 +2057,7 @@ export const SCHEMA_EAT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2198,9 +2066,7 @@ export const SCHEMA_EAT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2253,9 +2119,7 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2264,9 +2128,7 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2319,9 +2181,7 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2330,9 +2190,7 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2385,9 +2243,7 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2396,9 +2252,7 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2431,9 +2285,7 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "gameAvailabilityType"
-      },
+      "name": "gameAvailabilityType",
       "title": {
         "en": "Game Availability Type",
         "pt": "Tipo de Disponibilidade do Jogo",
@@ -2479,9 +2331,7 @@ export const SCHEMA_READ_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2490,9 +2340,7 @@ export const SCHEMA_READ_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2545,9 +2393,7 @@ export const SCHEMA_USE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2556,9 +2402,7 @@ export const SCHEMA_USE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2590,9 +2434,7 @@ export const SCHEMA_USE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2645,9 +2487,7 @@ export const SCHEMA_WEAR_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2656,9 +2496,7 @@ export const SCHEMA_WEAR_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2711,9 +2549,7 @@ export const SCHEMA_VIEW_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2722,9 +2558,7 @@ export const SCHEMA_VIEW_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2777,9 +2611,7 @@ export const SCHEMA_WATCH_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2788,9 +2620,7 @@ export const SCHEMA_WATCH_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2843,9 +2673,7 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2854,9 +2682,7 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2888,9 +2714,7 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2967,9 +2791,7 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2978,9 +2800,7 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3033,9 +2853,7 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3044,9 +2862,7 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3099,9 +2915,7 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3110,9 +2924,7 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3165,9 +2977,7 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3176,9 +2986,7 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3231,9 +3039,7 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3242,9 +3048,7 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3297,9 +3101,7 @@ export const SCHEMA_RESUME_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3308,9 +3110,7 @@ export const SCHEMA_RESUME_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3363,9 +3163,7 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3374,9 +3172,7 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3429,9 +3225,7 @@ export const SCHEMA_CREATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3440,9 +3234,7 @@ export const SCHEMA_CREATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3474,9 +3266,7 @@ export const SCHEMA_CREATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -3549,9 +3339,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3560,9 +3348,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3594,9 +3380,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "foodEstablishment"
-      },
+      "name": "foodEstablishment",
       "title": {
         "en": "Food Establishment",
         "pt": "Estabelecimento Alimentar",
@@ -3624,9 +3408,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "foodEvent"
-      },
+      "name": "foodEvent",
       "title": {
         "en": "Food Event",
         "pt": "Evento Alimentar",
@@ -3651,9 +3433,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipe"
-      },
+      "name": "recipe",
       "title": {
         "en": "Recipe",
         "pt": "Receita",
@@ -3699,9 +3479,7 @@ export const SCHEMA_DRAW_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3710,9 +3488,7 @@ export const SCHEMA_DRAW_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3765,9 +3541,7 @@ export const SCHEMA_FILM_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3776,9 +3550,7 @@ export const SCHEMA_FILM_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3831,9 +3603,7 @@ export const SCHEMA_PAINT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3842,9 +3612,7 @@ export const SCHEMA_PAINT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3897,9 +3665,7 @@ export const SCHEMA_PHOTOGRAPH_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3908,9 +3674,7 @@ export const SCHEMA_PHOTOGRAPH_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3963,9 +3727,7 @@ export const SCHEMA_WRITE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3974,9 +3736,7 @@ export const SCHEMA_WRITE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4009,9 +3769,7 @@ export const SCHEMA_WRITE_ACTION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "inLanguage"
-      },
+      "name": "inLanguage",
       "title": {
         "en": "In Language",
         "pt": "Em Língua",
@@ -4057,9 +3815,7 @@ export const SCHEMA_FIND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4068,9 +3824,7 @@ export const SCHEMA_FIND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4102,9 +3856,7 @@ export const SCHEMA_FIND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4165,9 +3917,7 @@ export const SCHEMA_CHECK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4176,9 +3926,7 @@ export const SCHEMA_CHECK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4231,9 +3979,7 @@ export const SCHEMA_DISCOVER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4242,9 +3988,7 @@ export const SCHEMA_DISCOVER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4297,9 +4041,7 @@ export const SCHEMA_TRACK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4308,9 +4050,7 @@ export const SCHEMA_TRACK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4342,9 +4082,7 @@ export const SCHEMA_TRACK_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "deliveryMethod"
-      },
+      "name": "deliveryMethod",
       "title": {
         "en": "Delivery Method",
         "pt": "Método de Entrega",
@@ -4390,9 +4128,7 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4401,9 +4137,7 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4435,9 +4169,7 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4522,9 +4254,7 @@ export const SCHEMA_BEFRIEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4533,9 +4263,7 @@ export const SCHEMA_BEFRIEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4588,9 +4316,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4599,9 +4325,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4633,9 +4357,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4695,9 +4417,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "about"
-      },
+      "name": "about",
       "title": {
         "en": "About",
         "pt": "Sobre",
@@ -4730,9 +4450,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "inLanguage"
-      },
+      "name": "inLanguage",
       "title": {
         "en": "In Language",
         "pt": "Em Língua",
@@ -4757,9 +4475,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -4810,9 +4526,7 @@ export const SCHEMA_ASK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4821,9 +4535,7 @@ export const SCHEMA_ASK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4855,9 +4567,7 @@ export const SCHEMA_ASK_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "question"
-      },
+      "name": "question",
       "title": {
         "en": "Question",
         "pt": "Pergunta",
@@ -4903,9 +4613,7 @@ export const SCHEMA_CHECK_IN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4914,9 +4622,7 @@ export const SCHEMA_CHECK_IN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4969,9 +4675,7 @@ export const SCHEMA_CHECK_OUT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4980,9 +4684,7 @@ export const SCHEMA_CHECK_OUT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5035,9 +4737,7 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5046,9 +4746,7 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5080,9 +4778,7 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "resultComment"
-      },
+      "name": "resultComment",
       "title": {
         "en": "Result Comment",
         "pt": "Comentário do Resultado",
@@ -5128,9 +4824,7 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5139,9 +4833,7 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5173,9 +4865,7 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5211,9 +4901,7 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "event"
-      },
+      "name": "event",
       "title": {
         "en": "Event",
         "pt": "Evento",
@@ -5259,9 +4947,7 @@ export const SCHEMA_CONFIRM_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5270,9 +4956,7 @@ export const SCHEMA_CONFIRM_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5325,9 +5009,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5336,9 +5018,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5370,9 +5050,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "additionalNumberOfGuests"
-      },
+      "name": "additionalNumberOfGuests",
       "title": {
         "en": "Additional Number Of Guests",
         "pt": "Número Adicional de Convidados",
@@ -5394,9 +5072,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "comment"
-      },
+      "name": "comment",
       "title": {
         "en": "Comment",
         "pt": "Comentário",
@@ -5421,9 +5097,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "rsvpResponse"
-      },
+      "name": "rsvpResponse",
       "title": {
         "en": "Rsvp Response",
         "pt": "Resposta do RSVP",
@@ -5469,9 +5143,7 @@ export const SCHEMA_INVITE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5480,9 +5152,7 @@ export const SCHEMA_INVITE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5514,9 +5184,7 @@ export const SCHEMA_INVITE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "event"
-      },
+      "name": "event",
       "title": {
         "en": "Event",
         "pt": "Evento",
@@ -5562,9 +5230,7 @@ export const SCHEMA_REPLY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5573,9 +5239,7 @@ export const SCHEMA_REPLY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5607,9 +5271,7 @@ export const SCHEMA_REPLY_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "resultComment"
-      },
+      "name": "resultComment",
       "title": {
         "en": "Result Comment",
         "pt": "Comentário do Resultado",
@@ -5655,9 +5317,7 @@ export const SCHEMA_SHARE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5666,9 +5326,7 @@ export const SCHEMA_SHARE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5721,9 +5379,7 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5732,9 +5388,7 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5766,9 +5420,7 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "followee"
-      },
+      "name": "followee",
       "title": {
         "en": "Followee",
         "pt": "Seguido",
@@ -5817,9 +5469,7 @@ export const SCHEMA_JOIN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5828,9 +5478,7 @@ export const SCHEMA_JOIN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5862,9 +5510,7 @@ export const SCHEMA_JOIN_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "event"
-      },
+      "name": "event",
       "title": {
         "en": "Event",
         "pt": "Evento",
@@ -5910,9 +5556,7 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5921,9 +5565,7 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5955,9 +5597,7 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "event"
-      },
+      "name": "event",
       "title": {
         "en": "Event",
         "pt": "Evento",
@@ -6003,9 +5643,7 @@ export const SCHEMA_MARRY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6014,9 +5652,7 @@ export const SCHEMA_MARRY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6069,9 +5705,7 @@ export const SCHEMA_REGISTER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6080,9 +5714,7 @@ export const SCHEMA_REGISTER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6135,9 +5767,7 @@ export const SCHEMA_SUBSCRIBE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6146,9 +5776,7 @@ export const SCHEMA_SUBSCRIBE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6201,9 +5829,7 @@ export const SCHEMA_UN_REGISTER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6212,9 +5838,7 @@ export const SCHEMA_UN_REGISTER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6267,9 +5891,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6278,9 +5900,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6312,9 +5932,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6354,9 +5972,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fromLocation"
-      },
+      "name": "fromLocation",
       "title": {
         "en": "From Location",
         "pt": "De Localização",
@@ -6381,9 +5997,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "toLocation"
-      },
+      "name": "toLocation",
       "title": {
         "en": "To Location",
         "pt": "Para Localização",
@@ -6429,9 +6043,7 @@ export const SCHEMA_ARRIVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6440,9 +6052,7 @@ export const SCHEMA_ARRIVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6495,9 +6105,7 @@ export const SCHEMA_DEPART_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6506,9 +6114,7 @@ export const SCHEMA_DEPART_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6561,9 +6167,7 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6572,9 +6176,7 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6606,9 +6208,7 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "distance"
-      },
+      "name": "distance",
       "title": {
         "en": "Distance",
         "pt": "Distância",
@@ -6654,9 +6254,7 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6665,9 +6263,7 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6699,9 +6295,7 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6766,9 +6360,7 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6777,9 +6369,7 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6811,9 +6401,7 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6878,9 +6466,7 @@ export const SCHEMA_ACCEPT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6889,9 +6475,7 @@ export const SCHEMA_ACCEPT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6944,9 +6528,7 @@ export const SCHEMA_ASSIGN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6955,9 +6537,7 @@ export const SCHEMA_ASSIGN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7010,9 +6590,7 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7021,9 +6599,7 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7055,9 +6631,7 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -7108,9 +6682,7 @@ export const SCHEMA_REJECT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7119,9 +6691,7 @@ export const SCHEMA_REJECT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7174,9 +6744,7 @@ export const SCHEMA_APPLY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7185,9 +6753,7 @@ export const SCHEMA_APPLY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7240,9 +6806,7 @@ export const SCHEMA_BOOKMARK_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7251,9 +6815,7 @@ export const SCHEMA_BOOKMARK_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7306,9 +6868,7 @@ export const SCHEMA_PLAN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7317,9 +6877,7 @@ export const SCHEMA_PLAN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7351,9 +6909,7 @@ export const SCHEMA_PLAN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7394,9 +6950,7 @@ export const SCHEMA_PLAN_ACTION_JSON = {
         "date",
         "datetime"
       ],
-      "name": {
-        "en": "scheduledTime"
-      },
+      "name": "scheduledTime",
       "title": {
         "en": "Scheduled Time",
         "pt": "Tempo Programado",
@@ -7439,9 +6993,7 @@ export const SCHEMA_CANCEL_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7450,9 +7002,7 @@ export const SCHEMA_CANCEL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7505,9 +7055,7 @@ export const SCHEMA_RESERVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7516,9 +7064,7 @@ export const SCHEMA_RESERVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7571,9 +7117,7 @@ export const SCHEMA_SCHEDULE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7582,9 +7126,7 @@ export const SCHEMA_SCHEDULE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7637,9 +7179,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7648,9 +7188,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7682,9 +7220,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7720,9 +7256,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "audience"
-      },
+      "name": "audience",
       "title": {
         "en": "Audience",
         "pt": "Público",
@@ -7747,9 +7281,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "event"
-      },
+      "name": "event",
       "title": {
         "en": "Event",
         "pt": "Evento",
@@ -7795,9 +7327,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7806,9 +7336,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7840,9 +7368,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "exerciseType"
-      },
+      "name": "exerciseType",
       "title": {
         "en": "Exercise Type",
         "pt": "Tipo de Exercício",
@@ -7864,9 +7390,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "distance"
-      },
+      "name": "distance",
       "title": {
         "en": "Distance",
         "pt": "Distância",
@@ -7891,9 +7415,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "diet"
-      },
+      "name": "diet",
       "title": {
         "en": "Diet",
         "pt": "Dieta",
@@ -7918,9 +7440,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "exerciseCourse"
-      },
+      "name": "exerciseCourse",
       "title": {
         "en": "Exercise Course",
         "pt": "Curso de Exercício",
@@ -7945,9 +7465,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "exercisePlan"
-      },
+      "name": "exercisePlan",
       "title": {
         "en": "Exercise Plan",
         "pt": "Plano de Exercício",
@@ -7972,9 +7490,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "exerciseRelatedDiet"
-      },
+      "name": "exerciseRelatedDiet",
       "title": {
         "en": "Exercise Related Diet",
         "pt": "Dieta Relacionada ao Exercício",
@@ -7999,9 +7515,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fromLocation"
-      },
+      "name": "fromLocation",
       "title": {
         "en": "From Location",
         "pt": "De Localização",
@@ -8026,9 +7540,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "opponent"
-      },
+      "name": "opponent",
       "title": {
         "en": "Opponent",
         "pt": "Oponente",
@@ -8053,9 +7565,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sportsActivityLocation"
-      },
+      "name": "sportsActivityLocation",
       "title": {
         "en": "Sports Activity Location",
         "pt": "Local de Atividade Esportiva",
@@ -8080,9 +7590,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sportsEvent"
-      },
+      "name": "sportsEvent",
       "title": {
         "en": "Sports Event",
         "pt": "Evento Desportivo",
@@ -8107,9 +7615,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sportsTeam"
-      },
+      "name": "sportsTeam",
       "title": {
         "en": "Sports Team",
         "pt": "Equipa Desportiva",
@@ -8134,9 +7640,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "toLocation"
-      },
+      "name": "toLocation",
       "title": {
         "en": "To Location",
         "pt": "Para Localização",
@@ -8182,9 +7686,7 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8193,9 +7695,7 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8227,9 +7727,7 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "entertainmentBusiness"
-      },
+      "name": "entertainmentBusiness",
       "title": {
         "en": "Entertainment Business",
         "pt": "Negócio de Entretenimento",
@@ -8275,9 +7773,7 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8286,9 +7782,7 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8320,9 +7814,7 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "query"
-      },
+      "name": "query",
       "title": {
         "en": "Query",
         "pt": "Consulta",
@@ -8365,9 +7857,7 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8376,9 +7866,7 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8411,9 +7899,7 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "startOffset"
-      },
+      "name": "startOffset",
       "title": {
         "en": "Start Offset",
         "pt": "Deslocamento Inicial",
@@ -8459,9 +7945,7 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8470,9 +7954,7 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8504,9 +7986,7 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "eduQuestionType"
-      },
+      "name": "eduQuestionType",
       "title": {
         "en": "Edu Question Type",
         "pt": "Tipo de Pergunta Educacional",
@@ -8549,9 +8029,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8560,9 +8038,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8594,9 +8070,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -8657,9 +8131,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "price"
-      },
+      "name": "price",
       "title": {
         "en": "Price",
         "pt": "Preço",
@@ -8683,9 +8155,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "priceCurrency"
-      },
+      "name": "priceCurrency",
       "title": {
         "en": "Price Currency",
         "pt": "Moeda do Preço",
@@ -8708,9 +8178,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "priceSpecification"
-      },
+      "name": "priceSpecification",
       "title": {
         "en": "Price Specification",
         "pt": "Especificação de Preço",
@@ -8756,9 +8224,7 @@ export const SCHEMA_BUY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8767,9 +8233,7 @@ export const SCHEMA_BUY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8801,9 +8265,7 @@ export const SCHEMA_BUY_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "seller"
-      },
+      "name": "seller",
       "title": {
         "en": "Seller",
         "pt": "Vendedor",
@@ -8852,9 +8314,7 @@ export const SCHEMA_ORDER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8863,9 +8323,7 @@ export const SCHEMA_ORDER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8897,9 +8355,7 @@ export const SCHEMA_ORDER_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "deliveryMethod"
-      },
+      "name": "deliveryMethod",
       "title": {
         "en": "Delivery Method",
         "pt": "Método de Entrega",
@@ -8945,9 +8401,7 @@ export const SCHEMA_PAY_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8956,9 +8410,7 @@ export const SCHEMA_PAY_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8990,9 +8442,7 @@ export const SCHEMA_PAY_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -9043,9 +8493,7 @@ export const SCHEMA_PRE_ORDER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9054,9 +8502,7 @@ export const SCHEMA_PRE_ORDER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9109,9 +8555,7 @@ export const SCHEMA_QUOTE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9120,9 +8564,7 @@ export const SCHEMA_QUOTE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9175,9 +8617,7 @@ export const SCHEMA_RENT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9186,9 +8626,7 @@ export const SCHEMA_RENT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9220,9 +8658,7 @@ export const SCHEMA_RENT_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "landlord"
-      },
+      "name": "landlord",
       "title": {
         "en": "Landlord",
         "pt": "Proprietário",
@@ -9250,9 +8686,7 @@ export const SCHEMA_RENT_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "realEstateAgent"
-      },
+      "name": "realEstateAgent",
       "title": {
         "en": "Real Estate Agent",
         "pt": "Agente Imobiliário",
@@ -9298,9 +8732,7 @@ export const SCHEMA_SELL_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9309,9 +8741,7 @@ export const SCHEMA_SELL_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9343,9 +8773,7 @@ export const SCHEMA_SELL_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "buyer"
-      },
+      "name": "buyer",
       "title": {
         "en": "Buyer",
         "pt": "Comprador",
@@ -9394,9 +8822,7 @@ export const SCHEMA_TIP_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9405,9 +8831,7 @@ export const SCHEMA_TIP_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9439,9 +8863,7 @@ export const SCHEMA_TIP_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -9492,9 +8914,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9503,9 +8923,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9537,9 +8955,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -9607,9 +9023,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "fromLocation"
-      },
+      "name": "fromLocation",
       "title": {
         "en": "From Location",
         "pt": "De Localização",
@@ -9634,9 +9048,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "toLocation"
-      },
+      "name": "toLocation",
       "title": {
         "en": "To Location",
         "pt": "Para Localização",
@@ -9682,9 +9094,7 @@ export const SCHEMA_BORROW_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9693,9 +9103,7 @@ export const SCHEMA_BORROW_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9727,9 +9135,7 @@ export const SCHEMA_BORROW_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "lender"
-      },
+      "name": "lender",
       "title": {
         "en": "Lender",
         "pt": "Credor",
@@ -9778,9 +9184,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9789,9 +9193,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9824,9 +9226,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
         "number",
         "text"
       ],
-      "name": {
-        "en": "price"
-      },
+      "name": "price",
       "title": {
         "en": "Price",
         "pt": "Preço",
@@ -9850,9 +9250,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "priceCurrency"
-      },
+      "name": "priceCurrency",
       "title": {
         "en": "Price Currency",
         "pt": "Moeda do Preço",
@@ -9875,9 +9273,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "priceSpecification"
-      },
+      "name": "priceSpecification",
       "title": {
         "en": "Price Specification",
         "pt": "Especificação de Preço",
@@ -9902,9 +9298,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -9955,9 +9349,7 @@ export const SCHEMA_DOWNLOAD_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9966,9 +9358,7 @@ export const SCHEMA_DOWNLOAD_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10021,9 +9411,7 @@ export const SCHEMA_GIVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10032,9 +9420,7 @@ export const SCHEMA_GIVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10066,9 +9452,7 @@ export const SCHEMA_GIVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -10119,9 +9503,7 @@ export const SCHEMA_LEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10130,9 +9512,7 @@ export const SCHEMA_LEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10164,9 +9544,7 @@ export const SCHEMA_LEND_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "borrower"
-      },
+      "name": "borrower",
       "title": {
         "en": "Borrower",
         "pt": "Mutuário",
@@ -10212,9 +9590,7 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10223,9 +9599,7 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10258,9 +9632,7 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
         "number",
         "pointer"
       ],
-      "name": {
-        "en": "amount"
-      },
+      "name": "amount",
       "title": {
         "en": "Amount",
         "pt": "Quantia",
@@ -10286,9 +9658,7 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "beneficiaryBank"
-      },
+      "name": "beneficiaryBank",
       "title": {
         "en": "Beneficiary Bank",
         "pt": "Banco Beneficiário",
@@ -10334,9 +9704,7 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10345,9 +9713,7 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10379,9 +9745,7 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "deliveryMethod"
-      },
+      "name": "deliveryMethod",
       "title": {
         "en": "Delivery Method",
         "pt": "Método de Entrega",
@@ -10406,9 +9770,7 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sender"
-      },
+      "name": "sender",
       "title": {
         "en": "Sender",
         "pt": "Remetente",
@@ -10458,9 +9820,7 @@ export const SCHEMA_RETURN_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10469,9 +9829,7 @@ export const SCHEMA_RETURN_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10503,9 +9861,7 @@ export const SCHEMA_RETURN_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -10556,9 +9912,7 @@ export const SCHEMA_SEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10567,9 +9921,7 @@ export const SCHEMA_SEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10601,9 +9953,7 @@ export const SCHEMA_SEND_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "deliveryMethod"
-      },
+      "name": "deliveryMethod",
       "title": {
         "en": "Delivery Method",
         "pt": "Método de Entrega",
@@ -10628,9 +9978,7 @@ export const SCHEMA_SEND_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recipient"
-      },
+      "name": "recipient",
       "title": {
         "en": "Recipient",
         "pt": "Recipiente",
@@ -10681,9 +10029,7 @@ export const SCHEMA_TAKE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10692,9 +10038,7 @@ export const SCHEMA_TAKE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10747,9 +10091,7 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10758,9 +10100,7 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10792,9 +10132,7 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -10834,9 +10172,7 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "targetCollection"
-      },
+      "name": "targetCollection",
       "title": {
         "en": "Target Collection",
         "pt": "Coleção Alvo",
@@ -10882,9 +10218,7 @@ export const SCHEMA_ADD_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10893,9 +10227,7 @@ export const SCHEMA_ADD_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -10927,9 +10259,7 @@ export const SCHEMA_ADD_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -10982,9 +10312,7 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -10993,9 +10321,7 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11027,9 +10353,7 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -11065,9 +10389,7 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "toLocation"
-      },
+      "name": "toLocation",
       "title": {
         "en": "To Location",
         "pt": "Para Localização",
@@ -11113,9 +10435,7 @@ export const SCHEMA_APPEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11124,9 +10444,7 @@ export const SCHEMA_APPEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11179,9 +10497,7 @@ export const SCHEMA_PREPEND_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11190,9 +10506,7 @@ export const SCHEMA_PREPEND_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11245,9 +10559,7 @@ export const SCHEMA_DELETE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11256,9 +10568,7 @@ export const SCHEMA_DELETE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11311,9 +10621,7 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -11322,9 +10630,7 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -11356,9 +10662,7 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "replacee"
-      },
+      "name": "replacee",
       "title": {
         "en": "Replacee",
         "pt": "Substituído",
@@ -11383,9 +10687,7 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "replacer"
-      },
+      "name": "replacer",
       "title": {
         "en": "Replacer",
         "pt": "Substituinte",

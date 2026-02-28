@@ -15,9 +15,7 @@ export const SCHEMA_TAXON_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_TAXON_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -62,9 +58,7 @@ export const SCHEMA_TAXON_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "childTaxon"
-      },
+      "name": "childTaxon",
       "title": {
         "en": "Child Taxon",
         "pt": "Táxon Filho",
@@ -98,9 +92,7 @@ export const SCHEMA_TAXON_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "parentTaxon"
-      },
+      "name": "parentTaxon",
       "title": {
         "en": "Parent Taxon",
         "pt": "Táxon Parent",
@@ -132,9 +124,7 @@ export const SCHEMA_TAXON_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "hasDefinedTerm"
-      },
+      "name": "hasDefinedTerm",
       "title": {
         "en": "Has Defined Term",
         "pt": "Tem Termo Definido",
@@ -161,9 +151,7 @@ export const SCHEMA_TAXON_JSON = {
         "url",
         "pointer"
       ],
-      "name": {
-        "en": "taxonRank"
-      },
+      "name": "taxonRank",
       "title": {
         "en": "Taxon Rank",
         "pt": "Classificação Taxonômica",

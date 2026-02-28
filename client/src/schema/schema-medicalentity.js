@@ -10,9 +10,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -21,9 +19,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -55,9 +51,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -161,9 +155,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "funding"
-      },
+      "name": "funding",
       "title": {
         "en": "Funding",
         "pt": "Financiamento",
@@ -195,9 +187,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "code"
-      },
+      "name": "code",
       "title": {
         "en": "Code",
         "pt": "Código",
@@ -222,9 +212,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "guideline"
-      },
+      "name": "guideline",
       "title": {
         "en": "Guideline",
         "pt": "Diretriz",
@@ -250,9 +238,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "legalStatus"
-      },
+      "name": "legalStatus",
       "title": {
         "en": "Legal Status",
         "pt": "Status Legal",
@@ -280,9 +266,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "medicineSystem"
-      },
+      "name": "medicineSystem",
       "title": {
         "en": "Medicine System",
         "pt": "Sistema de Medicina",
@@ -307,9 +291,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recognizingAuthority"
-      },
+      "name": "recognizingAuthority",
       "title": {
         "en": "Recognizing Authority",
         "pt": "Autoridade de Reconhecimento",
@@ -334,9 +316,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relevantSpecialty"
-      },
+      "name": "relevantSpecialty",
       "title": {
         "en": "Relevant Specialty",
         "pt": "Especialidade Relevante",
@@ -361,9 +341,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "study"
-      },
+      "name": "study",
       "title": {
         "en": "Study",
         "pt": "Estudo",
@@ -409,9 +387,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -420,9 +396,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -454,9 +428,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -512,9 +484,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "associatedPathophysiology"
-      },
+      "name": "associatedPathophysiology",
       "title": {
         "en": "Associated Pathophysiology",
         "pt": "Fisiopatologia Associada",
@@ -536,9 +506,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "bodyLocation"
-      },
+      "name": "bodyLocation",
       "title": {
         "en": "Body Location",
         "pt": "Localização no Corpo",
@@ -560,9 +528,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "connectedTo"
-      },
+      "name": "connectedTo",
       "title": {
         "en": "Connected To",
         "pt": "Conectado a",
@@ -587,9 +553,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "diagram"
-      },
+      "name": "diagram",
       "title": {
         "en": "Diagram",
         "pt": "Diagrama",
@@ -614,9 +578,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "partOfSystem"
-      },
+      "name": "partOfSystem",
       "title": {
         "en": "Part Of System",
         "pt": "Parte do Sistema",
@@ -641,9 +603,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedCondition"
-      },
+      "name": "relatedCondition",
       "title": {
         "en": "Related Condition",
         "pt": "Condição Relacionada",
@@ -668,9 +628,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedTherapy"
-      },
+      "name": "relatedTherapy",
       "title": {
         "en": "Related Therapy",
         "pt": "Terapia Relacionada",
@@ -695,9 +653,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "subStructure"
-      },
+      "name": "subStructure",
       "title": {
         "en": "Sub Structure",
         "pt": "Sub-Estrutura",
@@ -743,9 +699,7 @@ export const SCHEMA_BONE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -754,9 +708,7 @@ export const SCHEMA_BONE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -809,9 +761,7 @@ export const SCHEMA_BRAIN_STRUCTURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -820,9 +770,7 @@ export const SCHEMA_BRAIN_STRUCTURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -875,9 +823,7 @@ export const SCHEMA_JOINT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -886,9 +832,7 @@ export const SCHEMA_JOINT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -920,9 +864,7 @@ export const SCHEMA_JOINT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "biomechnicalClass"
-      },
+      "name": "biomechnicalClass",
       "title": {
         "en": "Biomechnical Class",
         "pt": "Classe Biomecânica",
@@ -944,9 +886,7 @@ export const SCHEMA_JOINT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "structuralClass"
-      },
+      "name": "structuralClass",
       "title": {
         "en": "Structural Class",
         "pt": "Classe Estrutural",
@@ -969,9 +909,7 @@ export const SCHEMA_JOINT_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "functionalClass"
-      },
+      "name": "functionalClass",
       "title": {
         "en": "Functional Class",
         "pt": "Classe Funcional",
@@ -1017,9 +955,7 @@ export const SCHEMA_LIGAMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1028,9 +964,7 @@ export const SCHEMA_LIGAMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1083,9 +1017,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1094,9 +1026,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1128,9 +1058,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "muscleAction"
-      },
+      "name": "muscleAction",
       "title": {
         "en": "Muscle Action",
         "pt": "Ação Muscular",
@@ -1152,9 +1080,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "antagonist"
-      },
+      "name": "antagonist",
       "title": {
         "en": "Antagonist",
         "pt": "Antagonista",
@@ -1179,9 +1105,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "bloodSupply"
-      },
+      "name": "bloodSupply",
       "title": {
         "en": "Blood Supply",
         "pt": "Suprimento Sanguíneo",
@@ -1206,9 +1130,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "insertion"
-      },
+      "name": "insertion",
       "title": {
         "en": "Insertion",
         "pt": "Inserção",
@@ -1233,9 +1155,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "nerve"
-      },
+      "name": "nerve",
       "title": {
         "en": "Nerve",
         "pt": "Nervo",
@@ -1281,9 +1201,7 @@ export const SCHEMA_NERVE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1292,9 +1210,7 @@ export const SCHEMA_NERVE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1326,9 +1242,7 @@ export const SCHEMA_NERVE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "nerveMotor"
-      },
+      "name": "nerveMotor",
       "title": {
         "en": "Nerve Motor",
         "pt": "Nervo Motor",
@@ -1353,9 +1267,7 @@ export const SCHEMA_NERVE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sensoryUnit"
-      },
+      "name": "sensoryUnit",
       "title": {
         "en": "Sensory Unit",
         "pt": "Unidade Sensorial",
@@ -1383,9 +1295,7 @@ export const SCHEMA_NERVE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sourcedFrom"
-      },
+      "name": "sourcedFrom",
       "title": {
         "en": "Sourced From",
         "pt": "Originado De",
@@ -1431,9 +1341,7 @@ export const SCHEMA_VESSEL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1442,9 +1350,7 @@ export const SCHEMA_VESSEL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1476,9 +1382,7 @@ export const SCHEMA_VESSEL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -1539,9 +1443,7 @@ export const SCHEMA_ARTERY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1550,9 +1452,7 @@ export const SCHEMA_ARTERY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1584,9 +1484,7 @@ export const SCHEMA_ARTERY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "arterialBranch"
-      },
+      "name": "arterialBranch",
       "title": {
         "en": "Arterial Branch",
         "pt": "Ramo Arterial",
@@ -1611,9 +1509,7 @@ export const SCHEMA_ARTERY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "supplyTo"
-      },
+      "name": "supplyTo",
       "title": {
         "en": "Supply To",
         "pt": "Fornecer Para",
@@ -1659,9 +1555,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1670,9 +1564,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1704,9 +1596,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "originatesFrom"
-      },
+      "name": "originatesFrom",
       "title": {
         "en": "Originates From",
         "pt": "Origina De",
@@ -1731,9 +1621,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "regionDrained"
-      },
+      "name": "regionDrained",
       "title": {
         "en": "Region Drained",
         "pt": "Região Drenada",
@@ -1761,9 +1649,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "runsTo"
-      },
+      "name": "runsTo",
       "title": {
         "en": "Runs To",
         "pt": "Corre Para",
@@ -1809,9 +1695,7 @@ export const SCHEMA_VEIN_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1820,9 +1704,7 @@ export const SCHEMA_VEIN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -1854,9 +1736,7 @@ export const SCHEMA_VEIN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "drainsTo"
-      },
+      "name": "drainsTo",
       "title": {
         "en": "Drains To",
         "pt": "Drena Para",
@@ -1881,9 +1761,7 @@ export const SCHEMA_VEIN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "regionDrained"
-      },
+      "name": "regionDrained",
       "title": {
         "en": "Region Drained",
         "pt": "Região Drenada",
@@ -1911,9 +1789,7 @@ export const SCHEMA_VEIN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "tributary"
-      },
+      "name": "tributary",
       "title": {
         "en": "Tributary",
         "pt": "Tributário",
@@ -1959,9 +1835,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -1970,9 +1844,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2004,9 +1876,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "associatedPathophysiology"
-      },
+      "name": "associatedPathophysiology",
       "title": {
         "en": "Associated Pathophysiology",
         "pt": "Fisiopatologia Associada",
@@ -2028,9 +1898,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "comprisedOf"
-      },
+      "name": "comprisedOf",
       "title": {
         "en": "Comprised Of",
         "pt": "Composto Por",
@@ -2058,9 +1926,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedCondition"
-      },
+      "name": "relatedCondition",
       "title": {
         "en": "Related Condition",
         "pt": "Condição Relacionada",
@@ -2085,9 +1951,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedStructure"
-      },
+      "name": "relatedStructure",
       "title": {
         "en": "Related Structure",
         "pt": "Estrutura Relacionada",
@@ -2112,9 +1976,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedTherapy"
-      },
+      "name": "relatedTherapy",
       "title": {
         "en": "Related Therapy",
         "pt": "Terapia Relacionada",
@@ -2160,9 +2022,7 @@ export const SCHEMA_DRUG_CLASS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2171,9 +2031,7 @@ export const SCHEMA_DRUG_CLASS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2205,9 +2063,7 @@ export const SCHEMA_DRUG_CLASS_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "drug"
-      },
+      "name": "drug",
       "title": {
         "en": "Drug",
         "pt": "Medicamento",
@@ -2253,9 +2109,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2264,9 +2118,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2298,9 +2150,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "costCurrency"
-      },
+      "name": "costCurrency",
       "title": {
         "en": "Cost Currency",
         "pt": "Moeda do Custo",
@@ -2322,9 +2172,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "costOrigin"
-      },
+      "name": "costOrigin",
       "title": {
         "en": "Cost Origin",
         "pt": "Origem do Custo",
@@ -2346,9 +2194,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "drugUnit"
-      },
+      "name": "drugUnit",
       "title": {
         "en": "Drug Unit",
         "pt": "Unidade de Medicamento",
@@ -2370,9 +2216,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "applicableLocation"
-      },
+      "name": "applicableLocation",
       "title": {
         "en": "Applicable Location",
         "pt": "Localização Aplicável",
@@ -2397,9 +2241,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "costCategory"
-      },
+      "name": "costCategory",
       "title": {
         "en": "Cost Category",
         "pt": "Categoria de Custo",
@@ -2426,9 +2268,7 @@ export const SCHEMA_DRUG_COST_JSON = {
         "pointer",
         "number"
       ],
-      "name": {
-        "en": "costPerUnit"
-      },
+      "name": "costPerUnit",
       "title": {
         "en": "Cost Per Unit",
         "pt": "Custo por Unidade",
@@ -2475,9 +2315,7 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2486,9 +2324,7 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2520,9 +2356,7 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2579,9 +2413,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2590,9 +2422,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2624,9 +2454,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2660,9 +2488,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "category"
-      },
+      "name": "category",
       "title": {
         "en": "Category",
         "pt": "Categoria",
@@ -2691,9 +2517,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "epidemiology"
-      },
+      "name": "epidemiology",
       "title": {
         "en": "Epidemiology",
         "pt": "Epidemiologia",
@@ -2715,9 +2539,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pathophysiology"
-      },
+      "name": "pathophysiology",
       "title": {
         "en": "Pathophysiology",
         "pt": "Fisiopatologia",
@@ -2739,9 +2561,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedAnatomy"
-      },
+      "name": "associatedAnatomy",
       "title": {
         "en": "Associated Anatomy",
         "pt": "Anatomia Associada",
@@ -2791,9 +2611,7 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2802,9 +2620,7 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2836,9 +2652,7 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "causeOf"
-      },
+      "name": "causeOf",
       "title": {
         "en": "Cause Of",
         "pt": "Causador De",
@@ -2884,9 +2698,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -2895,9 +2707,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -2929,9 +2739,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -2967,9 +2775,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "epidemiology"
-      },
+      "name": "epidemiology",
       "title": {
         "en": "Epidemiology",
         "pt": "Epidemiologia",
@@ -2991,9 +2797,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "expectedPrognosis"
-      },
+      "name": "expectedPrognosis",
       "title": {
         "en": "Expected Prognosis",
         "pt": "Prognóstico Esperado",
@@ -3015,9 +2819,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "naturalProgression"
-      },
+      "name": "naturalProgression",
       "title": {
         "en": "Natural Progression",
         "pt": "Progressão Natural",
@@ -3039,9 +2841,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pathophysiology"
-      },
+      "name": "pathophysiology",
       "title": {
         "en": "Pathophysiology",
         "pt": "Fisiopatologia",
@@ -3063,9 +2863,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "possibleComplication"
-      },
+      "name": "possibleComplication",
       "title": {
         "en": "Possible Complication",
         "pt": "Possível Complicação",
@@ -3087,9 +2885,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "cause"
-      },
+      "name": "cause",
       "title": {
         "en": "Cause",
         "pt": "Causa",
@@ -3121,9 +2917,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "associatedAnatomy"
-      },
+      "name": "associatedAnatomy",
       "title": {
         "en": "Associated Anatomy",
         "pt": "Anatomia Associada",
@@ -3152,9 +2946,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "differentialDiagnosis"
-      },
+      "name": "differentialDiagnosis",
       "title": {
         "en": "Differential Diagnosis",
         "pt": "Diagnóstico Diferencial",
@@ -3179,9 +2971,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "drug"
-      },
+      "name": "drug",
       "title": {
         "en": "Drug",
         "pt": "Medicamento",
@@ -3206,9 +2996,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "possibleTreatment"
-      },
+      "name": "possibleTreatment",
       "title": {
         "en": "Possible Treatment",
         "pt": "Tratamento Possível",
@@ -3238,9 +3026,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "primaryPrevention"
-      },
+      "name": "primaryPrevention",
       "title": {
         "en": "Primary Prevention",
         "pt": "Prevenção Primária",
@@ -3265,9 +3051,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "riskFactor"
-      },
+      "name": "riskFactor",
       "title": {
         "en": "Risk Factor",
         "pt": "Fator de Risco",
@@ -3292,9 +3076,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "secondaryPrevention"
-      },
+      "name": "secondaryPrevention",
       "title": {
         "en": "Secondary Prevention",
         "pt": "Prevenção Secundária",
@@ -3324,9 +3106,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "signOrSymptom"
-      },
+      "name": "signOrSymptom",
       "title": {
         "en": "Sign Or Symptom",
         "pt": "Sinal Ou Sintoma",
@@ -3351,9 +3131,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "stage"
-      },
+      "name": "stage",
       "title": {
         "en": "Stage",
         "pt": "Estágio",
@@ -3379,9 +3157,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "status"
-      },
+      "name": "status",
       "title": {
         "en": "Status",
         "pt": "Status",
@@ -3409,9 +3185,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "typicalTest"
-      },
+      "name": "typicalTest",
       "title": {
         "en": "Typical Test",
         "pt": "Teste Típico",
@@ -3457,9 +3231,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3468,9 +3240,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3502,9 +3272,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "infectiousAgent"
-      },
+      "name": "infectiousAgent",
       "title": {
         "en": "Infectious Agent",
         "pt": "Agente Infeccioso",
@@ -3526,9 +3294,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "transmissionMethod"
-      },
+      "name": "transmissionMethod",
       "title": {
         "en": "Transmission Method",
         "pt": "Método de Transmissão",
@@ -3550,9 +3316,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "infectiousAgentClass"
-      },
+      "name": "infectiousAgentClass",
       "title": {
         "en": "Infectious Agent Class",
         "pt": "Classe de Agente Infeccioso",
@@ -3598,9 +3362,7 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3609,9 +3371,7 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3643,9 +3403,7 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -3681,9 +3439,7 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "possibleTreatment"
-      },
+      "name": "possibleTreatment",
       "title": {
         "en": "Possible Treatment",
         "pt": "Tratamento Possível",
@@ -3734,9 +3490,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3745,9 +3499,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3779,9 +3531,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -3813,9 +3563,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "identifyingExam"
-      },
+      "name": "identifyingExam",
       "title": {
         "en": "Identifying Exam",
         "pt": "Exame de Identificação",
@@ -3840,9 +3588,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "identifyingTest"
-      },
+      "name": "identifyingTest",
       "title": {
         "en": "Identifying Test",
         "pt": "Teste de Identificação",
@@ -3888,9 +3634,7 @@ export const SCHEMA_VITAL_SIGN_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3899,9 +3643,7 @@ export const SCHEMA_VITAL_SIGN_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -3954,9 +3696,7 @@ export const SCHEMA_MEDICAL_SYMPTOM_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -3965,9 +3705,7 @@ export const SCHEMA_MEDICAL_SYMPTOM_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4020,9 +3758,7 @@ export const SCHEMA_MEDICAL_CONTRAINDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4031,9 +3767,7 @@ export const SCHEMA_MEDICAL_CONTRAINDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4086,9 +3820,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4097,9 +3829,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4131,9 +3861,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "postOp"
-      },
+      "name": "postOp",
       "title": {
         "en": "Post Op",
         "pt": "Pós-Operatório",
@@ -4155,9 +3883,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "preOp"
-      },
+      "name": "preOp",
       "title": {
         "en": "Pre Op",
         "pt": "Pré-Operatório",
@@ -4179,9 +3905,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "procedure"
-      },
+      "name": "procedure",
       "title": {
         "en": "Procedure",
         "pt": "Procedimento",
@@ -4203,9 +3927,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "adverseOutcome"
-      },
+      "name": "adverseOutcome",
       "title": {
         "en": "Adverse Outcome",
         "pt": "Resultado Adverso",
@@ -4231,9 +3953,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "contraindication"
-      },
+      "name": "contraindication",
       "title": {
         "en": "Contraindication",
         "pt": "Contraindicação",
@@ -4258,9 +3978,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "seriousAdverseOutcome"
-      },
+      "name": "seriousAdverseOutcome",
       "title": {
         "en": "Serious Adverse Outcome",
         "pt": "Resultado Adverso Grave",
@@ -4306,9 +4024,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4317,9 +4033,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4351,9 +4065,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4389,9 +4101,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "evidenceOrigin"
-      },
+      "name": "evidenceOrigin",
       "title": {
         "en": "Evidence Origin",
         "pt": "Origem da Evidência",
@@ -4413,9 +4123,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "date"
       ],
-      "name": {
-        "en": "guidelineDate"
-      },
+      "name": "guidelineDate",
       "title": {
         "en": "Guideline Date",
         "pt": "Data da Diretriz",
@@ -4437,9 +4145,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "evidenceLevel"
-      },
+      "name": "evidenceLevel",
       "title": {
         "en": "Evidence Level",
         "pt": "Nível de Evidência",
@@ -4464,9 +4170,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "guidelineSubject"
-      },
+      "name": "guidelineSubject",
       "title": {
         "en": "Guideline Subject",
         "pt": "Assunto da Diretriz",
@@ -4512,9 +4216,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_CONTRAINDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4523,9 +4225,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_CONTRAINDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4578,9 +4278,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4589,9 +4287,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4623,9 +4319,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "recommendationStrength"
-      },
+      "name": "recommendationStrength",
       "title": {
         "en": "Recommendation Strength",
         "pt": "Força da Recomendação",
@@ -4668,9 +4362,7 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4679,9 +4371,7 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4713,9 +4403,7 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -4776,9 +4464,7 @@ export const SCHEMA_APPROVED_INDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4787,9 +4473,7 @@ export const SCHEMA_APPROVED_INDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4842,9 +4526,7 @@ export const SCHEMA_PREVENTION_INDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4853,9 +4535,7 @@ export const SCHEMA_PREVENTION_INDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4908,9 +4588,7 @@ export const SCHEMA_TREATMENT_INDICATION_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4919,9 +4597,7 @@ export const SCHEMA_TREATMENT_INDICATION_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -4974,9 +4650,7 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -4985,9 +4659,7 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5019,9 +4691,7 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5094,9 +4764,7 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5105,9 +4773,7 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5139,9 +4805,7 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "diagnosis"
-      },
+      "name": "diagnosis",
       "title": {
         "en": "Diagnosis",
         "pt": "Diagnóstico",
@@ -5166,9 +4830,7 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "distinguishingSign"
-      },
+      "name": "distinguishingSign",
       "title": {
         "en": "Distinguishing Sign",
         "pt": "Sinal Distintivo",
@@ -5214,9 +4876,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5225,9 +4885,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5259,9 +4917,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -5301,9 +4957,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "doseUnit"
-      },
+      "name": "doseUnit",
       "title": {
         "en": "Dose Unit",
         "pt": "Unidade da Dose",
@@ -5325,9 +4979,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "frequency"
-      },
+      "name": "frequency",
       "title": {
         "en": "Frequency",
         "pt": "Frequência",
@@ -5349,9 +5001,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "targetPopulation"
-      },
+      "name": "targetPopulation",
       "title": {
         "en": "Target Population",
         "pt": "População Alvo",
@@ -5374,9 +5024,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
         "number",
         "pointer"
       ],
-      "name": {
-        "en": "doseValue"
-      },
+      "name": "doseValue",
       "title": {
         "en": "Dose Value",
         "pt": "Valor da Dose",
@@ -5422,9 +5070,7 @@ export const SCHEMA_MAXIMUM_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5433,9 +5079,7 @@ export const SCHEMA_MAXIMUM_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5488,9 +5132,7 @@ export const SCHEMA_RECOMMENDED_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5499,9 +5141,7 @@ export const SCHEMA_RECOMMENDED_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5554,9 +5194,7 @@ export const SCHEMA_REPORTED_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5565,9 +5203,7 @@ export const SCHEMA_REPORTED_DOSE_SCHEDULE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5620,9 +5256,7 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5631,9 +5265,7 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5665,9 +5297,7 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "applicableLocation"
-      },
+      "name": "applicableLocation",
       "title": {
         "en": "Applicable Location",
         "pt": "Localização Aplicável",
@@ -5713,9 +5343,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5724,9 +5352,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5758,9 +5384,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "activeIngredient"
-      },
+      "name": "activeIngredient",
       "title": {
         "en": "Active Ingredient",
         "pt": "Princípio Ativo",
@@ -5782,9 +5406,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "strengthUnit"
-      },
+      "name": "strengthUnit",
       "title": {
         "en": "Strength Unit",
         "pt": "Unidade de Força",
@@ -5806,9 +5428,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "strengthValue"
-      },
+      "name": "strengthValue",
       "title": {
         "en": "Strength Value",
         "pt": "Valor de Força",
@@ -5830,9 +5450,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "availableIn"
-      },
+      "name": "availableIn",
       "title": {
         "en": "Available In",
         "pt": "Disponível em",
@@ -5857,9 +5475,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "maximumIntake"
-      },
+      "name": "maximumIntake",
       "title": {
         "en": "Maximum Intake",
         "pt": "Ingestão Máxima",
@@ -5905,9 +5521,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -5916,9 +5530,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -5950,9 +5562,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "attribute_kind": [
         "number"
       ],
-      "name": {
-        "en": "stageAsNumber"
-      },
+      "name": "stageAsNumber",
       "title": {
         "en": "Stage As Number",
         "pt": "Estágio Como Número",
@@ -5974,9 +5584,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "subStageSuffix"
-      },
+      "name": "subStageSuffix",
       "title": {
         "en": "Sub Stage Suffix",
         "pt": "Sufixo de Subestágio",
@@ -6019,9 +5627,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6030,9 +5636,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6064,9 +5668,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6114,9 +5716,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "bodyLocation"
-      },
+      "name": "bodyLocation",
       "title": {
         "en": "Body Location",
         "pt": "Localização no Corpo",
@@ -6138,9 +5738,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "followup"
-      },
+      "name": "followup",
       "title": {
         "en": "Followup",
         "pt": "Acompanhamento",
@@ -6162,9 +5760,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "howPerformed"
-      },
+      "name": "howPerformed",
       "title": {
         "en": "How Performed",
         "pt": "Como Realizado",
@@ -6187,9 +5783,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "preparation"
-      },
+      "name": "preparation",
       "title": {
         "en": "Preparation",
         "pt": "Preparação",
@@ -6214,9 +5808,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "procedureType"
-      },
+      "name": "procedureType",
       "title": {
         "en": "Procedure Type",
         "pt": "Tipo de Procedimento",
@@ -6242,9 +5834,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "status"
-      },
+      "name": "status",
       "title": {
         "en": "Status",
         "pt": "Status",
@@ -6293,9 +5883,7 @@ export const SCHEMA_DIAGNOSTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6304,9 +5892,7 @@ export const SCHEMA_DIAGNOSTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6359,9 +5945,7 @@ export const SCHEMA_PALLIATIVE_PROCEDURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6370,9 +5954,7 @@ export const SCHEMA_PALLIATIVE_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6429,9 +6011,7 @@ export const SCHEMA_SURGICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6440,9 +6020,7 @@ export const SCHEMA_SURGICAL_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6495,9 +6073,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6506,9 +6082,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6540,9 +6114,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6578,9 +6150,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "adverseOutcome"
-      },
+      "name": "adverseOutcome",
       "title": {
         "en": "Adverse Outcome",
         "pt": "Resultado Adverso",
@@ -6605,9 +6175,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "doseSchedule"
-      },
+      "name": "doseSchedule",
       "title": {
         "en": "Dose Schedule",
         "pt": "Esquema de Dosagem",
@@ -6632,9 +6200,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "drug"
-      },
+      "name": "drug",
       "title": {
         "en": "Drug",
         "pt": "Medicamento",
@@ -6680,9 +6246,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6691,9 +6255,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6725,9 +6287,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -6772,9 +6332,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "contraindication"
-      },
+      "name": "contraindication",
       "title": {
         "en": "Contraindication",
         "pt": "Contraindicação",
@@ -6799,9 +6357,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "duplicateTherapy"
-      },
+      "name": "duplicateTherapy",
       "title": {
         "en": "Duplicate Therapy",
         "pt": "Terapia Duplicada",
@@ -6826,9 +6382,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "seriousAdverseOutcome"
-      },
+      "name": "seriousAdverseOutcome",
       "title": {
         "en": "Serious Adverse Outcome",
         "pt": "Resultado Adverso Grave",
@@ -6874,9 +6428,7 @@ export const SCHEMA_OCCUPATIONAL_THERAPY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6885,9 +6437,7 @@ export const SCHEMA_OCCUPATIONAL_THERAPY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -6940,9 +6490,7 @@ export const SCHEMA_PHYSICAL_THERAPY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -6951,9 +6499,7 @@ export const SCHEMA_PHYSICAL_THERAPY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7006,9 +6552,7 @@ export const SCHEMA_RADIATION_THERAPY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7017,9 +6561,7 @@ export const SCHEMA_RADIATION_THERAPY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7072,9 +6614,7 @@ export const SCHEMA_PSYCHOLOGICAL_TREATMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7083,9 +6623,7 @@ export const SCHEMA_PSYCHOLOGICAL_TREATMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7138,9 +6676,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7149,9 +6685,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7183,9 +6717,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7221,9 +6753,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "estimatesRiskOf"
-      },
+      "name": "estimatesRiskOf",
       "title": {
         "en": "Estimates Risk Of",
         "pt": "Estima o Risco de",
@@ -7248,9 +6778,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "includedRiskFactor"
-      },
+      "name": "includedRiskFactor",
       "title": {
         "en": "Included Risk Factor",
         "pt": "Fator de Risco Incluído",
@@ -7296,9 +6824,7 @@ export const SCHEMA_MEDICAL_RISK_CALCULATOR_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7307,9 +6833,7 @@ export const SCHEMA_MEDICAL_RISK_CALCULATOR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7362,9 +6886,7 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7373,9 +6895,7 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7407,9 +6927,7 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "algorithm"
-      },
+      "name": "algorithm",
       "title": {
         "en": "Algorithm",
         "pt": "Algoritmo",
@@ -7452,9 +6970,7 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7463,9 +6979,7 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7497,9 +7011,7 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "increasesRiskOf"
-      },
+      "name": "increasesRiskOf",
       "title": {
         "en": "Increases Risk Of",
         "pt": "Aumenta o Risco de",
@@ -7545,9 +7057,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7556,9 +7066,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7590,9 +7098,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -7628,9 +7134,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "healthCondition"
-      },
+      "name": "healthCondition",
       "title": {
         "en": "Health Condition",
         "pt": "Condição de Saúde",
@@ -7655,9 +7159,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "sponsor"
-      },
+      "name": "sponsor",
       "title": {
         "en": "Sponsor",
         "pt": "Patrocinador",
@@ -7686,9 +7188,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "status"
-      },
+      "name": "status",
       "title": {
         "en": "Status",
         "pt": "Status",
@@ -7716,9 +7216,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "studyLocation"
-      },
+      "name": "studyLocation",
       "title": {
         "en": "Study Location",
         "pt": "Localização do Estudo",
@@ -7743,9 +7241,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "studySubject"
-      },
+      "name": "studySubject",
       "title": {
         "en": "Study Subject",
         "pt": "Assunto do Estudo",
@@ -7791,9 +7287,7 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7802,9 +7296,7 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7836,9 +7328,7 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "studyDesign"
-      },
+      "name": "studyDesign",
       "title": {
         "en": "Study Design",
         "pt": "Desenho do Estudo",
@@ -7884,9 +7374,7 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7895,9 +7383,7 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -7929,9 +7415,7 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "trialDesign"
-      },
+      "name": "trialDesign",
       "title": {
         "en": "Trial Design",
         "pt": "Desenho do Ensaio",
@@ -7977,9 +7461,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -7988,9 +7470,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8022,9 +7502,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -8068,9 +7546,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "affectedBy"
-      },
+      "name": "affectedBy",
       "title": {
         "en": "Affected By",
         "pt": "Afetado Por",
@@ -8096,9 +7572,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "normalRange"
-      },
+      "name": "normalRange",
       "title": {
         "en": "Normal Range",
         "pt": "Faixa Normal",
@@ -8123,9 +7597,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "signDetected"
-      },
+      "name": "signDetected",
       "title": {
         "en": "Sign Detected",
         "pt": "Sinal Detectado",
@@ -8150,9 +7622,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "usedToDiagnose"
-      },
+      "name": "usedToDiagnose",
       "title": {
         "en": "Used To Diagnose",
         "pt": "Usado Para Diagnosticar",
@@ -8177,9 +7647,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "usesDevice"
-      },
+      "name": "usesDevice",
       "title": {
         "en": "Uses Device",
         "pt": "Usa Dispositivo",
@@ -8225,9 +7693,7 @@ export const SCHEMA_BLOOD_TEST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8236,9 +7702,7 @@ export const SCHEMA_BLOOD_TEST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8291,9 +7755,7 @@ export const SCHEMA_IMAGING_TEST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8302,9 +7764,7 @@ export const SCHEMA_IMAGING_TEST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8336,9 +7796,7 @@ export const SCHEMA_IMAGING_TEST_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "imagingTechnique"
-      },
+      "name": "imagingTechnique",
       "title": {
         "en": "Imaging Technique",
         "pt": "Técnica de Imagem",
@@ -8384,9 +7842,7 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8395,9 +7851,7 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8429,9 +7883,7 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "subTest"
-      },
+      "name": "subTest",
       "title": {
         "en": "Sub Test",
         "pt": "Subteste",
@@ -8477,9 +7929,7 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8488,9 +7938,7 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8522,9 +7970,7 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "tissueSample"
-      },
+      "name": "tissueSample",
       "title": {
         "en": "Tissue Sample",
         "pt": "Amostra de Tecido",
@@ -8567,9 +8013,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8578,9 +8022,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8612,9 +8054,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -8650,9 +8090,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "activeIngredient"
-      },
+      "name": "activeIngredient",
       "title": {
         "en": "Active Ingredient",
         "pt": "Princípio Ativo",
@@ -8674,9 +8112,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "maximumIntake"
-      },
+      "name": "maximumIntake",
       "title": {
         "en": "Maximum Intake",
         "pt": "Ingestão Máxima",
@@ -8722,9 +8158,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -8733,9 +8167,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -8771,9 +8203,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "activeIngredient"
-      },
+      "name": "activeIngredient",
       "title": {
         "en": "Active Ingredient",
         "pt": "Princípio Ativo",
@@ -8795,9 +8225,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isProprietary"
-      },
+      "name": "isProprietary",
       "title": {
         "en": "Is Proprietary",
         "pt": "É Proprietário",
@@ -8819,9 +8247,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "mechanismOfAction"
-      },
+      "name": "mechanismOfAction",
       "title": {
         "en": "Mechanism Of Action",
         "pt": "Mecanismo de Ação",
@@ -8843,9 +8269,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "nonProprietaryName"
-      },
+      "name": "nonProprietaryName",
       "title": {
         "en": "Non Proprietary Name",
         "pt": "Nome não proprietário",
@@ -8867,9 +8291,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "proprietaryName"
-      },
+      "name": "proprietaryName",
       "title": {
         "en": "Proprietary Name",
         "pt": "Nome Proprietário",
@@ -8891,9 +8313,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "safetyConsideration"
-      },
+      "name": "safetyConsideration",
       "title": {
         "en": "Safety Consideration",
         "pt": "Consideração de Segurança",
@@ -8915,9 +8335,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "targetPopulation"
-      },
+      "name": "targetPopulation",
       "title": {
         "en": "Target Population",
         "pt": "População Alvo",
@@ -8940,9 +8358,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "legalStatus"
-      },
+      "name": "legalStatus",
       "title": {
         "en": "Legal Status",
         "pt": "Status Legal",
@@ -8970,9 +8386,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "maximumIntake"
-      },
+      "name": "maximumIntake",
       "title": {
         "en": "Maximum Intake",
         "pt": "Ingestão Máxima",
@@ -8997,9 +8411,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "recommendedIntake"
-      },
+      "name": "recommendedIntake",
       "title": {
         "en": "Recommended Intake",
         "pt": "Ingestão Recomendada",
@@ -9045,9 +8457,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9056,9 +8466,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9094,9 +8502,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "activeIngredient"
-      },
+      "name": "activeIngredient",
       "title": {
         "en": "Active Ingredient",
         "pt": "Princípio Ativo",
@@ -9118,9 +8524,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "administrationRoute"
-      },
+      "name": "administrationRoute",
       "title": {
         "en": "Administration Route",
         "pt": "Via de Administração",
@@ -9142,9 +8546,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "alcoholWarning"
-      },
+      "name": "alcoholWarning",
       "title": {
         "en": "Alcohol Warning",
         "pt": "Aviso sobre Álcool",
@@ -9166,9 +8568,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "breastfeedingWarning"
-      },
+      "name": "breastfeedingWarning",
       "title": {
         "en": "Breastfeeding Warning",
         "pt": "Aviso sobre Amamentação",
@@ -9190,9 +8590,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "clinicalPharmacology"
-      },
+      "name": "clinicalPharmacology",
       "title": {
         "en": "Clinical Pharmacology",
         "pt": "Farmacologia Clínica",
@@ -9214,9 +8612,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "dosageForm"
-      },
+      "name": "dosageForm",
       "title": {
         "en": "Dosage Form",
         "pt": "Forma Farmacêutica",
@@ -9238,9 +8634,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "drugUnit"
-      },
+      "name": "drugUnit",
       "title": {
         "en": "Drug Unit",
         "pt": "Unidade de Medicamento",
@@ -9262,9 +8656,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "foodWarning"
-      },
+      "name": "foodWarning",
       "title": {
         "en": "Food Warning",
         "pt": "Advertência Alimentar",
@@ -9286,9 +8678,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isAvailableGenerically"
-      },
+      "name": "isAvailableGenerically",
       "title": {
         "en": "Is Available Generically",
         "pt": "Está Disponível Genericamente",
@@ -9310,9 +8700,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "checkbox"
       ],
-      "name": {
-        "en": "isProprietary"
-      },
+      "name": "isProprietary",
       "title": {
         "en": "Is Proprietary",
         "pt": "É Proprietário",
@@ -9334,9 +8722,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "labelDetails"
-      },
+      "name": "labelDetails",
       "title": {
         "en": "Label Details",
         "pt": "Detalhes do Rótulo",
@@ -9358,9 +8744,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "mechanismOfAction"
-      },
+      "name": "mechanismOfAction",
       "title": {
         "en": "Mechanism Of Action",
         "pt": "Mecanismo de Ação",
@@ -9382,9 +8766,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "nonProprietaryName"
-      },
+      "name": "nonProprietaryName",
       "title": {
         "en": "Non Proprietary Name",
         "pt": "Nome não proprietário",
@@ -9406,9 +8788,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "overdosage"
-      },
+      "name": "overdosage",
       "title": {
         "en": "Overdosage",
         "pt": "Superdosagem",
@@ -9430,9 +8810,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "pregnancyWarning"
-      },
+      "name": "pregnancyWarning",
       "title": {
         "en": "Pregnancy Warning",
         "pt": "Advertência de Gravidez",
@@ -9454,9 +8832,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "prescribingInfo"
-      },
+      "name": "prescribingInfo",
       "title": {
         "en": "Prescribing Info",
         "pt": "Informações de Prescrição",
@@ -9478,9 +8854,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "proprietaryName"
-      },
+      "name": "proprietaryName",
       "title": {
         "en": "Proprietary Name",
         "pt": "Nome Proprietário",
@@ -9502,9 +8876,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "rxcui"
-      },
+      "name": "rxcui",
       "title": {
         "en": "Rxcui",
         "pt": "Rxcui",
@@ -9527,9 +8899,7 @@ export const SCHEMA_DRUG_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "warning"
-      },
+      "name": "warning",
       "title": {
         "en": "Warning",
         "pt": "Aviso",
@@ -9551,9 +8921,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "availableStrength"
-      },
+      "name": "availableStrength",
       "title": {
         "en": "Available Strength",
         "pt": "Concentração Disponível",
@@ -9578,9 +8946,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "doseSchedule"
-      },
+      "name": "doseSchedule",
       "title": {
         "en": "Dose Schedule",
         "pt": "Esquema de Dosagem",
@@ -9605,9 +8971,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "drugClass"
-      },
+      "name": "drugClass",
       "title": {
         "en": "Drug Class",
         "pt": "Classe do Medicamento",
@@ -9632,9 +8996,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "includedInHealthInsurancePlan"
-      },
+      "name": "includedInHealthInsurancePlan",
       "title": {
         "en": "Included In Health Insurance Plan",
         "pt": "Incluído no Plano de Seguro de Saúde",
@@ -9659,9 +9021,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "interactingDrug"
-      },
+      "name": "interactingDrug",
       "title": {
         "en": "Interacting Drug",
         "pt": "Medicamento Interagente",
@@ -9687,9 +9047,7 @@ export const SCHEMA_DRUG_JSON = {
         "text",
         "pointer"
       ],
-      "name": {
-        "en": "legalStatus"
-      },
+      "name": "legalStatus",
       "title": {
         "en": "Legal Status",
         "pt": "Status Legal",
@@ -9717,9 +9075,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "maximumIntake"
-      },
+      "name": "maximumIntake",
       "title": {
         "en": "Maximum Intake",
         "pt": "Ingestão Máxima",
@@ -9744,9 +9100,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "pregnancyCategory"
-      },
+      "name": "pregnancyCategory",
       "title": {
         "en": "Pregnancy Category",
         "pt": "Categoria de Gravidez",
@@ -9772,9 +9126,7 @@ export const SCHEMA_DRUG_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "prescriptionStatus"
-      },
+      "name": "prescriptionStatus",
       "title": {
         "en": "Prescription Status",
         "pt": "Situação da Prescrição",
@@ -9799,9 +9151,7 @@ export const SCHEMA_DRUG_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedDrug"
-      },
+      "name": "relatedDrug",
       "title": {
         "en": "Related Drug",
         "pt": "Medicamento Relacionado",
@@ -9847,9 +9197,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -9858,9 +9206,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "is_a"
-      },
+      "name": "is_a",
       "title": {
         "en": "Is A",
         "pt": "É Um",
@@ -9892,9 +9238,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "associatedPathophysiology"
-      },
+      "name": "associatedPathophysiology",
       "title": {
         "en": "Associated Pathophysiology",
         "pt": "Fisiopatologia Associada",
@@ -9916,9 +9260,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "significance"
-      },
+      "name": "significance",
       "title": {
         "en": "Significance",
         "pt": "Significado",
@@ -9940,9 +9282,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedAnatomy"
-      },
+      "name": "relatedAnatomy",
       "title": {
         "en": "Related Anatomy",
         "pt": "Anatomia Relacionada",
@@ -9970,9 +9310,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedCondition"
-      },
+      "name": "relatedCondition",
       "title": {
         "en": "Related Condition",
         "pt": "Condição Relacionada",
@@ -9997,9 +9335,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "relatedTherapy"
-      },
+      "name": "relatedTherapy",
       "title": {
         "en": "Related Therapy",
         "pt": "Terapia Relacionada",

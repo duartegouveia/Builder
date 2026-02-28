@@ -15,9 +15,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "id"
       ],
-      "name": {
-        "en": "id"
-      },
+      "name": "id",
       "title": {
         "en": "ID"
       }
@@ -26,9 +24,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "can_be"
-      },
+      "name": "can_be",
       "title": {
         "en": "Can Be",
         "pt": "Pode Ser",
@@ -100,9 +96,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "alternateName"
-      },
+      "name": "alternateName",
       "title": {
         "en": "Alternate Name",
         "pt": "Nome Alternativo",
@@ -125,9 +119,7 @@ export const SCHEMA_THING_JSON = {
         "pointer",
         "url"
       ],
-      "name": {
-        "en": "image"
-      },
+      "name": "image",
       "title": {
         "en": "Image",
         "pt": "Imagem",
@@ -152,9 +144,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "name"
-      },
+      "name": "name",
       "title": {
         "en": "Name",
         "pt": "Nome",
@@ -178,9 +168,7 @@ export const SCHEMA_THING_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "identifier"
-      },
+      "name": "identifier",
       "title": {
         "en": "Identifier",
         "pt": "Identificador",
@@ -206,9 +194,7 @@ export const SCHEMA_THING_JSON = {
         "url",
         "text"
       ],
-      "name": {
-        "en": "additionalType"
-      },
+      "name": "additionalType",
       "title": {
         "en": "Additional Type",
         "pt": "Tipo Adicional",
@@ -231,9 +217,7 @@ export const SCHEMA_THING_JSON = {
         "pointer",
         "text"
       ],
-      "name": {
-        "en": "description"
-      },
+      "name": "description",
       "title": {
         "en": "Description",
         "pt": "Descrição",
@@ -258,9 +242,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "text"
       ],
-      "name": {
-        "en": "disambiguatingDescription"
-      },
+      "name": "disambiguatingDescription",
       "title": {
         "en": "Disambiguating Description",
         "pt": "Descrição Desambiguadora",
@@ -283,9 +265,7 @@ export const SCHEMA_THING_JSON = {
         "association",
         "url"
       ],
-      "name": {
-        "en": "mainEntityOfPage"
-      },
+      "name": "mainEntityOfPage",
       "title": {
         "en": "Main Entity Of Page",
         "pt": "Entidade Principal da Página",
@@ -317,9 +297,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "sameAs"
-      },
+      "name": "sameAs",
       "title": {
         "en": "Same As",
         "pt": "O mesmo que",
@@ -341,9 +319,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "subjectOf"
-      },
+      "name": "subjectOf",
       "title": {
         "en": "Subject Of",
         "pt": "Assunto de",
@@ -379,9 +355,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "url"
       ],
-      "name": {
-        "en": "url"
-      },
+      "name": "url",
       "title": {
         "en": "Url",
         "pt": "URL",
@@ -403,9 +377,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": {
-        "en": "owner"
-      },
+      "name": "owner",
       "title": {
         "en": "Owner",
         "pt": "Proprietário",
@@ -441,9 +413,7 @@ export const SCHEMA_THING_JSON = {
       "attribute_kind": [
         "pointer"
       ],
-      "name": {
-        "en": "potentialAction"
-      },
+      "name": "potentialAction",
       "title": {
         "en": "Potential Action",
         "pt": "Ação Potencial",

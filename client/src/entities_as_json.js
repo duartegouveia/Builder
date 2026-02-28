@@ -2034,6 +2034,10 @@ export const ALL_COMPANIES_JSON = {
             "counterpart_association_att": "OwnerID"
           },
           {
+            "counterpart_entity": "all_product",
+            "counterpart_association_att": "OwnerID"
+          },
+          {
             "counterpart_entity": "company_product_brand",
             "counterpart_association_att": "OwnerID"
           },
