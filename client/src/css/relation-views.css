@@ -99,7 +99,7 @@
 
 .ai-dynamic-notice {
   font-size: var(--text-sm);
-  color: var(--slate-500);
+  color: var(--text-muted);
   margin-bottom: var(--space-2);
 }
 
@@ -116,7 +116,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--slate-500);
+  color: var(--text-muted);
   font-size: var(--text-base);
   padding: var(--space-2) 0;
 }
@@ -1169,29 +1169,4 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* ===== Dark mode: palette colors on text/borders, dark backgrounds ===== */
-[data-theme="dark"] .view-pivot,
-[data-theme="dark"] .view-analysis,
-[data-theme="dark"] .view-saved,
-[data-theme="dark"] .view-structure {
-  background: var(--slate-50);
-}
-
-[data-theme="dark"] .view-pivot .pivot-section-label,
-[data-theme="dark"] .view-analysis .analysis-section-label,
-[data-theme="dark"] .view-saved .saved-section-label,
-[data-theme="dark"] .view-structure .structure-section-label,
-[data-theme="dark"] .view-pivot .correlation-section-header,
-[data-theme="dark"] .view-analysis .correlation-section-header {
-  color: var(--palette-3);
-}
-
-[data-theme="dark"] .pivot-help-panel,
-[data-theme="dark"] .analysis-help-panel,
-[data-theme="dark"] .ai-help-panel {
-  background: var(--slate-100);
-  border-color: var(--palette-5);
-  color: var(--palette-5);
 }

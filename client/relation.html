@@ -48,11 +48,11 @@
               Agenda
             </a>
           </nav>
-          <div class="header-controls-bar" style="display: flex; align-items: center; justify-content: center; gap: 12px;">
+          <div class="header-controls-bar">
             <h1 class="text-3xl font-bold text-foreground tracking-tight" style="margin: 0;">
               Relation Builder
             </h1>
-            <select id="lang-selector" data-testid="select-lang" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; cursor: pointer;">
+            <select id="lang-selector" data-testid="select-lang" class="header-control-select">
               <option value="pt">PT 🇵🇹</option>
               <option value="en">EN 🇬🇧</option>
               <option value="es">ES 🇪🇸</option>
@@ -60,28 +60,28 @@
               <option value="it">IT 🇮🇹</option>
               <option value="de">DE 🇩🇪</option>
             </select>
-            <select id="utc-selector" data-testid="select-utc" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; cursor: pointer; max-width: 220px;"></select>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <span style="font-size: 13px; color: var(--muted-foreground, #888);">👤</span>
-              <input id="user-input" data-testid="input-current-user" type="text" placeholder="User" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; width: 120px;" />
+            <select id="utc-selector" data-testid="select-utc" class="header-control-select" style="max-width: 220px;"></select>
+            <div class="header-field-group">
+              <span class="header-field-label">👤</span>
+              <input id="user-input" data-testid="input-current-user" type="text" placeholder="User" class="header-control-input" style="width: 120px;" />
             </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <label for="decimal-sep-input" style="font-size: 13px; color: var(--muted-foreground, #888);" data-i18n="relation.common.decimal_sep_label">Dec</label>
-              <input id="decimal-sep-input" data-testid="input-decimal-sep" type="text" maxlength="1" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; width: 32px; text-align: center;" />
+            <div class="header-field-group">
+              <label for="decimal-sep-input" class="header-field-label" data-i18n="relation.common.decimal_sep_label">Dec</label>
+              <input id="decimal-sep-input" data-testid="input-decimal-sep" type="text" maxlength="1" class="header-control-input" style="width: 32px; text-align: center;" />
             </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <label for="thousands-sep-input" style="font-size: 13px; color: var(--muted-foreground, #888);" data-i18n="relation.common.thousands_sep_label">Mil</label>
-              <input id="thousands-sep-input" data-testid="input-thousands-sep" type="text" maxlength="1" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; width: 32px; text-align: center;" />
+            <div class="header-field-group">
+              <label for="thousands-sep-input" class="header-field-label" data-i18n="relation.common.thousands_sep_label">Mil</label>
+              <input id="thousands-sep-input" data-testid="input-thousands-sep" type="text" maxlength="1" class="header-control-input" style="width: 32px; text-align: center;" />
             </div>
           </div>
-          <div class="header-appearance-bar" style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px;">
-            <button id="theme-toggle" data-testid="button-theme-toggle" title="Light / Dark" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 16px; cursor: pointer; line-height: 1; display: flex; align-items: center;">☀️</button>
+          <div class="header-appearance-bar">
+            <button id="theme-toggle" data-testid="button-theme-toggle" title="Light / Dark" class="header-control-btn">☀️</button>
             <div id="visual-theme-picker" data-testid="picker-visual-theme" style="position: relative;"></div>
             <div id="visual-style-picker" data-testid="picker-visual-style" style="display: inline-flex; align-items: center;"></div>
-            <div style="display: flex; align-items: center; gap: 2px;">
-              <button id="font-decrease" data-testid="button-font-decrease" title="A−" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 14px; cursor: pointer; line-height: 1; font-weight: 600;">A−</button>
-              <span id="font-scale-display" style="font-size: 11px; color: var(--muted-foreground, #888); min-width: 32px; text-align: center;">100%</span>
-              <button id="font-increase" data-testid="button-font-increase" title="A+" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 14px; cursor: pointer; line-height: 1; font-weight: 600;">A+</button>
+            <div class="header-font-scale">
+              <button id="font-decrease" data-testid="button-font-decrease" title="A−" class="header-font-btn">A−</button>
+              <span id="font-scale-display" class="header-font-display">100%</span>
+              <button id="font-increase" data-testid="button-font-increase" title="A+" class="header-font-btn">A+</button>
             </div>
           </div>
         </header>

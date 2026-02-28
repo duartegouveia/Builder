@@ -1,155 +1,165 @@
-/* ===== Dark Mode Overrides ===== */
-/* Override hardcoded colors for 
+/* ===== Dark Mode Overrides (Consolidated) ===== */
 
-/* --- Table Elements --- */
-
-/* --- Hierarchy / Parent Rows --- */
-
-/* --- Mandatory / Recommended Labels --- */
-
-/* --- Inputs / Selects / Textareas --- */
-
-/* --- Pagination --- */
-
-/* --- View Tabs --- */
-
-/* --- Column Menu --- */
-
-/* --- Row Operations Menu --- */
-
-/* --- Filter Dialog --- */
-
-/* --- Stats Panel --- */
-
-/* --- AI Panel --- */
-
-/* --- Help Panels --- */
-
-/* --- Pivot Config & Table --- */
-
-/* --- Pivot Chart --- */
-
-/* --- Correlation --- */
-
-/* --- Normality --- */
-
-/* --- Stat Explanations --- */
-
-/* --- Shape Charts --- */
-
-/* --- Cards View --- */
-
-/* --- Group By Indicator --- */
-
-/* --- Nested Relation Dialog --- */
-
-/* --- Export Dialog --- */
-
-/* --- Integrity Check Dialog --- */
-
-/* --- Toasts --- */
-
-/* --- Selection Dialog --- */
-
-/* --- Diagram --- */
-
-/* --- Analysis Tabs --- */
-
-/* --- Dark Mode: Global Button Overrides --- */
-
+/* --- Global Button Overrides --- */
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
 [data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {
   background: var(--primary-400);
 }
 
-/* --- Icon Set Dialog --- */
-
-/* --- Chart Options Dialog --- */
-
-/* --- Sort Panel --- */
-
-/* --- Structure View --- */
-
 /* --- Advanced Search --- */
-
 [data-theme="dark"] .adv-op-header-join {
   background: var(--palette-4-dark);
 }
 
-/* --- Paper Form (print) --- */
-
-/* --- File Upload --- */
-
-/* --- Association Cells --- */
-
-/* --- Multi-Input --- */
-
-/* --- i18n Editor --- */
-
-/* --- Object Editor --- */
-
-/* --- Number Input --- */
-
-/* --- Rel Options Panel --- */
-
-/* --- AI Comparison Content --- */
-
-/* --- AI Response Table --- */
-
-/* --- Hierarchy Show All Label --- */
-
-/* --- Binned Value --- */
-
-/* --- Quick Search --- */
-
-/* --- Selection Actions --- */
-
-/* --- Relation Cell Button --- */
-
-/* --- Btn Primary (hardcoded var(--white)) --- */
-
-/* --- Multivariate Column Selector --- */
-
-/* --- Range Controls --- */
-
-/* --- Filter Regex Help --- */
-
-/* --- Always Visible Actions --- */
-
-/* --- Checked Actions Menu --- */
-
-/* --- Saved Prompts --- */
-
-/* --- Filter Sort Select --- */
-
-/* --- Copy Count Input --- */
-
-/* --- Dark Mode Scrollbars --- */
-/* (handled globally in styles.css via scrollbar tokens) */
-
-.drag-handle {
-  cursor: grab;
-  user-select: none;
-  font-size: var(--text-md);
-  color: var(--slate-400, var(--slate-400));
-  padding: 0 var(--space-1);
-  display: inline-block;
-  vertical-align: middle;
-}
-.drag-handle:hover {
-  color: var(--slate-600, var(--slate-600));
+/* --- Table Headers --- */
+[data-theme="dark"] .relation-table th {
+  background: var(--surface-raised);
+  border-bottom: 2px solid var(--palette-1);
 }
 
-tr.drag-drop-enabled {
-  cursor: grab;
+[data-theme="dark"] .relation-th-sortable:hover {
+  background: var(--surface-overlay);
+  color: var(--palette-2);
 }
-tr.dragging {
-  opacity: 0.4;
-  cursor: grabbing;
+
+[data-theme="dark"] .relation-th-content.filter-active {
+  background: transparent;
+  border-left: 2px solid var(--palette-4);
 }
-tr.drag-over-top {
-  border-top: 2px solid var(--primary-500);
+
+[data-theme="dark"] .nested-relation-table th {
+  background: var(--surface-raised);
+  border-bottom: 2px solid var(--palette-1);
 }
-tr.drag-over-bottom {
-  border-bottom: 2px solid var(--primary-500);
+
+/* --- Column Menu --- */
+[data-theme="dark"] .column-menu-header {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .column-menu-item.active {
+  background: var(--surface-overlay);
+  color: var(--palette-4);
+}
+
+/* --- Stats Panel --- */
+[data-theme="dark"] .stats-panel-header {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .stats-subtitle {
+  color: var(--palette-3);
+}
+
+/* --- View Tabs --- */
+[data-theme="dark"] .view-tab.active {
+  background: var(--surface-overlay);
+  color: var(--palette-4);
+  border-bottom-color: var(--palette-4);
+}
+
+/* --- AI Panel --- */
+[data-theme="dark"] .ai-panel {
+  background: var(--surface-subtle);
+  border-color: var(--palette-5);
+}
+
+[data-theme="dark"] .ai-panel-header {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+  border-bottom-color: var(--palette-3-alpha-25);
+}
+
+/* --- Views (Pivot, Analysis, Saved, Structure) --- */
+[data-theme="dark"] .view-pivot,
+[data-theme="dark"] .view-analysis,
+[data-theme="dark"] .view-saved,
+[data-theme="dark"] .view-structure {
+  background: var(--surface-subtle);
+}
+
+[data-theme="dark"] .view-pivot .pivot-section-label,
+[data-theme="dark"] .view-analysis .analysis-section-label,
+[data-theme="dark"] .view-saved .saved-section-label,
+[data-theme="dark"] .view-structure .structure-section-label,
+[data-theme="dark"] .view-pivot .correlation-section-header,
+[data-theme="dark"] .view-analysis .correlation-section-header {
+  color: var(--palette-3);
+}
+
+/* --- Help Panels --- */
+[data-theme="dark"] .pivot-help-panel,
+[data-theme="dark"] .analysis-help-panel,
+[data-theme="dark"] .ai-help-panel {
+  background: var(--surface-raised);
+  border-color: var(--palette-5);
+  color: var(--palette-5);
+}
+
+/* --- Menu Engine --- */
+[data-theme="dark"] .rel-menu-horizontal,
+[data-theme="dark"] .rel-menu-vertical {
+  background: var(--surface-raised);
+  color: var(--palette-5);
+}
+
+[data-theme="dark"] .rel-menu-top-item.submenu-open {
+  background: var(--surface-overlay);
+  color: var(--palette-5);
+}
+
+/* --- Theme Picker --- */
+[data-theme="dark"] .theme-picker-swatch {
+  border-color: var(--slate-500);
+}
+
+/* --- Colors / Named Colors --- */
+[data-theme="dark"] .named-colors-bg-toggle button.active {
+  border-color: var(--primary-300);
+  box-shadow: 0 0 0 2px var(--palette-1-shadow);
+}
+
+/* --- RBAC Cells --- */
+[data-theme="dark"] .rbac-cell-allow {
+  background: var(--success-200);
+  color: var(--palette-2);
+}
+
+[data-theme="dark"] .rbac-cell-deny {
+  background: var(--palette-5-alpha);
+  color: var(--palette-5);
+}
+
+[data-theme="dark"] .rbac-conflict-warning {
+  background: var(--palette-3-alpha);
+  color: var(--palette-3);
+}
+
+/* --- RBAC Matrix (from dark-extra) --- */
+[data-theme="dark"] .rbac-matrix .allow {
+  background: var(--palette-2-alpha);
+  color: var(--palette-2);
+}
+
+[data-theme="dark"] .rbac-matrix .deny {
+  background: var(--palette-5-alpha);
+  color: var(--palette-5);
+}
+
+[data-theme="dark"] .rbac-sod-warning {
+  background: var(--palette-3-alpha);
+  color: var(--palette-3);
+}
+
+/* --- Accordion Sort Toggle --- */
+[data-theme="dark"] .accordion-select-sort-toggle:hover {
+  background: var(--primary-alpha);
+  color: var(--palette-1-light);
+}
+
+/* --- Agenda --- */
+[data-theme="dark"] .rel-agenda-cell.rel-agenda-empty {
+  background: transparent;
 }

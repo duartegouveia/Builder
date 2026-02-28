@@ -1,0 +1,297 @@
+/* Statistics Panel */
+.stats-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  width: 680px;
+  max-width: 90vw;
+  max-height: 85vh;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-weight: var(--font-semibold);
+  background: var(--palette-3-tint-1);
+  color: var(--palette-3-shade-2);
+}
+
+.stats-panel-content {
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  font-size: var(--text-base);
+}
+
+.stats-row-small {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.stats-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: var(--space-2) 0;
+}
+
+.stats-subtitle {
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+  color: var(--palette-3-shade-2);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+/* Box Plot Styles */
+.boxplot-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--space-3) 0;
+  padding: var(--space-2);
+  background: var(--background);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+}
+
+.boxplot-svg {
+  display: block;
+}
+
+.boxplot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.boxplot-legend > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.legend-dot.legend-normal {
+  background: var(--primary-alpha-strong);
+}
+
+.legend-dot.legend-outlier {
+  background: transparent;
+  border: 2px solid var(--warning);
+}
+
+.legend-dot.legend-far {
+  background: transparent;
+  border: 2px solid var(--error-600);
+  position: relative;
+}
+
+.legend-diamond {
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-bottom-color: var(--success-500);
+  position: relative;
+  top: -4px;
+}
+
+.legend-diamond::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 4px;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-top-color: var(--success-500);
+}
+
+/* Violin Plot Toggle */
+.violin-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  align-self: flex-start;
+}
+
+.violin-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  cursor: pointer;
+  user-select: none;
+}
+
+.violin-checkbox {
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  accent-color: var(--checkbox-accent);
+}
+
+.boxplot-download-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  justify-content: flex-end;
+}
+
+.boxplot-download-btn {
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+}
+
+.violin-info-badge {
+  width: 14px;
+  height: 14px;
+  font-size: var(--text-2xs);
+  background: var(--palette-4);
+}
+
+/* Histogram Styles */
+.histogram-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--space-3) 0;
+  padding: var(--space-2);
+  background: var(--background);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+  overflow-x: auto;
+}
+
+.histogram-svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Frequency Table Styles */
+.freq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  margin: var(--space-2) 0;
+}
+
+.freq-table th,
+.freq-table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.freq-table th {
+  background: var(--background);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.freq-table td:first-child {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.freq-table td:not(:first-child) {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.freq-table tbody tr:hover {
+  background: var(--background);
+}
+
+/* Shape Charts (Skewness & Kurtosis) */
+.shape-charts-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.shape-chart {
+  width: 100%;
+  background: var(--slate-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  text-align: center;
+}
+
+.shape-chart-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--foreground);
+  margin-bottom: var(--space-1);
+}
+
+.shape-svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.shape-chart-legend {
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+  margin-top: var(--space-1);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.legend-line {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.legend-normal-line {
+  background: var(--slate-400);
+  border-style: dashed;
+}
+
+.legend-data-line {
+  background: var(--palette-1);
+}
+
+.shape-interpretation {
+  font-size: var(--text-2xs);
+  color: var(--primary);
+  font-weight: 500;
+  margin-top: var(--space-1);
+}
+

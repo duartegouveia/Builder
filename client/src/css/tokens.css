@@ -221,6 +221,15 @@
     --toast-error: var(--palette-5-dark);
 
     --checkbox-accent: var(--palette-1);
+
+    --surface-base: var(--white);
+    --surface-subtle: var(--slate-50);
+    --surface-raised: var(--slate-100);
+    --surface-overlay: var(--slate-200);
+    --surface-inset: var(--slate-50);
+    --border-subtle: var(--slate-200);
+    --border-strong: var(--slate-300);
+    --text-muted: var(--slate-500);
 }
 
 [data-theme="dark"] {

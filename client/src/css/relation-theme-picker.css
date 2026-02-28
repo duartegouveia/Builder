@@ -1,0 +1,119 @@
+.theme-picker-display {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--foreground);
+  transition: var(--transition-colors);
+}
+
+.theme-picker-display:hover {
+  background: var(--slate-100);
+}
+
+.theme-picker-swatches {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.theme-picker-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--slate-300);
+  flex-shrink: 0;
+}
+
+.theme-picker-display .theme-picker-swatch {
+  width: 8px;
+  height: 8px;
+}
+
+.theme-picker-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.theme-picker-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 200px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: var(--dialog-bg);
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--dialog-shadow);
+  z-index: 9999;
+  padding: var(--space-1) 0;
+}
+
+.theme-picker-group-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  user-select: none;
+  transition: var(--transition-colors);
+}
+
+.theme-picker-group-header:hover {
+  color: var(--foreground);
+}
+
+.theme-picker-arrow {
+  font-size: 10px;
+  width: 12px;
+  text-align: center;
+}
+
+.theme-picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  color: var(--foreground);
+  transition: var(--transition-colors);
+}
+
+.theme-picker-option:hover {
+  background: var(--slate-100);
+}
+
+.theme-picker-option.active {
+  background: var(--palette-1-alpha);
+  color: var(--palette-1-dark);
+  font-weight: var(--font-medium);
+}
+
+.theme-picker-check {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--palette-1);
+}
+
+.theme-picker-group + .theme-picker-group {
+  border-top: 1px solid var(--border-light);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+}
+

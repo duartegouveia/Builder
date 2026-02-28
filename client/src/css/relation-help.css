@@ -1,3 +1,89 @@
+/* ===== Shared Utility Classes ===== */
+/* Reusable patterns extracted from common component styles.
+   Use these classes for new components to maintain consistency. */
+
+/* 1. Dialog/Panel Headers — flex row, space-between, vertically centered, with bottom border.
+   Mirrors: .integrity-check-header, .export-dialog-header, .import-dialog-header,
+            .icon-set-dialog .dialog-header, .pivot-chart-options-dialog .dialog-header */
+.panel-header-standard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 2. Interactive List Items — flex row, centered, padded, with hover transition and pointer cursor.
+   Mirrors: .saved-item, .cv-row, .icon-set-preview-row, .structure-columns-table tbody tr */
+.list-item-interactive {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.list-item-interactive:hover {
+  background: var(--accent);
+}
+
+/* 3. Standard Inputs — bordered, rounded, padded, with focus transition.
+   Mirrors: .saved-name-input, .cv-width-input, .multi-input-field */
+.input-standard {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--text-md);
+  outline: none;
+  transition: border-color var(--transition-normal);
+}
+
+.input-standard:focus {
+  border-color: var(--primary);
+}
+
+/* 4. Dropzone Areas — dashed border, rounded, padded, with hover/drag transition.
+   Mirrors: .import-dropzone, .file-upload-zone */
+.dropzone-area {
+  border: 2px dashed var(--border-color, var(--slate-300));
+  border-radius: var(--radius-md);
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition-normal), background-color var(--transition-normal);
+  color: var(--text-secondary, var(--text-muted));
+  font-size: var(--text-md);
+}
+
+.dropzone-area:hover,
+.dropzone-area.dragover,
+.dropzone-area.drag-over {
+  border-color: var(--primary-400);
+  background: var(--primary-alpha-light);
+}
+
+/* 5. Accordion Arrows — inline-block with rotation transition for expand/collapse.
+   Mirrors: .choose-many-accordion-arrow, .file-gallery-header .accordion-arrow,
+            .structure-section-header .section-arrow */
+.ui-accordion-arrow {
+  display: inline-block;
+  transition: transform var(--transition-normal);
+  font-size: var(--text-xs);
+  flex-shrink: 0;
+}
+
+.ui-accordion-arrow.expanded {
+  transform: rotate(90deg);
+}
+
+.ui-accordion-arrow.collapsed {
+  transform: rotate(0deg);
+}
+
+/* ===== End Shared Utility Classes ===== */
+
 /* ===== Keyboard Help Badge ===== */
 /* Only show on devices with hover capability (desktop/laptop with mouse) */
 @media (hover: hover) and (pointer: fine) {
@@ -149,7 +235,7 @@
   justify-content: center;
   gap: var(--space-1);
   padding: var(--space-2);
-  background: var(--slate-50);
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
   font-size: var(--text-sm);
 }
@@ -1847,7 +1933,7 @@
 .assoc-select-btn:hover { background: var(--primary); color: var(--white); }
 .assoc-link-label {
   padding: var(--space-1) var(--space-2);
-  background: var(--slate-100);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   font-size: var(--text-sm);
@@ -1991,7 +2077,7 @@
   font-size: var(--text-base);
   overflow-y: auto;
 }
-.assoc-select-table thead { background: var(--slate-100); }
+.assoc-select-table thead { background: var(--surface-raised); }
 .assoc-select-table th, .assoc-select-table td {
   padding: var(--space-2) var(--space-3);
   text-align: left;

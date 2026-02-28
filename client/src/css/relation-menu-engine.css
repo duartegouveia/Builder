@@ -18,8 +18,3 @@
 .rel-menu-item-content { display: flex; align-items: center; gap: var(--space-2); flex: 1; }
 .rel-menu-separator { height: 1px; margin: 4px 8px; background: var(--border-color, var(--slate-200)); list-style: none; }
 .rel-menu-vertical .rel-menu-separator { margin: 4px 0; }
-
-/* Dark mode: palette color on text, dark backgrounds */
-[data-theme="dark"] .rel-menu-horizontal,
-[data-theme="dark"] .rel-menu-vertical { background: var(--slate-100); color: var(--palette-5); }
-[data-theme="dark"] .rel-menu-top-item.submenu-open { background: var(--slate-200); color: var(--palette-5); }

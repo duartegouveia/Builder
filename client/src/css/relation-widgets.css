@@ -236,14 +236,7 @@
   color: var(--accent-foreground, var(--slate-900));
 }
 
-/* ===== Dark Mode: Accordion Select Widget ===== */
-
-[data-theme="dark"] .accordion-select-sort-toggle:hover {
-  background: var(--primary-alpha);
-  color: var(--palette-1-light);
-}
-
-/* ===== Dark Mode: Association Companion Dropdown ===== */
+/* ===== Association Companion Dropdown ===== */
 
 /* ===== Color Edit Row (input + palette + named colors buttons) ===== */
 .color-edit-row {

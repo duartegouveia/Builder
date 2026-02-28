@@ -64,5 +64,3 @@
   .rel-agenda-nav { gap: var(--space-1); }
   .rel-agenda-mode-btn { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
 }
-
-[data-theme="dark"] .rel-agenda-cell.rel-agenda-empty { background: transparent; }

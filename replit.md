@@ -17,6 +17,36 @@ The application uses a vanilla HTML, JavaScript, and CSS frontend, bundled with 
 ### UI/UX and Theming
 The application supports light and dark modes (Catppuccin-inspired) with persistence via `localStorage`. It features internationalization (i18n) for six languages with a robust translation system and fallback. A UTC timezone selector is also integrated. The CSS architecture is modular, leveraging centralized design tokens for colors, typography, spacing, and other visual properties. It includes a 5-color palette system with `color-mix()` for variants and a 5-color functional role mapping. Semantic variables ensure consistency across themes.
 
+### CSS Architecture (Refactored)
+The CSS is organized into focused, modular files imported via `client/src/css/relation.css`:
+- **tokens.css** — Design tokens (colors, spacing, typography, semantic surface variables)
+- **surfaces.css** — Surface/elevation definitions
+- **relation-nav.css** — Header controls, main navigation, JSON editor, view tabs, quick search
+- **relation-table.css** — Base table styles
+- **relation-table-core.css** — Table cells, data types (bool, file, hierarchy, audit)
+- **relation-pagination.css** — Pagination controls
+- **relation-column-menu.css** — Column menu, filtering, accordion sections
+- **relation-stats.css** — Statistics panel, charts (boxplot, histogram, frequency)
+- **relation-row-ops.css** — Row operations, nested relations, paper form, drag & drop
+- **relation-ai.css** — AI panel and responses
+- **relation-cards.css** — Cards view layout
+- **relation-theme-picker.css** — Theme color picker dropdown
+- **relation-views.css** — View-specific styles (pivot, analysis, saved, structure)
+- **relation-help.css** — Help panels, dialogs, tooltips (includes shared utility classes)
+- **relation-colors.css** — Color editing, GUID/ULID, RBAC cells, credit card display
+- **relation-kinds.css** — Data type displays, multikind selector, collections
+- **relation-menu-engine.css** — Horizontal/vertical menu engine
+- **relation-dark.css** — ALL dark mode `[data-theme="dark"]` overrides (consolidated)
+- **relation-mobile.css** — Mobile responsive styles
+- **relation-widgets.css** — Widget-specific styles
+- **relation-options.css** — Options panel
+- **relation-rbac.css** — RBAC admin UI
+- **relation-agenda.css** — Agenda calendar styles
+
+Semantic surface variables (defined in tokens.css):
+- `--surface-base`, `--surface-subtle`, `--surface-raised`, `--surface-overlay`, `--surface-inset`
+- `--border-subtle`, `--border-strong`, `--text-muted`
+
 ### Key Features
 -   **Relation Builder**: An advanced data table interface supporting pagination, selection, multi-column sorting, advanced filtering, conditional formatting, grouping, infinite relation nesting, and an AI assistant integration. It handles various data types (Extended Column Kinds), uniqueness constraints, derived columns, and provides multiple views (Table, Cards, Agenda, Pivot, Analysis, AI, Saved). Role-Based Access Control (RBAC) with an administrative UI is implemented for granular permissions.
 -   **Virtual Keyboard**: Provides comprehensive Unicode character input with hierarchical browsing, transliteration, autocomplete, and mobile responsiveness.
