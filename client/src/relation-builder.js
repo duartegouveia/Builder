@@ -31207,7 +31207,12 @@ function init() {
       displayBtn.setAttribute('aria-haspopup', 'listbox');
       displayBtn.setAttribute('aria-expanded', 'false');
       displayBtn.type = 'button';
-      const swatchHtml = th && th.swatch ? '<span class="theme-picker-swatch" style="background:' + th.swatch + '"></span>' : '<span class="theme-picker-icon">🎨</span>';
+      let swatchHtml = '';
+      if (th && th.colors && th.colors.length) {
+        swatchHtml = '<span class="theme-picker-swatches">' + th.colors.map(c => '<span class="theme-picker-swatch" style="background:' + c + '"></span>').join('') + '</span>';
+      } else {
+        swatchHtml = '<span class="theme-picker-icon">🎨</span>';
+      }
       displayBtn.innerHTML = swatchHtml + '<span class="theme-picker-label">' + escapeHtml(th ? getThemeLabel(th) : 'Default') + '</span>';
       themePicker.appendChild(displayBtn);
 
@@ -31245,8 +31250,10 @@ function init() {
           opt.setAttribute('aria-selected', theme.id === currentThemeId ? 'true' : 'false');
           opt.setAttribute('tabindex', '0');
           let inner = '';
-          if (theme.swatch) {
-            inner += '<span class="theme-picker-swatch" style="background:' + theme.swatch + '"></span>';
+          if (theme.colors && theme.colors.length) {
+            inner += '<span class="theme-picker-swatches">';
+            theme.colors.forEach(c => { inner += '<span class="theme-picker-swatch" style="background:' + c + '"></span>'; });
+            inner += '</span>';
           }
           inner += '<span>' + escapeHtml(getThemeLabel(theme)) + '</span>';
           if (theme.id === currentThemeId) {

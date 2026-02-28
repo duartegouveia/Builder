@@ -3466,13 +3466,25 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--slate-100, #f1f5f9);
 }
 
+.theme-picker-swatches {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
 .theme-picker-swatch {
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: var(--radius-full, 50%);
   border: 1px solid rgba(0,0,0,0.15);
   flex-shrink: 0;
+}
+
+.theme-picker-display .theme-picker-swatch {
+  width: 8px;
+  height: 8px;
 }
 
 .theme-picker-icon {

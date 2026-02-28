@@ -56,41 +56,41 @@ export const VISUAL_THEMES = [
     group: 'general',
     groupLabel: { pt: 'Geral', en: 'General', es: 'General', fr: 'Général', it: 'Generale', de: 'Allgemein' },
     themes: [
-      { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' } },
-      { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
-      { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' } },
-      { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' } },
+      { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Défaut', it: 'Predefinito', de: 'Standard' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
+      { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
+      { id: 'soft', label: { pt: 'Suave', en: 'Soft', es: 'Suave', fr: 'Doux', it: 'Morbido', de: 'Sanft' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
+      { id: 'high-contrast', label: { pt: 'Alto Contraste', en: 'High Contrast', es: 'Alto Contraste', fr: 'Contraste Élevé', it: 'Alto Contrasto', de: 'Hoher Kontrast' }, strategy: 'compound', colors: ['#2563eb', '#0d9488', '#f59e0b', '#8b5cf6', '#ec4899'] },
     ]
   },
   {
     group: 'colors',
     groupLabel: { pt: 'Cores', en: 'Colors', es: 'Colores', fr: 'Couleurs', it: 'Colori', de: 'Farben' },
     themes: [
-      { id: 'warm', label: { pt: 'Quente', en: 'Warm', es: 'Cálido', fr: 'Chaud', it: 'Caldo', de: 'Warm' }, swatch: '#d97706' },
-      { id: 'cool', label: { pt: 'Frio', en: 'Cool', es: 'Frío', fr: 'Froid', it: 'Freddo', de: 'Kühl' }, swatch: '#4f46e5' },
-      { id: 'ocean', label: { pt: 'Oceano', en: 'Ocean', es: 'Océano', fr: 'Océan', it: 'Oceano', de: 'Ozean' }, swatch: '#0ea5e9' },
-      { id: 'forest', label: { pt: 'Floresta', en: 'Forest', es: 'Bosque', fr: 'Forêt', it: 'Foresta', de: 'Wald' }, swatch: '#16a34a' },
-      { id: 'rose', label: { pt: 'Rosa', en: 'Rose', es: 'Rosa', fr: 'Rose', it: 'Rosa', de: 'Rosa' }, swatch: '#e11d48' },
-      { id: 'violet', label: { pt: 'Violeta', en: 'Violet', es: 'Violeta', fr: 'Violet', it: 'Viola', de: 'Violett' }, swatch: '#7c3aed' },
-      { id: 'slate', label: { pt: 'Ardósia', en: 'Slate', es: 'Pizarra', fr: 'Ardoise', it: 'Ardesia', de: 'Schiefer' }, swatch: '#475569' },
+      { id: 'warm', label: { pt: 'Quente', en: 'Warm', es: 'Cálido', fr: 'Chaud', it: 'Caldo', de: 'Warm' }, strategy: 'analogous', colors: ['#d97706', '#ea580c', '#dc2626', '#ca8a04', '#92400e'] },
+      { id: 'cool', label: { pt: 'Frio', en: 'Cool', es: 'Frío', fr: 'Froid', it: 'Freddo', de: 'Kühl' }, strategy: 'triadic', colors: ['#4f46e5', '#0d9488', '#dc2626', '#7c3aed', '#0284c7'] },
+      { id: 'ocean', label: { pt: 'Oceano', en: 'Ocean', es: 'Océano', fr: 'Océan', it: 'Oceano', de: 'Ozean' }, strategy: 'analogous', colors: ['#0ea5e9', '#0891b2', '#2563eb', '#06b6d4', '#6366f1'] },
+      { id: 'forest', label: { pt: 'Floresta', en: 'Forest', es: 'Bosque', fr: 'Forêt', it: 'Foresta', de: 'Wald' }, strategy: 'split-complementary', colors: ['#16a34a', '#b45309', '#7c3aed', '#0d9488', '#ca8a04'] },
+      { id: 'rose', label: { pt: 'Rosa', en: 'Rose', es: 'Rosa', fr: 'Rose', it: 'Rosa', de: 'Rosa' }, strategy: 'compound', colors: ['#e11d48', '#be185d', '#7c3aed', '#ea580c', '#0891b2'] },
+      { id: 'violet', label: { pt: 'Violeta', en: 'Violet', es: 'Violeta', fr: 'Violet', it: 'Viola', de: 'Violett' }, strategy: 'triadic', colors: ['#7c3aed', '#0d9488', '#d97706', '#ec4899', '#2563eb'] },
+      { id: 'slate', label: { pt: 'Ardósia', en: 'Slate', es: 'Pizarra', fr: 'Ardoise', it: 'Ardesia', de: 'Schiefer' }, strategy: 'shades', colors: ['#475569', '#64748b', '#334155', '#94a3b8', '#1e293b'] },
     ]
   },
   {
     group: 'seasons',
     groupLabel: { pt: 'Estações', en: 'Seasons', es: 'Estaciones', fr: 'Saisons', it: 'Stagioni', de: 'Jahreszeiten' },
     themes: [
-      { id: 'spring', label: { pt: 'Primavera', en: 'Spring', es: 'Primavera', fr: 'Printemps', it: 'Primavera', de: 'Frühling' }, swatch: '#10b981' },
-      { id: 'summer', label: { pt: 'Verão', en: 'Summer', es: 'Verano', fr: 'Été', it: 'Estate', de: 'Sommer' }, swatch: '#f97316' },
-      { id: 'autumn', label: { pt: 'Outono', en: 'Autumn', es: 'Otoño', fr: 'Automne', it: 'Autunno', de: 'Herbst' }, swatch: '#b45309' },
-      { id: 'winter', label: { pt: 'Inverno', en: 'Winter', es: 'Invierno', fr: 'Hiver', it: 'Inverno', de: 'Winter' }, swatch: '#06b6d4' },
+      { id: 'spring', label: { pt: 'Primavera', en: 'Spring', es: 'Primavera', fr: 'Printemps', it: 'Primavera', de: 'Frühling' }, strategy: 'analogous', colors: ['#10b981', '#ec4899', '#a855f7', '#84cc16', '#06b6d4'] },
+      { id: 'summer', label: { pt: 'Verão', en: 'Summer', es: 'Verano', fr: 'Été', it: 'Estate', de: 'Sommer' }, strategy: 'split-complementary', colors: ['#f97316', '#06b6d4', '#eab308', '#ef4444', '#0ea5e9'] },
+      { id: 'autumn', label: { pt: 'Outono', en: 'Autumn', es: 'Otoño', fr: 'Automne', it: 'Autunno', de: 'Herbst' }, strategy: 'analogous', colors: ['#b45309', '#92400e', '#991b1b', '#854d0e', '#65a30d'] },
+      { id: 'winter', label: { pt: 'Inverno', en: 'Winter', es: 'Invierno', fr: 'Hiver', it: 'Inverno', de: 'Winter' }, strategy: 'split-complementary', colors: ['#06b6d4', '#6366f1', '#8b5cf6', '#0ea5e9', '#94a3b8'] },
     ]
   },
   {
     group: 'mood',
     groupLabel: { pt: 'Atmosfera', en: 'Mood', es: 'Ambiente', fr: 'Ambiance', it: 'Atmosfera', de: 'Stimmung' },
     themes: [
-      { id: 'zen', label: { pt: 'Zen', en: 'Zen', es: 'Zen', fr: 'Zen', it: 'Zen', de: 'Zen' }, swatch: '#6b7280' },
-      { id: 'retro', label: { pt: 'Retro', en: 'Retro', es: 'Retro', fr: 'Rétro', it: 'Retrò', de: 'Retro' }, swatch: '#a16207' },
+      { id: 'zen', label: { pt: 'Zen', en: 'Zen', es: 'Zen', fr: 'Zen', it: 'Zen', de: 'Zen' }, strategy: 'shades', colors: ['#6b7280', '#78866b', '#8b7355', '#5b7a8a', '#9ca3af'] },
+      { id: 'retro', label: { pt: 'Retro', en: 'Retro', es: 'Retro', fr: 'Rétro', it: 'Retrò', de: 'Retro' }, strategy: 'compound', colors: ['#a16207', '#166534', '#0e7490', '#c2410c', '#a21caf'] },
     ]
   },
 ];
