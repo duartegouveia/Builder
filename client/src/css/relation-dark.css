@@ -1,4 +1,6 @@
 /* ===== Dark Mode Overrides (Consolidated) ===== */
+/* RULE: In dark mode, palette colors are ONLY used on text/borders, NEVER on backgrounds. */
+/* All backgrounds must use neutral slate/surface vars. No gradients in dark mode. */
 
 /* --- Global Button Overrides --- */
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
@@ -8,12 +10,13 @@
 
 /* --- Advanced Search --- */
 [data-theme="dark"] .adv-op-header-join {
-  background: var(--palette-4-dark);
+  background: var(--surface-raised);
+  color: var(--palette-4);
 }
 
 /* --- Table Headers --- */
 [data-theme="dark"] .relation-table th {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
+  background: var(--surface-raised);
   border-bottom: 2px solid var(--palette-1);
 }
 
@@ -28,13 +31,56 @@
 }
 
 [data-theme="dark"] .nested-relation-table th {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
+  background: var(--surface-raised);
   border-bottom: 2px solid var(--palette-1);
+}
+
+/* --- Zebra stripes --- */
+[data-theme="dark"] .relation-table tbody tr:nth-child(even) {
+  background: var(--surface-subtle);
+}
+
+[data-theme="dark"] .relation-table tbody tr:hover {
+  background: var(--surface-raised);
+}
+
+/* --- Conditional formatting backgrounds → neutral + text color --- */
+[data-theme="dark"] .cond-fmt-red {
+  background: var(--surface-raised);
+  color: var(--palette-5);
+}
+
+[data-theme="dark"] .cond-fmt-yellow {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+}
+
+[data-theme="dark"] .cond-fmt-green {
+  background: var(--surface-raised);
+  color: var(--palette-4);
+}
+
+/* --- Selection --- */
+[data-theme="dark"] .relation-table tbody tr.selected {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .relation-table tbody tr.selected:hover {
+  background: var(--surface-overlay);
+}
+
+/* --- Drag states --- */
+[data-theme="dark"] .drag-over-above {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .drag-over-below {
+  background: var(--surface-raised);
 }
 
 /* --- Column Menu --- */
 [data-theme="dark"] .column-menu-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
+  background: var(--surface-raised);
   color: var(--palette-3);
 }
 
@@ -43,9 +89,19 @@
   color: var(--palette-4);
 }
 
+[data-theme="dark"] .accordion-header:hover,
+[data-theme="dark"] .filter-row:hover {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .accordion-header.active {
+  background: var(--surface-raised);
+  color: var(--palette-2);
+}
+
 /* --- Stats Panel --- */
 [data-theme="dark"] .stats-panel-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
+  background: var(--surface-raised);
   color: var(--palette-3);
 }
 
@@ -63,13 +119,13 @@
 /* --- AI Panel --- */
 [data-theme="dark"] .ai-panel {
   background: var(--surface-subtle);
-  border-color: var(--palette-5);
+  border-color: var(--slate-300);
 }
 
 [data-theme="dark"] .ai-panel-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
+  background: var(--surface-raised);
   color: var(--palette-3);
-  border-bottom-color: var(--palette-3-alpha-25);
+  border-bottom-color: var(--slate-300);
 }
 
 /* --- Views (Pivot, Analysis, Saved, Structure) --- */
@@ -94,7 +150,7 @@
 [data-theme="dark"] .analysis-help-panel,
 [data-theme="dark"] .ai-help-panel {
   background: var(--surface-raised);
-  border-color: var(--palette-5);
+  border-color: var(--slate-300);
   color: var(--palette-5);
 }
 
@@ -105,9 +161,19 @@
   color: var(--palette-5);
 }
 
+[data-theme="dark"] .rel-menu-top-item:hover,
+[data-theme="dark"] .rel-menu-top-item:focus {
+  background: var(--surface-overlay);
+}
+
 [data-theme="dark"] .rel-menu-top-item.submenu-open {
   background: var(--surface-overlay);
   color: var(--palette-5);
+}
+
+[data-theme="dark"] .rel-menu-item:hover,
+[data-theme="dark"] .rel-menu-item:focus {
+  background: var(--surface-overlay);
 }
 
 /* --- Theme Picker --- */
@@ -123,40 +189,40 @@
 
 /* --- RBAC Cells --- */
 [data-theme="dark"] .rbac-cell-allow {
-  background: var(--success-200);
+  background: var(--surface-raised);
   color: var(--palette-2);
 }
 
 [data-theme="dark"] .rbac-cell-deny {
-  background: var(--palette-5-alpha);
+  background: var(--surface-raised);
   color: var(--palette-5);
 }
 
 [data-theme="dark"] .rbac-conflict-warning {
-  background: var(--palette-3-alpha);
+  background: var(--surface-raised);
   color: var(--palette-3);
 }
 
-/* --- RBAC Matrix (from dark-extra) --- */
+/* --- RBAC Matrix --- */
 [data-theme="dark"] .rbac-matrix .allow {
-  background: var(--palette-2-alpha);
+  background: var(--surface-raised);
   color: var(--palette-2);
 }
 
 [data-theme="dark"] .rbac-matrix .deny {
-  background: var(--palette-5-alpha);
+  background: var(--surface-raised);
   color: var(--palette-5);
 }
 
 [data-theme="dark"] .rbac-sod-warning {
-  background: var(--palette-3-alpha);
+  background: var(--surface-raised);
   color: var(--palette-3);
 }
 
 /* --- Accordion Sort Toggle --- */
 [data-theme="dark"] .accordion-select-sort-toggle:hover {
-  background: var(--primary-alpha);
-  color: var(--palette-1-light);
+  background: var(--surface-overlay);
+  color: var(--palette-1);
 }
 
 /* --- Inputs (brighter background in dark mode) --- */
@@ -165,6 +231,71 @@
 [data-theme="dark"] .relation-cell-input textarea {
   background: var(--slate-200);
   border-color: var(--slate-300);
+}
+
+/* --- Cards view --- */
+[data-theme="dark"] .relation-card.selected {
+  background: var(--surface-raised);
+  border-color: var(--palette-1);
+}
+
+/* --- Breadcrumb nav --- */
+[data-theme="dark"] .nav-breadcrumb-item:hover {
+  background: var(--surface-raised);
+}
+
+/* --- Row operations (paper form, nested) --- */
+[data-theme="dark"] .paper-form-header {
+  background: var(--surface-raised);
+  color: var(--palette-1);
+}
+
+[data-theme="dark"] .nested-relation-header {
+  background: var(--surface-raised);
+  color: var(--palette-4);
+}
+
+/* --- Search highlights --- */
+[data-theme="dark"] .search-highlight {
+  background: var(--surface-overlay);
+  color: var(--palette-4);
+}
+
+/* --- Multikind option active --- */
+[data-theme="dark"] .multikind-option.active {
+  background: var(--surface-overlay);
+  color: var(--palette-1);
+}
+
+/* --- Collection remove button hover --- */
+[data-theme="dark"] .btn-collection-remove:hover {
+  background: var(--surface-overlay);
+  color: var(--palette-5);
+}
+
+/* --- Info panels (tokens.css vars use palette-5 backgrounds) --- */
+[data-theme="dark"] .info-panel,
+[data-theme="dark"] [class*="info-panel"] {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+/* --- View sections with palette backgrounds --- */
+[data-theme="dark"] .pivot-stats-card,
+[data-theme="dark"] .analysis-stats-card {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+/* --- Nav active states --- */
+[data-theme="dark"] .view-tab:hover {
+  background: var(--surface-raised);
+}
+
+/* --- Quick search active filter tag --- */
+[data-theme="dark"] .quick-search-tag {
+  background: var(--surface-raised);
+  color: var(--palette-4);
 }
 
 /* --- Agenda --- */
