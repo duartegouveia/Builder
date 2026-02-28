@@ -476,11 +476,11 @@ export const SCHEMA_ORGANIZATION_JSON = {
       },
       "description": {
         "en": "nonprofitStatus indicates the legal status of a non-profit organization in its primary place of business.",
-        "pt": "nonprofitStatus indica o status legal de uma organização sem fins lucrativos em seu principal local de negócios.",
-        "es": "nonprofitStatus indica el estatus legal de una organización sin fines de lucro en su principal lugar de negocios.",
-        "it": "nonprofitStatus indica lo stato legale di un'organizzazione senza scopo di lucro nel suo principale luogo di attività.",
-        "de": "nonprofitStatus gibt den rechtlichen Status einer gemeinnützigen Organisation an ihrem Hauptgeschäftssitz an.",
-        "fr": "nonprofitStatus indique le statut juridique d'une organisation à but non lucratif dans son principal lieu d'activité."
+        "pt": "NonprofitStatus indica o status legal de uma organização sem fins lucrativos em seu principal local de negócios.",
+        "es": "NonprofitStatus indica el estatus legal de una organización sin fines de lucro en su principal lugar de negocios.",
+        "it": "NonprofitStatus indica lo stato legale di un'organizzazione senza scopo di lucro nel suo principale luogo di attività.",
+        "de": "NonprofitStatus gibt den rechtlichen Status einer gemeinnützigen Organisation an ihrem Hauptgeschäftssitz an.",
+        "fr": "NonprofitStatus indique le statut juridique d'une organisation à but non lucratif dans son principal lieu d'activité."
       },
       "pointer": {
         "target_entity": "NonprofitType"

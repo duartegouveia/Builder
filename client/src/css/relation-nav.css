@@ -154,14 +154,29 @@
 }
 
 .schema-nav-arrow {
-  display: inline-block;
-  width: 0;
-  height: 0;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-top: 3.5px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   margin-left: 0.15rem;
   cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.schema-nav-arrow::after {
+  content: '';
+  display: block;
+  width: 0;
+  height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-top: 4.5px solid currentColor;
+}
+
+.schema-nav-arrow:hover {
+  background: var(--border-light);
 }
 
 .schema-nav-dropdown {

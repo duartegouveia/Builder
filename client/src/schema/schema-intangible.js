@@ -30899,11 +30899,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "collectiondate - Date for which patient counts are reported.",
-        "pt": "collectiondate - Data para a qual as contagens de pacientes são relatadas.",
-        "es": "collectiondate - Fecha para la cual se reportan los recuentos de pacientes.",
-        "it": "collectiondate - Data a cui si riferiscono i conteggi dei pazienti.",
-        "de": "collectiondate - Datum, für das die Patientenzahlen gemeldet werden.",
-        "fr": "collectiondate - Date pour laquelle les chiffres des patients sont rapportés."
+        "pt": "Collectiondate - Data para a qual as contagens de pacientes são relatadas.",
+        "es": "Collectiondate - Fecha para la cual se reportan los recuentos de pacientes.",
+        "it": "Collectiondate - Data a cui si riferiscono i conteggi dei pazienti.",
+        "de": "Collectiondate - Datum, für das die Patientenzahlen gemeldet werden.",
+        "fr": "Collectiondate - Date pour laquelle les chiffres des patients sont rapportés."
       }
     },
     "cvdFacilityCounty": {
@@ -30965,11 +30965,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numbeds - HOSPITAL INPATIENT BEDS: Inpatient beds, including all staffed, licensed, and overflow (surge) beds used for inpatients.",
-        "pt": "numbeds - LEITOS DE INTERNAÇÃO HOSPITALAR: Leitos de internação, incluindo todos os leitos com equipe, licenciados e de transbordo (surto) usados para pacientes internados.",
-        "es": "numbeds - CAMAS DE HOSPITALIZACIÓN: Camas de hospitalización, incluyendo todas las camas con personal, con licencia y de desbordamiento (surge) utilizadas para pacientes internados.",
-        "it": "numbeds - LETTI OSPEDALIERI DI DEGENZA: Letti di degenza, inclusi tutti i letti dotati di personale, autorizzati e di emergenza (surge) utilizzati per i pazienti ricoverati.",
-        "de": "numbeds - KRANKENHAUS-INPATIENT-BETTEN: Patientenbetten, einschließlich aller besetzten, lizenzierten und Überlauf- (Not-) Betten, die für Patienten verwendet werden.",
-        "fr": "numbeds - LITS D'HOSPITALISATION : Lits d'hospitalisation, y compris tous les lits dotés en personnel, agréés et de débordement (surcharge) utilisés pour les patients hospitalisés."
+        "pt": "Numbeds - LEITOS DE INTERNAÇÃO HOSPITALAR: Leitos de internação, incluindo todos os leitos com equipe, licenciados e de transbordo (surto) usados para pacientes internados.",
+        "es": "Numbeds - CAMAS DE HOSPITALIZACIÓN: Camas de hospitalización, incluyendo todas las camas con personal, con licencia y de desbordamiento (surge) utilizadas para pacientes internados.",
+        "it": "Numbeds - LETTI OSPEDALIERI DI DEGENZA: Letti di degenza, inclusi tutti i letti dotati di personale, autorizzati e di emergenza (surge) utilizzati per i pazienti ricoverati.",
+        "de": "Numbeds - KRANKENHAUS-INPATIENT-BETTEN: Patientenbetten, einschließlich aller besetzten, lizenzierten und Überlauf- (Not-) Betten, die für Patienten verwendet werden.",
+        "fr": "Numbeds - LITS D'HOSPITALISATION : Lits d'hospitalisation, y compris tous les lits dotés en personnel, agréés et de débordement (surcharge) utilisés pour les patients hospitalisés."
       }
     },
     "cvdNumBedsOcc": {
@@ -30987,11 +30987,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numbedsocc - HOSPITAL INPATIENT BED OCCUPANCY: Total number of staffed inpatient beds that are occupied.",
-        "pt": "numbedsocc - OCUPAÇÃO DE CAMAS HOSPITALARES DE INTERNAMENTO HOSPITALAR: Número total de camas hospitalares com pessoal ocupadas.",
-        "es": "numbedsocc - OCUPACIÓN DE CAMAS DE HOSPITALIZACIÓN: Número total de camas de hospitalización con personal ocupadas.",
-        "it": "numbedsocc - OCCUPAZIONE LETTI OSPEDALIERI PER PAZIENTI RICOVERATI: Numero totale di letti per pazienti ricoverati con personale occupati.",
-        "de": "numbedsocc - KRANKENHAUS-PATIENTENBETTBELEGUNG: Gesamtzahl der belegten Betten mit Personal.",
-        "fr": "numbedsocc - OCCUPATION DES LITS D'HÔPITAL EN HOSPITALISATION: Nombre total de lits d'hospitalisation dotés de personnel et occupés."
+        "pt": "Numbedsocc - OCUPAÇÃO DE CAMAS HOSPITALARES DE INTERNAMENTO HOSPITALAR: Número total de camas hospitalares com pessoal ocupadas.",
+        "es": "Numbedsocc - OCUPACIÓN DE CAMAS DE HOSPITALIZACIÓN: Número total de camas de hospitalización con personal ocupadas.",
+        "it": "Numbedsocc - OCCUPAZIONE LETTI OSPEDALIERI PER PAZIENTI RICOVERATI: Numero totale di letti per pazienti ricoverati con personale occupati.",
+        "de": "Numbedsocc - KRANKENHAUS-PATIENTENBETTBELEGUNG: Gesamtzahl der belegten Betten mit Personal.",
+        "fr": "Numbedsocc - OCCUPATION DES LITS D'HÔPITAL EN HOSPITALISATION: Nombre total de lits d'hospitalisation dotés de personnel et occupés."
       }
     },
     "cvdNumC19Died": {
@@ -31009,11 +31009,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19died - DEATHS: Patients with suspected or confirmed COVID-19 who died in the hospital, ED, or any overflow location.",
-        "pt": "numc19died - ÓBITOS: Pacientes com COVID-19 suspeito ou confirmado que morreram no hospital, ED ou em qualquer local de transbordo.",
-        "es": "numc19died - DEFUNCIONES: Pacientes con COVID-19 sospechado o confirmado que fallecieron en el hospital, ED o en cualquier ubicación de desbordamiento.",
-        "it": "numc19died - DECESSI: Pazienti con COVID-19 sospetto o confermato deceduti in ospedale, al Pronto Soccorso o in qualsiasi altra località di overflow.",
-        "de": "numc19died - STERBEFÄLLE: Patienten mit vermutetem oder bestätigtem COVID-19, die im Krankenhaus, in der Notaufnahme oder an einem Überlaufstandort verstorben sind.",
-        "fr": "numc19died - DÉCÈS : Patients atteints de COVID-19 suspecté ou confirmé décédés à l'hôpital, aux urgences ou dans tout autre lieu de débordement."
+        "pt": "Numc19died - ÓBITOS: Pacientes com COVID-19 suspeito ou confirmado que morreram no hospital, ED ou em qualquer local de transbordo.",
+        "es": "Numc19died - DEFUNCIONES: Pacientes con COVID-19 sospechado o confirmado que fallecieron en el hospital, ED o en cualquier ubicación de desbordamiento.",
+        "it": "Numc19died - DECESSI: Pazienti con COVID-19 sospetto o confermato deceduti in ospedale, al Pronto Soccorso o in qualsiasi altra località di overflow.",
+        "de": "Numc19died - STERBEFÄLLE: Patienten mit vermutetem oder bestätigtem COVID-19, die im Krankenhaus, in der Notaufnahme oder an einem Überlaufstandort verstorben sind.",
+        "fr": "Numc19died - DÉCÈS : Patients atteints de COVID-19 suspecté ou confirmé décédés à l'hôpital, aux urgences ou dans tout autre lieu de débordement."
       }
     },
     "cvdNumC19HOPats": {
@@ -31031,11 +31031,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19hopats - HOSPITAL ONSET: Patients hospitalized in an NHSN inpatient care location with onset of suspected or confirmed COVID-19 14 or more days after hospitalization.",
-        "pt": "numc19hopats - INÍCIO HOSPITALAR: Pacientes hospitalizados em um local de internação da NHSN com início de COVID-19 suspeito ou confirmado 14 ou mais dias após a hospitalização.",
-        "es": "numc19hopats - INICIO HOSPITALARIO: Pacientes hospitalizados en una ubicación de atención hospitalaria de la NHSN con inicio de COVID-19 sospechado o confirmado 14 o más días después de la hospitalización.",
-        "it": "numc19hopats - INSORGENZA OSPEDALIERA: Pazienti ricoverati in una struttura di cura ospedaliera NHSN con insorgenza di COVID-19 sospetto o confermato 14 o più giorni dopo il ricovero.",
-        "de": "numc19hopats - KRANKENHAUSBEGINN: Patienten, die in einer NHSN-Krankenhauseinrichtung stationär behandelt werden und deren vermuteter oder bestätigter COVID-19-Beginn 14 oder mehr Tage nach der Krankenhausaufnahme erfolgte.",
-        "fr": "numc19hopats - DÉBUT INTRA-HÔPITAL: Patients hospitalisés dans un service de soins hospitaliers NHSN avec un début de COVID-19 suspecté ou confirmé 14 jours ou plus après l'hospitalisation."
+        "pt": "Numc19hopats - INÍCIO HOSPITALAR: Pacientes hospitalizados em um local de internação da NHSN com início de COVID-19 suspeito ou confirmado 14 ou mais dias após a hospitalização.",
+        "es": "Numc19hopats - INICIO HOSPITALARIO: Pacientes hospitalizados en una ubicación de atención hospitalaria de la NHSN con inicio de COVID-19 sospechado o confirmado 14 o más días después de la hospitalización.",
+        "it": "Numc19hopats - INSORGENZA OSPEDALIERA: Pazienti ricoverati in una struttura di cura ospedaliera NHSN con insorgenza di COVID-19 sospetto o confermato 14 o più giorni dopo il ricovero.",
+        "de": "Numc19hopats - KRANKENHAUSBEGINN: Patienten, die in einer NHSN-Krankenhauseinrichtung stationär behandelt werden und deren vermuteter oder bestätigter COVID-19-Beginn 14 oder mehr Tage nach der Krankenhausaufnahme erfolgte.",
+        "fr": "Numc19hopats - DÉBUT INTRA-HÔPITAL: Patients hospitalisés dans un service de soins hospitaliers NHSN avec un début de COVID-19 suspecté ou confirmé 14 jours ou plus après l'hospitalisation."
       }
     },
     "cvdNumC19HospPats": {
@@ -31053,11 +31053,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19hosppats - HOSPITALIZED: Patients currently hospitalized in an inpatient care location who have suspected or confirmed COVID-19.",
-        "pt": "numc19hosppats - HOSPITALIZADO: Pacientes atualmente hospitalizados em um local de internação que têm COVID-19 suspeito ou confirmado.",
-        "es": "numc19hosppats - HOSPITALIZADO: Pacientes actualmente hospitalizados en una ubicación de atención hospitalaria que tienen COVID-19 sospechado o confirmado.",
-        "it": "numc19hosppats - RICOVERATO: Pazienti attualmente ricoverati in una struttura di cura che hanno COVID-19 sospetto o confermato.",
-        "de": "numc19hosppats - KRANKENHAUSAUFENTHALT: Patienten, die derzeit in einer stationären Einrichtung aufgenommen sind und bei denen COVID-19 vermutet oder bestätigt wurde.",
-        "fr": "numc19hosppats - HOSPITALISÉ : Patients actuellement hospitalisés dans un service de soins hospitaliers qui ont un COVID-19 suspecté ou confirmé."
+        "pt": "Numc19hosppats - HOSPITALIZADO: Pacientes atualmente hospitalizados em um local de internação que têm COVID-19 suspeito ou confirmado.",
+        "es": "Numc19hosppats - HOSPITALIZADO: Pacientes actualmente hospitalizados en una ubicación de atención hospitalaria que tienen COVID-19 sospechado o confirmado.",
+        "it": "Numc19hosppats - RICOVERATO: Pazienti attualmente ricoverati in una struttura di cura che hanno COVID-19 sospetto o confermato.",
+        "de": "Numc19hosppats - KRANKENHAUSAUFENTHALT: Patienten, die derzeit in einer stationären Einrichtung aufgenommen sind und bei denen COVID-19 vermutet oder bestätigt wurde.",
+        "fr": "Numc19hosppats - HOSPITALISÉ : Patients actuellement hospitalisés dans un service de soins hospitaliers qui ont un COVID-19 suspecté ou confirmé."
       }
     },
     "cvdNumC19MechVentPats": {
@@ -31075,11 +31075,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19mechventpats - HOSPITALIZED and VENTILATED: Patients hospitalized in an NHSN inpatient care location who have suspected or confirmed COVID-19 and are on a mechanical ventilator.",
-        "pt": "numc19mechventpats - HOSPITALIZADOS e VENTILADOS: Pacientes hospitalizados em um local de atendimento hospitalar NHSN que têm COVID-19 suspeito ou confirmado e estão em um ventilador mecânico.",
-        "es": "numc19mechventpats - HOSPITALIZADOS y VENTILADOS: Pacientes hospitalizados en un centro de atención hospitalaria NHSN que tienen sospecha o confirmación de COVID-19 y están en un ventilador mecánico.",
-        "it": "numc19mechventpats - RICOVERATI e VENTILATI: Pazienti ricoverati in una struttura di cura ospedaliera NHSN che hanno COVID-19 sospetto o confermato e sono su un ventilatore meccanico.",
-        "de": "numc19mechventpats - KRANKENHAUS und BEATMUNG: Patienten, die in einer NHSN-Krankenhauspflegeeinrichtung stationär behandelt werden, COVID-19 vermutet oder bestätigt haben und an einem mechanischen Beatmungsgerät liegen.",
-        "fr": "numc19mechventpats - HOSPITALISÉS et VENTILÉS: Patients hospitalisés dans un service de soins hospitaliers NHSN qui ont un COVID-19 suspecté ou confirmé et sont sous ventilateur mécanique."
+        "pt": "Numc19mechventpats - HOSPITALIZADOS e VENTILADOS: Pacientes hospitalizados em um local de atendimento hospitalar NHSN que têm COVID-19 suspeito ou confirmado e estão em um ventilador mecânico.",
+        "es": "Numc19mechventpats - HOSPITALIZADOS y VENTILADOS: Pacientes hospitalizados en un centro de atención hospitalaria NHSN que tienen sospecha o confirmación de COVID-19 y están en un ventilador mecánico.",
+        "it": "Numc19mechventpats - RICOVERATI e VENTILATI: Pazienti ricoverati in una struttura di cura ospedaliera NHSN che hanno COVID-19 sospetto o confermato e sono su un ventilatore meccanico.",
+        "de": "Numc19mechventpats - KRANKENHAUS und BEATMUNG: Patienten, die in einer NHSN-Krankenhauspflegeeinrichtung stationär behandelt werden, COVID-19 vermutet oder bestätigt haben und an einem mechanischen Beatmungsgerät liegen.",
+        "fr": "Numc19mechventpats - HOSPITALISÉS et VENTILÉS: Patients hospitalisés dans un service de soins hospitaliers NHSN qui ont un COVID-19 suspecté ou confirmé et sont sous ventilateur mécanique."
       }
     },
     "cvdNumC19OFMechVentPats": {
@@ -31097,11 +31097,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19ofmechventpats - ED/OVERFLOW and VENTILATED: Patients with suspected or confirmed COVID-19 who are in the ED or any overflow location awaiting an inpatient bed and on a mechanical ventilator.",
-        "pt": "numc19ofmechventpats - ED/OVERFLOW e VENTILADOS: Pacientes com COVID-19 suspeito ou confirmado que estão na ED ou em qualquer local de transbordo aguardando um leito de internação e em um ventilador mecânico.",
-        "es": "numc19ofmechventpats - ED/OVERFLOW y VENTILADOS: Pacientes con COVID-19 sospechado o confirmado que se encuentran en la ED o en cualquier ubicación de desbordamiento esperando una cama de hospitalización y con un ventilador mecánico.",
-        "it": "numc19ofmechventpats - ED/OVERFLOW e VENTILATI: Pazienti con COVID-19 sospetto o confermato che si trovano al Pronto Soccorso o in qualsiasi altra località di overflow in attesa di un letto di degenza e su un ventilatore meccanico.",
-        "de": "numc19ofmechventpats - ED/OVERFLOW und BEATMUNGSPATIENTEN: Patienten mit vermutetem oder bestätigtem COVID-19, die sich in der Notaufnahme oder an einem Überlaufstandort aufhalten, auf ein stationäres Bett warten und an einem mechanischen Beatmungsgerät angeschlossen sind.",
-        "fr": "numc19ofmechventpats - URGENCE/DÉBORDEMENT et VENTILÉS : Patients atteints de COVID-19 suspecté ou confirmé qui se trouvent aux urgences ou dans tout autre lieu de débordement en attente d'un lit d'hospitalisation et sous ventilateur mécanique."
+        "pt": "Numc19ofmechventpats - ED/OVERFLOW e VENTILADOS: Pacientes com COVID-19 suspeito ou confirmado que estão na ED ou em qualquer local de transbordo aguardando um leito de internação e em um ventilador mecânico.",
+        "es": "Numc19ofmechventpats - ED/OVERFLOW y VENTILADOS: Pacientes con COVID-19 sospechado o confirmado que se encuentran en la ED o en cualquier ubicación de desbordamiento esperando una cama de hospitalización y con un ventilador mecánico.",
+        "it": "Numc19ofmechventpats - ED/OVERFLOW e VENTILATI: Pazienti con COVID-19 sospetto o confermato che si trovano al Pronto Soccorso o in qualsiasi altra località di overflow in attesa di un letto di degenza e su un ventilatore meccanico.",
+        "de": "Numc19ofmechventpats - ED/OVERFLOW und BEATMUNGSPATIENTEN: Patienten mit vermutetem oder bestätigtem COVID-19, die sich in der Notaufnahme oder an einem Überlaufstandort aufhalten, auf ein stationäres Bett warten und an einem mechanischen Beatmungsgerät angeschlossen sind.",
+        "fr": "Numc19ofmechventpats - URGENCE/DÉBORDEMENT et VENTILÉS : Patients atteints de COVID-19 suspecté ou confirmé qui se trouvent aux urgences ou dans tout autre lieu de débordement en attente d'un lit d'hospitalisation et sous ventilateur mécanique."
       }
     },
     "cvdNumC19OverflowPats": {
@@ -31119,11 +31119,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numc19overflowpats - ED/OVERFLOW: Patients with suspected or confirmed COVID-19 who are in the ED or any overflow location awaiting an inpatient bed.",
-        "pt": "numc19overflowpats - ED/OVERFLOW: Pacientes com COVID-19 suspeito ou confirmado que estão na ED ou em qualquer local de transbordo aguardando um leito de internação.",
-        "es": "numc19overflowpats - ED/OVERFLOW: Pacientes con COVID-19 sospechado o confirmado que se encuentran en la ED o en cualquier ubicación de desbordamiento esperando una cama de hospitalización.",
-        "it": "numc19overflowpats - ED/OVERFLOW: Pazienti con COVID-19 sospetto o confermato che si trovano al Pronto Soccorso o in qualsiasi altra località di overflow in attesa di un letto di degenza.",
-        "de": "numc19overflowpats - ED/OVERFLOW: Patienten mit vermutetem oder bestätigtem COVID-19, die sich in der Notaufnahme oder an einem Überlaufstandort aufhalten und auf ein stationäres Bett warten.",
-        "fr": "numc19overflowpats - URGENCE/DÉBORDEMENT : Patients atteints de COVID-19 suspecté ou confirmé qui se trouvent aux urgences ou dans tout autre lieu de débordement en attente d'un lit d'hospitalisation."
+        "pt": "Numc19overflowpats - ED/OVERFLOW: Pacientes com COVID-19 suspeito ou confirmado que estão na ED ou em qualquer local de transbordo aguardando um leito de internação.",
+        "es": "Numc19overflowpats - ED/OVERFLOW: Pacientes con COVID-19 sospechado o confirmado que se encuentran en la ED o en cualquier ubicación de desbordamiento esperando una cama de hospitalización.",
+        "it": "Numc19overflowpats - ED/OVERFLOW: Pazienti con COVID-19 sospetto o confermato che si trovano al Pronto Soccorso o in qualsiasi altra località di overflow in attesa di un letto di degenza.",
+        "de": "Numc19overflowpats - ED/OVERFLOW: Patienten mit vermutetem oder bestätigtem COVID-19, die sich in der Notaufnahme oder an einem Überlaufstandort aufhalten und auf ein stationäres Bett warten.",
+        "fr": "Numc19overflowpats - URGENCE/DÉBORDEMENT : Patients atteints de COVID-19 suspecté ou confirmé qui se trouvent aux urgences ou dans tout autre lieu de débordement en attente d'un lit d'hospitalisation."
       }
     },
     "cvdNumICUBeds": {
@@ -31141,11 +31141,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numicubeds - ICU BEDS: Total number of staffed inpatient intensive care unit (ICU) beds.",
-        "pt": "numicubeds - CAMAS DE UTI: Número total de camas de unidade de terapia intensiva (UTI) com equipe.",
-        "es": "numicubeds - CAMAS DE UCI: Número total de camas de unidad de cuidados intensivos (UCI) con personal.",
-        "it": "numicubeds - LETTI TERAPIA INTENSIVA: Numero totale di letti di unità di terapia intensiva (ICU) con personale.",
-        "de": "numicubeds - INTENSIVBETTEN: Gesamtzahl der mit Personal besetzten Intensivbetten (ICU).",
-        "fr": "numicubeds - LITS D'USI: Nombre total de lits d'unité de soins intensifs (USI) dotés de personnel."
+        "pt": "Numicubeds - CAMAS DE UTI: Número total de camas de unidade de terapia intensiva (UTI) com equipe.",
+        "es": "Numicubeds - CAMAS DE UCI: Número total de camas de unidad de cuidados intensivos (UCI) con personal.",
+        "it": "Numicubeds - LETTI TERAPIA INTENSIVA: Numero totale di letti di unità di terapia intensiva (ICU) con personale.",
+        "de": "Numicubeds - INTENSIVBETTEN: Gesamtzahl der mit Personal besetzten Intensivbetten (ICU).",
+        "fr": "Numicubeds - LITS D'USI: Nombre total de lits d'unité de soins intensifs (USI) dotés de personnel."
       }
     },
     "cvdNumICUBedsOcc": {
@@ -31163,11 +31163,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numicubedsocc - ICU BED OCCUPANCY: Total number of staffed inpatient ICU beds that are occupied.",
-        "pt": "numicubedsocc - OCUPAÇÃO DE LEITOS DE UTI: Número total de leitos de UTI internados com equipe que estão ocupados.",
-        "es": "numicubedsocc - OCUPACIÓN DE CAMAS DE UCI: Número total de camas de UCI para pacientes internados con personal que están ocupadas.",
-        "it": "numicubedsocc - OCCUPAZIONE POSTI LETTO TERAPIA INTENSIVA: Numero totale di posti letto di terapia intensiva con personale occupati.",
-        "de": "numicubedsocc - ICU-BETTENBELEGUNG: Gesamtzahl der besetzten ICU-Betten für stationäre Patienten.",
-        "fr": "numicubedsocc - OCCUPATION DES LITS D'USI : Nombre total de lits d'USI dotés en personnel qui sont occupés."
+        "pt": "Numicubedsocc - OCUPAÇÃO DE LEITOS DE UTI: Número total de leitos de UTI internados com equipe que estão ocupados.",
+        "es": "Numicubedsocc - OCUPACIÓN DE CAMAS DE UCI: Número total de camas de UCI para pacientes internados con personal que están ocupadas.",
+        "it": "Numicubedsocc - OCCUPAZIONE POSTI LETTO TERAPIA INTENSIVA: Numero totale di posti letto di terapia intensiva con personale occupati.",
+        "de": "Numicubedsocc - ICU-BETTENBELEGUNG: Gesamtzahl der besetzten ICU-Betten für stationäre Patienten.",
+        "fr": "Numicubedsocc - OCCUPATION DES LITS D'USI : Nombre total de lits d'USI dotés en personnel qui sont occupés."
       }
     },
     "cvdNumTotBeds": {
@@ -31185,11 +31185,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numtotbeds - ALL HOSPITAL BEDS: Total number of all inpatient and outpatient beds, including all staffed, ICU, licensed, and overflow (surge) beds used for inpatients or outpatients.",
-        "pt": "numtotbeds - TODOS OS LEITOS HOSPITALARES: Número total de todos os leitos de internação e ambulatoriais, incluindo todos os leitos com equipe, UTI, licenciados e de transbordo (surto) usados para pacientes internados ou ambulatoriais.",
-        "es": "numtotbeds - TODAS LAS CAMAS DE HOSPITAL: Número total de todas las camas para pacientes internados y ambulatorios, incluyendo todas las camas con personal, UCI, con licencia y de desbordamiento (surge) utilizadas para pacientes internados o ambulatorios.",
-        "it": "numtotbeds - TUTTI I POSTI LETTO OSPEDALIERI: Numero totale di tutti i posti letto di degenza e ambulatoriali, inclusi tutti i posti letto dotati di personale, di terapia intensiva, autorizzati e di emergenza (surge) utilizzati per i pazienti ricoverati o ambulatoriali.",
-        "de": "numtotbeds - ALLE KRANKENHAUSBETTEN: Gesamtzahl aller stationären und ambulanten Betten, einschließlich aller besetzten, Intensiv-, lizenzierten und Überlauf- (Not-) Betten, die für Patienten oder ambulante Patienten verwendet werden.",
-        "fr": "numtotbeds - TOUS LES LITS D'HÔPITAL : Nombre total de tous les lits d'hospitalisation et ambulatoires, y compris tous les lits dotés en personnel, d'USI, agréés et de débordement (surcharge) utilisés pour les patients hospitalisés ou ambulatoires."
+        "pt": "Numtotbeds - TODOS OS LEITOS HOSPITALARES: Número total de todos os leitos de internação e ambulatoriais, incluindo todos os leitos com equipe, UTI, licenciados e de transbordo (surto) usados para pacientes internados ou ambulatoriais.",
+        "es": "Numtotbeds - TODAS LAS CAMAS DE HOSPITAL: Número total de todas las camas para pacientes internados y ambulatorios, incluyendo todas las camas con personal, UCI, con licencia y de desbordamiento (surge) utilizadas para pacientes internados o ambulatorios.",
+        "it": "Numtotbeds - TUTTI I POSTI LETTO OSPEDALIERI: Numero totale di tutti i posti letto di degenza e ambulatoriali, inclusi tutti i posti letto dotati di personale, di terapia intensiva, autorizzati e di emergenza (surge) utilizzati per i pazienti ricoverati o ambulatoriali.",
+        "de": "Numtotbeds - ALLE KRANKENHAUSBETTEN: Gesamtzahl aller stationären und ambulanten Betten, einschließlich aller besetzten, Intensiv-, lizenzierten und Überlauf- (Not-) Betten, die für Patienten oder ambulante Patienten verwendet werden.",
+        "fr": "Numtotbeds - TOUS LES LITS D'HÔPITAL : Nombre total de tous les lits d'hospitalisation et ambulatoires, y compris tous les lits dotés en personnel, d'USI, agréés et de débordement (surcharge) utilisés pour les patients hospitalisés ou ambulatoires."
       }
     },
     "cvdNumVent": {
@@ -31207,11 +31207,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numvent - MECHANICAL VENTILATORS: Total number of ventilators available.",
-        "pt": "numvent - VENTILADORES MECÂNICOS: Número total de ventiladores disponíveis.",
-        "es": "numvent - VENTILADORES MECÁNICOS: Número total de ventiladores disponibles.",
-        "it": "numvent - VENTILATORI MECCANICI: Numero totale di ventilatori disponibili.",
-        "de": "numvent - MECHANISCHE BEATMUNGSGERÄTE: Gesamtzahl der verfügbaren Beatmungsgeräte.",
-        "fr": "numvent - VENTILATEURS MÉCANIQUES : Nombre total de ventilateurs disponibles."
+        "pt": "Numvent - VENTILADORES MECÂNICOS: Número total de ventiladores disponíveis.",
+        "es": "Numvent - VENTILADORES MECÁNICOS: Número total de ventiladores disponibles.",
+        "it": "Numvent - VENTILATORI MECCANICI: Numero totale di ventilatori disponibili.",
+        "de": "Numvent - MECHANISCHE BEATMUNGSGERÄTE: Gesamtzahl der verfügbaren Beatmungsgeräte.",
+        "fr": "Numvent - VENTILATEURS MÉCANIQUES : Nombre total de ventilateurs disponibles."
       }
     },
     "cvdNumVentUse": {
@@ -31229,11 +31229,11 @@ export const SCHEMA_CDCPMD_RECORD_JSON = {
       },
       "description": {
         "en": "numventuse - MECHANICAL VENTILATORS IN USE: Total number of ventilators in use.",
-        "pt": "numventuse - VENTILADORES MECÂNICOS EM USO: Número total de ventiladores em uso.",
-        "es": "numventuse - VENTILADORES MECÁNICOS EN USO: Número total de ventiladores en uso.",
-        "it": "numventuse - VENTILATORI MECCANICI IN USO: Numero totale di ventilatori in uso.",
-        "de": "numventuse - MECHANISCHE BEATMUNGSGERÄTE IM EINSATZ: Gesamtzahl der verwendeten Beatmungsgeräte.",
-        "fr": "numventuse - VENTILATEURS MÉCANIQUES EN USAGE : Nombre total de ventilateurs en usage."
+        "pt": "Numventuse - VENTILADORES MECÂNICOS EM USO: Número total de ventiladores em uso.",
+        "es": "Numventuse - VENTILADORES MECÁNICOS EN USO: Número total de ventiladores en uso.",
+        "it": "Numventuse - VENTILATORI MECCANICI IN USO: Numero totale di ventilatori in uso.",
+        "de": "Numventuse - MECHANISCHE BEATMUNGSGERÄTE IM EINSATZ: Gesamtzahl der verwendeten Beatmungsgeräte.",
+        "fr": "Numventuse - VENTILATEURS MÉCANIQUES EN USAGE : Nombre total de ventilateurs en usage."
       }
     }
   },

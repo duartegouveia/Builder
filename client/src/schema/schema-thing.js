@@ -4,11 +4,11 @@ export const SCHEMA_THING_JSON = {
   "name": "Thing",
   "title": {
     "en": "Thing",
-    "pt": "coisa",
-    "es": "cosa",
-    "it": "cosa",
+    "pt": "Coisa",
+    "es": "Cosa",
+    "it": "Cosa",
     "de": "Sache",
-    "fr": "chose"
+    "fr": "Chose"
   },
   "columns": {
     "id": {

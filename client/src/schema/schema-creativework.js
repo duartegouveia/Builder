@@ -24305,11 +24305,11 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       },
       "description": {
         "en": "governmentBenefitsInfo provides information about government benefits associated with a SpecialAnnouncement.",
-        "pt": "governmentBenefitsInfo fornece informações sobre benefícios governamentais associados a um SpecialAnnouncement.",
-        "es": "governmentBenefitsInfo proporciona información sobre beneficios gubernamentales asociados con un SpecialAnnouncement.",
-        "it": "governmentBenefitsInfo fornisce informazioni sui benefici governativi associati a un SpecialAnnouncement.",
-        "de": "governmentBenefitsInfo enthält Informationen zu staatlichen Leistungen im Zusammenhang mit einer Sonderankündigung.",
-        "fr": "governmentBenefitsInfo fournit des informations sur les avantages gouvernementaux associés à une annonce spéciale."
+        "pt": "GovernmentBenefitsInfo fornece informações sobre benefícios governamentais associados a um SpecialAnnouncement.",
+        "es": "GovernmentBenefitsInfo proporciona información sobre beneficios gubernamentales asociados con un SpecialAnnouncement.",
+        "it": "GovernmentBenefitsInfo fornisce informazioni sui benefici governativi associati a un SpecialAnnouncement.",
+        "de": "GovernmentBenefitsInfo enthält Informationen zu staatlichen Leistungen im Zusammenhang mit einer Sonderankündigung.",
+        "fr": "GovernmentBenefitsInfo fournit des informations sur les avantages gouvernementaux associés à une annonce spéciale."
       },
       "pointer": {
         "target_entity": "GovernmentService"
@@ -24754,11 +24754,11 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       },
       "description": {
         "en": "e.g. Painting, Drawing, Sculpture, Print, Photograph, Assemblage, Collage, etc.",
-        "pt": "ex: Pintura, Desenho, Escultura, Gravura, Fotografia, Assemblage, Colagem, etc.",
+        "pt": "Ex: Pintura, Desenho, Escultura, Gravura, Fotografia, Assemblage, Colagem, etc.",
         "es": "Ej. Pintura, Dibujo, Escultura, Impresión, Fotografía, Ensamblaje, Collage, etc.",
         "it": "Ad es. Pittura, Disegno, Scultura, Stampa, Fotografia, Assemblaggio, Collage, ecc.",
-        "de": "z.B. Malerei, Zeichnen, Skulptur, Druckgrafik, Fotografie, Assemblage, Collage, etc.",
-        "fr": "ex. Peinture, Dessin, Sculpture, Gravure, Photographie, Assemblage, Collage, etc."
+        "de": "Z.B. Malerei, Zeichnen, Skulptur, Druckgrafik, Fotografie, Assemblage, Collage, etc.",
+        "fr": "Ex. Peinture, Dessin, Sculpture, Gravure, Photographie, Assemblage, Collage, etc."
       }
     },
     "artMedium": {

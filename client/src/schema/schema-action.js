@@ -4,11 +4,11 @@ export const SCHEMA_ACTION_JSON = {
   "name": "Action",
   "title": {
     "en": "Action",
-    "pt": "ação",
-    "es": "acción",
-    "it": "azione",
+    "pt": "Ação",
+    "es": "Acción",
+    "it": "Azione",
     "de": "Aktion",
-    "fr": "action"
+    "fr": "Action"
   },
   "columns": {
     "id": {
@@ -494,11 +494,11 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
   "name": "AchieveAction",
   "title": {
     "en": "Achieve Action",
-    "pt": "ação de alcançar",
-    "es": "acción de lograr",
-    "it": "azione di raggiungere",
+    "pt": "Ação de alcançar",
+    "es": "Acción de lograr",
+    "it": "Azione di raggiungere",
     "de": "Erfolgsaktion",
-    "fr": "action de réalisation"
+    "fr": "Action de réalisation"
   },
   "columns": {
     "id": {
@@ -596,11 +596,11 @@ export const SCHEMA_LOSE_ACTION_JSON = {
   "name": "LoseAction",
   "title": {
     "en": "Lose Action",
-    "pt": "ação de perder",
-    "es": "acción de perder",
-    "it": "azione di perdere",
+    "pt": "Ação de perder",
+    "es": "Acción de perder",
+    "it": "Azione di perdere",
     "de": "Verlieraktion",
-    "fr": "action de perdre"
+    "fr": "Action de perdre"
   },
   "columns": {
     "id": {
@@ -683,11 +683,11 @@ export const SCHEMA_TIE_ACTION_JSON = {
   "name": "TieAction",
   "title": {
     "en": "Tie Action",
-    "pt": "ação de empatar",
-    "es": "acción de empatar",
-    "it": "azione di pareggio",
+    "pt": "Ação de empatar",
+    "es": "Acción de empatar",
+    "it": "Azione di pareggio",
     "de": "Unentschieden-Aktion",
-    "fr": "action de nul"
+    "fr": "Action de nul"
   },
   "columns": {
     "id": {
@@ -745,11 +745,11 @@ export const SCHEMA_WIN_ACTION_JSON = {
   "name": "WinAction",
   "title": {
     "en": "Win Action",
-    "pt": "ação de ganhar",
-    "es": "acción de ganar",
-    "it": "azione di vincere",
+    "pt": "Ação de ganhar",
+    "es": "Acción de ganar",
+    "it": "Azione di vincere",
     "de": "Gewinnaktion",
-    "fr": "action de gagner"
+    "fr": "Action de gagner"
   },
   "columns": {
     "id": {
@@ -832,11 +832,11 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
   "name": "AssessAction",
   "title": {
     "en": "Assess Action",
-    "pt": "ação de avaliar",
-    "es": "acción de evaluar",
-    "it": "azione di valutare",
+    "pt": "Ação de avaliar",
+    "es": "Acción de evaluar",
+    "it": "Azione di valutare",
     "de": "Bewertungsaktion",
-    "fr": "action d'évaluation"
+    "fr": "Action d'évaluation"
   },
   "columns": {
     "id": {
@@ -938,11 +938,11 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
   "name": "ChooseAction",
   "title": {
     "en": "Choose Action",
-    "pt": "ação de escolher",
-    "es": "acción de elegir",
-    "it": "azione di scegliere",
+    "pt": "Ação de escolher",
+    "es": "Acción de elegir",
+    "it": "Azione di scegliere",
     "de": "Auswahlaktion",
-    "fr": "action de choix"
+    "fr": "Action de choix"
   },
   "columns": {
     "id": {
@@ -1058,11 +1058,11 @@ export const SCHEMA_VOTE_ACTION_JSON = {
   "name": "VoteAction",
   "title": {
     "en": "Vote Action",
-    "pt": "ação de votar",
-    "es": "acción de votar",
-    "it": "azione di votare",
+    "pt": "Ação de votar",
+    "es": "Acción de votar",
+    "it": "Azione di votare",
     "de": "Abstimmungsaktion",
-    "fr": "action de vote"
+    "fr": "Action de vote"
   },
   "columns": {
     "id": {
@@ -1145,11 +1145,11 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
   "name": "IgnoreAction",
   "title": {
     "en": "Ignore Action",
-    "pt": "ação de ignorar",
-    "es": "acción de ignorar",
-    "it": "azione di ignorare",
+    "pt": "Ação de ignorar",
+    "es": "Acción de ignorar",
+    "it": "Azione di ignorare",
     "de": "Ignorieraktion",
-    "fr": "action d'ignorer"
+    "fr": "Action d'ignorer"
   },
   "columns": {
     "id": {
@@ -1207,11 +1207,11 @@ export const SCHEMA_REACT_ACTION_JSON = {
   "name": "ReactAction",
   "title": {
     "en": "React Action",
-    "pt": "ação de reagir",
-    "es": "acción de reaccionar",
-    "it": "azione di reagire",
+    "pt": "Ação de reagir",
+    "es": "Acción de reaccionar",
+    "it": "Azione di reagire",
     "de": "Reaktionsaktion",
-    "fr": "action de réagir"
+    "fr": "Action de réagir"
   },
   "columns": {
     "id": {
@@ -1321,11 +1321,11 @@ export const SCHEMA_AGREE_ACTION_JSON = {
   "name": "AgreeAction",
   "title": {
     "en": "Agree Action",
-    "pt": "ação de concordar",
-    "es": "acción de acordar",
-    "it": "azione di concordare",
+    "pt": "Ação de concordar",
+    "es": "Acción de acordar",
+    "it": "Azione di concordare",
     "de": "Zustimmungsaktion",
-    "fr": "action d'accord"
+    "fr": "Action d'accord"
   },
   "columns": {
     "id": {
@@ -1383,11 +1383,11 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
   "name": "DisagreeAction",
   "title": {
     "en": "Disagree Action",
-    "pt": "ação de discordar",
-    "es": "acción de discrepar",
-    "it": "azione di disaccordo",
+    "pt": "Ação de discordar",
+    "es": "Acción de discrepar",
+    "it": "Azione di disaccordo",
     "de": "Ablehnungsaktion",
-    "fr": "action de désaccord"
+    "fr": "Action de désaccord"
   },
   "columns": {
     "id": {
@@ -1445,11 +1445,11 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
   "name": "DislikeAction",
   "title": {
     "en": "Dislike Action",
-    "pt": "ação de não gostar",
-    "es": "acción de no gustar",
-    "it": "azione di non gradire",
+    "pt": "Ação de não gostar",
+    "es": "Acción de no gustar",
+    "it": "Azione di non gradire",
     "de": "Nichtgefallen-Aktion",
-    "fr": "action de ne pas aimer"
+    "fr": "Action de ne pas aimer"
   },
   "columns": {
     "id": {
@@ -1507,11 +1507,11 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
   "name": "EndorseAction",
   "title": {
     "en": "Endorse Action",
-    "pt": "ação de apoiar",
-    "es": "acción de respaldar",
-    "it": "azione di sostenere",
+    "pt": "Ação de apoiar",
+    "es": "Acción de respaldar",
+    "it": "Azione di sostenere",
     "de": "Befürwortungsaktion",
-    "fr": "action d'approbation"
+    "fr": "Action d'approbation"
   },
   "columns": {
     "id": {
@@ -1597,11 +1597,11 @@ export const SCHEMA_LIKE_ACTION_JSON = {
   "name": "LikeAction",
   "title": {
     "en": "Like Action",
-    "pt": "ação de gostar",
-    "es": "acción de gustar",
-    "it": "azione di piacere",
+    "pt": "Ação de gostar",
+    "es": "Acción de gustar",
+    "it": "Azione di piacere",
     "de": "Gefallensaktion",
-    "fr": "action d'aimer"
+    "fr": "Action d'aimer"
   },
   "columns": {
     "id": {
@@ -1659,11 +1659,11 @@ export const SCHEMA_WANT_ACTION_JSON = {
   "name": "WantAction",
   "title": {
     "en": "Want Action",
-    "pt": "ação de querer",
-    "es": "acción de querer",
-    "it": "azione di volere",
+    "pt": "Ação de querer",
+    "es": "Acción de querer",
+    "it": "Azione di volere",
     "de": "Wunschaktion",
-    "fr": "action de vouloir"
+    "fr": "Action de vouloir"
   },
   "columns": {
     "id": {
@@ -1721,11 +1721,11 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
   "name": "ReviewAction",
   "title": {
     "en": "Review Action",
-    "pt": "ação de revisar",
-    "es": "acción de revisar",
-    "it": "azione di revisione",
+    "pt": "Ação de revisar",
+    "es": "Acción de revisar",
+    "it": "Azione di revisione",
     "de": "Überprüfungsaktion",
-    "fr": "action de révision"
+    "fr": "Action de révision"
   },
   "columns": {
     "id": {
@@ -1808,11 +1808,11 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
   "name": "ConsumeAction",
   "title": {
     "en": "Consume Action",
-    "pt": "ação de consumir",
-    "es": "acción de consumir",
-    "it": "azione di consumare",
+    "pt": "Ação de consumir",
+    "es": "Acción de consumir",
+    "it": "Azione di consumare",
     "de": "Konsumaktion",
-    "fr": "action de consommer"
+    "fr": "Action de consommer"
   },
   "columns": {
     "id": {
@@ -1984,11 +1984,11 @@ export const SCHEMA_DRINK_ACTION_JSON = {
   "name": "DrinkAction",
   "title": {
     "en": "Drink Action",
-    "pt": "ação de beber",
-    "es": "acción de beber",
-    "it": "azione di bere",
+    "pt": "Ação de beber",
+    "es": "Acción de beber",
+    "it": "Azione di bere",
     "de": "Trinkaktion",
-    "fr": "action de boire"
+    "fr": "Action de boire"
   },
   "columns": {
     "id": {
@@ -2046,11 +2046,11 @@ export const SCHEMA_EAT_ACTION_JSON = {
   "name": "EatAction",
   "title": {
     "en": "Eat Action",
-    "pt": "ação de comer",
-    "es": "acción de comer",
-    "it": "azione di mangiare",
+    "pt": "Ação de comer",
+    "es": "Acción de comer",
+    "it": "Azione di mangiare",
     "de": "Essensaktion",
-    "fr": "action de manger"
+    "fr": "Action de manger"
   },
   "columns": {
     "id": {
@@ -2108,11 +2108,11 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
   "name": "InstallAction",
   "title": {
     "en": "Install Action",
-    "pt": "ação de instalar",
-    "es": "acción de instalar",
-    "it": "azione di installare",
+    "pt": "Ação de instalar",
+    "es": "Acción de instalar",
+    "it": "Azione di installare",
     "de": "Installationsaktion",
-    "fr": "action d'installation"
+    "fr": "Action d'installation"
   },
   "columns": {
     "id": {
@@ -2170,11 +2170,11 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
   "name": "ListenAction",
   "title": {
     "en": "Listen Action",
-    "pt": "ação de ouvir",
-    "es": "acción de escuchar",
-    "it": "azione di ascoltare",
+    "pt": "Ação de ouvir",
+    "es": "Acción de escuchar",
+    "it": "Azione di ascoltare",
     "de": "Hör-Aktion",
-    "fr": "action d'écoute"
+    "fr": "Action d'écoute"
   },
   "columns": {
     "id": {
@@ -2232,11 +2232,11 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
   "name": "PlayGameAction",
   "title": {
     "en": "Play Game Action",
-    "pt": "ação de jogar",
-    "es": "acción de jugar",
-    "it": "azione di giocare",
+    "pt": "Ação de jogar",
+    "es": "Acción de jugar",
+    "it": "Azione di giocare",
     "de": "Spielaktion",
-    "fr": "action de jouer"
+    "fr": "Action de jouer"
   },
   "columns": {
     "id": {
@@ -2320,11 +2320,11 @@ export const SCHEMA_READ_ACTION_JSON = {
   "name": "ReadAction",
   "title": {
     "en": "Read Action",
-    "pt": "ação de ler",
-    "es": "acción de leer",
-    "it": "azione di leggere",
+    "pt": "Ação de ler",
+    "es": "Acción de leer",
+    "it": "Azione di leggere",
     "de": "Leseaktion",
-    "fr": "action de lire"
+    "fr": "Action de lire"
   },
   "columns": {
     "id": {
@@ -2382,11 +2382,11 @@ export const SCHEMA_USE_ACTION_JSON = {
   "name": "UseAction",
   "title": {
     "en": "Use Action",
-    "pt": "ação de usar",
-    "es": "acción de usar",
-    "it": "azione di usare",
+    "pt": "Ação de usar",
+    "es": "Acción de usar",
+    "it": "Azione di usare",
     "de": "Nutzungsaktion",
-    "fr": "action d'utiliser"
+    "fr": "Action d'utiliser"
   },
   "columns": {
     "id": {
@@ -2476,11 +2476,11 @@ export const SCHEMA_WEAR_ACTION_JSON = {
   "name": "WearAction",
   "title": {
     "en": "Wear Action",
-    "pt": "ação de usar",
-    "es": "acción de vestir",
-    "it": "azione di indossare",
+    "pt": "Ação de usar",
+    "es": "Acción de vestir",
+    "it": "Azione di indossare",
     "de": "Trageaktion",
-    "fr": "action de porter"
+    "fr": "Action de porter"
   },
   "columns": {
     "id": {
@@ -2538,11 +2538,11 @@ export const SCHEMA_VIEW_ACTION_JSON = {
   "name": "ViewAction",
   "title": {
     "en": "View Action",
-    "pt": "ação de ver",
-    "es": "acción de ver",
-    "it": "azione di visualizzare",
+    "pt": "Ação de ver",
+    "es": "Acción de ver",
+    "it": "Azione di visualizzare",
     "de": "Betrachtungsaktion",
-    "fr": "action de voir"
+    "fr": "Action de voir"
   },
   "columns": {
     "id": {
@@ -2600,11 +2600,11 @@ export const SCHEMA_WATCH_ACTION_JSON = {
   "name": "WatchAction",
   "title": {
     "en": "Watch Action",
-    "pt": "ação de assistir",
-    "es": "acción de mirar",
-    "it": "azione di guardare",
+    "pt": "Ação de assistir",
+    "es": "Acción de mirar",
+    "it": "Azione di guardare",
     "de": "Beobachtungsaktion",
-    "fr": "action de regarder"
+    "fr": "Action de regarder"
   },
   "columns": {
     "id": {
@@ -2662,11 +2662,11 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
   "name": "ControlAction",
   "title": {
     "en": "Control Action",
-    "pt": "ação de controlar",
-    "es": "acción de controlar",
-    "it": "azione di controllo",
+    "pt": "Ação de controlar",
+    "es": "Acción de controlar",
+    "it": "Azione di controllo",
     "de": "Kontrollaktion",
-    "fr": "action de contrôle"
+    "fr": "Action de contrôle"
   },
   "columns": {
     "id": {
@@ -2780,11 +2780,11 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
   "name": "ActivateAction",
   "title": {
     "en": "Activate Action",
-    "pt": "ação de ativar",
-    "es": "acción de activar",
-    "it": "azione di attivare",
+    "pt": "Ação de ativar",
+    "es": "Acción de activar",
+    "it": "Azione di attivare",
     "de": "Aktivierungsaktion",
-    "fr": "action d'activation"
+    "fr": "Action d'activation"
   },
   "columns": {
     "id": {
@@ -2842,11 +2842,11 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
   "name": "AuthenticateAction",
   "title": {
     "en": "Authenticate Action",
-    "pt": "ação de autenticar",
-    "es": "acción de autenticar",
-    "it": "azione di autenticare",
+    "pt": "Ação de autenticar",
+    "es": "Acción de autenticar",
+    "it": "Azione di autenticare",
     "de": "Authentifizierungsaktion",
-    "fr": "action d'authentification"
+    "fr": "Action d'authentification"
   },
   "columns": {
     "id": {
@@ -2904,11 +2904,11 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
   "name": "DeactivateAction",
   "title": {
     "en": "Deactivate Action",
-    "pt": "ação de desativar",
-    "es": "acción de desactivar",
-    "it": "azione di disattivare",
+    "pt": "Ação de desativar",
+    "es": "Acción de desactivar",
+    "it": "Azione di disattivare",
     "de": "Deaktivierungsaktion",
-    "fr": "action de désactivation"
+    "fr": "Action de désactivation"
   },
   "columns": {
     "id": {
@@ -2966,11 +2966,11 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
   "name": "LoginAction",
   "title": {
     "en": "Login Action",
-    "pt": "ação de login",
-    "es": "acción de iniciar sesión",
-    "it": "azione di login",
+    "pt": "Ação de login",
+    "es": "Acción de iniciar sesión",
+    "it": "Azione di login",
     "de": "Login-Aktion",
-    "fr": "action de connexion"
+    "fr": "Action de connexion"
   },
   "columns": {
     "id": {
@@ -3028,11 +3028,11 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
   "name": "ResetPasswordAction",
   "title": {
     "en": "Reset Password Action",
-    "pt": "ação de redefinir senha",
-    "es": "acción de restablecer contraseña",
-    "it": "azione di reimpostare la password",
+    "pt": "Ação de redefinir senha",
+    "es": "Acción de restablecer contraseña",
+    "it": "Azione di reimpostare la password",
     "de": "Passwort zurücksetzen",
-    "fr": "action de réinitialisation de mot de passe"
+    "fr": "Action de réinitialisation de mot de passe"
   },
   "columns": {
     "id": {
@@ -3090,11 +3090,11 @@ export const SCHEMA_RESUME_ACTION_JSON = {
   "name": "ResumeAction",
   "title": {
     "en": "Resume Action",
-    "pt": "ação de retomar",
-    "es": "acción de reanudar",
-    "it": "azione di riprendere",
+    "pt": "Ação de retomar",
+    "es": "Acción de reanudar",
+    "it": "Azione di riprendere",
     "de": "Fortsetzungsaktion",
-    "fr": "action de reprendre"
+    "fr": "Action de reprendre"
   },
   "columns": {
     "id": {
@@ -3152,11 +3152,11 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
   "name": "SuspendAction",
   "title": {
     "en": "Suspend Action",
-    "pt": "ação de suspender",
-    "es": "acción de suspender",
-    "it": "azione di sospendere",
+    "pt": "Ação de suspender",
+    "es": "Acción de suspender",
+    "it": "Azione di sospendere",
     "de": "Sperrungsaktion",
-    "fr": "action de suspendre"
+    "fr": "Action de suspendre"
   },
   "columns": {
     "id": {
@@ -3214,11 +3214,11 @@ export const SCHEMA_CREATE_ACTION_JSON = {
   "name": "CreateAction",
   "title": {
     "en": "Create Action",
-    "pt": "ação de criar",
-    "es": "acción de crear",
-    "it": "azione di creare",
+    "pt": "Ação de criar",
+    "es": "Acción de crear",
+    "it": "Azione di creare",
     "de": "Erstellungsaktion",
-    "fr": "action de créer"
+    "fr": "Action de créer"
   },
   "columns": {
     "id": {
@@ -3328,11 +3328,11 @@ export const SCHEMA_COOK_ACTION_JSON = {
   "name": "CookAction",
   "title": {
     "en": "Cook Action",
-    "pt": "ação de cozinhar",
-    "es": "acción de cocinar",
-    "it": "azione di cucinare",
+    "pt": "Ação de cozinhar",
+    "es": "Acción de cocinar",
+    "it": "Azione di cucinare",
     "de": "Kochaktion",
-    "fr": "action de cuisiner"
+    "fr": "Action de cuisiner"
   },
   "columns": {
     "id": {
@@ -3468,11 +3468,11 @@ export const SCHEMA_DRAW_ACTION_JSON = {
   "name": "DrawAction",
   "title": {
     "en": "Draw Action",
-    "pt": "ação de desenhar",
-    "es": "acción de dibujar",
-    "it": "azione di disegnare",
+    "pt": "Ação de desenhar",
+    "es": "Acción de dibujar",
+    "it": "Azione di disegnare",
     "de": "Zeichenaktion",
-    "fr": "action de dessiner"
+    "fr": "Action de dessiner"
   },
   "columns": {
     "id": {
