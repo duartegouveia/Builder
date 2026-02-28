@@ -928,6 +928,56 @@
   --palette-4: #a78bfa;
   --palette-5: #f472b6;
 
+  --palette-1-tint-1: var(--surface-subtle);
+  --palette-1-tint-2: var(--surface-raised);
+  --palette-1-tint-3: var(--surface-overlay);
+  --palette-2-tint-1: var(--surface-subtle);
+  --palette-2-tint-2: var(--surface-raised);
+  --palette-2-tint-3: var(--surface-overlay);
+  --palette-3-tint-1: var(--surface-subtle);
+  --palette-3-tint-2: var(--surface-raised);
+  --palette-3-tint-3: var(--surface-overlay);
+  --palette-4-tint-1: var(--surface-subtle);
+  --palette-4-tint-2: var(--surface-raised);
+  --palette-4-tint-3: var(--surface-overlay);
+  --palette-5-tint-1: var(--surface-subtle);
+  --palette-5-tint-2: var(--surface-raised);
+  --palette-5-tint-3: var(--surface-overlay);
+
+  --palette-1-alpha-5: transparent;
+  --palette-1-alpha-10: var(--surface-subtle);
+  --palette-1-alpha-25: var(--surface-raised);
+  --palette-2-alpha-5: transparent;
+  --palette-2-alpha-10: var(--surface-subtle);
+  --palette-2-alpha-25: var(--surface-raised);
+  --palette-3-alpha-5: transparent;
+  --palette-3-alpha-10: var(--surface-subtle);
+  --palette-3-alpha-25: var(--surface-raised);
+  --palette-4-alpha-5: transparent;
+  --palette-4-alpha-10: var(--surface-subtle);
+  --palette-4-alpha-25: var(--surface-raised);
+  --palette-5-alpha-5: transparent;
+  --palette-5-alpha-10: var(--surface-subtle);
+  --palette-5-alpha-25: var(--surface-raised);
+
+  --palette-1-light: var(--surface-raised);
+  --palette-2-light: var(--surface-raised);
+  --palette-3-light: var(--surface-raised);
+  --palette-4-light: var(--surface-raised);
+  --palette-5-light: var(--surface-raised);
+
+  --palette-1-alpha: var(--surface-subtle);
+  --palette-2-alpha: var(--surface-subtle);
+  --palette-3-alpha: var(--surface-subtle);
+  --palette-4-alpha: var(--surface-subtle);
+  --palette-5-alpha: var(--surface-subtle);
+
+  --palette-1-shadow: var(--surface-raised);
+  --palette-2-shadow: var(--surface-raised);
+  --palette-3-shadow: var(--surface-raised);
+  --palette-4-shadow: var(--surface-raised);
+  --palette-5-shadow: var(--surface-raised);
+
   --info-panel-bg: var(--surface-raised);
   --info-panel-border: var(--slate-300);
   --info-panel-text: var(--palette-5);
