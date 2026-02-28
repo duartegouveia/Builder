@@ -48,7 +48,7 @@ Semantic surface variables (defined in tokens.css):
 - `--border-subtle`, `--border-strong`, `--text-muted`
 
 ### JavaScript Module Architecture (Refactored)
-The `relation-builder.js` monolith (~29.7K lines) is supported by extracted modules:
+The `relation-builder.js` (~21.3K lines) is supported by extracted modules across 5 directories:
 
 **Core modules** (`client/src/core/`):
 - **constants.js** — Shared constants, column types, palettes, expression registries
@@ -60,12 +60,26 @@ The `relation-builder.js` monolith (~29.7K lines) is supported by extracted modu
 - **validation.js** — Cell validation, number parsing/formatting, uniqueness checks, object validation
 - **rbac.js** — RBAC admin UI, permission matrix, role hierarchy, SoD, enforcement functions
 - **math-analysis.js** — Multivariate analysis: PCA, factor analysis, canonical correlation, MANOVA
+- **hierarchy.js** — Hierarchy navigation (up/down), descendant/ascendant calculations, derived columns
+- **associations.js** — Association predicates, validation, relation creation/configuration/sync
+- **lookups.js** — Lookup predicates, path validation, runtime path resolution
+- **pointers.js** — Pointer predicates, target validation
+- **audit.js** — Audit predicates, column detection, timestamp stamping, display formatting
+
+**View modules** (`client/src/views/`):
+- **pivot.js** — Pivot table config, computation, chart rendering, trendlines, GIF export
+- **correlation.js** — Correlation analysis (Pearson, Spearman, Kendall, Phi, Cramér's V), scatter plots, normality tests
+- **clustering.js** — K-means clustering, t-SNE dimensionality reduction, diagram rendering
+- **matrix.js** — Correlation matrix heatmap, multivariate analysis UI
+- **ai.js** — AI view, prompt history, model fetching, AI history relation
+- **saved.js** — Saved view snapshots, restore, delete, listing
 
 **UI modules** (`client/src/ui/`):
 - **color-wheel.js** — HSL color wheel canvas with drag-and-drop handles
 - **charts.js** — SVG chart generators: histograms, boxplots, violin, KDE, frequency tables
 - **menu-engine.js** — Relation-based horizontal/vertical menu rendering with keyboard navigation
 - **theme-manager.js** — Theme/palette picker, visual styles, color wheel panel, font scale, custom palettes
+- **advanced-search.js** — Advanced search pipeline, operators, criteria, joins, grouping, save/load
 
 **Kind modules** (`client/src/kinds/`):
 - **expression.js** — Mathematical expression rendering (superscript, subscript)
