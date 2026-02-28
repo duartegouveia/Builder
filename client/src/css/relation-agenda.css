@@ -15,7 +15,7 @@
 .rel-agenda-cell:hover { background: var(--bg-hover, var(--primary-50)); }
 .rel-agenda-cell.rel-agenda-today { border-color: var(--accent-color, var(--primary-400)); background: var(--primary-alpha); font-weight: 700; }
 .rel-agenda-cell.rel-agenda-sunday { color: var(--error-500); }
-.rel-agenda-cell.rel-agenda-saturday { color: #fb8c00; }
+.rel-agenda-cell.rel-agenda-saturday { color: var(--palette-3); }
 .rel-agenda-cell.rel-agenda-empty { border: none; background: transparent; cursor: default; }
 .rel-agenda-cell.rel-agenda-empty:hover { background: transparent; }
 .rel-agenda-day-num { font-size: var(--text-sm); line-height: 1.2; }

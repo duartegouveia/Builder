@@ -2,7 +2,7 @@
 
 [data-theme="dark"] .named-colors-bg-toggle button.active {
   border-color: var(--primary-300);
-  box-shadow: 0 0 0 2px rgba(137, 180, 250, 0.3);
+  box-shadow: 0 0 0 2px var(--palette-1-shadow);
 }
 
 /* ─── GUID & ULID ──────────────────────────────────────────── */
@@ -77,8 +77,8 @@
 }
 
 .rbac-cell-deny {
-  background: rgba(244, 67, 54, 0.15);
-  color: #c62828;
+  background: var(--palette-5-alpha);
+  color: var(--palette-5-dark);
 }
 
 .rbac-cell-inherited {
@@ -110,27 +110,27 @@
 }
 
 .rbac-conflict-warning {
-  background: rgba(255, 152, 0, 0.15);
-  border: 1px solid #ff9800;
+  background: var(--palette-3-alpha);
+  border: 1px solid var(--palette-3);
   border-radius: var(--radius-xs);
   padding: var(--space-2);
   margin: 4px 0;
-  color: #e65100;
+  color: var(--palette-3-dark);
 }
 
 [data-theme="dark"] .rbac-cell-allow {
   background: var(--success-200);
-  color: #81c784;
+  color: var(--palette-2);
 }
 
 [data-theme="dark"] .rbac-cell-deny {
-  background: rgba(244, 67, 54, 0.2);
-  color: #ef9a9a;
+  background: var(--palette-5-alpha);
+  color: var(--palette-5);
 }
 
 [data-theme="dark"] .rbac-conflict-warning {
-  background: rgba(255, 152, 0, 0.2);
-  color: #ffb74d;
+  background: var(--palette-3-alpha);
+  color: var(--palette-3);
 }
 
 /* ─── Credit Card ──────────────────────────────────────────── */
@@ -323,8 +323,8 @@
 }
 
 .fid-generate-btn {
-  background: #d8f3dc;
-  border: 1px solid #95d5b2;
+  background: var(--palette-2-light);
+  border: 1px solid var(--palette-2);
   border-radius: var(--radius-xs);
   cursor: pointer;
   padding: var(--space-1) var(--space-2);
@@ -333,30 +333,30 @@
 }
 
 .fid-generate-btn:hover {
-  background: #b7e4c7;
+  background: var(--palette-2);
 }
 
 .fid-nato-tooltip {
   display: block;
   width: 100%;
   font-size: 0.75em;
-  color: #6c757d;
+  color: var(--muted-foreground);
   margin-top: 2px;
   font-style: italic;
 }
 
 [data-theme='dark'] .fid-cell-display {
-  color: #95d5b2;
+  color: var(--palette-2);
 }
 
 [data-theme='dark'] .fid-generate-btn {
-  background: #1b4332;
-  border-color: var(--success-700);
-  color: #b7e4c7;
+  background: var(--palette-2-dark);
+  border-color: var(--palette-2);
+  color: var(--palette-2-light);
 }
 
 [data-theme='dark'] .fid-nato-tooltip {
-  color: #8b949e;
+  color: var(--muted-foreground);
 }
 
 /* Code Kind */
@@ -378,7 +378,7 @@
 
 .code-lang-badge {
   display: inline-block;
-  background: #0d6efd;
+  background: var(--palette-1);
   color: var(--white);
   font-size: 0.7em;
   font-weight: var(--font-semibold);
@@ -426,10 +426,10 @@
 }
 
 [data-theme='dark'] .code-cell-display code {
-  background: #2d333b;
-  color: #adbac7;
+  background: var(--slate-200);
+  color: var(--foreground);
 }
 
 [data-theme='dark'] .code-lang-badge {
-  background: #1f6feb;
+  background: var(--palette-1);
 }

@@ -99,13 +99,14 @@
   max-width: 200px;
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--input-bg, var(--white));
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
 }
 .rel-options-input:focus {
   outline: none;
-  border-color: var(--primary, var(--primary-500));
+  border-color: var(--input-border-focus);
+  box-shadow: var(--shadow-focus);
 }
 .rel-options-default-tag {
   font-size: var(--text-2xs);

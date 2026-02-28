@@ -221,24 +221,7 @@
 .grid { display: grid; }
 
 /* ===== Scrollbar ===== */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--slate-100);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--slate-300);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--slate-400);
-}
+/* (handled globally in styles.css via scrollbar tokens) */
 
 /* ===== Cursor ===== */
 .cursor-pointer { cursor: pointer; }

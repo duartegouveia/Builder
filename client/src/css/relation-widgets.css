@@ -240,7 +240,7 @@
 
 [data-theme="dark"] .accordion-select-sort-toggle:hover {
   background: var(--primary-alpha);
-  color: #b4d0fb;
+  color: var(--palette-1-light);
 }
 
 /* ===== Dark Mode: Association Companion Dropdown ===== */

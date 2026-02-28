@@ -31166,7 +31166,23 @@ function init() {
   if (themePicker) {
     let currentThemeId = localStorage.getItem('relation_visual_theme') || 'default';
     const expandedGroups = {};
-    VISUAL_THEMES.forEach(g => { expandedGroups[g.group] = true; });
+
+    function findGroupForTheme(id) {
+      for (const g of VISUAL_THEMES) {
+        for (const th of g.themes) {
+          if (th.id === id) return g.group;
+        }
+      }
+      return null;
+    }
+
+    function collapseAllExpandOnlyCurrent() {
+      VISUAL_THEMES.forEach(g => { expandedGroups[g.group] = false; });
+      const activeGroup = findGroupForTheme(currentThemeId);
+      if (activeGroup) expandedGroups[activeGroup] = true;
+    }
+
+    collapseAllExpandOnlyCurrent();
 
     function findThemeById(id) {
       for (const g of VISUAL_THEMES) {
@@ -31195,6 +31211,7 @@ function init() {
         document.documentElement.setAttribute('data-visual-theme', id);
       }
       localStorage.setItem('relation_visual_theme', id);
+      collapseAllExpandOnlyCurrent();
       renderPicker();
     }
 
@@ -31281,6 +31298,22 @@ function init() {
       displayBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = dropdown.style.display !== 'none';
+        if (!isOpen) {
+          collapseAllExpandOnlyCurrent();
+          dropdown.querySelectorAll('.theme-picker-group').forEach(section => {
+            const groupHeader = section.querySelector('.theme-picker-group-header');
+            const groupBody = section.querySelector('.theme-picker-group-body');
+            const groupArrow = section.querySelector('.theme-picker-arrow');
+            if (groupHeader && groupBody && groupArrow) {
+              const groupKey = Array.from(dropdown.children).indexOf(section);
+              const groupName = VISUAL_THEMES[groupKey] ? VISUAL_THEMES[groupKey].group : null;
+              if (groupName !== null) {
+                groupBody.style.display = expandedGroups[groupName] ? 'block' : 'none';
+                groupArrow.textContent = expandedGroups[groupName] ? '▾' : '▸';
+              }
+            }
+          });
+        }
         dropdown.style.display = isOpen ? 'none' : 'block';
         displayBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       });

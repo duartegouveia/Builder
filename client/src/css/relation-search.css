@@ -85,13 +85,13 @@
 
 .adv-search-group-header .logic-btn.logic-and {
   background: var(--primary-100);
-  color: #1e40af;
+  color: var(--palette-1-dark);
   border-color: var(--primary-300);
 }
 
 .adv-search-group-header .logic-btn.logic-or {
   background: var(--amber-100);
-  color: #92400e;
+  color: var(--palette-3-dark);
   border-color: var(--amber-300);
 }
 
@@ -341,7 +341,7 @@
 }
 
 .adv-search-op-join {
-  border-left: 3px solid #8b5cf6;
+  border-left: 3px solid var(--palette-4);
 }
 
 .adv-search-op-groupby {
@@ -353,7 +353,7 @@
 }
 
 .adv-op-header-join {
-  background: #f5f3ff;
+  background: var(--palette-4-alpha);
 }
 
 .adv-op-header-groupby {
@@ -382,9 +382,9 @@
 
 .adv-op-select {
   color: var(--foreground);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   font-family: inherit;
@@ -393,9 +393,9 @@
 
 .adv-op-input {
   color: var(--foreground);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   font-family: inherit;

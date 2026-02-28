@@ -73,7 +73,7 @@
 /* --- Advanced Search --- */
 
 [data-theme="dark"] .adv-op-header-join {
-  background: #1e1030;
+  background: var(--palette-4-dark);
 }
 
 /* --- Paper Form (print) --- */
@@ -125,17 +125,7 @@
 /* --- Copy Count Input --- */
 
 /* --- Dark Mode Scrollbars --- */
-
-[data-theme="dark"] *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-[data-theme="dark"] *::-webkit-scrollbar-thumb {
-  background: var(--slate-300);
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--card);
-}
+/* (handled globally in styles.css via scrollbar tokens) */
 
 .drag-handle {
   cursor: grab;

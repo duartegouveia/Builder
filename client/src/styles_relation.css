@@ -9384,17 +9384,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 /* --- Copy Count Input --- */
 
 /* --- Dark Mode Scrollbars --- */
-
-[data-theme="dark"] *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-[data-theme="dark"] *::-webkit-scrollbar-thumb {
-  background: var(--slate-300);
-  border-radius: 5px;
-  border: 2px solid var(--card);
-}
+/* (handled globally in styles.css via scrollbar tokens) */
 
 .drag-handle {
   cursor: grab;
