@@ -53,6 +53,7 @@ import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegati
 import { setDemoDeps, generateDemoRelation } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
+import { renderSchemaNav } from './ui/schema-nav.js';
 
 function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
@@ -6037,6 +6038,14 @@ function init() {
   }
 
   rbacEnforceMenuVisibility(document.querySelector('.main-nav-menu'));
+
+  var schemaNavContainer = document.querySelector('[data-testid="schema-nav-menu"]');
+  if (schemaNavContainer) {
+    renderSchemaNav(schemaNavContainer, {
+      loadRelation: loadRelationFromEntity,
+      getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
+    });
+  }
 
   const _urlParams = new URLSearchParams(window.location.search);
   const _openTabToken = _urlParams.get('open_tab_token');

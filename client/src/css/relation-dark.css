@@ -203,6 +203,30 @@
   background: transparent;
 }
 
+/* --- Schema Navigation --- */
+[data-theme="dark"] .schema-nav-menu {
+  background: var(--surface-subtle);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .schema-nav-dropdown,
+[data-theme="dark"] .schema-nav-sub-panel {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .schema-nav-folder-label {
+  color: var(--slate-500);
+}
+
+[data-theme="dark"] .schema-nav-entity-btn:hover {
+  color: var(--palette-2);
+}
+
+[data-theme="dark"] .schema-nav-accordion-body {
+  border-left-color: var(--slate-300);
+}
+
 /* --- Global button override --- */
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
 [data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {

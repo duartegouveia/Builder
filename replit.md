@@ -94,6 +94,7 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 - **cell-renderers.js** — Association/Pointer/Calendar cell builders, multi-input, association add/remove
 - **cell-editors.js** — Input factory for all column types (createInputForType)
 - **accordion.js** — Accordion select widget with collapsible sections
+- **schema-nav.js** — Schema.org hierarchy navigation menu (916 entities, accordion/sub-panel, virtual/real entity logic)
 
 **Kind modules** (`client/src/kinds/`):
 - **expression.js** — Mathematical expression rendering (superscript, subscript)
