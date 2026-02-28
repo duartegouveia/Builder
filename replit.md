@@ -47,6 +47,34 @@ Semantic surface variables (defined in tokens.css):
 - `--surface-base`, `--surface-subtle`, `--surface-raised`, `--surface-overlay`, `--surface-inset`
 - `--border-subtle`, `--border-strong`, `--text-muted`
 
+### JavaScript Module Architecture (Refactored)
+The `relation-builder.js` monolith (~29.7K lines) is supported by extracted modules:
+
+**Core modules** (`client/src/core/`):
+- **constants.js** — Shared constants, column types, palettes, expression registries
+- **state.js** — Application state management
+- **utils.js** — Shared utility functions (escapeHtml, etc.)
+- **color-harmony.js** — HSL color conversions, harmony strategies (8 modes), i18n labels
+- **logger.js** — Logging utilities
+- **kind-registry.js** — Column kind registration
+- **validation.js** — Cell validation, number parsing/formatting, uniqueness checks, object validation
+- **rbac.js** — RBAC admin UI, permission matrix, role hierarchy, SoD, enforcement functions
+- **math-analysis.js** — Multivariate analysis: PCA, factor analysis, canonical correlation, MANOVA
+
+**UI modules** (`client/src/ui/`):
+- **color-wheel.js** — HSL color wheel canvas with drag-and-drop handles
+- **charts.js** — SVG chart generators: histograms, boxplots, violin, KDE, frequency tables
+- **menu-engine.js** — Relation-based horizontal/vertical menu rendering with keyboard navigation
+- **theme-manager.js** — Theme/palette picker, visual styles, color wheel panel, font scale, custom palettes
+
+**Kind modules** (`client/src/kinds/`):
+- **expression.js** — Mathematical expression rendering (superscript, subscript)
+- **multi-kind.js** — Multi-kind selectors, collection editors
+- **guid.js**, **ulid.js**, **credit-card.js**, **bank-account.js**, **isbn.js**, **regexp.js**, **fid.js** — Specialized data type handlers
+
+**Data modules** (`client/src/data/`):
+- **export.js**, **import.js**, **integrity.js** — Data import/export and integrity checks
+
 ### Key Features
 -   **Relation Builder**: An advanced data table interface supporting pagination, selection, multi-column sorting, advanced filtering, conditional formatting, grouping, infinite relation nesting, and an AI assistant integration. It handles various data types (Extended Column Kinds), uniqueness constraints, derived columns, and provides multiple views (Table, Cards, Agenda, Pivot, Analysis, AI, Saved). Role-Based Access Control (RBAC) with an administrative UI is implemented for granular permissions.
 -   **Virtual Keyboard**: Provides comprehensive Unicode character input with hierarchical browsing, transliteration, autocomplete, and mobile responsiveness.
