@@ -63,6 +63,19 @@ export const ALL_FILES_JS = [
   'data/integrity.js',
   'data/parsers.js',
   'data/schema.js',
+  'schema/schema-thing.js',
+  'schema/schema-action.js',
+  'schema/schema-biochementity.js',
+  'schema/schema-creativework.js',
+  'schema/schema-event.js',
+  'schema/schema-intangible.js',
+  'schema/schema-medicalentity.js',
+  'schema/schema-organization.js',
+  'schema/schema-person.js',
+  'schema/schema-place.js',
+  'schema/schema-product.js',
+  'schema/schema-taxon.js',
+  'schema/schema-registry.js',
 ];
 
 export const ALL_FILES_CSS = [

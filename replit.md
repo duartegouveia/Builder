@@ -105,6 +105,23 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 - **parsers.js** — CSV/JSON/XML/HTML/ExcelXML file parsers (pure functions)
 - **schema.js** — Relation serialization, output formatting, defaults filtering/expansion
 
+**Schema.org modules** (`client/src/schema/`):
+- 916 `SCHEMA_*_JSON` constants representing all schema.org entity types (Thing→Taxon hierarchy)
+- Each constant is a relation definition with columns in att-type format, i18n (6 languages: en/pt/es/it/de/fr), semantic column ordering, cardinality inference, value metadata (suffixes/prefixes/formats)
+- **schema-thing.js** — Thing (root, 1 entity)
+- **schema-action.js** — Action + descendants (116 entities)
+- **schema-biochementity.js** — BioChemEntity + descendants (5 entities)
+- **schema-creativework.js** — CreativeWork + descendants (175 entities)
+- **schema-event.js** — Event + descendants (36 entities)
+- **schema-intangible.js** — Intangible + descendants (266 entities)
+- **schema-medicalentity.js** — MedicalEntity + descendants (68 entities)
+- **schema-organization.js** — Organization + descendants (167 entities)
+- **schema-person.js** — Person (1 entity)
+- **schema-place.js** — Place + descendants (70 entities)
+- **schema-product.js** — Product + descendants (10 entities)
+- **schema-taxon.js** — Taxon (1 entity)
+- **schema-registry.js** — Central registry: ALL_SCHEMA_ENTITIES array, SCHEMA_HIERARCHY map, getSchemaEntity() lookup
+
 ### Key Features
 -   **Relation Builder**: An advanced data table interface supporting pagination, selection, multi-column sorting, advanced filtering, conditional formatting, grouping, infinite relation nesting, and an AI assistant integration. It handles various data types (Extended Column Kinds), uniqueness constraints, derived columns, and provides multiple views (Table, Cards, Agenda, Pivot, Analysis, AI, Saved). Role-Based Access Control (RBAC) with an administrative UI is implemented for granular permissions.
 -   **Virtual Keyboard**: Provides comprehensive Unicode character input with hierarchical browsing, transliteration, autocomplete, and mobile responsiveness.
