@@ -1,5 +1,32 @@
 // ─── Constants & Defaults ─────────────────────────────────────────────
 
+export const ALL_FILES_JS = [
+  'relation-builder.js',
+  'relation-translations.js',
+  'relation-agenda.js',
+  'touch-tooltip.js',
+  'virtual-keyboard.js',
+  'calendar-engine.js',
+  'entities_as_json.js',
+  'dictionaries.js',
+  'unicode-data.js',
+  'core/constants.js',
+  'core/state.js',
+  'core/utils.js',
+  'core/kind-registry.js',
+  'core/logger.js',
+  'kinds/guid.js',
+  'kinds/ulid.js',
+  'kinds/credit-card.js',
+  'kinds/bank-account.js',
+  'kinds/isbn.js',
+  'kinds/regexp.js',
+  'kinds/fid.js',
+  'data/export.js',
+  'data/import.js',
+  'data/integrity.js',
+];
+
 export const COLUMN_TYPES = ['id', 'boolean', 'string', 'textarea', 'int', 'float', 'date', 'datetime', 'time', 'relation', 'select', 'color'];
 
 export const ALL_LANGUAGES = {
