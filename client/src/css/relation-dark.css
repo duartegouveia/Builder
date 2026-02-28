@@ -35,16 +35,7 @@
   border-bottom: 2px solid var(--palette-1);
 }
 
-/* --- Zebra stripes --- */
-[data-theme="dark"] .relation-table tbody tr:nth-child(even) {
-  background: var(--surface-subtle);
-}
-
-[data-theme="dark"] .relation-table tbody tr:hover {
-  background: var(--surface-raised);
-}
-
-/* --- Conditional formatting backgrounds → neutral + text color --- */
+/* --- Conditional formatting --- */
 [data-theme="dark"] .cond-fmt-red {
   background: var(--surface-raised);
   color: var(--palette-5);
@@ -60,22 +51,28 @@
   color: var(--palette-4);
 }
 
-/* --- Selection --- */
-[data-theme="dark"] .relation-table tbody tr.selected {
+/* --- Zebra stripes & hover --- */
+[data-theme="dark"] .relation-table tbody tr:nth-child(even) {
+  background: var(--surface-subtle);
+}
+
+[data-theme="dark"] .relation-table tbody tr:hover {
   background: var(--surface-raised);
 }
 
-[data-theme="dark"] .relation-table tbody tr.selected:hover {
+/* --- Row selection --- */
+[data-theme="dark"] .row-selected {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .row-selected:hover {
   background: var(--surface-overlay);
 }
 
-/* --- Drag states --- */
-[data-theme="dark"] .drag-over-above {
-  background: var(--surface-raised);
-}
-
-[data-theme="dark"] .drag-over-below {
-  background: var(--surface-raised);
+/* --- Parent nav button --- */
+[data-theme="dark"] .btn-parent-up:hover:not(:disabled) {
+  background: var(--surface-overlay);
+  color: var(--palette-2);
 }
 
 /* --- Column Menu --- */
@@ -84,19 +81,25 @@
   color: var(--palette-3);
 }
 
+[data-theme="dark"] .column-menu-item:hover {
+  background: var(--surface-raised);
+}
+
 [data-theme="dark"] .column-menu-item.active {
   background: var(--surface-overlay);
   color: var(--palette-4);
 }
 
-[data-theme="dark"] .accordion-header:hover,
-[data-theme="dark"] .filter-row:hover {
+[data-theme="dark"] .accordion-header:hover {
   background: var(--surface-raised);
 }
 
-[data-theme="dark"] .accordion-header.active {
+[data-theme="dark"] .always-visible-menu .column-menu-item:hover {
   background: var(--surface-raised);
-  color: var(--palette-2);
+}
+
+[data-theme="dark"] .checked-actions-menu .column-menu-item:hover {
+  background: var(--surface-raised);
 }
 
 /* --- Stats Panel --- */
@@ -109,11 +112,42 @@
   color: var(--palette-3);
 }
 
+[data-theme="dark"] .legend-box {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .legend-data-line {
+  background: var(--palette-1);
+}
+
+[data-theme="dark"] .violin-info-badge {
+  background: var(--surface-overlay);
+  color: var(--palette-4);
+}
+
+/* --- Pagination --- */
+[data-theme="dark"] .btn-page:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
 /* --- View Tabs --- */
+[data-theme="dark"] .view-tab:hover {
+  background: var(--surface-raised);
+}
+
 [data-theme="dark"] .view-tab.active {
   background: var(--surface-overlay);
   color: var(--palette-4);
   border-bottom-color: var(--palette-4);
+}
+
+/* --- Nav breadcrumb --- */
+[data-theme="dark"] .nav-breadcrumb-item {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .nav-breadcrumb-item:hover {
+  background: var(--surface-overlay);
 }
 
 /* --- AI Panel --- */
@@ -145,6 +179,10 @@
   color: var(--palette-3);
 }
 
+[data-theme="dark"] .ai-comparison-content tr:nth-child(even) td {
+  background: var(--surface-subtle);
+}
+
 /* --- Help Panels --- */
 [data-theme="dark"] .pivot-help-panel,
 [data-theme="dark"] .analysis-help-panel,
@@ -152,6 +190,38 @@
   background: var(--surface-raised);
   border-color: var(--slate-300);
   color: var(--palette-5);
+}
+
+/* --- Integrity entries --- */
+[data-theme="dark"] .integrity-entry.integrity-error {
+  background: var(--surface-raised);
+  color: var(--palette-5);
+}
+
+[data-theme="dark"] .integrity-entry.integrity-warning {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+}
+
+/* --- Structure rows --- */
+[data-theme="dark"] .structure-row-detail.open {
+  background: var(--surface-raised);
+  color: var(--palette-1);
+}
+
+[data-theme="dark"] .structure-row-detail.open:hover {
+  background: var(--surface-overlay);
+}
+
+[data-theme="dark"] .structure-conversion-info.lossy {
+  background: var(--surface-raised);
+  color: var(--palette-3);
+}
+
+/* --- Multi input add button --- */
+[data-theme="dark"] .multi-input-add.multi-input-add-round:hover {
+  background: var(--surface-overlay);
+  color: var(--palette-1);
 }
 
 /* --- Menu Engine --- */
@@ -181,7 +251,28 @@
   border-color: var(--slate-500);
 }
 
-/* --- Colors / Named Colors --- */
+[data-theme="dark"] .theme-picker-option.active {
+  background: var(--surface-overlay);
+  color: var(--palette-1);
+}
+
+/* --- Colors / FID / Code badges --- */
+[data-theme="dark"] .fid-generate-btn {
+  background: var(--surface-raised);
+  color: var(--palette-2);
+  border: 1px solid var(--palette-2);
+}
+
+[data-theme="dark"] .fid-generate-btn:hover {
+  background: var(--surface-overlay);
+  color: var(--palette-2);
+}
+
+[data-theme="dark"] .code-lang-badge {
+  background: var(--surface-overlay);
+  color: var(--palette-1);
+}
+
 [data-theme="dark"] .named-colors-bg-toggle button.active {
   border-color: var(--primary-300);
   box-shadow: 0 0 0 2px var(--palette-1-shadow);
@@ -217,6 +308,56 @@
 [data-theme="dark"] .rbac-sod-warning {
   background: var(--surface-raised);
   color: var(--palette-3);
+  border-left-color: var(--palette-3);
+}
+
+/* --- Multikind / Collection --- */
+[data-theme="dark"] .multikind-option.active {
+  background: var(--surface-overlay);
+  color: var(--palette-1);
+}
+
+[data-theme="dark"] .multikind-option:hover {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .btn-collection-remove:hover {
+  background: var(--surface-overlay);
+  color: var(--palette-5);
+}
+
+/* --- Cards view --- */
+[data-theme="dark"] .relation-card.selected {
+  background: var(--surface-raised);
+  border-color: var(--palette-1);
+}
+
+[data-theme="dark"] .gps-card-icon:hover,
+[data-theme="dark"] .html-card-icon:hover,
+[data-theme="dark"] .button-card-icon:hover {
+  background: var(--surface-overlay);
+}
+
+/* --- Search --- */
+[data-theme="dark"] .search-highlight,
+[data-theme="dark"] .quick-search-tag {
+  background: var(--surface-raised);
+  color: var(--palette-4);
+}
+
+/* --- Row operations --- */
+[data-theme="dark"] .nested-relation-table-dynamic tbody tr:hover {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .paper-form-header {
+  background: var(--surface-raised);
+  color: var(--palette-1);
+}
+
+[data-theme="dark"] .nested-relation-header {
+  background: var(--surface-raised);
+  color: var(--palette-4);
 }
 
 /* --- Accordion Sort Toggle --- */
@@ -239,69 +380,18 @@
   color: var(--slate-500);
 }
 
-/* --- Cards view --- */
-[data-theme="dark"] .relation-card.selected {
-  background: var(--surface-raised);
-  border-color: var(--palette-1);
-}
-
-/* --- Breadcrumb nav --- */
-[data-theme="dark"] .nav-breadcrumb-item:hover {
-  background: var(--surface-raised);
-}
-
-/* --- Row operations (paper form, nested) --- */
-[data-theme="dark"] .paper-form-header {
-  background: var(--surface-raised);
-  color: var(--palette-1);
-}
-
-[data-theme="dark"] .nested-relation-header {
-  background: var(--surface-raised);
-  color: var(--palette-4);
-}
-
-/* --- Search highlights --- */
-[data-theme="dark"] .search-highlight {
-  background: var(--surface-overlay);
-  color: var(--palette-4);
-}
-
-/* --- Multikind option active --- */
-[data-theme="dark"] .multikind-option.active {
-  background: var(--surface-overlay);
-  color: var(--palette-1);
-}
-
-/* --- Collection remove button hover --- */
-[data-theme="dark"] .btn-collection-remove:hover {
-  background: var(--surface-overlay);
-  color: var(--palette-5);
-}
-
-/* --- Info panels (tokens.css vars use palette-5 backgrounds) --- */
+/* --- Info panels --- */
 [data-theme="dark"] .info-panel,
 [data-theme="dark"] [class*="info-panel"] {
   background: var(--surface-raised);
   border-color: var(--slate-300);
 }
 
-/* --- View sections with palette backgrounds --- */
+/* --- View sections --- */
 [data-theme="dark"] .pivot-stats-card,
 [data-theme="dark"] .analysis-stats-card {
   background: var(--surface-raised);
   border-color: var(--slate-300);
-}
-
-/* --- Nav active states --- */
-[data-theme="dark"] .view-tab:hover {
-  background: var(--surface-raised);
-}
-
-/* --- Quick search active filter tag --- */
-[data-theme="dark"] .quick-search-tag {
-  background: var(--surface-raised);
-  color: var(--palette-4);
 }
 
 /* --- Color Wheel Panel --- */
