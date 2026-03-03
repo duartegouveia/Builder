@@ -10,6 +10,7 @@ window.currentUserUTC = parseFloat(localStorage.getItem('relation_utc') || Strin
 window.currentUser = localStorage.getItem('relation_user') || 'DuarteGouveia';
 window.decimalSeparator = localStorage.getItem('relation_decimal_sep') || '.';
 window.thousandsSeparator = localStorage.getItem('relation_thousands_sep') || ',';
+window.templateName = '';
 
 import { generateGuid, validateGuid, formatGuidValue } from './kinds/guid.js';
 import { ULID_CHARS, generateUlid, validateUlid, formatUlidValue, ulidTimestamp } from './kinds/ulid.js';
@@ -31,7 +32,7 @@ import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, cal
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
-import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath } from './core/hierarchy.js';
+import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn } from './core/hierarchy.js';
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
@@ -50,11 +51,13 @@ import { setFilteringDeps, applyFilters, matchesCriteria, getUniqueValuesForColu
 import { setCellEditorDeps, createInputForType, getInputType, getInputSizeClass, formatValueForInput } from './ui/cell-editors.js';
 import { parseCSV, detectCSVSeparator, parseCSVLine, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './data/parsers.js';
 import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, initRelationFieldsInContainer, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput } from './ui/row-operations.js';
-import { setDemoDeps, generateDemoRelation } from './core/demo.js';
+import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav } from './ui/schema-nav.js';
 import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
+import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
+import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode } from './core/templates.js';
 
 function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
@@ -908,7 +911,30 @@ setDemoDeps({
   getMultiBaseType: getMultiBaseType,
   isAuditAtt: isAuditAtt,
   getAuditKind: getAuditKind,
-  createEmptyFileRelation: createEmptyFileRelation
+  createEmptyFileRelation: createEmptyFileRelation,
+  getAtt: getAtt,
+  getColumnOptions: getColumnOptions
+});
+
+setInheritanceDeps({
+  all_entities: all_entities,
+  getAtt: getAtt,
+  resolveColumnKind: resolveColumnKind,
+  generateGuid: generateGuid,
+  getNextNegativeId: getNextNegativeId,
+  showToast: showToast,
+  renderTable: renderTable
+});
+
+setTemplateDeps({
+  all_entities: all_entities,
+  getNextNegativeId: getNextNegativeId,
+  generateGuid: generateGuid,
+  generateUlid: generateUlid,
+  generateFid: generateFid,
+  resolveColumnKind: resolveColumnKind,
+  showToast: showToast,
+  renderTable: renderTable
 });
 
 setCardsDeps({
@@ -1142,7 +1168,8 @@ setRowOpsDeps({
   updateSelectSupplementaryOnSave: updateSelectSupplementaryOnSave,
   getDetailPanel: getDetailPanel,
   resolveOptionsForDisplay: resolveOptionsForDisplay,
-  syncCounterpartAssociation: syncCounterpartAssociation
+  syncCounterpartAssociation: syncCounterpartAssociation,
+  showSpecializeDialog: showSpecializeDialog
 });
 
 function convertValue(val, targetKind) {
@@ -1762,6 +1789,8 @@ function syncFooterColumnWidths(mainTable, footerTable) {
 
 function renderTable(st = state) {
   try {
+  syncItemsForMode(st);
+  
   // Update group-by panel
   renderGroupByPanel(st);
   
@@ -1772,10 +1801,27 @@ function renderTable(st = state) {
   
   if (!container) return;
   container.innerHTML = '';
+
+  if (isTemplateMode()) {
+    const banner = document.createElement('div');
+    banner.className = 'template-mode-banner';
+    banner.style.cssText = 'background:linear-gradient(90deg,#f59e0b22,#f59e0b11);border:1px solid #f59e0b55;border-radius:6px;padding:6px 14px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:13px;';
+    banner.innerHTML = '<span style="font-size:16px;">📐</span><strong>' + escapeHtml((window.tf || function(x){return x;})('relation.template.current_mode', { name: window.templateName })) + '</strong>';
+    const exitBtn = document.createElement('button');
+    exitBtn.style.cssText = 'margin-left:auto;padding:2px 10px;border-radius:4px;border:1px solid #f59e0b88;background:#f59e0b22;cursor:pointer;font-size:12px;';
+    exitBtn.textContent = (window.t || function(x){return x;})('relation.template.exit_mode');
+    exitBtn.addEventListener('click', () => { exitTemplateMode(st); renderTable(st); });
+    banner.appendChild(exitBtn);
+    container.appendChild(banner);
+  }
   
   if (!st.relation || !st.relation.columns || !st.relation.items) {
-    container.innerHTML = '<p class="text-muted-foreground">No data to display</p>';
+    container.innerHTML += '<p class="text-muted-foreground">No data to display</p>';
     return;
+  }
+  
+  if (st.rel_options.show_hierarchy && st.rel_options.hierarchy_childs_column) {
+    computeHierarchyChildsColumn(st);
   }
   
   // Apply filters and sorting
@@ -3433,9 +3479,14 @@ function initRelationInstance(container, relationData, options = {}) {
     show_stats: parsedRelOptions.show_stats ?? DEFAULT_REL_OPTIONS.show_stats,
     show_hierarchy: parsedRelOptions.show_hierarchy ?? DEFAULT_REL_OPTIONS.show_hierarchy,
     hierarchy_column: parsedRelOptions.hierarchy_column ?? DEFAULT_REL_OPTIONS.hierarchy_column,
+    hierarchy_childs_column: parsedRelOptions.hierarchy_childs_column ?? DEFAULT_REL_OPTIONS.hierarchy_childs_column,
     hierarchy_show_column: parsedRelOptions.hierarchy_show_column ?? DEFAULT_REL_OPTIONS.hierarchy_show_column,
     hierarchy_root_value: parsedRelOptions.hierarchy_root_value ?? DEFAULT_REL_OPTIONS.hierarchy_root_value,
     hierarchy_initial_value: parsedRelOptions.hierarchy_initial_value ?? DEFAULT_REL_OPTIONS.hierarchy_initial_value,
+    show_is_a: parsedRelOptions.show_is_a ?? DEFAULT_REL_OPTIONS.show_is_a,
+    is_a_column: parsedRelOptions.is_a_column ?? DEFAULT_REL_OPTIONS.is_a_column,
+    can_be_column: parsedRelOptions.can_be_column ?? DEFAULT_REL_OPTIONS.can_be_column,
+    show_templates: parsedRelOptions.show_templates ?? DEFAULT_REL_OPTIONS.show_templates,
     single_item_mode: parsedRelOptions.single_item_mode ?? DEFAULT_REL_OPTIONS.single_item_mode,
     label_field_top_down: parsedRelOptions.label_field_top_down ?? DEFAULT_REL_OPTIONS.label_field_top_down,
     OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,
@@ -3473,6 +3524,8 @@ function initRelationInstance(container, relationData, options = {}) {
       }
     }
   }
+
+  if (!relationData.template_items) relationData.template_items = {};
 
   resolveRelOptionsNamedReferences(instanceState);
 
@@ -4290,7 +4343,16 @@ setAdvancedSearchDeps({
   clearDetailPanel: clearDetailPanel,
   outputRelationState: outputRelationState,
   outputRelationStateFull: outputRelationStateFull,
-  getColumnOptions: getColumnOptions
+  getColumnOptions: getColumnOptions,
+  showTemplateEnterDialog: showTemplateEnterDialog,
+  showTemplateApplyDialog: showTemplateApplyDialog,
+  isTemplateMode: isTemplateMode,
+  getActiveItems: getActiveItems,
+  enterTemplateMode: enterTemplateMode,
+  exitTemplateMode: exitTemplateMode,
+  generateDemoDataForEntity: generateDemoDataForEntity,
+  getColumnGenerationInfo: getColumnGenerationInfo,
+  resolveColumnKind: resolveColumnKind
 });
 
 // Wrapper functions for parametrized view rendering - all views use same code path

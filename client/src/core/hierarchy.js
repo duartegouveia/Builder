@@ -213,6 +213,32 @@ export function getHierarchyDescendantIds(st, parentValue) {
   return descendants;
 }
 
+export function computeHierarchyChildsColumn(st) {
+  const childsColName = st.rel_options.hierarchy_childs_column;
+  if (!childsColName) return;
+  const childsColIdx = st.columnNames.indexOf(childsColName);
+  if (childsColIdx < 0) return;
+  const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
+  if (idColIdx < 0) return;
+
+  const childrenMap = {};
+  for (const item of st.relation.items) {
+    const parentVal = getHierarchyParentId(st, item);
+    if (parentVal !== '') {
+      if (!childrenMap[parentVal]) childrenMap[parentVal] = [];
+      const childId = item[idColIdx];
+      if (childId != null) childrenMap[parentVal].push(String(childId));
+    }
+  }
+
+  for (const item of st.relation.items) {
+    const itemId = item[idColIdx];
+    const key = itemId != null ? String(itemId) : '';
+    const children = childrenMap[key] || [];
+    item[childsColIdx] = children.length > 0 ? children.join(',') : '';
+  }
+}
+
 export function getHierarchyPathString(st, itemId) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   const labelColIdx = st.columnTypes.findIndex((tp, i) => i !== idColIdx && (tp === 'string' || tp === 'textarea'));

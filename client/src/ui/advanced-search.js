@@ -46,6 +46,12 @@ function outputRelationState(st) { if (_deps.outputRelationState) _deps.outputRe
 function outputRelationStateFull(st) { if (_deps.outputRelationStateFull) _deps.outputRelationStateFull(st); }
 function getColumnOptions(st, name) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, name) : {}; }
 function getAllEntities() { return _deps.all_entities || {}; }
+function showTemplateEnterDialog(st) { if (_deps.showTemplateEnterDialog) _deps.showTemplateEnterDialog(st); }
+function showTemplateApplyDialog(st) { if (_deps.showTemplateApplyDialog) _deps.showTemplateApplyDialog(st); }
+function isTemplateModeActive() { return _deps.isTemplateMode ? _deps.isTemplateMode() : false; }
+function getActiveItemsForSt(st) { return _deps.getActiveItems ? _deps.getActiveItems(st) : (st.relation ? st.relation.items : []); }
+function generateDemoDataForEntity(st, count) { return _deps.generateDemoDataForEntity ? _deps.generateDemoDataForEntity(st, count) : []; }
+function getColumnGenerationInfo(st) { return _deps.getColumnGenerationInfo ? _deps.getColumnGenerationInfo(st) : { generate: [], skip: [] }; }
 
 export function getOperatorsForType(type) {
   const common = [
@@ -1646,7 +1652,11 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
     'Integrity Check': { value: 'integrity-check', icon: '🔍', label: t('relation.rowops.integrity_check') },
     'Output State': { value: 'output-state', icon: '📋', label: t('relation.rowops.output_state') },
     'Output State Full': { value: 'output-state-full', icon: '📋', label: t('relation.rowops.output_state_full') },
-    'Relation JSON': { value: 'relation-json-toggle', icon: '{ }', label: t('relation.rowops.relation_json') }
+    'Relation JSON': { value: 'relation-json-toggle', icon: '{ }', label: t('relation.rowops.relation_json') },
+    'Template Enter': { value: 'template-enter', icon: '📐', label: t('relation.template.enter_mode') },
+    'Template Exit': { value: 'template-exit', icon: '🚪', label: t('relation.template.exit_mode') },
+    'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
+    'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') }
   };
   
   const maxReached = st ? isCardinalityMaxReached(st) : false;
@@ -1798,8 +1808,144 @@ export function handleAlwaysVisibleAction(st, action) {
     return;
   }
 
+  // Template Enter
+  if (action === 'template-enter') {
+    showTemplateEnterDialog(st);
+    return;
+  }
+
+  // Template Exit
+  if (action === 'template-exit') {
+    if (_deps.exitTemplateMode) {
+      _deps.exitTemplateMode(st);
+    } else if (typeof window !== 'undefined') {
+      window.templateName = '';
+    }
+    renderTable(st);
+    showToast(t('relation.template.exit_mode'), 'info');
+    return;
+  }
+
+  // Template Apply
+  if (action === 'template-apply') {
+    showTemplateApplyDialog(st);
+    return;
+  }
+
+  // Generate Demo Data
+  if (action === 'generate-demo-data') {
+    showDemoDataDialog(st);
+    return;
+  }
+
   // Actions that work on highlighted/first row
   if (st.relation.items.length > 0) {
     handleRowOperation(st, rowIdx, action);
   }
+}
+
+function showDemoDataDialog(st) {
+  const info = getColumnGenerationInfo(st);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'nested-relation-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+
+  const dialog = document.createElement('div');
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:420px;max-width:600px;max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+
+  const title = document.createElement('h3');
+  title.style.cssText = 'margin:0 0 16px 0;';
+  title.textContent = t('relation.demo.title');
+  dialog.appendChild(title);
+
+  const countRow = document.createElement('div');
+  countRow.style.cssText = 'margin-bottom:16px;';
+  const countLabel = document.createElement('label');
+  countLabel.style.cssText = 'display:block;margin-bottom:4px;font-weight:600;font-size:13px;';
+  countLabel.textContent = t('relation.demo.count_label');
+  countRow.appendChild(countLabel);
+  const countInput = document.createElement('input');
+  countInput.type = 'number';
+  countInput.min = '1';
+  countInput.max = '1000';
+  countInput.value = '10';
+  countInput.placeholder = t('relation.demo.count_placeholder');
+  countInput.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+  countRow.appendChild(countInput);
+  dialog.appendChild(countRow);
+
+  if (info.generate.length > 0) {
+    const genSection = document.createElement('div');
+    genSection.style.cssText = 'margin-bottom:12px;';
+    const genTitle = document.createElement('div');
+    genTitle.style.cssText = 'font-weight:600;font-size:12px;margin-bottom:4px;color:var(--color-2,#27ae60);';
+    genTitle.textContent = t('relation.demo.will_generate');
+    genSection.appendChild(genTitle);
+    for (const col of info.generate) {
+      const item = document.createElement('div');
+      item.style.cssText = 'font-size:12px;padding:2px 0;padding-left:12px;color:var(--text-muted,#666);';
+      item.textContent = col.name + ' (' + col.kind + ')' + (col.customFn ? ' [' + col.customFn + ']' : '');
+      genSection.appendChild(item);
+    }
+    dialog.appendChild(genSection);
+  }
+
+  if (info.skip.length > 0) {
+    const skipSection = document.createElement('div');
+    skipSection.style.cssText = 'margin-bottom:12px;';
+    const skipTitle = document.createElement('div');
+    skipTitle.style.cssText = 'font-weight:600;font-size:12px;margin-bottom:4px;color:var(--text-muted,#999);';
+    skipTitle.textContent = t('relation.demo.will_skip');
+    skipSection.appendChild(skipTitle);
+    for (const col of info.skip) {
+      const item = document.createElement('div');
+      item.style.cssText = 'font-size:12px;padding:2px 0;padding-left:12px;color:var(--text-muted,#999);';
+      const reason = col.reason === 'flag' ? t('relation.demo.skip_reason_flag') : t('relation.demo.skip_reason_type');
+      item.textContent = col.name + ' (' + col.kind + ') — ' + reason;
+      skipSection.appendChild(item);
+    }
+    dialog.appendChild(skipSection);
+  }
+
+  if (info.generate.length === 0) {
+    const noCol = document.createElement('div');
+    noCol.style.cssText = 'padding:12px;color:var(--text-muted,#999);text-align:center;';
+    noCol.textContent = t('relation.demo.no_columns');
+    dialog.appendChild(noCol);
+  }
+
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:16px;';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;';
+  cancelBtn.textContent = t('relation.structure.ro_cancel');
+  cancelBtn.addEventListener('click', () => overlay.remove());
+
+  const generateBtn = document.createElement('button');
+  generateBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:none;background:var(--color-1,#4a90d9);color:#fff;cursor:pointer;';
+  generateBtn.textContent = t('relation.demo.generate');
+  generateBtn.disabled = info.generate.length === 0;
+  generateBtn.addEventListener('click', () => {
+    const count = Math.max(1, Math.min(1000, parseInt(countInput.value) || 10));
+    const rows = generateDemoDataForEntity(st, count);
+
+    const items = getActiveItemsForSt(st);
+    for (const row of rows) {
+      items.push(row);
+    }
+
+    overlay.remove();
+    renderTable(st);
+    showToast(tf('relation.demo.success', { count: rows.length }), 'success');
+  });
+
+  btnRow.appendChild(cancelBtn);
+  btnRow.appendChild(generateBtn);
+  dialog.appendChild(btnRow);
+
+  overlay.appendChild(dialog);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
 }

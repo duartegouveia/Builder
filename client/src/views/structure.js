@@ -556,10 +556,21 @@ export function buildRelOptionsPanel(st, reRender) {
   const secHierarchy = makeSection('relation.structure.ro_hierarchy_section');
   secHierarchy.appendChild(makeToggleRow('relation.structure.ro_show_hierarchy', 'show_hierarchy'));
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_column', 'hierarchy_column', 'parent'));
+  secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_childs_column', 'hierarchy_childs_column', 'childs'));
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_show_column', 'hierarchy_show_column', ''));
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_root_value', 'hierarchy_root_value', ''));
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_initial_value', 'hierarchy_initial_value', ''));
   body.appendChild(secHierarchy);
+
+  const secIsA = makeSection('relation.structure.ro_is_a_section');
+  secIsA.appendChild(makeToggleRow('relation.structure.ro_show_is_a', 'show_is_a'));
+  secIsA.appendChild(makeTextRow('relation.structure.ro_is_a_column', 'is_a_column', 'is_a'));
+  secIsA.appendChild(makeTextRow('relation.structure.ro_can_be_column', 'can_be_column', 'can_be'));
+  body.appendChild(secIsA);
+
+  const secTemplates = makeSection('relation.structure.ro_show_templates');
+  secTemplates.appendChild(makeToggleRow('relation.structure.ro_show_templates', 'show_templates'));
+  body.appendChild(secTemplates);
 
   const secOrder = makeSection('relation.structure.ro_order_section');
   if (!ro.order) ro.order = { DragDrop_Order: true, Coluna_Order: 'order' };

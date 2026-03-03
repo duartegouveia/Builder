@@ -67,7 +67,9 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 - **audit.js** — Audit predicates, column detection, timestamp stamping, display formatting
 - **options.js** — Option source loading, resolution, supplementary options (recently/most used), tracking
 - **statistics.js** — Column statistics calculation engine
-- **demo.js** — Demo relation generation with random data
+- **demo.js** — Demo relation generation, per-entity demo data engine with 16 statistical distributions (uniform, normal, lognormal, exponential, Poisson, binomial, beta, gamma, Weibull, Pareto, Cauchy, chi-squared, Student's t, triangular, Zipf, polynomial), custom generator functions registry
+- **inheritance.js** — Is_a/can_be inheritance engine: chain resolution, cascade-up/down create/delete, specialize dialog, mixin support (multi-typed entities), active type badges, sectioned forms by entity
+- **templates.js** — Template mode infrastructure: enter/exit/apply template, template_items management, cross-entity template application, template-source tracking
 - **filtering.js** — Filter engine, criteria matching, quick search
 - **sorting.js** — Sorting engine, value comparators, multi-column sort dialog
 

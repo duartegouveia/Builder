@@ -15,6 +15,230 @@ function generateRandomString(length = 8) {
   return result;
 }
 
+const LOREM_WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do', 'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim', 'ad', 'minim', 'veniam', 'quis', 'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex', 'ea', 'commodo', 'consequat', 'duis', 'aute', 'irure', 'in', 'reprehenderit', 'voluptate', 'velit', 'esse', 'cillum', 'fugiat', 'nulla', 'pariatur', 'excepteur', 'sint', 'occaecat', 'cupidatat', 'non', 'proident', 'sunt', 'culpa', 'qui', 'officia', 'deserunt', 'mollit', 'anim', 'id', 'est', 'laborum'];
+
+function loremSentence(minWords, maxWords) {
+  const count = minWords + Math.floor(Math.random() * (maxWords - minWords + 1));
+  const words = [];
+  for (let i = 0; i < count; i++) {
+    words.push(LOREM_WORDS[Math.floor(Math.random() * LOREM_WORDS.length)]);
+  }
+  words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
+  return words.join(' ') + '.';
+}
+
+function loremParagraph(sentences) {
+  const count = sentences || (2 + Math.floor(Math.random() * 3));
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    result.push(loremSentence(5, 15));
+  }
+  return result.join(' ');
+}
+
+function randNormal(mean, stddev) {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  return mean + z * stddev;
+}
+
+const DISTRIBUTION_GENERATORS = {
+  uniform(params, min, max) {
+    const lo = params.min != null ? params.min : (min != null ? min : 0);
+    const hi = params.max != null ? params.max : (max != null ? max : 100);
+    return lo + Math.random() * (hi - lo);
+  },
+  normal(params) {
+    return randNormal(params.mean || 0, params.stddev || 1);
+  },
+  lognormal(params) {
+    const mu = params.mu || 0;
+    const sigma = params.sigma || 1;
+    return Math.exp(randNormal(mu, sigma));
+  },
+  exponential(params) {
+    const lambda = Math.max(params.lambda || 1, 0.0001);
+    let u = Math.random();
+    if (u >= 1) u = 0.9999;
+    return -Math.log(1 - u) / lambda;
+  },
+  poisson(params) {
+    const lambda = params.lambda || 1;
+    const L = Math.exp(-lambda);
+    let k = 0, p = 1;
+    do {
+      k++;
+      p *= Math.random();
+    } while (p > L);
+    return k - 1;
+  },
+  binomial(params) {
+    const n = params.n || 10;
+    const p = params.p || 0.5;
+    let successes = 0;
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < p) successes++;
+    }
+    return successes;
+  },
+  beta(params) {
+    const alpha = params.alpha || 2;
+    const beta = params.beta || 5;
+    const ga = gammaVariate(alpha);
+    const gb = gammaVariate(beta);
+    return ga / (ga + gb);
+  },
+  gamma(params) {
+    return gammaVariate(params.shape || 2) * (params.scale || 1);
+  },
+  weibull(params) {
+    const shape = Math.max(params.shape || 1, 0.0001);
+    const scale = params.scale || 1;
+    let u = Math.random();
+    if (u >= 1) u = 0.9999;
+    return scale * Math.pow(-Math.log(1 - u), 1 / shape);
+  },
+  pareto(params) {
+    const alpha = Math.max(params.alpha || 1, 0.0001);
+    const xmin = params.xmin || 1;
+    let u = Math.random();
+    if (u >= 1) u = 0.9999;
+    return xmin / Math.pow(1 - u, 1 / alpha);
+  },
+  cauchy(params) {
+    const location = params.location || 0;
+    const scale = params.scale || 1;
+    return location + scale * Math.tan(Math.PI * (Math.random() - 0.5));
+  },
+  chi_squared(params) {
+    const k = params.k || 2;
+    let sum = 0;
+    for (let i = 0; i < k; i++) {
+      const z = randNormal(0, 1);
+      sum += z * z;
+    }
+    return sum;
+  },
+  student_t(params) {
+    const nu = Math.max(params.nu || 5, 1);
+    const z = randNormal(0, 1);
+    let chi2 = 0;
+    for (let i = 0; i < nu; i++) {
+      const w = randNormal(0, 1);
+      chi2 += w * w;
+    }
+    const denom = Math.sqrt(chi2 / nu);
+    return denom > 0 ? z / denom : z;
+  },
+  triangular(params) {
+    const a = params.min != null ? params.min : 0;
+    const b = params.max != null ? params.max : 1;
+    const c = params.mode != null ? params.mode : (a + b) / 2;
+    const u = Math.random();
+    const fc = (c - a) / (b - a);
+    if (u < fc) {
+      return a + Math.sqrt(u * (b - a) * (c - a));
+    } else {
+      return b - Math.sqrt((1 - u) * (b - a) * (b - c));
+    }
+  },
+  zipf(params) {
+    const s = params.s || 1;
+    const N = params.N || 100;
+    let sum = 0;
+    for (let i = 1; i <= N; i++) sum += 1 / Math.pow(i, s);
+    const r = Math.random() * sum;
+    let cumulative = 0;
+    for (let i = 1; i <= N; i++) {
+      cumulative += 1 / Math.pow(i, s);
+      if (cumulative >= r) return i;
+    }
+    return N;
+  },
+  polynomial(params, min, max) {
+    const coefficients = params.coefficients || [0, 1];
+    const x = Math.random();
+    let y = 0;
+    for (let i = 0; i < coefficients.length; i++) {
+      y += coefficients[i] * Math.pow(x, i);
+    }
+    const lo = min != null ? min : 0;
+    const hi = max != null ? max : 100;
+    return lo + (y - 0) * (hi - lo);
+  }
+};
+
+function gammaVariate(shape) {
+  if (shape < 1) {
+    return gammaVariate(shape + 1) * Math.pow(Math.random(), 1 / shape);
+  }
+  const d = shape - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  while (true) {
+    let x, v;
+    do {
+      x = randNormal(0, 1);
+      v = 1 + c * x;
+    } while (v <= 0);
+    v = v * v * v;
+    const u = Math.random();
+    if (u < 1 - 0.0331 * (x * x) * (x * x)) return d * v;
+    if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+
+export function generateNumberFromDistributions(att) {
+  const numCfg = att.number || {};
+  const min = numCfg.min;
+  const max = numCfg.max;
+  const decimals = numCfg.decimal_units;
+  const distributions = att.demo_data_distributions;
+
+  let value;
+
+  if (!distributions || !Array.isArray(distributions) || distributions.length === 0) {
+    const lo = min != null ? min : 0;
+    const hi = max != null ? max : 1000;
+    value = lo + Math.random() * (hi - lo);
+  } else {
+    let totalWeight = 0;
+    for (const d of distributions) totalWeight += (d.weight || 1);
+
+    let r = Math.random() * totalWeight;
+    let chosen = distributions[0];
+    for (const d of distributions) {
+      r -= (d.weight || 1);
+      if (r <= 0) { chosen = d; break; }
+    }
+
+    const gen = DISTRIBUTION_GENERATORS[chosen.type];
+    if (gen) {
+      value = gen(chosen.params || {}, min, max);
+    } else {
+      const lo = min != null ? min : 0;
+      const hi = max != null ? max : 1000;
+      value = lo + Math.random() * (hi - lo);
+    }
+  }
+
+  if (!isFinite(value) || isNaN(value)) {
+    const lo = min != null ? min : 0;
+    const hi = max != null ? max : 1000;
+    value = lo + Math.random() * (hi - lo);
+  }
+
+  if (min != null && value < min) value = min;
+  if (max != null && value > max) value = max;
+
+  if (decimals != null) {
+    value = parseFloat(value.toFixed(decimals));
+  }
+
+  return { input: String(value), value: value, error: null };
+}
+
 function generateRandomValue(type, nestedRelationSchema = null) {
   switch (type) {
     case 'boolean':
@@ -125,6 +349,268 @@ function generateNestedRelation(schema, idCounter) {
     rel_options: { ...DEFAULT_REL_OPTIONS },
     items: items
   };
+}
+
+const DEMO_CUSTOM_FN_REGISTRY = {
+  person_name() {
+    const first = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack', 'Maria', 'Pedro', 'Ana', 'Carlos', 'Sofia', 'João', 'Miguel', 'Rita', 'Beatriz', 'José'];
+    const last = ['Silva', 'Santos', 'Ferreira', 'Pereira', 'Oliveira', 'Costa', 'Rodrigues', 'Martins', 'Sousa', 'Fernandes', 'Gonçalves', 'Gomes', 'Lopes', 'Marques', 'Alves'];
+    return first[Math.floor(Math.random() * first.length)] + ' ' + last[Math.floor(Math.random() * last.length)];
+  },
+  company_name() {
+    const prefixes = ['Global', 'Nova', 'Tech', 'Prime', 'Euro', 'Alpha', 'Beta', 'Delta', 'Smart', 'Next'];
+    const suffixes = ['Systems', 'Solutions', 'Corp', 'Industries', 'Group', 'Labs', 'Tech', 'Digital', 'Services', 'Partners'];
+    return prefixes[Math.floor(Math.random() * prefixes.length)] + ' ' + suffixes[Math.floor(Math.random() * suffixes.length)];
+  },
+  city_name() {
+    const cities = ['Lisboa', 'Porto', 'Madrid', 'Paris', 'Berlin', 'London', 'Roma', 'Amsterdam', 'Bruxelas', 'Viena', 'Praga', 'Varsóvia', 'Atenas', 'Dublin', 'Copenhaga', 'Estocolmo', 'Oslo', 'Helsínquia', 'Zurique', 'Barcelona'];
+    return cities[Math.floor(Math.random() * cities.length)];
+  },
+  country_name() {
+    const countries = ['Portugal', 'Spain', 'France', 'Germany', 'Italy', 'United Kingdom', 'Netherlands', 'Belgium', 'Austria', 'Switzerland', 'Poland', 'Czech Republic', 'Greece', 'Ireland', 'Denmark', 'Sweden', 'Norway', 'Finland', 'Brazil', 'USA'];
+    return countries[Math.floor(Math.random() * countries.length)];
+  }
+};
+
+const SKIP_KINDS = new Set(['association', 'pointer', 'relation', 'file', 'lookup']);
+
+const DEMO_GENERATORS = {
+  id(att, colIdx, row, st, idCounter) {
+    return String(idCounter.value++);
+  },
+  guid() {
+    return _deps.generateGuid ? _deps.generateGuid() : crypto.randomUUID();
+  },
+  ulid() {
+    return _deps.generateUlid ? _deps.generateUlid() : null;
+  },
+  fid(att) {
+    return null;
+  },
+  string(att) {
+    return loremSentence(3, 8).slice(0, -1);
+  },
+  text(att) {
+    return loremSentence(3, 8).slice(0, -1);
+  },
+  textarea(att) {
+    return loremParagraph(2);
+  },
+  number(att) {
+    return generateNumberFromDistributions(att);
+  },
+  int(att) {
+    const numCfg = att.number || {};
+    const min = numCfg.min != null ? numCfg.min : -500;
+    const max = numCfg.max != null ? numCfg.max : 500;
+    return Math.floor(min + Math.random() * (max - min + 1));
+  },
+  float(att) {
+    const numCfg = att.number || {};
+    const min = numCfg.min != null ? numCfg.min : -500;
+    const max = numCfg.max != null ? numCfg.max : 500;
+    const decimals = numCfg.decimal_units != null ? numCfg.decimal_units : 3;
+    return parseFloat((min + Math.random() * (max - min)).toFixed(decimals));
+  },
+  boolean() {
+    return Math.random() > 0.5;
+  },
+  checkbox() {
+    return Math.random() > 0.5;
+  },
+  date() {
+    const d = new Date(Date.now() - Math.floor(Math.random() * 365 * 2 * 24 * 60 * 60 * 1000));
+    return d.toISOString().split('T')[0];
+  },
+  datetime() {
+    const dt = new Date(Date.now() - Math.floor(Math.random() * 365 * 2 * 24 * 60 * 60 * 1000));
+    return dt.toISOString().replace('T', ' ').substring(0, 19);
+  },
+  time() {
+    const h = String(Math.floor(Math.random() * 24)).padStart(2, '0');
+    const m = String(Math.floor(Math.random() * 60)).padStart(2, '0');
+    const s = String(Math.floor(Math.random() * 60)).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  },
+  email() {
+    const domains = ['gmail.com', 'outlook.com', 'yahoo.com', 'empresa.pt', 'example.org', 'mail.com'];
+    const firstNames = ['ana', 'carlos', 'maria', 'jose', 'pedro', 'sofia', 'joao', 'rita', 'miguel', 'beatriz'];
+    const lastNames = ['silva', 'santos', 'ferreira', 'pereira', 'oliveira', 'costa', 'rodrigues', 'martins'];
+    return firstNames[Math.floor(Math.random() * firstNames.length)] + '.' + lastNames[Math.floor(Math.random() * lastNames.length)] + Math.floor(Math.random() * 100) + '@' + domains[Math.floor(Math.random() * domains.length)];
+  },
+  tel() {
+    const prefixes = ['+351 91', '+351 92', '+351 93', '+351 96', '+44 7', '+34 6', '+33 6', '+49 15'];
+    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+    let num = '';
+    for (let i = 0; i < 7; i++) num += Math.floor(Math.random() * 10);
+    return prefix + num;
+  },
+  url() {
+    const sites = ['https://www.example.com', 'https://docs.empresa.pt', 'https://github.com/user/repo', 'https://pt.wikipedia.org/wiki/Artigo', 'https://blog.tech.org/post'];
+    return sites[Math.floor(Math.random() * sites.length)] + '/' + generateRandomString(6);
+  },
+  color() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+  },
+  password() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    let pw = '';
+    for (let i = 0; i < 12; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+    return pw;
+  },
+  search() {
+    return loremSentence(2, 5).slice(0, -1);
+  },
+  select(att, colIdx, row, st) {
+    const opts = att.options || {};
+    const keys = Object.keys(opts);
+    if (keys.length === 0) return null;
+    return keys[Math.floor(Math.random() * keys.length)];
+  },
+  radio(att, colIdx, row, st) {
+    const opts = att.options || {};
+    const keys = Object.keys(opts);
+    if (keys.length === 0) return null;
+    return keys[Math.floor(Math.random() * keys.length)];
+  },
+  range(att) {
+    const rCfg = att.range || {};
+    const min = rCfg.min != null ? rCfg.min : 0;
+    const max = rCfg.max != null ? rCfg.max : 100;
+    return Math.round((min + Math.random() * (max - min)) * 10) / 10;
+  },
+  html() {
+    return '<p>' + loremSentence(5, 12) + '</p>';
+  },
+  gps() {
+    const lat = (Math.random() * 180 - 90).toFixed(6);
+    const lon = (Math.random() * 360 - 180).toFixed(6);
+    return `${lat}, ${lon}`;
+  },
+  qr_code() {
+    return 'https://example.com/' + generateRandomString(8);
+  }
+};
+
+export function getColumnGenerationInfo(st) {
+  const resolveColumnKind = _deps.resolveColumnKind;
+  const isAttObject = _deps.isAttObject;
+  const getAtt = _deps.getAtt;
+
+  if (!st || !st.relation || !st.relation.columns) return { generate: [], skip: [] };
+
+  const colNames = Object.keys(st.relation.columns);
+  const generate = [];
+  const skip = [];
+
+  for (let i = 0; i < colNames.length; i++) {
+    const colName = colNames[i];
+    const colDef = st.relation.columns[colName];
+    const kind = resolveColumnKind(colDef);
+    const att = getAtt ? getAtt(st, i) : {};
+
+    if (att.demo_data_skip) {
+      skip.push({ name: colName, kind, reason: 'flag' });
+      continue;
+    }
+
+    if (SKIP_KINDS.has(kind)) {
+      skip.push({ name: colName, kind, reason: 'type' });
+      continue;
+    }
+
+    const hasGen = DEMO_GENERATORS[kind] || att.demo_data_fn;
+    if (hasGen) {
+      generate.push({ name: colName, kind, customFn: att.demo_data_fn || null });
+    } else {
+      generate.push({ name: colName, kind, customFn: null });
+    }
+  }
+
+  return { generate, skip };
+}
+
+export function generateDemoDataForEntity(st, count) {
+  const resolveColumnKind = _deps.resolveColumnKind;
+  const isAttObject = _deps.isAttObject;
+  const getAtt = _deps.getAtt;
+  const isAuditAtt = _deps.isAuditAtt;
+  const getAuditKind = _deps.getAuditKind;
+
+  if (!st || !st.relation || !st.relation.columns) return [];
+
+  const colNames = Object.keys(st.relation.columns);
+  const colDefs = Object.values(st.relation.columns);
+  const rows = [];
+  const idCounter = { value: 1 };
+
+  const existingItems = st.relation.items || [];
+  for (const row of existingItems) {
+    const idIdx = colNames.indexOf('id');
+    if (idIdx !== -1) {
+      const id = parseInt(row[idIdx]);
+      if (!isNaN(id) && id >= idCounter.value) idCounter.value = id + 1;
+    }
+  }
+
+  for (let r = 0; r < count; r++) {
+    const row = new Array(colNames.length).fill(null);
+
+    for (let i = 0; i < colNames.length; i++) {
+      const colName = colNames[i];
+      const colDef = colDefs[i];
+      const kind = resolveColumnKind(colDef);
+      const att = getAtt ? getAtt(st, i) : {};
+
+      if (att.demo_data_skip) {
+        row[i] = null;
+        continue;
+      }
+
+      if (SKIP_KINDS.has(kind)) {
+        row[i] = null;
+        continue;
+      }
+
+      if (isAuditAtt && isAuditAtt(colDef)) {
+        const auditKind = getAuditKind(colDef);
+        if (auditKind === 'created_by' || auditKind === 'last_modified_by') {
+          const users = ['DuarteGouveia', 'Admin', 'JohnDoe', 'MariaSilva'];
+          row[i] = users[Math.floor(Math.random() * users.length)];
+        } else if (auditKind === 'created_when' || auditKind === 'last_modified_when') {
+          const d = new Date(Date.now() - Math.floor(Math.random() * 90 * 24 * 60 * 60 * 1000));
+          row[i] = d.toISOString().slice(0, 19).replace('T', ' ');
+        }
+        continue;
+      }
+
+      if (att.demo_data_fn) {
+        const customFn = DEMO_CUSTOM_FN_REGISTRY[att.demo_data_fn];
+        if (customFn) {
+          row[i] = customFn(att, i, row, st);
+          continue;
+        }
+      }
+
+      if (kind === 'select' || kind === 'radio') {
+        const opts = _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {};
+        const keys = Object.keys(opts);
+        if (keys.length > 0) {
+          row[i] = keys[Math.floor(Math.random() * keys.length)];
+        }
+        continue;
+      }
+
+      const gen = DEMO_GENERATORS[kind];
+      if (gen) {
+        row[i] = gen(att, i, row, st, idCounter);
+      }
+    }
+
+    rows.push(row);
+  }
+
+  return rows;
 }
 
 export function generateDemoRelation() {
