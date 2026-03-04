@@ -372,7 +372,7 @@ const DEMO_CUSTOM_FN_REGISTRY = {
   }
 };
 
-const SKIP_KINDS = new Set(['association', 'pointer', 'relation', 'file', 'lookup']);
+const SKIP_KINDS = new Set(['association', 'pointer', 'relation', 'file', 'lookup', 'group']);
 
 const DEMO_GENERATORS = {
   id(att, colIdx, row, st, idCounter) {

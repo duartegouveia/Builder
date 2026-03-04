@@ -16,7 +16,7 @@ export function isPointerAtt(att) {
 export function getPointerConfig(att) {
   if (!isPointerAtt(att)) return null;
   const cfg = att.pointer || {};
-  return { targets: cfg.targets || [], cardinality_min: cfg.cardinality_min ?? 0, cardinality_max: cfg.cardinality_max ?? 1 };
+  return { targets: cfg.targets || [], cardinality_min: cfg.cardinality_min ?? 0, cardinality_max: cfg.cardinality_max ?? 1, filters: cfg.filters || {}, allow_new: cfg.allow_new ?? false, allow_new_fast: cfg.allow_new_fast ?? false };
 }
 
 export function validatePointerTargets(relationName, columnNames, columns) {

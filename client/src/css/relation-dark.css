@@ -227,6 +227,22 @@
   border-left-color: var(--slate-300);
 }
 
+/* --- Group Containers --- */
+[data-theme="dark"] .att-group-container {
+  border-color: var(--slate-600);
+  background: var(--slate-800);
+}
+[data-theme="dark"] .att-group-label {
+  color: var(--slate-400);
+}
+[data-theme="dark"] .att-group-container .att-group-container {
+  background: var(--slate-750, var(--slate-700));
+  border-color: var(--slate-500);
+}
+[data-theme="dark"] .att-group-empty {
+  color: var(--slate-500);
+}
+
 /* --- Global button override --- */
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
 [data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {

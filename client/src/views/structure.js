@@ -1,6 +1,6 @@
 import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG } from '../core/constants.js';
 import { state } from '../core/state.js';
-import { escapeHtml } from '../core/utils.js';
+import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
 import { renderDiagram, setupDiagramClickHandler, runClustering, addClustersAsColumn, reinitRelationFromStructure } from './clustering.js';
 
@@ -1664,6 +1664,33 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         ensureChanges();
         pendingChanges[idx].att.validation_regex = val || null;
       });
+
+      const groupColumnNames = st.columnNames.filter((cn, ci) => {
+        var ca = st.columnAtts[ci];
+        if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
+        var ak = ca._active_kind || ca.attribute_kind[0];
+        return ak === 'group' && cn !== row.name;
+      });
+      var inGroupOptions = ['', ...groupColumnNames];
+      makeField(body, t('relation.att.in_group') || 'In Group', 'select', [currentAtt?.in_group || '', inGroupOptions], (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.in_group = val || '';
+        resolveGroupDynamicItems(st);
+      });
+
+      if (kindKey === 'group') {
+        var dynamicItems = currentAtt?.group?.dynamic_items || [];
+        var diField = document.createElement('div');
+        diField.className = 'structure-field';
+        var diLabel = document.createElement('label');
+        diLabel.textContent = t('relation.group.dynamic_items') || 'Grouped Attributes';
+        diField.appendChild(diLabel);
+        var diValue = document.createElement('span');
+        diValue.style.cssText = 'font-size:12px;color:var(--text-muted);';
+        diValue.textContent = dynamicItems.length > 0 ? dynamicItems.join(', ') : (t('relation.group.empty') || 'No attributes in this group');
+        diField.appendChild(diValue);
+        body.appendChild(diField);
+      }
     }
   }));
 
@@ -1707,6 +1734,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         { key: 'function_name', label: 'Function Name', type: 'text' },
         { key: 'parameters', label: 'Parameters', type: 'text' },
         { key: 'return_type', label: 'Return Type', type: 'text' }
+      ],
+      group: [
+        { key: 'orientation', label: 'Orientation', type: 'select', options: ['horizontal', 'vertical'] }
       ]
     };
 

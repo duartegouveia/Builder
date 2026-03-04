@@ -709,3 +709,51 @@ tr.drag-over-bottom {
   border-bottom: 2px solid var(--primary-500);
 }
 
+.att-group-container {
+  width: 100%;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3, 12px);
+  margin: var(--space-2, 8px) 0;
+  background: var(--surface-subtle, var(--neutral-50));
+}
+
+.att-group-label {
+  font-weight: 600;
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-600));
+  margin-bottom: var(--space-2, 8px);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.att-group-items-horizontal {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+}
+
+.att-group-items-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.att-group-item {
+  flex: 1 1 auto;
+  min-width: 150px;
+}
+
+.att-group-empty {
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-400));
+  font-style: italic;
+  padding: var(--space-2, 8px);
+}
+
+.att-group-container .att-group-container {
+  background: var(--surface-base, var(--white));
+  border-color: var(--border-subtle, var(--neutral-150));
+}
+

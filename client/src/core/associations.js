@@ -15,7 +15,7 @@ export function isAssociationAtt(att) {
 
 export function getAssociationConfig(att) {
   if (!isAssociationAtt(att)) return null;
-  return att.association || { cardinality_min: 0, cardinality_max: null, counterparts: [] };
+  return att.association || { cardinality_min: 0, cardinality_max: null, counterparts: [], filters: {}, allow_new: false, allow_new_fast: false };
 }
 
 export function validateAssociationCounterparts(relationName, columnNames, columns) {

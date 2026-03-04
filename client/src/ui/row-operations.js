@@ -356,146 +356,92 @@ export function isAttIncludedInNewFast(st, colIdx) {
   return att.mandatory || att.recomended;
 }
 
-export function generateRowFormattedContent(st, row, mode = 'view') {
-  const labelTopDown = st.rel_options.label_field_top_down !== false;
-  const layoutClass = labelTopDown ? 'row-layout-top-down' : 'row-layout-horizontal';
-  let html = `<div class="row-operation-content ${layoutClass}">`;
-  
-  st.columnNames.forEach((name, colIdx) => {
-    const type = st.columnTypes[colIdx];
-    const value = row[colIdx];
-    const att = getAtt(st, colIdx);
-    
-    if (type === 'id' && !st.rel_options.show_id) return;
-    if (!isAttVisibleInOperation(st, colIdx, mode)) return;
-    if (mode === 'new-fast' && att && !isAttIncludedInNewFast(st, colIdx) && type !== 'id') return;
-    
-    const displayName = att ? getAttFullName(st, colIdx) : name;
-    const labelPrefix = att ? getI18nText(att.label_prefix) : '';
-    const labelSuffix = att ? getI18nText(att.label_suffix) : '';
-    const showLabel = att ? att.show_label !== false : true;
-    const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
-    const labelClasses = [];
-    if (isEditMode && att && att.mandatory) labelClasses.push('att-mandatory-label');
-    if (isEditMode && att && att.recomended) labelClasses.push('att-recomended-label');
-    const labelClassStr = labelClasses.length ? ' ' + labelClasses.join(' ') : '';
-    const multiKindBarHtml = (isEditMode && att && isMultiKind(att)) ? buildMultiKindSelectorHtml(att, colIdx) : '';
-    const fullLabelHtml = showLabel ? `${escapeHtml(labelPrefix)}<span class="row-field-label-text${labelClassStr}">${escapeHtml(displayName)}</span>${escapeHtml(labelSuffix)}${multiKindBarHtml}` : '';
-    const fieldLabelOrientation = att && att.label_field_orientation ? att.label_field_orientation : '';
-    const useTopDown = fieldLabelOrientation === 'vertical' || (fieldLabelOrientation === '' && labelTopDown);
-    
-    const isReadonly = att && att.readonly;
-    const effectiveMode = isReadonly && mode === 'edit' ? 'view' : mode;
-    
-    const fieldPrefix = att ? getI18nText(att.prefix) : '';
-    const fieldSuffix = att ? getI18nText(att.suffix) : '';
-    const descriptionHtml = (att && att.show_description !== false && att.description) ? `<div class="att-description">${escapeHtml(getI18nText(att.description))}</div>` : '';
-    const widthClass = att && att.interface_width ? ' att-width-' + att.interface_width : '';
-    
-    const attClasses = att && att.class && att.class.length ? ' ' + att.class.join(' ') : '';
-    
-    if (type === 'lookup' && isLookupAtt(att)) {
-      const lookupCfg = getLookupConfig(att);
-      const rowIdx = st.relation.items.indexOf(row);
-      const resolved = resolveLookupPath(st, rowIdx >= 0 ? rowIdx : 0, lookupCfg.path);
-      const resolvedType = resolved.targetType || 'string';
-      const resolvedValue = resolved.value;
-      const lookupEditable = lookupCfg.editable === true;
-      const lookupEffectiveMode = (!lookupEditable || effectiveMode === 'view') ? 'view' : effectiveMode;
+function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
+  const name = st.columnNames[colIdx];
+  const type = st.columnTypes[colIdx];
+  const value = row[colIdx];
+  const att = getAtt(st, colIdx);
 
-      if (resolvedType === 'relation') {
-        html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
-        html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
-        html += `<div class="row-field-lookup-relation-container" data-col="${colIdx}" data-lookup-path="${escapeHtml(lookupCfg.path)}"></div>`;
-        html += descriptionHtml;
-        html += `</div>`;
-      } else {
-        const prefixHtml = fieldPrefix ? `<span class="att-prefix">${escapeHtml(fieldPrefix)}</span>` : '';
-        const suffixHtml = fieldSuffix ? `<span class="att-suffix">${escapeHtml(fieldSuffix)}</span>` : '';
+  if (type === 'id' && !st.rel_options.show_id) return '';
+  if (!isAttVisibleInOperation(st, colIdx, mode)) return '';
+  if (mode === 'new-fast' && att && !isAttIncludedInNewFast(st, colIdx) && type !== 'id') return '';
 
-        if (useTopDown) {
-          html += `<div class="row-field row-field-${resolvedType} row-field-top-down${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
-          if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
+  if (att && Array.isArray(att.attribute_kind)) {
+    var activeKind = att._active_kind || att.attribute_kind[0];
+    if (activeKind === 'group') {
+      return generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown);
+    }
+  }
 
-          if (lookupEffectiveMode === 'view') {
-            html += prefixHtml;
-            html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
-            html += suffixHtml;
-          } else {
-            if (prefixHtml) html += prefixHtml;
-            html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
-            if (suffixHtml) html += suffixHtml;
-          }
-          html += descriptionHtml;
-          html += `</div>`;
-        } else {
-          html += `<div class="row-field row-field-${resolvedType} row-field-horizontal${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
-          if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
-          html += `<div class="row-field-value-wrapper">`;
+  var html = '';
+  const displayName = att ? getAttFullName(st, colIdx) : name;
+  const labelPrefix = att ? getI18nText(att.label_prefix) : '';
+  const labelSuffix = att ? getI18nText(att.label_suffix) : '';
+  const showLabel = att ? att.show_label !== false : true;
+  const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
+  const labelClasses = [];
+  if (isEditMode && att && att.mandatory) labelClasses.push('att-mandatory-label');
+  if (isEditMode && att && att.recomended) labelClasses.push('att-recomended-label');
+  const labelClassStr = labelClasses.length ? ' ' + labelClasses.join(' ') : '';
+  const multiKindBarHtml = (isEditMode && att && isMultiKind(att)) ? buildMultiKindSelectorHtml(att, colIdx) : '';
+  const fullLabelHtml = showLabel ? `${escapeHtml(labelPrefix)}<span class="row-field-label-text${labelClassStr}">${escapeHtml(displayName)}</span>${escapeHtml(labelSuffix)}${multiKindBarHtml}` : '';
+  const fieldLabelOrientation = att && att.label_field_orientation ? att.label_field_orientation : '';
+  const useTopDown = fieldLabelOrientation === 'vertical' || (fieldLabelOrientation === '' && labelTopDown);
 
-          if (lookupEffectiveMode === 'view') {
-            html += prefixHtml;
-            html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
-            html += suffixHtml;
-          } else {
-            if (prefixHtml) html += prefixHtml;
-            html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
-            if (suffixHtml) html += suffixHtml;
-          }
-          html += descriptionHtml;
-          html += `</div>`;
-          html += `</div>`;
-        }
-      }
-    } else if (type === 'relation') {
+  const isReadonly = att && att.readonly;
+  const effectiveMode = isReadonly && mode === 'edit' ? 'view' : mode;
+
+  const fieldPrefix = att ? getI18nText(att.prefix) : '';
+  const fieldSuffix = att ? getI18nText(att.suffix) : '';
+  const descriptionHtml = (att && att.show_description !== false && att.description) ? `<div class="att-description">${escapeHtml(getI18nText(att.description))}</div>` : '';
+  const widthClass = att && att.interface_width ? ' att-width-' + att.interface_width : '';
+
+  const attClasses = att && att.class && att.class.length ? ' ' + att.class.join(' ') : '';
+
+  if (type === 'lookup' && isLookupAtt(att)) {
+    const lookupCfg = getLookupConfig(att);
+    const rowIdx = st.relation.items.indexOf(row);
+    const resolved = resolveLookupPath(st, rowIdx >= 0 ? rowIdx : 0, lookupCfg.path);
+    const resolvedType = resolved.targetType || 'string';
+    const resolvedValue = resolved.value;
+    const lookupEditable = lookupCfg.editable === true;
+    const lookupEffectiveMode = (!lookupEditable || effectiveMode === 'view') ? 'view' : effectiveMode;
+
+    if (resolvedType === 'relation') {
       html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
       html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
-      html += `<div class="row-field-relation-container" data-col="${colIdx}"></div>`;
-      html += descriptionHtml;
-      html += `</div>`;
-    } else if (type === 'pointer') {
-      html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
-      html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
-      html += `<div class="row-field-pointer-container" data-col="${colIdx}"></div>`;
-      html += descriptionHtml;
-      html += `</div>`;
-    } else if (type === 'file') {
-      html += `<div class="row-field row-field-file row-field-top-down${attClasses}${widthClass}">`;
-      html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
-      html += `<div class="row-field-file-container" data-col="${colIdx}"></div>`;
+      html += `<div class="row-field-lookup-relation-container" data-col="${colIdx}" data-lookup-path="${escapeHtml(lookupCfg.path)}"></div>`;
       html += descriptionHtml;
       html += `</div>`;
     } else {
       const prefixHtml = fieldPrefix ? `<span class="att-prefix">${escapeHtml(fieldPrefix)}</span>` : '';
       const suffixHtml = fieldSuffix ? `<span class="att-suffix">${escapeHtml(fieldSuffix)}</span>` : '';
-      
+
       if (useTopDown) {
-        html += `<div class="row-field row-field-${type} row-field-top-down${attClasses}${widthClass}">`;
+        html += `<div class="row-field row-field-${resolvedType} row-field-top-down${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
         if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
-        
-        if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+        if (lookupEffectiveMode === 'view') {
           html += prefixHtml;
-          html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
+          html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
           html += suffixHtml;
         } else {
           if (prefixHtml) html += prefixHtml;
-          html += createEditInputHtml(type, value, colIdx, st);
+          html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
           if (suffixHtml) html += suffixHtml;
         }
         html += descriptionHtml;
         html += `</div>`;
       } else {
-        html += `<div class="row-field row-field-${type} row-field-horizontal${attClasses}${widthClass}">`;
+        html += `<div class="row-field row-field-${resolvedType} row-field-horizontal${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
         if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
         html += `<div class="row-field-value-wrapper">`;
-        
-        if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+        if (lookupEffectiveMode === 'view') {
           html += prefixHtml;
-          html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
+          html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
           html += suffixHtml;
         } else {
           if (prefixHtml) html += prefixHtml;
-          html += createEditInputHtml(type, value, colIdx, st);
+          html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
           if (suffixHtml) html += suffixHtml;
         }
         html += descriptionHtml;
@@ -503,6 +449,129 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
         html += `</div>`;
       }
     }
+  } else if (type === 'relation') {
+    html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
+    html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
+    html += `<div class="row-field-relation-container" data-col="${colIdx}"></div>`;
+    html += descriptionHtml;
+    html += `</div>`;
+  } else if (type === 'pointer') {
+    html += `<div class="row-field row-field-relation row-field-top-down${attClasses}${widthClass}">`;
+    html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
+    html += `<div class="row-field-pointer-container" data-col="${colIdx}"></div>`;
+    html += descriptionHtml;
+    html += `</div>`;
+  } else if (type === 'file') {
+    html += `<div class="row-field row-field-file row-field-top-down${attClasses}${widthClass}">`;
+    html += `<label class="row-field-label">${fullLabelHtml || escapeHtml(displayName)}</label>`;
+    html += `<div class="row-field-file-container" data-col="${colIdx}"></div>`;
+    html += descriptionHtml;
+    html += `</div>`;
+  } else {
+    const prefixHtml = fieldPrefix ? `<span class="att-prefix">${escapeHtml(fieldPrefix)}</span>` : '';
+    const suffixHtml = fieldSuffix ? `<span class="att-suffix">${escapeHtml(fieldSuffix)}</span>` : '';
+
+    if (useTopDown) {
+      html += `<div class="row-field row-field-${type} row-field-top-down${attClasses}${widthClass}">`;
+      if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
+      if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+        html += prefixHtml;
+        html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
+        html += suffixHtml;
+      } else {
+        if (prefixHtml) html += prefixHtml;
+        html += createEditInputHtml(type, value, colIdx, st);
+        if (suffixHtml) html += suffixHtml;
+      }
+      html += descriptionHtml;
+      html += `</div>`;
+    } else {
+      html += `<div class="row-field row-field-${type} row-field-horizontal${attClasses}${widthClass}">`;
+      if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
+      html += `<div class="row-field-value-wrapper">`;
+      if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+        html += prefixHtml;
+        html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
+        html += suffixHtml;
+      } else {
+        if (prefixHtml) html += prefixHtml;
+        html += createEditInputHtml(type, value, colIdx, st);
+        if (suffixHtml) html += suffixHtml;
+      }
+      html += descriptionHtml;
+      html += `</div>`;
+      html += `</div>`;
+    }
+  }
+  return html;
+}
+
+function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visitedGroups) {
+  var visited = _visitedGroups || new Set();
+  var colName = st.columnNames[colIdx];
+  if (visited.has(colName)) return '';
+  visited.add(colName);
+
+  const att = getAtt(st, colIdx);
+  if (!att) return '';
+  const groupCfg = att.group || { orientation: 'horizontal', dynamic_items: [] };
+  const orientation = groupCfg.orientation || 'horizontal';
+  const dynamicItems = groupCfg.dynamic_items || [];
+  const displayName = getAttFullName(st, colIdx);
+  const showLabel = att.show_label !== false;
+
+  var html = '<div class="att-group-container att-group-' + orientation + '">';
+  if (showLabel) {
+    html += '<div class="att-group-label">' + escapeHtml(displayName) + '</div>';
+  }
+  html += '<div class="att-group-items att-group-items-' + orientation + '">';
+  if (dynamicItems.length === 0) {
+    html += '<div class="att-group-empty">' + t('relation.group.empty') + '</div>';
+  } else {
+    for (var i = 0; i < dynamicItems.length; i++) {
+      var memberName = dynamicItems[i];
+      var memberIdx = st.columnNames.indexOf(memberName);
+      if (memberIdx === -1) continue;
+      var memberAtt = getAtt(st, memberIdx);
+      if (memberAtt && Array.isArray(memberAtt.attribute_kind)) {
+        var memberActiveKind = memberAtt._active_kind || memberAtt.attribute_kind[0];
+        if (memberActiveKind === 'group') {
+          html += '<div class="att-group-item">';
+          html += generateGroupContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
+          html += '</div>';
+          continue;
+        }
+      }
+      html += '<div class="att-group-item">';
+      html += generateSingleFieldHtml(st, row, memberIdx, mode, labelTopDown);
+      html += '</div>';
+    }
+  }
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+
+export function generateRowFormattedContent(st, row, mode = 'view') {
+  const labelTopDown = st.rel_options.label_field_top_down !== false;
+  const layoutClass = labelTopDown ? 'row-layout-top-down' : 'row-layout-horizontal';
+  let html = `<div class="row-operation-content ${layoutClass}">`;
+  
+  st.columnNames.forEach((name, colIdx) => {
+    const att = getAtt(st, colIdx);
+
+    if (att && att.in_group && att.in_group !== '') {
+      var targetIdx = st.columnNames.indexOf(att.in_group);
+      if (targetIdx !== -1) {
+        var targetAtt = getAtt(st, targetIdx);
+        if (targetAtt && Array.isArray(targetAtt.attribute_kind)) {
+          var targetActiveKind = targetAtt._active_kind || targetAtt.attribute_kind[0];
+          if (targetActiveKind === 'group') return;
+        }
+      }
+    }
+
+    html += generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown);
   });
   
   if (mode === 'view' && hasAnyAuditColumns(st)) {

@@ -76,6 +76,14 @@ export const ALL_FILES_JS = [
   'schema/schema-product.js',
   'schema/schema-taxon.js',
   'schema/schema-registry.js',
+  'core/inheritance.js',
+  'core/templates.js',
+  'ui/schema-nav.js',
+  'agenda.js',
+  'code-editor.js',
+  'experiment-calc.js',
+  'logic-builder.js',
+  'lib/error-utils.js',
 ];
 
 export const ALL_FILES_CSS = [
@@ -418,7 +426,13 @@ export const DEFAULT_ATT = {
   unique_in_relation: false,
   unique_in_multiple: false,
   validation_regex: null,
-  options_source: null
+  options_source: null,
+  in_group: ''
+};
+
+export const DEFAULT_GROUP_CONFIG = {
+  orientation: 'horizontal',
+  dynamic_items: []
 };
 
 export const DEFAULT_NUMBER_CONFIG = {

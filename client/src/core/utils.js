@@ -103,3 +103,36 @@ export function getRowIdByIdx(st, rowIdx) {
   return row ? getRowId(st, row) : null;
 }
 
+export function resolveGroupDynamicItems(st) {
+  var cols = st.relation ? st.relation.columns : null;
+  if (!cols) return;
+  var names = st.columnNames;
+  if (!names) return;
+  for (var i = 0; i < names.length; i++) {
+    var colDef = cols[names[i]];
+    if (!colDef || typeof colDef !== 'object') continue;
+    var kinds = colDef.attribute_kind;
+    if (!Array.isArray(kinds)) continue;
+    var activeKind = colDef._active_kind || kinds[0];
+    if (activeKind === 'group') {
+      if (!colDef.group) colDef.group = { orientation: 'horizontal', dynamic_items: [] };
+      colDef.group.dynamic_items = [];
+    }
+  }
+  for (var i = 0; i < names.length; i++) {
+    var colDef = cols[names[i]];
+    if (!colDef || typeof colDef !== 'object') continue;
+    var inGroup = colDef.in_group;
+    if (!inGroup || typeof inGroup !== 'string' || inGroup === '') continue;
+    var targetDef = cols[inGroup];
+    if (!targetDef || typeof targetDef !== 'object') continue;
+    var targetKinds = targetDef.attribute_kind;
+    if (!Array.isArray(targetKinds)) continue;
+    var targetActiveKind = targetDef._active_kind || targetKinds[0];
+    if (targetActiveKind !== 'group') continue;
+    if (inGroup === names[i]) continue;
+    if (!targetDef.group) targetDef.group = { orientation: 'horizontal', dynamic_items: [] };
+    targetDef.group.dynamic_items.push(names[i]);
+  }
+}
+

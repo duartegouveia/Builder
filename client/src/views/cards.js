@@ -136,6 +136,10 @@ export function renderCardsView(st = state) {
     st.columnNames.forEach((colName, colIdx) => {
       const colAtt = getAtt(st, colIdx);
       if (isAuditAtt(colAtt)) return;
+      if (colAtt && Array.isArray(colAtt.attribute_kind)) {
+        const activeKind = colAtt._active_kind || colAtt.attribute_kind[0];
+        if (activeKind === 'group') return;
+      }
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];
       if (type === 'lookup' && isLookupAtt(colAtt)) {

@@ -25,10 +25,24 @@ export const KNOWN_ATT_KEYS = new Set([
   'interface_width', 'mandatory', 'recomended', 'prefix', 'suffix',
   'class', 'datapot_show_attribute_details', 'datapot_temporal',
   'datapot_objective', 'datapot_subjective', 'calendar', 'min_unit', 'max_unit',
+  'datapot_subjective_fuzzy_belief', 'datapot_subjective_justified',
+  'datapot_subjective_justified_fuzzy_belief',
   'visible_in_edit', 'visible_in_new', 'visible_in_view', 'visible_in_list',
-  'visible_in_export_csv', 'cardinality_min', 'cardinality_max',
+  'visible_in_delete', 'visible_in_copy', 'visible_in_advanced_search',
+  'visible_in_multi_copy', 'visible_in_multi_delete', 'visible_in_multi_view',
+  'visible_in_multi_edit', 'visible_in_multi_merge', 'visible_in_multi_group_edit',
+  'visible_in_export_csv', 'visible_in_export_pdf', 'visible_in_export_excel',
+  'cardinality_min', 'cardinality_max',
   'counterparts', 'counterpart_display_atts', 'counterpart_visible_columns', '_active_kind',
-  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source', 'fid', 'isbn_sites', 'code'
+  'options', 'unique_in_relation', 'unique_in_multiple', 'validation_regex', 'options_source',
+  'default_value', 'length_max', 'length_min',
+  'demo_data_use_ai', 'demo_data_relevant_attributes', 'demo_data_skip',
+  'demo_data_fn', 'demo_data_distributions',
+  'validations', 'conditions',
+  'number', 'group', 'tabsheet', 'object', 'html', 'button', 'qr_code', 'gps',
+  'credit_card', 'bank_account', 'regexp', 'guid', 'ulid',
+  'fid', 'isbn_sites', 'code',
+  'in_group', 'filters', 'allow_new', 'allow_new_fast'
 ]);
 let _knownRelOptionsKeys = null;
 export function getKnownRelOptionsKeys() {
@@ -158,6 +172,37 @@ export function checkRelationIntegrity(relation, path = 'root') {
         info.push({ path, severity: 'info', msg: `Coluna "${colName}" ↔ "${cpEntity}.${cpAtt}": associação bidirecional válida.` });
       }
     });
+  });
+
+  columnKinds.forEach((kind, idx) => {
+    if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
+    const colName = columnNames[idx];
+    const inGroup = kind.in_group;
+    if (inGroup && typeof inGroup === 'string' && inGroup !== '') {
+      if (inGroup === colName) {
+        issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia a si própria.` });
+      } else if (!columnNames.includes(inGroup)) {
+        issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não existe.` });
+      } else {
+        const targetDef = relation.columns[inGroup];
+        if (!targetDef || typeof targetDef !== 'object' || !Array.isArray(targetDef.attribute_kind)) {
+          issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é um atributo att.` });
+        } else {
+          const targetActiveKind = targetDef._active_kind || targetDef.attribute_kind[0];
+          if (targetActiveKind !== 'group') {
+            issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é do kind "group" (é "${targetActiveKind}").` });
+          }
+        }
+      }
+    }
+    const activeKind = kind._active_kind || kind.attribute_kind[0];
+    if (activeKind === 'group' && kind.group && Array.isArray(kind.group.dynamic_items)) {
+      kind.group.dynamic_items.forEach(memberName => {
+        if (!columnNames.includes(memberName)) {
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (group): dynamic_items contém "${memberName}" que não existe como coluna.` });
+        }
+      });
+    }
   });
 
   if (!Array.isArray(relation.items)) {

@@ -847,7 +847,7 @@ import { getExportItems, exportToCSV, exportToExcelXML, exportToXML, escapeXML, 
 import { showImportDialog } from './data/import.js';
 import { KIND_REGISTRY, registerKind, getKind, getKindMethod } from './core/kind-registry.js';
 import { LOG_LEVELS, rbLog, rbLogAction, rbLogWithContext, clearLog, getLogEntries, getLogRelation } from './core/logger.js';
-import { isI18nObject, escapeHtml, escapeAttr, getRelativeLuminance, getWcagContrastRatio, getContrastTextColor, computeQuartile, generateUID, resolveSingleItemMode, logOperation, buildRowRecord, getRowId, getRowIdByIdx } from './core/utils.js';
+import { isI18nObject, escapeHtml, escapeAttr, getRelativeLuminance, getWcagContrastRatio, getContrastTextColor, computeQuartile, generateUID, resolveSingleItemMode, logOperation, buildRowRecord, getRowId, getRowIdByIdx, resolveGroupDynamicItems } from './core/utils.js';
 import { relationsRegistry, state, relationInstances, initializeUiState, serializeFilters, deserializeFilters, serializeUiState, deserializeUiState, registerRelation, unregisterRelation, findRelation, createRelationState, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupedData, setGroupedData, getExpandedGroups, setExpandedGroups, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, setQuickSearchText, getColumnsVisible, setColumnsVisible, getBinning, setBinning, getBinningConfig, setBinningConfig, getCurrentView, setCurrentView, getPageSize, setPageSize, getCurrentPage, setCurrentPage, getManualResizeHeight, setManualResizeHeight, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage, getHighlightedRow, setHighlightedRow, getCurrentHierarchyValue, setCurrentHierarchyValue, getShowAllDescendants, setShowAllDescendants } from './core/state.js';
 
 setMathAnalysisDeps({
@@ -1862,8 +1862,16 @@ function renderTable(st = state) {
   indexTh.className = 'relation-th-index' + (st.rel_options.show_natural_order ? '' : ' hidden');
   headerRow.appendChild(indexTh);
   
-  // Data columns (use columns_visible order, skip grouped columns and audit columns)
-  const visibleColIndices = getVisibleColumnIndices(st).filter(idx => !isAuditAtt(getAtt(st, idx)));
+  // Data columns (use columns_visible order, skip grouped columns, audit columns, and group-kind columns)
+  const visibleColIndices = getVisibleColumnIndices(st).filter(idx => {
+    const colAtt = getAtt(st, idx);
+    if (isAuditAtt(colAtt)) return false;
+    if (colAtt && Array.isArray(colAtt.attribute_kind)) {
+      const activeKind = colAtt._active_kind || colAtt.attribute_kind[0];
+      if (activeKind === 'group') return false;
+    }
+    return true;
+  });
   const auditIndices = getAuditColumnIndices(st);
   const showAuditCol = hasAnyAuditColumns(st);
   visibleColIndices.forEach((idx) => {
@@ -3562,6 +3570,8 @@ function initRelationInstance(container, relationData, options = {}) {
   }
 
   buildColumnDependencies(instanceState);
+
+  resolveGroupDynamicItems(instanceState);
 
   for (let ci = 0; ci < instanceState.columnTypes.length; ci++) {
     if (instanceState.columnTypes[ci] === 'fid') {

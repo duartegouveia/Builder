@@ -16,12 +16,6 @@
 .object-value-error { border-color: var(--error-500); box-shadow: 0 0 0 1px var(--error-500); }
 
 /* ===== MULTIKIND ===== */
-.multikind-selector-bar { display: inline-flex; align-items: center; width: 8px; background: var(--bg-dark, var(--slate-700)); border-radius: var(--radius-xs); cursor: pointer; justify-content: center; margin-left: 4px; vertical-align: middle; height: 20px; }
-.multikind-selector-arrow { font-size: 8px; color: var(--white); line-height: 1; }
-.multikind-popup { position: absolute; z-index: 1050; background: var(--bg-primary, var(--white)); border: 1px solid var(--border); border-radius: var(--radius-xs); box-shadow: var(--shadow-md); min-width: 140px; padding: var(--space-1) 0; }
-.multikind-popup-option { padding: var(--space-2) var(--space-3); cursor: pointer; font-size: var(--text-base); display: flex; align-items: center; gap: var(--space-2); }
-.multikind-popup-option:hover { background: var(--bg-hover, var(--primary-50)); }
-.multikind-popup-option.active { font-weight: 700; color: var(--accent-color, var(--primary-400)); }
 .multikind-kind-badge { display: inline-block; font-size: var(--text-2xs); padding: 0 var(--space-1); border-radius: var(--radius-xs); background: var(--bg-secondary, var(--slate-200)); color: var(--text-secondary, var(--slate-500)); margin-left: 4px; vertical-align: middle; }
 .multikind-stats-group { display: flex; gap: var(--space-1); }
 .multikind-stats-btn { padding: var(--space-1) var(--space-1); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-secondary, var(--slate-100)); }

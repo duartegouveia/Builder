@@ -53,7 +53,7 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 **Core modules** (`client/src/core/`):
 - **constants.js** — Shared constants, column types, palettes, expression registries
 - **state.js** — Application state management
-- **utils.js** — Shared utility functions (escapeHtml, etc.)
+- **utils.js** — Shared utility functions (escapeHtml, resolveGroupDynamicItems, etc.)
 - **color-harmony.js** — HSL color conversions, harmony strategies (8 modes), i18n labels
 - **logger.js** — Logging utilities
 - **kind-registry.js** — Column kind registration
