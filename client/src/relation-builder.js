@@ -1086,7 +1086,8 @@ setSelectionDeps({
   applySorting: applySorting,
   applyFilters: applyFilters,
   renderTable: renderTable,
-  initRelationInstance: initRelationInstance
+  initRelationInstance: initRelationInstance,
+  showRowNewDialog: showRowNewDialog
 });
 
 setStructureDeps({

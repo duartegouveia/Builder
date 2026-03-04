@@ -860,6 +860,9 @@ export function openPointerSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
   openSelectOneDialog(st, {
     relationData: targetJson,
     title: tf('relation.assoc.select_from', {name: targetName, count: (targetJson.items || []).length}),
+    filters: config.filters,
+    allow_new: config.allow_new,
+    allow_new_fast: config.allow_new_fast,
     onSelect: (selectedId) => {
       if (selectedId !== null && selectedId !== undefined) {
         addPointerRecord(rowIdx, colIdx, targetName, String(selectedId), st, rowRef);
@@ -953,6 +956,9 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
   openSelectOneDialog(st, {
     relationData: counterpartJson,
     title: tf('relation.dialog.select_from', {name: counterpartDisplayName, count: (counterpartJson.items || []).length}),
+    filters: config.filters,
+    allow_new: config.allow_new,
+    allow_new_fast: config.allow_new_fast,
     onSelect: (selectedId) => {
       if (selectedId !== null && selectedId !== undefined) {
         addAssociationBidirectional(rowIdx, colIdx, counterpartName, String(selectedId), counterpartAttName, st, rowRef);

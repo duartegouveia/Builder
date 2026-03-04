@@ -2175,19 +2175,83 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         }
 
         if (currentKind === 'pointer') {
+          const pc = currentAtt?.pointer || {};
           const targetInfo = document.createElement('div');
           targetInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
-          const pc = currentAtt?.pointer || {};
           targetInfo.textContent = t('relation.assoc.targets') + (pc.targets ? pc.targets.map(t => t.target_entity).join(', ') : 'none');
           body.appendChild(targetInfo);
+
+          makeField(body, t('relation.association.allow_new') || 'Allow New', 'checkbox', pc.allow_new || false, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.pointer) pendingChanges[idx].att.pointer = { ...pc };
+            pendingChanges[idx].att.pointer.allow_new = val;
+          });
+          makeField(body, t('relation.association.allow_new_fast') || 'Allow New Fast', 'checkbox', pc.allow_new_fast || false, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.pointer) pendingChanges[idx].att.pointer = { ...pc };
+            pendingChanges[idx].att.pointer.allow_new_fast = val;
+          });
+
+          const ptrFiltersInfo = document.createElement('div');
+          ptrFiltersInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);margin-top:4px;';
+          const ptrFilterCount = pc.filters ? Object.keys(pc.filters).length : 0;
+          ptrFiltersInfo.textContent = (t('relation.association.filters') || 'Selection Filters') + ': ' + ptrFilterCount;
+          body.appendChild(ptrFiltersInfo);
+
+          const ptrFiltersTextarea = document.createElement('textarea');
+          ptrFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:11px;font-family:monospace;resize:vertical;';
+          ptrFiltersTextarea.value = ptrFilterCount > 0 ? JSON.stringify(pc.filters, null, 2) : '';
+          ptrFiltersTextarea.placeholder = '{"column_name": {"type": "values", "values": [...]}}';
+          ptrFiltersTextarea.addEventListener('change', () => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.pointer) pendingChanges[idx].att.pointer = { ...pc };
+            try {
+              pendingChanges[idx].att.pointer.filters = ptrFiltersTextarea.value.trim() ? JSON.parse(ptrFiltersTextarea.value) : {};
+            } catch(e) {
+              pendingChanges[idx].att.pointer.filters = pc.filters || {};
+            }
+          });
+          body.appendChild(ptrFiltersTextarea);
         }
 
         if (currentKind === 'association') {
+          const ac = currentAtt?.association || {};
           const assocInfo = document.createElement('div');
           assocInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
-          const ac = currentAtt?.association || {};
           assocInfo.textContent = t('relation.assoc.counterparts') + (ac.counterparts ? ac.counterparts.join(', ') : 'none');
           body.appendChild(assocInfo);
+
+          makeField(body, t('relation.association.allow_new') || 'Allow New', 'checkbox', ac.allow_new || false, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.association) pendingChanges[idx].att.association = { ...ac };
+            pendingChanges[idx].att.association.allow_new = val;
+          });
+          makeField(body, t('relation.association.allow_new_fast') || 'Allow New Fast', 'checkbox', ac.allow_new_fast || false, (val) => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.association) pendingChanges[idx].att.association = { ...ac };
+            pendingChanges[idx].att.association.allow_new_fast = val;
+          });
+
+          const assocFiltersInfo = document.createElement('div');
+          assocFiltersInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);margin-top:4px;';
+          const assocFilterCount = ac.filters ? Object.keys(ac.filters).length : 0;
+          assocFiltersInfo.textContent = (t('relation.association.filters') || 'Selection Filters') + ': ' + assocFilterCount;
+          body.appendChild(assocFiltersInfo);
+
+          const assocFiltersTextarea = document.createElement('textarea');
+          assocFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:11px;font-family:monospace;resize:vertical;';
+          assocFiltersTextarea.value = assocFilterCount > 0 ? JSON.stringify(ac.filters, null, 2) : '';
+          assocFiltersTextarea.placeholder = '{"column_name": {"type": "values", "values": [...]}}';
+          assocFiltersTextarea.addEventListener('change', () => {
+            ensureChanges();
+            if (!pendingChanges[idx].att.association) pendingChanges[idx].att.association = { ...ac };
+            try {
+              pendingChanges[idx].att.association.filters = assocFiltersTextarea.value.trim() ? JSON.parse(assocFiltersTextarea.value) : {};
+            } catch(e) {
+              pendingChanges[idx].att.association.filters = ac.filters || {};
+            }
+          });
+          body.appendChild(assocFiltersTextarea);
         }
       }));
     }

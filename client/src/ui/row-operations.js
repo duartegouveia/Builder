@@ -2642,12 +2642,14 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         footer.querySelector('.clear-form')?.addEventListener('click', clearForm);
         footer.querySelector('.save-record')?.addEventListener('click', () => {
           saveRecord();
+          if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
           outputRelationState(st);
           closeRowOperationPanel(st);
           showToast(t('relation.toast.record_created'), 'success');
         });
         footer.querySelector('.save-and-new')?.addEventListener('click', () => {
           saveRecord();
+          if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
           outputRelationState(st);
           showToast(t('relation.toast.record_created_form'), 'success');
           clearForm();

@@ -203,6 +203,31 @@ export function checkRelationIntegrity(relation, path = 'root') {
         }
       });
     }
+
+    var filterCfg = null;
+    if (activeKind === 'association' && kind.association && kind.association.filters) {
+      filterCfg = kind.association.filters;
+    } else if (activeKind === 'pointer' && kind.pointer && kind.pointer.filters) {
+      filterCfg = kind.pointer.filters;
+    }
+    if (filterCfg && typeof filterCfg === 'object' && Object.keys(filterCfg).length > 0) {
+      Object.keys(filterCfg).forEach(filterColName => {
+        var filterDef = filterCfg[filterColName];
+        if (!filterDef || typeof filterDef !== 'object') {
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro para "${filterColName}" tem formato inválido.` });
+          return;
+        }
+        if (!filterDef.type || (filterDef.type !== 'values' && filterDef.type !== 'criteria')) {
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro para "${filterColName}" tem tipo inválido "${filterDef.type}" (esperado "values" ou "criteria").` });
+        }
+        if (filterDef.type === 'values' && !Array.isArray(filterDef.values)) {
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro "values" para "${filterColName}" não contém array de valores.` });
+        }
+        if (filterDef.type === 'criteria' && (!filterDef.criteria || typeof filterDef.criteria !== 'object')) {
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro "criteria" para "${filterColName}" não contém objecto de critérios.` });
+        }
+      });
+    }
   });
 
   if (!Array.isArray(relation.items)) {

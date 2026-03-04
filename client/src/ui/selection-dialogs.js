@@ -1,4 +1,4 @@
-import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow } from '../core/state.js';
+import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, getFilters, setFilters } from '../core/state.js';
 import { escapeHtml } from '../core/utils.js';
 import { outputToConsoleAndElements } from '../data/schema.js';
 
@@ -103,13 +103,66 @@ export function selectionSearchHtml() {
   </div>`;
 }
 
+function applyStructuralFilters(instanceSt, filters) {
+  if (!filters || typeof filters !== 'object' || Object.keys(filters).length === 0) return;
+  var resolved = {};
+  for (var colName in filters) {
+    var colIdx = instanceSt.columnNames.indexOf(colName);
+    if (colIdx === -1) continue;
+    resolved[colIdx] = JSON.parse(JSON.stringify(filters[colName]));
+  }
+  if (Object.keys(resolved).length > 0) {
+    setFilters(instanceSt, resolved);
+    _deps.applyFilters(instanceSt);
+    _deps.applySorting(instanceSt);
+  }
+}
+
+function buildNewButtonsHtml(allowNew, allowNewFast) {
+  var html = '';
+  if (allowNew) {
+    html += '<button class="btn btn-primary selection-new-btn" data-testid="button-selection-new">' + t('relation.selection.new_record') + '</button>';
+  }
+  if (allowNewFast) {
+    html += '<button class="btn btn-outline selection-new-fast-btn" data-testid="button-selection-new-fast">⚡ ' + t('relation.selection.new_fast_record') + '</button>';
+  }
+  return html;
+}
+
+function setupNewButtons(dialog, instanceSt, sourceRelation, filters, onRecordCreated) {
+  var newBtn = dialog.querySelector('.selection-new-btn');
+  var newFastBtn = dialog.querySelector('.selection-new-fast-btn');
+
+  instanceSt._onNewRecordSaved = function(newRow) {
+    if (sourceRelation && sourceRelation.items) {
+      sourceRelation.items.push(JSON.parse(JSON.stringify(newRow)));
+    }
+    if (onRecordCreated) onRecordCreated();
+  };
+
+  var handleNew = function(mode) {
+    if (_deps.showRowNewDialog) {
+      _deps.showRowNewDialog(instanceSt, -1, mode);
+    }
+  };
+
+  if (newBtn) {
+    newBtn.addEventListener('click', function() { handleNew('new'); });
+  }
+  if (newFastBtn) {
+    newFastBtn.addEventListener('click', function() { handleNew('new-fast'); });
+  }
+}
+
 export function openSelectOneDialog(st, options = {}) {
-  const { onSelect, relationData, title } = options;
+  const { onSelect, relationData, title, filters, allow_new, allow_new_fast } = options;
+  const sourceRelation = relationData || (st && st.relation);
   const relCopy = relationData
     ? cloneRelationForSelection({ relation: relationData })
     : cloneRelationForSelection(st);
   const dialogId = `select-one-${Date.now()}`;
   const dialogTitle = title || tf('relation.dialog.select_one', {count: relCopy.items.length});
+  const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -129,6 +182,7 @@ export function openSelectOneDialog(st, options = {}) {
       <div class="selection-relation-container" id="${dialogId}-builder"></div>
     </div>
     <div class="filter-dialog-footer">
+      ${newBtnsHtml}
       <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
     </div>
   `;
@@ -139,9 +193,15 @@ export function openSelectOneDialog(st, options = {}) {
   const builderContainer = document.getElementById(`${dialogId}-builder`);
   const instanceSt = _deps.initRelationInstance(builderContainer, relCopy, { showJsonEditor: false, isNested: true });
   setupSelectionSearch(dialog, instanceSt);
+  applyStructuralFilters(instanceSt, filters);
+
+  if (allow_new || allow_new_fast) {
+    setupNewButtons(dialog, instanceSt, sourceRelation, filters);
+  }
 
   const cleanup = () => {
     if (instanceSt) {
+      delete instanceSt._onNewRecordSaved;
       relationInstances.delete(instanceSt.uid);
       unregisterRelation(instanceSt.uid);
     }
@@ -190,9 +250,11 @@ export function openSelectOneDialog(st, options = {}) {
   dialog.querySelector('.close-selection').addEventListener('click', closeHandler);
 }
 
-export function openSelectManyDialog(st) {
+export function openSelectManyDialog(st, options = {}) {
+  const { filters, allow_new, allow_new_fast } = options;
   const relCopy = cloneRelationForSelection(st, false, { show_multicheck: true });
   const dialogId = `select-many-${Date.now()}`;
+  const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -212,6 +274,7 @@ export function openSelectManyDialog(st) {
       <div class="selection-relation-container" id="${dialogId}-builder"></div>
     </div>
     <div class="filter-dialog-footer">
+      ${newBtnsHtml}
       <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
     </div>
   `;
@@ -222,9 +285,15 @@ export function openSelectManyDialog(st) {
   const builderContainer = document.getElementById(`${dialogId}-builder`);
   const instanceSt = _deps.initRelationInstance(builderContainer, relCopy, { showJsonEditor: false, isNested: true });
   setupSelectionSearch(dialog, instanceSt);
+  applyStructuralFilters(instanceSt, filters);
+
+  if (allow_new || allow_new_fast) {
+    setupNewButtons(dialog, instanceSt, st && st.relation, filters);
+  }
 
   const cleanup = () => {
     if (instanceSt) {
+      delete instanceSt._onNewRecordSaved;
       relationInstances.delete(instanceSt.uid);
       unregisterRelation(instanceSt.uid);
     }
@@ -250,7 +319,8 @@ export function openSelectManyDialog(st) {
   dialog.querySelector('.close-selection').addEventListener('click', outputAndClose);
 }
 
-export function openChooseManyDialog(st) {
+export function openChooseManyDialog(st, options = {}) {
+  const { filters, allow_new, allow_new_fast } = options;
   const relSource = cloneRelationForSelection(st);
   const relTarget = cloneRelationForSelection(st, true);
   const dialogId = `choose-many-${Date.now()}`;
@@ -292,6 +362,7 @@ export function openChooseManyDialog(st) {
       </div>
     </div>
     <div class="filter-dialog-footer">
+      ${buildNewButtonsHtml(allow_new, allow_new_fast)}
       <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
     </div>
   `;
@@ -306,6 +377,13 @@ export function openChooseManyDialog(st) {
   const targetSt = _deps.initRelationInstance(targetContainer, relTarget, { showJsonEditor: false, isNested: true });
   const sourceSection = dialog.querySelector('.choose-many-section');
   setupSelectionSearch(sourceSection, sourceSt);
+  applyStructuralFilters(sourceSt, filters);
+
+  if (allow_new || allow_new_fast) {
+    setupNewButtons(dialog, sourceSt, st && st.relation, filters, function() {
+      updateLabels();
+    });
+  }
 
   dialog.querySelectorAll('.choose-many-accordion-header').forEach(header => {
     header.addEventListener('click', () => {
@@ -338,6 +416,7 @@ export function openChooseManyDialog(st) {
   const cleanup = () => {
     [sourceSt, targetSt].forEach(ist => {
       if (ist) {
+        delete ist._onNewRecordSaved;
         relationInstances.delete(ist.uid);
         unregisterRelation(ist.uid);
       }

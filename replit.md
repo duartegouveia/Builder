@@ -91,7 +91,7 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 - **advanced-search.js** — Advanced search pipeline, operators, criteria, joins, grouping, save/load
 - **column-menu.js** — Column menu, filters, statistics panel, binning, color scales, grouping, visibility
 - **row-operations.js** — Row CRUD dialogs, editors (i18n, object, calendar, number, color, file), nested relations, content display
-- **selection-dialogs.js** — Select one/many/choose many dialogs, selection search
+- **selection-dialogs.js** — Select one/many/choose many dialogs, selection search, structural filters, New/New Fast record creation in selection dialogs
 - **multi-operations.js** — Multi-record edit, merge, copy, delete, group edit
 - **cell-renderers.js** — Association/Pointer/Calendar cell builders, multi-input, association add/remove
 - **cell-editors.js** — Input factory for all column types (createInputForType)
