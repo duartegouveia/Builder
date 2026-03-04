@@ -1,21 +1,73 @@
+/**
+ * @file core/sorting.js
+ * @description Sorting engine for the relation builder. Provides multi-column sorting with
+ * locale-aware string comparison via `Intl.Collator`, type-specific comparators for
+ * numbers, dates, booleans, and the `number` kind (object-with-value pattern).
+ * Also includes a drag-and-drop sort-panel dialog for user-configurable multi-criteria sorting.
+ *
+ * Pattern: Uses a `_deps` dependency-injection object set via `setSortingDeps()` to access
+ * translation, rendering, date parsing, and UI functions from the main relation-builder
+ * without circular imports.
+ *
+ * Potential issues:
+ * - `compareValues` falls through to string collation for unknown types, which is safe
+ *   but may produce unexpected ordering for complex object types.
+ * - `buildCollator` creates a new `Intl.Collator` on every call; could be cached per
+ *   options signature for performance in large datasets.
+ * - The sort dialog's drag-and-drop reorder uses HTML5 drag events which may not work
+ *   on all mobile browsers.
+ */
+
 import { state, getSortCriteria, setSortCriteria, getFilteredIndices, setSortedIndices } from './state.js';
 import { logOperation } from './utils.js';
 
 let _deps = {};
 
+/**
+ * Sets external dependencies used by the sorting module.
+ * Must be called once during initialization before any sorting or dialog functions are used.
+ * @param {Object} deps - Dependency map containing: t, getAttDateNumeric, filterByQuickSearch,
+ *   getAttDisplayName, translateKind, closeAllMenus, renderTable, showToast
+ */
 export function setSortingDeps(deps) {
   _deps = deps;
 }
 
+/** @param {string} key - Translation key. @returns {string} Translated string or key as fallback. */
 function t(key) { return _deps.t ? _deps.t(key) : key; }
+
+/** @param {*} val - Date value to convert. @returns {number|null} Numeric timestamp for sorting. */
 function getAttDateNumeric(val) { return _deps.getAttDateNumeric ? _deps.getAttDateNumeric(val) : null; }
+
+/** @param {Object} st - Relation state. @param {number[]} indices - Row indices to filter. @returns {number[]} Filtered indices matching quick search. */
 function filterByQuickSearch(st, indices) { return _deps.filterByQuickSearch ? _deps.filterByQuickSearch(st, indices) : indices; }
+
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {string} Display name for the column. */
 function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName ? _deps.getAttDisplayName(st, colIdx) : (st.columnNames ? st.columnNames[colIdx] : ''); }
+
+/** @param {string} kind - Attribute kind key. @returns {string} Translated kind name. */
 function translateKind(kind) { return _deps.translateKind ? _deps.translateKind(kind) : kind; }
+
+/** Closes all open context/dropdown menus. */
 function closeAllMenus() { if (_deps.closeAllMenus) _deps.closeAllMenus(); }
+
+/** @param {Object} st - Relation state to re-render. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
+
+/** @param {string} msg - Toast message. @param {string} type - Toast type (info/success/error). @param {number} duration - Display duration in ms. */
 function showToast(msg, type, duration) { if (_deps.showToast) _deps.showToast(msg, type, duration); }
 
+/**
+ * Applies multi-criteria sorting to the relation's filtered row indices.
+ * Uses `getSortCriteria(st)` to retrieve the active sort criteria array. Each criterion
+ * specifies a column index, direction ('asc'/'desc'), and optional collation options.
+ * When no criteria are defined, the filtered indices are used as-is (preserving insertion order).
+ * Also applies the quick-search filter before sorting.
+ *
+ * Mutates state via `setSortedIndices()` to store the resulting sorted index array.
+ *
+ * @param {Object} [st=state] - Relation state object. Defaults to the global singleton.
+ */
 export function applySorting(st = state) {
   let sortedIndices = [...getFilteredIndices(st)];
 
@@ -44,6 +96,27 @@ export function applySorting(st = state) {
   setSortedIndices(st, sortedIndices);
 }
 
+/**
+ * Compares two cell values for sorting, dispatching to type-specific logic.
+ *
+ * Type handling:
+ * - `int`, `float`, `range`: Numeric subtraction.
+ * - `number`: Extracts `.value` from object-with-value pattern, then numeric subtraction.
+ *   Falls back to 0 if either value is still an object after extraction (defensive).
+ * - `boolean`: Converts to 0/1 for numeric comparison.
+ * - `date`, `datetime`, `time`: Converts via `getAttDateNumeric()` for numeric comparison;
+ *   falls back to string `localeCompare` if numeric conversion fails.
+ * - All other types: Locale-aware string comparison via `buildCollator()`.
+ *
+ * Null/undefined handling: Nulls sort last by default, or first if `options.nullsFirst` is set.
+ *
+ * @param {*} a - First value.
+ * @param {*} b - Second value.
+ * @param {string} type - Column type/kind string.
+ * @param {Object} [options] - Collation options (caseInsensitive, accentInsensitive,
+ *   punctuationInsensitive, parseNumbers, nullsFirst).
+ * @returns {number} Negative if a < b, positive if a > b, 0 if equal.
+ */
 export function compareValues(a, b, type, options) {
   const nullsFirst = options && options.nullsFirst;
   if (a === null || a === undefined) return b === null || b === undefined ? 0 : (nullsFirst ? -1 : 1);
@@ -75,6 +148,28 @@ export function compareValues(a, b, type, options) {
   return buildCollator(options).compare(String(a), String(b));
 }
 
+/**
+ * Builds an `Intl.Collator` instance configured for locale-aware string comparison.
+ * Supports toggleable sensitivity options and numeric string parsing.
+ *
+ * Default behavior (all options default to `true` unless explicitly set to `false`):
+ * - Case insensitive (A = a)
+ * - Accent insensitive (é = e)
+ * - Punctuation insensitive
+ * - Numeric parsing enabled ("file2" < "file10")
+ *
+ * Uses locale `'und'` (undetermined) to avoid locale-specific ordering quirks.
+ *
+ * Note: A new Collator is instantiated on every call. For performance-sensitive scenarios
+ * (sorting thousands of rows), consider caching by options hash.
+ *
+ * @param {Object} [options] - Collation options.
+ * @param {boolean} [options.caseInsensitive=true] - Ignore case differences.
+ * @param {boolean} [options.accentInsensitive=true] - Ignore accent/diacritic differences.
+ * @param {boolean} [options.punctuationInsensitive=true] - Ignore punctuation.
+ * @param {boolean} [options.parseNumbers=true] - Parse embedded numbers for natural sort.
+ * @returns {Intl.Collator} Configured collator instance.
+ */
 export function buildCollator(options) {
   const opts = options || {};
   const caseInsensitive = opts.caseInsensitive !== false;
@@ -94,6 +189,31 @@ export function buildCollator(options) {
   });
 }
 
+/**
+ * Opens the multi-criteria sort panel dialog. Allows users to:
+ * - Add/remove sort criteria
+ * - Select column and direction (ASC/DESC) for each criterion
+ * - Toggle collation options per criterion (case, accent, punctuation sensitivity, numeric parsing, nulls-first)
+ * - Reorder criteria via drag-and-drop
+ * - View an info help overlay explaining each option
+ *
+ * The dialog operates on a deep-cloned copy of the current sort criteria. Changes are only
+ * applied to the relation state when the user clicks "Apply", at which point the criteria
+ * are committed, a log entry is recorded, and the table is re-rendered.
+ *
+ * UI structure: Uses the `export-dialog` CSS pattern (header/body/footer) with an overlay.
+ * Each criterion row is a draggable element with column select, direction select, remove button,
+ * and a row of checkbox options.
+ *
+ * The "Add" button picks the first unused column as default. The column dropdown respects
+ * `show_id` and `show_column_kind` relation options for display.
+ *
+ * Note: Text-specific options (case, accent, punctuation sensitivity) are visually disabled
+ * for non-text column types via the `disabled` attribute and reduced opacity.
+ *
+ * @param {Object} st - Relation state object containing columnNames, columnTypes, rel_options,
+ *   relation.items, and current sort criteria.
+ */
 export function showSortPanelDialog(st) {
   closeAllMenus();
 
@@ -108,6 +228,12 @@ export function showSortPanelDialog(st) {
   dialog.style.maxWidth = '700px';
   dialog.style.minWidth = '500px';
 
+  /**
+   * Renders (or re-renders) the list of sort criteria rows inside the dialog.
+   * Rebuilds the entire HTML content of `.sort-panel-list`, then re-attaches all event
+   * listeners for selects, checkboxes, remove buttons, and drag-and-drop reordering.
+   * Called on initial render and after any structural change (add, remove, reorder, column change).
+   */
   function renderCriteriaList() {
     const listEl = dialog.querySelector('.sort-panel-list');
     if (!listEl) return;

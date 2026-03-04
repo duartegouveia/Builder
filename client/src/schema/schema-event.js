@@ -1,3 +1,11 @@
+/**
+ * Schema.org Event hierarchy — all event types and subtypes.
+ * Entities: 36 (Event, BusinessEvent, MusicEvent, SportsEvent, UserInteraction, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~4,257
+ */
 export const SCHEMA_EVENT_JSON = {
   "pot": "relation",
   "guid": "",

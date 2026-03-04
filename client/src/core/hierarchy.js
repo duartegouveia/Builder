@@ -3,12 +3,40 @@ import { logOperation } from './utils.js';
 
 let _deps = {};
 
+/**
+ * Registers external dependency functions used by hierarchy operations.
+ * Uses the dependency-injection pattern to avoid circular imports.
+ * Expected deps: renderTable, insertColumnAfterInVisible, closeAllMenus.
+ * @param {Object} deps - Map of dependency functions.
+ */
 export function setHierarchyDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Returns the translation for key `k` using the global `window.t` function,
+ * falling back to identity if `window.t` is not available.
+ * @param {string} k - Translation key.
+ * @returns {string} Translated string.
+ */
 function t(k) { return (window.t || function(x) { return x; })(k); }
 
+/**
+ * Extracts the parent ID value from a row item based on the hierarchy column.
+ *
+ * Handles two formats:
+ *  - Primitive value (string/number): coerced to string.
+ *  - Association object `{ items: [[...]] }`: reads the foreign key from position [0][2].
+ *
+ * Returns empty string when no parent is found (root-level item).
+ *
+ * @param {Object} st - Relation state containing `rel_options.hierarchy_column` and `columnNames`.
+ * @param {Array} item - Row data array.
+ * @returns {string} Parent ID as string, or '' if none.
+ *
+ * Note: Assumes association foreign key is always at index 2 of the inner array.
+ * If the association structure changes, this will silently return ''.
+ */
 export function getHierarchyParentId(st, item) {
   const hierarchyColumn = st.rel_options.hierarchy_column;
   const hierarchyColIdx = st.columnNames.indexOf(hierarchyColumn);
@@ -23,6 +51,18 @@ export function getHierarchyParentId(st, item) {
   return String(val);
 }
 
+/**
+ * Navigates one level up in the hierarchy by finding the current node's parent
+ * and setting it as the new hierarchy value.
+ *
+ * Does nothing if already at root. Locates the current item by ID, reads its
+ * grandparent via `getHierarchyParentId`, then re-renders the table at page 1.
+ *
+ * @param {Object} st - Relation state.
+ *
+ * Note: Performs a linear scan of all items to find the current node.
+ * Could be slow on very large datasets — consider an ID-to-item index map.
+ */
 export function navigateHierarchyUp(st) {
   const currentVal = getCurrentHierarchyValue(st);
   const hierarchyRootVal = st.rel_options.hierarchy_root_value ?? '';
@@ -49,6 +89,16 @@ export function navigateHierarchyUp(st) {
   }
 }
 
+/**
+ * Navigates one level down in the hierarchy by setting the clicked row's ID
+ * as the new hierarchy parent filter, then re-renders at page 1.
+ *
+ * @param {number} rowIdx - Index into `st.relation.items`.
+ * @param {Object} st - Relation state.
+ *
+ * Note: No validation that the target row actually has children.
+ * The table will simply show an empty set if there are no children.
+ */
 export function navigateHierarchyDown(rowIdx, st) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   if (idColIdx < 0) return;
@@ -64,6 +114,17 @@ export function navigateHierarchyDown(rowIdx, st) {
   _deps.renderTable(st);
 }
 
+/**
+ * Counts the number of direct children of a given parent value.
+ * Performs a full scan of all items, comparing each item's parent ID.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} parentValue - The parent ID to match (coerced to string; null/undefined → '').
+ * @returns {number} Count of direct children.
+ *
+ * Note: O(n) per call. Multiple calls for different parents would benefit from
+ * a pre-built parent→children map.
+ */
 export function countDirectChildren(st, parentValue) {
   const targetVal = parentValue === null || parentValue === undefined ? '' : String(parentValue);
   let count = 0;
@@ -74,6 +135,18 @@ export function countDirectChildren(st, parentValue) {
   return count;
 }
 
+/**
+ * Counts all descendants (children, grandchildren, etc.) of a given parent value
+ * using BFS traversal with cycle detection via a visited set.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} parentValue - The root parent value (coerced to string; null/undefined → '').
+ * @returns {number} Total count of all descendants.
+ *
+ * Note: O(n * d) where n = total items and d = depth of the subtree,
+ * because each BFS level rescans all items. A pre-built parent→children map
+ * would reduce this to O(n).
+ */
 export function countAllDescendants(st, parentValue) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   if (idColIdx < 0) return 0;
@@ -98,6 +171,18 @@ export function countAllDescendants(st, parentValue) {
   return total;
 }
 
+/**
+ * Returns a Set of all descendant ID values (including the root itself) using BFS.
+ * Includes cycle detection via a visited set.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} parentValue - The root parent value (coerced to string; null/undefined → '').
+ * @returns {Set<string>} Set of descendant IDs (strings), including the root value.
+ *
+ * Note: The root value itself is included in the returned set, which differs from
+ * `countAllDescendants` (which only counts children, not the root).
+ * Same O(n * d) performance concern as `countAllDescendants`.
+ */
 export function getAllDescendantValues(st, parentValue) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   if (idColIdx < 0) return new Set();
@@ -126,6 +211,23 @@ export function getAllDescendantValues(st, parentValue) {
   return descendants;
 }
 
+/**
+ * Builds the breadcrumb path from root to the current hierarchy position.
+ * Traces upward from the current value through parent references, building
+ * an ordered array of `{ value, label }` objects.
+ *
+ * Uses `hierarchy_show_column` for labels if configured, otherwise falls back
+ * to the first string/textarea column that isn't the ID column.
+ *
+ * Includes cycle detection via a `seen` set to prevent infinite loops in
+ * corrupted data.
+ *
+ * @param {Object} st - Relation state.
+ * @returns {Array<{value: string, label: string}>} Breadcrumb path from root to current.
+ *
+ * Note: The root entry always uses the translated label 'relation.hierarchy.root'.
+ * If already at root, returns a single-element array.
+ */
 export function buildHierarchyPath(st) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   const hierarchyRootVal = st.rel_options.hierarchy_root_value ?? '';
@@ -160,6 +262,20 @@ export function buildHierarchyPath(st) {
   return [...path, ...chain];
 }
 
+/**
+ * Returns the list of ascendant (ancestor) IDs for a given item, ordered from
+ * the topmost ancestor down to the immediate parent.
+ *
+ * Traces upward through parent references with cycle detection.
+ * Stops at root (empty string or `hierarchy_root_value`).
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} itemId - The ID of the item whose ascendants to find.
+ * @returns {Array<string>} Ordered array of ancestor IDs (topmost first).
+ *
+ * Note: Uses nested loops — outer loop finds the starting item, inner loop
+ * traces parents. For deep hierarchies with many items, this is O(depth * n).
+ */
 export function getHierarchyAscendants(st, itemId) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   const hierarchyRootVal = st.rel_options.hierarchy_root_value ?? '';
@@ -189,6 +305,19 @@ export function getHierarchyAscendants(st, itemId) {
   return ascendants;
 }
 
+/**
+ * Returns all descendant IDs of a given parent value as a flat array,
+ * using BFS traversal with cycle detection.
+ *
+ * Unlike `getAllDescendantValues`, this returns an Array (not Set) and does
+ * NOT include the root value itself.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} parentValue - The root parent value (coerced to string; null/undefined → '').
+ * @returns {Array<string>} Flat array of all descendant IDs.
+ *
+ * Note: Same O(n * d) performance pattern as `countAllDescendants`.
+ */
 export function getHierarchyDescendantIds(st, parentValue) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   if (idColIdx < 0) return [];
@@ -213,6 +342,19 @@ export function getHierarchyDescendantIds(st, parentValue) {
   return descendants;
 }
 
+/**
+ * Computes and populates the `hierarchy_childs_column` for every item.
+ * Builds a parent→children map in a single pass, then writes comma-separated
+ * child IDs into the designated column for each row.
+ *
+ * This is a derived/computed column — values are overwritten on each call.
+ *
+ * @param {Object} st - Relation state with `rel_options.hierarchy_childs_column`.
+ *
+ * Note: This is the most efficient hierarchy function — it builds the map in O(n)
+ * then writes in O(n), for O(n) total. Other functions could benefit from
+ * reusing this parent→children map pattern.
+ */
 export function computeHierarchyChildsColumn(st) {
   const childsColName = st.rel_options.hierarchy_childs_column;
   if (!childsColName) return;
@@ -239,6 +381,17 @@ export function computeHierarchyChildsColumn(st) {
   }
 }
 
+/**
+ * Returns a human-readable path string for an item, e.g. "Root > Parent > Child".
+ * Combines `getHierarchyAscendants` with label resolution to produce a
+ * breadcrumb-style string joined by ' > '.
+ *
+ * Uses the first string/textarea column (excluding ID) for labels.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} itemId - The ID of the target item.
+ * @returns {string} Path string like "Grandparent > Parent > Item".
+ */
 export function getHierarchyPathString(st, itemId) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   const labelColIdx = st.columnTypes.findIndex((tp, i) => i !== idColIdx && (tp === 'string' || tp === 'textarea'));
@@ -256,6 +409,20 @@ export function getHierarchyPathString(st, itemId) {
   return parts.join(' > ');
 }
 
+/**
+ * Derives a new column containing comma-separated ascendant IDs for each row.
+ * Creates the column if it doesn't exist (named `{sourceColumn}_ascendants`),
+ * then populates it for every item using `getHierarchyAscendants`.
+ *
+ * After computation, inserts the column visually after the source column,
+ * logs the operation, and re-renders the table.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Index of the source column (used for naming).
+ *
+ * Note: Mutates `st.relation.columns`, `st.columnNames`, `st.columnTypes`,
+ * and every row in `st.relation.items`. Not undoable without external undo support.
+ */
 export function deriveHierarchyAscendants(st, colIdx) {
   const colName = st.columnNames[colIdx] + '_ascendants';
   let newColIdx = st.columnNames.indexOf(colName);
@@ -280,6 +447,20 @@ export function deriveHierarchyAscendants(st, colIdx) {
   _deps.renderTable(st);
 }
 
+/**
+ * Derives a new column containing comma-separated descendant IDs for each row.
+ * Creates the column if it doesn't exist (named `{sourceColumn}_descendants`),
+ * then populates it for every item using `getHierarchyDescendantIds`.
+ *
+ * After computation, inserts the column visually after the source column,
+ * logs the operation, and re-renders the table.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Index of the source column (used for naming).
+ *
+ * Note: For n items with average subtree size s, this is O(n² * s) due to
+ * calling `getHierarchyDescendantIds` (which itself is O(n * depth)) per row.
+ */
 export function deriveHierarchyDescendants(st, colIdx) {
   const colName = st.columnNames[colIdx] + '_descendants';
   let newColIdx = st.columnNames.indexOf(colName);
@@ -304,6 +485,21 @@ export function deriveHierarchyDescendants(st, colIdx) {
   _deps.renderTable(st);
 }
 
+/**
+ * Derives a new column containing the human-readable hierarchy path for each row.
+ * Creates the column if it doesn't exist (named `{sourceColumn}_path`),
+ * then populates it using `getHierarchyPathString` which produces
+ * "Ancestor > Parent > Item" formatted strings.
+ *
+ * After computation, inserts the column visually after the source column,
+ * logs the operation, and re-renders the table.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Index of the source column (used for naming).
+ *
+ * Note: Same performance characteristics as `deriveHierarchyAscendants` since
+ * `getHierarchyPathString` internally calls `getHierarchyAscendants`.
+ */
 export function deriveHierarchyPath(st, colIdx) {
   const colName = st.columnNames[colIdx] + '_path';
   let newColIdx = st.columnNames.indexOf(colName);

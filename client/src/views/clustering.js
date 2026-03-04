@@ -1,25 +1,68 @@
 let _deps = {};
 
+/**
+ * Registers external dependencies for the clustering module.
+ * Uses the dependency-injection pattern shared across all view modules,
+ * avoiding direct imports and enabling loose coupling with the main relation-builder.
+ * @param {Object} deps - Map of dependency functions and references (state, el, showToast, logOperation, etc.)
+ */
 export function setClusteringDeps(deps) {
   _deps = deps;
 }
 
+/** @returns {Object} Current relation instance state from deps. */
 function getState() { return _deps.state; }
+/** @returns {HTMLElement|null} DOM element matching selector within the instance container. */
 function el(sel, st) { return _deps.el(sel, st || getState()); }
+/** @returns {string} Translated string for key k, falls back to identity if t() unavailable. */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+/** @returns {string} Translated string with interpolated values, falls back to identity. */
 function tf(k, v) { return (window.tf || function(x) { return x; })(k, v); }
+/** Displays a toast notification to the user. */
 function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+/** Logs an operation to the audit trail for the given state. */
 function logOperation(st, data) { return _deps.logOperation(st, data); }
+/** Resolves a column definition value to its canonical kind string. */
 function resolveColumnKind(colValue) { return _deps.resolveColumnKind(colValue); }
+/** @returns {number[]} Array of row indices after sorting has been applied. */
 function getSortedIndices(st) { return _deps.getSortedIndices(st); }
+/** @returns {number[]} Array of row indices after filtering has been applied. */
 function getFilteredIndices(st) { return _deps.getFilteredIndices(st); }
+/** Sets the filtered indices array on state. */
 function setFilteredIndices(st, v) { return _deps.setFilteredIndices(st, v); }
+/** Sets the sorted indices array on state. */
 function setSortedIndices(st, v) { return _deps.setSortedIndices(st, v); }
+/** @returns {Object[]} Array of diagram node objects with position, cluster, and color data. */
 function getDiagramNodes(st) { return _deps.getDiagramNodes(st); }
+/** Sets the diagram nodes array on state. */
 function setDiagramNodes(st, v) { return _deps.setDiagramNodes(st, v); }
+/** @returns {Object} Map of column names to visibility flags. */
 function getColumnsVisible(st) { return _deps.getColumnsVisible(st); }
+/** Sets the columns-visible map on state. */
 function setColumnsVisible(st, v) { return _deps.setColumnsVisible(st, v); }
 
+/**
+ * Orchestrates the full clustering pipeline: data extraction, normalization, t-SNE
+ * dimensionality reduction, k-means clustering, collision detection, and diagram rendering.
+ *
+ * Pipeline steps:
+ * 1. Validates that data exists; initializes filtered/sorted indices if empty
+ * 2. Warns user if dataset exceeds 500 points (O(n²) t-SNE complexity)
+ * 3. Reads UI parameters (numClusters, perplexity, iterations) from DOM inputs
+ * 4. Selects numeric/categorical columns suitable for clustering (boolean, string, select, int, float, range)
+ * 5. Encodes data: booleans→0/1, numerics→number, strings→hash (DJB2 variant)
+ * 6. Z-score normalizes each feature column (mean=0, std=1)
+ * 7. Runs t-SNE to project high-dimensional data to 2D
+ * 8. Runs k-means on the 2D embedding to assign cluster labels
+ * 9. Applies collision detection to prevent node overlap on the canvas
+ * 10. Stores nodes on state and renders the diagram
+ *
+ * Note: String hashing as a numeric encoding is a rough approximation — identical strings
+ * get identical values but the distance metric is not meaningful for similar strings.
+ * Consider ordinal/one-hot encoding for better clustering quality.
+ *
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function runClustering(st) {
   if (!st) st = getState();
   if (!st.relation || !st.relation.items || st.relation.items.length === 0) {
@@ -184,6 +227,22 @@ export function runClustering(st) {
   }, 50);
 }
 
+/**
+ * Adds three computed columns to the relation: cluster assignment, t-SNE X coordinate,
+ * and t-SNE Y coordinate. If columns already exist, they are updated in place.
+ *
+ * For each diagram node, writes:
+ * - `cluster`: 1-based cluster number (int)
+ * - `cluster_x`: t-SNE X coordinate rounded to 3 decimals (float)
+ * - `cluster_y`: t-SNE Y coordinate rounded to 3 decimals (float)
+ *
+ * Handles columns-visible state: newly created columns are added as hidden (value 0)
+ * to avoid disrupting the current table layout.
+ *
+ * Logs the operation with column names and number of distinct clusters.
+ *
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function addClustersAsColumn(st) {
   if (!st) st = getState();
   const nodes = getDiagramNodes(st);
@@ -233,6 +292,28 @@ export function addClustersAsColumn(st) {
   showToast(t('relation.toast.clusters_updated'));
 }
 
+/**
+ * Implements Lloyd's k-means clustering algorithm on 2D points.
+ *
+ * Algorithm:
+ * 1. Randomly selects k distinct points as initial centroids (uniform random, not k-means++)
+ * 2. Iterates: assigns each point to nearest centroid, then recomputes centroids as cluster means
+ * 3. Stops when assignments stabilize or maxIterations reached
+ *
+ * Uses squared Euclidean distance (no sqrt needed for comparison).
+ * Only considers first 2 dimensions of each point (designed for t-SNE 2D output).
+ *
+ * Known issues:
+ * - Random initialization (not k-means++) can lead to poor convergence or empty clusters
+ * - Empty clusters are silently retained with stale centroids (no re-seeding)
+ * - The while loop for selecting unique centroid indices could hang if k > n,
+ *   though the caller clamps effectiveClusters = min(numClusters, nRows)
+ *
+ * @param {number[][]} points - Array of 2D points [[x,y], ...]
+ * @param {number} k - Number of clusters to form
+ * @param {number} [maxIterations=50] - Maximum iteration count
+ * @returns {number[]} Array of cluster assignments (0-based) parallel to points
+ */
 export function kMeansClustering(points, k, maxIterations = 50) {
   const n = points.length;
   if (n === 0) return [];
@@ -287,6 +368,27 @@ export function kMeansClustering(points, k, maxIterations = 50) {
   return assignments;
 }
 
+/**
+ * Applies iterative pairwise collision detection and resolution to prevent
+ * diagram nodes from overlapping on the canvas.
+ *
+ * Algorithm: For each iteration, checks all node pairs (O(n²) per iteration).
+ * When two nodes are closer than 2.1× the ball radius, pushes them apart equally
+ * along the axis connecting their centers. After resolving collisions, clamps all
+ * nodes to stay within the padded canvas bounds.
+ *
+ * Terminates early if no nodes moved in an iteration (stable layout).
+ *
+ * Performance note: O(iterations × n²) — acceptable for the 500-point cap enforced
+ * by runClustering, but would not scale to thousands of nodes without spatial indexing.
+ *
+ * @param {Object[]} nodes - Array of node objects with {x, y, radius} properties (mutated in place)
+ * @param {number} width - Canvas width in pixels
+ * @param {number} height - Canvas height in pixels
+ * @param {number} padding - Canvas padding in pixels
+ * @param {number} [iterations=15] - Maximum collision resolution passes
+ * @returns {Object[]} The same nodes array (mutated) with resolved positions
+ */
 export function applyCollisionDetection(nodes, width, height, padding, iterations = 15) {
   const minDist = (nodes[0]?.radius || 8) * 2.1;
   
@@ -324,6 +426,37 @@ export function applyCollisionDetection(nodes, width, height, padding, iteration
   return nodes;
 }
 
+/**
+ * Implements the t-distributed Stochastic Neighbor Embedding (t-SNE) algorithm
+ * for dimensionality reduction from arbitrary dimensions to 2D.
+ *
+ * Algorithm (van der Maaten & Hinton, 2008):
+ * 1. Computes pairwise squared Euclidean distances in high-dimensional space
+ * 2. Converts distances to symmetric joint probabilities via Gaussian kernels
+ *    (calibrated per-point to match target perplexity)
+ * 3. Applies early exaggeration (4×) for the first 100 iterations to encourage
+ *    well-separated clusters in the embedding
+ * 4. Gradient descent with adaptive gains and momentum:
+ *    - Uses Student-t (Cauchy) distribution in low-dimensional space
+ *    - Gains increase when gradient sign flips, decrease when consistent (adaptive learning rate)
+ *    - Momentum switches from 0.5 to 0.8 at iteration 250
+ * 5. Centers the embedding at origin after each iteration (prevents drift)
+ *
+ * Complexity: O(n² × iterations) for both memory and time — the full pairwise
+ * distance matrix and probability matrices are computed. Not suitable for n > ~1000
+ * without Barnes-Hut approximation.
+ *
+ * Non-finite safety: Checks for NaN/Infinity in momentum and positions, replacing
+ * with zeros or small random values to prevent divergence.
+ *
+ * @param {number[][]} X - Input data matrix, one row per data point
+ * @param {Object} [options] - Configuration options
+ * @param {number} [options.perplexity=30] - Target perplexity (clamped to n/3)
+ * @param {number} [options.iterations=500] - Number of gradient descent iterations
+ * @param {number} [options.learningRate=200] - Base learning rate
+ * @param {Function} [options.onProgress] - Callback(iter, total) for progress reporting
+ * @returns {number[][]} 2D embedding, same length as X, each element is [x, y]
+ */
 export function tSNE(X, options = {}) {
   const n = X.length;
   const dim = 2;
@@ -452,6 +585,24 @@ export function tSNE(X, options = {}) {
   return Y;
 }
 
+/**
+ * Computes the symmetric joint probability matrix P for t-SNE from a pairwise
+ * distance matrix, calibrating per-point Gaussian bandwidths to match the target perplexity.
+ *
+ * For each point i, performs binary search over sigma (Gaussian bandwidth) to find
+ * the value that produces a conditional probability distribution with entropy equal
+ * to log(perplexity). Uses up to 50 binary search iterations per point.
+ *
+ * After computing conditional probabilities P(j|i), symmetrizes:
+ *   P_ij = max( (P(j|i) + P(i|j)) / (2n), 1e-12 )
+ *
+ * The 1e-12 floor prevents log(0) in the KL divergence gradient computation.
+ *
+ * @param {number[][]} D - n×n pairwise squared Euclidean distance matrix
+ * @param {number} perplexity - Target perplexity (effective number of neighbors)
+ * @param {number} n - Number of data points
+ * @returns {number[][]} n×n symmetric joint probability matrix P
+ */
 export function computeJointProbabilities(D, perplexity, n) {
   const P = [];
   const targetEntropy = Math.log(perplexity);
@@ -515,6 +666,22 @@ export function computeJointProbabilities(D, perplexity, n) {
   return Psym;
 }
 
+/**
+ * Renders the clustering diagram on a canvas element, drawing all nodes as colored
+ * circles and a cluster legend at the bottom.
+ *
+ * Rendering steps:
+ * 1. Clears the canvas and fills with a light background (#fafafa)
+ * 2. Draws each node as a filled circle with its cluster color and a dark stroke
+ * 3. Draws a legend row at the bottom showing cluster color swatches labeled C1, C2, etc.
+ * 4. Adds a summary text line with row count and interaction hint
+ *
+ * Note: Uses a hardcoded background color (#fafafa) and text color (#333/#666) — does not
+ * adapt to dark mode. The legend uses a separate (shorter) color palette from runClustering's
+ * 20-color array, which could cause color mismatches for clusters > 8.
+ *
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function renderDiagram(st) {
   if (!st) st = getState();
   const container = st.container;
@@ -566,6 +733,13 @@ export function renderDiagram(st) {
   ctx.fillText('Rows: ' + getDiagramNodes(st).length + ' | Click a point to see data', 10, canvas.height - 40);
 }
 
+/**
+ * Sets up a click event handler on the clustering diagram canvas to enable
+ * interactive node inspection. Removes any previously attached handler to
+ * prevent duplicate listeners on re-initialization.
+ *
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function setupDiagramClickHandler(st) {
   if (!st) st = getState();
   const diagramView = st.container ? st.container.querySelector('.view-analysis .analysis-clustering') : el('.view-analysis .analysis-clustering');
@@ -581,6 +755,15 @@ export function setupDiagramClickHandler(st) {
   canvas.addEventListener('click', handler);
 }
 
+/**
+ * Handles click events on the clustering diagram canvas. Performs hit-testing
+ * against all diagram nodes (reverse order for z-index priority) by checking
+ * if the click coordinates fall within any node's radius. Shows a popup for
+ * the clicked node, or hides the existing popup if clicking empty space.
+ *
+ * @param {MouseEvent} event - The click event from the canvas
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function handleDiagramClick(event, st) {
   if (!st) st = getState();
   const canvas = event.target;
@@ -607,6 +790,27 @@ export function handleDiagramClick(event, st) {
   }
 }
 
+/**
+ * Creates and displays a floating popup showing all column values for a clicked
+ * diagram node's corresponding data row.
+ *
+ * Builds a DOM popup with:
+ * - Header: row number + colored cluster badge
+ * - Content: list of all columns with their values, truncated for display
+ *   (relations show row count, textareas truncated to 100 chars, others to 50)
+ *
+ * Positions the popup near the click point, adjusting if it would overflow the
+ * viewport boundaries. Sets up a delayed outside-click listener to dismiss.
+ *
+ * Note: The popup is appended to document.body (not scoped to the instance container),
+ * which means it works across scroll contexts but could persist if the instance is
+ * destroyed without cleanup.
+ *
+ * @param {Object} node - Diagram node object with {idx, color, cluster} properties
+ * @param {number} clientX - Click X coordinate (viewport-relative)
+ * @param {number} clientY - Click Y coordinate (viewport-relative)
+ * @param {Object} [st] - Relation instance state; defaults to getState()
+ */
 export function showDiagramPopup(node, clientX, clientY, st) {
   if (!st) st = getState();
   hideDiagramPopup();
@@ -689,12 +893,23 @@ export function showDiagramPopup(node, clientX, clientY, st) {
   }, 10);
 }
 
+/**
+ * Removes the currently displayed diagram popup from the DOM and detaches
+ * the outside-click listener. Safe to call when no popup is displayed.
+ */
 export function hideDiagramPopup() {
   const existing = document.querySelector('.diagram-popup-instance');
   if (existing) existing.remove();
   document.removeEventListener('click', closeDiagramPopupOnOutsideClick);
 }
 
+/**
+ * Document-level click handler that dismisses the diagram popup when the user
+ * clicks outside of it. Registered with a 10ms delay to avoid immediately
+ * closing the popup on the same click that opened it.
+ *
+ * @param {MouseEvent} event - The click event
+ */
 export function closeDiagramPopupOnOutsideClick(event) {
   const popup = document.querySelector('.diagram-popup-instance');
   if (popup && !popup.contains(event.target)) {
@@ -702,6 +917,23 @@ export function closeDiagramPopupOnOutsideClick(event) {
   }
 }
 
+/**
+ * Destroys and re-initializes a relation instance from the structure view.
+ * Used when structural changes (column additions/removals, type changes) require
+ * a full re-render of the relation.
+ *
+ * Steps:
+ * 1. Removes the old instance from the registry (relationInstances map + unregister)
+ * 2. Clears the container DOM
+ * 3. Strips uiState from rel_options to ensure a clean init
+ * 4. Re-initializes with the same container, data, and options
+ * 5. Switches back to structure view
+ *
+ * Note: This function lives in the clustering module but serves a general purpose —
+ * it could be refactored to a shared utility module.
+ *
+ * @param {Object} st - The relation instance state to reinitialize
+ */
 export function reinitRelationFromStructure(st) {
   const container = st.container;
   if (!container) return;
@@ -721,6 +953,20 @@ export function reinitRelationFromStructure(st) {
   _deps.switchViewForInstance(newSt, 'structure');
 }
 
+/**
+ * Strips base64-encoded data from file-type columns in a relation to reduce
+ * payload size before serialization (e.g., for saving snapshots or sending to AI).
+ *
+ * For each column with kind 'file', iterates over all rows and removes the 'data'
+ * sub-column from the nested file relation. Both the column definition and the
+ * corresponding data cells are cleaned:
+ * - Deletes `fileRel.columns.data`
+ * - Splices out the data index from each nested row array
+ *
+ * Mutates the input relationData in place.
+ *
+ * @param {Object} relationData - Relation data object with {columns, items} structure
+ */
 export function stripBase64FromFileColumns(relationData) {
   if (!relationData || !relationData.columns || !relationData.items) return;
   const colNames = Object.keys(relationData.columns);

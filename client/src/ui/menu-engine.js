@@ -1,3 +1,11 @@
+/**
+ * Closes all open submenus within a given container element.
+ * Removes the 'submenu-open' class from every element that has it,
+ * effectively collapsing all expanded menu branches.
+ *
+ * @param {HTMLElement} container - The root menu container element to search within.
+ *   If falsy, the function returns immediately (no-op).
+ */
 export function closeAllRelMenus(container) {
   if (!container) return;
   container.querySelectorAll('.submenu-open').forEach(function(el) {
@@ -5,6 +13,30 @@ export function closeAllRelMenus(container) {
   });
 }
 
+/**
+ * Executes the action associated with a menu item.
+ *
+ * Resolution order:
+ * 1. If a custom `onAction` callback is provided, it is invoked with the menu item and the function returns.
+ * 2. If the menu item has a `codeRef` property, the function attempts to resolve it:
+ *    a. First, looks up `codeRef` as an entity name in `deps.allEntities`. If found, extracts
+ *       the `language` and `body`/`code` columns from the first row. If the language is
+ *       JavaScript, evaluates the code body via `new Function` with arguments
+ *       (menuItem, state, all_entities, t).
+ *    b. If the entity lookup fails or is not JavaScript, falls back to evaluating `codeRef`
+ *       itself as inline JavaScript code via `new Function`.
+ * 3. If no `codeRef` exists and no `onAction` is provided, shows an info toast.
+ *
+ * Pattern: Uses `new Function()` for dynamic code execution — intentional for user-defined
+ * menu actions, but carries inherent security considerations (code injection).
+ *
+ * @param {Object} menuItem - The menu item object containing at least `codeRef` (string).
+ * @param {Function|null} onAction - Optional callback; if provided, called instead of code execution.
+ * @param {Object} deps - Dependencies object with:
+ *   @param {Function} [deps.showToast] - Toast notification function (message, level).
+ *   @param {Function} [deps.t] - Translation function, falls back to `window.t` or identity.
+ *   @param {Object} [deps.allEntities] - Map of all loaded entities keyed by name.
+ */
 export function executeMenuAction(menuItem, onAction, deps) {
   deps = deps || {};
   var showToast = deps.showToast || function() {};
@@ -46,6 +78,48 @@ export function executeMenuAction(menuItem, onAction, deps) {
   }
 }
 
+/**
+ * Renders a complete menu bar (horizontal or vertical) from a relation entity definition.
+ *
+ * The relation's columns define the menu structure via well-known column names:
+ * `ID`, `text`, `parent`, `icon`, `code_ref`, `order`, `visible`, `separator_before`,
+ * `shortcut`, `tooltip`, `required_roles`, `css_class`.
+ *
+ * Processing steps:
+ * 1. Maps each relation row to a normalized menu item object, resolving i18n text/tooltip
+ *    values based on `window.currentLang`.
+ * 2. Filters out invisible items (`visible === false`).
+ * 3. Sorts items by `order` (ascending numeric).
+ * 4. Builds a parent-child tree using the `parent` column (empty string = top-level).
+ * 5. Renders top-level items as `.rel-menu-top-item` divs; children as nested `<ul>/<li>` submenus.
+ * 6. Attaches click and keyboard event handlers for full keyboard navigation:
+ *    - Enter/Space: activate item or toggle submenu
+ *    - Escape: close all submenus
+ *    - Arrow keys: navigate between siblings (Up/Down) and across top-level items (Left/Right in horizontal mode)
+ *    - ArrowRight on parent: opens submenu and focuses first child
+ *    - ArrowLeft in submenu: closes submenu and returns focus to parent
+ * 7. Registers a document-level click handler to close submenus when clicking outside,
+ *    with automatic cleanup when the container is removed from the DOM.
+ * 8. Applies RBAC visibility enforcement via `deps.rbacEnforceMenuVisibility`.
+ *
+ * The returned container element exposes a `_destroyMenu()` method to manually remove
+ * the document click listener for cleanup.
+ *
+ * @param {Object} menuRel - The relation entity defining the menu structure.
+ *   Must have `.items` (array of rows) and `.columns` (object keyed by column name).
+ * @param {Object} [options] - Rendering options:
+ *   @param {string} [options.mode='horizontal'] - Layout mode: 'horizontal' or 'vertical'.
+ *   @param {Function|null} [options.onAction=null] - Custom action handler; if provided,
+ *     overrides `codeRef`-based execution for leaf menu items.
+ * @param {Object} [deps] - Dependencies:
+ *   @param {Function} [deps.rbacEnforceMenuVisibility] - RBAC function to hide/show items
+ *     based on `data-required-roles` attributes.
+ *   @param {Function} [deps.showToast] - Toast notification function.
+ *   @param {Function} [deps.t] - Translation function.
+ *   @param {Object} [deps.allEntities] - Map of all entities (for code execution lookups).
+ * @returns {HTMLElement|null} The rendered menu bar container element, or null if menuRel
+ *   is invalid or has no items.
+ */
 export function renderMenuFromRelation(menuRel, options, deps) {
   if (!menuRel || !menuRel.items) return null;
   deps = deps || {};

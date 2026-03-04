@@ -1,3 +1,11 @@
+/**
+ * Schema.org Intangible hierarchy — abstract/non-physical entity types.
+ * Entities: 266 (Intangible, Brand, Offer, Order, Role, Service, Trip, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~40,140 (largest schema data file)
+ */
 export const SCHEMA_INTANGIBLE_JSON = {
   "pot": "relation",
   "guid": "",

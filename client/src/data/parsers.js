@@ -1,3 +1,18 @@
+/**
+ * @function parseCSV
+ * @description Parses CSV text into a structured array of table objects. Detects the separator
+ * automatically (or uses a forced one) and splits into headers + data rows.
+ * @param {string} text - Raw CSV text content
+ * @param {string} [forceSep] - Optional separator override; if omitted, auto-detected via detectCSVSeparator
+ * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Single-element array with parsed table
+ *
+ * Pattern: Returns array for consistency with multi-table parsers (HTML, ExcelXML).
+ * Edge cases:
+ *  - Empty/whitespace-only input returns [].
+ *  - Lines that are only whitespace are filtered out before parsing — could silently drop
+ *    intentional blank rows in the middle of data.
+ *  - No BOM handling; a BOM character will appear in the first header cell.
+ */
 export function parseCSV(text, forceSep) {
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   if (lines.length === 0) return [];
@@ -12,6 +27,17 @@ export function parseCSV(text, forceSep) {
   return [{ name: 'CSV', headers, rows }];
 }
 
+/**
+ * @function detectCSVSeparator
+ * @description Heuristically detects the CSV separator by counting occurrences of common
+ * delimiters (`;`, `,`, `\t`, `|`) in the first line and returning the most frequent one.
+ * @param {string} line - The header line of a CSV file
+ * @returns {string} The detected separator character (defaults to `,` if none found)
+ *
+ * Limitation: Only inspects the first line. A file with no separators in the header
+ * but separators in data rows will default to `,`. Does not account for separators
+ * inside quoted fields, which could skew the count.
+ */
 export function detectCSVSeparator(line) {
   const counts = { ';': 0, ',': 0, '\t': 0, '|': 0 };
   for (const ch of line) { if (counts[ch] !== undefined) counts[ch]++; }
@@ -22,6 +48,20 @@ export function detectCSVSeparator(line) {
   return best;
 }
 
+/**
+ * @function parseCSVLine
+ * @description Parses a single CSV line into an array of cell values, respecting double-quote
+ * escaping (RFC 4180). Handles escaped quotes (`""`) inside quoted fields.
+ * @param {string} line - A single line of CSV text
+ * @param {string} sep - The separator character
+ * @returns {string[]} Array of cell values
+ *
+ * Edge cases:
+ *  - Unclosed quotes: if a field starts with `"` but never closes, the rest of the line
+ *    is consumed as a single field value — no error is raised.
+ *  - Multi-line quoted fields are NOT supported since this function operates on single lines.
+ *  - A quote character appearing mid-field (not at start) is treated as literal text.
+ */
 export function parseCSVLine(line, sep) {
   const result = [];
   let current = '';
@@ -45,6 +85,23 @@ export function parseCSVLine(line, sep) {
   return result;
 }
 
+/**
+ * @function parseJSONFile
+ * @description Parses a JSON string into structured table data. Supports two formats:
+ *  1. **Relation format** — object with `pot: 'relation'`, `columns` (keyed by name),
+ *     and `items` (array of arrays indexed by column position). Column names become headers;
+ *     nested objects are serialized via JSON.stringify.
+ *  2. **Array-of-objects format** — a flat JSON array where each element is an object.
+ *     Union of all keys becomes headers; missing keys produce empty strings.
+ * @param {string} text - Raw JSON text
+ * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Parsed tables, or [] on failure
+ *
+ * Edge cases:
+ *  - Silently catches all JSON parse errors and returns [].
+ *  - Relation format uses numeric column indices for item access — if columns were reordered
+ *    after items were stored, data misalignment can occur silently.
+ *  - Does not handle nested array-of-arrays or deeply nested JSON structures.
+ */
 export function parseJSONFile(text) {
   try {
     const data = JSON.parse(text);
@@ -72,6 +129,25 @@ export function parseJSONFile(text) {
   return [];
 }
 
+/**
+ * @function parseXMLFile
+ * @description Parses an XML document into structured table data. Supports two layouts:
+ *  1. **`<record>` elements** — collects all `<record>` children, extracts unique child tag names
+ *     as headers, and maps each record's child text content to cells.
+ *  2. **Generic children** — if no `<record>` elements exist, uses the root's direct children
+ *     as rows and their child tags as headers.
+ * @param {string} text - Raw XML text
+ * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Parsed tables, or [] on failure
+ *
+ * Edge cases:
+ *  - Uses DOMParser; parser errors produce an error document rather than throwing — the function
+ *    will return [] but won't report the parse error to the caller.
+ *  - `querySelector(h)` for header lookup finds the first matching element, so duplicate child
+ *    tags within a single record will only capture the first occurrence.
+ *  - Nested XML structures (grandchildren) are not traversed; only direct children of each
+ *    row element contribute to cell values via `textContent` (which flattens all descendants).
+ *  - Namespaced elements may not match correctly with simple tag-name queries.
+ */
 export function parseXMLFile(text) {
   try {
     const parser = new DOMParser();
@@ -100,6 +176,25 @@ export function parseXMLFile(text) {
   return [];
 }
 
+/**
+ * @function parseHTMLFile
+ * @description Parses an HTML document and extracts all `<table>` elements into structured data.
+ * For each table:
+ *  - Headers are taken from the first `<thead><tr>` or falling back to the first `<tr>`.
+ *  - Data rows come from `<tbody><tr>` elements, or all `<tr>` elements if no `<tbody>` exists
+ *    (skipping the first row used as header).
+ * @param {string} text - Raw HTML text
+ * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Array of parsed tables
+ *
+ * Edge cases:
+ *  - Tables without any `<tr>` are silently skipped.
+ *  - If a table has `<thead>` but `<tbody>` rows are queried separately, the header row won't
+ *    be duplicated. However, if there's no `<thead>`, the first `<tr>` is used as header and
+ *    skipped via `rIdx === 0` check — this assumes the first row is always the header.
+ *  - `colspan`/`rowspan` attributes are ignored, which can cause misaligned columns.
+ *  - Cell content is extracted via `textContent.trim()`, stripping all inner HTML formatting.
+ *  - Table names use 1-based Portuguese label "Tabela N".
+ */
 export function parseHTMLFile(text) {
   try {
     const parser = new DOMParser();
@@ -125,6 +220,26 @@ export function parseHTMLFile(text) {
   return [];
 }
 
+/**
+ * @function parseExcelXML
+ * @description Parses Microsoft Excel XML Spreadsheet (SpreadsheetML) format. Detects the format
+ * by checking for the `urn:schemas-microsoft-com:office:spreadsheet` namespace. If found, extracts
+ * each `<Worksheet>` as a separate table with headers from the first `<Row>` and data from
+ * subsequent rows. If the namespace is not detected, falls back to `parseHTMLFile` (since
+ * Excel sometimes exports as HTML tables).
+ * @param {string} text - Raw Excel XML or HTML text
+ * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Parsed worksheets/tables
+ *
+ * Edge cases:
+ *  - The CSS selector `'Cell Data, Cell > Data'` targets `<Data>` elements inside `<Cell>`.
+ *    This may fail if the namespace prefix `ss:` is used (e.g., `<ss:Data>`), as DOMParser
+ *    with `application/xml` requires namespace-aware queries.
+ *  - Merged cells and `ss:Index` attributes (used for sparse rows) are not handled, which
+ *    can cause column misalignment in worksheets with gaps.
+ *  - Worksheet name falls back to `'Sheet'` if the `ss:Name` attribute is missing.
+ *  - The HTML fallback path means non-Excel HTML files will also be parsed successfully,
+ *    which could be unexpected.
+ */
 export function parseExcelXML(text) {
   try {
     if (text.includes('urn:schemas-microsoft-com:office:spreadsheet')) {

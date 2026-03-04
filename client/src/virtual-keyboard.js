@@ -1,4 +1,37 @@
-// Virtual Keyboard JavaScript
+/**
+ * @file virtual-keyboard.js
+ * @description Unicode virtual keyboard with hierarchy browsing, transliteration, autocomplete,
+ * and multi-script support. Provides a full-featured on-screen keyboard panel that can be
+ * toggled via a floating button or Ctrl key. Supports:
+ * - Unicode block browsing via a hierarchical tree (pageHierarchy)
+ * - Multiple keyboard layouts (QWERTY, AZERTY, QWERTZ, Dvorak, Colemak, etc.)
+ * - Shift state management (lowercase/uppercase/capslock) with physical key sync
+ * - CJK romanization/composition input (Hiragana, Katakana, Hangul)
+ * - Accented character variants and emoji skin tone modifiers
+ * - Dictionary-based autocomplete (PT, EN, ES, FR, DE)
+ * - Long-press for Unicode character info (codepoint, name, hex/decimal)
+ * - External field integration (syncs with any focused input/textarea)
+ * - Draggable toggle button and multiple panel positions (top/bottom/left/right/fullscreen)
+ * - Physical keyboard input mapping for non-Latin scripts
+ *
+ * Architecture: Standalone module using vanilla JS DOM manipulation. Uses a module-level
+ * `state` object for all mutable state. Communicates with the main app via `window.t()`
+ * and `window.tf()` for translations. Initialized on DOMContentLoaded.
+ *
+ * Issues found during inspection:
+ * 1. `renderRecentBlocks()` is dead code — targets #keyboard-recent which doesn't exist in the template
+ * 2. `applyLayout()` appears unused — renderCharacterGrid() performs its own inline sorting
+ * 3. `unicodeNames` cache object is declared but never used — getUnicodeName() doesn't cache results
+ * 4. `getUnicodeName()` recreates large lookup tables (~270 lines) on every call — should be module-level constants
+ * 5. `buildKeyMap()` is called on every keydown event in setupPhysicalKeyboardListener() — should be cached
+ * 6. `formatLabel()` hardcodes Portuguese " e " — should be language-aware
+ * 7. `setupControlKeyListener()` intercepts bare Ctrl key press which may conflict with browser shortcuts
+ * 8. `buildHierarchyDOM()` has significant code duplication across three branch cases
+ * 9. `renderKeyboard()` uses a very large HTML template string — could be split into sub-components
+ * 10. `attachEventListeners()` is ~300 lines with many different concerns — could be split into logical groups
+ * 11. `isLetter()` heuristic fails for scripts without case distinction (CJK, Hebrew, Arabic, etc.)
+ * 12. `isDigit()` only matches ASCII digits, not digits from other scripts
+ */
 import { unicodeBlocks, pageHierarchy, transliterations, accentedVariants, keyboardLayouts, keyboardRows, getBlockCharacters, getTransliteration } from './unicode-data.js';
 import { dictionaries } from './dictionaries.js';
 
@@ -27,10 +60,26 @@ const state = {
   physicalShiftPressed: false // Physical Shift key is being held down
 };
 
+/**
+ * Translates a key using the global translation function.
+ * Falls back to `fallback` or the raw key if `window.t` is unavailable.
+ * Pattern: thin wrapper around `window.t()` for use outside the main relation-builder context.
+ * @param {string} key - Translation key (e.g., 'keyboard.toggle')
+ * @param {string} [fallback] - Fallback text if translation is unavailable
+ * @returns {string} Translated string or fallback
+ */
 function kt(key, fallback) {
   return window.t ? window.t(key) : (fallback || key);
 }
 
+/**
+ * Translates a key with variable interpolation using the global `window.tf` function.
+ * Falls back to `fallback` or the raw key if `window.tf` is unavailable.
+ * @param {string} key - Translation key
+ * @param {Object} vars - Variables to interpolate into the translated string
+ * @param {string} [fallback] - Fallback text if translation is unavailable
+ * @returns {string} Translated and interpolated string or fallback
+ */
 function ktf(key, vars, fallback) {
   return window.tf ? window.tf(key, vars) : (fallback || key);
 }
@@ -38,7 +87,13 @@ function ktf(key, vars, fallback) {
 // Unicode character names cache
 const unicodeNames = {};
 
-// Check if element is a valid text field for virtual keyboard
+/**
+ * Checks if an element is a valid text field that the virtual keyboard can target.
+ * Accepts TEXTAREA and INPUT elements with text-compatible types (text, search, email, tel, url, or empty).
+ * Used to determine whether to show the floating keyboard toggle button.
+ * @param {HTMLElement|null} el - DOM element to check
+ * @returns {boolean} True if the element is a valid text input target
+ */
 function isValidTextField(el) {
   if (!el) return false;
   if (el.tagName === 'TEXTAREA') return true;
@@ -102,7 +157,12 @@ const SKIN_TONE_EMOJI_RANGES = [
   [0x1F64B, 0x1F64F], // 🙋-🙏 raising hand to person with folded hands
 ];
 
-// Check if an emoji supports skin tone modifiers
+/**
+ * Checks if an emoji codepoint supports skin tone modifiers.
+ * Tests against predefined ranges of hand gestures, people, and body parts.
+ * @param {number} codePoint - Unicode codepoint to check
+ * @returns {boolean} True if the emoji supports skin tone variants
+ */
 function supportsSkinTone(codePoint) {
   return SKIN_TONE_EMOJI_RANGES.some(([start, end]) => 
     codePoint >= start && codePoint <= end
@@ -125,22 +185,42 @@ const SYMBOL_ORDER = [
   '©', '®', '™', '°', '§', '¶', '†', '‡'
 ];
 
-// Check if character is a letter (has uppercase/lowercase pair)
+/**
+ * Checks if a character is a letter by testing whether it has distinct uppercase/lowercase forms.
+ * Note: This heuristic fails for some scripts (e.g., CJK) where characters have no case distinction.
+ * @param {string} char - Single character to test
+ * @returns {boolean} True if the character has case variants
+ */
 function isLetter(char) {
   return char.toLowerCase() !== char.toUpperCase();
 }
 
-// Check if character is a digit
+/**
+ * Checks if a character is an ASCII digit (0-9).
+ * Does not match digits from other scripts (e.g., Arabic-Indic digits).
+ * @param {string} char - Single character to test
+ * @returns {boolean} True if the character is an ASCII digit
+ */
 function isDigit(char) {
   return /^[0-9]$/.test(char);
 }
 
-// Check if character is a symbol (not letter, not digit, not space)
+/**
+ * Checks if a character is a symbol (not a letter, digit, space, or whitespace).
+ * Catch-all classification for punctuation, currency signs, math operators, etc.
+ * @param {string} char - Single character to test
+ * @returns {boolean} True if the character is a symbol
+ */
 function isSymbol(char) {
   return !isLetter(char) && !isDigit(char) && char !== ' ' && char.trim() !== '';
 }
 
-// Get symbol sort order (lower = more frequent)
+/**
+ * Returns a sort index for a symbol based on frequency of use.
+ * Common symbols (period, comma, etc.) get low indices; unknown symbols sort by codepoint after all known ones.
+ * @param {string} char - Symbol character
+ * @returns {number} Sort order index (lower = more common)
+ */
 function getSymbolOrder(char) {
   const idx = SYMBOL_ORDER.indexOf(char);
   return idx >= 0 ? idx : SYMBOL_ORDER.length + char.charCodeAt(0);
@@ -148,7 +228,13 @@ function getSymbolOrder(char) {
 
 document.addEventListener('DOMContentLoaded', init);
 
-// Detect if device has physical keyboard (desktop/laptop vs mobile/tablet)
+/**
+ * Detects whether the device likely has a physical keyboard.
+ * Uses heuristics: touch-only capability and screen width < 768px suggest no physical keyboard.
+ * Issue: This is a best-guess heuristic — tablets with external keyboards or desktop touchscreens
+ * may be misclassified. Consider using `navigator.keyboard` API where available.
+ * @returns {boolean} True if a physical keyboard is likely present
+ */
 function detectPhysicalKeyboard() {
   // Check for touch-only devices
   const isTouchOnly = navigator.maxTouchPoints > 0 && 
@@ -162,6 +248,12 @@ function detectPhysicalKeyboard() {
   return !isTouchOnly && !isSmallScreen;
 }
 
+/**
+ * Initializes the virtual keyboard module.
+ * Detects device type, renders the keyboard UI, attaches event listeners,
+ * sets up external field tracking, and configures keyboard shortcuts (Ctrl toggle, Shift/CapsLock sync).
+ * Automatically shows keyboard if the page is the standalone keyboard page.
+ */
 function init() {
   state.hasPhysicalKeyboard = detectPhysicalKeyboard();
   var isStandalone = window.location.pathname.indexOf('keyboard') !== -1;
@@ -177,6 +269,14 @@ function init() {
   updateFloatingButtonVisibility();
 }
 
+/**
+ * Renders the entire keyboard UI into the #keyboard-container element.
+ * Builds the panel with: toggle button, header with position controls, output field with autocomplete,
+ * control buttons (backspace, delete, enter, copy, clear, end), hierarchy browser,
+ * shift control, layout selector, dictionary selector, composition area, character grid, and variants popup.
+ * Also initializes position button states and calls sub-renderers for output, hierarchy, composition, layout, and grid.
+ * Issue: Large monolithic HTML template string — could benefit from being split into sub-components.
+ */
 function renderKeyboard() {
   const container = document.getElementById('keyboard-container');
   if (!container) return;
@@ -295,6 +395,12 @@ function renderKeyboard() {
   });
 }
 
+/**
+ * Renders the output field (textarea or single-line input) based on the external field type.
+ * Adapts to `state.isMultilineField` — uses <textarea> for multiline fields, <input> for single-line.
+ * Restores current output value and cursor position, and attaches an input listener for autocomplete.
+ * Uses setTimeout(10ms) to ensure DOM is ready before focusing and setting cursor.
+ */
 function renderOutputField() {
   const wrapper = document.getElementById('keyboard-output-wrapper');
   if (!wrapper) return;
@@ -324,6 +430,13 @@ function renderOutputField() {
   }
 }
 
+/**
+ * Renders the Unicode block hierarchy navigation.
+ * Displays a compact bar of recent blocks (with remove buttons), and optionally
+ * a floating popup with the full hierarchical tree of all Unicode blocks.
+ * The popup is shown/hidden based on `state.hierarchyCollapsed`.
+ * Each recent block is clickable to switch to that block; the active block is highlighted.
+ */
 function renderHierarchy() {
   const container = document.getElementById('keyboard-hierarchy');
   const popup = document.getElementById('hierarchy-popup');
@@ -383,6 +496,12 @@ function renderHierarchy() {
   }
 }
 
+/**
+ * Positions the hierarchy popup relative to the expand button (☰).
+ * Tries to place it below the button; if insufficient space, places it above.
+ * Clamps horizontally and vertically to stay within viewport bounds.
+ * @param {HTMLElement} popup - The hierarchy popup element to position
+ */
 function positionHierarchyPopup(popup) {
   const expandBtn = document.getElementById('hierarchy-expand-btn');
   if (!expandBtn || !popup) return;
@@ -412,6 +531,18 @@ function positionHierarchyPopup(popup) {
   popup.style.left = `${left}px`;
 }
 
+/**
+ * Recursively builds the hierarchy tree DOM from the pageHierarchy data structure.
+ * Handles three cases: leaf nodes (arrays of block names), single-child branches (flattened),
+ * and regular branches (expandable tree nodes).
+ * Each branch has an expand/collapse arrow and label; leaf blocks are clickable buttons.
+ * Pattern: recursive DOM construction with expand/collapse state based on current block's path.
+ * Issue: Significant code duplication between the three branch cases — the header+arrow+label+children
+ * pattern is repeated three times and could be extracted into a helper.
+ * @param {HTMLElement} parent - Parent DOM element to append children to
+ * @param {Object} obj - Hierarchy object (nested objects with arrays as leaves)
+ * @param {string} path - Dot-separated path for tracking expand/collapse state
+ */
 function buildHierarchyDOM(parent, obj, path) {
   for (const key in obj) {
     const value = obj[key];
@@ -527,6 +658,14 @@ function buildHierarchyDOM(parent, obj, path) {
   }
 }
 
+/**
+ * Formats a hierarchy key into a human-readable label.
+ * Replaces underscores with spaces, and inserts " e " (Portuguese "and") between
+ * CamelCase transitions (e.g., "DiacriticosEFonetica" → "Diacriticos e Fonetica").
+ * Issue: Hardcoded Portuguese " e " — should be language-aware or use a neutral separator.
+ * @param {string} key - Raw hierarchy key name
+ * @returns {string} Formatted label string
+ */
 function formatLabel(key) {
   // First replace underscores with spaces
   let result = key.replace(/_/g, ' ');
@@ -536,12 +675,25 @@ function formatLabel(key) {
   return result;
 }
 
+/**
+ * Determines if a hierarchy path should be displayed as expanded.
+ * A path is expanded if it is a prefix of the path to the currently selected block.
+ * This auto-expands the tree to reveal the active block.
+ * @param {string} path - Dot-separated hierarchy path to check
+ * @returns {boolean} True if this path should be shown expanded
+ */
 function isPathExpanded(path) {
   // Expand path to current block
   const blockPath = findBlockPath(state.currentBlock);
   return blockPath && blockPath.startsWith(path);
 }
 
+/**
+ * Finds the dot-separated path to a Unicode block name within the pageHierarchy tree.
+ * Uses recursive depth-first search. Returns null if the block is not found.
+ * @param {string} blockName - Name of the Unicode block to find
+ * @returns {string|null} Dot-separated path to the block, or null if not found
+ */
 function findBlockPath(blockName) {
   function search(obj, path) {
     for (const key in obj) {
@@ -564,6 +716,11 @@ function findBlockPath(blockName) {
 
 // Breadcrumb removed per user request
 
+/**
+ * Shows or hides the composition (romanization) input area based on the current block.
+ * Composition is enabled for CJK blocks (Hiragana, Katakana, Hangul) that support
+ * romanization-to-character conversion. Restores composition input value and updates matches.
+ */
 function renderCompositionArea() {
   const container = document.getElementById('keyboard-composition');
   const input = document.getElementById('composition-input');
@@ -581,6 +738,12 @@ function renderCompositionArea() {
   }
 }
 
+/**
+ * Updates the composition matches display based on the current romanization input.
+ * Searches the current block's transliterations for entries starting with the input text.
+ * Sorts matches by transliteration length (shorter = more exact match) and displays up to 10.
+ * Each match shows the character and its romanization.
+ */
 function updateCompositionMatches() {
   const container = document.getElementById('composition-matches');
   const input = state.compositionInput.toLowerCase().trim();
@@ -629,6 +792,12 @@ function updateCompositionMatches() {
   });
 }
 
+/**
+ * Renders the recent blocks bar showing previously visited Unicode blocks.
+ * Displays a "Recent:" label followed by clickable block buttons, with the current block highlighted.
+ * Note: This function targets #keyboard-recent which does not exist in the current renderKeyboard() template.
+ * It appears to be unused/dead code, superseded by the hierarchy-compact section in renderHierarchy().
+ */
 function renderRecentBlocks() {
   const container = document.getElementById('keyboard-recent');
   if (!container) return;
@@ -654,6 +823,17 @@ function renderRecentBlocks() {
   });
 }
 
+/**
+ * Renders the character grid for the currently selected Unicode block.
+ * Separates characters into letters, digits, and symbols, applying layout-specific ordering.
+ * For Basic Latin with row-based layouts (QWERTY, etc.), renders characters in keyboard rows.
+ * For non-Latin blocks, sorts by transliteration name alphabetically.
+ * Handles shift state (uppercase/lowercase display), skin tone badges, variant count badges,
+ * and truncation for blocks with >2000 characters.
+ * Pattern: DOM-based construction (no innerHTML for character keys) for security.
+ * Issue: Complex function (~280 lines) handling multiple layout modes — could be split into
+ * separate rendering strategies for row-based vs grid-based layouts.
+ */
 function renderCharacterGrid() {
   const container = document.getElementById('keyboard-grid');
   if (!container) return;
@@ -937,6 +1117,11 @@ function renderCharacterGrid() {
   }
 }
 
+/**
+ * Updates the shift button UI to reflect the current shift state.
+ * Changes the icon (⇧/⬆/⇪), label text (lowercase/UPPERCASE/CAPS LOCK),
+ * and button CSS class (shift-lowercase/shift-uppercase/shift-capslock).
+ */
 function updateShiftUI() {
   const icon = document.getElementById('shift-icon');
   const label = document.getElementById('shift-label');
@@ -953,6 +1138,11 @@ function updateShiftUI() {
   }
 }
 
+/**
+ * Cycles the shift state through: lowercase → uppercase → capslock → lowercase.
+ * Updates the UI and re-renders the character grid to show the appropriate case.
+ * Restores focus to the output field after cycling.
+ */
 function cycleShiftState() {
   if (state.shiftState === 'lowercase') {
     state.shiftState = 'uppercase';
@@ -968,6 +1158,15 @@ function cycleShiftState() {
   if (outputEl) outputEl.focus();
 }
 
+/**
+ * Sorts a list of character items according to a named keyboard layout.
+ * Separates characters into non-letters (digits, punctuation), lowercase letters, and uppercase letters,
+ * then sorts letters by their position in the layout.
+ * Note: This function appears unused — renderCharacterGrid() performs its own inline sorting.
+ * @param {Array<{char: string, code: number}>} chars - Character items to sort
+ * @param {string} layoutName - Name of the keyboard layout (e.g., 'qwerty')
+ * @returns {Array} Sorted character items: non-letters first, then letters in layout order
+ */
 function applyLayout(chars, layoutName) {
   const layout = keyboardLayouts[layoutName];
   if (!layout) return chars;
@@ -1004,6 +1203,17 @@ function applyLayout(chars, layoutName) {
   return [...nonLetters, ...letters, ...upperLetters];
 }
 
+/**
+ * Attaches all event listeners for the keyboard UI.
+ * Handles: hierarchy navigation (expand/collapse, block selection, recent block removal),
+ * shift button cycling, character key clicks (with long-press prevention), variant key clicks,
+ * long-press for Unicode info and skin tones (mouse and touch), layout/dictionary selectors,
+ * composition input, output action buttons (copy, clear, backspace, delete, enter, end),
+ * character selection in output field (shows variants popup after 500ms), toggle/close/position buttons,
+ * draggable toggle button, and outside-click to close variants popup.
+ * Issue: Very large function (~300 lines) — event delegation pattern is good but the sheer number
+ * of listeners makes this hard to maintain. Could be split into logical groups.
+ */
 function attachEventListeners() {
   const container = document.getElementById('keyboard-container');
   if (!container) return;
@@ -1317,7 +1527,12 @@ function attachEventListeners() {
   });
 }
 
-// Check if a block is Latin-based (supports QWERTY/AZERTY/QWERTZ layouts)
+/**
+ * Checks if a Unicode block is Latin-based and supports keyboard layout sorting (QWERTY, AZERTY, etc.).
+ * Tests against a whitelist of Latin block names including extensions and phonetic extensions.
+ * @param {string} blockName - Name of the Unicode block
+ * @returns {boolean} True if the block is Latin-based
+ */
 function isLatinBlock(blockName) {
   const latinBlocks = [
     'Basic Latin',
@@ -1337,7 +1552,11 @@ function isLatinBlock(blockName) {
   return latinBlocks.includes(blockName);
 }
 
-// Update layout options based on current block
+/**
+ * Updates the layout dropdown to show/hide Latin-only options based on the current block.
+ * For non-Latin blocks, hides QWERTY/AZERTY/QWERTZ/etc. options and switches to 'alphabetic'
+ * if the current layout was Latin-only. Syncs the select element's value with state.
+ */
 function updateLayoutOptions() {
   const select = document.getElementById('layout-select');
   if (!select) return;
@@ -1361,6 +1580,12 @@ function updateLayoutOptions() {
   select.value = state.currentLayout;
 }
 
+/**
+ * Removes a block from the recent blocks list.
+ * If the removed block was the current block, switches to the first remaining recent block
+ * or falls back to 'Basic Latin'. Re-renders hierarchy and character grid.
+ * @param {string} blockName - Name of the block to remove
+ */
 function removeFromRecent(blockName) {
   const idx = state.recentBlocks.indexOf(blockName);
   if (idx === -1) return;
@@ -1382,6 +1607,15 @@ function removeFromRecent(blockName) {
   updateLayoutOptions();
 }
 
+/**
+ * Selects a Unicode block and updates the entire keyboard UI.
+ * Sets the current block, collapses the hierarchy popup, optionally adds to recent blocks
+ * (only when selected from the hierarchy popup, not from clicking an existing recent block),
+ * resets composition input, restores saved layout preference for the block (or defaults to
+ * QWERTY for Latin / Unicode ordering for non-Latin), and re-renders all sections.
+ * @param {string} blockName - Name of the block to select
+ * @param {boolean} [fromHierarchyPopup=false] - Whether selection came from the hierarchy popup
+ */
 function selectBlock(blockName, fromHierarchyPopup = false) {
   if (!unicodeBlocks[blockName]) return;
   
@@ -1418,6 +1652,14 @@ function selectBlock(blockName, fromHierarchyPopup = false) {
   if (outputEl) outputEl.focus();
 }
 
+/**
+ * Inserts a character into the keyboard output field at the current cursor position.
+ * Replaces any selected text. Updates state.output and cursor position.
+ * If the character is a letter and shift state is 'uppercase' (temporary), reverts to lowercase.
+ * Also triggers autocomplete update.
+ * @param {string} char - Character(s) to insert
+ * @param {boolean} [isLetterChar=false] - Whether the character is a letter (affects shift state transition)
+ */
 function addToOutput(char, isLetterChar = false) {
   // Always use the internal keyboard output field
   const targetEl = document.getElementById('keyboard-output');
@@ -1448,14 +1690,27 @@ function addToOutput(char, isLetterChar = false) {
   }
 }
 
-// Get the current word being typed (before cursor)
+/**
+ * Extracts the last word before the cursor position for autocomplete.
+ * Uses Unicode-aware regex to match letters and combining marks (\p{L}\p{M}).
+ * @param {string} text - Full text content
+ * @param {number} cursorPos - Current cursor position
+ * @returns {string} The word fragment before the cursor, or empty string if none
+ */
 function getLastWord(text, cursorPos) {
   const beforeCursor = text.substring(0, cursorPos);
   const match = beforeCursor.match(/[\p{L}\p{M}]+$/u);
   return match ? match[0] : '';
 }
 
-// Get autocomplete suggestions for the current word
+/**
+ * Gets autocomplete suggestions from the active dictionary for a given prefix.
+ * Performs case-insensitive prefix matching against the dictionary word list.
+ * Excludes exact matches (the prefix itself). Returns up to maxCount suggestions.
+ * @param {string} prefix - Word prefix to match
+ * @param {number} [maxCount=5] - Maximum number of suggestions to return
+ * @returns {string[]} Array of matching dictionary words
+ */
 function getSuggestions(prefix, maxCount = 5) {
   if (!prefix || prefix.length < 1) return [];
   
@@ -1475,7 +1730,14 @@ function getSuggestions(prefix, maxCount = 5) {
   return suggestions;
 }
 
-// Update autocomplete suggestions display
+/**
+ * Updates the autocomplete suggestions display based on current text and cursor position.
+ * Clears suggestions if no dictionary is selected or no word is being typed.
+ * Renders suggestion buttons with the matched prefix highlighted.
+ * Attaches click handlers to each suggestion button for insertion.
+ * @param {string} text - Full text content of the output field
+ * @param {number} cursorPos - Current cursor position in the output field
+ */
 function updateAutocomplete(text, cursorPos) {
   const container = document.getElementById('keyboard-autocomplete');
   if (!container) return;
@@ -1515,7 +1777,12 @@ function updateAutocomplete(text, cursorPos) {
   });
 }
 
-// Apply the selected autocomplete suggestion
+/**
+ * Applies a selected autocomplete suggestion by replacing the typed prefix with the full word.
+ * Inserts the word followed by a space, updates cursor position, and clears the autocomplete display.
+ * @param {string} word - The complete word to insert
+ * @param {number} prefixLen - Length of the already-typed prefix to replace
+ */
 function applySuggestion(word, prefixLen) {
   const targetEl = document.getElementById('keyboard-output');
   if (!targetEl) return;
@@ -1540,6 +1807,11 @@ function applySuggestion(word, prefixLen) {
   }
 }
 
+/**
+ * Handles the backspace action on the output field.
+ * If text is selected, deletes the selection. Otherwise, deletes one character before the cursor.
+ * Updates state.output and triggers autocomplete refresh.
+ */
 function handleBackspace() {
   // Always use the internal keyboard output field
   const targetEl = document.getElementById('keyboard-output');
@@ -1566,6 +1838,11 @@ function handleBackspace() {
   targetEl.focus();
 }
 
+/**
+ * Handles the delete (forward-delete) action on the output field.
+ * If text is selected, deletes the selection. Otherwise, deletes one character after the cursor.
+ * Updates state.output and triggers autocomplete refresh.
+ */
 function handleDelete() {
   // Always use the internal keyboard output field
   const targetEl = document.getElementById('keyboard-output');
@@ -1590,6 +1867,11 @@ function handleDelete() {
   updateAutocomplete(targetEl.value, targetEl.selectionStart);
 }
 
+/**
+ * Handles the Enter key action.
+ * Inserts a newline character only if the output field is multiline (textarea).
+ * Clears autocomplete suggestions in all cases (word is considered complete).
+ */
 function handleEnter() {
   // Allow Enter for multiline output (textarea) - the output adapts to external field type
   if (state.isMultilineField) {
@@ -1603,6 +1885,13 @@ function handleEnter() {
   }
 }
 
+/**
+ * Handles the "End" action — finishes keyboard input and sends text to the external field.
+ * If an external field is active, writes the output text and cursor position back to it,
+ * dispatches an 'input' event, and focuses the field.
+ * If no external field, copies text to clipboard as a fallback.
+ * Closes the keyboard panel after completion.
+ */
 function handleEnd() {
   const outputEl = document.getElementById('keyboard-output');
   if (!outputEl) return;
@@ -1627,6 +1916,11 @@ function handleEnd() {
   setKeyboardVisible(false);
 }
 
+/**
+ * Copies the output field text to the clipboard.
+ * Shows a brief "Copied!" confirmation on the copy button for 1.5 seconds.
+ * Restores focus and cursor position to the output field after copying.
+ */
 function copyOutput() {
   const outputEl = document.getElementById('keyboard-output');
   const text = outputEl ? outputEl.value : state.output;
@@ -1647,10 +1941,19 @@ function copyOutput() {
   });
 }
 
+/**
+ * Toggles the keyboard panel visibility between shown and hidden.
+ */
 function toggleKeyboard() {
   setKeyboardVisible(!state.keyboardVisible);
 }
 
+/**
+ * Sets the keyboard panel visibility state.
+ * When opening (visible=true), syncs the output field with the external field's current text and cursor.
+ * Toggles CSS classes on the panel and toggle button to show/hide.
+ * @param {boolean} visible - Whether to show (true) or hide (false) the keyboard panel
+ */
 function setKeyboardVisible(visible) {
   state.keyboardVisible = visible;
   const panel = document.getElementById('keyboard-panel');
@@ -1671,6 +1974,11 @@ function setKeyboardVisible(visible) {
   }
 }
 
+/**
+ * Changes the keyboard panel position (top, bottom, left, right, fullscreen).
+ * Updates CSS classes, highlights the active position button, and restores cursor position.
+ * @param {string} position - Position identifier: 'top', 'bottom', 'left', 'right', or 'fullscreen'
+ */
 function setKeyboardPosition(position) {
   // Save cursor position before changing position
   const output = document.getElementById('keyboard-output');
@@ -1701,6 +2009,13 @@ function setKeyboardPosition(position) {
   }
 }
 
+/**
+ * Makes the keyboard toggle button (⌨) draggable via mouse and touch.
+ * Tracks drag start position and prevents click events when the button has been moved.
+ * Uses a `hasMoved` flag with a 5px threshold to distinguish clicks from drags.
+ * Clamps button position within viewport bounds.
+ * Saves custom position to `state.floatingButtonPos`.
+ */
 function setupToggleButtonDrag() {
   const btn = document.getElementById('keyboard-toggle-btn');
   if (!btn) return;
@@ -1787,6 +2102,10 @@ function setupToggleButtonDrag() {
   }, true);
 }
 
+/**
+ * Clears all text from the output field and resets state.output.
+ * Focuses the now-empty output field.
+ */
 function clearOutput() {
   state.output = '';
   const outputEl = document.getElementById('keyboard-output');
@@ -1796,6 +2115,9 @@ function clearOutput() {
   }
 }
 
+/**
+ * Hides the variants/Unicode info popup and clears the stored original character reference.
+ */
 function hideVariantsPopup() {
   const popup = document.getElementById('variants-popup');
   if (popup) {
@@ -1805,7 +2127,14 @@ function hideVariantsPopup() {
   state.popupOriginalChar = null;
 }
 
-// Show variants popup when user selects a single character in output
+/**
+ * Shows a variants popup when the user selects a single character in the output field.
+ * Displays Unicode info (codepoint, hex, decimal, name) and accented variants if available.
+ * Variant buttons insert the variant at cursor position without closing the popup.
+ * Includes a close button that restores focus to the output field.
+ * @param {string} char - The selected character
+ * @param {HTMLElement} targetEl - The output field element (input or textarea)
+ */
 function showSelectionVariantsPopup(char, targetEl) {
   const code = char.codePointAt(0);
   
@@ -1905,6 +2234,13 @@ function showSelectionVariantsPopup(char, targetEl) {
   positionPopupNearElement(popup, rect);
 }
 
+/**
+ * Shows a skin tone selection popup for an emoji that supports skin tone modifiers.
+ * Displays the default (unmodified) emoji plus all 5 skin tone variants.
+ * Each variant button inserts the emoji+modifier combination into the output.
+ * Triggered by long-press on emoji keys with the 'has-skin-tones' class.
+ * @param {HTMLElement} keyBtn - The keyboard key button element that was long-pressed
+ */
 function showSkinTonePopup(keyBtn) {
   const char = keyBtn.dataset.char;
   const code = parseInt(keyBtn.dataset.code);
@@ -1969,7 +2305,13 @@ function showSkinTonePopup(keyBtn) {
   positionPopupNearElement(popup, rect);
 }
 
-// External field tracking
+/**
+ * Sets up tracking of the currently focused external text field.
+ * On focusin: records the active field reference and its type (multiline or single-line).
+ * On focusout: clears the reference only if focus moved to a non-text, non-keyboard element,
+ * and the keyboard is not currently visible (to prevent clearing during keyboard use).
+ * Uses requestAnimationFrame to defer the focusout check for reliable DOM state.
+ */
 function setupExternalFieldTracking() {
   document.addEventListener('focusin', (e) => {
     if (isValidTextField(e.target) && !e.target.closest('#keyboard-container')) {
@@ -2006,7 +2348,13 @@ function setupExternalFieldTracking() {
   });
 }
 
-// Build reverse map of Latin keys to Unicode characters for current block
+/**
+ * Builds a reverse mapping from Latin keyboard keys to Unicode characters for the current block.
+ * Maps single-letter transliterations to their corresponding Unicode characters,
+ * enabling physical keyboard input for non-Latin scripts.
+ * Only uses the first match for each Latin key to avoid ambiguity.
+ * @returns {Object} Map of lowercase Latin letters to {code, char, translit} objects
+ */
 function buildKeyMap() {
   const block = unicodeBlocks[state.currentBlock];
   if (!block) return {};
@@ -2032,7 +2380,14 @@ function buildKeyMap() {
   return keyMap;
 }
 
-// Handle physical keyboard input when panel is open
+/**
+ * Sets up a keydown listener that intercepts physical keyboard input when the keyboard panel is open.
+ * For non-Basic Latin blocks, maps physical key presses to Unicode characters via transliteration.
+ * Respects shift state for case conversion. Does not intercept modifier keys, navigation keys,
+ * or Basic Latin block (where normal typing is allowed).
+ * Issue: Calls buildKeyMap() on every keydown event — this could be cached and rebuilt only
+ * when the block or transliteration data changes, for better performance.
+ */
 function setupPhysicalKeyboardListener() {
   document.addEventListener('keydown', (e) => {
     // Only intercept if keyboard panel is visible and output field is focused
@@ -2068,7 +2423,13 @@ function setupPhysicalKeyboardListener() {
   });
 }
 
-// Control key listener
+/**
+ * Sets up a keydown listener for the Control key to toggle the keyboard panel.
+ * Only activates if there's an active valid text field (or the currently focused element is valid).
+ * Prevents default to avoid browser Ctrl behavior when toggling.
+ * Issue: Intercepting bare Ctrl key press may conflict with keyboard shortcuts (e.g., Ctrl+C).
+ * Only intercepts non-repeat presses to avoid rapid toggling while held down.
+ */
 function setupControlKeyListener() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Control' && !e.repeat) {
@@ -2085,8 +2446,12 @@ function setupControlKeyListener() {
   });
 }
 
-// Calculate if letters should be displayed as uppercase
-// Considers both interface shift state and physical shift key
+/**
+ * Determines whether letters should be displayed in uppercase.
+ * Combines the interface shift state (lowercase/uppercase/capslock) with the physical Shift key.
+ * When physical Shift is held, inverts the current state (e.g., if in lowercase mode, shows uppercase).
+ * @returns {boolean} True if letters should display as uppercase
+ */
 function shouldShowUppercase() {
   if (state.physicalShiftPressed) {
     // Physical shift inverts the current state
@@ -2095,7 +2460,13 @@ function shouldShowUppercase() {
   return state.shiftState !== 'lowercase';
 }
 
-// Physical Shift and CapsLock key listeners
+/**
+ * Sets up listeners for physical Shift and CapsLock keys.
+ * CapsLock: Syncs the interface shift state to the actual CapsLock state (using getModifierState,
+ * inverted because it returns state before processing). Triggers UI update and grid re-render.
+ * Shift: Sets/clears `physicalShiftPressed` flag on keydown/keyup, which inverts case display
+ * temporarily. Re-renders the character grid on each state change.
+ */
 function setupPhysicalShiftListener() {
   // CapsLock syncs interface to actual CapsLock state
   document.addEventListener('keydown', (e) => {
@@ -2126,7 +2497,12 @@ function setupPhysicalShiftListener() {
   });
 }
 
-// Update floating button visibility
+/**
+ * Updates the visibility of the floating toggle button (⌨).
+ * Shows the button only when an external text field is active.
+ * Displays "CTRL" label on devices with physical keyboards (as a hint for the Ctrl shortcut).
+ * Hides the keyboard panel if there's no valid field and the keyboard was visible.
+ */
 function updateFloatingButtonVisibility() {
   const btn = document.getElementById('keyboard-toggle-btn');
   if (!btn) return;
@@ -2145,7 +2521,11 @@ function updateFloatingButtonVisibility() {
   }
 }
 
-// Update Enter button visibility based on field type
+/**
+ * Updates the Enter button visibility based on the current field type.
+ * Shows the Enter button only for multiline fields (textarea); hides it for single-line inputs
+ * since newlines are not allowed in single-line inputs.
+ */
 function updateEnterButtonVisibility() {
   const enterBtn = document.getElementById('btn-enter');
   if (!enterBtn) return;
@@ -2154,7 +2534,22 @@ function updateEnterButtonVisibility() {
   enterBtn.style.display = state.isMultilineField ? '' : 'none';
 }
 
-// Get Unicode character name (simplified - uses codepoint description)
+/**
+ * Returns a human-readable name for a Unicode codepoint.
+ * Uses a multi-tiered lookup strategy:
+ * 1. Latin Extended-A/B and Latin-1 Supplement — hardcoded map (~100 entries)
+ * 2. Common symbols and punctuation — hardcoded map (~55 entries)
+ * 3. Basic Latin letters — generated from codepoint ("LATIN CAPITAL/SMALL LETTER X")
+ * 4. Digits — generated from array ("DIGIT ZERO" through "DIGIT NINE")
+ * 5. Greek, Cyrillic, Hebrew, Arabic, Hiragana, Katakana — uses transliteration data
+ * 6. Fallback — uses Unicode character properties (\p{Letter}, \p{Number}, etc.) with block name
+ *
+ * Issue: Large inline lookup tables (~270 lines) recreated on every call. These should be
+ * module-level constants for performance. The `unicodeNames` cache object at the top of the file
+ * is declared but never used — names are not cached between calls.
+ * @param {number} codePoint - Unicode codepoint
+ * @returns {string} Human-readable character name
+ */
 function getUnicodeName(codePoint) {
   // Extended Latin character names (Latin Extended-A, Latin Extended-B, Latin-1 Supplement)
   const latinExtended = {
@@ -2428,7 +2823,13 @@ function getUnicodeName(codePoint) {
   return blockName + ' (U+' + hexCode + ')';
 }
 
-// Show Unicode info popup on long-press
+/**
+ * Shows a Unicode info popup on long-press of a keyboard key.
+ * Displays: large character preview (clickable to insert), codepoint (U+, hex, decimal), character name.
+ * If the character has accented variants, shows them in a grid below the info section.
+ * Positioned near the pressed key using fixed positioning.
+ * @param {HTMLElement} keyBtn - The keyboard key button that was long-pressed
+ */
 function showUnicodeInfoPopup(keyBtn) {
   const char = keyBtn.dataset.char;
   // Use actual displayed character's code point, not stored base code
@@ -2523,8 +2924,13 @@ function showUnicodeInfoPopup(keyBtn) {
   positionPopupNearElement(popup, rect);
 }
 
-// Show Unicode info popup for a character (used for variants long-press)
-// When viewing a variant, show the original character's variants with original first
+/**
+ * Shows a Unicode info popup for a specific character (used when long-pressing a variant key).
+ * Displays the character's Unicode info and the original character's full variant set
+ * (excluding the currently displayed character). This allows navigating between related variants.
+ * Maintains the popup's current position and adjusts to keep it within the viewport.
+ * @param {string} char - The character to display info for
+ */
 function showUnicodeInfoPopupForChar(char) {
   const code = char.codePointAt(0);
   
@@ -2641,7 +3047,13 @@ function showUnicodeInfoPopupForChar(char) {
   popup.style.left = `${left}px`;
 }
 
-// Helper function to position popup near an element
+/**
+ * Positions a popup element near a reference element using fixed positioning.
+ * Tries to place the popup below the element; if insufficient vertical space, places it above.
+ * Clamps horizontally and vertically to stay within viewport bounds (10px margin).
+ * @param {HTMLElement} popup - The popup element to position
+ * @param {DOMRect} rect - Bounding rectangle of the reference element
+ */
 function positionPopupNearElement(popup, rect) {
   popup.style.position = 'fixed';
   popup.style.display = 'block';

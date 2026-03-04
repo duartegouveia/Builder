@@ -1,3 +1,11 @@
+/**
+ * Schema.org Place hierarchy — all place/location types and subtypes.
+ * Entities: 70 (Place, Accommodation, City, Country, LocalBusiness overlaps, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~7,012
+ */
 export const SCHEMA_PLACE_JSON = {
   "pot": "relation",
   "guid": "",

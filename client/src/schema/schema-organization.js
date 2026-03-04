@@ -1,3 +1,11 @@
+/**
+ * Schema.org Organization hierarchy — all organization types and subtypes.
+ * Entities: 167 (Organization, Corporation, EducationalOrganization, LocalBusiness, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~15,048
+ */
 export const SCHEMA_ORGANIZATION_JSON = {
   "pot": "relation",
   "guid": "",

@@ -1,3 +1,11 @@
+/**
+ * Schema.org Action hierarchy — all action types and their subtypes.
+ * Entities: 116 (Action, AchieveAction, LoseAction, ..., UpdateAction, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~10,717
+ */
 export const SCHEMA_ACTION_JSON = {
   "pot": "relation",
   "guid": "",

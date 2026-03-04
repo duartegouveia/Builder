@@ -1,8 +1,52 @@
 // ─── Integrity Check ───────────────────────────────────────────────────
+// This module provides structural integrity checking for relation definitions.
+// It validates column kinds, attribute configurations, data rows, rel_options,
+// association bidirectionality, in_group references, association/pointer filters,
+// date/calendar configurations, and order column values.
+// It also renders a dialog UI (performIntegrityCheck) showing errors, warnings, and info.
+//
+// Potential improvements / issues flagged:
+// - The `_rb` accessor relies on `window._rb` being populated at call time;
+//   if called before registration, all _rb() calls silently return undefined,
+//   which could cause runtime errors (e.g., `_rb('resolveColumnKind')(...)`).
+// - `all_entities` is referenced as a free variable (assumed global) inside
+//   association bidirectional checks — if not defined, throws ReferenceError.
+// - `t()` and `tf()` translation functions are also assumed global.
+// - `CALENDAR_DEFINITIONS` is referenced as a free variable in date checks.
+// - No check for `pointer` counterpart validity (only associations are checked).
+// - No check for circular `in_group` references (A → B → A).
+
+/**
+ * Retrieves a registered function or value from the global `window._rb` registry.
+ * Used to access shared utilities (e.g., `resolveColumnKind`, `checkCalendarConsistency`,
+ * `DEFAULT_REL_OPTIONS`) without direct imports, decoupling this module from the main builder.
+ * @param {string} name - The key to look up in `window._rb`.
+ * @returns {*} The registered value, or `undefined` if `window._rb` is not set or the key is missing.
+ */
 function _rb(name) { return window._rb && window._rb[name]; }
 
 
+/**
+ * Set of all recognized column kind strings for simple (non-att-object) column definitions.
+ * Includes primitive types (id, string, int, float, boolean), composite types (relation, file),
+ * input types (date, datetime, time, select, password, email, tel, url, search, color, radio),
+ * multi-value variants, special kinds (guid, ulid, credit_card, bank_account, isbn, fid, code),
+ * structured kinds (object, set, bag, tuple), and all mathematical/logical expression kinds.
+ * Used in `checkRelationIntegrity` to warn about unknown column kinds.
+ * @type {Set<string>}
+ */
 export const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code', 'object', 'set', 'bag', 'tuple', 'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division', 'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign', 'sine', 'cosine', 'tangent', 'arcsine', 'arccosine', 'arctangent', 'cosecant', 'secant', 'cotangent', 'arccosecant', 'arcsecant', 'arccotangent', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'arcsinh', 'arccosh', 'arctanh', 'arccoth', 'arcsech', 'arccsch', 'natural_log', 'logarithm', 'derivative', 'integral', 'summation', 'product_op', 'factorial', 'parentheses', 'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal', 'not', 'and', 'or', 'xor', 'implies', 'equivalent', 'belongs_to', 'not_belongs_to', 'contained_in', 'not_contained_in', 'strictly_contained_in', 'not_strictly_contained_in', 'contains', 'strictly_contains', 'universal_quantifier', 'existential_quantifier', 'monomial', 'polynomial', 'floor', 'ceiling', 'min', 'max', 'gcd', 'lcm', 'binomial_coefficient', 'percentage', 'union_set', 'intersection_set', 'set_difference', 'complement', 'cartesian_product', 'power_set', 'cardinality', 'empty_set', 'interval', 'function_application', 'function_definition', 'composition', 'partial_derivative', 'limit', 'vector', 'matrix', 'determinant', 'transpose', 'dot_product', 'cross_product', 'nand', 'nor', 'tautology', 'contradiction', 'unique_existence', 'pi', 'euler_number', 'imaginary_unit', 'number_set']);
+/**
+ * Set of all recognized attribute kind strings for att-object column definitions.
+ * These are the values that can appear in the `attribute_kind` array of an att object.
+ * Includes UI input types (text, checkbox, color, date, number, password, etc.),
+ * relational types (association, pointer, lookup), layout types (tabsheet, group),
+ * special types (qr_code, gps, html, button, object, i18n, code),
+ * audit trail types (created_by, last_modified_by, created_when, last_modified_when),
+ * multi-value variants, and identifier types (guid, ulid, credit_card, etc.).
+ * Used to validate `attribute_kind` entries in `checkRelationIntegrity`.
+ * @type {Set<string>}
+ */
 export const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'text', 'checkbox', 'color', 'date', 'number', 'password', 'media',
   'radio_button', 'association', 'search', 'select', 'textarea', 'range',
@@ -15,6 +59,19 @@ export const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
   'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
 ]);
+/**
+ * Set of all recognized property keys that can appear on an att-object column definition.
+ * Covers: core properties (attribute_kind, name, kind, display_name, etc.),
+ * layout/visibility flags (visible_in_edit, visible_in_new, etc.),
+ * sub-config keys for specific kinds (association, lookup, pointer, range, date, number,
+ * group, tabsheet, object, html, button, qr_code, gps, credit_card, bank_account, regexp,
+ * guid, ulid, fid, isbn_sites, code),
+ * demo data generation properties, validation/conditions, cardinality constraints,
+ * association/pointer-specific keys (counterparts, counterpart_display_atts, filters,
+ * allow_new, allow_new_fast), and the group membership key (in_group).
+ * Unknown keys produce an 'info' entry in integrity checks.
+ * @type {Set<string>}
+ */
 export const KNOWN_ATT_KEYS = new Set([
   'attribute_kind', 'name', 'short_name', 'association', 'lookup', 'pointer',
   'range', 'date', 'label', 'field_decoration', 'validation', 'visibility',
@@ -44,15 +101,68 @@ export const KNOWN_ATT_KEYS = new Set([
   'fid', 'isbn_sites', 'code',
   'in_group', 'filters', 'allow_new', 'allow_new_fast'
 ]);
+/** @type {Set<string>|null} Lazily-initialized cache for known rel_options keys. */
 let _knownRelOptionsKeys = null;
+/**
+ * Returns the set of recognized keys for `rel_options` objects.
+ * Lazily computed on first call by extracting keys from `DEFAULT_REL_OPTIONS`
+ * (accessed via `_rb`) plus the `'uiState'` key used for transient UI state.
+ * The result is cached for subsequent calls.
+ *
+ * Note: If `DEFAULT_REL_OPTIONS` is not yet registered in `window._rb` when
+ * first called, the set will only contain `'uiState'` — this could lead to
+ * false positive warnings. Consider calling after builder initialization.
+ *
+ * @returns {Set<string>} The set of known rel_options property names.
+ */
 export function getKnownRelOptionsKeys() {
   if (!_knownRelOptionsKeys) {
     _knownRelOptionsKeys = new Set([...Object.keys(_rb('DEFAULT_REL_OPTIONS') || {}), 'uiState']);
   }
   return _knownRelOptionsKeys;
 }
+/**
+ * Set of recognized top-level keys in a relation definition object.
+ * Used to warn about unknown/unexpected keys at the relation root level.
+ * @type {Set<string>}
+ */
 export const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
 
+/**
+ * Performs a comprehensive structural integrity check on a relation definition.
+ * Validates the following aspects in order:
+ *
+ * 1. **Root structure**: Checks `pot === 'relation'`, validates unknown top-level keys.
+ * 2. **Columns**: Verifies `columns` is an object with at least one entry.
+ * 3. **Column kinds**: For each column:
+ *    - Simple string kinds are validated against `KNOWN_COLUMN_KINDS`.
+ *    - Att-object kinds are validated: `attribute_kind` array entries against
+ *      `KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE`, property keys against `KNOWN_ATT_KEYS`.
+ * 4. **ID column**: Warns if no column of kind `'id'` is found.
+ * 5. **Association bidirectionality**: For association atts with counterparts, verifies
+ *    the target entity exists (in global `all_entities`), the target att exists and is
+ *    an association, and a back-reference exists from the target to this relation.
+ * 6. **`in_group` references**: Validates that `in_group` points to an existing column
+ *    of kind `'group'`, and that it doesn't self-reference.
+ * 7. **Group `dynamic_items`**: Warns if a group's `dynamic_items` references non-existent columns.
+ * 8. **Association/pointer filters**: Validates filter format (type, values/criteria).
+ * 9. **Items (data rows)**: Validates each row is an array with the correct length,
+ *    checks data types (int, float, boolean), duplicate IDs, nested relation integrity,
+ *    and file column data presence.
+ * 10. **`rel_options`**: Validates known keys, types of specific options (editable, show_multicheck),
+ *     array-type options, and hierarchy_show_column existence.
+ * 11. **Order column**: Validates order values are numeric, odd, non-duplicate, and sorted.
+ * 12. **Options/title**: Basic type checks for root-level `options` and `title`.
+ * 13. **Select/radio options**: Warns if select/radio_button atts lack options definitions.
+ * 14. **Date/calendar config**: Validates calendar_s entries against `CALENDAR_DEFINITIONS`,
+ *     checks multi-calendar consistency via `_rb('checkCalendarConsistency')`.
+ *
+ * @param {Object} relation - The relation definition object to check.
+ * @param {string} [path='root'] - The path prefix for nested checks (used recursively for nested relations).
+ * @returns {{issues: Array<{path:string,severity:string,msg:string}>, warnings: Array, info: Array}}
+ *   An object with three arrays: `issues` (errors), `warnings`, and `info` messages.
+ *   Each entry has `path`, `severity` ('error'|'warning'|'info'), and `msg` properties.
+ */
 export function checkRelationIntegrity(relation, path = 'root') {
   const issues = [];
   const warnings = [];
@@ -468,6 +578,26 @@ export function checkRelationIntegrity(relation, path = 'root') {
   return { issues, warnings, info };
 }
 
+/**
+ * Runs the integrity check on the current relation and displays results in a modal dialog.
+ * Calls `checkRelationIntegrity` with `st.relation`, then builds a DOM overlay containing:
+ * - A header with the title (translated via `t('relation.integrity.title')`) and a close button.
+ * - A summary bar showing counts of errors, warnings, and info entries
+ *   (using `tf()` for pluralized/parameterized translations).
+ * - A scrollable body listing each entry with severity icon (❌/⚠️/ℹ️), optional path, and message.
+ * The dialog is appended to `document.body` and can be dismissed by clicking the close button
+ * or clicking outside the dialog on the overlay.
+ *
+ * Pattern: Imperative DOM construction (no framework). Uses CSS classes from relation-instance.css
+ * (integrity-check-dialog, integrity-check-header, etc.) and confirm-dialog-overlay for the backdrop.
+ *
+ * Note: The function assumes `t()` and `tf()` are available as globals. If the relation has
+ * many nested relations (in file or relation columns), the check is recursive and the dialog
+ * could become very long.
+ *
+ * @param {Object} st - The application state object, must have `st.relation` as the relation definition.
+ * @returns {void}
+ */
 export function performIntegrityCheck(st) {
   const result = checkRelationIntegrity(st.relation);
   const allEntries = [

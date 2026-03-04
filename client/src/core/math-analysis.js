@@ -1,10 +1,58 @@
+/**
+ * @module core/math-analysis
+ * @description Multivariate statistical analysis module providing PCA, Factor Analysis,
+ * Canonical Correlation, and MANOVA. Also includes fundamental linear algebra operations
+ * (matrix determinant, inverse, multiplication, trace, addition).
+ *
+ * Uses a dependency injection pattern via `_deps` for accessing shared utilities
+ * (`getSortedIndices`, `matrixToNumeric`, `t`, `escapeHtml`, `getUiState`, `state`).
+ *
+ * Numerical concerns:
+ * - Power iteration for eigenvalue decomposition may not converge for ill-conditioned matrices
+ *   or matrices with repeated eigenvalues.
+ * - Random initial vector in power iteration can lead to non-deterministic results.
+ * - No explicit check for numerical overflow in matrix operations.
+ * - Division by `(n - 1 || 1)` in covariance handles n=1 but produces 0-variance, which
+ *   downstream code may not expect.
+ * - Wilks' Lambda computed as detW/detT can suffer from floating-point precision issues
+ *   with large matrices.
+ */
+
 let _deps = {};
 
+/**
+ * @function setMathAnalysisDeps
+ * @description Sets the dependency injection object used by all functions in this module.
+ * Must be called before any analysis functions are invoked.
+ * @param {Object} deps - Dependencies object containing:
+ *   - `getSortedIndices(st)`: returns sorted row indices
+ *   - `matrixToNumeric(value, type)`: converts cell value to a number or null
+ *   - `t(key)`: translation function
+ *   - `escapeHtml(str)`: HTML escaping utility
+ *   - `getUiState(st)`: returns UI state object for storing analysis results
+ *   - `state`: default relation state object
+ */
 export function setMathAnalysisDeps(deps) {
   _deps = deps;
 }
 
 
+/**
+ * @function mvGetNumericData
+ * @description Extracts numeric column data from the relation state, filtered by user-selected
+ * checkboxes in the multivariate analysis view. Only rows where all selected numeric columns
+ * have non-null values are included (complete-case analysis).
+ * @param {Object} st - Relation state object with `columnNames`, `columnTypes`, `relation.items`, `container`
+ * @returns {{ numCols: Array<{idx: number, name: string, type: string}>, rows: number[][] }}
+ *   `numCols` describes the selected numeric columns; `rows` is a matrix of numeric values.
+ *
+ * Numerical concern: Complete-case deletion may drastically reduce sample size if missing
+ * data is common, potentially leading to biased or underpowered analyses.
+ *
+ * Possible bug: If `container` is null and no `.relation-container` exists in DOM,
+ * `mvView` will be null, `selectedIdxs` will be empty, and all numeric columns are included
+ * — this is intentional fallback behavior but undocumented.
+ */
 export function mvGetNumericData(st) {
   const numericTypes = ['int', 'float', 'date', 'datetime', 'time'];
   const colNames = st.columnNames || Object.keys(st.relation.columns);
@@ -35,6 +83,18 @@ export function mvGetNumericData(st) {
   return { numCols, rows };
 }
 
+/**
+ * @function mvStandardize
+ * @description Standardizes a data matrix to zero mean and unit standard deviation (z-scores)
+ * for each column. Uses population standard deviation (divides by n, not n-1).
+ * @param {number[][]} rows - Data matrix (n rows × p columns)
+ * @param {number} p - Number of columns (variables)
+ * @returns {{ standardized: number[][], means: number[], stds: number[] }}
+ *
+ * Numerical concern: If a column has zero variance (all identical values), std is set to 1
+ * via the `|| 1` guard, producing standardized values of 0 for that column. This avoids
+ * division-by-zero but silently masks constant columns.
+ */
 export function mvStandardize(rows, p) {
   const n = rows.length;
   const means = new Array(p).fill(0);
@@ -49,6 +109,18 @@ export function mvStandardize(rows, p) {
   return { standardized: std, means, stds };
 }
 
+/**
+ * @function mvCovarianceMatrix
+ * @description Computes the sample covariance matrix for a p-dimensional dataset.
+ * Uses Bessel's correction (divides by n-1). Only computes the lower triangle and mirrors
+ * it for efficiency.
+ * @param {number[][]} data - Standardized (or raw) data matrix (n × p)
+ * @param {number} p - Number of variables
+ * @returns {number[][]} p × p covariance matrix
+ *
+ * Numerical concern: When n=1, divides by `(n - 1 || 1)` = 1, producing sum-of-products
+ * rather than variance. This edge case is handled but may produce misleading results.
+ */
 export function mvCovarianceMatrix(data, p) {
   const n = data.length;
   const cov = [];
@@ -64,6 +136,31 @@ export function mvCovarianceMatrix(data, p) {
   return cov;
 }
 
+/**
+ * @function mvPowerIteration
+ * @description Computes eigenvalues and eigenvectors of a symmetric matrix using the
+ * power iteration method with deflation. Extracts one eigenpair per iteration, then
+ * deflates the matrix by subtracting the outer product of the found eigenvector.
+ * @param {number[][]} matrix - Symmetric p × p matrix
+ * @param {number} p - Matrix dimension
+ * @param {number} [maxIter=200] - Maximum iterations per eigenpair
+ * @returns {{ eigenvalues: number[], eigenvectors: number[][] }}
+ *   Returns all p eigenpairs, ordered by extraction (largest magnitude first for
+ *   positive-definite matrices, but order is not guaranteed for indefinite matrices).
+ *
+ * Numerical concerns:
+ * - Random initialization (`Math.random() - 0.5`) means results are non-deterministic.
+ *   A fixed seed or deterministic initial vector would improve reproducibility.
+ * - Power iteration only finds the dominant eigenvalue; deflation can accumulate errors,
+ *   especially for eigenvalues that are close in magnitude.
+ * - The sign correction (`sign` variable) handles negative eigenvalues but the approach
+ *   of using `Math.abs(eigenvalue)` for normalization may produce incorrect eigenvectors
+ *   if eigenvalue is very close to zero.
+ * - No convergence check — always runs `maxIter` iterations. Adding a tolerance-based
+ *   early exit would improve performance.
+ * - For matrices with repeated eigenvalues, deflation may not correctly separate
+ *   the eigenspaces.
+ */
 export function mvPowerIteration(matrix, p, maxIter) {
   maxIter = maxIter || 200;
   const A = matrix.map(r => [...r]);
@@ -93,6 +190,17 @@ export function mvPowerIteration(matrix, p, maxIter) {
   return { eigenvalues, eigenvectors };
 }
 
+/**
+ * @function mvMatDet
+ * @description Computes the determinant of a square matrix using LU decomposition with
+ * partial pivoting. Creates a copy to avoid mutating the input.
+ * @param {number[][]} A - Square matrix (n × n)
+ * @returns {number} The determinant value. Returns 0 if the matrix is singular
+ *   (pivot element < 1e-12).
+ *
+ * Numerical concern: The singularity threshold of 1e-12 is hardcoded. For matrices with
+ * very small but non-zero determinants, this may incorrectly return 0.
+ */
 export function mvMatDet(A) {
   const n = A.length;
   if (n === 1) return A[0][0];
@@ -113,16 +221,43 @@ export function mvMatDet(A) {
   return det;
 }
 
+/**
+ * @function mvMatAdd
+ * @description Element-wise addition of two matrices of the same dimensions.
+ * @param {number[][]} A - First matrix
+ * @param {number[][]} B - Second matrix (must have same dimensions as A)
+ * @returns {number[][]} Result matrix A + B
+ *
+ * Possible bug: No dimension validation — if B has fewer rows or columns than A,
+ * this will throw a runtime error or produce undefined values.
+ */
 export function mvMatAdd(A, B) {
   return A.map((row, i) => row.map((v, j) => v + B[i][j]));
 }
 
+/**
+ * @function mvMatTrace
+ * @description Computes the trace (sum of diagonal elements) of a square matrix.
+ * @param {number[][]} A - Square matrix
+ * @returns {number} The trace value
+ */
 export function mvMatTrace(A) {
   let t = 0;
   for (let i = 0; i < A.length; i++) t += A[i][i];
   return t;
 }
 
+/**
+ * @function mvMatInverse
+ * @description Computes the inverse of a square matrix using Gauss-Jordan elimination
+ * with partial pivoting. Returns null if the matrix is singular.
+ * @param {number[][]} A - Square matrix (n × n)
+ * @returns {number[][]|null} The inverse matrix, or null if singular (pivot < 1e-12)
+ *
+ * Numerical concern: Same hardcoded singularity threshold (1e-12) as `mvMatDet`.
+ * Near-singular matrices may produce an inverse with very large values, leading to
+ * numerical instability in downstream computations (e.g., canonical correlation).
+ */
 export function mvMatInverse(A) {
   const n = A.length;
   const M = A.map((r, i) => {
@@ -146,6 +281,16 @@ export function mvMatInverse(A) {
   return M.map(r => r.slice(n));
 }
 
+/**
+ * @function mvMatMul
+ * @description Standard matrix multiplication (A × B). Computes C[i][j] = Σ A[i][l] * B[l][j].
+ * @param {number[][]} A - Left matrix (m × k)
+ * @param {number[][]} B - Right matrix (k × n)
+ * @returns {number[][]} Result matrix (m × n)
+ *
+ * Possible bug: No validation that A's column count matches B's row count.
+ * Mismatched dimensions will produce incorrect results without error.
+ */
 export function mvMatMul(A, B) {
   const m = A.length, n = B[0].length, k = B.length;
   const C = [];
@@ -156,6 +301,20 @@ export function mvMatMul(A, B) {
   return C;
 }
 
+/**
+ * @function runMultivariate
+ * @description Dispatcher for multivariate analysis methods. Reads the selected method
+ * and number of components from the DOM, then delegates to the appropriate analysis function.
+ * @param {Object} [st=_deps.state] - Relation state object
+ *
+ * Supported methods:
+ * - `'pca'` → `runPCA`
+ * - `'factor'` → `runFactorAnalysis`
+ * - `'canonical'` → `runCanonicalCorrelation`
+ * - `'manova'` → `runMANOVA`
+ *
+ * Silently returns if container or result element is not found in the DOM.
+ */
 export function runMultivariate(st = _deps.state) {
   const container = st.container || document.querySelector('.relation-container');
   if (!container) return;
@@ -174,6 +333,29 @@ export function runMultivariate(st = _deps.state) {
   else if (method === 'manova') runMANOVA(st, resultEl, mvView);
 }
 
+/**
+ * @function runPCA
+ * @description Performs Principal Component Analysis on the selected numeric columns.
+ * Standardizes data, computes covariance matrix, extracts eigenpairs via power iteration,
+ * and renders:
+ * 1. Eigenvalues table with variance explained percentages
+ * 2. Scree plot (SVG bar chart)
+ * 3. Loading matrix with color-coded cells (blue=positive, red=negative)
+ * 4. 2D scatter plot of PC1 vs PC2 scores (if ≥2 components)
+ *
+ * Stores results in `getUiState(st).analysisResult` for potential export.
+ *
+ * @param {Object} st - Relation state
+ * @param {HTMLElement} resultEl - DOM element to render results into
+ * @param {number} nComponents - Number of principal components to display
+ *
+ * Numerical concerns:
+ * - Negative eigenvalues (from numerical errors in power iteration) are clamped to 0
+ *   for variance percentage calculation via `Math.max(0, eigenvalues[i])`.
+ * - Total variance uses `|| 1` guard to avoid division by zero.
+ * - Scree plot SVG dimensions are fixed (400×200), which may not render well on
+ *   very small screens or with many variables.
+ */
 export function runPCA(st, resultEl, nComponents) {
   const { numCols, rows } = mvGetNumericData(st);
   if (numCols.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 numeric columns.</p>'; return; }
@@ -256,6 +438,31 @@ export function runPCA(st, resultEl, nComponents) {
   _deps.getUiState(st).analysisResult = { type: 'pca', eigenvalues, eigenvectors, columns: numCols.map(c => c.name) };
 }
 
+/**
+ * @function runFactorAnalysis
+ * @description Performs exploratory Factor Analysis using iterated principal axis factoring.
+ * Iteratively estimates communalities (up to 50 iterations or convergence at 0.001 tolerance),
+ * then extracts factor loadings from the reduced correlation matrix.
+ *
+ * Renders:
+ * 1. Factor loadings table with color-coded cells
+ * 2. Communalities for each variable
+ * 3. Eigenvalues table
+ *
+ * @param {Object} st - Relation state
+ * @param {HTMLElement} resultEl - DOM element to render results into
+ * @param {number} nFactors - Number of factors to extract
+ *
+ * Numerical concerns:
+ * - Communalities are clamped to [0, 1] via `Math.min(1, ...)` but no lower bound check
+ *   (negative communalities from numerical error are possible).
+ * - Initial communality estimate of 0.5 for all variables is a common heuristic but may
+ *   lead to slow convergence for variables with very high or low communalities.
+ * - No rotation (e.g., Varimax) is applied — raw unrotated loadings may be harder to
+ *   interpret. Consider adding rotation as a future enhancement.
+ * - The convergence check (`maxDiff < 0.001`) uses absolute difference, which may be
+ *   too strict or too lenient depending on the scale of the data.
+ */
 export function runFactorAnalysis(st, resultEl, nFactors) {
   const { numCols, rows } = mvGetNumericData(st);
   if (numCols.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 numeric columns.</p>'; return; }
@@ -317,6 +524,32 @@ export function runFactorAnalysis(st, resultEl, nFactors) {
   _deps.getUiState(st).analysisResult = { type: 'factor', loadings, communalities, eigenvalues: eigenvalues.slice(0, nF), columns: numCols.map(c => c.name) };
 }
 
+/**
+ * @function runCanonicalCorrelation
+ * @description Performs Canonical Correlation Analysis (CCA) between two sets of variables
+ * (X and Y), selected via multi-select DOM elements. Computes canonical correlations by
+ * solving the eigenvalue problem on Rxx⁻¹ · Rxy · Ryy⁻¹ · Ryx.
+ *
+ * Renders:
+ * 1. Canonical correlations table with R² values
+ * 2. Cross-correlation matrix (X × Y) with color-coded cells
+ *
+ * @param {Object} st - Relation state
+ * @param {HTMLElement} resultEl - DOM element to render results into
+ * @param {HTMLElement} mvView - Multivariate analysis view container (for accessing select elements)
+ *
+ * Numerical concerns:
+ * - Requires matrix inversion of Rxx and Ryy — fails gracefully (shows error) if singular.
+ * - Near-singular matrices may produce inflated canonical correlations.
+ * - Canonical correlations are computed as sqrt of eigenvalues, which may produce NaN if
+ *   eigenvalues are negative due to numerical error (guarded by `Math.max(0, v)`).
+ * - The number of canonical correlations is min(px, py), but the eigenvalue problem is
+ *   solved on the px × px matrix, so extra eigenvalues beyond min(px, py) should be
+ *   ignored (they are, since `nCanon = Math.min(px, py)`).
+ *
+ * Possible bug: Column overlap check uses `Array.filter` but doesn't prevent the user
+ * from proceeding — it only shows an error message. The check is correct.
+ */
 export function runCanonicalCorrelation(st, resultEl, mvView) {
   const xSelect = mvView.querySelector('.canonical-x-select');
   const ySelect = mvView.querySelector('.canonical-y-select');
@@ -396,6 +629,33 @@ export function runCanonicalCorrelation(st, resultEl, mvView) {
   _deps.getUiState(st).analysisResult = { type: 'canonical', canonCorrs, xCols: xIndices.map(i => colNames[i]), yCols: yIndices.map(i => colNames[i]) };
 }
 
+/**
+ * @function runMANOVA
+ * @description Performs one-way Multivariate Analysis of Variance (MANOVA). Groups data by
+ * a user-selected categorical column, then computes:
+ * 1. Within-group (W) and between-group (B) scatter matrices
+ * 2. Wilks' Lambda (det(W) / det(W+B)) — closer to 0 means stronger group separation
+ * 3. Pillai's Trace — sum of θᵢ/(1+θᵢ) where θᵢ are eigenvalues of W⁻¹B
+ * 4. Group means table
+ *
+ * @param {Object} st - Relation state
+ * @param {HTMLElement} resultEl - DOM element to render results into
+ * @param {HTMLElement} mvView - Multivariate analysis view container
+ *
+ * Numerical concerns:
+ * - Only uses 'int' and 'float' types (excludes 'date', 'datetime', 'time' unlike
+ *   `mvGetNumericData`). This inconsistency may confuse users.
+ * - Wilks' Lambda is computed as detW/detT where T=W+B. If detT is 0, lambda is set to 0,
+ *   which may be misleading (it should indicate a degenerate case).
+ * - Pillai's Trace requires W to be invertible. If W is singular (e.g., fewer observations
+ *   than variables in any group), `mvMatInverse` returns null and Pillai's Trace is 0.
+ * - No F-statistic or p-value approximation is computed, limiting inferential utility.
+ *   Consider adding Rao's F approximation for Wilks' Lambda in the future.
+ * - Rows with null grouping values are silently excluded.
+ *
+ * Possible bug: If a group has only 1 observation, it contributes 0 to the within-group
+ * scatter matrix W, which may make W singular. No warning is shown for small groups.
+ */
 export function runMANOVA(st, resultEl, mvView) {
   const groupSelect = mvView.querySelector('.manova-group-select');
   if (!groupSelect) { resultEl.innerHTML = '<p class="text-muted-foreground">Please configure a grouping column.</p>'; return; }

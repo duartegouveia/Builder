@@ -1,23 +1,91 @@
+/**
+ * @module core/associations
+ * @description Association attribute handling for the Relation Builder.
+ *
+ * Associations model many-to-many (or many-to-one) relationships between entities.
+ * Each association attribute stores its linked records in a nested "association relation"
+ * with columns: id, entity, [counterpart_attribute], foreign_key.
+ *
+ * Key concepts:
+ * - **Counterparts**: each association defines which target entities (and optionally
+ *   which specific association attribute on the target) it links to.
+ * - **Display relations**: a derived read-only relation that resolves foreign keys
+ *   into human-readable display attributes from the target entity.
+ * - **Bidirectional validation**: counterpart associations are checked for symmetry
+ *   (A→B must have B→A).
+ *
+ * Patterns:
+ * - Dependency injection via `_deps` / `setAssociationDeps` for access to `all_entities`.
+ * - Pure-function style for config accessors; mutation limited to relation building.
+ */
+
 let _deps = {};
 
+/**
+ * Injects external dependencies required by this module.
+ * Currently expects `{ all_entities }` — the global map of entity JSON definitions.
+ *
+ * @param {Object} deps - Dependencies object.
+ * @param {Object} [deps.all_entities] - Map of entity name → entity JSON definition.
+ */
 export function setAssociationDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Returns the global entity map from injected dependencies.
+ * Falls back to an empty object if not yet injected.
+ *
+ * @returns {Object} Map of entity name → entity JSON definition.
+ */
 function getAllEntities() {
   return _deps.all_entities || {};
 }
 
+/**
+ * Checks whether an attribute definition is an association kind.
+ * An association att has `attribute_kind` as an array containing `'association'`.
+ *
+ * @param {Object|null|undefined} att - The attribute definition object.
+ * @returns {boolean} `true` if the attribute is an association.
+ */
 export function isAssociationAtt(att) {
   if (!att || typeof att !== 'object') return false;
   return Array.isArray(att.attribute_kind) && att.attribute_kind.includes('association');
 }
 
+/**
+ * Retrieves the association sub-config from an attribute definition.
+ * If the attribute has an `.association` property, returns it directly;
+ * otherwise returns a default config with empty counterparts and filters.
+ *
+ * @param {Object|null} att - The attribute definition object.
+ * @returns {Object|null} The association config object, or `null` if not an association.
+ *   Shape: `{ cardinality_min, cardinality_max, counterparts, filters, allow_new, allow_new_fast }`
+ */
 export function getAssociationConfig(att) {
   if (!isAssociationAtt(att)) return null;
   return att.association || { cardinality_min: 0, cardinality_max: null, counterparts: [], filters: {}, allow_new: false, allow_new_fast: false };
 }
 
+/**
+ * Validates bidirectional integrity of all association counterparts in a relation.
+ *
+ * For each association column, checks that:
+ * 1. Each counterpart entity exists in `all_entities`.
+ * 2. If a specific counterpart attribute is referenced, it exists and is itself an association.
+ * 3. The counterpart association points back to the originating relation+attribute (symmetry check).
+ *
+ * Logs `console.error` for each violation found.
+ *
+ * Note: This performs validation only — it does not mutate any data. Errors are logged
+ * but not collected into a return value, which limits programmatic use. A refactor could
+ * return an array of error objects instead.
+ *
+ * @param {string} relationName - The name of the relation being validated.
+ * @param {string[]} columnNames - Ordered list of column names in the relation.
+ * @param {Object} columns - Map of column name → attribute definition.
+ */
 export function validateAssociationCounterparts(relationName, columnNames, columns) {
   const all_entities = getAllEntities();
   for (let i = 0; i < columnNames.length; i++) {
@@ -65,6 +133,16 @@ export function validateAssociationCounterparts(relationName, columnNames, colum
   }
 }
 
+/**
+ * Creates a minimal empty association relation structure.
+ * This is the nested relation that stores the linked records for a single
+ * association attribute value.
+ *
+ * Default columns: `id` (auto-id), `entity` (target entity name), `foreign_key` (target row id).
+ * Default options disable editing, multicheck, stats, etc.
+ *
+ * @returns {Object} A fresh association relation JSON object with no items.
+ */
 export function createEmptyAssociationRelation() {
   return {
     pot: 'relation',
@@ -89,6 +167,24 @@ export function createEmptyAssociationRelation() {
   };
 }
 
+/**
+ * Configures an association relation based on the attribute's counterpart definitions.
+ *
+ * Handles two structural concerns:
+ * 1. **Duplicate entity counterparts**: When the same target entity appears in multiple
+ *    counterpart entries (e.g., two different association roles to the same entity),
+ *    a `counterpart_attribute` column is added to disambiguate. Existing 3-column rows
+ *    are migrated to 4-column format with best-effort counterpart attribute inference.
+ * 2. **Column visibility**: Sets `columns_visible` based on whether there is a single
+ *    counterpart (hides entity column) or multiple, and whether duplicate entities
+ *    require the `counterpart_attribute` column to be shown.
+ *
+ * Also applies `counterpart_visible_columns` from the attribute if defined.
+ *
+ * @param {Object} assocRelation - The association relation to configure (mutated in place).
+ * @param {Object} att - The parent attribute definition.
+ * @returns {Object} The configured association relation (same reference).
+ */
 export function configureAssociationRelation(assocRelation, att) {
   if (!att || !isAssociationAtt(att)) return assocRelation;
   const cfg = getAssociationConfig(att);
@@ -163,6 +259,25 @@ export function configureAssociationRelation(assocRelation, att) {
   return assocRelation;
 }
 
+/**
+ * Builds a display-oriented relation from an association relation by resolving
+ * foreign keys into human-readable values from the target entities.
+ *
+ * For each counterpart that defines `counterpart_display_atts`, the function:
+ * 1. Collects all unique display attribute names across all counterparts.
+ * 2. Creates new columns for each display attribute (typed as `string`).
+ * 3. For each association row, looks up the target entity's data, finds the
+ *    matching row by foreign key, and extracts the display attribute values.
+ *
+ * The resulting relation is read-only and carries a `_sourceAssocRelation`
+ * back-reference for later synchronization (see `syncAssociationDisplay`).
+ *
+ * Returns `null` if no counterpart defines display attributes.
+ *
+ * @param {Object} assocRelation - The source association relation with raw links.
+ * @param {Object} att - The parent attribute definition (for counterpart config).
+ * @returns {Object|null} A display relation with resolved values, or `null`.
+ */
 export function buildAssociationDisplayRelation(assocRelation, att) {
   const all_entities = getAllEntities();
   const cfg = getAssociationConfig(att);
@@ -254,6 +369,19 @@ export function buildAssociationDisplayRelation(assocRelation, att) {
   return displayRelation;
 }
 
+/**
+ * Synchronizes a nested display relation state with its underlying source
+ * association relation after the source has been modified (e.g., rows added/removed).
+ *
+ * Rebuilds the display relation from scratch via `buildAssociationDisplayRelation`
+ * and patches the nested state's items, columns, column names, and column types
+ * in place.
+ *
+ * No-op if the nested state has no `_sourceAssocRelation` back-reference or
+ * no `_parentAssociation` context.
+ *
+ * @param {Object} nestedSt - The nested relation state (display relation instance).
+ */
 export function syncAssociationDisplay(nestedSt) {
   if (!nestedSt || !nestedSt.relation || !nestedSt.relation._sourceAssocRelation) return;
   const srcRelation = nestedSt.relation._sourceAssocRelation;
@@ -276,6 +404,16 @@ export function syncAssociationDisplay(nestedSt) {
   }
 }
 
+/**
+ * Generates the next available ID for a new row in an association relation.
+ *
+ * Association rows use negative IDs (to distinguish unsaved/local records from
+ * server-persisted ones). Returns the smallest existing ID minus 1, or `-1`
+ * if the relation is empty.
+ *
+ * @param {Object} assocRelation - The association relation object.
+ * @returns {string} The next ID as a string (e.g., `"-1"`, `"-2"`).
+ */
 export function getNextAssociationId(assocRelation) {
   if (!assocRelation || !assocRelation.items || assocRelation.items.length === 0) return '-1';
   const ids = assocRelation.items.map(row => parseInt(row[0]) || 0);

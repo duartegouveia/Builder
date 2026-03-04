@@ -14,178 +14,258 @@ import { parseCreditCardValue, CARD_NETWORK_SYMBOLS } from '../kinds/credit-card
 import { parseBankAccountValue, getIBANCountry, formatIBAN, COUNTRY_FLAGS } from '../kinds/bank-account.js';
 import { formatISBN, validateISBN } from '../kinds/isbn.js';
 
+/**
+ * @module row-operations
+ * @description Row CRUD operations module — handles single-record dialogs (view, edit, new, copy, delete,
+ * paper-form, print), form generation, input collection on save, nested relation/association/pointer
+ * rendering, i18n/object/calendar/number/color/file editors, and inline editing.
+ *
+ * Architecture pattern: Dependency injection via `_deps` object set by `setRowOpsDeps`. All cross-module
+ * functions (rendering, state, dialogs) are accessed through `_deps` to avoid circular imports with
+ * `relation-builder.js`. Each dep wrapper provides a safe fallback when the dependency is not yet registered.
+ *
+ * Issues/observations:
+ * - Heavy reliance on DOM querying by `data-col` attributes for value collection; fragile if HTML structure changes.
+ * - `collectFormData` and edit-save logic duplicate type-switching patterns — potential refactoring target.
+ * - Some hardcoded Portuguese strings remain (e.g. "Fechar", "Galeria de Imagens") instead of using `t()`.
+ * - `showRowDeleteDialog` uses `showConfirmDialog` but `delete-selected` in menu uses native `confirm()` — inconsistent.
+ * - `updateRelationFromInput` references global `state` directly, unlike other functions that accept `st` parameter.
+ */
+
 let _deps = {};
 
+/**
+ * @function setRowOpsDeps
+ * @description Registers the dependency injection object containing all external functions needed by this module.
+ * Called once during initialization from `relation-builder.js`. Pattern: late-binding dependency injection
+ * to break circular module dependencies.
+ * @param {Object} deps - Map of function names to implementations (renderTable, getAtt, showToast, etc.)
+ */
 export function setRowOpsDeps(deps) {
   _deps = deps;
 }
 
+/** @function t @description Translation shortcut — delegates to global `window.t` or returns key as-is. */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+/** @function tf @description Translation with parameters shortcut — delegates to global `window.tf`. */
 function tf(k, p) { return (window.tf || function(x) { return x; })(k, p); }
 
+/** @function el @description DOM element selector within a relation container, delegated to `_deps.el`. */
 function el(selector, st) {
   return _deps.el ? _deps.el(selector, st) : null;
 }
 
+/** @function getAtt @description Retrieves the attribute config object for a column index. Delegates to `_deps.getAtt`. */
 function getAtt(st, colIdx) {
   return _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
 }
 
+/** @function getAttFullName @description Returns the full display name of an attribute (including i18n resolution). Falls back to raw column name. */
 function getAttFullName(st, colIdx) {
   return _deps.getAttFullName ? _deps.getAttFullName(st, colIdx) : (st.columnNames ? st.columnNames[colIdx] : '');
 }
 
+/** @function getAttDisplayName @description Returns the display-friendly name for an attribute. Falls back to raw column name. */
 function getAttDisplayName(st, colIdx) {
   return _deps.getAttDisplayName ? _deps.getAttDisplayName(st, colIdx) : (st.columnNames ? st.columnNames[colIdx] : '');
 }
 
+/** @function getI18nText @description Extracts text from an i18n value (object with lang keys or plain string). */
 function getI18nText(value) {
   return _deps.getI18nText ? _deps.getI18nText(value) : (typeof value === 'string' ? value : '');
 }
 
+/** @function renderTable @description Re-renders the table view. Delegates to `_deps.renderTable`. */
 function renderTable(st) {
   if (_deps.renderTable) _deps.renderTable(st);
 }
 
+/** @function showToast @description Displays a toast notification with message and type (success/error/warning). */
 function showToast(msg, type) {
   if (_deps.showToast) _deps.showToast(msg, type);
 }
 
+/** @function showConfirmDialog @description Shows a modal confirmation dialog with message and callback. */
 function showConfirmDialog(message, onConfirm, options) {
   if (_deps.showConfirmDialog) _deps.showConfirmDialog(message, onConfirm, options);
 }
 
+/** @function closeAllMenus @description Closes all open context/dropdown menus. */
 function closeAllMenus() {
   if (_deps.closeAllMenus) _deps.closeAllMenus();
 }
 
+/** @function closeChildDialogs @description Closes any child dialogs (palette, named colors, etc.) that may be open. */
 function closeChildDialogs() {
   if (_deps.closeChildDialogs) _deps.closeChildDialogs();
 }
 
+/** @function isCardinalityMaxReached @description Checks if the relation has reached its maximum allowed number of records. */
 function isCardinalityMaxReached(st) {
   return _deps.isCardinalityMaxReached ? _deps.isCardinalityMaxReached(st) : false;
 }
 
+/** @function initRelationInstance @description Creates and initializes a new relation builder instance inside a container. Used for nested/association/pointer relations. */
 function initRelationInstance(container, data, options) {
   if (_deps.initRelationInstance) return _deps.initRelationInstance(container, data, options);
   return null;
 }
 
+/** @function createEditInputHtml @description Generates the HTML string for an editable input field based on column type. */
 function createEditInputHtml(type, value, colIdx, st) {
   return _deps.createEditInputHtml ? _deps.createEditInputHtml(type, value, colIdx, st) : '';
 }
 
+/** @function createInputForType @description Creates a DOM element for a specific type's input (guid, ulid, fid, credit_card, etc.). */
 function createInputForType(type, value, rowIdx, colIdx, editable, st) {
   if (_deps.createInputForType) return _deps.createInputForType(type, value, rowIdx, colIdx, editable, st);
   return document.createElement('span');
 }
 
+/** @function buildMultiInput @description Builds a multi-value input widget (add/remove items of a base type). */
 function buildMultiInput(values, baseType, editable, onChange) {
   if (_deps.buildMultiInput) return _deps.buildMultiInput(values, baseType, editable, onChange);
   return document.createElement('div');
 }
 
+/** @function buildAssociationCell @description Builds the DOM element for an association cell (single-cardinality mode). */
 function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
   if (_deps.buildAssociationCell) return _deps.buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef);
   return document.createElement('span');
 }
 
+/** @function buildPointerCell @description Builds the DOM element for a pointer cell (single-cardinality mode). */
 function buildPointerCell(value, rowIdx, colIdx, editable, st, rowRef) {
   if (_deps.buildPointerCell) return _deps.buildPointerCell(value, rowIdx, colIdx, editable, st, rowRef);
   return document.createElement('span');
 }
 
+/** @function createEmptyPointerRelation @description Creates an empty relation structure for pointer attributes. */
 function createEmptyPointerRelation() {
   if (_deps.createEmptyPointerRelation) return _deps.createEmptyPointerRelation();
   return { pot: 'relation', columns: {}, items: [], options: {}, rel_options: {} };
 }
 
+/** @function getColumnOptions @description Retrieves the options map (select/radio values) for a named column. */
 function getColumnOptions(st, colName) {
   return _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {};
 }
 
+/** @function isMultiBehavior @description Checks if a column type+attribute combination uses multi-value behavior (e.g., multi_string). */
 function isMultiBehavior(type, att) {
   return _deps.isMultiBehavior ? _deps.isMultiBehavior(type, att) : false;
 }
 
+/** @function getMultiBaseType @description Extracts the base type from a multi-type (e.g., 'multi_string' → 'string'). */
 function getMultiBaseType(type) {
   return _deps.getMultiBaseType ? _deps.getMultiBaseType(type) : type;
 }
 
+/** @function isAttDateColumn @description Checks if a column index corresponds to a calendar-based date attribute. */
 function isAttDateColumn(colIdx, st) {
   return _deps.isAttDateColumn ? _deps.isAttDateColumn(colIdx, st) : false;
 }
 
+/** @function getAttDateNumeric @description Converts a date value to its numeric (Julian day) representation. */
 function getAttDateNumeric(val) {
   return _deps.getAttDateNumeric ? _deps.getAttDateNumeric(val) : null;
 }
 
+/** @function numericToGregorianDisplay @description Converts a numeric Julian day to a human-readable Gregorian date string. */
 function numericToGregorianDisplay(numeric) {
   return _deps.numericToGregorianDisplay ? _deps.numericToGregorianDisplay(numeric) : '';
 }
 
+/** @function getColumnDateConfig @description Returns the calendar/date configuration for a date column. */
 function getColumnDateConfig(colIdx, st) {
   return _deps.getColumnDateConfig ? _deps.getColumnDateConfig(colIdx, st) : null;
 }
 
+/** @function buildCalendarDateInput @description Builds an interactive calendar date input widget. */
 function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   if (_deps.buildCalendarDateInput) return _deps.buildCalendarDateInput(value, dateCfg, editable, onChange);
   return document.createElement('span');
 }
 
+/** @function getContrastTextColor @description Returns black or white text color for optimal contrast against a given background hex color. */
 function getContrastTextColor(hex) {
   return _deps.getContrastTextColor ? _deps.getContrastTextColor(hex) : '#000000';
 }
 
+/** @function getWcagContrastRatio @description Calculates the WCAG contrast ratio between two colors. */
 function getWcagContrastRatio(c1, c2) {
   return _deps.getWcagContrastRatio ? _deps.getWcagContrastRatio(c1, c2) : 1;
 }
 
+/** @function getNamedColorName @description Returns the named CSS color name for a hex value, or empty string if no match. */
 function getNamedColorName(hex) {
   return _deps.getNamedColorName ? _deps.getNamedColorName(hex) : '';
 }
 
+/** @function getDetailPanel @description Returns the detail panel DOM element for the given relation state. */
 function getDetailPanel(st) {
   return _deps.getDetailPanel ? _deps.getDetailPanel(st) : null;
 }
 
+/** @function updateDetailPanelState @description Updates the detail panel visibility state (has-detail CSS class). */
 function updateDetailPanelState(st) {
   if (_deps.updateDetailPanelState) _deps.updateDetailPanelState(st);
 }
 
+/** @function updateJsonOutput @description Updates the JSON editor textarea with current relation state. */
 function updateJsonOutput(st) {
   if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
 }
 
+/** @function outputRelationState @description Outputs the full relation state (triggers persistence/event). */
 function outputRelationState(st) {
   if (_deps.outputRelationState) _deps.outputRelationState(st);
 }
 
+/** @function initLookupDependencyListeners @description Sets up event listeners for lookup fields that depend on other field values. */
 function initLookupDependencyListeners(container, st, row) {
   if (_deps.initLookupDependencyListeners) _deps.initLookupDependencyListeners(container, st, row);
 }
 
+/** @function syncCounterpartAssociation @description Synchronizes a bidirectional association — adds/removes the counterpart link in the target entity. */
 function syncCounterpartAssociation(counterpartName, counterpartRowId, myEntityName, myRowId, action, counterpartAttName) {
   if (_deps.syncCounterpartAssociation) _deps.syncCounterpartAssociation(counterpartName, counterpartRowId, myEntityName, myRowId, action, counterpartAttName);
 }
 
+/** @function initAccordionSelectsInContainer @description Initializes accordion-style select widgets within a container. */
 function initAccordionSelectsInContainer(container, st) {
   if (_deps.initAccordionSelectsInContainer) _deps.initAccordionSelectsInContainer(container, st);
 }
 
+/** @function initCollectionEditors @description Initializes set/bag/tuple collection editors within a container. */
 function initCollectionEditors(container, st, row) {
   if (_deps.initCollectionEditors) _deps.initCollectionEditors(container, st, row);
 }
 
+/** @function updateSelectSupplementaryOnSave @description Updates supplementary data for select/radio columns after a row save. */
 function updateSelectSupplementaryOnSave(st, row) {
   if (_deps.updateSelectSupplementaryOnSave) _deps.updateSelectSupplementaryOnSave(st, row);
 }
 
+/** @function resolveOptionsForDisplay @description Resolves option values for display, handling i18n option labels. */
 function resolveOptionsForDisplay(opts) {
   return _deps.resolveOptionsForDisplay ? _deps.resolveOptionsForDisplay(opts) : opts;
 }
 
+/**
+ * @function showRowOperationsMenu
+ * @description Creates and displays a context menu for row operations at the given screen position.
+ * Builds menu items dynamically from `st.rel_options.general_line_options`, mapping each option
+ * to its action/icon/label via `lineOperationsMap`. Disables actions when cardinality max is reached.
+ * Includes multi-row operations (delete selected) when rows are selected.
+ * Pattern: Imperative DOM creation + event delegation via `data-action` attributes.
+ * Issue: Menu closes via document click listener added with setTimeout(0) — race condition possible
+ * if another click fires in the same tick.
+ * @param {number} rowIdx - Index of the row that was right-clicked
+ * @param {number} x - Screen X coordinate for menu positioning
+ * @param {number} y - Screen Y coordinate for menu positioning
+ * @param {Object} [st=state] - Relation state object
+ */
 export function showRowOperationsMenu(rowIdx, x, y, st = state) {
   closeAllMenus();
   
@@ -256,6 +336,18 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
   }, 0);
 }
 
+/**
+ * @function handleRowOperation
+ * @description Dispatches a row operation action to the appropriate dialog/handler function.
+ * Guards against cardinality-blocked actions before dispatching. Actions include: view-row,
+ * edit-row, copy-row, new-row, new-fast-row, delete-row, delete-selected, paper-form-row,
+ * print-row, specialize-row.
+ * Issue: `delete-selected` uses native `confirm()` instead of `showConfirmDialog` — inconsistent
+ * with `showRowDeleteDialog` which uses the custom dialog.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the target row
+ * @param {string} action - Action identifier (e.g., 'view-row', 'edit-row')
+ */
 export function handleRowOperation(st, rowIdx, action) {
   if (CARDINALITY_BLOCKED_LINE.has(action) && isCardinalityMaxReached(st)) {
     showToast(tf('relation.toast.max_records', {max: st.rel_options.cardinality_max}), 'warning');
@@ -309,6 +401,13 @@ export function handleRowOperation(st, rowIdx, action) {
   }
 }
 
+/**
+ * @function getNextNegativeId
+ * @description Generates the next negative ID for new records. Scans all existing items to find
+ * the minimum ID value and returns one less. Negative IDs indicate unsaved/new records.
+ * @param {Object} st - Relation state object
+ * @returns {number} Next available negative integer ID
+ */
 export function getNextNegativeId(st) {
   const idColIdx = st.columnTypes.findIndex(t => t === 'id');
   if (idColIdx === -1) return -1;
@@ -321,6 +420,16 @@ export function getNextNegativeId(st) {
   return minId - 1;
 }
 
+/**
+ * @function isAttVisibleInOperation
+ * @description Determines if an attribute should be visible in a specific operation mode.
+ * Checks multiple visibility flags in priority order: RBAC hidden → audit fields (hidden in edit modes) →
+ * `visible` flag → mode-specific visibility flags (visible_in_view, visible_in_edit, etc.).
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index to check
+ * @param {string} mode - Operation mode ('view', 'edit', 'new', 'new-fast', 'delete', 'copy', 'multi_*', etc.)
+ * @returns {boolean} True if the attribute should be shown in the given mode
+ */
 export function isAttVisibleInOperation(st, colIdx, mode) {
   const att = getAtt(st, colIdx);
   if (!att) return true;
@@ -350,12 +459,39 @@ export function isAttVisibleInOperation(st, colIdx, mode) {
   return true;
 }
 
+/**
+ * @function isAttIncludedInNewFast
+ * @description Determines if an attribute should be included in the "New Fast" form. Only mandatory
+ * or recommended attributes are shown in fast-entry mode.
+ * Issue: Typo in property name `att.recomended` (should be `recommended`) — must match schema definition.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index to check
+ * @returns {boolean} True if the attribute is mandatory or recommended
+ */
 export function isAttIncludedInNewFast(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (!att) return true;
   return att.mandatory || att.recomended;
 }
 
+/**
+ * @function generateSingleFieldHtml
+ * @description Generates the HTML for a single form field, handling all attribute types (string, boolean,
+ * number, select, radio, textarea, i18n, object, relation, pointer, lookup, file, color, guid, ulid,
+ * fid, credit_card, bank_account, etc.). Determines label orientation (top-down vs horizontal),
+ * applies prefix/suffix, description, width classes, mandatory/recommended label styling, and
+ * multi-kind selector bars. Delegates to `createEditInputHtml` for edit mode or `formatValueForViewDisplay`
+ * for view mode. Handles group kind by delegating to `generateGroupContainerHtml`.
+ * Pattern: Large type-switch with nested layout branching (top-down vs horizontal).
+ * Issue: Contains many repeated HTML patterns for top-down vs horizontal — could be refactored
+ * into a layout helper.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {number} colIdx - Column index
+ * @param {string} mode - Operation mode ('view', 'edit', 'new', etc.)
+ * @param {boolean} labelTopDown - Default label orientation
+ * @returns {string} HTML string for the field
+ */
 function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
   const name = st.columnNames[colIdx];
   const type = st.columnTypes[colIdx];
@@ -506,6 +642,21 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
   return html;
 }
 
+/**
+ * @function generateGroupContainerHtml
+ * @description Renders a group-kind attribute as a flex container holding its dynamic_items children.
+ * Supports nested groups with cycle detection via a visited set. Each member attribute is rendered
+ * via `generateSingleFieldHtml` (or recursion for nested groups). Shows an empty message when no
+ * items are assigned to the group.
+ * Pattern: Recursive rendering with cycle guard (`_visitedGroups` Set).
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {number} colIdx - Column index of the group attribute
+ * @param {string} mode - Operation mode
+ * @param {boolean} labelTopDown - Default label orientation
+ * @param {Set} [_visitedGroups] - Cycle detection set of visited group column names
+ * @returns {string} HTML string for the group container
+ */
 function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visitedGroups) {
   var visited = _visitedGroups || new Set();
   var colName = st.columnNames[colIdx];
@@ -552,6 +703,17 @@ function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visite
   return html;
 }
 
+/**
+ * @function generateRowFormattedContent
+ * @description Generates the complete HTML content for a row form (view, edit, new, etc.).
+ * Iterates all columns, skipping those with `in_group` (rendered inside their group container instead).
+ * Appends audit display lines in view mode. Wraps all fields in a layout container with
+ * top-down or horizontal orientation.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {string} [mode='view'] - Operation mode
+ * @returns {string} Complete HTML string for the row form
+ */
 export function generateRowFormattedContent(st, row, mode = 'view') {
   const labelTopDown = st.rel_options.label_field_top_down !== false;
   const layoutClass = labelTopDown ? 'row-layout-top-down' : 'row-layout-horizontal';
@@ -588,6 +750,22 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
   return html;
 }
 
+/**
+ * @function formatValueForViewDisplay
+ * @description Formats a cell value for read-only display in view mode. Handles all supported types:
+ * i18n (language-keyed entries), object (key-value pairs), collections (set/bag/tuple),
+ * multi-value, number, boolean, select/radio (option label resolution), id, date (calendar conversion),
+ * int/float/range, html (raw), textarea, password (masked), color (swatch), guid, ulid (with timestamp),
+ * fid (with NATO phonetic), credit_card, bank_account, regular_expression, code (with preview),
+ * url/email (as links), isbn, file, arrays, and generic strings.
+ * Issue: Recursive call for multi-value items passes `null` for st and `-1` for colIdx, which
+ * disables att-specific formatting in nested calls.
+ * @param {*} value - The cell value to format
+ * @param {string} type - Column type identifier
+ * @param {Object|null} st - Relation state (may be null for recursive multi-value calls)
+ * @param {number} colIdx - Column index (may be -1 for recursive calls)
+ * @returns {string} HTML string representing the formatted value
+ */
 export function formatValueForViewDisplay(value, type, st, colIdx) {
   if (value === null || value === undefined) return '';
   
@@ -747,6 +925,20 @@ export function formatValueForViewDisplay(value, type, st, colIdx) {
   return `<span class="string-value">${escapeHtml(String(value))}</span>`;
 }
 
+/**
+ * @function initRelationFieldsInContainer
+ * @description Post-render initialization of all interactive field widgets within a form container.
+ * Finds and initializes: relation containers (nested relations, associations with cardinality handling),
+ * pointer containers (single vs multi-cardinality), lookup relation containers, range sliders
+ * (syncing slider↔number inputs), multi-input editors, i18n editors, object editors, calendar date
+ * editors, number editors (with validation), color editors, accordion selects, multi-kind selectors,
+ * collection editors, and special kind editors (guid, ulid, fid, credit_card, bank_account, regexp, code, isbn).
+ * Pattern: Sequential DOM queries by class name, each initializing a specific widget type.
+ * @param {HTMLElement} container - The DOM container holding the form HTML
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array (mutated by editors via callbacks)
+ * @param {string} mode - Operation mode
+ */
 export function initRelationFieldsInContainer(container, st, row, mode) {
   const relationContainers = container.querySelectorAll('.row-field-relation-container');
   const rowIdx = st.relation.items.indexOf(row);
@@ -849,6 +1041,16 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
   initSpecialKindEditorsInContainer(container, st, row, mode);
 }
 
+/**
+ * @function initMultiInputsInContainer
+ * @description Initializes multi-value input editors within a container. Finds elements with class
+ * `.multi-value-editor`, reads the column index and base type from data attributes, and creates
+ * an interactive add/remove list widget via `buildMultiInput`. Updates the row data array on change.
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated on change)
+ * @param {string} mode - Operation mode
+ */
 export function initMultiInputsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   container.querySelectorAll('.multi-value-editor').forEach(editor => {
@@ -870,10 +1072,22 @@ export function initMultiInputsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function buildI18nEditor
+ * @description Builds an interactive i18n (internationalization) editor widget. Displays language-keyed
+ * text entries with language selectors (from ALL_LANGUAGES) and text inputs. Supports add/remove entries,
+ * prevents duplicate language codes, and calls `onChange` with the collected {langCode: text} object.
+ * Pattern: DOM-based CRUD widget with internal state managed by DOM queries (collectValues, refreshSelects).
+ * @param {Object} obj - Initial i18n object {langCode: text}
+ * @param {boolean} editable - Whether entries can be added/removed/edited
+ * @param {Function} onChange - Callback receiving the updated i18n object
+ * @returns {HTMLElement} The i18n editor wrapper DOM element
+ */
 export function buildI18nEditor(obj, editable, onChange) {
   const wrapper = document.createElement('div');
   wrapper.className = 'i18n-editor-wrapper';
 
+  /** @function getUsedCodes @description Collects all currently-selected language codes from the editor entries. @returns {string[]} Array of language codes in use */
   function getUsedCodes() {
     const codes = [];
     wrapper.querySelectorAll('.i18n-entry-select').forEach(sel => {
@@ -882,6 +1096,7 @@ export function buildI18nEditor(obj, editable, onChange) {
     return codes;
   }
 
+  /** @function buildLangSelect @description Creates a <select> element with language options, filtering out already-used codes. @param {string} selectedCode - Pre-selected language code @param {string[]} usedCodes - Codes to exclude from options @returns {HTMLSelectElement} */
   function buildLangSelect(selectedCode, usedCodes) {
     const select = document.createElement('select');
     select.className = 'i18n-entry-select';
@@ -897,6 +1112,7 @@ export function buildI18nEditor(obj, editable, onChange) {
     return select;
   }
 
+  /** @function collectValues @description Gathers all language-code→text pairs from DOM entries and invokes the onChange callback. */
   function collectValues() {
     const result = {};
     wrapper.querySelectorAll('.i18n-entry').forEach(entry => {
@@ -907,6 +1123,7 @@ export function buildI18nEditor(obj, editable, onChange) {
     if (onChange) onChange(result);
   }
 
+  /** @function refreshSelects @description Rebuilds all language select dropdowns to reflect currently-used codes, preventing duplicate selections. */
   function refreshSelects() {
     const used = getUsedCodes();
     wrapper.querySelectorAll('.i18n-entry').forEach(entry => {
@@ -919,6 +1136,7 @@ export function buildI18nEditor(obj, editable, onChange) {
     });
   }
 
+  /** @function addEntry @description Appends a new language entry row to the editor with a language select, text input, and optional remove button. @param {string} code - Initial language code @param {string} text - Initial text value */
   function addEntry(code, text) {
     const used = getUsedCodes();
     const entry = document.createElement('div');
@@ -979,6 +1197,19 @@ export function buildI18nEditor(obj, editable, onChange) {
   return wrapper;
 }
 
+/**
+ * @function buildArrayOfObjectsEditor
+ * @description Builds an editor for arrays of objects. Each item is displayed as a key-value pair row.
+ * Single-key objects are decomposed into key+value; multi-key objects keep key empty. Supports nested
+ * editing: i18n objects get i18n editors, plain objects get object editors, arrays get multi-input or
+ * recursive array-of-objects editors. Provides add object/add value buttons.
+ * Pattern: Recursive widget composition — calls buildI18nEditor, buildObjectEditor, buildMultiInput
+ * recursively for nested structures.
+ * @param {Array} arr - Array of objects/values to edit
+ * @param {boolean} editable - Whether items can be modified
+ * @param {Function} onChange - Callback receiving the updated array
+ * @returns {HTMLElement} The editor wrapper DOM element
+ */
 export function buildArrayOfObjectsEditor(arr, editable, onChange) {
   const wrapper = document.createElement('div');
   wrapper.className = 'array-obj-editor-wrapper';
@@ -993,6 +1224,7 @@ export function buildArrayOfObjectsEditor(arr, editable, onChange) {
     return { key: '', value: item };
   });
 
+  /** @function serialize @description Converts the internal items array back to the expected output format (array of {key: value} objects or raw values) and invokes onChange. */
   function serialize() {
     const result = items.map(it => {
       if (it.key) {
@@ -1003,6 +1235,7 @@ export function buildArrayOfObjectsEditor(arr, editable, onChange) {
     if (onChange) onChange(result);
   }
 
+  /** @function renderItems @description Re-renders the entire list of array items with key inputs, type-specific value editors (i18n, object, multi-input, or text), and add/remove buttons. Called on initial render and after item add/remove. */
   function renderItems() {
     wrapper.innerHTML = '';
     const list = document.createElement('div');
@@ -1123,6 +1356,22 @@ export function buildArrayOfObjectsEditor(arr, editable, onChange) {
   return wrapper;
 }
 
+/**
+ * @function buildObjectEditor
+ * @description Builds an interactive editor for arbitrary JSON objects. Renders each key-value pair as
+ * a labeled field with type-specific editors: nested objects → recursive buildObjectEditor, i18n objects →
+ * buildI18nEditor, arrays → buildMultiInput or buildArrayOfObjectsEditor, booleans → checkbox,
+ * numbers → number input, strings → text input. Supports adding new keys with type selection
+ * (string, i18n, object, array). Each field has a delete button in edit mode.
+ * Pattern: Recursive widget with `_gatherValue` accessor pattern on each field DOM element.
+ * Issue: `_gatherValue` returns stale initial value if `_currentValue` is falsy (e.g., empty object `{}`
+ * evaluates as truthy, but `null`/`0` would fall back incorrectly).
+ * @param {Object} obj - Initial object to edit
+ * @param {boolean} editable - Whether fields can be modified
+ * @param {Function} onChange - Callback receiving the updated object
+ * @param {string} [title] - Optional title displayed above the editor
+ * @returns {HTMLElement} The object editor wrapper DOM element
+ */
 export function buildObjectEditor(obj, editable, onChange, title) {
   const wrapper = document.createElement('div');
   wrapper.className = 'object-editor-wrapper';
@@ -1138,6 +1387,7 @@ export function buildObjectEditor(obj, editable, onChange, title) {
   const container = document.createElement('div');
   container.className = 'object-editor-fields object-editor-vertical';
 
+  /** @function collectValues @description Gathers all key-value pairs from object editor fields using each field's `_gatherValue` accessor and invokes onChange with the resulting object. */
   function collectValues() {
     const result = {};
     container.querySelectorAll(':scope > .object-editor-field').forEach(field => {
@@ -1148,6 +1398,7 @@ export function buildObjectEditor(obj, editable, onChange, title) {
     if (onChange) onChange(result);
   }
 
+  /** @function getExistingKeys @description Returns an array of all current key names from the object editor fields, used to prevent duplicate key creation. @returns {string[]} */
   function getExistingKeys() {
     const keys = [];
     container.querySelectorAll(':scope > .object-editor-field').forEach(f => {
@@ -1156,6 +1407,7 @@ export function buildObjectEditor(obj, editable, onChange, title) {
     return keys;
   }
 
+  /** @function buildFieldRow @description Builds a single key-value field row for the object editor. Detects the value type and creates the appropriate editor widget: i18n editor for i18n objects, recursive object editor for plain objects, array editors, checkbox for booleans, number input for numbers, or text input for strings. Attaches a `_gatherValue` accessor on the field element. @param {string} key - The property key @param {*} value - The property value @returns {HTMLElement} The field row DOM element */
   function buildFieldRow(key, value) {
     const field = document.createElement('div');
     field.className = 'object-editor-field';
@@ -1324,6 +1576,7 @@ export function buildObjectEditor(obj, editable, onChange, title) {
       }
     });
 
+    /** @function confirmAdd @description Validates and adds a new key-value field to the object editor. Checks for empty/duplicate keys, creates the appropriate initial value based on the selected type (string, i18n, object, array), and appends the field row. */
     function confirmAdd() {
       const newKey = keyInput.value.trim();
       if (!newKey) {
@@ -1365,6 +1618,15 @@ export function buildObjectEditor(obj, editable, onChange, title) {
   return wrapper;
 }
 
+/**
+ * @function initI18nEditorsInContainer
+ * @description Finds all `.i18n-editor` elements in the container and initializes buildI18nEditor
+ * widgets for each. Ensures the row data at the column index is an object (defaults to {}).
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated)
+ * @param {string} mode - Operation mode
+ */
 export function initI18nEditorsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   container.querySelectorAll('.i18n-editor').forEach(editor => {
@@ -1379,6 +1641,15 @@ export function initI18nEditorsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function initObjectEditorsInContainer
+ * @description Finds all `.object-editor` elements in the container and initializes buildObjectEditor
+ * widgets for each. Ensures the row data at the column index is an object (defaults to {}).
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated)
+ * @param {string} mode - Operation mode
+ */
 export function initObjectEditorsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   container.querySelectorAll('.object-editor').forEach(editor => {
@@ -1393,6 +1664,15 @@ export function initObjectEditorsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function initCalendarDateEditorsInContainer
+ * @description Finds all `.calendar-date-editor` elements and initializes calendar date input widgets.
+ * Reads the column's date configuration and creates an interactive calendar picker via `buildCalendarDateInput`.
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated)
+ * @param {string} mode - Operation mode
+ */
 export function initCalendarDateEditorsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   container.querySelectorAll('.calendar-date-editor').forEach(editor => {
@@ -1411,6 +1691,16 @@ export function initCalendarDateEditorsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function initNumberEditorsInContainer
+ * @description Finds all `.number-input-wrapper` elements and attaches blur-validation handlers.
+ * On blur, parses the input value using `parseNumberInput`, validates against number config constraints,
+ * and shows error styling + toast messages for invalid values.
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array
+ * @param {string} mode - Operation mode
+ */
 export function initNumberEditorsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   container.querySelectorAll('.number-input-wrapper').forEach(wrapper => {
@@ -1448,6 +1738,13 @@ export function initNumberEditorsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function initColorEditorsInContainer
+ * @description Initializes color editor buttons within a container. Sets up click handlers for
+ * palette buttons (opens `showColorPaletteForInput`) and named colors buttons (opens `showNamedColorsDialog`).
+ * Both update the associated color input element when a color is selected.
+ * @param {HTMLElement} container - DOM container
+ */
 export function initColorEditorsInContainer(container) {
   container.querySelectorAll('.color-edit-palette-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1475,6 +1772,17 @@ export function initColorEditorsInContainer(container) {
   });
 }
 
+/**
+ * @function initSpecialKindEditorsInContainer
+ * @description Initializes special-kind input widgets (guid, ulid, fid, credit_card, bank_account,
+ * regular_expression, code, isbn) within a container. Each wrapper element is found by class name,
+ * cleared, and replaced with a DOM element created by `createInputForType`. Attaches `_getValue`
+ * accessor for value extraction on save.
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array
+ * @param {string} mode - Operation mode
+ */
 export function initSpecialKindEditorsInContainer(container, st, row, mode) {
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   const rowIdx = st.relation.items.indexOf(row);
@@ -1539,6 +1847,13 @@ export function initSpecialKindEditorsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function showColorPaletteForInput
+ * @description Opens a color palette dialog showing all predefined color palettes (from COLOR_PALETTES).
+ * Each color swatch displays WCAG contrast information on hover. Clicking a swatch sets the input
+ * element's value and dispatches input/change events. Includes an info badge popup for WCAG explanation.
+ * @param {HTMLInputElement} inputElement - The color input element to update on selection
+ */
 export function showColorPaletteForInput(inputElement) {
   closeChildDialogs();
 
@@ -1608,6 +1923,19 @@ export function showColorPaletteForInput(inputElement) {
   });
 }
 
+/**
+ * @function showNamedColorsDialog
+ * @description Opens a named colors dialog with an interactive scatter plot visualization.
+ * Colors are displayed as positioned dots on an HTML5 Canvas, grouped by color panels (reds,
+ * greens, blues, etc.). Uses a force-directed layout algorithm to prevent dot overlap, and a
+ * smart label placement algorithm that avoids label-dot and label-label collisions. Supports
+ * white/black background toggle, tooltip on hover, click-to-select, and PNG download.
+ * Pattern: Canvas-based rendering with force simulation and constraint-based label placement.
+ * Issue: Hardcoded Portuguese string "Galeria de Imagens" in the file gallery (not in this function
+ * but related). Language for color names uses `window.currentLang` which may not be reactive.
+ * @param {string} currentColor - Currently selected hex color (for reference)
+ * @param {Function} onSelect - Callback receiving the selected hex color
+ */
 export function showNamedColorsDialog(currentColor, onSelect) {
   closeChildDialogs();
 
@@ -1658,6 +1986,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
   tooltip.style.display = 'none';
   scatter.appendChild(tooltip);
 
+  /** @function getColorName @description Extracts the localized color name from a named-colors row. Falls back through language priority: current lang → en → pt. @param {Array} row - Named color row from NAMED_COLORS_RELATION @returns {string} Localized color name */
   function getColorName(row) {
     const nameVal = row[nameIdx];
     if (nameVal && typeof nameVal === 'object') {
@@ -1666,6 +1995,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
     return String(nameVal || '');
   }
 
+  /** @function forceDirectedLayout @description Applies a force-directed simulation to separate overlapping color dots. Uses repulsion between close dots and spring attraction to original positions. Iterates up to 200 times or until stable. @param {Array} dots - Dot objects with px, py, origPx, origPy @param {number} W - Canvas width @param {number} H - Canvas height @returns {Array} Dots with adjusted positions */
   function forceDirectedLayout(dots, W, H) {
     const DOT_R = 10;
     const MIN_DIST = DOT_R * 2 + 2;
@@ -1700,6 +2030,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
     return dots;
   }
 
+  /** @function placeLabelsSmart @description Places text labels for each dot using a constraint-based algorithm that avoids dot-label and label-label collisions. Tries adjacent positions first, then progressively farther positions with callout lines. Uses inner helpers: rectsOverlap, rectOverlapsDot, rectOverlapsPlaced, lineOverlapsDot, lineOverlapsLabel, tryPlace, clampLabelX, setLabel. @param {Array} dots - Dot objects with px, py, name @param {CanvasRenderingContext2D} ctx - Canvas context for text measurement @param {number} W - Canvas width @param {number} H - Canvas height */
   function placeLabelsSmart(dots, ctx, W, H) {
     const DOT_R = 10;
     const FONT_SIZE = 9;
@@ -1710,10 +2041,12 @@ export function showNamedColorsDialog(currentColor, onSelect) {
 
     const placedLabels = [];
 
+    /** @function rectsOverlap @description Tests if two rectangles overlap using separating axis check. @param {{x,y,w,h}} a @param {{x,y,w,h}} b @returns {boolean} */
     function rectsOverlap(a, b) {
       return !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
     }
 
+    /** @function rectOverlapsDot @description Tests if a rectangle overlaps any dot circle using nearest-point distance check. @param {{x,y,w,h}} rect @returns {boolean} */
     function rectOverlapsDot(rect) {
       for (const d of dots) {
         const cx = d.px, cy = d.py;
@@ -1724,6 +2057,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
       return false;
     }
 
+    /** @function rectOverlapsPlaced @description Tests if a rectangle overlaps any already-placed label rectangle. @param {{x,y,w,h}} rect @returns {boolean} */
     function rectOverlapsPlaced(rect) {
       for (const p of placedLabels) {
         if (rectsOverlap(rect, p)) return true;
@@ -1731,6 +2065,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
       return false;
     }
 
+    /** @function lineOverlapsDot @description Tests if a vertical callout line at x between y1 and y2 passes through any dot (excluding skipDot). @param {number} x @param {number} y1 @param {number} y2 @param {Object} skipDot - Dot to exclude from check @returns {boolean} */
     function lineOverlapsDot(x, y1, y2, skipDot) {
       const minY = Math.min(y1, y2);
       const maxY = Math.max(y1, y2);
@@ -1741,6 +2076,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
       return false;
     }
 
+    /** @function lineOverlapsLabel @description Tests if a vertical callout line intersects any already-placed label rectangle. @param {number} x @param {number} y1 @param {number} y2 @returns {boolean} */
     function lineOverlapsLabel(x, y1, y2) {
       const minY = Math.min(y1, y2);
       const maxY = Math.max(y1, y2);
@@ -1750,6 +2086,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
       return false;
     }
 
+    /** @function tryPlace @description Attempts to place a label at (lx, ly) with text width tw. Returns false if out of bounds, overlaps a dot, or overlaps a placed label. @param {number} lx @param {number} ly @param {number} tw - Text width @returns {boolean} */
     function tryPlace(lx, ly, tw) {
       const rect = { x: lx, y: ly, w: tw + LABEL_PAD * 2, h: LABEL_H };
       if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > W || rect.y + rect.h > H) return false;
@@ -1758,6 +2095,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
       return true;
     }
 
+    /** @function clampLabelX @description Centers a label horizontally on a dot, clamping to canvas bounds. @param {number} dotPx - Dot x position @param {number} labelW - Label width @returns {number} Clamped x position */
     function clampLabelX(dotPx, labelW) {
       let lx = dotPx - labelW / 2;
       if (lx < 0) lx = 0;
@@ -1767,6 +2105,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
 
     const sorted = dots.slice().sort((a, b) => a.py - b.py);
 
+    /** @function setLabel @description Records a successfully placed label position on a dot object and adds it to the placed labels array. @param {Object} dot - Dot to assign label to @param {number} lx - Label x @param {number} ly - Label y @param {number} labelW - Label width @param {Array|null} callout - Optional callout line coordinates [{x,y},{x,y}] */
     function setLabel(dot, lx, ly, labelW, callout) {
       dot.labelRect = { x: lx, y: ly, w: labelW, h: LABEL_H };
       dot.labelX = lx + LABEL_PAD;
@@ -1845,6 +2184,7 @@ export function showNamedColorsDialog(currentColor, onSelect) {
     });
   }
 
+  /** @function renderPanel @description Renders a single color panel on the canvas. Creates dots from NAMED_COLORS_RELATION items matching the panel key, applies force-directed layout, places smart labels, and draws dots/labels/callout lines. Sets up mousemove (tooltip) and click (select) event handlers. @param {string} panelKey - Panel identifier (e.g., 'reds', 'greens') */
   function renderPanel(panelKey) {
     scatter.querySelectorAll('canvas').forEach(c => c.remove());
     tooltip.style.display = 'none';
@@ -1995,6 +2335,12 @@ export function showNamedColorsDialog(currentColor, onSelect) {
   setTimeout(() => renderPanel(panels[0]), 50);
 }
 
+/**
+ * @function createEmptyFileRelation
+ * @description Creates an empty file relation structure with standard columns (id, name, type, size,
+ * is_image, date). Used as the default value for file-type attributes when no files exist.
+ * @returns {Object} Empty relation object with file columns defined
+ */
 export function createEmptyFileRelation() {
   return {
     pot: 'relation',
@@ -2007,6 +2353,17 @@ export function createEmptyFileRelation() {
   };
 }
 
+/**
+ * @function processFilesForRelation
+ * @description Processes uploaded File objects and adds them as rows to a file relation. Creates row
+ * arrays with id, name, type, size, is_image, and date columns. Uses Promise.all for parallel
+ * processing (though current implementation is synchronous within each promise).
+ * Issue: Each file promise resolves synchronously — Promise wrapping is unnecessary overhead.
+ * The `data` column (base64 content) was removed in a prior refactor; files are metadata-only.
+ * @param {FileList|File[]} files - Files to process
+ * @param {Object} [existingRelation] - Existing file relation to append to (or creates new one)
+ * @returns {Promise<Object>} Updated relation with new file rows appended
+ */
 export function processFilesForRelation(files, existingRelation) {
   const rel = existingRelation || createEmptyFileRelation();
   if (!rel.items) rel.items = [];
@@ -2043,6 +2400,17 @@ export function processFilesForRelation(files, existingRelation) {
   });
 }
 
+/**
+ * @function initFileFieldsInContainer
+ * @description Initializes file upload fields within a form container. In view mode, displays the
+ * file relation table + image gallery. In edit mode, adds a drag-and-drop upload zone with progress
+ * indicator. In new-fast mode, shows an "upload unavailable" message. Handles legacy `data` column
+ * removal for backward compatibility. Refreshes the nested relation instance after upload.
+ * @param {HTMLElement} container - DOM container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated on upload)
+ * @param {string} mode - Operation mode
+ */
 export function initFileFieldsInContainer(container, st, row, mode) {
   const fileContainers = container.querySelectorAll('.row-field-file-container');
   fileContainers.forEach(fc => {
@@ -2159,6 +2527,16 @@ export function initFileFieldsInContainer(container, st, row, mode) {
   });
 }
 
+/**
+ * @function renderFileGallery
+ * @description Renders a paginated image gallery accordion for file relations. Shows thumbnail images
+ * from base64 data URIs (if `data` column exists) or placeholder icons. Supports page navigation
+ * (6 images per page) and expand/collapse toggle.
+ * Issue: Hardcoded Portuguese string "Galeria de Imagens" — should use `t()`.
+ * @param {HTMLElement} container - DOM container to append the gallery to
+ * @param {Object} fileRel - File relation with items and columns
+ * @param {HTMLElement} [insertBefore] - Optional element to insert the gallery before
+ */
 export function renderFileGallery(container, fileRel, insertBefore) {
   if (!fileRel || !fileRel.items || fileRel.items.length === 0) return;
 
@@ -2250,6 +2628,14 @@ export function renderFileGallery(container, fileRel, insertBefore) {
   }
 }
 
+/**
+ * @function closeRowOperationPanel
+ * @description Closes the current row operation panel/dialog based on the single_item_mode setting.
+ * In 'dialog' mode, removes all content dialogs and overlay elements. In panel modes ('right', 'bottom'),
+ * clears the detail panel content and removes the `has-detail` CSS class. Scrolls back to the table
+ * in 'bottom' mode.
+ * @param {Object} st - Relation state object
+ */
 export function closeRowOperationPanel(st) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   if (singleItemMode === 'dialog') {
@@ -2268,6 +2654,14 @@ export function closeRowOperationPanel(st) {
   }
 }
 
+/**
+ * @function showRowViewDialog
+ * @description Opens a view-mode dialog for a single row. Renders all fields in read-only mode with
+ * `generateRowFormattedContent` and initializes relation/file fields. Footer shows Edit/Copy/Delete
+ * buttons based on the relation's configured line operations.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the row to view
+ */
 export function showRowViewDialog(st, rowIdx) {
   closeAllMenus();
   
@@ -2302,6 +2696,14 @@ export function showRowViewDialog(st, rowIdx) {
   }, title, footerButtons, { skipFocus: true });
 }
 
+/**
+ * @function showRowCopyDialog
+ * @description Opens a copy dialog showing the source row in read-only mode with a count input for
+ * generating multiple copies. Each copy gets a new negative ID, regenerated guid/ulid/fid values,
+ * and cleaned multi-kind data. Copies are appended to the relation items.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the source row to copy
+ */
 export function showRowCopyDialog(st, rowIdx) {
   closeAllMenus();
   
@@ -2360,6 +2762,13 @@ export function showRowCopyDialog(st, rowIdx) {
   }, title, footerButtons, { skipFocus: true });
 }
 
+/**
+ * @function showRowDeleteDialog
+ * @description Opens a confirmation dialog for deleting a single row. On confirmation, splices the row
+ * from items, updates selection/filter/sort indices, logs the operation, and refreshes the table.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the row to delete
+ */
 export function showRowDeleteDialog(st, rowIdx) {
   closeAllMenus();
   
@@ -2378,6 +2787,20 @@ export function showRowDeleteDialog(st, rowIdx) {
   }, { confirmText: t('relation.common.delete') });
 }
 
+/**
+ * @function showRowNewDialog
+ * @description Opens a new record creation dialog (or new-fast variant). Builds a default row with
+ * type-appropriate initial values (negative ID, false for booleans, generated guid/ulid/fid, empty
+ * objects for i18n/object, etc.). Pre-fills association counterpart references when creating from
+ * within a parent association context. Provides Clear Form, Save, and Save & New buttons.
+ * Contains `collectFormData` (reads all input values by type) and `saveRecord` (appends row,
+ * stamps audit, syncs associations, updates table).
+ * Pattern: Complex form lifecycle — build defaults → render → collect → validate → save.
+ * Issue: `collectFormData` duplicates type-switching logic from edit save handler — refactoring opportunity.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Row index (unused, typically -1 for new)
+ * @param {string} [mode='new'] - 'new' for full form, 'new-fast' for mandatory-only form
+ */
 export function showRowNewDialog(st, rowIdx, mode = 'new') {
   closeAllMenus();
   
@@ -2433,6 +2856,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     initFileFieldsInContainer(container, st, defaultRow, 'edit');
     initLookupDependencyListeners(container, st, defaultRow);
     
+    /** @function clearForm @description Resets all form inputs to their default/empty values. Handles each type specifically: associations get empty relation, pointers get empty pointer, multi-value editors get empty arrays, i18n/object editors get empty objects, boolean unchecks, selects reset to index 0, radios uncheck all, and text inputs clear. */
     const clearForm = () => {
       st.columnNames.forEach((name, colIdx) => {
         const type = st.columnTypes[colIdx];
@@ -2524,6 +2948,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       });
     };
     
+    /** @function collectFormData @description Collects all form input values into a new row array. Iterates each column and reads its value from the DOM using type-specific queries: boolean→checked, number→parseNumberInput, int/float→parse, range→range-number input, radio→checked value, credit_card/bank_account/regex/code→form `_getValue` accessor, guid/ulid/fid/isbn→wrapper input. Falls back to defaultRow for relation/file/i18n/object types (mutated in-place). @returns {Array} New row data array */
     const collectFormData = () => {
       const newRow = [...defaultRow];
       st.columnNames.forEach((name, colIdx) => {
@@ -2592,6 +3017,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       return newRow;
     };
     
+    /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = () => {
       const newRow = collectFormData();
       st.columnNames.forEach(function(cName, ci) {
@@ -2665,6 +3091,17 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
   }, title, footerButtons);
 }
 
+/**
+ * @function showRowPaperFormDialog
+ * @description Opens a paper form dialog — a printable A4-formatted blank form with field labels and
+ * empty input placeholders. Supports radio/select options as radio groups, boolean as checkbox,
+ * textarea as large boxes, and other types as line placeholders. Print button opens a new window
+ * with print-optimized CSS.
+ * Issue: Does not use `generateRowFormattedContent` — renders its own simplified layout. Does not
+ * respect visibility flags or group attributes.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Row index (used for context but form is blank)
+ */
 export function showRowPaperFormDialog(st, rowIdx) {
   closeAllMenus();
   
@@ -2744,6 +3181,14 @@ export function showRowPaperFormDialog(st, rowIdx) {
   }, title, footerButtons, { skipFocus: true });
 }
 
+/**
+ * @function showRowPrintDialog
+ * @description Opens a print dialog showing the row's data in view mode. Generates the row content
+ * using `generateRowFormattedContent` and provides a Print button that opens a new window with
+ * simplified print CSS.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the row to print
+ */
 export function showRowPrintDialog(st, rowIdx) {
   closeAllMenus();
   const row = st.relation.items[rowIdx];
@@ -2787,6 +3232,20 @@ export function showRowPrintDialog(st, rowIdx) {
   }, title, footerButtons, { skipFocus: true });
 }
 
+/**
+ * @function showRowEditDialog
+ * @description Opens an edit dialog for a single row. Renders all fields in edit mode, initializes
+ * interactive widgets, and sets up lookup dependency listeners. Save handler collects values by
+ * iterating all columns with type-specific DOM queries, compares old/new values to build a changes
+ * map, handles lookup editable fields, stamps audit fields, cleans multi-kind data, and refreshes
+ * the table. Uses row ID to re-locate the target row in case indices shifted between render and save.
+ * Pattern: Optimistic save — collects all field values, applies changes, then renders.
+ * Issue: Type-switching for value collection (boolean, int, float, range, radio, credit_card, etc.)
+ * is duplicated with `collectFormData` in showRowNewDialog — candidate for extraction into a shared
+ * `collectColumnValue` helper.
+ * @param {Object} st - Relation state object
+ * @param {number} rowIdx - Index of the row to edit
+ */
 export function showRowEditDialog(st, rowIdx) {
   closeAllMenus();
   
@@ -2933,6 +3392,15 @@ export function showRowEditDialog(st, rowIdx) {
   }, title, footerButtons);
 }
 
+/**
+ * @function showNestedRelationDialog
+ * @description Opens a dialog to view/edit a nested relation (sub-table) embedded within a cell.
+ * Handles both regular nested relations and association relations (with display relation building
+ * and parent context). Initializes a full relation builder instance inside the dialog.
+ * @param {number} rowIdx - Row index containing the nested relation
+ * @param {number} colIdx - Column index of the nested relation
+ * @param {Object} [st=state] - Parent relation state
+ */
 export function showNestedRelationDialog(rowIdx, colIdx, st = state) {
   closeAllMenus();
   
@@ -2982,6 +3450,15 @@ export function showNestedRelationDialog(rowIdx, colIdx, st = state) {
   }, title);
 }
 
+/**
+ * @function openNestedRelationDialog
+ * @description Low-level function to open a nested relation in a modal dialog overlay. Creates the
+ * overlay + dialog DOM structure, initializes a relation builder instance inside it, and sets up
+ * close handlers (overlay click, close button, footer button). Cleans up the relation instance
+ * on close by unregistering it from `relationInstances`.
+ * Issue: Hardcoded Portuguese "Fechar" button text — should use `t()`.
+ * @param {Object} relationData - The relation data object to display
+ */
 export function openNestedRelationDialog(relationData) {
   const dialogId = `nested-relation-${Date.now()}`;
   
@@ -3026,6 +3503,13 @@ export function openNestedRelationDialog(relationData) {
   dialog.querySelector('.close-nested').addEventListener('click', closeDialog);
 }
 
+/**
+ * @function focusFirstElement
+ * @description Finds and focuses the first focusable interactive element in a container. Searches for
+ * non-hidden, non-disabled inputs, textareas, selects, contenteditable elements, and buttons
+ * (excluding close/panel buttons). Used after opening dialogs/panels to provide keyboard accessibility.
+ * @param {HTMLElement} container - DOM container to search within
+ */
 export function focusFirstElement(container) {
   if (!container) return;
   const focusable = container.querySelector(
@@ -3038,6 +3522,18 @@ export function focusFirstElement(container) {
   if (focusable) focusable.focus();
 }
 
+/**
+ * @function showContentBasedOnMode
+ * @description Routes content display to either a popup dialog or a detail panel based on the
+ * relation's `single_item_mode` setting. Delegates to `showContentInPopup` for dialog mode
+ * or `showContentInDetailPanel` for right/bottom panel modes.
+ * @param {Object} st - Relation state object
+ * @param {Function} contentBuilder - Callback that receives a container element and populates it
+ * @param {string} [title=''] - Title for the dialog/panel header
+ * @param {string} [footerButtonsHtml=''] - HTML string for footer buttons
+ * @param {Object} [options={}] - Options (e.g., {skipFocus: true})
+ * @returns {Function|undefined} Close handler function
+ */
 export function showContentBasedOnMode(st, contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   
@@ -3048,6 +3544,21 @@ export function showContentBasedOnMode(st, contentBuilder, title = '', footerBut
   }
 }
 
+/**
+ * @function showContentInDetailPanel
+ * @description Renders content inside the relation's side/bottom detail panel. Creates a header with
+ * title and close button, body for content, and footer with action + close buttons. Falls back to
+ * popup dialog if no detail panel is available. Handles scroll positioning based on panel mode
+ * (bottom scrolls into view, right scrolls nearest). Focuses first input after rendering unless
+ * `skipFocus` option is set.
+ * Issue: Hardcoded Portuguese "Fechar" button text — should use `t()`.
+ * @param {Object} st - Relation state object
+ * @param {Function} contentBuilder - Callback to populate the body
+ * @param {string} [title=''] - Panel header title
+ * @param {string} [footerButtonsHtml=''] - Footer buttons HTML
+ * @param {Object} [options={}] - Options ({skipFocus})
+ * @returns {Function} Close handler function
+ */
 export function showContentInDetailPanel(st, contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   const detailPanel = getDetailPanel(st);
   if (!detailPanel) {
@@ -3102,6 +3613,18 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
   return closeHandler;
 }
 
+/**
+ * @function showContentInPopup
+ * @description Renders content in a modal popup dialog with overlay. Creates header (title + close),
+ * body, and footer (action buttons + close). Closes on overlay click, close button, or footer close.
+ * Removes any existing content dialogs before opening a new one (single-dialog policy).
+ * Issue: Hardcoded Portuguese "Fechar" button text — should use `t()`.
+ * @param {Function} contentBuilder - Callback to populate the dialog body
+ * @param {string} [title=''] - Dialog header title
+ * @param {string} [footerButtonsHtml=''] - Footer buttons HTML
+ * @param {Object} [options={}] - Options ({skipFocus})
+ * @returns {Function} Close handler function
+ */
 export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
   
@@ -3147,6 +3670,12 @@ export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml
   return closeDialog;
 }
 
+/**
+ * @function clearDetailPanel
+ * @description Clears the detail panel content and updates panel state. In 'bottom' mode, scrolls
+ * back to the table container for better UX.
+ * @param {Object} st - Relation state object
+ */
 export function clearDetailPanel(st) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   const detailPanel = getDetailPanel(st);
@@ -3159,6 +3688,12 @@ export function clearDetailPanel(st) {
   }
 }
 
+/**
+ * @function showNestedRelationDialogFromData
+ * @description Convenience function to open a nested relation dialog from raw relation data.
+ * Ensures `rel_options` and `options` are initialized before delegating to `openNestedRelationDialog`.
+ * @param {Object} relation - Relation data object to display
+ */
 export function showNestedRelationDialogFromData(relation) {
   if (!relation.rel_options) {
     relation.rel_options = { ...DEFAULT_REL_OPTIONS };
@@ -3170,6 +3705,16 @@ export function showNestedRelationDialogFromData(relation) {
   openNestedRelationDialog(relation);
 }
 
+/**
+ * @function updateRelationFromInput
+ * @description Handles inline cell editing — reads a value from an input element and updates the
+ * corresponding cell in the relation's items array. Extracts row/column indices from data attributes.
+ * Applies type-specific parsing (boolean→checked, int→parseInt, float→parseFloat, number→parseNumberInput,
+ * datetime→space-separated, select/radio→value|null). Stamps audit fields and logs the change.
+ * Issue: Uses global `state` directly instead of accepting `st` as a parameter — inconsistent with
+ * the rest of the module. This means inline editing only works on the primary relation instance.
+ * @param {HTMLElement} input - The input element that changed
+ */
 export function updateRelationFromInput(input) {
   const rowIdx = parseInt(input.dataset.row);
   const colIdx = parseInt(input.dataset.col);

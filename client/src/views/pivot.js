@@ -1,19 +1,58 @@
+/**
+ * @fileoverview Pivot table module — provides pivot table configuration, data computation,
+ * multi-aggregation support, chart rendering (bar, horizontal bar, line, area, pie),
+ * trendline fitting (linear, polynomial, exponential, logarithmic), chart options dialog,
+ * and GIF/PNG export. Uses a dependency-injection pattern via `_deps` for access to
+ * shared utilities (translation, DOM helpers, state, etc.).
+ *
+ * Patterns: dependency injection via `setPivotDeps`, canvas-based chart rendering,
+ * LZW compression for GIF encoding, least-squares regression for trendlines.
+ *
+ * Potential issues:
+ * - `drawPieChart` always shows data labels regardless of `opts.showDataLabels` (line: `if (opts.showDataLabels || true)`)
+ * - `encodeGif` uses string-key LZW dictionary which may be slow for large images
+ * - `downloadPivotChart` always exports PNG regardless of `format` parameter
+ * - Stacked horizontal bar mode does not handle negative values (only accumulates positively)
+ * - No null/undefined guard on `_deps.state` default parameter references
+ */
 let _deps = {};
 
+/**
+ * Injects external dependencies used throughout the pivot module.
+ * Must be called before any other function in this module.
+ * @param {Object} deps - Dependency map containing t, el, getAtt, isAssociationAtt, escapeHtml, showToast, getColumnOptions, getSortedIndices, getPivotConfig, state
+ */
 export function setPivotDeps(deps) {
   _deps = deps;
 }
 
+/** @param {string} k - Translation key. @returns {string} Translated string or key itself as fallback. */
 function t(k) { return (_deps.t || (x => x))(k); }
+/** @param {string} sel - CSS selector. @returns {Element|null} DOM element. */
 function el(sel, st) { return _deps.el(sel, st); }
+/** @param {Object} st - Relation state. @param {number} idx - Column index. @returns {Object} Attribute config. */
 function getAtt(st, idx) { return _deps.getAtt(st, idx); }
+/** @param {Object} att - Attribute config. @returns {boolean} Whether att is an association. */
 function isAssociationAtt(att) { return _deps.isAssociationAtt(att); }
+/** @param {string} s - Raw string. @returns {string} HTML-escaped string. */
 function escapeHtml(s) { return _deps.escapeHtml(s); }
+/** @param {string} msg - Message text. @param {string} type - Toast type. @param {number} dur - Duration ms. */
 function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+/** @param {Object} st - Relation state. @param {string} name - Column name. @returns {Object|null} Column options map. */
 function getColumnOptions(st, name) { return _deps.getColumnOptions(st, name); }
+/** @param {Object} st - Relation state. @returns {number[]} Sorted row indices respecting current sort/filter. */
 function getSortedIndices(st) { return _deps.getSortedIndices(st); }
+/** @param {Object} st - Relation state. @returns {Object} Pivot configuration with `.values` array. */
 function getPivotConfig(st) { return _deps.getPivotConfig(st); }
 
+/**
+ * Collects all columns that can serve as categorical or numeric dimensions for pivot analysis.
+ * Iterates `st.columnNames` and classifies each by its type or attribute kind into suitable
+ * pivot column descriptors. Relation and file types are treated as count-based; multi-value
+ * numeric types get a special `multi_numeric` derivedType; pointers are treated as categorical.
+ * @param {Object} [st=_deps.state] - Relation state object
+ * @returns {Array<{idx:number, name:string, type:string, derivedType?:string, label?:string}>} Column descriptors
+ */
 export function getCategoricalOrNumericColumns(st = _deps.state) {
   const cols = [];
   st.columnNames.forEach((name, idx) => {
@@ -48,6 +87,13 @@ export function getCategoricalOrNumericColumns(st = _deps.state) {
   return cols;
 }
 
+/**
+ * Initializes the pivot view UI: populates row/column select dropdowns with available columns,
+ * sets up event listeners for Generate, Add Value, toggle table/chart, chart type, bar mode,
+ * chart options, and PNG download buttons. Disables controls when no data is available.
+ * Clones buttons before adding listeners to prevent duplicate handler accumulation.
+ * @param {Object} [st=_deps.state] - Relation state object
+ */
 export function initPivotConfig(st = _deps.state) {
   const pivotView = st.container ? st.container.querySelector('.view-pivot') : el('.view-pivot');
   if (!pivotView) return;
@@ -162,6 +208,13 @@ export function initPivotConfig(st = _deps.state) {
 
 }
 
+/**
+ * Renders the pivot value aggregation configuration UI. For each configured value in
+ * `getPivotConfig(st).values`, renders a column select, aggregation type select (count, sum,
+ * average, median, stddev, pctTotal, pctRow, pctCol), and a remove button. Attaches change
+ * and click event listeners for interactive editing.
+ * @param {Object} [st=_deps.state] - Relation state object
+ */
 export function renderPivotValuesConfig(st = _deps.state) {
   const container = st.container ? st.container.querySelector('.pivot-values-config') : el('.pivot-values-config');
   if (!container) return;
@@ -218,22 +271,40 @@ export function renderPivotValuesConfig(st = _deps.state) {
   });
 }
 
+/** Default color palette for chart series (10 distinguishable colors). */
 export const CHART_COLORS = [
   '#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f',
   '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'
 ];
 
+/** @returns {Object<string,string>} Map of aggregation type to full translated label. */
 export function getAggLabels() { return { count: t('relation.pivot.agg_count'), sum: t('relation.pivot.agg_sum'), average: t('relation.pivot.agg_average'), median: t('relation.pivot.agg_median'), stddev: t('relation.pivot.agg_stddev'), pctTotal: t('relation.pivot.agg_pct_total'), pctRow: t('relation.pivot.agg_pct_row'), pctCol: t('relation.pivot.agg_pct_col') }; }
+/** @returns {Object<string,string>} Map of aggregation type to abbreviated translated label for table headers. */
 export function getAggShortLabels() { return { count: t('relation.pivot.agg_short_count'), sum: t('relation.pivot.agg_short_sum'), average: t('relation.pivot.agg_short_average'), median: t('relation.pivot.agg_short_median'), stddev: t('relation.pivot.agg_short_stddev'), pctTotal: t('relation.pivot.agg_short_pct_total'), pctRow: t('relation.pivot.agg_short_pct_row'), pctCol: t('relation.pivot.agg_short_pct_col') }; }
 
+/** @param {number[]} arr @returns {number} Sum of all elements. */
 function pivotCalcSum(arr) { return arr.reduce((a, b) => a + b, 0); }
+/** @param {number[]} arr @returns {number} Arithmetic mean, or 0 if empty. */
 function pivotCalcMean(arr) { return arr.length > 0 ? pivotCalcSum(arr) / arr.length : 0; }
+/**
+ * Computes the median of an array. Sorts a copy of the array and returns
+ * the middle value (odd length) or average of two middle values (even length).
+ * @param {number[]} arr - Numeric values
+ * @returns {number} Median value, or 0 if empty
+ */
 function pivotCalcMedian(arr) {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
+/**
+ * Computes population standard deviation of an array.
+ * Uses the formula: sqrt(mean of squared deviations from mean).
+ * Note: uses population stddev (divides by N), not sample stddev (N-1).
+ * @param {number[]} arr - Numeric values
+ * @returns {number} Standard deviation, or 0 if empty
+ */
 function pivotCalcStdDev(arr) {
   if (arr.length < 1) return 0;
   const mean = pivotCalcMean(arr);
@@ -241,6 +312,13 @@ function pivotCalcStdDev(arr) {
   return Math.sqrt(pivotCalcSum(sqDiffs) / arr.length);
 }
 
+/**
+ * Resolves a numeric aggregation on raw data. If data is an array, applies the
+ * specified aggregation function; otherwise returns the numeric value or 0.
+ * @param {number[]|number} data - Raw data (array for sum/average/median/stddev, scalar otherwise)
+ * @param {string} aggType - Aggregation type: 'sum', 'average', 'median', 'stddev'
+ * @returns {number} Aggregated result
+ */
 function resolveAggNumeric(data, aggType) {
   if (Array.isArray(data)) {
     if (data.length === 0) return 0;
@@ -252,6 +330,20 @@ function resolveAggNumeric(data, aggType) {
   return typeof data === 'number' ? data : 0;
 }
 
+/**
+ * Computes the full pivot table data structure from the current relation state.
+ * Reads row and column dimension selections from the DOM, iterates all visible rows
+ * (via `getSortedIndices`), and builds cross-tabulated aggregation results.
+ *
+ * Supports multiple simultaneous aggregations (count, sum, average, median, stddev,
+ * pctTotal, pctRow, pctCol). For numeric aggregations, collects raw value arrays
+ * per cell for subsequent computation. Computes row totals, column totals, and grand totals.
+ *
+ * @param {Object} [st=_deps.state] - Relation state object
+ * @returns {Object|null} Pivot data structure containing rowValuesArr, colValuesArr,
+ *   aggregations, pivotData, rowTotals, colTotals, grandTotals, stdDevData, rawData,
+ *   plus metadata (rowLabel, colLabel, hasRows, hasCols, etc.), or null if no dimensions selected
+ */
 export function computePivotData(st = _deps.state) {
   if (!st.relation || !st.relation.items || st.relation.items.length === 0) return null;
 
@@ -432,6 +524,20 @@ export function computePivotData(st = _deps.state) {
   };
 }
 
+/**
+ * Generates and renders the full pivot table HTML, then triggers chart rendering.
+ * Calls `computePivotData` to get cross-tabulated results, builds an HTML table with
+ * multi-level headers (column values × aggregation types), body rows with formatted
+ * cell values, row/column totals, and a grand total row. Stores result in `st._lastPivotData`
+ * for chart reuse. Initializes chart options on first run and makes the chart panel visible.
+ *
+ * Inner functions:
+ * - `computeAggValue`: formats numeric aggregation results with 2 decimal places
+ * - `formatValue`: dispatches formatting by aggregation type (count, pct, numeric)
+ * - `formatPivotValue`: resolves select-option labels for row/column dimension values
+ *
+ * @param {Object} [st=_deps.state] - Relation state object
+ */
 export function generatePivotTable(st = _deps.state) {
   if (!st.relation || !st.relation.items || st.relation.items.length === 0) {
     initPivotConfig(st);
@@ -609,6 +715,11 @@ export function generatePivotTable(st = _deps.state) {
   renderPivotChart(st);
 }
 
+/**
+ * Returns the default chart display options object with sensible defaults
+ * for titles, axes, data labels, error bars, gridlines, legend, trendlines, and Y-axis range.
+ * @returns {Object} Default chart options
+ */
 function getDefaultChartOptions() {
   return {
     title: '',
@@ -630,6 +741,14 @@ function getDefaultChartOptions() {
   };
 }
 
+/**
+ * Opens a modal dialog for configuring chart display options. Renders form controls
+ * for: title, axis titles, X-label rotation, Y-axis min/max, data labels, error bars,
+ * gridlines, legend position, trendline type, R² display, and equation display.
+ * On Apply, updates `st._pivotChartOptions` and re-renders the chart.
+ * Uses overlay pattern with clone-free event delegation.
+ * @param {Object} [st=_deps.state] - Relation state object
+ */
 function showPivotChartOptionsDialog(st = _deps.state) {
   const opts = st._pivotChartOptions || getDefaultChartOptions();
 
@@ -766,6 +885,11 @@ function showPivotChartOptionsDialog(st = _deps.state) {
   });
 }
 
+/**
+ * Computes simple linear regression (y = mx + b) using least-squares method.
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @returns {{type:string, predict:function, m:number, b:number}|null} Trend object with predict function, or null if < 2 points or degenerate
+ */
 function trendLinearRegression(points) {
   const n = points.length;
   if (n < 2) return null;
@@ -778,6 +902,14 @@ function trendLinearRegression(points) {
   return { type: 'linear', predict: x => m * x + b, m, b };
 }
 
+/**
+ * Computes polynomial regression of specified degree using normal equations solved
+ * via Gaussian elimination with partial pivoting. Constructs the Vandermonde matrix
+ * system A·c = B and solves for coefficient vector c.
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @param {number} degree - Polynomial degree (2 for quadratic, 3 for cubic, etc.)
+ * @returns {{type:string, predict:function, coeffs:number[]}|null} Trend object, or null if insufficient points or singular matrix
+ */
 function trendPolynomial(points, degree) {
   const n = points.length;
   if (n <= degree) return null;
@@ -822,6 +954,13 @@ function trendPolynomial(points, degree) {
   };
 }
 
+/**
+ * Computes exponential regression (y = a·e^(bx)) by taking log of positive y-values
+ * and applying linear regression on the log-transformed data.
+ * Filters out non-positive y-values before fitting.
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @returns {{type:string, predict:function, a:number, b:number}|null} Trend object, or null if < 2 positive-y points
+ */
 function trendExponential(points) {
   const filtered = points.filter(p => p.y > 0);
   if (filtered.length < 2) return null;
@@ -833,6 +972,13 @@ function trendExponential(points) {
   return { type: 'exponential', predict: x => a * Math.exp(b * x), a, b };
 }
 
+/**
+ * Computes logarithmic regression (y = b·ln(x) + a) by taking log of positive x-values
+ * and applying linear regression on the log-transformed x data.
+ * Filters out non-positive x-values. Returns 0 for x ≤ 0 in predict function.
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @returns {{type:string, predict:function, a:number, b:number}|null} Trend object, or null if < 2 positive-x points
+ */
 function trendLogarithmic(points) {
   const filtered = points.filter(p => p.x > 0);
   if (filtered.length < 2) return null;
@@ -842,6 +988,14 @@ function trendLogarithmic(points) {
   return { type: 'logarithmic', predict: x => x > 0 ? lr.m * Math.log(x) + lr.b : 0, a: lr.b, b: lr.m };
 }
 
+/**
+ * Computes the coefficient of determination (R²) for a prediction function against data points.
+ * R² = 1 - (SS_res / SS_tot), clamped to [0, 1]. Returns 0 for degenerate cases
+ * (< 2 points or zero total variance).
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @param {function(number):number} predictFn - Prediction function
+ * @returns {number} R² value between 0 and 1
+ */
 function computeR2(points, predictFn) {
   const n = points.length;
   if (n < 2) return 0;
@@ -855,6 +1009,13 @@ function computeR2(points, predictFn) {
   return Math.max(0, 1 - ssRes / ssTot);
 }
 
+/**
+ * Selects the best-fitting trendline from all candidate types (linear, poly2, poly3,
+ * exponential, logarithmic) by comparing R² values. Returns null if best R² < 0.3
+ * (poor fit threshold).
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @returns {Object|null} Best trendline object with `.r2` attached, or null
+ */
 function bestTrendline(points) {
   const candidates = [
     trendLinearRegression(points),
@@ -873,6 +1034,14 @@ function bestTrendline(points) {
   return best ? { ...best, r2: bestR2 } : null;
 }
 
+/**
+ * Returns a trendline of the specified type for the given data points.
+ * Dispatches to the appropriate fitting function, or uses `bestTrendline` for 'auto'.
+ * Attaches R² to the result.
+ * @param {Array<{x:number,y:number}>} points - Data points
+ * @param {string} type - Trendline type: 'none','auto','linear','polynomial2','polynomial3','exponential','logarithmic'
+ * @returns {Object|null} Trendline object with `.predict`, `.r2`, etc., or null
+ */
 function getTrendlineForType(points, type) {
   if (type === 'none') return null;
   if (type === 'auto') return bestTrendline(points);
@@ -886,6 +1055,13 @@ function getTrendlineForType(points, type) {
   return trend;
 }
 
+/**
+ * Formats a trendline's mathematical equation as a human-readable string.
+ * Handles linear (y = mx + b), polynomial2/3, exponential (y = ae^(bx)),
+ * and logarithmic (y = b·ln(x) + a) types. Uses adaptive precision formatting.
+ * @param {Object} trend - Trendline object with `.type` and coefficients
+ * @returns {string} Equation string, or empty string if unsupported type
+ */
 function getTrendlineEquation(trend) {
   if (!trend) return '';
   const fmt = (v) => {
@@ -921,6 +1097,22 @@ function getTrendlineEquation(trend) {
   return '';
 }
 
+/**
+ * Renders the pivot chart on a canvas element. Reads chart type, bar mode, and options
+ * from the DOM and `st._pivotChartOptions`. Builds data series from `st._lastPivotData`,
+ * then delegates to type-specific rendering: pie charts via `drawPieChart`, or
+ * bar/horizontalBar/line/area via direct canvas drawing.
+ *
+ * Handles: DPI scaling, Y-axis auto-range with nice intervals, gridlines, axis labels
+ * with rotation, grouped/stacked bar modes, line/area point rendering, data labels,
+ * error bars (±1 stddev), trendline overlay with R²/equation labels, axis titles, and legend.
+ *
+ * Inner functions:
+ * - `niceInterval`: computes aesthetically pleasing tick intervals for axis scales
+ * - `toCanvasX`/`toCanvasY`: map data coordinates to canvas pixel coordinates
+ *
+ * @param {Object} [st=_deps.state] - Relation state object
+ */
 export function renderPivotChart(st = _deps.state) {
   const data = st._lastPivotData;
   if (!data) return;
@@ -1370,6 +1562,22 @@ export function renderPivotChart(st = _deps.state) {
   }
 }
 
+/**
+ * Renders a pie chart on the canvas context. Draws slices proportional to values
+ * in the first series, with percentage labels inside slices (when angle > 0.15 rad).
+ * Always shows data labels regardless of `opts.showDataLabels` due to `|| true` condition.
+ * Draws white stroke between slices for visual separation. Delegates legend to `drawLegend`.
+ *
+ * Issue: condition `if (opts.showDataLabels || true)` makes the option ineffective.
+ *
+ * @param {CanvasRenderingContext2D} ctx - Canvas 2D context
+ * @param {number} w - Canvas display width
+ * @param {number} h - Canvas display height
+ * @param {Array} series - Data series array (uses first series' values)
+ * @param {string[]} labels - Category labels for legend
+ * @param {Object} opts - Chart display options
+ * @param {string} title - Chart title text
+ */
 function drawPieChart(ctx, w, h, series, labels, opts, title) {
   if (opts.showTitle && title) {
     ctx.fillStyle = '#1e293b';
@@ -1426,6 +1634,20 @@ function drawPieChart(ctx, w, h, series, labels, opts, title) {
   }
 }
 
+/**
+ * Draws a color-coded legend on the canvas at the specified position.
+ * Supports four positions: bottom (horizontal), top (horizontal), right (vertical),
+ * and left/default (vertical). Each item gets a colored box and text label.
+ * @param {CanvasRenderingContext2D} ctx - Canvas 2D context
+ * @param {Array<{label?:string, colorIdx?:number}>} items - Legend items
+ * @param {string} position - Legend position: 'bottom', 'top', 'right', or 'left'
+ * @param {number} ml - Margin left
+ * @param {number} mt - Margin top
+ * @param {number} cw - Chart width
+ * @param {number} ch - Chart height
+ * @param {number} dw - Display width
+ * @param {number} dh - Display height
+ */
 function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
   ctx.font = '11px sans-serif';
   const itemHeight = 16;
@@ -1483,6 +1705,25 @@ function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
   }
 }
 
+/**
+ * Encodes a canvas as a GIF89a image using LZW compression.
+ * Extracts pixel data, builds a 256-color palette (first 256 unique colors found,
+ * with nearest-color fallback for overflow), creates indexed pixel array, then
+ * performs LZW compression with variable-length codes (9-12 bits) and table resets
+ * at 4096 entries. Assembles the full GIF binary structure including header,
+ * logical screen descriptor, global color table, image descriptor, and trailer.
+ *
+ * Performance note: uses string-concatenation keys in LZW dictionary, which may be
+ * slow for large images. A numeric hashing approach would be faster.
+ *
+ * Inner functions:
+ * - `nearestColor(r,g,b)`: finds closest palette entry by Euclidean RGB distance
+ * - `lzwCompress(indices)`: LZW-encodes indexed pixel array with variable code sizes (9-12 bits)
+ *   - `writeBits(code, bits)`: packs variable-length codes into a byte stream buffer
+ *
+ * @param {HTMLCanvasElement} canvas - Source canvas element
+ * @returns {Uint8Array} GIF binary data
+ */
 function encodeGif(canvas) {
   const ctx = canvas.getContext('2d');
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -1605,6 +1846,16 @@ function encodeGif(canvas) {
   return new Uint8Array(parts);
 }
 
+/**
+ * Downloads the current pivot chart as a PNG image file. Locates the chart canvas
+ * within the chart panel and triggers a browser download via a temporary anchor element.
+ *
+ * Issue: the `format` parameter is accepted but ignored — always exports as PNG.
+ * The `encodeGif` function exists but is never called from here.
+ *
+ * @param {Object} st - Relation state object
+ * @param {string} format - Intended export format (currently unused, always PNG)
+ */
 export function downloadPivotChart(st, format) {
   const chartPanel = st.container ? st.container.querySelector('.pivot-chart-panel') : el('.pivot-chart-panel');
   if (!chartPanel) return;

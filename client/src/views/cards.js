@@ -1,3 +1,36 @@
+/**
+ * @file views/cards.js — Cards view rendering module
+ *
+ * Renders relation data as a responsive card grid instead of a table.
+ * Each card represents one row, with fields displayed inside it.
+ * Supports pagination, selection (checkboxes), highlighting, hierarchy
+ * breadcrumbs, audit columns, lookup resolution, nested relations,
+ * GPS/HTML/QR-code/button special field rendering, and multi-action menus.
+ *
+ * **Patterns used**:
+ * - Dependency injection via `_deps` object (set by `setCardsDeps`)
+ * - All external functions (translation, escaping, formatting, dialogs)
+ *   are accessed through `_deps` with safe fallback stubs
+ * - DOM is generated as HTML strings then inserted via `innerHTML`,
+ *   followed by imperative event-listener attachment
+ * - ResizeObserver auto-adjusts cards-per-row on container resize
+ *
+ * **Potential issues / refactoring notes**:
+ * - `renderCardsView` is a single ~350-line function doing layout
+ *   calculation, HTML generation, and event wiring — could benefit from
+ *   being split into smaller helpers (buildCardHtml, attachCardEvents, etc.)
+ * - ResizeObserver is only created for the non-container (global) case;
+ *   for container-scoped instances the grid won't auto-adapt on resize
+ * - `pageSizeOptions` are recalculated every render and mutate the
+ *   stored page size as a side-effect, which may cause subtle jumps
+ * - Event listeners are re-attached on every render without cleanup;
+ *   since `innerHTML` replaces the DOM this is safe but wasteful for
+ *   the ResizeObserver which is only guarded by a module-level flag
+ * - The `activeKind === 'group'` skip inside cards relies on
+ *   `colAtt.attribute_kind` being an array; single-kind group columns
+ *   are not explicitly skipped here (handled upstream by table logic)
+ */
+
 import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSortedIndices,
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
@@ -6,29 +39,193 @@ import { buildHierarchyPath, countDirectChildren, countAllDescendants } from '..
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 
+/** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
 let _deps = {};
+
+/** @type {ResizeObserver|null} Module-level observer for auto-resizing the card grid. */
 let cardsResizeObserver = null;
 
+/**
+ * Registers external dependencies used by this module.
+ *
+ * Called once during application bootstrap (from `relation-builder.js`)
+ * to inject shared helpers such as `t`, `el`, `escapeHtml`,
+ * `getAtt`, `formatCellValue`, dialog openers, etc.
+ *
+ * @param {Object} deps — Map of named helper functions.
+ */
 export function setCardsDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Translates a key using the injected `t()` function.
+ * Falls back to returning the raw key if `_deps.t` is not set.
+ *
+ * @param {string} key — Translation key (e.g. `'relation.cards.no_data'`).
+ * @returns {string} Translated string or the key itself.
+ */
 function t(key) { return _deps.t ? _deps.t(key) : key; }
+
+/**
+ * Queries a DOM element by CSS selector using the injected `el()` helper.
+ * Falls back to `document.querySelector` if `_deps.el` is not set.
+ *
+ * @param {string} selector — CSS selector string.
+ * @returns {Element|null}
+ */
 function el(selector) { return _deps.el ? _deps.el(selector) : document.querySelector(selector); }
+
+/**
+ * Escapes HTML special characters in a string.
+ * Falls back to returning the raw string if `_deps.escapeHtml` is not set.
+ *
+ * @param {string} s — Raw string.
+ * @returns {string} HTML-safe string.
+ */
 function escapeHtml(s) { return _deps.escapeHtml ? _deps.escapeHtml(s) : s; }
+
+/**
+ * Retrieves the attribute (column definition) object for a given column index.
+ *
+ * @param {Object} st — Relation state.
+ * @param {number} colIdx — Column index.
+ * @returns {Object|null} Attribute definition or null.
+ */
 function getAtt(st, colIdx) { return _deps.getAtt ? _deps.getAtt(st, colIdx) : null; }
+
+/**
+ * Returns the display name for a column (respecting i18n overrides).
+ *
+ * @param {Object} st — Relation state.
+ * @param {number} colIdx — Column index.
+ * @returns {string} Display name.
+ */
 function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName ? _deps.getAttDisplayName(st, colIdx) : (st.columnNames?.[colIdx] || ''); }
+
+/**
+ * Formats a cell value for display (e.g. dates, booleans, selects, colors).
+ *
+ * @param {*} value — Raw cell value.
+ * @param {string} type — Column kind/type.
+ * @param {string} colName — Column name.
+ * @param {Object} st — Relation state.
+ * @returns {string} HTML-safe display string.
+ */
 function formatCellValue(value, type, colName, st) { return _deps.formatCellValue ? _deps.formatCellValue(value, type, colName, st) : String(value ?? ''); }
+
+/**
+ * Returns options map for a select-type column.
+ *
+ * @param {Object} st — Relation state.
+ * @param {string} colName — Column name.
+ * @returns {Object} Key-value map of select options.
+ */
 function getColumnOptions(st, colName) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {}; }
+
+/**
+ * Builds the HTML for the multi-selection actions dropdown menu.
+ *
+ * @param {Object} st — Relation state.
+ * @param {number} selectedCount — Number of currently selected rows.
+ * @param {number} filteredCount — Number of filtered (visible) rows.
+ * @returns {string} HTML string for the menu.
+ */
 function buildMultiOptionsMenuHtml(st, selectedCount, filteredCount) { return _deps.buildMultiOptionsMenuHtml ? _deps.buildMultiOptionsMenuHtml(st, selectedCount, filteredCount) : ''; }
+
+/**
+ * Dispatches a multi-row action (e.g. delete, export) on the selected rows.
+ *
+ * @param {Object} st — Relation state.
+ * @param {string} action — Action identifier.
+ * @param {Object} opts — Options including page/all indices and render callback.
+ */
 function handleMultiAction(st, action, opts) { return _deps.handleMultiAction ? _deps.handleMultiAction(st, action, opts) : undefined; }
+
+/**
+ * Checks whether the hierarchy feature should be displayed for this relation.
+ *
+ * @param {Object} st — Relation state.
+ * @returns {boolean}
+ */
 function shouldShowHierarchy(st) { return _deps.shouldShowHierarchy ? _deps.shouldShowHierarchy(st) : false; }
+
+/**
+ * Opens a dialog to view/edit a nested relation (sub-table) cell.
+ *
+ * @param {number} rowIdx — Row index in items.
+ * @param {number} colIdx — Column index.
+ * @param {Object} st — Relation state.
+ */
 function showNestedRelationDialog(rowIdx, colIdx, st) { return _deps.showNestedRelationDialog ? _deps.showNestedRelationDialog(rowIdx, colIdx, st) : undefined; }
+
+/**
+ * Closes all open dropdown/context menus.
+ */
 function closeAllMenus() { return _deps.closeAllMenus ? _deps.closeAllMenus() : undefined; }
+
+/**
+ * Opens a generic modal dialog with arbitrary HTML content.
+ *
+ * @param {string} title — Dialog title.
+ * @param {string} contentHtml — HTML body of the dialog.
+ */
 function showGenericDialog(title, contentHtml) { return _deps.showGenericDialog ? _deps.showGenericDialog(title, contentHtml) : undefined; }
+
+/**
+ * Renders a QR code onto a canvas element.
+ *
+ * @param {HTMLCanvasElement} canvas — Target canvas.
+ * @param {string} data — Data to encode.
+ * @param {number} size — Pixel size of the QR code.
+ */
 function renderQrToCanvas(canvas, data, size) { return _deps.renderQrToCanvas ? _deps.renderQrToCanvas(canvas, data, size) : undefined; }
+
+/**
+ * Executes a per-row line action (e.g. view, edit, delete).
+ *
+ * @param {Object} st — Relation state.
+ * @param {string} action — Action name.
+ * @param {number} rowIdx — Target row index.
+ */
 function handleLineAction(st, action, rowIdx) { return _deps.handleLineAction ? _deps.handleLineAction(st, action, rowIdx) : undefined; }
 
+/**
+ * Renders the full cards view for a relation, replacing the content of
+ * `.cards-view-wrapper` with a paginated, responsive card grid.
+ *
+ * **Algorithm**:
+ * 1. Locate DOM containers (`.cards-view-wrapper`, `.cards-content`,
+ *    `.cards-navigation`) either scoped to `st.container` or globally.
+ * 2. If no items exist, show an empty-state message.
+ * 3. Initialize sorted/filtered index arrays if empty.
+ * 4. Set up a `ResizeObserver` (once) to re-render on container resize.
+ * 5. Compute `cardsPerRow` from container width (min 2 columns).
+ * 6. Compute pagination: page size, total pages, current slice.
+ * 7. If hierarchy is enabled, render a breadcrumb bar with navigation
+ *    and a "show all descendants" checkbox.
+ * 8. Build card HTML for each row in the current page:
+ *    - Skip audit columns and `group`-kind columns.
+ *    - Resolve lookup values via `resolveLookupPath`.
+ *    - Format each cell value and build a tooltip.
+ *    - Wide fields (`textarea`, `relation`, `string`) get a CSS modifier.
+ * 9. Insert cards HTML and attach special-field event handlers:
+ *    - GPS icons → open coordinates dialog with OpenStreetMap link
+ *    - HTML icons → show raw HTML content in a dialog
+ *    - Button icons → show available line actions in a dialog
+ *    - QR icons → render QR codes onto embedded canvases
+ * 10. Build pagination/navigation bar with page size selector,
+ *     page buttons (first/prev/next/last), and multi-action menu.
+ * 11. Attach checkbox (selection), click (highlight toggle),
+ *     nested-relation click, pagination, and multi-action event handlers.
+ *
+ * **Side-effects**:
+ * - Mutates `st` pagination/selection state via state setters.
+ * - Replaces `innerHTML` of cards content and navigation containers.
+ * - Creates a module-level `ResizeObserver` on first non-container call.
+ *
+ * @param {Object} [st=state] — Relation state object (defaults to global state).
+ */
 export function renderCardsView(st = state) {
   if (!st.relation) return;
   

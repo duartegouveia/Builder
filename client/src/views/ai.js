@@ -1,32 +1,130 @@
+/**
+ * @file views/ai.js — AI View module
+ *
+ * Provides the AI assistant view for a relation instance, including:
+ * - User prompt management (save, list, filter by scope, delete)
+ * - AI model selection (fetched from server, cached globally)
+ * - AI question submission via text input or voice recognition
+ * - AI conversation history stored as a nested sub-relation
+ *
+ * Patterns:
+ * - Uses a dependency-injection (`_deps`) pattern shared across all view modules,
+ *   giving access to `el`, `t`, `showToast`, `askAI`, and `initRelationInstance`
+ *   without direct imports from the main builder (avoids circular deps).
+ * - AI history is modelled as a full relation embedded in `st.relation.ai_history`,
+ *   rendered via `initRelationInstance` inside a container div. The nested relation
+ *   is tracked by UID and cleaned up on re-render.
+ * - AI models are fetched once from `/api/ai/models` and cached in module-level
+ *   variables (`_aiModelsCache`, `_aiModelsFetchPromise`) to avoid repeated network calls.
+ *
+ * Issues / observations:
+ * - `addAiHistoryEntry` generates IDs by decrementing from the current minimum,
+ *   starting at -1. This means all history IDs are negative, which works but is
+ *   unconventional; a simple incrementing counter or UUID would be clearer.
+ * - `renderAiPromptsList` uses `.title` for the unescaped text but `.title` is the
+ *   HTML-entity-escaped version (`&quot;` etc.), so tooltip rendering may show raw
+ *   entities depending on browser.
+ * - Event listeners on voice/submit buttons are re-bound by cloning nodes on each
+ *   `initAIView` call. This avoids duplicate handlers but discards any externally
+ *   attached listeners.
+ * - No error handling on the `askAI` call — errors are expected to be handled inside
+ *   the injected `askAI` dependency.
+ * - `fetchAIModels` swallows network errors silently, returning a hardcoded fallback
+ *   model list. Consider logging the error for debugging.
+ */
+
 import { state, relationInstances, unregisterRelation } from '../core/state.js';
 
+/** @type {Object} Dependency-injected helpers set via {@link setAIDeps}. */
 let _deps = {};
 
+/**
+ * Registers external dependencies required by this module.
+ * Called once during application bootstrap from the main relation builder.
+ *
+ * @param {Object} deps - Map of dependency functions.
+ * @param {Function} [deps.el] - Scoped element selector `(selector, st) => Element|null`.
+ * @param {Function} [deps.t] - Translation function `(key) => string`.
+ * @param {Function} [deps.showToast] - Toast notification `(msg, type) => void`.
+ * @param {Function} [deps.askAI] - Sends a question to the AI backend `(question, st) => void`.
+ * @param {Function} [deps.initRelationInstance] - Creates a nested relation instance.
+ */
 export function setAIDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Scoped DOM element selector — delegates to injected `_deps.el`.
+ *
+ * @param {string} selector - CSS selector string.
+ * @param {Object} st - Relation state (used for scoping).
+ * @returns {Element|null} The matched element, or null.
+ */
 function el(selector, st) {
   return _deps.el ? _deps.el(selector, st) : null;
 }
 
+/**
+ * Translation helper — delegates to injected `_deps.t`.
+ * Falls back to returning the key unchanged if no translator is set.
+ *
+ * @param {string} k - Translation key.
+ * @returns {string} Translated string.
+ */
 function t(k) {
   return (_deps.t || function(x) { return x; })(k);
 }
 
+/**
+ * Toast notification helper — delegates to injected `_deps.showToast`.
+ *
+ * @param {string} msg - Message to display.
+ * @param {string} type - Toast type ('info', 'success', 'warning', 'error').
+ */
 function showToast(msg, type) {
   if (_deps.showToast) _deps.showToast(msg, type);
 }
 
+/**
+ * Sends a question to the AI engine — delegates to injected `_deps.askAI`.
+ *
+ * @param {string} question - The user's question text.
+ * @param {Object} st - Relation state providing context for the AI.
+ * @returns {*} Whatever the injected askAI returns (typically a Promise or undefined).
+ */
 function askAI(question, st) {
   if (_deps.askAI) return _deps.askAI(question, st);
 }
 
+/**
+ * Creates and initialises a nested relation instance — delegates to injected `_deps.initRelationInstance`.
+ *
+ * @param {HTMLElement} container - DOM container for the relation.
+ * @param {Object} data - Relation data (columns, items, rel_options, etc.).
+ * @param {Object} options - Initialisation options (e.g. `{ isNested: true }`).
+ * @returns {Object|null} The initialised relation state, or null if dependency unavailable.
+ */
 function initRelationInstance(container, data, options) {
   if (_deps.initRelationInstance) return _deps.initRelationInstance(container, data, options);
   return null;
 }
 
+/**
+ * Renders the saved AI prompts list inside the AI view panel.
+ *
+ * Reads `st.relation.ai_prompts` and filters by the currently selected scope
+ * radio button ('everyone' or 'you'). For 'you' scope, additionally filters by
+ * `window.currentUser`.
+ *
+ * Each prompt item shows a scope icon (👤 / 🌐), the prompt text (truncated via
+ * CSS, full text in tooltip), and a delete button. Clicking the text copies it
+ * into the question input field.
+ *
+ * Re-renders the full list on every call (no diffing). Attaches fresh click
+ * handlers on each render.
+ *
+ * @param {Object} st - Relation state containing `relation.ai_prompts`.
+ */
 export function renderAiPromptsList(st) {
   const aiView = st.container ? st.container.querySelector('.view-ai') : el('.view-ai', st);
   if (!aiView) return;
@@ -85,6 +183,19 @@ export function renderAiPromptsList(st) {
   });
 }
 
+/**
+ * Ensures the AI history sub-relation exists on the relation state.
+ *
+ * If `st.relation.ai_history` is not yet defined, creates a default relation
+ * definition with columns: id, datetime, engine, user, question, answer.
+ * The sub-relation is configured as read-only (`editable: false`) with limited
+ * view/line options.
+ *
+ * Column titles are provided in 6 languages (pt, en, es, fr, it, de).
+ *
+ * @param {Object} st - Relation state.
+ * @returns {Object} The `ai_history` relation data object (created or existing).
+ */
 export function ensureAiHistoryRelation(st) {
   if (!st.relation.ai_history) {
     st.relation.ai_history = {
@@ -136,6 +247,19 @@ export function ensureAiHistoryRelation(st) {
   return st.relation.ai_history;
 }
 
+/**
+ * Renders (or re-renders) the AI history as a nested relation table.
+ *
+ * Cleans up any previously rendered history relation instance (by UID), then
+ * deep-clones the history data and initialises a new nested relation via
+ * `initRelationInstance`. The cloned data has group-by cleared and default
+ * sort/filter/formatting ensured.
+ *
+ * Stores the nested state reference in `st._aiHistoryState` for later use
+ * (e.g., by `addAiHistoryEntry`).
+ *
+ * @param {Object} st - Parent relation state.
+ */
 export function renderAiHistoryRelation(st) {
   const aiView = st.container ? st.container.querySelector('.view-ai') : el('.view-ai', st);
   if (!aiView) return;
@@ -167,6 +291,22 @@ export function renderAiHistoryRelation(st) {
   st._aiHistoryState = histState;
 }
 
+/**
+ * Adds a new entry to the AI conversation history and re-renders the history table.
+ *
+ * Generates a negative auto-decrementing ID (starts at -1, decrements for each
+ * new entry). Timestamps the entry with the current date/time in ISO-like format
+ * (YYYY-MM-DD HH:MM:SS). Pushes a new row array matching the history relation's
+ * column order: [id, datetime, engine, user, question, answer].
+ *
+ * Note: IDs are always negative, which is unconventional but functional since the
+ * history relation is ephemeral (not persisted to a database with auto-increment).
+ *
+ * @param {Object} st - Parent relation state.
+ * @param {string} question - The question that was asked.
+ * @param {string} answer - The AI-generated answer (may contain HTML).
+ * @param {string} [engine] - The AI engine/model used (defaults to 'gpt-4.1-mini').
+ */
 export function addAiHistoryEntry(st, question, answer, engine) {
   const histRel = ensureAiHistoryRelation(st);
   const nextId = histRel.items.length > 0
@@ -178,9 +318,33 @@ export function addAiHistoryEntry(st, question, answer, engine) {
   renderAiHistoryRelation(st);
 }
 
+/**
+ * Module-level cache for the AI models list fetched from `/api/ai/models`.
+ * Once populated, subsequent calls to {@link fetchAIModels} return immediately.
+ * @type {Object|null}
+ */
 let _aiModelsCache = null;
+
+/**
+ * In-flight fetch promise, used to deduplicate concurrent requests.
+ * @type {Promise|null}
+ */
 let _aiModelsFetchPromise = null;
 
+/**
+ * Fetches the list of available AI models from the server.
+ *
+ * Uses module-level caching: the first successful call stores the result in
+ * `_aiModelsCache`; subsequent calls return the cache immediately. Concurrent
+ * calls while a fetch is in-flight share the same promise (`_aiModelsFetchPromise`).
+ *
+ * On network error, silently falls back to a hardcoded single-model list
+ * (`gpt-4.1-mini`). The cache is NOT set on failure, so the next call will
+ * retry the fetch.
+ *
+ * @returns {Promise<Object>} Resolves to `{ models: Array, grouped: Object }` where
+ *   `grouped` maps company names to arrays of model objects `{ id, name, company }`.
+ */
 export function fetchAIModels() {
   if (_aiModelsCache) return Promise.resolve(_aiModelsCache);
   if (_aiModelsFetchPromise) return _aiModelsFetchPromise;
@@ -198,6 +362,21 @@ export function fetchAIModels() {
   return _aiModelsFetchPromise;
 }
 
+/**
+ * Populates a `<select>` element with AI model options grouped by company.
+ *
+ * Fetches models via {@link fetchAIModels}, then builds `<optgroup>` elements
+ * for each company containing `<option>` elements for each model. Pre-selects
+ * the model stored in `localStorage` under key `'relation_ai_model'`, defaulting
+ * to `'gpt-4.1-mini'`.
+ *
+ * Attaches a `change` listener to persist the user's selection to localStorage.
+ *
+ * Uses a `_modelsPopulated` flag on the element to prevent duplicate population
+ * if called multiple times with the same element.
+ *
+ * @param {HTMLSelectElement} selectEl - The `<select>` element to populate.
+ */
 export function populateModelSelect(selectEl) {
   if (!selectEl || selectEl._modelsPopulated) return;
   selectEl._modelsPopulated = true;
@@ -226,6 +405,27 @@ export function populateModelSelect(selectEl) {
   });
 }
 
+/**
+ * Initialises the AI view panel for a relation instance.
+ *
+ * Performs the following setup:
+ * 1. Ensures `ai_prompts` array exists on the relation.
+ * 2. Populates the AI model `<select>` dropdown.
+ * 3. Sets a placeholder message in the response area if empty.
+ * 4. Renders the saved prompts list and attaches scope-filter radio listeners.
+ * 5. Wires up the "Save Prompt" button with duplicate detection.
+ * 6. Clones and re-attaches the question input and submit button to clear old
+ *    event listeners, then binds click and Enter-key handlers for AI submission.
+ * 7. Sets up Web Speech API voice recognition if supported by the browser,
+ *    including start/stop toggle and language selection.
+ * 8. Renders the AI history sub-relation table.
+ *
+ * The clone-and-replace pattern for inputs/buttons ensures no duplicate handlers
+ * accumulate across multiple `initAIView` calls (e.g., when switching views).
+ *
+ * @param {Object} [st=state] - Relation state to initialise the AI view for.
+ *   Defaults to the global `state` import.
+ */
 export function initAIView(st = state) {
   const aiView = st.container ? st.container.querySelector('.view-ai') : el('.view-ai', st);
   if (!aiView) return;

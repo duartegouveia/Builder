@@ -3,19 +3,68 @@ import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
 
 let _deps = {};
 
+/**
+ * Sets the external dependency functions used by this module.
+ * Dependencies may include: showToast, applyFilters, applySorting, switchView, switchViewForInstance.
+ * Uses the shared _deps injection pattern consistent across the codebase.
+ * @param {Object} deps - Map of dependency name to function reference.
+ */
 export function setSavedDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Translation helper — delegates to the global `window.t()` function.
+ * Falls back to returning the raw key if `window.t` is not available.
+ * @param {string} key - Translation key (e.g. 'relation.saved.no_saved_views').
+ * @returns {string} Translated string or the key itself as fallback.
+ */
 function t(key) { return window.t ? window.t(key) : key; }
+
+/**
+ * Interpolated translation helper — delegates to the global `window.tf()` function.
+ * Falls back to returning the raw key if `window.tf` is not available.
+ * @param {string} key - Translation key with placeholders.
+ * @param {Object} vars - Map of placeholder names to values.
+ * @returns {string} Translated and interpolated string or the key itself as fallback.
+ */
 function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
 
+/**
+ * Scoped DOM query helper — queries within the instance container if available,
+ * otherwise falls back to `.relation-main` or `document`.
+ * @param {string} selector - CSS selector to query.
+ * @param {Object} [st=state] - Relation state object (may contain `.container`).
+ * @returns {Element|null} The matched DOM element or null.
+ */
 function elMain(selector, st = state) {
   if (st.container) return st.container.querySelector(selector);
   const main = document.querySelector('.relation-main');
   return main ? main.querySelector(selector) : document.querySelector(selector);
 }
 
+/**
+ * Initializes the Saved Views panel: binds event listeners for checkboxes, name input,
+ * save button, and scope radio filters.
+ *
+ * Workflow:
+ * 1. Locates the `.saved-panel` in the DOM (scoped to the instance container).
+ * 2. Ensures `st.relation.saved` array exists.
+ * 3. Binds change/input listeners on format/records/log checkboxes and name input
+ *    to update save button enabled state via `updateSaveBtnState`.
+ * 4. Clones the save button (to remove any prior listeners) and attaches the save handler:
+ *    - Validates name is non-empty
+ *    - Validates at least one checkbox is checked
+ *    - Handles duplicate name via confirm dialog (overwrites if confirmed)
+ *    - Creates a snapshot via `createSavedSnapshotMulti`
+ *    - Determines entry type from checkbox combination
+ *    - Pushes the entry to `st.relation.saved`
+ *    - Re-renders the saved views list
+ * 5. Renders the existing saved views list.
+ * 6. Binds scope radio change to re-render list (filtering by 'you' vs 'everyone').
+ *
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function initSavedView(st = state) {
   const panel = st.container ? st.container.querySelector('.saved-panel') : elMain('.saved-panel', st);
   if (!panel) return;
@@ -102,6 +151,28 @@ export function initSavedView(st = state) {
   });
 }
 
+/**
+ * Creates a saved snapshot of the current relation state based on a legacy `type` flag.
+ * Superseded by `createSavedSnapshotMulti` but retained for backward compatibility with older saved views.
+ *
+ * Type-based snapshot creation (deprecated approach):
+ * - 'format': Captures column definitions and UI layout (widths, sort order, visibility)
+ * - 'records': Captures the items array (all rows)
+ * - 'both': Captures both format and records
+ * - 'log': Captures the operation audit log
+ * 
+ * Serialization strategy:
+ * - UI state is serialized via serializeUiState() for JSON compatibility
+ * - Columns and items are deep-cloned via JSON.parse(JSON.stringify()) to prevent mutations
+ * - Log entries are deep-cloned similarly
+ * 
+ * Pattern note: This function uses the same deep-clone approach as createSavedSnapshotMulti,
+ * ensuring snapshot isolation from the live state.
+ *
+ * @param {Object} st - Relation state object containing relation, rel_options properties.
+ * @param {string} type - One of 'format', 'records', 'both', 'log'.
+ * @returns {Object} Snapshot object with optional `uiState`, `columns`, `items`, `log` properties.
+ */
 export function createSavedSnapshot(st, type) {
   const snapshot = {};
   if (type === 'format' || type === 'both') {
@@ -117,6 +188,37 @@ export function createSavedSnapshot(st, type) {
   return snapshot;
 }
 
+/**
+ * Creates a saved snapshot using an explicit includes map, allowing any combination
+ * of format, records, and log to be captured independently.
+ * 
+ * Modern approach to snapshot creation with explicit boolean flags for each component:
+ * - includes.format: Save UI layout (columns, widths, sort, selection) + column definitions (kind, config, validation)
+ * - includes.records: Save all table rows/items
+ * - includes.log: Save operation history/audit trail
+ *
+ * Deep cloning strategy:
+ * - Uses `JSON.parse(JSON.stringify(...))` for format safety and mutation prevention
+ * - All components are independently optional — any combination of flags can be true
+ * - Snapshot data is isolated from live state — mutations to snapshot won't affect original
+ * - If log is missing in state, defaults to empty array `[]`
+ *
+ * Usage pattern:
+ * ```
+ * const includes = { format: true, records: true, log: false };
+ * const snapshot = createSavedSnapshotMulti(st, includes);
+ * const entry = {
+ *   name: 'My View',
+ *   data: JSON.stringify(snapshot),
+ *   includes: includes,
+ *   ...
+ * };
+ * ```
+ *
+ * @param {Object} st - Relation state object containing relation, rel_options, columnNames.
+ * @param {Object} includes - Object with boolean flags: `{ format?: bool, records?: bool, log?: bool }`.
+ * @returns {Object} Snapshot object with optional `uiState`, `columns`, `items`, `log` properties (only included if their flags are true).
+ */
 export function createSavedSnapshotMulti(st, includes) {
   const snapshot = {};
   if (includes.format) {
@@ -132,6 +234,52 @@ export function createSavedSnapshotMulti(st, includes) {
   return snapshot;
 }
 
+/**
+ * Restores a previously saved snapshot into the current relation state.
+ *
+ * State mutation pattern: This function directly mutates `st` in place. It does NOT create a new
+ * state object — it replaces properties of the existing state. This allows the UI to react to changes
+ * through the existing reactive bindings.
+ *
+ * Backward compatibility:
+ * - Handles both legacy `type`-based entries (format/records/both/log/all) and modern `includes`-based entries
+ * - `includes` takes precedence if present; fallback to `type` field for older saved snapshots
+ * - Both approaches are treated identically in the restoration logic
+ * 
+ * Restoration flow:
+ * 1. Parse the serialized snapshot JSON from savedEntry.data
+ * 2. Determine which components to restore (format, records, log) based on includes flags OR legacy type
+ * 3. If restoring format:
+ *    - Deserialize UI state (layout, column widths, sort order, selections)
+ *    - Deep-clone columns back into st.relation.columns
+ *    - Rebuild st.columnNames and st.columnTypes from the restored columns
+ * 4. If restoring records:
+ *    - Deep-clone items array back into st.relation.items
+ * 5. If restoring log:
+ *    - Deep-clone log array back into st.relation.log
+ *    - Display toast showing operation count
+ * 6. Re-apply active filters and sorting to the restored data (via _deps.applyFilters/applySorting)
+ * 7. Determine appropriate view:
+ *    - Prefer 'table' if available in general_view_options
+ *    - Fall back to 'cards' if table unavailable
+ *    - Fall back to first available view option
+ *    - Default to 'table' if no options found
+ * 8. Switch view and update view tab active states
+ *
+ * Caveats & issues:
+ * - Column order depends on Object.keys iteration order. In practice, modern JS preserves insertion order.
+ * - columnNames and columnTypes are rebuilt as arrays, losing any map structure if present.
+ * - Large snapshots (millions of rows) will cause noticeable pause during JSON.parse + object assignment.
+ * - No validation that snapshot data is well-formed — JSON.parse will throw if corrupted.
+ * - Toast messages use hardcoded locale (e.g., 'pt-PT' in date formatting), not the current language setting.
+ *
+ * @param {Object} st - Relation state object to restore into (mutated in place).
+ * @param {Object} savedEntry - Saved entry object with properties:
+ *   - data: string (JSON-serialized snapshot)
+ *   - type: string (legacy field: 'format', 'records', 'both', 'log', 'all')
+ *   - includes: object (modern field: { format?: bool, records?: bool, log?: bool })
+ * @returns {void}
+ */
 export function restoreSavedSnapshot(st, savedEntry) {
   const snapshot = JSON.parse(savedEntry.data);
   const type = savedEntry.type;
@@ -180,11 +328,76 @@ export function restoreSavedSnapshot(st, savedEntry) {
   }
 }
 
+/**
+ * Deletes a saved view entry by name from the relation state and re-renders the list.
+ * 
+ * Simple deletion operation that:
+ * 1. Filters out the saved entry matching the given name (case-sensitive comparison)
+ * 2. Reassigns st.relation.saved to the filtered array (mutation)
+ * 3. Triggers a re-render of the saved views list
+ * 
+ * Assumption: Entry names are unique within st.relation.saved. If duplicates exist,
+ * ALL entries with matching names will be deleted.
+ *
+ * @param {Object} st - Relation state object containing st.relation.saved array.
+ * @param {string} name - The exact name of the saved view to delete (case-sensitive).
+ * @returns {void}
+ */
 export function deleteSavedView(st, name) {
   st.relation.saved = st.relation.saved.filter(s => s.name !== name);
   renderSavedViewsList(st);
 }
 
+/**
+ * Renders the list of saved views in the `.saved-views-list` container.
+ * 
+ * This is the main rendering function for the saved views UI. It handles:
+ * - Filtering entries by scope (user-private vs shared)
+ * - Generating HTML for each saved entry with metadata
+ * - Binding event listeners for restore/delete actions
+ * - Empty state message when no matches
+ *
+ * Rendering workflow:
+ * 1. Locate the `.saved-views-list` DOM element (respecting container scope)
+ * 2. Read the currently selected scope filter from radio buttons ('you' or 'everyone')
+ * 3. Filter st.relation.saved array:
+ *    - If scope='you': show entries where scope='you' AND user === currentUser
+ *    - If scope='everyone': show entries where scope='everyone'
+ * 4. If no matches, render empty message and return early
+ * 5. Build type/scope label and icon maps (translated via t())
+ * 6. For each matching entry:
+ *    - Parse snapshot.data to extract metadata: log count, row count, column count
+ *    - Format datetime using pt-PT locale (hardcoded, not language-aware)
+ *    - Generate HTML card with: name, icon, type label, metadata, scope, datetime, action buttons
+ * 7. Insert generated HTML into container
+ * 8. Bind event listeners to all saved items and buttons:
+ *    - Double-click or restore button click → restoreSavedSnapshot()
+ *    - Delete button click → confirm dialog → deleteSavedView()
+ *    - e.stopPropagation() used to prevent double-click from firing restore when clicking delete
+ *
+ * Performance considerations:
+ * - Each entry's snapshot.data is parsed (JSON.parse) to extract metadata, which is O(n) per entry
+ * - For large snapshots (MB+ sizes), this parsing can cause UI lag
+ * - Issue: Metadata (row count, col count, log count) should be cached at save time instead of parsed on render
+ * - Event listeners are re-bound on every render (not delegated) — inefficient for many entries
+ * 
+ * Index mismatch caveat:
+ * - HTML uses data-saved-idx="${idx}" which refers to the filtered `saved` array index (0-based)
+ * - Deletion uses saved[idx].name, which correctly looks up the entry in the filtered array
+ * - However, if scope filter changes between render and delete click, index mismatch could occur
+ * - Current code mitigates this by checking `idx >= 0 && idx < saved.length` before access
+ * 
+ * Scope filtering logic:
+ * - The scope radio button's value is read dynamically on each render
+ * - Allows users to switch between 'you' and 'everyone' without re-initializing
+ * - User scope entries must have: scope='you' AND user === window.currentUser
+ * - If window.currentUser changes during session, entries become invisible without re-render
+ *
+ * @param {Object} st - Relation state object containing:
+ *   - st.relation.saved: Array of saved entries (each with name, datetime, type, includes, scope, data, [user])
+ *   - st.container: Optional DOM container (if present, used to scope element queries)
+ * @returns {void}
+ */
 export function renderSavedViewsList(st) {
   const container = st.container ? st.container.querySelector('.saved-views-list') : elMain('.saved-views-list', st);
   if (!container) return;
@@ -217,6 +430,22 @@ export function renderSavedViewsList(st) {
     log: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>'
   };
 
+  /**
+   * Builds a human-readable label describing what a saved entry includes.
+   * 
+   * Backward-compatible label generation:
+   * - If entry has modern `includes` object: build label from boolean flags
+   *   - Iterates through format, records, log and translates each enabled component
+   *   - Joins components with ' + ' separator
+   *   - Example: "Format + Records" or just "Log"
+   * - If entry uses legacy `type` field: look up pre-calculated type label
+   *   - Falls back to the type value itself if not in typeLabels map
+   * 
+   * Translation: All component names are translated via t() for current language.
+   * 
+   * @param {Object} entry - A saved view entry with properties: includes (object or undefined) and type (string)
+   * @returns {string} Human-readable label (e.g., "Format + Records + Log" or "Format and Records Combined")
+   */
   function getIncludesLabel(entry) {
     if (entry.includes) {
       const parts = [];
@@ -228,6 +457,28 @@ export function renderSavedViewsList(st) {
     return typeLabels[entry.type] || entry.type;
   }
 
+  /**
+   * Returns the appropriate SVG icon for a saved entry based on its includes/type.
+   * 
+   * Icon selection logic:
+   * - Modern entries (with includes object):
+   *   - Both format AND records: use 'both' icon (spreadsheet/table icon)
+   *   - Format only: use 'format' icon (document with checkmark)
+   *   - Records only: use 'records' icon (database icon)
+   *   - Log only: use 'log' icon (clock/history icon)
+   * - Legacy entries (type-based): look up icon in typeIcons map
+   *   - If type not found, return empty string
+   * 
+   * Icon maps have these keys:
+   * - 'format': Document with checkmark (layout/columns)
+   * - 'records': Database/table icon (rows/items)
+   * - 'both': Spreadsheet/table icon (layout + data)
+   * - 'all': Same as 'both' (for backward compatibility with legacy 'all' type)
+   * - 'log': Clock/timer icon (history/audit)
+   * 
+   * @param {Object} entry - A saved view entry with properties: includes (object or undefined) and type (string)
+   * @returns {string} SVG markup string (inline SVG code) or empty string if icon not found
+   */
   function getIncludesIcon(entry) {
     if (entry.includes) {
       if (entry.includes.format && entry.includes.records) return typeIcons['both'];

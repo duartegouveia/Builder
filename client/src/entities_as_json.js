@@ -1,3 +1,70 @@
+/**
+ * @file entities_as_json.js — Static entity definitions as JSON structures (pure data, no functions).
+ *
+ * Each exported constant defines a "relation" entity following the pot-relation schema format:
+ *   - `pot`          — Always "relation" (entity type marker)
+ *   - `guid`         — Global unique identifier (empty string in demo data)
+ *   - `name`         — Entity name used as key for cross-entity references (associations)
+ *   - `columns`      — Column definitions: either a simple kind string ("string", "int", "date", etc.)
+ *                       or an object with `attribute_kind`, `name`, `short_name`, and kind-specific config
+ *   - `options`      — Per-column select options and global UI options (e.g. `relation.single_item_mode`)
+ *   - `rel_options`  — Relation-level display/behavior settings (editable, show_multicheck, etc.)
+ *   - `items`        — Row data as arrays, column order matches `columns` key order
+ *   - `log`          — (optional) Audit log entries
+ *   - `unique_candidate_keys` — (optional) Unique key constraints as arrays of column names
+ *
+ * The final export `ENTITIES_AS_JSON` aggregates all entity constants into a single array
+ * for bulk initialization via `initRelationInstance`.
+ *
+ * === STRUCTURAL INCONSISTENCIES FOUND ===
+ *
+ * 1. ID column naming: Mixed case — some entities use lowercase `id` (PRODUCTS_JSON, CATEGORIES_JSON,
+ *    STOCKS_JSON, ALL_STOCKS_JSON, USER_PREFERENCES_JSON) while others use uppercase `ID`
+ *    (USERS_JSON, AUDITLOG_JSON, COMPANY_TYPES_JSON, DISTRIBUTOR_JSON, etc.).
+ *    This may cause issues in generic ID-lookup logic that assumes a consistent column name.
+ *
+ * 2. rel_options completeness: Most entities define a full set of rel_options
+ *    (editable, show_multicheck, show_natural_order, show_id, show_column_kind, show_stats,
+ *    show_hierarchy, hierarchy_column, hierarchy_root_value, single_item_mode,
+ *    label_field_top_down, OnDoubleClickAction), but several entities have minimal/partial
+ *    rel_options missing many of these keys:
+ *    - COMPANY_TYPES_JSON: missing editable, show_id, show_column_kind, show_stats, hierarchy_column, etc.
+ *    - PRODUCT_BRANDS_JSON: missing editable, show_id, show_column_kind, show_stats; has unique `hierarchy_show_column`
+ *    - PRODUCT_SPECIES_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON: similar minimal sets
+ *    - ALL_PRODUCTS_JSON, ALL_COMPANIES_JSON: minimal rel_options
+ *    - ALL_STOCKS_JSON: missing show_multicheck, show_natural_order, show_id, show_column_kind, show_hierarchy
+ *
+ * 3. `log` property: Present on some entities (COMPANY_TYPES_JSON, STOCK_IMPORT_JSON,
+ *    ALL_COMPANIES_JSON) but absent from most. Should be consistently included or omitted.
+ *
+ * 4. Typo: "wharehouse" appears in column names (dist_wharehouse_id, wharehouse_name,
+ *    postal_code_wharehouse) in STOCKS_JSON and ALL_STOCKS_JSON. Correct spelling is "warehouse".
+ *    Also "WareHouse" (camelCase with capital H) in STOCK_HISTORIC_INVENTORY_DETAIL_JSON,
+ *    STOCK_INVENTORY_DETAIL_JSON, STOCK_WAREHOUSE_JSON.
+ *
+ * 5. ID value types in items: Some entities use string IDs ("1", "2"), others use numeric IDs (-1, -2).
+ *    Negative IDs appear to indicate client-generated/demo records. Mixing types may cause
+ *    strict equality comparison issues.
+ *
+ * 6. Association `counterpart_display_atts`: Some association configs include this property
+ *    (e.g. PRODUCT_BRANDS_JSON), others omit it (e.g. PRODUCTS_JSON, CATEGORIES_JSON).
+ *    Should be consistently present (empty array if no display atts).
+ *
+ * 7. `unique_candidate_keys`: Only present on TEXT_OPTIONS_JSON and COLOR_OPTIONS_JSON.
+ *    Other entities that likely have natural unique keys (e.g. USERS_JSON.UserName,
+ *    DISTRIBUTOR_JSON.GLNCode) do not declare them.
+ *
+ * 8. Spelling: "Cofee" in CATEGORIES_JSON items should be "Coffee" (rows 6 and 10).
+ *    "Nutricion" should be "Nutrition" (row 8). "Deserts" should be "Desserts" (row 7).
+ */
+
+/**
+ * Product entity — consumer products with brand, EAN, category, and association links.
+ * Columns: id, external_ref, name, brand, subbrand, ean, min_stock, order, category,
+ *          main_category (association → category), related_products (self-association → product)
+ * Has sample data: 15 products with association sub-relations embedded in items.
+ * Uses options for category select values with 6-language translations.
+ */
 export const PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -74,6 +141,13 @@ export const PRODUCTS_JSON = {
   ]
 };
 
+/**
+ * Category entity — product categories with back-reference association to products.
+ * Columns: id, external_ref, name, linked_products (association → product.main_category)
+ * Has sample data: 12 categories.
+ * Note: Spelling issues in item data — "Cofee" (should be "Coffee"), "Nutricion" (should be "Nutrition"),
+ * "Deserts" (should be "Desserts").
+ */
 export const CATEGORIES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -126,6 +200,15 @@ export const CATEGORIES_JSON = {
   ]
 };
 
+/**
+ * Stock item entity — inventory records per distributor/warehouse/product/batch.
+ * Columns: id, stock_date, distributor_id/name, postal_code, dist_wharehouse_id,
+ *          wharehouse_name, postal_code_wharehouse, product_code/name,
+ *          available_stock, blocked_stock, batch, batch_expiration_date, category
+ * Has sample data: 75 stock rows across 2 distributors, 2 time periods, multiple warehouses.
+ * Note: "wharehouse" typo in column names (should be "warehouse").
+ * Note: Uses lowercase `id` column name.
+ */
 export const STOCKS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -243,6 +326,12 @@ export const STOCKS_JSON = {
   ]
 };
 
+/**
+ * Pricelist entity — product prices across date ranges.
+ * Columns: id, start_date, end_date, pl_name, product_id, price
+ * Has sample data: 30 price entries across 2 years (2024, 2025) for 15 products.
+ * Note: `price` uses "float" kind; `product_id` is a plain "string" rather than an association.
+ */
 export const PRICELISTS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -306,6 +395,13 @@ export const PRICELISTS_JSON = {
   ]
 };
 
+/**
+ * Admin user entity — system user accounts with authentication fields.
+ * Columns: ID, IntegrationID, UserName, Password, Name, Email, Phone, Active,
+ *          LastLogin, Locale, PasswordDate, PasswordExpired, IsExternal, ExternalUser,
+ *          Notes, UserCode, HasMFA, MFAKey, FailedAttempts, FailedAttemptDate
+ * No sample data (empty items). Uses uppercase `ID` column.
+ */
 export const USERS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -350,6 +446,11 @@ export const USERS_JSON = {
   "items": []
 };
 
+/**
+ * Audit log entity — system audit trail records.
+ * Columns: ID, CompanyID, UserID, Date, Context, Action, EndDate, Error
+ * No sample data. Uses uppercase `ID`.
+ */
 export const AUDITLOG_JSON = {
   "pot": "relation",
   "guid": "",
@@ -382,6 +483,12 @@ export const AUDITLOG_JSON = {
   "items": []
 };
 
+/**
+ * Company type entity — classification types for companies.
+ * Columns: ID, Name, references (association → company.CompanyTypeID)
+ * Has sample data: 3 company types with embedded association sub-relations.
+ * Includes `log: []`. Has minimal rel_options (missing editable, show_id, show_column_kind, etc.).
+ */
 export const COMPANY_TYPES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -422,6 +529,13 @@ export const COMPANY_TYPES_JSON = {
   "log": []
 };
 
+/**
+ * All stocks entity — aggregate stock view (same schema as STOCKS_JSON but named "stock").
+ * Columns: identical to STOCKS_JSON (id through category).
+ * Has same sample data as STOCKS_JSON (75 rows). Duplicate data set.
+ * Has minimal rel_options (only editable, show_stats, single_item_mode).
+ * Note: Same "wharehouse" typo as STOCKS_JSON.
+ */
 export const ALL_STOCKS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -530,6 +644,13 @@ export const ALL_STOCKS_JSON = {
   ]
 };
 
+/**
+ * Distributor entity — distribution partners with contact and integration info.
+ * Columns: ID, Name, InternalID, Street, City, PostalCode, Country, TaxNumber,
+ *          GLNCode, Inactive, IntegrationCode, CompanyTypeID, StateID, LastUpdated
+ * No sample data. Uses uppercase `ID`.
+ * Note: CompanyTypeID is plain "int" rather than association to company_type entity.
+ */
 export const DISTRIBUTOR_JSON = {
   "pot": "relation",
   "guid": "",
@@ -568,6 +689,12 @@ export const DISTRIBUTOR_JSON = {
   "items": []
 };
 
+/**
+ * Admin data management entity — data import/management records.
+ * Columns: ID, ClientCompanyID (association → company.Ownership), DataType, StartDate,
+ *          OriginalLoadID, Source, EDITableID, HistoryID, FileName, NumberOfLines
+ * No sample data. Has association with counterpart_display_atts: [].
+ */
 export const ADMIN_DATA_MANAGEMENT_JSON = {
   "pot": "relation",
   "guid": "",
@@ -617,6 +744,15 @@ export const ADMIN_DATA_MANAGEMENT_JSON = {
   "items": []
 };
 
+/**
+ * User preferences entity — user profile/preferences with rich select options.
+ * Columns: id, avatar (file), title/suffix/gender/gender_abbrev/department/preferred_language (select),
+ *          first_name, last_name, short_name, full_name, company_name, job_title,
+ *          duns_number/ein/ssn (text with validation_regex), buzzword, catch_phrase, slogan
+ * Has sample data: 1 user record. Uses lowercase `id`.
+ * Extensive 6-language translated options for select columns.
+ * Note: duns_number, ein, ssn use object column syntax with `attribute_kind: ["text"]` and `validation_regex`.
+ */
 export const USER_PREFERENCES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -708,6 +844,14 @@ export const USER_PREFERENCES_JSON = {
   ]
 };
 
+/**
+ * Text options entity — reusable named option sets with multilingual values/descriptions.
+ * Columns: ID, name (group name), key (option key), value (object, 6-lang), description (object, 6-lang), order, active
+ * Has sample data: 12 items — "priorities" (4 items) and "countries" (8 items).
+ * Uses `unique_candidate_keys: [["name", "key"]]` for composite uniqueness.
+ * Uses `object` kind with `key_mode: "fixed"` and 6 language keys.
+ * Note: Has `show_filter_comparison` and `show_groupby` in rel_options — uncommon config not seen in other entities.
+ */
 export const TEXT_OPTIONS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -766,6 +910,13 @@ export const TEXT_OPTIONS_JSON = {
   ]
 };
 
+/**
+ * Color options entity — named color option sets with color values and multilingual labels.
+ * Columns: ID, name, key, value (object, 6-lang), color ("color" kind), description (object, 6-lang), order, active
+ * Has sample data: 8 items — "status_colors" (4 items) and "priority_colors" (4 items).
+ * Same structure as TEXT_OPTIONS_JSON but adds a `color` column.
+ * Uses `unique_candidate_keys: [["name", "key"]]`.
+ */
 export const COLOR_OPTIONS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -824,6 +975,16 @@ export const COLOR_OPTIONS_JSON = {
   ]
 };
 
+/**
+ * Menus entity — hierarchical menu definitions with i18n text, icons, shortcuts.
+ * Columns: ID, text (object), parent, icon, code_ref, order, visible, render_mode (select),
+ *          separator_before, shortcut, tooltip (object), required_roles, css_class
+ * Has sample data: 8 menu items in a 2-level hierarchy (File→New/Open/Save, Edit→Copy/Paste/Delete).
+ * Note: Uses JS unquoted keys (not JSON strings) — inconsistent with other entities that use quoted keys.
+ * Note: Has a non-empty guid ('menus-template-001') — unique among all entities.
+ * Note: `options` uses a different format (plain objects) vs the array-of-objects format used elsewhere.
+ * Note: `render_mode` column defines `options` inline in the column definition — unusual pattern.
+ */
 export const MENUS_JSON = {
   pot: 'relation',
   guid: 'menus-template-001',
@@ -881,6 +1042,12 @@ export const MENUS_JSON = {
   ]
 };
 
+/**
+ * Roles entity — RBAC role definitions.
+ * Columns: ID, name (object, i18n), description (object, i18n), priority, active
+ * Has sample data: 3 roles (Admin, Editor, Viewer).
+ * Note: Uses unquoted JS keys. Has `show_filter_comparison` in rel_options.
+ */
 export const ROLES_JSON = {
   pot: 'relation',
   guid: 'rbac-roles-001',
@@ -915,6 +1082,12 @@ export const ROLES_JSON = {
   ]
 };
 
+/**
+ * Actors entity — RBAC actors (users/groups) that can hold roles.
+ * Columns: ID, name, type (select: user/group), active
+ * Has sample data: 3 actors (System Admin, Content Team, Guest User).
+ * Note: Uses unquoted JS keys.
+ */
 export const ACTORS_JSON = {
   pot: 'relation',
   guid: 'rbac-actors-001',
@@ -946,6 +1119,13 @@ export const ACTORS_JSON = {
   ]
 };
 
+/**
+ * Permissions entity — RBAC permission assignments linking actors to roles with entity scope.
+ * Columns: ID, actor_id (int), role_id (int), entity_name, granted, grant_date (datetime)
+ * Has sample data: 3 permission assignments.
+ * Note: actor_id and role_id are plain "int" rather than associations to actors/roles entities.
+ * Note: Uses unquoted JS keys.
+ */
 export const PERMISSIONS_JSON = {
   pot: 'relation',
   guid: 'rbac-permissions-001',
@@ -983,6 +1163,11 @@ export const PERMISSIONS_JSON = {
   ]
 };
 
+/**
+ * Stock imports states details entity — detail records for stock import state tracking.
+ * Columns: ID, ImportationID, LineNumber, StateID, MessageResult
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_IMPORTS_STATES_DETAILS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1009,6 +1194,11 @@ export const STOCK_IMPORTS_STATES_DETAILS_JSON = {
   "items": []
 };
 
+/**
+ * Stock imports states entity — state/status lookup for stock imports.
+ * Columns: ID, Name
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_IMPORTS_STATES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1035,6 +1225,11 @@ export const STOCK_IMPORTS_STATES_JSON = {
   "items": []
 };
 
+/**
+ * Stock imports types entity — import type definitions.
+ * Columns: ID, Name, RoleID, ServiceProvider, Active, Template
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_IMPORTS_TYPES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1065,6 +1260,11 @@ export const STOCK_IMPORTS_TYPES_JSON = {
   "items": []
 };
 
+/**
+ * Stock imports details entity — line-level detail for stock imports.
+ * Columns: ID, ImportationID, LineNumber, StateID, MessageResult
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_IMPORTS_DETAILS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1094,6 +1294,14 @@ export const STOCK_IMPORTS_DETAILS_JSON = {
   "items": []
 };
 
+/**
+ * Stock import entity — individual stock import records with file tracking.
+ * Columns: ID, OwnerID (association → company.Ownership), TypeID, StateID,
+ *          OriginalFileName, ServerFilePath, CreationDate, CreationUserID,
+ *          ProcessedDate, MessageResult (textarea), ProfileID, CompanyID,
+ *          StartDate, EndDate, ComplexFileDetailID, ResultServerFilePath (textarea)
+ * No sample data. Includes `log: []`.
+ */
 export const STOCK_IMPORT_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1150,6 +1358,12 @@ export const STOCK_IMPORT_JSON = {
   "log": []
 };
 
+/**
+ * Stock warehouse entity — warehouse location definitions.
+ * Columns: ID, IdentifierGLNCode, IdentifierPostalCode, Name, AddressCity,
+ *          AddressCountryCode, AddressPostalCode, AddressStreet
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_WAREHOUSE_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1182,6 +1396,12 @@ export const STOCK_WAREHOUSE_JSON = {
   "items": []
 };
 
+/**
+ * Stock historic inventory detail entity — line-level detail for historic inventory reports.
+ * Columns: ID + 22 columns covering product codes, quantities, batch info, warehouse addresses, pricing.
+ * No sample data. Standard full rel_options.
+ * Note: Uses "WareHouse" prefix (capital H) inconsistently with "wharehouse" in STOCKS_JSON.
+ */
 export const STOCK_HISTORIC_INVENTORY_DETAIL_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1231,6 +1451,12 @@ export const STOCK_HISTORIC_INVENTORY_DETAIL_JSON = {
   "items": []
 };
 
+/**
+ * Stock historic inventory entity — header-level historic inventory reports.
+ * Columns: ID + 20 columns covering message metadata, agent info, supplier info, dates.
+ * No sample data. Standard full rel_options.
+ * Note: Typo "SuplierGLNCode" (should be "SupplierGLNCode").
+ */
 export const STOCK_HISTORIC_INVENTORY_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1277,6 +1503,11 @@ export const STOCK_HISTORIC_INVENTORY_JSON = {
   "items": []
 };
 
+/**
+ * Stock inventory detail entity — line-level detail for current inventory reports.
+ * Columns: ID + 22 columns (similar to historic but adds ErrorDescription, ErrorCode, StateID, HistoryID).
+ * No sample data. Standard full rel_options.
+ */
 export const STOCK_INVENTORY_DETAIL_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1325,6 +1556,12 @@ export const STOCK_INVENTORY_DETAIL_JSON = {
   "items": []
 };
 
+/**
+ * Stock inventory entity — header-level current inventory reports.
+ * Columns: ID + 22 columns (similar to historic but adds ErrorDescription, ErrorCode, StateID).
+ * No sample data. Standard full rel_options.
+ * Note: Same "SuplierGLNCode" typo as STOCK_HISTORIC_INVENTORY_JSON.
+ */
 export const STOCK_INVENTORY_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1372,6 +1609,12 @@ export const STOCK_INVENTORY_JSON = {
   "items": []
 };
 
+/**
+ * Catalog product conversions entity — product unit conversion factors per partner.
+ * Columns: ID, CatalogProductID, ProductConversion (float), PartnerID (association → company.Ownership),
+ *          ClientProductID, Updated, StartDate, EndDate
+ * No sample data. Standard full rel_options.
+ */
 export const CATALOG_PRODUCT_CONVERSIONS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1419,6 +1662,12 @@ export const CATALOG_PRODUCT_CONVERSIONS_JSON = {
   "items": []
 };
 
+/**
+ * Product catalog entity — catalogs owned by companies with date ranges.
+ * Columns: ID, Name, OwnerID (association → company.Ownership), BeginDate, EndDate,
+ *          IntegrationID, LastUpdated
+ * No sample data. Standard full rel_options.
+ */
 export const PRODUCT_CATALOG_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1465,6 +1714,11 @@ export const PRODUCT_CATALOG_JSON = {
   "items": []
 };
 
+/**
+ * Pricelist partner entity — links pricelists to partner companies.
+ * Columns: ID, PriceListID, PartnerID (association → company.Ownership)
+ * No sample data. Standard full rel_options.
+ */
 export const PRICELIST_PARTNER_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1507,6 +1761,11 @@ export const PRICELIST_PARTNER_JSON = {
   "items": []
 };
 
+/**
+ * Pricelist products entity — product pricing within pricelists.
+ * Columns: ID, PriceListID, ProductID, NetUnitPrice (float), LastUpdated (datetime), Discount (float)
+ * No sample data. Standard full rel_options.
+ */
 export const PRICELIST_PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1537,6 +1796,12 @@ export const PRICELIST_PRODUCTS_JSON = {
   "items": []
 };
 
+/**
+ * All pricelists entity — aggregate view of all pricelists with owner association.
+ * Columns: ID, OwnerID (association → company.Ownership), Name, BeginDate, EndDate,
+ *          IntegrationID, DefaultPriceList (boolean)
+ * No sample data. Standard full rel_options.
+ */
 export const ALL_PRICELISTS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1583,6 +1848,17 @@ export const ALL_PRICELISTS_JSON = {
   "items": []
 };
 
+/**
+ * Product brands entity — hierarchical brand taxonomy with parent/child self-associations.
+ * Columns: ID, Name, parent (association → self.childs), childs (association → self.parent),
+ *          Url, IntegrationID, OwnerID (association → company.Ownership)
+ * Has sample data: 11 brands in a 3-level hierarchy (A→AA/AB/AC→AAA/AAB/etc.).
+ * Uses `hierarchy_show_column: "Name"` — unique rel_option not seen elsewhere.
+ * Minimal rel_options (missing editable, show_id, show_column_kind, show_stats).
+ * Note: `childs` has `visible: false` — hidden from table view.
+ * Note: Uses numeric IDs (-1 through -11) in items.
+ * Note: Trailing comma after rel_options closing brace (line formatting issue).
+ */
 export const PRODUCT_BRANDS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1696,6 +1972,13 @@ export const PRODUCT_BRANDS_JSON = {
   ]
 };
 
+/**
+ * Product species entity — hierarchical product species taxonomy.
+ * Columns: ID, Name, parent (association → self.childs), childs (association → self.parent),
+ *          IntegrationID, OwnerID (association → company.Ownership)
+ * Has sample data with hierarchical structure. Minimal rel_options.
+ * Same self-referencing parent/child association pattern as PRODUCT_BRANDS_JSON.
+ */
 export const PRODUCT_SPECIES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1739,6 +2022,13 @@ export const PRODUCT_SPECIES_JSON = {
   "items": []
 };
 
+/**
+ * Product families entity — hierarchical product family taxonomy.
+ * Columns: ID, Name, parent (association → self.childs), childs (association → self.parent),
+ *          IntegrationID, OwnerID (association → company.Ownership)
+ * Has sample data with hierarchical structure. Minimal rel_options.
+ * Same self-referencing parent/child association pattern as PRODUCT_BRANDS_JSON.
+ */
 export const PRODUCT_FAMILIES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1816,6 +2106,14 @@ export const PRODUCT_FAMILIES_JSON = {
   "items": []
 };
 
+/**
+ * Product category entity — hierarchical product category taxonomy (distinct from CATEGORIES_JSON).
+ * Columns: ID, Name, parent (association → self.childs), childs (association → self.parent),
+ *          IntegrationID, OwnerID (association → company.Ownership)
+ * Has sample data with hierarchical structure. Minimal rel_options.
+ * Note: Different from CATEGORIES_JSON — this is "company_product_category" (enterprise taxonomy)
+ * while CATEGORIES_JSON is "category" (simpler product grouping).
+ */
 export const PRODUCT_CATEGORY_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1891,6 +2189,16 @@ export const PRODUCT_CATEGORY_JSON = {
   "log": []
 };
 
+/**
+ * All products entity — enterprise product master with extensive attributes.
+ * Columns: ID, Name, BarCode, Weight, Length, Width, Height, Volume, various booleans,
+ *          BrandID/SpecieID/FamilyID/CategoryID (associations → respective taxonomy entities),
+ *          BrandName/SpecieName/FamilyName/CategoryName (lookup columns resolving names from associations),
+ *          OwnerID (association → company.Ownership)
+ * No sample data. Minimal rel_options.
+ * Note: Uses `lookup` kind for denormalized name display (e.g. BrandName looks up BrandID.Name).
+ * Note: Lookup columns have `editable: true` — allows editing the target entity's field through the lookup.
+ */
 export const ALL_PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
@@ -1970,6 +2278,16 @@ export const ALL_PRODUCTS_JSON = {
   "items": []
 };
 
+/**
+ * All companies entity — enterprise company master with type association and lookup.
+ * Columns: ID, Name, InternalID, Street, City, PostalCode, Country, TaxNumber, GLNCode,
+ *          Inactive, IntegrationCode, CompanyTypeID (association → company_type.references),
+ *          CompanyTypeName (lookup → CompanyTypeID.Name), StateID, LastUpdated,
+ *          Ownership (association → multiple counterpart entities — products, brands, families, etc.)
+ * No sample data. Includes `log: []`. Minimal rel_options.
+ * Note: Ownership association has 11 counterpart entities — the widest association in the dataset.
+ * Note: Uses `lookup` kind for CompanyTypeName with `editable: true`.
+ */
 export const ALL_COMPANIES_JSON = {
   "pot": "relation",
   "guid": "",
@@ -2090,6 +2408,11 @@ export const ALL_COMPANIES_JSON = {
 };
 
 
+/**
+ * Aggregated array of all entity definitions for bulk initialization.
+ * Contains 31 entity constants in the order they were defined.
+ * Used by the application bootstrap to initialize all relation instances at once.
+ */
 export const ENTITIES_AS_JSON = [
   PRODUCTS_JSON,
   CATEGORIES_JSON,

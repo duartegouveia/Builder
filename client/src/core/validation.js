@@ -8,6 +8,20 @@ import { validateIBAN, validateBIC, parseBankAccountValue } from '../kinds/bank-
 const t = (k) => (window.t ? window.t(k) : k);
 const tf = (k, v) => (window.tf ? window.tf(k, v) : k);
 
+/**
+ * Checks whether a value is unique across all rows in a relation column.
+ * Compares using string coercion (`String(value)`), skipping null/undefined/empty values
+ * and optionally excluding a specific row index (useful during edits).
+ *
+ * @param {Object} st - The relation state containing `relation.items`.
+ * @param {number} colIdx - The column index to check uniqueness against.
+ * @param {*} value - The value to check for uniqueness.
+ * @param {number} [excludeRowIdx] - Row index to exclude from comparison (e.g., the row being edited).
+ * @returns {boolean} `true` if the value is unique or empty, `false` if a duplicate exists.
+ *
+ * @note Uses string coercion for comparison, which means `1` and `"1"` are considered equal.
+ *       This is intentional for cell-level validation but could mask type-distinct duplicates.
+ */
 function validateUniqueInRelation(st, colIdx, value, excludeRowIdx) {
   if (value === null || value === undefined || value === '') return true;
   const strVal = String(value);
@@ -19,6 +33,13 @@ function validateUniqueInRelation(st, colIdx, value, excludeRowIdx) {
   return true;
 }
 
+/**
+ * Validates that all values within a multi-value (array) attribute are unique.
+ * Empty/null values are ignored. Uses string coercion for comparison via `Set`.
+ *
+ * @param {Array} values - The array of values to check for internal duplicates.
+ * @returns {boolean} `true` if all non-empty values are unique or input is not an array, `false` if duplicates found.
+ */
 function validateUniqueInMultiple(values) {
   if (!Array.isArray(values)) return true;
   const seen = new Set();
@@ -31,6 +52,21 @@ function validateUniqueInMultiple(values) {
   return true;
 }
 
+/**
+ * Validates composite candidate key constraints on a row against all other rows in the relation.
+ * Candidate keys are defined in `st.relation.rel_options.unique_candidate_keys` as arrays of
+ * column name groups (each group having 2+ columns). A violation occurs when all columns in a
+ * group match another existing row (using string comparison).
+ *
+ * @param {Object} st - The relation state with `relation.items`, `columnNames`, and `rel_options`.
+ * @param {Array} row - The row data to validate.
+ * @param {number} [excludeRowIdx] - Row index to exclude (the row being edited/inserted).
+ * @returns {string|null} The comma-separated key group names if a violation is found, or `null` if valid.
+ *
+ * @note Silently skips key groups with fewer than 2 resolved column indices, so single-column
+ *       candidate keys are not enforced here (they should use `unique_in_relation` instead).
+ * @note Uses string coercion for comparison, consistent with `validateUniqueInRelation`.
+ */
 function validateCandidateKeys(st, row, excludeRowIdx) {
   const keys = st.relation.rel_options?.unique_candidate_keys;
   if (!keys || !Array.isArray(keys) || keys.length === 0) return null;
@@ -51,6 +87,19 @@ function validateCandidateKeys(st, row, excludeRowIdx) {
   return null;
 }
 
+/**
+ * Validates a value against a regular expression pattern.
+ * Returns `true` for empty/null values or if the pattern is empty (permissive by default).
+ * Also returns `true` if the regex pattern is invalid (fails to compile), avoiding
+ * validation failures due to misconfigured patterns.
+ *
+ * @param {*} value - The value to validate (coerced to string).
+ * @param {string} pattern - The regular expression pattern string.
+ * @returns {boolean} `true` if the value matches or validation is skipped, `false` if it fails.
+ *
+ * @note Swallows regex compilation errors silently, returning `true`. This prevents bad regex
+ *       patterns from blocking data entry but could hide configuration errors.
+ */
 function validateRegex(value, pattern) {
   if (!pattern || value === null || value === undefined || value === '') return true;
   try {
@@ -60,6 +109,26 @@ function validateRegex(value, pattern) {
   }
 }
 
+/**
+ * Runs all row-level validations for a relation row, collecting error messages.
+ * Checks performed per column:
+ * - Unique-in-relation constraint (`att.unique_in_relation`)
+ * - Unique-in-multiple constraint for array values (`att.unique_in_multiple`)
+ * - Custom regex validation (`att.validation_regex`)
+ * - Kind-specific validations: GUID, ULID, ISBN format; credit card expiry; IBAN/BIC format
+ * After column checks, validates composite candidate keys.
+ *
+ * @param {Object} st - The relation state.
+ * @param {Array} row - The row data array to validate.
+ * @param {number} [excludeRowIdx] - Row index to exclude for uniqueness checks.
+ * @param {Function} getAttFn - Function `(st, colIdx) => att` to retrieve attribute config for a column.
+ * @returns {string[]} Array of translated error message strings. Empty array if no errors.
+ *
+ * @note Skips columns with type `'id'` (auto-generated).
+ * @note Credit card expiry check uses `new Date(year, month, 0)` to get last day of expiry month,
+ *       which correctly handles month-end boundaries.
+ * @note Does not validate required fields — that is handled elsewhere in the form submission flow.
+ */
 function runRowValidations(st, row, excludeRowIdx, getAttFn) {
   const errors = [];
   st.columnNames.forEach((colName, colIdx) => {
@@ -106,22 +175,58 @@ function runRowValidations(st, row, excludeRowIdx, getAttFn) {
   return errors;
 }
 
+/**
+ * Returns a complete number configuration by merging the attribute's `.number` sub-config
+ * with `DEFAULT_NUMBER_CONFIG` defaults. If the attribute has no `.number` config, returns
+ * a fresh copy of the defaults.
+ *
+ * @param {Object} att - The attribute configuration object.
+ * @returns {Object} Merged number configuration with all default fields populated.
+ */
 function getNumberConfig(att) {
   if (!att || !att.number) return { ...DEFAULT_NUMBER_CONFIG };
   return { ...DEFAULT_NUMBER_CONFIG, ...att.number };
 }
 
+/**
+ * Determines the default continuity (real vs integer) based on the number group prefix.
+ * Groups starting with 'N' (naturals) or 'Z' (integers) default to discrete (non-continuous),
+ * while all others (R, Q, C, etc.) default to continuous.
+ *
+ * @param {string} group - The number group identifier (e.g., 'N', 'Z', 'R', 'Q', 'C', 'R+', 'Z-').
+ * @returns {boolean} `true` if the group defaults to continuous, `false` for discrete.
+ */
 function isNumberContinuousDefault(group) {
   if (!group) return true;
   if (group.startsWith('N') || group.startsWith('Z')) return false;
   return true;
 }
 
+/**
+ * Determines whether a number config allows continuous (non-integer) values.
+ * Uses the explicit `continuous` flag if set, otherwise falls back to the group-based default.
+ *
+ * @param {Object} cfg - The number configuration object.
+ * @returns {boolean} `true` if continuous values are allowed.
+ */
 function isNumberContinuous(cfg) {
   if (cfg.continuous !== null && cfg.continuous !== undefined) return cfg.continuous;
   return isNumberContinuousDefault(cfg.group);
 }
 
+/**
+ * Normalizes a number string by handling locale-specific decimal and thousands separators.
+ * When the locale uses comma as decimal separator (e.g., Portuguese/German):
+ * - Removes dots (thousands separators)
+ * - Replaces comma with dot for parseFloat compatibility
+ * When the locale uses dot as decimal separator (default):
+ * - Removes commas (thousands separators)
+ *
+ * @param {string} s - The raw number string from user input.
+ * @returns {string} Normalized string suitable for `parseFloat`.
+ *
+ * @note Relies on `window.decimalSeparator` global. Falls back to '.' if not set.
+ */
 function normalizeNumberStr(s) {
   const decSep = window.decimalSeparator || '.';
   if (decSep === ',') {
@@ -132,6 +237,26 @@ function normalizeNumberStr(s) {
   return s;
 }
 
+/**
+ * Parses a number string supporting multiple bases and fraction notation.
+ * Supported formats:
+ * - Decimal: `"123.45"`, `"1,234.56"` (locale-aware via `normalizeNumberStr`)
+ * - Fraction: `"3/4"` → 0.75
+ * - Hexadecimal: `"0xFF"`, `"0xFF.8"` (with fractional hex digits)
+ * - Octal: `"0o77"`, `"0o7.4"` (with fractional octal digits)
+ * - Binary: `"0b1010"`, `"0b1.1"` (with fractional binary digits)
+ *
+ * @param {string} str - The number string to parse.
+ * @returns {number|null} The parsed numeric value, or `null` if parsing fails.
+ *
+ * @note Fractional hex/octal/binary parsing computes digit-by-digit: each fractional digit `d`
+ *       at position `i` contributes `d / base^(i+1)`.
+ * @note Hex negative sign detection (`str[0] === '-'`) is applied after `0x` prefix removal,
+ *       which means `-0xFF` would not be correctly handled — the sign check looks at the
+ *       original string's first character, but the `parseInt(hex, 16)` on `substring(2)` would
+ *       not include the sign. This is a potential bug for negative hex fractional numbers.
+ * @note Octal fractional parsing does not apply the same sign handling as hex, which is inconsistent.
+ */
 function parseBaseNumber(str) {
   str = str.trim();
   if (!str) return null;
@@ -203,6 +328,24 @@ function parseBaseNumber(str) {
   return isNaN(v) ? null : v;
 }
 
+/**
+ * Parses a complex number string in the form `a+bi` or `bi` or just `a`.
+ * Delegates real/imaginary part parsing to `parseBaseNumber`.
+ *
+ * Supported formats:
+ * - Pure real: `"3.14"` → `{ re: 3.14, im: 0 }`
+ * - Pure imaginary: `"2i"` → `{ re: 0, im: 2 }`, `"i"` → `{ re: 0, im: 1 }`
+ * - Complex: `"3+2i"` → `{ re: 3, im: 2 }`, `"3-2i"` → `{ re: 3, im: -2 }`
+ *
+ * @param {string} str - The complex number string.
+ * @returns {{re: number, im: number}|null} Parsed complex number or `null` if parsing fails.
+ *
+ * @note The sign-splitting logic (`lastIndexOf('+')` / `lastIndexOf('-')`) requires `plusIdx > 0`
+ *       to avoid treating a leading negative sign as the separator. This means `-3+2i` works
+ *       (split at `+`), but `-3-2i` also works (split at last `-`).
+ * @note When the imaginary part string is empty (e.g., `"i"` alone), it defaults to `1`,
+ *       which correctly handles the mathematical convention.
+ */
 function parseComplexNumber(str) {
   str = str.trim();
   if (!str) return null;
@@ -227,6 +370,27 @@ function parseComplexNumber(str) {
   return null;
 }
 
+/**
+ * Parses a number input string into a structured result object, handling:
+ * - Complex numbers (group 'C')
+ * - Associated error/uncertainty notation (`value ± error`)
+ * - Step rounding (snaps to nearest step multiple)
+ * - Decimal precision clamping
+ * - Fixed and percentage-based error propagation
+ *
+ * @param {string} inputStr - The raw input string from the user.
+ * @param {Object} cfg - The number configuration object (from `getNumberConfig`).
+ * @returns {{input: string, value: number|{re:number,im:number}|null, error: number|{re:number,im:number}|null}}
+ *          Parsed result with the original input, numeric value, and optional error/uncertainty.
+ *
+ * @note The `±` separator regex (`/^(.+?)\s*(?:\+\-|\-\+)\s*(.+)$/)` uses non-greedy matching
+ *       on the main part, which correctly handles values like `-3.14 ± 0.01`.
+ * @note When `associated_error` is a percentage string (e.g., `"5%"`), the error is computed as
+ *       `|value * percentage|`. When it's a fixed numeric string, the value is also rounded to
+ *       the nearest multiple of that error (quantization), which may be unexpected.
+ * @note Step rounding is applied before decimal precision, so the final value respects both
+ *       constraints in sequence.
+ */
 function parseNumberInput(inputStr, cfg) {
   if (inputStr === null || inputStr === undefined || inputStr === '') {
     return { input: '', value: null, error: null };
@@ -294,6 +458,20 @@ function parseNumberInput(inputStr, cfg) {
   return { input: raw, value, error };
 }
 
+/**
+ * Formats a parsed number object (from `parseNumberInput`) back into a display string,
+ * applying locale-specific separators and optional thousands grouping.
+ * Handles both real and complex numbers, with optional `±` error display.
+ *
+ * @param {Object} numObj - The parsed number object `{ value, error }`.
+ * @param {Object} cfg - The number configuration (decimal_units, show_thousands_separator, group).
+ * @returns {string} Formatted display string, or empty string if value is null/undefined.
+ *
+ * @note Uses `window.decimalSeparator` and `window.thousandsSeparator` globals for locale formatting.
+ * @note The `fmtComplex` inner function checks `c.re || 0` and `c.im || 0`, which means a
+ *       complex value of `{ re: 0, im: 5 }` would display as `"5i"` (omitting the zero real part),
+ *       which is mathematically correct shorthand.
+ */
 function formatNumberValue(numObj, cfg) {
   if (!numObj || numObj.value === null || numObj.value === undefined) return '';
   const isComplex = cfg && cfg.group === 'C';
@@ -343,6 +521,26 @@ function formatNumberValue(numObj, cfg) {
   return result;
 }
 
+/**
+ * Validates a parsed number value against its configuration constraints.
+ * Checks performed:
+ * - Integer requirement for discrete groups (N, Z and variants)
+ * - Natural number minimum (N: ≥1, N0: ≥0)
+ * - Sign constraints from group modifiers (+, -, 0 suffixes)
+ * - Min/max bounds from configuration
+ *
+ * @param {Object} numObj - The parsed number object `{ value, error }`.
+ * @param {Object} cfg - The number configuration with `group`, `min`, `max`, `continuous` fields.
+ * @returns {string[]} Array of error key strings (e.g., 'value_not_integer', 'value_below_min').
+ *                     Empty array if valid.
+ *
+ * @note Complex numbers (group 'C') skip all validation and return an empty array.
+ *       This means there's no min/max validation for complex numbers.
+ * @note Group sign modifiers are parsed by checking for '+', '-', and '0' characters in the
+ *       group string (e.g., 'R+' = positive reals, 'R+0' = non-negative reals, 'Z-' = negative integers).
+ *       This substring matching approach could produce false positives for unusual group names
+ *       containing these characters.
+ */
 function validateNumberValue(numObj, cfg) {
   if (!numObj || numObj.value === null) return [];
   const errors = [];
@@ -374,6 +572,15 @@ function validateNumberValue(numObj, cfg) {
   return errors;
 }
 
+/**
+ * Translates a validation error key into a localized human-readable message.
+ * Uses the `tf` (template format) function for errors that include parameters (min, max, group),
+ * and falls back to `t('relation.number.' + errKey)` for standard error keys.
+ *
+ * @param {string} errKey - The error key from `validateNumberValue` (e.g., 'value_below_min').
+ * @param {Object} cfg - The number configuration (used to populate template parameters).
+ * @returns {string} The translated error message, or the raw key if no translation found.
+ */
 function formatValidationError(errKey, cfg) {
   const g = cfg.group || 'R';
   if (errKey === 'value_below_min') return tf('relation.number.value_below_min', { min: cfg.min });
@@ -383,6 +590,22 @@ function formatValidationError(errKey, cfg) {
   return t('relation.number.' + errKey) || errKey;
 }
 
+/**
+ * Generates the next auto-increment value for a number column.
+ * Scans all existing rows to find the current maximum value, then returns `max + 1`.
+ * Updates the attribute's `autoincrement_max` to track the last generated value.
+ *
+ * @param {Object} st - The relation state with `relation.items` and `columnNames`.
+ * @param {number} colIdx - The column index of the number attribute.
+ * @param {Function} getAttFn - Function `(st, colIdx) => att` to retrieve attribute config.
+ * @returns {number|null} The next auto-increment value, or `null` if autoincrement is not enabled.
+ *
+ * @note Handles both wrapped number objects (`{ value: n }`) and raw numbers in cell values.
+ * @note Mutates `att.number.autoincrement_max` as a side effect to persist the counter.
+ *       If `att.number` doesn't exist, creates a new number config object with the counter.
+ * @note The initial max comes from `cfg.autoincrement_max || 0`, so the first generated value is 1.
+ * @note Does not check for gaps in the sequence — always produces `max(existing) + 1`.
+ */
 function getNumberAutoincrement(st, colIdx, getAttFn) {
   const att = getAttFn(st, colIdx);
   if (!att) return null;
@@ -403,17 +626,52 @@ function getNumberAutoincrement(st, colIdx, getAttFn) {
   return next;
 }
 
+/**
+ * Checks whether a column at the given index is a number-kind attribute.
+ *
+ * @param {number} colIdx - The column index.
+ * @param {Object} st - The relation state with `columnTypes`.
+ * @returns {boolean} `true` if the column type is `'number'`.
+ */
 function isNumberAttColumn(colIdx, st) {
   if (!st || colIdx < 0) return false;
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
   return type === 'number';
 }
 
+/**
+ * Returns a complete object property descriptor configuration by merging the attribute's
+ * `.object` sub-config with `OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS`.
+ *
+ * @param {Object} att - The attribute configuration object.
+ * @returns {Object} Merged object configuration with all default fields populated.
+ */
 function getObjectConfig(att) {
   if (!att || !att.object) return { ...OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS };
   return { ...OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, ...att.object };
 }
 
+/**
+ * Validates an object-type attribute value against its property descriptor configuration.
+ * Checks performed:
+ * - Maximum nesting depth enforcement
+ * - Required property presence (in `key_mode: 'fixed'` mode)
+ * - Unknown property detection (in `key_mode: 'fixed'` mode)
+ * - JSON primitive value constraint (`value_constraint: 'json_primitive'`)
+ *
+ * @param {*} value - The object value to validate.
+ * @param {Object} objectConfig - The object property descriptor configuration.
+ * @param {number} [depth=0] - Current recursion depth (for nested object validation).
+ * @returns {Array<{path: string, message: string}>} Array of validation errors with path and message.
+ *
+ * @note Returns an empty array for non-object or array values without reporting an error,
+ *       which means passing an array or primitive to an object field silently passes validation.
+ * @note The `depth` parameter is accepted but recursive validation into nested objects is not
+ *       actually implemented — only the top-level object properties are checked. The depth guard
+ *       only prevents entry at excessive depth but doesn't recurse into sub-objects.
+ * @note The `json_primitive` constraint allows `null`, `string`, `number`, and `boolean` but
+ *       rejects nested objects and arrays, which is correct for flat JSON structures.
+ */
 function validateObjectValue(value, objectConfig, depth) {
   depth = depth || 0;
   const errors = [];

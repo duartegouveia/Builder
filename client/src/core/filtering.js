@@ -3,10 +3,46 @@ import { getAllDescendantValues, getHierarchyParentId } from './hierarchy.js';
 
 let _deps = {};
 
+/**
+ * @description Injects external dependencies used throughout the filtering module.
+ * Uses the dependency-injection pattern (`_deps`) shared across all modules to avoid
+ * circular imports.
+ * @param {Object} deps - Dependencies object, expected to contain `state`, `t`,
+ *   `getVisibleColumnIndices`, `shouldShowHierarchy`.
+ * @issues None — straightforward setter.
+ */
 export function setFilteringDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * @description Core filter engine that evaluates every row in `relation.items` against
+ * active hierarchy constraints, column filters, and group-by selections, producing
+ * a list of passing row indices stored via `setFilteredIndices`.
+ *
+ * Pipeline order:
+ *   1. Hierarchy filter — if hierarchy is enabled, rows must match the current
+ *      hierarchy value (or its descendants when "show all" is active).
+ *   2. Column filters — iterated from `getFilters(st)`, keyed by column index string.
+ *      Supports three filter types: `indices` (row-index set), `values` (value-match
+ *      list), and `criteria` (comparison-based via `matchesCriteria`).
+ *   3. Group-by selection — further restricts to rows matching the selected group-by
+ *      value per column.
+ *
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state` if omitted.
+ *
+ * @issues
+ * - **Descendant cache side-effect**: `st._descendantCache` is set directly on the state
+ *   object as an ad-hoc cache. This works but is undocumented in the state model and
+ *   may surprise consumers inspecting state properties.
+ * - **String coercion in value filter**: Both filter value and cell value are coerced
+ *   via `String()` for comparison, which means `0` matches `"0"` and `false` matches
+ *   `"false"`. This is intentional for loose matching but could produce unexpected
+ *   results with boolean or numeric columns.
+ * - **No validation of filter structure**: If a filter object has an unrecognised `type`,
+ *   the row silently passes (no `else` branch after the three `if` checks). This is
+ *   safe but means typos in filter type go unnoticed.
+ */
 export function applyFilters(st) {
   const defaultSt = st || _deps.state;
   const items = defaultSt.relation.items;
@@ -90,6 +126,21 @@ export function applyFilters(st) {
   setFilteredIndices(defaultSt, filteredIndices);
 }
 
+/**
+ * @description Collects all unique cell values for a given column across all rows
+ * (unfiltered). Returns them sorted with nulls last, using locale-aware string
+ * comparison for non-null values.
+ *
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ * @returns {Array} Sorted array of unique values (nulls at end).
+ *
+ * @issues
+ * - Operates on **all** items, not just filtered ones. This is intentional (filter
+ *   dropdowns should show all possible values), but callers should be aware.
+ * - Mixed-type columns (e.g., numbers and strings) will be sorted by `String.localeCompare`,
+ *   which may produce non-intuitive ordering for numeric values.
+ */
 export function getUniqueValuesForColumn(colIdx, st) {
   const defaultSt = st || _deps.state;
   const values = new Set();
@@ -103,6 +154,42 @@ export function getUniqueValuesForColumn(colIdx, st) {
   });
 }
 
+/**
+ * @description Evaluates a single cell value against a criteria object. Supports multiple
+ * matching modes checked in priority order:
+ *
+ *   1. `nullOnly` — passes only if value is null/undefined
+ *   2. `notNull` — passes only if value is not null/undefined
+ *   3. `top` — always passes (top-N filtering is handled elsewhere; this is a marker)
+ *   4. `min` / `max` — simple range bounds (raw value comparison, no type coercion)
+ *   5. `contains` — case-insensitive substring match on strings
+ *   6. `textOp` — rich text operations: includes, equals, startsWith, endsWith, regex
+ *   7. `comparison` — typed comparison operators: eq, neq, gt, gte, lt, lte, between.
+ *      Coerces values based on column type (int/float/range/number → Number,
+ *      date/datetime → Date.getTime, time → parseTimeToMs).
+ *
+ * @param {*} value - The cell value to test.
+ * @param {Object} criteria - Criteria descriptor with one of the mode properties above.
+ * @param {number} colIdx - Column index, used to look up column type for coercion.
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ * @returns {boolean} True if the value satisfies the criteria.
+ *
+ * @issues
+ * - **min/max without type coercion**: The `min`/`max` checks (lines ~119-120) use raw
+ *   `<` / `>` operators without coercing to the column's type. For date strings, this
+ *   performs lexicographic comparison which may work for ISO format but fails for other
+ *   date formats. The later `comparison` branch handles coercion properly — these two
+ *   code paths are inconsistent.
+ * - **Regex safety**: User-supplied regex patterns are compiled inside a try/catch, which
+ *   prevents crashes from invalid patterns, but there is no protection against ReDoS
+ *   (catastrophic backtracking). Long inputs with pathological patterns could freeze the UI.
+ * - **`number` kind with object values**: The `comparison` branch handles `number` kind
+ *   objects (`{ value: ... }`) but the `min`/`max` branch does not, leading to `[object Object] < N`
+ *   which always returns false — a subtle inconsistency.
+ * - **Falls through to `return true`**: If no criteria property matches (e.g., an empty
+ *   criteria object `{}`), the function returns `true`, silently passing all rows.
+ *   This is safe as a default but could mask misconfigured filters.
+ */
 export function matchesCriteria(value, criteria, colIdx, st) {
   const defaultSt = st || _deps.state;
   const type = defaultSt.columnTypes[colIdx];
@@ -189,6 +276,21 @@ export function matchesCriteria(value, criteria, colIdx, st) {
   return true;
 }
 
+/**
+ * @description Parses a time string in "HH:MM" or "HH:MM:SS" format into milliseconds
+ * since midnight. Used by `matchesCriteria` for time-column comparisons.
+ *
+ * @param {string|*} timeStr - Time string to parse. Coerced to string via `String()`.
+ * @returns {number} Milliseconds since midnight, or 0 if the format is unrecognised.
+ *
+ * @issues
+ * - **No validation of numeric ranges**: Accepts "99:99:99" without error, producing
+ *   a large but meaningless millisecond value. This is acceptable for comparison purposes
+ *   (both sides would be parsed the same way) but could confuse debugging.
+ * - **NaN propagation**: If parts contain non-numeric characters, `Number()` returns NaN,
+ *   and arithmetic with NaN produces NaN. The `|| 0` fallback on each part prevents this
+ *   for individual components, but malformed strings like "abc" with no colons return 0.
+ */
 export function parseTimeToMs(timeStr) {
   const parts = String(timeStr).split(':').map(Number);
   if (parts.length >= 2) {
@@ -200,6 +302,15 @@ export function parseTimeToMs(timeStr) {
   return 0;
 }
 
+/**
+ * @description Generates the HTML for the quick-search input bar, including a text input
+ * with i18n placeholder and a clear button.
+ *
+ * @returns {string} HTML string containing the search wrapper, input, and clear button.
+ *   All interactive elements have `data-testid` attributes for testing.
+ *
+ * @issues None — simple HTML template. Uses `_deps.t` with a fallback identity function.
+ */
 export function buildSearchInputHtml() {
   const t = _deps.t || function(k) { return k; };
   return `<div class="quick-search-wrapper">
@@ -208,10 +319,43 @@ export function buildSearchInputHtml() {
   </div>`;
 }
 
+/**
+ * @description Sets the quick-search text in state after trimming whitespace.
+ * Does not trigger filtering — the caller is responsible for re-running the filter
+ * pipeline after calling this.
+ *
+ * @param {Object} st - Relation state object.
+ * @param {string} searchText - Raw search input text.
+ *
+ * @issues None — straightforward state setter.
+ */
 export function applyQuickSearch(st, searchText) {
   setQuickSearchText(st, (searchText || '').trim());
 }
 
+/**
+ * @description Filters an array of row indices by matching cell values against the
+ * quick-search text. Searches across all visible columns (respecting `show_id` setting),
+ * performing case-insensitive substring matching.
+ *
+ * For `select` and `radio` column types, the search matches against the display label
+ * (resolved from `st.options`) rather than the raw stored value.
+ *
+ * @param {Object} st - Relation state object.
+ * @param {number[]} indices - Pre-filtered row indices to search within.
+ * @returns {number[]} Subset of `indices` where at least one visible column's value
+ *   contains the search text.
+ *
+ * @issues
+ * - **Option resolution scope**: Only resolves display labels for `select` and `radio`
+ *   types. Other option-backed types (e.g., `checkbox` with labels, `association`
+ *   display values) are searched by raw value, which may not match user expectations.
+ * - **Performance**: For large datasets, this performs O(rows × columns) string operations
+ *   on every keystroke. No debouncing or indexing is applied at this level (debouncing
+ *   should be handled by the caller).
+ * - **Null safety**: Correctly skips null/undefined values with an early return, avoiding
+ *   `String(null)` which would match the literal text "null".
+ */
 export function filterByQuickSearch(st, indices) {
   const text = getQuickSearchText(st).toLowerCase();
   

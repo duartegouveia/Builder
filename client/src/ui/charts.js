@@ -1,6 +1,59 @@
+/**
+ * @file charts.js — SVG chart generators for statistical visualizations.
+ *
+ * Provides functions to render histograms (categorical, boolean), frequency tables,
+ * box plots (numeric and date/time), violin overlays via kernel density estimation (KDE),
+ * skewness/kurtosis shape charts, and utility helpers for label de-overlapping and
+ * image export.
+ *
+ * All SVG is built as raw HTML strings — no DOM manipulation or external charting
+ * library is used.  Translation keys are resolved at render time through the global
+ * `window.t` / `window.tf` helpers.
+ *
+ * Patterns:
+ *   - Pure-function SVG generators: each returns an HTML string or empty string on
+ *     invalid / empty input.
+ *   - Inline `<title>` elements provide native browser tooltips for truncated labels.
+ *   - Unique IDs (`uid`) tie violin toggle checkboxes to their corresponding `<g>`
+ *     overlays so multiple charts on the same page don't conflict.
+ *
+ * Potential issues / refactoring notes:
+ *   - `generateBoxPlotSVG` and `generateDateTimeBoxPlotSVG` share ~80 % of their
+ *     code; they could be unified with a formatting callback parameter.
+ *   - Label truncation uses hard-coded character counts (30, 12) instead of measuring
+ *     actual SVG text width — long multibyte strings may still overflow.
+ *   - `stats.outliers.includes(val)` inside scatter-point loops is O(n²) for large
+ *     data sets; converting outlier arrays to Sets would improve performance.
+ *   - SVG string concatenation does not escape user-provided label text; if labels
+ *     contain `<` or `&`, the SVG may break.  Consider escaping `colOptions` values.
+ *   - `downloadBoxPlotImage` relies on `canvas.toBlob` and `URL.createObjectURL`,
+ *     which may not work in all environments (e.g. some WebView containers).
+ */
+
 const t = (k) => (window.t ? window.t(k) : k);
 const tf = (k, v) => (window.tf ? window.tf(k, v) : k);
 
+/**
+ * Generates a horizontal bar chart (histogram) as an SVG string for categorical data.
+ *
+ * Each category is rendered as a labelled bar whose width is proportional to its
+ * frequency count relative to the most frequent category.
+ *
+ * @param {Object} stats - Statistics object containing `freqTableDesc` (array of
+ *   `{ key, count }` items sorted descending by count).
+ * @param {string} colName - Column name (currently unused inside the function but
+ *   available for future labelling).
+ * @param {Object} [colOptions={}] - Map of raw option keys → display labels.  When a
+ *   key exists in `colOptions`, the display label is used instead of the raw key.
+ * @returns {string} HTML string wrapping an `<svg>` element, or empty string when
+ *   `freqTableDesc` is missing / empty.
+ *
+ * Notes:
+ *   - Labels longer than 30 characters are truncated with `…`; a `<title>` element
+ *     preserves the full text for native tooltip.
+ *   - The SVG uses `viewBox` with `preserveAspectRatio="xMinYMin meet"` so it scales
+ *     responsively inside its container.
+ */
 export function generateCategoricalHistogramSVG(stats, colName, colOptions) {
   if (!stats.freqTableDesc || stats.freqTableDesc.length === 0) return '';
   
@@ -35,6 +88,24 @@ export function generateCategoricalHistogramSVG(stats, colName, colOptions) {
   return `<div class="histogram-container">${svg}</div>`;
 }
 
+/**
+ * Generates an HTML `<table>` showing the full frequency distribution for a
+ * categorical column, including cumulative counts and percentages (both descending
+ * and ascending).
+ *
+ * @param {Object} stats - Statistics object with `freqTableDesc` (array of
+ *   `{ key, count, percent, cumCount, cumPercent, cumAscCount, cumAscPercent }`).
+ * @param {string} colName - Column name (currently unused).
+ * @param {Object} [colOptions={}] - Raw-key → display-label map for option
+ *   translations.
+ * @returns {string} HTML table string, or empty string when data is unavailable.
+ *
+ * Notes:
+ *   - Labels are truncated at 12 characters with `…`; full text is in a `title`
+ *     attribute on the `<td>`.
+ *   - Ascending cumulative columns use nullish coalescing (`??`) to display `—`
+ *     when values are missing, preventing `undefined` from appearing.
+ */
 export function generateFrequencyTableHTML(stats, colName, colOptions) {
   colOptions = colOptions || {};
   const descData = stats.freqTableDesc;
@@ -73,6 +144,19 @@ export function generateFrequencyTableHTML(stats, colName, colOptions) {
   return html;
 }
 
+/**
+ * Generates a horizontal bar chart (histogram) for boolean columns using colour-
+ * coded bars (green for `true`, red for `false`).
+ *
+ * @param {Object} stats - Statistics object with `freqTableDesc` containing boolean
+ *   frequency items (`key` is `'true'` or `'false'`).
+ * @returns {string} HTML string wrapping an `<svg>`, or empty string on empty data.
+ *
+ * Notes:
+ *   - Bar colours are hard-coded RGBA values — they do not adapt to dark mode via
+ *     CSS custom properties.
+ *   - Count and percentage annotations are rendered to the right of each bar.
+ */
 export function generateBooleanHistogramSVG(stats) {
   if (!stats.freqTableDesc || stats.freqTableDesc.length === 0) return '';
   
@@ -104,6 +188,14 @@ export function generateBooleanHistogramSVG(stats) {
   return `<div class="histogram-container">${svg}</div>`;
 }
 
+/**
+ * Generates an HTML frequency table for boolean data, identical in structure to
+ * `generateFrequencyTableHTML` but with hard-coded `✓ True` / `✗ False` labels
+ * instead of option-key lookups.
+ *
+ * @param {Object} stats - Statistics object with `freqTableDesc`.
+ * @returns {string} HTML table string or empty string.
+ */
 export function generateBooleanFrequencyTableHTML(stats) {
   const descData = stats.freqTableDesc;
   
@@ -140,6 +232,24 @@ export function generateBooleanFrequencyTableHTML(stats) {
   return html;
 }
 
+/**
+ * Computes a Gaussian Kernel Density Estimate (KDE) over a set of numeric values.
+ *
+ * Uses Silverman's rule-of-thumb bandwidth: `h = 1.06 · σ · n^(-0.2)`.  The density
+ * is evaluated at `numPoints` equally spaced positions spanning the data range
+ * (with 5 % padding on each side).
+ *
+ * @param {number[]} values - Array of numeric observations (at least 2 required).
+ * @param {number} [numPoints=100] - Number of evaluation points along the x-axis.
+ * @returns {{ points: Array<{x: number, density: number}>, maxDensity: number } | null}
+ *   Object with the KDE curve points and the peak density, or `null` when input is
+ *   insufficient or has zero variance (all identical values).
+ *
+ * Notes:
+ *   - Complexity is O(n × numPoints) which may be slow for very large datasets;
+ *     consider binned KDE or FFT-based approaches for n > 10 000.
+ *   - Returns `null` when `σ = 0` (constant data) or bandwidth `h = 0`.
+ */
 export function computeKDE(values, numPoints = 100) {
   if (!values || values.length < 2) return null;
   const n = values.length;
@@ -172,6 +282,25 @@ export function computeKDE(values, numPoints = 100) {
   return { points, maxDensity };
 }
 
+/**
+ * Converts a KDE result into a symmetric SVG `<path>` element representing a
+ * violin shape — the density curve is mirrored on both sides of `centerX`.
+ *
+ * @param {{ points: Array<{x: number, density: number}>, maxDensity: number } | null} kde
+ *   KDE result from `computeKDE`.
+ * @param {function(number): number} scaleY - Mapping from data-space value to SVG
+ *   y-coordinate (typically a linear scale).
+ * @param {number} centerX - SVG x-coordinate for the violin's vertical centre line.
+ * @param {number} maxHalfWidth - Maximum horizontal extent of one side of the violin
+ *   (density is scaled so the peak reaches this width).
+ * @returns {string} SVG `<path>` element string with fill and stroke, or empty string
+ *   when `kde` is null or has zero max density.
+ *
+ * Notes:
+ *   - The path is closed (`Z`) to form a filled shape.
+ *   - Right-side points are built top-to-bottom; left-side points are prepended in
+ *     reverse order so the path traces a closed contour.
+ */
 export function generateViolinSVGPath(kde, scaleY, centerX, maxHalfWidth) {
   if (!kde || kde.maxDensity === 0) return '';
   const pts = kde.points;
@@ -196,6 +325,21 @@ export function generateViolinSVGPath(kde, scaleY, centerX, maxHalfWidth) {
   return `<path d="${rightPath} ${leftPath} Z" fill="rgba(138, 43, 226, 0.25)" stroke="rgba(138, 43, 226, 0.6)" stroke-width="1"/>`;
 }
 
+/**
+ * Builds an expandable `<details>` section containing plain-language explanations
+ * of the statistical measures shown in the stats panel, adapted to the column's
+ * data type.
+ *
+ * @param {string} type - Resolved attribute kind / data type (e.g. `'int'`, `'float'`,
+ *   `'select'`, `'boolean'`, `'string'`, `'textarea'`, `'date'`, `'datetime'`,
+ *   `'time'`, `'range'`, `'number'`, `'relation'`).
+ * @returns {string} HTML string with a `<details>` accordion of `<dt>/<dd>` pairs.
+ *
+ * Notes:
+ *   - All text is fetched via `t()` so the output respects the active language.
+ *   - The function always includes "total records" and "non-null" explanations,
+ *     then conditionally adds numeric, categorical, or text-specific definitions.
+ */
 export function generateStatsExplanationsHTML(type) {
   let explanations = [];
   
@@ -250,6 +394,34 @@ export function generateStatsExplanationsHTML(type) {
   return html;
 }
 
+/**
+ * Exports a box-plot SVG element as a high-resolution PNG image and triggers a
+ * browser download.
+ *
+ * Workflow:
+ *   1. Clones the SVG node.
+ *   2. Optionally removes the violin overlay if the user unchecked the toggle.
+ *   3. Serialises the clone to an SVG blob and loads it into an `<img>`.
+ *   4. Draws the image onto a 2× scaled `<canvas>` (retina quality) with a white
+ *      background.
+ *   5. Converts the canvas to a PNG blob and initiates download via a temporary `<a>`.
+ *
+ * @param {SVGElement} svgEl - The `<svg>` DOM element to export.
+ * @param {string} format - Intended export format (currently only `'png'` is
+ *   implemented; parameter exists for future extensibility).
+ * @param {string} [title='boxplot'] - Base filename (sanitised to remove special
+ *   characters).
+ *
+ * Notes:
+ *   - The violin visibility check walks up to `.boxplot-container` to find the
+ *     `.violin-checkbox` — if the DOM structure changes, this lookup will silently
+ *     fail and the violin will be included by default.
+ *   - `URL.createObjectURL` is called twice (SVG blob + PNG blob); both are revoked
+ *     after use to avoid memory leaks.
+ *   - Width / height are read from the SVG's `width`/`height` attributes; if the SVG
+ *     uses only `viewBox`, `parseInt` returns `NaN` and the fallback (350 × 180) is
+ *     used.
+ */
 export function downloadBoxPlotImage(svgEl, format, title) {
   const container = svgEl.closest('.boxplot-container');
   const violinCheckbox = container ? container.querySelector('.violin-checkbox') : null;
@@ -293,6 +465,24 @@ export function downloadBoxPlotImage(svgEl, format, title) {
   img.src = url;
 }
 
+/**
+ * Iteratively adjusts an array of label positions to prevent vertical overlap.
+ *
+ * Uses a simple spring-like algorithm: when two adjacent labels (sorted by y) are
+ * closer than `minGap`, they are pushed apart symmetrically.  Up to 5 passes are
+ * performed to converge on a non-overlapping layout.
+ *
+ * @param {Array<{y: number}>} labels - Label objects with a mutable `y` property
+ *   (modified in place).
+ * @param {number} minGap - Minimum vertical distance (px) between consecutive labels.
+ * @returns {Array<{y: number}>} The same `labels` array (mutated) for chaining.
+ *
+ * Notes:
+ *   - The algorithm does not enforce boundary constraints — labels may be pushed
+ *     outside the SVG viewport if there are many tightly packed values.
+ *   - Only 5 iterations are performed; with many labels and a large `minGap`,
+ *     convergence is not guaranteed.
+ */
 export function deOverlapLabels(labels, minGap) {
   if (labels.length <= 1) return labels;
   labels.sort((a, b) => a.y - b.y);
@@ -312,6 +502,33 @@ export function deOverlapLabels(labels, minGap) {
   return labels;
 }
 
+/**
+ * Generates a full box-and-whisker plot with optional violin overlay, jittered
+ * scatter points, annotated quartile / whisker labels, outlier markers, a legend,
+ * a violin toggle checkbox, and a PNG download button.
+ *
+ * Layout (left → right):
+ *   - Y-axis with tick labels (min, Q1, median, Q3, max — de-overlapped).
+ *   - Jittered scatter strip showing all data points, colour-coded by outlier status.
+ *   - Box-and-whisker + optional violin overlay.
+ *   - Right-side annotation labels connected to the box by dashed guide lines.
+ *
+ * @param {Object} stats - Numeric statistics object with at least:
+ *   `allNumericValues`, `min`, `max`, `q1`, `q3`, `median`, `mean`,
+ *   `whiskerLow`, `whiskerHigh`, `outliers`, `farOutliers`, `normalPoints`.
+ * @returns {string} HTML string containing the SVG chart, legend, violin toggle,
+ *   and download button — all wrapped in `.boxplot-container`, or empty string when
+ *   `allNumericValues` is missing / empty.
+ *
+ * Notes:
+ *   - A unique `uid` is generated per invocation to tie the violin toggle checkbox
+ *     to the correct `<g class="violin-overlay">` element.
+ *   - The mean is rendered as a green diamond (`<polygon>`) on top of the box.
+ *   - Outliers on the box are rendered as open circles (orange for mild, red-X for
+ *     far outliers) independently of the scatter strip's colour coding.
+ *   - The function shares extensive code with `generateDateTimeBoxPlotSVG`; a
+ *     refactor to a shared helper would reduce duplication.
+ */
 export function generateBoxPlotSVG(stats) {
     if (!stats.allNumericValues || stats.allNumericValues.length === 0) return '';
     
@@ -449,6 +666,30 @@ export function generateBoxPlotSVG(stats) {
     return `<div class="boxplot-container" data-boxplot-uid="${uid}">${violinCheckbox}${svg}${legend}${downloadBtns}</div>`;
   }
 
+/**
+ * Generates a small inline SVG showing the skewness of a distribution relative to
+ * a standard normal curve.
+ *
+ * Two polylines are drawn:
+ *   - A dashed grey reference curve representing a symmetric normal (skewness = 0).
+ *   - A solid blue curve whose shape is distorted according to the clamped skewness
+ *     value (range [−3, 3]).
+ *
+ * Below the chart, a textual interpretation is shown: "Symmetric", "Right-skewed",
+ * or "Left-skewed" (translated).
+ *
+ * @param {number|null|undefined} skewness - The sample skewness coefficient.
+ * @returns {string} HTML string containing the SVG and interpretation, or empty
+ *   string when `skewness` is null / undefined.
+ *
+ * Notes:
+ *   - The asymmetry simulation multiplies the Gaussian by `(1 + skew × u × 0.15)`,
+ *     which is a rough visual approximation, not a mathematically exact skew-normal
+ *     density.
+ *   - The `Math.max(0.2, asymmetry)` clamp prevents negative density values for
+ *     extreme skewness, but can produce a non-zero tail where the true density
+ *     should be near zero.
+ */
 export function generateSkewnessSVG(skewness) {
   if (skewness === null || skewness === undefined) return '';
   
@@ -505,6 +746,23 @@ export function generateSkewnessSVG(skewness) {
   `;
 }
 
+/**
+ * Generates a small inline SVG showing the kurtosis of a distribution relative to
+ * a mesokurtic (normal) reference curve.
+ *
+ * The excess kurtosis (kurtosis − 3) controls the peak height and tail weight of
+ * the rendered curve.  Positive excess → leptokurtic (sharp peak, heavy tails);
+ * negative excess → platykurtic (flat peak, light tails).
+ *
+ * @param {number|null|undefined} kurtosis - The sample kurtosis (not excess).
+ * @returns {string} HTML string with SVG and interpretation, or empty string.
+ *
+ * Notes:
+ *   - The visual distortion uses `peakFactor`, `tailFactor`, and a variable
+ *     exponent on the Gaussian — these are empirical approximations for
+ *     illustration, not exact density functions.
+ *   - Excess kurtosis is clamped to [−3, 6] to keep the visual reasonable.
+ */
 export function generateKurtosisSVG(kurtosis) {
   if (kurtosis === null || kurtosis === undefined) return '';
   
@@ -560,6 +818,36 @@ export function generateKurtosisSVG(kurtosis) {
   `;
 }
 
+/**
+ * Generates a box-and-whisker plot for date/time data, structurally identical to
+ * `generateBoxPlotSVG` but using date-specific stat fields (`numMin`, `numMax`,
+ * `numQ1`, `numQ3`, `numMedian`, `numMean`) and pre-formatted label strings
+ * (`whiskerHighFormatted`, `whiskerLowFormatted`, `q1`, `q3`, `median`, `mean`).
+ *
+ * The numeric values (`allNumericValues`) are epoch-based (milliseconds or day
+ * ordinals) used for positioning; the annotation labels display human-readable
+ * formatted dates/times instead of raw numbers.
+ *
+ * @param {Object} stats - Date/time statistics object with:
+ *   `allNumericValues`, `numMin`, `numMax`, `numQ1`, `numQ3`, `numMedian`,
+ *   `numMean`, `whiskerLow`, `whiskerHigh`, `whiskerHighFormatted`,
+ *   `whiskerLowFormatted`, `q1`, `q3`, `median`, `mean`, `outliers`,
+ *   `farOutliers`, `normalPoints`.
+ * @param {string} type - The attribute kind (`'date'`, `'datetime'`, `'time'`);
+ *   currently unused inside the function but passed for potential future formatting
+ *   decisions.
+ * @returns {string} HTML string with the full box-plot widget, or empty string.
+ *
+ * Notes:
+ *   - Unlike `generateBoxPlotSVG`, the right-side labels use the pre-formatted
+ *     string properties (e.g. `stats.q3` as a date string) rather than calling
+ *     `fmtVal`.  This means `stats.q3` is expected to already be a display string,
+ *     not a raw number — a naming inconsistency with the numeric version.
+ *   - The y-axis tick labels are omitted (no left-side formatted date ticks) to
+ *     avoid clutter; only the right-side annotations show formatted values.
+ *   - Shares ~90 % of the rendering logic with `generateBoxPlotSVG`; a unified
+ *     implementation accepting a formatting strategy would reduce duplication.
+ */
 export function generateDateTimeBoxPlotSVG(stats, type) {
     if (!stats.allNumericValues || stats.allNumericValues.length === 0) return '';
     

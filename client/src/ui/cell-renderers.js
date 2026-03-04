@@ -6,82 +6,205 @@ import { escapeHtml } from '../core/utils.js';
 
 let _deps = {};
 
+/**
+ * @description Injects external dependencies into this module via a dependency map.
+ * Uses the service-locator / dependency-injection pattern to decouple this module
+ * from relation-builder.js and other orchestrators. All delegated helper functions
+ * (getAtt, showToast, renderTable, etc.) are resolved through this map.
+ * @param {Object} deps - Map of dependency name → function/value.
+ */
 export function setCellRendererDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * @description Translates a key using the global `window.t` function, falling back to identity.
+ * @param {string} k - Translation key.
+ * @returns {string} Translated string or the key itself.
+ */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+
+/**
+ * @description Translates a key with interpolation parameters using `window.tf`, falling back to identity.
+ * @param {string} k - Translation key.
+ * @param {Object} p - Interpolation parameters (e.g. {name, count}).
+ * @returns {string} Translated and interpolated string.
+ */
 function tf(k, p) { return (window.tf || function(x) { return x; })(k, p); }
 
+/**
+ * @description Retrieves the attribute (column definition) object for a given column index.
+ * Delegates to `_deps.getAtt`.
+ * @param {Object} st - Relation instance state.
+ * @param {number} colIdx - Column index.
+ * @returns {Object|null} Attribute definition object, or null if unavailable.
+ */
 function getAtt(st, colIdx) {
   return _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
 }
 
+/**
+ * @description Displays a toast notification. Delegates to `_deps.showToast`.
+ * @param {string} msg - Message to display.
+ * @param {string} type - Toast type ('success', 'error', 'warning', 'info').
+ */
 function showToast(msg, type) {
   if (_deps.showToast) _deps.showToast(msg, type);
 }
 
+/**
+ * @description Logs an audit operation. Delegates to `_deps.logOperation`.
+ * @param {Object} st - Relation instance state.
+ * @param {Object} data - Operation data (op, id, column, etc.).
+ */
 function logOperation(st, data) {
   if (_deps.logOperation) _deps.logOperation(st, data);
 }
 
+/**
+ * @description Triggers a full table re-render. Delegates to `_deps.renderTable`.
+ * @param {Object} st - Relation instance state.
+ */
 function renderTable(st) {
   if (_deps.renderTable) _deps.renderTable(st);
 }
 
+/**
+ * @description Updates the JSON output panel after data changes. Delegates to `_deps.updateJsonOutput`.
+ * @param {Object} st - Relation instance state.
+ */
 function updateJsonOutput(st) {
   if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
 }
 
+/**
+ * @description Opens a select-one dialog for choosing a single record from a relation.
+ * Delegates to `_deps.openSelectOneDialog`.
+ * @param {Object} st - Relation instance state.
+ * @param {Object} opts - Dialog options (relationData, title, onSelect callback, filters, allow_new, etc.).
+ */
 function openSelectOneDialog(st, opts) {
   if (_deps.openSelectOneDialog) _deps.openSelectOneDialog(st, opts);
 }
 
+/**
+ * @description Initializes a new relation instance inside a container element.
+ * Delegates to `_deps.initRelationInstance`.
+ * @param {HTMLElement} container - DOM container for the relation.
+ * @param {Object} rel - Relation JSON data.
+ * @param {Object} opts - Initialization options (showJsonEditor, isNested, etc.).
+ * @returns {Object|null} The created relation instance state, or null.
+ */
 function initRelationInstance(container, rel, opts) {
   if (_deps.initRelationInstance) return _deps.initRelationInstance(container, rel, opts);
   return null;
 }
 
+/**
+ * @description Clones a relation state for use inside selection dialogs, optionally clearing
+ * items and overriding rel_options. Delegates to `_deps.cloneRelationForSelection`.
+ * @param {Object} st - Source relation instance state.
+ * @param {boolean} clearItems - Whether to clear items in the clone.
+ * @param {Object} overrideOptions - rel_options overrides for the cloned relation.
+ * @returns {Object|null} Cloned relation JSON data, or null.
+ */
 function cloneRelationForSelection(st, clearItems, overrideOptions) {
   if (_deps.cloneRelationForSelection) return _deps.cloneRelationForSelection(st, clearItems, overrideOptions);
   return null;
 }
 
+/**
+ * @description Wires up search/filter functionality inside a selection dialog.
+ * Delegates to `_deps.setupSelectionSearch`.
+ * @param {HTMLElement} dialog - The dialog DOM element.
+ * @param {Object} instanceSt - The relation instance state inside the dialog.
+ */
 function setupSelectionSearch(dialog, instanceSt) {
   if (_deps.setupSelectionSearch) _deps.setupSelectionSearch(dialog, instanceSt);
 }
 
+/**
+ * @description Returns the HTML string for the selection search bar UI.
+ * Delegates to `_deps.selectionSearchHtml`.
+ * @returns {string} HTML markup for the search bar.
+ */
 function selectionSearchHtml() {
   if (_deps.selectionSearchHtml) return _deps.selectionSearchHtml();
   return '';
 }
 
+/**
+ * @description Retrieves the row ID (typically the first column value) for a row in a selection context.
+ * Delegates to `_deps.getSelectionRowId`.
+ * @param {Object} st - Relation instance state.
+ * @param {number} rowIdx - Row index.
+ * @returns {*} Row ID value, or null.
+ */
 function getSelectionRowId(st, rowIdx) {
   if (_deps.getSelectionRowId) return _deps.getSelectionRowId(st, rowIdx);
   return null;
 }
 
+/**
+ * @description Retrieves supplementary selection options (fixed, recently-used, most-used lists)
+ * for an association column's companion dropdown. Delegates to `_deps.getAssociationSupplementaryOptions`.
+ * @param {Object} st - Relation instance state.
+ * @param {string} colName - Column name.
+ * @returns {Object} Object with `fixed`, `recentlyUsed`, `mostUsed` arrays and `hasAccordion` boolean.
+ */
 function getAssociationSupplementaryOptions(st, colName) {
   if (_deps.getAssociationSupplementaryOptions) return _deps.getAssociationSupplementaryOptions(st, colName);
   return { fixed: [], recentlyUsed: [], mostUsed: [], hasAccordion: false };
 }
 
+/**
+ * @description Records a foreign key as recently used for an association column.
+ * Delegates to `_deps.updateRecentlyUsed`.
+ * @param {Object} st - Relation instance state.
+ * @param {string} colName - Column name.
+ * @param {string} key - The foreign key value that was used.
+ */
 function updateRecentlyUsed(st, colName, key) {
   if (_deps.updateRecentlyUsed) _deps.updateRecentlyUsed(st, colName, key);
 }
 
+/**
+ * @description Recalculates the most-used foreign keys for an association column.
+ * Delegates to `_deps.recalcMostUsed`.
+ * @param {Object} st - Relation instance state.
+ * @param {string} colName - Column name.
+ */
 function recalcMostUsed(st, colName) {
   if (_deps.recalcMostUsed) _deps.recalcMostUsed(st, colName);
 }
 
+/**
+ * @description Synchronizes the display of a nested association relation after changes
+ * (e.g., re-syncs source data). Delegates to `_deps.syncAssociationDisplay`.
+ * @param {Object} nestedSt - Nested relation instance state.
+ */
 function syncAssociationDisplay(nestedSt) {
   if (_deps.syncAssociationDisplay) _deps.syncAssociationDisplay(nestedSt);
 }
 
+/**
+ * @description Returns the global map of all loaded entity JSON objects, keyed by entity name.
+ * @returns {Object} Map of entity name → entity JSON.
+ */
 function getAllEntities() {
   return _deps.all_entities || {};
 }
 
+/**
+ * @description Resolves a human-readable label for an association foreign key reference.
+ * If the association config specifies `counterpart_display_atts`, looks up the counterpart
+ * entity's data to build a composite label from those attributes. Falls back to
+ * "entityName #fkId" format. Uses deep-lookup into `getAllEntities()`.
+ * @param {string} counterpartName - Name of the counterpart entity.
+ * @param {string|number} fkId - Foreign key ID in the counterpart entity.
+ * @param {Object} config - Association configuration with `counterparts` array.
+ * @returns {string} Display label for the referenced record.
+ */
 export function resolveAssociationFkLabel(counterpartName, fkId, config) {
   const counterparts = config && config.counterparts ? config.counterparts : [];
   const singleCounterpart = counterparts.length === 1;
@@ -107,6 +230,21 @@ export function resolveAssociationFkLabel(counterpartName, fkId, config) {
   return singleCounterpart ? '#' + fkId : counterpartName + ' #' + fkId;
 }
 
+/**
+ * @description Builds a companion dropdown button (▼) for an association cell that provides
+ * quick-access to fixed, recently-used, and most-used foreign key options organized in
+ * accordion-style sections. Clicking an option adds the association bidirectionally.
+ * Returns null if no supplementary options are available.
+ * Pattern: Creates a self-contained dropdown with click-outside-to-close behavior.
+ * @param {number} rowIdx - Row index in the relation.
+ * @param {number} colIdx - Column index of the association attribute.
+ * @param {boolean} editable - Whether the cell is in edit mode.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} actualRow - The actual row data array.
+ * @param {Object} config - Association configuration.
+ * @param {Function} rebuildCell - Callback to rebuild the cell after changes.
+ * @returns {HTMLElement|null} The dropdown container element, or null if no options.
+ */
 export function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, actualRow, config, rebuildCell) {
   const colName = st.columnNames[colIdx];
   const supp = getAssociationSupplementaryOptions(st, colName);
@@ -132,6 +270,9 @@ export function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, 
   let dropdownEl = null;
   let isOpen = false;
 
+  /**
+   * @description Closes the companion dropdown by removing its DOM element and resetting state.
+   */
   function closeDropdown() {
     if (dropdownEl) {
       dropdownEl.remove();
@@ -140,6 +281,11 @@ export function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, 
     isOpen = false;
   }
 
+  /**
+   * @description Toggles the companion dropdown open/closed. When opening, builds the dropdown
+   * DOM with accordion-style sections (fixed, recently-used, most-used) and registers a
+   * click-outside listener for auto-close behavior.
+   */
   function openDropdown() {
     if (isOpen) { closeDropdown(); return; }
     isOpen = true;
@@ -209,6 +355,14 @@ export function buildAssociationCompanionDropdown(rowIdx, colIdx, editable, st, 
   return container;
 }
 
+/**
+ * @description Opens a relation's data in a new browser tab by serializing it to sessionStorage
+ * (with localStorage fallback) and navigating to relation.html with a token parameter.
+ * Uses a unique token key to pass potentially large JSON data across tabs without URL limits.
+ * @param {Object} relationData - The full relation JSON data to open.
+ * @param {Object} st - Relation instance state (used for column name).
+ * @param {number} colIdx - Column index (used for fallback naming).
+ */
 export function openRelationInNewTab(relationData, st, colIdx) {
   const colName = st.columnNames[colIdx] || '';
   const relName = relationData?.name || colName;
@@ -223,6 +377,20 @@ export function openRelationInNewTab(relationData, st, colIdx) {
   window.open('/relation.html?open_tab_token=' + encodeURIComponent(token) + '&open_tab_rel=' + encodeURIComponent(relName), '_blank');
 }
 
+/**
+ * @description Builds the DOM element for an association cell in the table view.
+ * Handles two modes based on `cardinality_max`:
+ * - max=1: Shows inline label with select/clear buttons and companion dropdown
+ * - max!=1: Shows a button with item count and an "open in new tab" button
+ * Creates a self-rebuilding cell via closure over `rebuildCell`.
+ * @param {Object} value - The association relation object (with .items array).
+ * @param {number} rowIdx - Row index in the parent relation.
+ * @param {number} colIdx - Column index of the association attribute.
+ * @param {boolean} editable - Whether editing is allowed.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} [rowRef] - Optional direct row reference (avoids re-lookup).
+ * @returns {HTMLElement} The association cell wrapper div.
+ */
 export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef) {
   const wrapper = document.createElement('div');
   wrapper.className = 'assoc-cell';
@@ -305,6 +473,11 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
   return wrapper;
 }
 
+/**
+ * @description Creates a blank pointer relation structure with standard columns (id, entity, foreign_key)
+ * and default rel_options. Used when a pointer cell has no existing data and needs initialization.
+ * @returns {Object} Empty pointer relation JSON with `pot: 'relation'`, standard columns, and empty items.
+ */
 export function createEmptyPointerRelation() {
   return {
     pot: 'relation',
@@ -330,6 +503,12 @@ export function createEmptyPointerRelation() {
   };
 }
 
+/**
+ * @description Calculates the next auto-increment ID for a pointer relation by finding
+ * the maximum existing ID and adding 1. Returns "1" for empty relations.
+ * @param {Object} pointerRelation - Pointer relation object with .items array.
+ * @returns {string} Next ID as a string.
+ */
 export function getNextPointerId(pointerRelation) {
   let maxId = 0;
   if (pointerRelation && pointerRelation.items) {
@@ -341,6 +520,13 @@ export function getNextPointerId(pointerRelation) {
   return String(maxId + 1);
 }
 
+/**
+ * @description Retrieves the `.date` sub-configuration for a column if it is a date-kind attribute.
+ * Checks that the column definition has `attribute_kind` including 'date'.
+ * @param {number} colIdx - Column index.
+ * @param {Object} st - Relation instance state.
+ * @returns {Object|null} The date configuration object, or null if not a date column.
+ */
 export function getColumnDateConfig(colIdx, st) {
   if (!st || !st.relation || !st.relation.columns) return null;
   const colName = st.columnNames[colIdx];
@@ -351,6 +537,13 @@ export function getColumnDateConfig(colIdx, st) {
   return null;
 }
 
+/**
+ * @description Checks whether a column is a fully-configured date attribute with calendar_s defined.
+ * More strict than `getColumnDateConfig` — also verifies `date.calendar_s` is an array.
+ * @param {number} colIdx - Column index.
+ * @param {Object} st - Relation instance state.
+ * @returns {boolean} True if the column is a date attribute with calendar configuration.
+ */
 export function isAttDateColumn(colIdx, st) {
   if (!st || !st.relation || !st.relation.columns) return false;
   const colName = st.columnNames[colIdx];
@@ -358,6 +551,14 @@ export function isAttDateColumn(colIdx, st) {
   return typeof colDef === 'object' && colDef !== null && Array.isArray(colDef.attribute_kind) && colDef.attribute_kind.includes('date') && colDef.date && Array.isArray(colDef.date.calendar_s);
 }
 
+/**
+ * @description Extracts a numeric date value (JDN + fractional time) from various input formats:
+ * - Number: returned as-is
+ * - Object with `.numeric`: extracts that property
+ * - Date string: parsed via `new Date()` and converted to JDN + time fraction
+ * @param {*} val - Date value in any supported format.
+ * @returns {number|null} Numeric JDN-based date value, or null if unparseable.
+ */
 export function getAttDateNumeric(val) {
   if (val === null || val === undefined) return null;
   if (typeof val === 'number') return val;
@@ -373,6 +574,13 @@ export function getAttDateNumeric(val) {
   return null;
 }
 
+/**
+ * @description Converts a numeric JDN-based date value to a Gregorian display string
+ * in "YYYY-MM-DD HH:MM:SS" format. Extracts integer JDN for the date and fractional
+ * part for time (seconds = frac × 86400).
+ * @param {number} numeric - Numeric date value (JDN + time fraction).
+ * @returns {string} Formatted Gregorian date-time string, or empty string if invalid.
+ */
 export function numericToGregorianDisplay(numeric) {
   if (numeric === null || numeric === undefined || isNaN(numeric)) return '';
   const jdn = Math.floor(numeric);
@@ -385,6 +593,16 @@ export function numericToGregorianDisplay(numeric) {
   return `${greg.year}-${String(greg.month).padStart(2, '0')}-${String(greg.day).padStart(2, '0')} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+/**
+ * @description Converts calendar-specific date components (year, month, day, hour, etc.) to a
+ * single numeric value (JDN + time fraction). Handles special time systems:
+ * - French Republican decimal time (10-hour day)
+ * - Swatch Internet Time (.beats)
+ * - Standard 24-hour time for all other calendars
+ * @param {string} calendarId - Calendar system identifier (e.g. 'gregorian', 'french_republican').
+ * @param {Object} components - Date/time components {year, month, day, hour, minute, second, ...}.
+ * @returns {number|null} Numeric JDN-based value, or null if JDN conversion fails.
+ */
 export function componentsToNumeric(calendarId, components) {
   if (!components) return null;
   const jdn = calendarToJDN(calendarId, components);
@@ -406,6 +624,20 @@ export function componentsToNumeric(calendarId, components) {
   return jdn + timeFrac;
 }
 
+/**
+ * @description Builds a DOM panel for editing/viewing date components in a specific calendar system.
+ * Renders one numeric input per calendar unit (year, month, day, hour, etc.) filtered by
+ * min/max unit range. Includes auto-weekday display and Gregorian-equivalent conversion
+ * for non-Gregorian calendars. Each input triggers `onComponentChange` on modification.
+ * Pattern: Self-contained panel with internal state tracking via closure.
+ * @param {string} calendarId - Calendar system identifier.
+ * @param {string} minUnit - Least significant unit to show (e.g. 'year' = coarsest).
+ * @param {string} maxUnit - Most significant unit to show (e.g. 'second' = finest).
+ * @param {Object} components - Initial date/time component values.
+ * @param {boolean} editable - Whether inputs are enabled.
+ * @param {Function} onComponentChange - Callback invoked with updated components on change.
+ * @returns {HTMLElement} The calendar panel DOM element.
+ */
 export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, editable, onComponentChange) {
   const calDef = CALENDAR_DEFINITIONS[calendarId];
   if (!calDef) {
@@ -483,6 +715,10 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
   const wdSpan = document.createElement('span');
   wdSpan.className = 'weekday-display';
   wdSpan.style.cssText = 'font-size: 12px; color: var(--muted-foreground); padding-bottom: 2px;';
+  /**
+   * @description Updates the weekday display span by computing the day-of-week from
+   * the current date components via JDN conversion and looking up localized weekday names.
+   */
   function updateWeekday() {
     if (!autoWeekday) return;
     if (currentComponents.year && currentComponents.month && currentComponents.day) {
@@ -505,6 +741,10 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
     const convSpan = document.createElement('span');
     convSpan.className = 'calendar-gregorian-equiv';
     convSpan.style.cssText = 'font-size: 11px; color: var(--muted-foreground); margin-left: 8px; padding-bottom: 2px;';
+    /**
+     * @description Updates the Gregorian-equivalent display span by converting the current
+     * calendar components to a JDN and then to Gregorian date format.
+     */
     function updateConv() {
       const jdn = calendarToJDN(calendarId, currentComponents);
       if (jdn !== null) {
@@ -522,6 +762,18 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
   return wrapper;
 }
 
+/**
+ * @description Builds a complete date input widget supporting multiple calendar systems.
+ * For single-calendar configs, renders one panel directly. For multi-calendar configs,
+ * renders a tab bar for switching between calendars with automatic component conversion
+ * between calendar systems. Handles value parsing from numeric, object, or null formats.
+ * Pattern: Tab-based UI with internal state for active calendar and components.
+ * @param {*} value - Current date value (numeric, {numeric, calendar, components} object, or null).
+ * @param {Object} dateCfg - Date attribute configuration with `calendar_s` array.
+ * @param {boolean} editable - Whether editing is allowed.
+ * @param {Function} onChange - Callback invoked with {numeric, calendar, components} on change.
+ * @returns {HTMLElement} The date input widget DOM element.
+ */
 export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   const calendarList = Array.isArray(dateCfg.calendar_s) ? dateCfg.calendar_s : [];
   const activeCalendars = calendarList.filter(c => c.active !== false);
@@ -576,6 +828,15 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   let activeComps = { ...currentComponents };
   let activeCalId = selectedCalendar;
 
+  /**
+   * @description Converts date/time components from one calendar system to another by
+   * round-tripping through JDN. Preserves time components (hour, minute, etc.) across
+   * conversion since they are calendar-independent.
+   * @param {string} targetCalId - Target calendar system identifier.
+   * @param {string} srcCalId - Source calendar system identifier.
+   * @param {Object} srcComps - Source date/time components.
+   * @returns {Object} Converted date/time components in the target calendar system.
+   */
   function convertComponentsTo(targetCalId, srcCalId, srcComps) {
     if (targetCalId === srcCalId) return { ...srcComps };
     const jdn = calendarToJDN(srcCalId, srcComps);
@@ -586,6 +847,11 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
     return converted;
   }
 
+  /**
+   * @description Renders the calendar panel for the currently active calendar tab.
+   * Clears the panel container and rebuilds it with the active calendar's configuration
+   * and current component values. Wires up the onChange callback for component updates.
+   */
   function renderActivePanel() {
     panelContainer.innerHTML = '';
     const calEntry = activeCalendars.find(c => c.calendar === activeCalId);
@@ -629,11 +895,29 @@ export function buildCalendarDateInput(value, dateCfg, editable, onChange) {
   return outerWrapper;
 }
 
+/**
+ * @description Builds a dynamic multi-value input widget for array-typed attributes.
+ * Supports various base types: text, number, int, float, boolean, date, datetime, time,
+ * email, tel, url, color, search, textarea, and keyvalue (key-label pairs).
+ * Each entry has a remove button; an add button appends new entries with type-appropriate
+ * defaults. Auto-focuses the last added input. Changes propagate via `onChange` callback.
+ * Pattern: Internal `renderEntries()` closure rebuilds the entire list on add/remove.
+ * @param {Array} values - Initial array of values.
+ * @param {string} baseType - The base input type for each entry.
+ * @param {boolean} editable - Whether editing is allowed.
+ * @param {Function} onChange - Callback invoked with the updated array on any change.
+ * @returns {HTMLElement} The multi-input wrapper DOM element.
+ */
 export function buildMultiInput(values, baseType, editable, onChange) {
   const wrapper = document.createElement('div');
   wrapper.className = 'multi-input-wrapper';
   const arr = Array.isArray(values) ? [...values] : [];
 
+  /**
+   * @description Rebuilds the entire multi-input entry list from the current array state.
+   * Creates one row per entry with type-appropriate inputs (text, number, checkbox, color,
+   * date, textarea, keyvalue pairs) and remove buttons. Called on initial render, add, and remove.
+   */
   function renderEntries() {
     wrapper.innerHTML = '';
     const list = document.createElement('div');
@@ -775,6 +1059,19 @@ export function buildMultiInput(values, baseType, editable, onChange) {
   return wrapper;
 }
 
+/**
+ * @description Builds the DOM element for a pointer cell in the table view.
+ * Similar structure to `buildAssociationCell` but for pointer-type attributes (unidirectional
+ * references). Handles cardinality_max=1 (inline display with select/clear) and
+ * multi-pointer mode (count button). Unlike associations, pointers do not sync bidirectionally.
+ * @param {Object} value - The pointer relation object (with .items array).
+ * @param {number} rowIdx - Row index in the parent relation.
+ * @param {number} colIdx - Column index of the pointer attribute.
+ * @param {boolean} editable - Whether editing is allowed.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} [rowRef] - Optional direct row reference.
+ * @returns {HTMLElement} The pointer cell wrapper div.
+ */
 export function buildPointerCell(value, rowIdx, colIdx, editable, st, rowRef) {
   const wrapper = document.createElement('div');
   wrapper.className = 'assoc-cell';
@@ -842,6 +1139,17 @@ export function buildPointerCell(value, rowIdx, colIdx, editable, st, rowRef) {
   return wrapper;
 }
 
+/**
+ * @description Opens a select-one dialog for choosing a pointer target record.
+ * Reads the pointer config to determine the target entity, loads its data from
+ * `getAllEntities()`, and passes filters/allow_new/allow_new_fast config to the dialog.
+ * On selection, calls `addPointerRecord` and triggers cell rebuild.
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the pointer attribute.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} rowRef - Direct row data reference.
+ * @param {Function} onCellRebuild - Callback to rebuild the cell after selection.
+ */
 export function openPointerSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
   const att = getAtt(st, colIdx);
   const config = getPointerConfig(att);
@@ -872,6 +1180,17 @@ export function openPointerSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
   });
 }
 
+/**
+ * @description Adds a pointer record linking a row to a target entity/ID. Creates the pointer
+ * relation structure if it doesn't exist. Enforces cardinality_max=1 by clearing existing items.
+ * Prevents duplicate pointers. Logs the operation and re-renders if the row is already saved.
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the pointer attribute.
+ * @param {string} targetName - Target entity name.
+ * @param {string} targetId - Target record ID.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} rowRef - Direct row data reference.
+ */
 export function addPointerRecord(rowIdx, colIdx, targetName, targetId, st, rowRef) {
   const row = rowRef || st.relation.items[rowIdx];
   let ptrRelation = row[colIdx];
@@ -910,6 +1229,15 @@ export function addPointerRecord(rowIdx, colIdx, targetName, targetId, st, rowRe
   showToast(tf('relation.toast.pointer_created', {name: targetName, id: targetId}), 'success');
 }
 
+/**
+ * @description Removes a pointer record at the given index from a pointer cell.
+ * Splices the item from the pointer relation's items array, logs the operation,
+ * re-renders the table, and shows a success toast.
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the pointer attribute.
+ * @param {number} ptrItemIdx - Index of the pointer item to remove within the pointer relation's items.
+ * @param {Object} st - Relation instance state.
+ */
 export function removePointerRecord(rowIdx, colIdx, ptrItemIdx, st) {
   const row = st.relation.items[rowIdx];
   const ptrRelation = row[colIdx];
@@ -933,6 +1261,17 @@ export function removePointerRecord(rowIdx, colIdx, ptrItemIdx, st) {
   showToast(tf('relation.toast.pointer_removed', {name: targetName, id: targetId}), 'success');
 }
 
+/**
+ * @description Opens a select-one dialog for choosing an association counterpart record.
+ * Reads the association config to determine the first counterpart entity, resolves its
+ * display name (with i18n support), and passes filters/allow_new/allow_new_fast to the dialog.
+ * On selection, creates a bidirectional association and rebuilds the cell.
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the association attribute.
+ * @param {Object} st - Relation instance state.
+ * @param {Array} rowRef - Direct row data reference.
+ * @param {Function} onCellRebuild - Callback to rebuild the cell after selection.
+ */
 export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
   const att = getAtt(st, colIdx);
   const config = getAssociationConfig(att);
@@ -968,6 +1307,19 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
   });
 }
 
+/**
+ * @description Creates a bidirectional association between the current row and a counterpart record.
+ * Initializes the association relation if needed, enforces cardinality_max=1 by clearing
+ * existing items, adds the new association item, and syncs the counterpart side.
+ * Only performs sync/logging/rendering for already-saved rows (not unsaved new rows).
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the association attribute.
+ * @param {string} counterpartName - Counterpart entity name.
+ * @param {string} counterpartId - Counterpart record ID.
+ * @param {string|null} counterpartAttName - Name of the counterpart's association attribute (for targeted sync).
+ * @param {Object} st - Relation instance state.
+ * @param {Array} rowRef - Direct row data reference.
+ */
 export function addAssociationBidirectional(rowIdx, colIdx, counterpartName, counterpartId, counterpartAttName, st, rowRef) {
   const row = rowRef || st.relation.items[rowIdx];
   let assocRelation = row[colIdx];
@@ -1003,6 +1355,15 @@ export function addAssociationBidirectional(rowIdx, colIdx, counterpartName, cou
   showToast(tf('relation.toast.assoc_created', {name: counterpartName, id: counterpartId}), 'success');
 }
 
+/**
+ * @description Removes an association record at the given index, syncing the removal bidirectionally.
+ * Splices the item from the association relation, calls `syncCounterpartAssociation` with 'remove',
+ * logs the operation, re-renders the table, and shows a success toast.
+ * @param {number} rowIdx - Row index.
+ * @param {number} colIdx - Column index of the association attribute.
+ * @param {number} assocItemIdx - Index of the association item to remove.
+ * @param {Object} st - Relation instance state.
+ */
 export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st) {
   const row = st.relation.items[rowIdx];
   const assocRelation = row[colIdx];
@@ -1040,6 +1401,20 @@ export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st) {
   showToast(tf('relation.toast.assoc_removed', {name: counterpartName, id: counterpartId}), 'success');
 }
 
+/**
+ * @description Synchronizes the counterpart side of a bidirectional association.
+ * Finds the counterpart entity in `getAllEntities()`, locates the association column
+ * (by explicit name or by scanning for matching counterpart config), finds the target row,
+ * and either adds or removes the reciprocal association item.
+ * Pattern: Scans counterpart columns to find the matching association attribute if
+ * `counterpartAttName` is not specified.
+ * @param {string} counterpartName - Counterpart entity name.
+ * @param {string} counterpartRowId - ID of the counterpart row to update.
+ * @param {string} myEntityName - This entity's name (for the reciprocal reference).
+ * @param {string} myRowId - This row's ID (for the reciprocal reference).
+ * @param {string} action - 'add' or 'remove'.
+ * @param {string|null} counterpartAttName - Explicit counterpart association attribute name.
+ */
 export function syncCounterpartAssociation(counterpartName, counterpartRowId, myEntityName, myRowId, action, counterpartAttName) {
   const counterpartJson = getAllEntities()[counterpartName];
   if (!counterpartJson) return;
@@ -1086,6 +1461,14 @@ export function syncCounterpartAssociation(counterpartName, counterpartRowId, my
   }
 }
 
+/**
+ * @description Handles the "Add" action from the nested association relation toolbar.
+ * Reads the parent association's config to determine available counterparts.
+ * If there is exactly one counterpart, proceeds directly; if multiple, shows a
+ * counterpart picker dialog for the user to choose.
+ * @param {Object} nestedSt - Nested relation instance state (with `_parentAssociation` metadata).
+ * @param {string} mode - Selection mode: 'one' for select-one, 'many' for select-many.
+ */
 export function handleAssocAddFromToolbar(nestedSt, mode) {
   const pa = nestedSt._parentAssociation;
   if (!pa) return;
@@ -1104,6 +1487,13 @@ export function handleAssocAddFromToolbar(nestedSt, mode) {
   }
 }
 
+/**
+ * @description Shows a modal dialog allowing the user to pick from multiple counterpart entities.
+ * Renders one button per counterpart with click-to-select behavior and overlay-click-to-close.
+ * Used when an association has multiple possible counterpart entities.
+ * @param {Array} counterparts - Array of counterpart definitions (string or {counterpart_entity}).
+ * @param {Function} onSelect - Callback invoked with the selected counterpart definition.
+ */
 export function showCounterpartPicker(counterparts, onSelect) {
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -1144,6 +1534,14 @@ export function showCounterpartPicker(counterparts, onSelect) {
   dialog.querySelector('.btn-close-dialog').addEventListener('click', cleanup);
 }
 
+/**
+ * @description Collects all foreign keys currently associated in a nested association relation,
+ * optionally filtered by counterpart entity name. Uses the source association relation
+ * (via `_sourceAssocRelation`) to get the canonical data.
+ * @param {Object} nestedSt - Nested relation instance state.
+ * @param {string} [counterpartName] - Optional filter by counterpart entity name.
+ * @returns {Set<string>} Set of foreign key strings currently associated.
+ */
 export function getAssociatedForeignKeys(nestedSt, counterpartName) {
   const keys = new Set();
   if (!nestedSt || !nestedSt.relation) return keys;
@@ -1163,6 +1561,12 @@ export function getAssociatedForeignKeys(nestedSt, counterpartName) {
   return keys;
 }
 
+/**
+ * @description Finds the index of the ID column in a columns definition object.
+ * Checks for both shorthand ('id' string) and object-form ({attribute_kind: ['id']}).
+ * @param {Object} columns - Columns definition map (name → type/definition).
+ * @returns {number} Index of the ID column, or -1 if not found.
+ */
 export function findIdColIdx(columns) {
   const colEntries = Object.entries(columns);
   return colEntries.findIndex(([name, type]) => {
@@ -1175,6 +1579,18 @@ export function findIdColIdx(columns) {
   });
 }
 
+/**
+ * @description Finds counterpart record IDs that are "occupied" — i.e., already linked to a
+ * different record via a cardinality_max=1 association. Used to exclude already-taken
+ * counterpart records from selection dialogs (prevents violating cardinality constraints).
+ * A record is considered occupied if it has an association item pointing to a different
+ * entity/row than the current one.
+ * @param {Object} counterpartJson - Counterpart entity JSON data.
+ * @param {string} counterpartAttName - Name of the association attribute on the counterpart side.
+ * @param {string} myEntityName - Current entity name.
+ * @param {string} myRowId - Current row ID.
+ * @returns {Set<string>} Set of counterpart record IDs that are occupied by other associations.
+ */
 export function getCounterpartOccupiedIds(counterpartJson, counterpartAttName, myEntityName, myRowId) {
   if (!counterpartAttName || !counterpartJson) return new Set();
   const counterpartCols = Object.keys(counterpartJson.columns);
@@ -1203,6 +1619,17 @@ export function getCounterpartOccupiedIds(counterpartJson, counterpartAttName, m
   return occupied;
 }
 
+/**
+ * @description Performs the actual association add operation for a chosen counterpart.
+ * Filters out already-associated and occupied-by-others records, then opens either:
+ * - 'one' mode: select-one dialog with filtered counterpart data
+ * - 'many' mode: select-many dialog with multicheck
+ * After selection, creates bidirectional associations and syncs the nested relation display.
+ * @param {Object} nestedSt - Nested relation instance state.
+ * @param {Object} pa - Parent association metadata (_parentAssociation) with parentSt, parentRowIdx, parentColIdx, config.
+ * @param {Object|string} counterpartDef - Counterpart definition (string name or {counterpart_entity, counterpart_association_att}).
+ * @param {string} mode - 'one' for single selection, 'many' for multi-selection.
+ */
 export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
   const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
   const counterpartAttName = typeof counterpartDef === 'object' ? counterpartDef.counterpart_association_att : null;
@@ -1260,6 +1687,17 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
   }
 }
 
+/**
+ * @description Reconciles the current association state with a new set of selected IDs from
+ * a select-many dialog. Computes diffs (items to add vs remove), processes removals first
+ * then additions, syncs counterparts bidirectionally for each change, and shows a summary toast.
+ * Re-renders both parent and nested tables after all changes.
+ * @param {Object} nestedSt - Nested relation instance state.
+ * @param {Object} pa - Parent association metadata.
+ * @param {string} counterpartName - Counterpart entity name.
+ * @param {string|null} counterpartAttName - Counterpart association attribute name.
+ * @param {Array<string>} newSelectedIds - Complete set of IDs that should be associated after the operation.
+ */
 export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAttName, newSelectedIds) {
   const parentSt = pa.parentSt;
   const parentRowIdx = pa.parentRowIdx;
@@ -1332,6 +1770,17 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   }
 }
 
+/**
+ * @description Opens a select-many dialog for bulk association management. Clones the counterpart
+ * relation with multicheck enabled, pre-selects already-associated rows, and presents a
+ * dialog with search, confirm, and close buttons. On confirm, collects all selected row IDs
+ * and passes them to `onDone`. Properly cleans up the relation instance on close.
+ * Note: Dialog strings are currently hardcoded in Portuguese — potential i18n issue.
+ * @param {Object} counterpartJson - Counterpart entity JSON data.
+ * @param {string} counterpartName - Counterpart entity name (used in dialog title).
+ * @param {Set<string>} alreadyAssociated - Set of IDs already associated (pre-selected).
+ * @param {Function} onDone - Callback invoked with array of selected IDs on confirm.
+ */
 export function openAssocSelectManyDialog(counterpartJson, counterpartName, alreadyAssociated, onDone) {
   const relCopy = cloneRelationForSelection({ relation: counterpartJson }, false, { show_multicheck: true });
   const dialogId = `assoc-select-many-${Date.now()}`;

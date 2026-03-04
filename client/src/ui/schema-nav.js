@@ -1,15 +1,56 @@
+/**
+ * @file schema-nav.js
+ * Schema.org hierarchy navigation menu component.
+ *
+ * Renders a top-level navigation bar of Schema.org entity categories (Person, Organization, Place, etc.)
+ * with expandable dropdown/accordion panels for browsing ~916 entities in the hierarchy.
+ *
+ * Architecture:
+ * - Uses `SCHEMA_HIERARCHY` and `getSchemaEntity` from `schema-registry.js` for entity data
+ * - Distinguishes "virtual" entities (no real columns beyond meta keys) from "real" ones (have data columns)
+ * - Virtual leaf entities are hidden; virtual non-leaf entities render as folder-style accordion headers
+ * - Real entities render as clickable buttons that call `deps.loadRelation(entity)`
+ * - Supports nested accordion (levels 0–1) and floating sub-panels (level 2+)
+ * - Global click-outside and Escape key handlers close all open panels
+ *
+ * Patterns:
+ * - DOM is built imperatively via `document.createElement` (no framework)
+ * - `deps` object provides external dependencies (`loadRelation`, `getLang`)
+ * - Module-level variables `_docClickHandler` / `_docKeyHandler` track global listeners for cleanup
+ *
+ * Potential issues:
+ * - No debounce on rapid clicks; toggling dropdowns during animation could cause visual flicker
+ * - `getLabel` falls back to entity `name` string if no title found, but `name` is the raw Schema.org
+ *   type name (e.g. "LocalBusiness") — acceptable but not localized
+ * - `buildAccordionEntries` is recursive with no depth guard — safe in practice because Schema.org
+ *   hierarchy is finite (~5 levels deep), but a circular reference in `SCHEMA_HIERARCHY` would
+ *   cause infinite recursion
+ */
+
 import { SCHEMA_HIERARCHY, getSchemaEntity } from '../schema/schema-registry.js';
 
+/** @const {string[]} META_ONLY_KEYS - Column names considered meta/structural, not real data columns */
 var META_ONLY_KEYS = ['id', 'is_a', 'can_be'];
 
+/** @const {string[]} LEVEL1_ORDER - Top-level Schema.org categories shown in the navigation bar */
 var LEVEL1_ORDER = [
   'Person', 'Organization', 'Place', 'Action', 'Event',
   'Product', 'CreativeWork', 'Intangible', 'MedicalEntity', 'BioChemEntity', 'Taxon'
 ];
 
+/** @type {Function|null} Module-level reference to the document click handler for cleanup */
 var _docClickHandler = null;
+/** @type {Function|null} Module-level reference to the document keydown handler for cleanup */
 var _docKeyHandler = null;
 
+/**
+ * Determines whether a Schema.org entity is "virtual" (has no real data columns).
+ * Virtual entities serve only as hierarchy grouping nodes and cannot be loaded as relations.
+ *
+ * @param {string} name - The Schema.org entity type name (e.g. "Thing", "Person")
+ * @returns {boolean} True if the entity has no columns beyond meta keys (id, is_a, can_be),
+ *   or if the entity definition is not found
+ */
 function isVirtualEntity(name) {
   var entity = getSchemaEntity(name);
   if (!entity || !entity.columns) return true;
@@ -18,15 +59,36 @@ function isVirtualEntity(name) {
   return realCols.length === 0;
 }
 
+/**
+ * Gets the child entity names for a given parent in the Schema.org hierarchy.
+ *
+ * @param {string} name - Parent entity type name
+ * @returns {string[]} Array of child entity type names, or empty array if none
+ */
 function getChildren(name) {
   var h = SCHEMA_HIERARCHY[name];
   return h ? h.children : [];
 }
 
+/**
+ * Checks whether an entity is a leaf node (has no children in the hierarchy).
+ *
+ * @param {string} name - Entity type name
+ * @returns {boolean} True if the entity has no children
+ */
 function isLeaf(name) {
   return getChildren(name).length === 0;
 }
 
+/**
+ * Gets the display label for an entity, localized to the current language.
+ * Falls back to English title, then to the raw entity name.
+ *
+ * @param {string} name - Entity type name
+ * @param {Object} deps - Dependencies object
+ * @param {Function} [deps.getLang] - Returns current language code (e.g. 'pt', 'en')
+ * @returns {string} Localized entity label
+ */
 function getLabel(name, deps) {
   var entity = getSchemaEntity(name);
   if (entity && entity.title) {
@@ -36,6 +98,12 @@ function getLabel(name, deps) {
   return name;
 }
 
+/**
+ * Closes all open dropdown panels, sub-panels, and accordion sections within the container.
+ * Also removes 'active' class from nav items and 'open' class from accordion bodies/chevrons.
+ *
+ * @param {HTMLElement} container - The root navigation container element
+ */
 function closeAllPanels(container) {
   container.querySelectorAll('.schema-nav-dropdown').forEach(function(d) {
     d.style.display = 'none';
@@ -54,6 +122,14 @@ function closeAllPanels(container) {
   });
 }
 
+/**
+ * Loads a Schema.org entity into the relation builder.
+ * Closes all open navigation panels before loading.
+ *
+ * @param {string} name - Entity type name to load
+ * @param {Object} deps - Dependencies object with `loadRelation` callback
+ * @param {HTMLElement} container - Navigation container (for closing panels)
+ */
 function loadEntity(name, deps, container) {
   var entity = getSchemaEntity(name);
   if (entity) {
@@ -62,6 +138,22 @@ function loadEntity(name, deps, container) {
   }
 }
 
+/**
+ * Recursively builds accordion-style navigation entries for a list of child entities.
+ *
+ * Rendering rules per entity type:
+ * - Virtual + leaf: skipped entirely (not visible)
+ * - Virtual + has children: renders as a folder row (chevron + label) with expandable accordion body
+ * - Real + has children: renders as a clickable entity button + chevron for expanding children;
+ *   at levels 0–1 uses inline accordion, at level 2+ uses floating sub-panels
+ * - Real + leaf: renders as a simple clickable button
+ *
+ * @param {string[]} children - Array of child entity type names to render
+ * @param {Object} deps - Dependencies object (`loadRelation`, `getLang`)
+ * @param {HTMLElement} container - Root navigation container (for `loadEntity` and panel management)
+ * @param {number} level - Current nesting depth (0 = top-level dropdown, affects rendering strategy)
+ * @returns {DocumentFragment} Fragment containing all rendered entry DOM elements
+ */
 function buildAccordionEntries(children, deps, container, level) {
   var frag = document.createDocumentFragment();
   children.forEach(function(childName) {
@@ -168,6 +260,21 @@ function buildAccordionEntries(children, deps, container, level) {
   return frag;
 }
 
+/**
+ * Renders the Schema.org navigation bar into the given container element.
+ *
+ * Creates a horizontal bar of top-level categories (Person, Organization, Place, etc.)
+ * each with expandable dropdown menus for browsing the full hierarchy. Sets up global
+ * event listeners for closing panels on outside click or Escape key.
+ *
+ * Cleans up any previously registered global event listeners before re-rendering,
+ * preventing listener accumulation on repeated calls.
+ *
+ * @param {HTMLElement} container - The DOM element to render the navigation into (will be cleared)
+ * @param {Object} deps - Dependencies object
+ * @param {Function} deps.loadRelation - Callback to load a selected entity as a relation
+ * @param {Function} [deps.getLang] - Returns current language code for label localization
+ */
 export function renderSchemaNav(container, deps) {
   if (!container) return;
 
@@ -260,6 +367,15 @@ export function renderSchemaNav(container, deps) {
   document.addEventListener('keydown', _docKeyHandler);
 }
 
+/**
+ * Builds a dropdown panel for a top-level entity, containing accordion entries
+ * for all its visible children (excluding virtual leaves).
+ *
+ * @param {string} parentName - The parent entity type name
+ * @param {Object} deps - Dependencies object
+ * @param {HTMLElement} rootContainer - Root navigation container (passed through to accordion entries)
+ * @returns {HTMLElement} A hidden div.schema-nav-dropdown element containing the child entries
+ */
 function buildDropdown(parentName, deps, rootContainer) {
   var dropdown = document.createElement('div');
   dropdown.className = 'schema-nav-dropdown';
@@ -274,6 +390,14 @@ function buildDropdown(parentName, deps, rootContainer) {
   return dropdown;
 }
 
+/**
+ * Toggles a dropdown panel's visibility. Closes all other panels first,
+ * then opens the target dropdown if it was previously closed.
+ *
+ * @param {HTMLElement} item - The `.schema-nav-item` element that owns the dropdown
+ * @param {HTMLElement} dropdown - The `.schema-nav-dropdown` element to toggle
+ * @param {HTMLElement} container - Root navigation container (for closing all panels)
+ */
 function toggleDropdown(item, dropdown, container) {
   var isOpen = dropdown.style.display === 'block';
   closeAllPanels(container);

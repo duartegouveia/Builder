@@ -1,3 +1,11 @@
+/**
+ * Schema.org Thing — root entity of the schema.org hierarchy.
+ * Entities: 1 (Thing)
+ * Hierarchy parent: none (root)
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~443
+ */
 export const SCHEMA_THING_JSON = {
   "pot": "relation",
   "guid": "",

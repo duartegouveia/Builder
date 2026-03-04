@@ -4,34 +4,67 @@ import { escapeHtml, getWcagContrastRatio, getContrastTextColor, computeQuartile
 import { generateCategoricalHistogramSVG, generateFrequencyTableHTML, generateBooleanHistogramSVG, generateBooleanFrequencyTableHTML, generateStatsExplanationsHTML, downloadBoxPlotImage, generateBoxPlotSVG, generateSkewnessSVG, generateKurtosisSVG, generateDateTimeBoxPlotSVG } from './charts.js';
 import { deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath } from '../core/hierarchy.js';
 
+/** @type {Object} Dependency injection container for external functions provided by relation-builder */
 let _deps = {};
 
+/**
+ * Registers external dependencies used throughout the column menu module.
+ * Uses the dependency injection pattern to decouple this module from relation-builder.
+ * All injected functions are accessed via local proxy functions (t, tf, el, renderTable, etc.).
+ * @param {Object} deps - Object containing function references (t, tf, el, renderTable, showToast, calculateStatistics, applyFilters, applySorting, getAtt, getAttI18nTitle, getI18nText, getColumnOptions, translateKind, isColumnVisible, getColumnWidth, insertColumnAfterInVisible, shouldShowHierarchy, showSortPanelDialog, getMultiBaseType, isLongPressJustTriggered)
+ */
 export function setColumnMenuDeps(deps) {
   _deps = deps;
 }
 
+/** @param {string} key - Translation key. @returns {string} Translated string or key as fallback. */
 function t(key) { return _deps.t ? _deps.t(key) : key; }
+/** @param {string} key - Translation key with variable placeholders. @param {Object} vars - Variables to interpolate. @returns {string} Translated string with variables substituted. */
 function tf(key, vars) { return _deps.tf ? _deps.tf(key, vars) : key; }
+/** @param {string} selector - CSS selector. @param {Object} st - Relation state. @returns {Element|null} Scoped DOM element. */
 function el(selector, st) { return _deps.el ? _deps.el(selector, st) : null; }
+/** @param {Object} st - Relation state to re-render. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
+/** @param {string} msg - Toast message. @param {string} type - Toast type ('success'|'info'|'warning'|'error'). */
 function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+/** @param {number} colIdx - Column index. @param {Object} st - Relation state. @returns {Object} Statistics object for the column. */
 function calculateStatistics(colIdx, st) { return _deps.calculateStatistics ? _deps.calculateStatistics(colIdx, st) : {}; }
+/** @param {Object} st - Relation state; recomputes filtered indices from current filters. */
 function applyFilters(st) { if (_deps.applyFilters) _deps.applyFilters(st); }
+/** @param {Object} st - Relation state; recomputes sorted indices from current sort criteria. */
 function applySorting(st) { if (_deps.applySorting) _deps.applySorting(st); }
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {Object|null} Attribute config object for the column. */
 function getAtt(st, colIdx) { return _deps.getAtt ? _deps.getAtt(st, colIdx) : null; }
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {string} Internationalized column title. */
 function getAttI18nTitle(st, colIdx) { return _deps.getAttI18nTitle ? _deps.getAttI18nTitle(st, colIdx) : (st.columnNames ? st.columnNames[colIdx] : ''); }
+/** @param {*} value - Value containing i18n variants. @param {string} lang - Language code. @returns {*} Localized text or original value. */
 function getI18nText(value, lang) { return _deps.getI18nText ? _deps.getI18nText(value, lang) : value; }
+/** @param {Object} st - Relation state. @param {string} colName - Column name. @returns {Object} Column options map (key→display HTML). */
 function getColumnOptions(st, colName) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {}; }
+/** @param {string} kind - Attribute kind identifier. @returns {string} Translated kind name in the current language. */
 function translateKind(kind) { return _deps.translateKind ? _deps.translateKind(kind) : kind; }
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {boolean} Whether the column is visible. */
 function isColumnVisible(st, colIdx) { return _deps.isColumnVisible ? _deps.isColumnVisible(st, colIdx) : true; }
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {number} Column width in pixels (0 = auto). */
 function getColumnWidth(st, colIdx) { return _deps.getColumnWidth ? _deps.getColumnWidth(st, colIdx) : 0; }
+/** @param {Object} st - Relation state. @param {string} src - Source column name. @param {string} newCol - New column name to insert after src. */
 function insertColumnAfterInVisible(st, src, newCol) { if (_deps.insertColumnAfterInVisible) _deps.insertColumnAfterInVisible(st, src, newCol); }
+/** @param {Object} st - Relation state. @returns {boolean} Whether hierarchy display is enabled. */
 function shouldShowHierarchy(st) { return _deps.shouldShowHierarchy ? _deps.shouldShowHierarchy(st) : false; }
+/** @param {Object} st - Relation state; opens the multi-column sort panel dialog. */
 function showSortPanelDialog(st) { if (_deps.showSortPanelDialog) _deps.showSortPanelDialog(st); }
+/** @param {string} type - Column type, possibly a multi-kind variant. @returns {string} The base type for multi-kind columns. */
 function getMultiBaseType(type) { return _deps.getMultiBaseType ? _deps.getMultiBaseType(type) : type; }
+/** @returns {boolean} Whether a touch long-press event just fired (prevents menu from closing on touch release). */
 function isLongPressJustTriggered() { return _deps.isLongPressJustTriggered ? _deps.isLongPressJustTriggered() : false; }
 
 
+/**
+ * Adjusts a floating menu's position to ensure it stays within the viewport.
+ * Checks all four edges (right, bottom, left, top) and repositions with a 10px margin.
+ * Pattern: Boundary-clamping for absolutely-positioned popup menus.
+ * @param {HTMLElement} menu - The menu DOM element with inline left/top styles.
+ */
 export function adjustMenuPosition(menu) {
   const rect = menu.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
@@ -63,6 +96,14 @@ export function adjustMenuPosition(menu) {
   }
 }
 
+/**
+ * Estimates the number of syllables in an English word using regex heuristics.
+ * Used by Flesch Reading Ease and Flesch-Kincaid readability score calculations.
+ * Pattern: Regex-based syllable counting (strips silent-e, counts vowel groups).
+ * Note: This is an approximation; non-English words may produce inaccurate results.
+ * @param {string} word - The word to count syllables for.
+ * @returns {number} Estimated syllable count (minimum 1).
+ */
 export function countSyllables(word) {
   word = word.toLowerCase().replace(/[^a-z]/g, '');
   if (word.length <= 2) return 1;
@@ -72,6 +113,20 @@ export function countSyllables(word) {
   return matches ? matches.length : 1;
 }
 
+/**
+ * Creates and displays the column context menu at the specified coordinates.
+ * Renders an accordion-based menu with sections for: Sort, Filter (values, comparison, top-N,
+ * outliers, null/not-null), Binning (equal width/freq, Sturges, Scott, color binning,
+ * row number, rank, dense rank), Group By, Relation (Cartesian product), Column operations
+ * (show/hide, select, derive date/time/float/text/hierarchy columns, remove), and Formatting
+ * (data bars, color scale, icon sets). Each section conditionally renders based on column type
+ * and rel_options flags. Handles inline action buttons for top-N, outlier, and binning inputs
+ * directly within the menu via delegated click handler. Closes on outside click.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {number} x - Horizontal pixel position for the menu.
+ * @param {number} y - Vertical pixel position for the menu.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showColumnMenu(colIdx, x, y, st = state) {
   closeAllMenus();
   
@@ -405,6 +460,14 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   }, { once: false });
 }
 
+/**
+ * Opens a modal dialog for configuring column visibility and ordering.
+ * Displays all columns as draggable rows with checkboxes (visible/hidden) and width inputs.
+ * Supports drag-and-drop reordering, select all/deselect all, and applies the new
+ * columns_visible configuration on confirm. Respects show_id and show_column_kind options.
+ * Pattern: Overlay modal with drag-and-drop list reordering.
+ * @param {Object} st - Relation state object.
+ */
 export function showColumnsVisibilityDialog(st) {
   closeAllMenus();
   const overlay = document.createElement('div');
@@ -441,6 +504,11 @@ export function showColumnsVisibilityDialog(st) {
     orderedCols.push(...allCols);
   }
   
+  /**
+   * Returns the display label for a column, preferring the i18n attribute name if available.
+   * @param {{idx: number, name: string}} col - Column descriptor with index and name.
+   * @returns {string} Localized column label or raw column name as fallback.
+   */
   function getColLabel(col) {
     const att = getAtt(st, col.idx);
     if (att && att.name) {
@@ -567,6 +635,21 @@ export function showColumnsVisibilityDialog(st) {
   });
 }
 
+/**
+ * Dispatches a column menu action to the appropriate handler.
+ * Handles sort (asc/desc/clear/panel), filter (values/comparison/text/null/not-null/clear),
+ * formatting (data bar, color scale, icon set, active filter color, clear), group by
+ * (toggle/all/clear), relation expansion (this column/all), derived columns (date parts,
+ * time parts, float rounding, string metrics, readability scores, hierarchy derivations),
+ * column selection (toggle/all/group/clear), visibility (show-hide/hide/hide-selected),
+ * and column removal (single/selected). Creates new derived columns with appropriate types
+ * and inserts them after the source column. Logs each operation for audit trail.
+ * Issue: The 'derive-round' case re-queries the menu DOM for the input value, which could
+ * fail if the menu is already removed by the time the handler runs.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {string} action - Action identifier string (e.g., 'sort-asc', 'filter-values').
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function handleColumnMenuAction(colIdx, action, st = state) {
   switch (action) {
     case 'sort-panel':
@@ -1123,6 +1206,16 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
   renderTable(st);
 }
 
+/**
+ * Applies a positional filter (top-N, bottom-N, or middle-N) to a numeric column.
+ * Sorts values descending, then selects the requested count of rows by position.
+ * Stores the result as an indices-based filter for accurate handling of duplicate values.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {string} position - Position mode: 'top', 'bottom', or 'middle'.
+ * @param {number} n - Count (absolute) or percentage (if isPercent is true).
+ * @param {boolean} isPercent - If true, n is treated as a percentage of non-null values.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyPositionFilter(colIdx, position, n, isPercent, st = state) {
   const values = st.relation.items
     .map((row, idx) => ({ value: row[colIdx], idx }))
@@ -1150,6 +1243,17 @@ export function applyPositionFilter(colIdx, position, n, isPercent, st = state) 
   getFilters(st)[colIdx] = { type: 'indices', indices: new Set(selectedIndices) };
 }
 
+/**
+ * Applies an outlier detection filter to a numeric column using IQR or standard deviation.
+ * IQR method: bounds = [Q1 - k*IQR, Q3 + k*IQR]. StdDev method: bounds = [mean - k*σ, mean + k*σ].
+ * Can either keep outliers (values outside bounds) or remove them (keep values inside bounds).
+ * Uses computeQuartile for linear-interpolation quartile calculation.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {string} method - Detection method: 'iqr' or 'std'.
+ * @param {number} multiplier - Sensitivity multiplier (e.g., 1.5 for IQR, 2.0 for std dev).
+ * @param {string} mode - Filter mode: 'keep' (keep outliers) or 'remove' (remove outliers).
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyOutliersFilter(colIdx, method, multiplier, mode, st = state) {
   const values = st.relation.items
     .map((row, idx) => ({ value: row[colIdx], idx }))
@@ -1194,6 +1298,19 @@ export function applyOutliersFilter(colIdx, method, multiplier, mode, st = state
   getFilters(st)[colIdx] = { type: 'indices', indices: new Set(selectedIndices) };
 }
 
+/**
+ * Creates a binning column that categorizes numeric values into discrete bins.
+ * Supports four methods: equal_width (uniform intervals), equal_freq (uniform row counts),
+ * Sturges (log2(n)+1 bins), and Scott (bin width = 3.5σ/n^(1/3)).
+ * If the _bin column already exists, updates its values; otherwise inserts a new column
+ * after the source column and shifts all index-based state (sort criteria, filters,
+ * formatting, group-by, selected columns, binning configs).
+ * Stores bin configuration (edges, labels, method, source) for popup display.
+ * @param {number} colIdx - Zero-based column index of the source numeric column.
+ * @param {number} numBins - Requested number of bins (overridden for Sturges/Scott).
+ * @param {string} method - Binning method: 'equal_width', 'equal_freq', 'sturges', or 'scott'.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyBinning(colIdx, numBins, method, st = state) {
   const values = st.relation.items
     .map(row => row[colIdx])
@@ -1238,7 +1355,13 @@ export function applyBinning(colIdx, numBins, method, st = state) {
     }
   }
   
-  // Calculate bin number for each value (1-indexed)
+  /**
+   * Determines which bin (1-indexed) a numeric value falls into based on the computed edges.
+   * Returns null for non-numeric or null values. Handles the max-value edge case by
+   * assigning it to the last bin.
+   * @param {*} value - The value to classify.
+   * @returns {number|null} Bin number (1-indexed) or null if value is not numeric.
+   */
   function getBinNumber(value) {
     if (value === null || value === undefined || typeof value !== 'number') return null;
     for (let i = 0; i < edges.length - 1; i++) {
@@ -1369,6 +1492,12 @@ export function applyBinning(colIdx, numBins, method, st = state) {
   }
 }
 
+/**
+ * Retrieves the set of unique colors applied to a column's rows via colored_items.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ * @returns {string[]} Array of unique color strings (hex/rgb), empty if no colors applied.
+ */
 export function getColumnUniqueColors(colIdx, st = state) {
   const colName = st.columnNames[colIdx];
   const coloredItems = st.relation.colored_items?.[colName];
@@ -1378,6 +1507,15 @@ export function getColumnUniqueColors(colIdx, st = state) {
   return [...uniqueColors];
 }
 
+/**
+ * Creates a binning column based on the colors applied to a column's cells.
+ * Each unique color becomes a bin (1-indexed). Requires an 'id' column to match
+ * colored_items to rows. If the _bin column exists, updates it; otherwise creates
+ * a new column and shifts all index-based state. Minimum 2 unique colors required.
+ * Issue: Uses alert() for missing 'id' column instead of showToast for consistency.
+ * @param {number} colIdx - Zero-based column index of the colored column.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyColorBinning(colIdx, st = state) {
   const colName = st.columnNames[colIdx];
   const coloredItems = st.relation.colored_items?.[colName];
@@ -1524,6 +1662,16 @@ export function applyColorBinning(colIdx, st = state) {
   }
 }
 
+/**
+ * Shows a popup displaying the bin intervals/labels for a binned column.
+ * Renders bin configuration info (source column, method, bin count) and each
+ * bin's range or color swatch. Adjusts position to stay within viewport.
+ * Closes on outside click or close button.
+ * @param {number} colIdx - Zero-based column index of the binned column.
+ * @param {number} x - Horizontal pixel position for the popup.
+ * @param {number} y - Vertical pixel position for the popup.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showBinIntervalsPopup(colIdx, x, y, st = state) {
   closeAllMenus();
   
@@ -1597,6 +1745,11 @@ export function showBinIntervalsPopup(colIdx, x, y, st = state) {
   }, 0);
 }
 
+/**
+ * Displays a help dialog explaining the four binning methods (equal width, equal frequency,
+ * Sturges, Scott) with translated descriptions. Closes on button click or outside click.
+ * Pattern: Document-level click listener with capture+once for auto-dismiss.
+ */
 export function showBinningHelpDialog() {
   const dialog = document.createElement('div');
   dialog.className = 'binning-help-dialog';
@@ -1633,6 +1786,14 @@ export function showBinningHelpDialog() {
   }, { capture: true, once: true });
 }
 
+/**
+ * Applies a 5-step color scale formatting to a numeric column.
+ * Divides the column's value range into 5 equal segments and assigns background colors
+ * from red through yellow to green. Stores _colorScale metadata for legend display.
+ * Requires valid min/max from calculateStatistics; returns silently if range is zero.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyColorScale(colIdx, st = state) {
   const stats = calculateStatistics(colIdx, st);
   if (stats.min === undefined || stats.max === undefined) return;
@@ -1660,6 +1821,12 @@ export function applyColorScale(colIdx, st = state) {
   getFormatting(st)[colIdx] = rules;
 }
 
+/**
+ * Predefined icon sets for conditional formatting of numeric columns.
+ * Each set has a name and an array of icons ordered from highest to lowest value.
+ * Used by showIconSetDialog to let users choose visual indicators for value ranges.
+ * @type {Array<{name: string, icons: string[]}>}
+ */
 export const ICON_SETS = [
   { name: 'Arrows', icons: ['↑', '↗', '→', '↘', '↓'] },
   { name: 'Arrows (3)', icons: ['↑', '→', '↓'] },
@@ -1677,6 +1844,14 @@ export const ICON_SETS = [
   { name: 'Progress', icons: ['■■■■', '■■■□', '■■□□', '■□□□', '□□□□'] }
 ];
 
+/**
+ * Opens a dialog for selecting and applying an icon set to a numeric column.
+ * Shows all available ICON_SETS in a dropdown with a live preview of icon-to-range mapping.
+ * Supports reversing icon order. Applies formatting rules that divide the column's
+ * value range into equal segments, each assigned an icon. Stores _iconSet metadata.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showIconSetDialog(colIdx, st = state) {
   const stats = calculateStatistics(colIdx, st);
   if (stats.min === undefined || stats.max === undefined) {
@@ -1693,6 +1868,12 @@ export function showIconSetDialog(colIdx, st = state) {
   let selectedSetIdx = 0;
   let reversed = false;
 
+  /**
+   * Generates an HTML preview table showing icon-to-value-range mapping for the selected icon set.
+   * @param {number} setIdx - Index into ICON_SETS array.
+   * @param {boolean} rev - Whether to reverse the icon order.
+   * @returns {string} HTML string with a preview table of icons and their value ranges.
+   */
   function getPreviewHTML(setIdx, rev) {
     const set = ICON_SETS[setIdx];
     const icons = rev ? [...set.icons].reverse() : set.icons;
@@ -1712,6 +1893,10 @@ export function showIconSetDialog(colIdx, st = state) {
     return html;
   }
 
+  /**
+   * Renders the icon set dialog content including the icon set dropdown, reverse checkbox,
+   * preview area, and action buttons. Re-renders the full dialog innerHTML on each call.
+   */
   function renderDialog() {
     dialog.innerHTML = `
       <div class="dialog-header">
@@ -1790,6 +1975,14 @@ export function showIconSetDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Opens the appropriate filter dialog for a column based on its type and existing filter.
+ * Routes to showFilterTextCriteriaDialog for string/textarea, showFilterComparisonDialog for
+ * numeric/date/time types, or showFilterValuesDialog as default. If a filter already exists,
+ * re-opens the dialog matching its type (values, text criteria, comparison, null).
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function openFilterDialogForColumn(colIdx, st = state) {
   const filter = getFilters(st)[colIdx];
   const type = st.columnTypes[colIdx];
@@ -1828,6 +2021,16 @@ export function openFilterDialogForColumn(colIdx, st = state) {
   }
 }
 
+/**
+ * Opens a checkbox-based filter dialog for selecting specific column values.
+ * Counts occurrences of each value, supports sorting by natural order, ascending, descending,
+ * or histogram frequency (asc/desc). Includes search with "Find Next" cycling (wraps around),
+ * select all/none, clear column filter, and clear all filters. Displays column options
+ * (select/radio labels) as display text when available. Preserves search highlight across
+ * sort changes. Stores filter as {type: 'values', values: [...]}.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showFilterValuesDialog(colIdx, st = state) {
   closeAllMenus();
   
@@ -1835,7 +2038,13 @@ export function showFilterValuesDialog(colIdx, st = state) {
   const colOptions = getColumnOptions(st, colName);
   const hasOptions = Object.keys(colOptions).length > 0;
   
-  // Helper to get display label for a value
+  /**
+   * Returns the display label for a column value, mapping option keys to their
+   * display text (with HTML tags stripped) when column options are defined.
+   * Returns '(null)' for null values.
+   * @param {*} v - The raw value to get a label for.
+   * @returns {string} Human-readable display label.
+   */
   const getDisplayLabel = (v) => {
     if (v === null) return '(null)';
     if (hasOptions && colOptions[v] !== undefined) {
@@ -1866,6 +2075,14 @@ export function showFilterValuesDialog(colIdx, st = state) {
   const dialog = document.createElement('div');
   dialog.className = 'filter-dialog';
   
+  /**
+   * Sorts the unique column values by the specified order using display labels.
+   * Supports natural (insertion order), ascending, descending, histogram-desc
+   * (most frequent first), and histogram-asc (least frequent first).
+   * Null values are sorted to the beginning (asc) or end (desc).
+   * @param {string} order - Sort order: 'natural'|'asc'|'desc'|'histogram-desc'|'histogram-asc'.
+   * @returns {Array} Sorted array of unique values.
+   */
   function sortValues(order) {
     let sorted = [...naturalOrder];
     if (order === 'asc') {
@@ -1901,6 +2118,12 @@ export function showFilterValuesDialog(colIdx, st = state) {
     return sorted;
   }
   
+  /**
+   * Renders the checkbox list of filter values sorted by the given order.
+   * Each item shows the display label, occurrence count badge (if >1), and a checkbox
+   * reflecting current selection state. Re-attaches change listeners on each render.
+   * @param {string} order - Sort order for the values list.
+   */
   function renderValuesList(order) {
     const sorted = sortValues(order);
     const listEl = dialog.querySelector('.filter-values-list');
@@ -2014,6 +2237,10 @@ export function showFilterValuesDialog(colIdx, st = state) {
     selectedValues.clear();
   });
   
+  /**
+   * Clears the search input, removes all search highlights, resets the search index,
+   * and scrolls the filter values list back to the top.
+   */
   const clearSearch = () => {
     const searchInput = dialog.querySelector('.filter-search');
     const listEl = dialog.querySelector('.filter-values-list');
@@ -2026,6 +2253,12 @@ export function showFilterValuesDialog(colIdx, st = state) {
     listEl.scrollTop = 0;
   };
   
+  /**
+   * Performs a "Find Next" search through the filter value items.
+   * Starts searching from the item after the last match, wraps around to the beginning
+   * if no match is found after the current position. Highlights the found item and
+   * scrolls it into view. Resets the search index when the search term changes.
+   */
   const performSearch = () => {
     const searchInput = dialog.querySelector('.filter-search');
     const searchTerm = searchInput.value.toLowerCase().trim();
@@ -2103,6 +2336,14 @@ export function showFilterValuesDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Opens a comparison-based filter dialog for numeric, date, datetime, or time columns.
+ * Supports operators: eq, neq, gt, gte, lt, lte, between. For 'between', shows a second
+ * value input. Adapts input type based on column type (number/date/datetime-local/time).
+ * Stores filter as {type: 'criteria', criteria: {comparison, value, value2?}}.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showFilterComparisonDialog(colIdx, st = state) {
   closeAllMenus();
   
@@ -2216,6 +2457,16 @@ export function showFilterComparisonDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Opens a text criteria filter dialog for string/textarea columns.
+ * Supports operators: includes, equals, startsWith, endsWith, regex.
+ * Has a case-sensitive toggle and shows a regex help section with pattern examples
+ * when regex mode is selected. Validates regex patterns before applying.
+ * Stores filter as {type: 'criteria', criteria: {textOp, textValue, caseSensitive}}.
+ * Issue: Uses alert() for invalid regex instead of showToast for consistency.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showFilterTextCriteriaDialog(colIdx, st = state) {
   closeAllMenus();
   
@@ -2367,6 +2618,24 @@ export function showFilterTextCriteriaDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Displays or toggles a statistics panel for a column (closes if already open).
+ * Renders type-specific statistics:
+ * - Numeric (int/float/range/number): box plot, min/max/range/sum, mean/median/mode,
+ *   std dev/variance, quartiles/IQR, outliers, skewness/kurtosis distribution shape charts.
+ * - Categorical (select/radio): histogram SVG, mode/mode count, dispersion measures
+ *   (variation ratio, entropy, Gini-Simpson, IQV), frequency table.
+ * - Boolean: histogram, mode, entropy, dispersion measures, frequency table.
+ * - String/textarea: unique count, top values, character count stats with box plot,
+ *   line count stats (textarea only) with distribution shape.
+ * - Date/datetime/time: date box plot, min/max/range, mean/median/mode, std dev,
+ *   quartiles/IQR, outliers, distribution shape.
+ * - Relation: row count statistics with box plot and distribution shape.
+ * Supports violin plot toggle, box plot image download, and info badge popups.
+ * Closes on outside click (excluding stats button clicks).
+ * Note: Uses global `state` instead of parameterized st for statistics calculation.
+ * @param {number} colIdx - Zero-based column index.
+ */
 export function showStatisticsPanel(colIdx) {
   // Check if panel for this column is already open - if so, close it (toggle behavior)
   const existingPanel = document.querySelector(`.stats-panel[data-col="${colIdx}"]`);
@@ -2687,20 +2956,46 @@ export function showStatisticsPanel(colIdx) {
   });
 }
 
+/**
+ * Removes all floating menus and dialogs from the DOM (column menus, filter dialogs,
+ * stats panels, row-ops menus, non-selection nested relation dialogs, group column dialogs,
+ * color palette dialogs). Also closes open always-visible and checked-actions menus.
+ */
 export function closeAllMenus() {
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .nested-relation-dialog:not(.selection-dialog), .group-cols-dialog, .color-palette-dialog').forEach(el => el.remove());
   document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
 }
 
+/**
+ * Removes child-level floating dialogs (column menus, filter dialogs, stats panels,
+ * row-ops menus, group column dialogs, color palette dialogs, named color dialogs,
+ * info badge popups). Similar to closeAllMenus but includes named-colors-dialog
+ * and info-badge-popup while excluding nested-relation-dialog.
+ */
 export function closeChildDialogs() {
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .group-cols-dialog, .color-palette-dialog, .named-colors-dialog, .info-badge-popup').forEach(el => el.remove());
   document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
 }
 
+/**
+ * Checks whether any column has an active filter applied.
+ * @param {Object} [st=state] - Relation state object.
+ * @returns {boolean} True if at least one filter exists.
+ */
 export function hasActiveFilter(st = state) {
   return Object.keys(getFilters(st)).length > 0;
 }
 
+/**
+ * Removes a column from the relation and shifts all index-based state accordingly.
+ * Removes the column from columnNames, columnTypes, relation.columns, and each row's data.
+ * Shifts sort criteria, filters, formatting, group-by columns, group-by selected values,
+ * binning configs, and clears selected rows/columns, pivot config, expanded groups,
+ * and diagram nodes. Re-applies filters and sorting after removal.
+ * Will not remove the last remaining column.
+ * @param {number} colIdx - Zero-based column index to remove.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function removeColumn(colIdx, st = state) {
   if (st.columnNames.length <= 1) return;
   
@@ -2774,11 +3069,24 @@ export function removeColumn(colIdx, st = state) {
   applySorting(st);
 }
 
+/**
+ * Removes all currently selected columns by calling removeColumn in reverse index order
+ * (highest index first to avoid index shifting issues during sequential removal).
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function removeSelectedColumns(st = state) {
   const cols = [...getSelectedColumns(st)].sort((a, b) => b - a);
   cols.forEach(colIdx => removeColumn(colIdx, st));
 }
 
+/**
+ * Opens a color palette dialog for selecting a data bar color for a numeric column.
+ * Displays all COLOR_PALETTES with WCAG contrast ratio information on each swatch.
+ * Shows a "T" indicator on swatches where white text would be used.
+ * Applies formatting as a data bar rule on color selection.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showDataBarColorDialog(colIdx, st = state) {
   closeAllMenus();
   
@@ -2828,6 +3136,13 @@ export function showDataBarColorDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Opens a color palette dialog for applying a background color to filtered/searched result rows.
+ * Similar to showDataBarColorDialog but calls applyActiveFilterColor on selection,
+ * which persists colors to colored_items based on currently visible rows.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showActiveFilterColorDialog(colIdx, st = state) {
   closeAllMenus();
   
@@ -2875,6 +3190,16 @@ export function showActiveFilterColorDialog(colIdx, st = state) {
   });
 }
 
+/**
+ * Applies a color to all currently visible (filtered/searched) rows for a specific column.
+ * Persists colors in st.relation.colored_items[colName] as [{id, color}] entries.
+ * If filters or quick search are active, colors only the visible rows; otherwise all rows.
+ * Requires an 'id' column to identify rows. Updates existing color entries or creates new ones.
+ * Issue: Uses alert() for missing 'id' column instead of showToast.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {string} color - CSS color string to apply.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function applyActiveFilterColor(colIdx, color, st = state) {
   const colName = st.columnNames[colIdx];
   const idColIdx = st.columnNames.indexOf('id');
@@ -2916,6 +3241,13 @@ export function applyActiveFilterColor(colIdx, color, st = state) {
   renderTable(st);
 }
 
+/**
+ * Toggles a column's group-by status. If already grouped, removes it and deletes its
+ * selected values; if not grouped, adds it. Resets groupAllKeepVisible flag, sets
+ * page to 1, and re-renders.
+ * @param {number} colIdx - Zero-based column index.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function toggleGroupBy(colIdx, st = state) {
   const currentGroups = getGroupByColumns(st);
   const idx = currentGroups.indexOf(colIdx);
@@ -2932,6 +3264,11 @@ export function toggleGroupBy(colIdx, st = state) {
   renderTable(st);
 }
 
+/**
+ * Groups by all non-id columns simultaneously. Clears existing group-by selected values
+ * and sets groupAllKeepVisible to true (keeps all group values expanded).
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function groupByAllColumns(st = state) {
   const allCols = [];
   st.columnTypes.forEach((type, idx) => {
@@ -2946,6 +3283,16 @@ export function groupByAllColumns(st = state) {
   renderTable(st);
 }
 
+/**
+ * Expands ALL relation-type columns by computing the Cartesian product of nested rows.
+ * Finds all relation columns, collects their nested column schemas, then for each row
+ * produces the Cartesian product of all nested relation items. Non-relation columns
+ * are preserved as base values. Replaces the entire relation structure, resets all
+ * index-based state (sort, filter, formatting, groups), and updates the JSON textarea.
+ * Pattern: Cartesian product via iterative array reduce.
+ * @param {number} colIdx - Zero-based column index (used for logging, but all relation columns are expanded).
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function expandRelationColumn(colIdx, st = state) {
   // Find ALL relation columns
   const relationColIndices = [];
@@ -3003,7 +3350,12 @@ export function expandRelationColumn(colIdx, st = state) {
       return nestedRelation.items;
     });
     
-    // Cartesian product of all relation row arrays
+    /**
+     * Computes the Cartesian product of an array of arrays using iterative reduce.
+     * Each element of the result is the concatenation of one element from each input array.
+     * @param {Array<Array>} arrays - Array of arrays to combine.
+     * @returns {Array<Array>} Array of all possible combinations (flattened row arrays).
+     */
     function cartesianProduct(arrays) {
       if (arrays.length === 0) return [[]];
       return arrays.reduce((acc, curr) => {
@@ -3074,6 +3426,14 @@ export function expandRelationColumn(colIdx, st = state) {
   renderTable(st);
 }
 
+/**
+ * Expands a single relation-type column by flattening its nested rows into the parent.
+ * For each parent row, creates one output row per nested item (or one row with nulls
+ * if no nested items). Removes the relation column and adds all nested columns.
+ * Resets all index-based state and updates the JSON textarea.
+ * @param {number} colIdx - Zero-based column index of the relation column to expand.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function expandRelationColumnThis(colIdx, st = state) {
   if (st.columnTypes[colIdx] !== 'relation') return;
 
@@ -3143,6 +3503,12 @@ export function expandRelationColumnThis(colIdx, st = state) {
   renderTable(st);
 }
 
+/**
+ * Opens a dialog for grouping selected columns into a nested relation column.
+ * Shows the selected column names and prompts for a new relation column name
+ * (defaults to 'nested_data'). Calls groupColumnsIntoRelation on confirm.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function showGroupColumnsDialog(st = state) {
   closeAllMenus();
   
@@ -3182,6 +3548,16 @@ export function showGroupColumnsDialog(st = state) {
   });
 }
 
+/**
+ * Groups multiple columns into a single nested relation column.
+ * For each row, extracts the values from the specified columns into a nested relation
+ * with one item, removes those columns from the parent, and appends the new relation
+ * column. Resets all index-based state and updates the JSON textarea.
+ * This is the inverse of expandRelationColumnThis.
+ * @param {number[]} colIndices - Array of zero-based column indices to group.
+ * @param {string} newColName - Name for the new relation column.
+ * @param {Object} [st=state] - Relation state object.
+ */
 export function groupColumnsIntoRelation(colIndices, newColName, st = state) {
   const nestedColumnNames = colIndices.map(i => st.columnNames[i]);
   const nestedColumnTypes = colIndices.map(i => st.columnTypes[i]);

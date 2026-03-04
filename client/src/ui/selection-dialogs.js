@@ -4,13 +4,40 @@ import { outputToConsoleAndElements } from '../data/schema.js';
 
 let _deps = {};
 
+/**
+ * Registers external dependencies used by this module.
+ * Uses a dependency-injection pattern so that selection-dialogs can call
+ * functions from relation-builder and other modules without circular imports.
+ * Expected keys: initRelationInstance, renderTable, applyQuickSearch,
+ * applyFilters, applySorting, showRowNewDialog.
+ * @param {Object} deps - Map of dependency name → function.
+ */
 export function setSelectionDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Shorthand translation helper. Delegates to the global `window.t` if available,
+ * otherwise returns the raw key as a fallback.
+ * @param {string} key - Translation key.
+ * @returns {string} Translated string or the key itself.
+ */
 function t(key) { return window.t ? window.t(key) : key; }
+
+/**
+ * Shorthand translation helper with variable interpolation.
+ * Delegates to `window.tf` if available, otherwise returns the raw key.
+ * @param {string} key - Translation key.
+ * @param {Object} vars - Key/value pairs to interpolate into the translated string.
+ * @returns {string} Translated and interpolated string, or the key itself.
+ */
 function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
 
+/**
+ * Default relation options applied to every selection dialog's cloned relation.
+ * Disables editing, multicheck (unless overridden), and most view options,
+ * while enabling ID display, stats, and hierarchy. Double-click triggers "view".
+ */
 const SELECTION_REL_OPTIONS = {
   editable: false,
   show_multicheck: false,
@@ -29,6 +56,16 @@ const SELECTION_REL_OPTIONS = {
   general_multi_options: []
 };
 
+/**
+ * Deep-clones a relation for use inside a selection dialog.
+ * The clone gets selection-specific rel_options merged with any overrides.
+ * Optionally clears items (used by chooseMany for the target pane).
+ * Sorts items by the `order` column if present and items are kept.
+ * @param {Object} st - Source relation state object (must have `st.relation`).
+ * @param {boolean} [clearItems=false] - If true, the cloned relation starts with no items.
+ * @param {Object} [overrideOptions={}] - Extra rel_options to merge on top of defaults.
+ * @returns {Object} A deep-cloned relation object ready for dialog instantiation.
+ */
 export function cloneRelationForSelection(st, clearItems = false, overrideOptions = {}) {
   const copy = JSON.parse(JSON.stringify(st.relation));
   delete copy.name;
@@ -41,6 +78,13 @@ export function cloneRelationForSelection(st, clearItems = false, overrideOption
   return copy;
 }
 
+/**
+ * Sorts a relation's items in-place by the `order` column (ascending).
+ * Null/empty order values are pushed to the end. Items with equal order
+ * retain their original (natural) insertion order (stable sort).
+ * No-ops if the relation has no `order` column or no items.
+ * @param {Object} rel - Relation object with `columns` and `items`.
+ */
 export function sortItemsForSelection(rel) {
   if (!rel || !rel.columns || !rel.items || rel.items.length === 0) return;
   const colNames = Object.keys(rel.columns);
@@ -62,6 +106,12 @@ export function sortItemsForSelection(rel) {
   rel.items = indexed.map(e => e.item);
 }
 
+/**
+ * Finds the column index for the row identifier in a dialog instance.
+ * Looks for columns named `id`, `ID`, or with kind `id` (in that priority).
+ * @param {Object} instanceSt - Dialog relation state object.
+ * @returns {number} Column index of the ID field, or -1 if none found.
+ */
 export function getIdColumnIndex(instanceSt) {
   let idx = instanceSt.columnNames.indexOf('id');
   if (idx < 0) idx = instanceSt.columnNames.indexOf('ID');
@@ -69,12 +119,26 @@ export function getIdColumnIndex(instanceSt) {
   return idx;
 }
 
+/**
+ * Retrieves the ID value of a specific row in a dialog instance.
+ * @param {Object} instanceSt - Dialog relation state object.
+ * @param {number} rowIdx - Zero-based row index.
+ * @returns {*} The ID value, or null if the ID column doesn't exist or the row is invalid.
+ */
 export function getSelectionRowId(instanceSt, rowIdx) {
   const idCol = getIdColumnIndex(instanceSt);
   if (idCol < 0 || !instanceSt.relation.items[rowIdx]) return null;
   return instanceSt.relation.items[rowIdx][idCol];
 }
 
+/**
+ * Wires up the search input inside a selection dialog to perform live quick-search
+ * filtering. Listens for `input` events on `.selection-search-input` and delegates
+ * to `_deps.applyQuickSearch`, then re-sorts and re-renders the table.
+ * Also sets up the clear button to reset the search.
+ * @param {HTMLElement} dialog - The dialog (or section) DOM element containing the search bar.
+ * @param {Object} instanceSt - The dialog's relation state object.
+ */
 export function setupSelectionSearch(dialog, instanceSt) {
   const searchInput = dialog.querySelector('.selection-search-input');
   const clearBtn = dialog.querySelector('.selection-search-clear');
@@ -94,6 +158,11 @@ export function setupSelectionSearch(dialog, instanceSt) {
   });
 }
 
+/**
+ * Returns the HTML string for the selection search bar, including a text input
+ * with i18n placeholder and a clear button.
+ * @returns {string} HTML markup for the search bar.
+ */
 export function selectionSearchHtml() {
   return `<div class="selection-search-bar">
     <div class="quick-search-wrapper">
@@ -103,6 +172,16 @@ export function selectionSearchHtml() {
   </div>`;
 }
 
+/**
+ * Applies pre-configured structural filters to a dialog's relation instance.
+ * Resolves column-name-based filter keys to numeric column indices, then sets
+ * and applies the filters via state helpers and `_deps.applyFilters`.
+ * Structural filters are immutable constraints (e.g., from association/pointer config),
+ * not user-applied filters — they persist for the lifetime of the dialog.
+ * No-ops if filters is empty or not an object.
+ * @param {Object} instanceSt - The dialog's relation state object.
+ * @param {Object} filters - Filter map keyed by column name, values are filter descriptors.
+ */
 function applyStructuralFilters(instanceSt, filters) {
   if (!filters || typeof filters !== 'object' || Object.keys(filters).length === 0) return;
   var resolved = {};
@@ -118,6 +197,14 @@ function applyStructuralFilters(instanceSt, filters) {
   }
 }
 
+/**
+ * Builds HTML for optional "New" and "New Fast" buttons in dialog footers.
+ * These buttons allow creating new records directly from selection dialogs
+ * when the association/pointer config enables it.
+ * @param {boolean} allowNew - Whether to render the "New" button.
+ * @param {boolean} allowNewFast - Whether to render the "New Fast" (⚡) button.
+ * @returns {string} HTML markup for the buttons (empty string if neither is allowed).
+ */
 function buildNewButtonsHtml(allowNew, allowNewFast) {
   var html = '';
   if (allowNew) {
@@ -129,6 +216,17 @@ function buildNewButtonsHtml(allowNew, allowNewFast) {
   return html;
 }
 
+/**
+ * Wires up event listeners for the "New" and "New Fast" buttons inside a dialog.
+ * When a new record is saved via `_deps.showRowNewDialog`, a callback on
+ * `instanceSt._onNewRecordSaved` also appends the row to the source relation's
+ * items array so the record persists outside the dialog clone.
+ * @param {HTMLElement} dialog - The dialog DOM element containing the buttons.
+ * @param {Object} instanceSt - The dialog's relation state (clone).
+ * @param {Object} sourceRelation - The original relation whose items should also receive new records.
+ * @param {Object} filters - Structural filters (currently unused in button setup, reserved for pre-fill).
+ * @param {Function} [onRecordCreated] - Optional callback invoked after a record is saved (e.g., to update UI counts).
+ */
 function setupNewButtons(dialog, instanceSt, sourceRelation, filters, onRecordCreated) {
   var newBtn = dialog.querySelector('.selection-new-btn');
   var newFastBtn = dialog.querySelector('.selection-new-fast-btn');
@@ -154,6 +252,29 @@ function setupNewButtons(dialog, instanceSt, sourceRelation, filters, onRecordCr
   }
 }
 
+/**
+ * Opens a "Select One" dialog — the user picks a single record via double-click
+ * or by closing the dialog with a highlighted row.
+ *
+ * Lifecycle:
+ * 1. Clones the source relation (deep copy with selection-specific options).
+ * 2. Creates overlay + dialog DOM elements and appends them to `document.body`.
+ * 3. Instantiates a nested relation inside the dialog via `_deps.initRelationInstance`.
+ * 4. Applies structural filters (from association/pointer config) if provided.
+ * 5. Optionally renders New/New Fast buttons.
+ * 6. On double-click of a table row or dialog close with a highlighted row,
+ *    calls `onSelect(id)` or outputs the ID to console/elements.
+ * 7. Cleanup: unregisters the dialog's relation instance and removes DOM nodes.
+ *
+ * @param {Object} st - Source relation state (used for cloning).
+ * @param {Object} [options={}] - Configuration object.
+ * @param {Function} [options.onSelect] - Callback receiving the selected ID (or null).
+ * @param {Object} [options.relationData] - Alternative raw relation data to use instead of st.relation.
+ * @param {string} [options.title] - Custom dialog title (default: "Select one (N)").
+ * @param {Object} [options.filters] - Structural filters keyed by column name.
+ * @param {boolean} [options.allow_new] - Show "New" button.
+ * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
+ */
 export function openSelectOneDialog(st, options = {}) {
   const { onSelect, relationData, title, filters, allow_new, allow_new_fast } = options;
   const sourceRelation = relationData || (st && st.relation);
@@ -250,6 +371,23 @@ export function openSelectOneDialog(st, options = {}) {
   dialog.querySelector('.close-selection').addEventListener('click', closeHandler);
 }
 
+/**
+ * Opens a "Select Many" dialog — the user selects multiple records via checkboxes
+ * and confirms by closing the dialog.
+ *
+ * Lifecycle:
+ * 1. Clones the relation with `show_multicheck: true` to enable row checkboxes.
+ * 2. Creates overlay + dialog, instantiates a nested relation.
+ * 3. Applies structural filters if provided.
+ * 4. On close, collects IDs from all checked rows and outputs them as a JSON array.
+ * 5. Cleanup: unregisters instance and removes DOM.
+ *
+ * @param {Object} st - Source relation state.
+ * @param {Object} [options={}] - Configuration object.
+ * @param {Object} [options.filters] - Structural filters keyed by column name.
+ * @param {boolean} [options.allow_new] - Show "New" button.
+ * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
+ */
 export function openSelectManyDialog(st, options = {}) {
   const { filters, allow_new, allow_new_fast } = options;
   const relCopy = cloneRelationForSelection(st, false, { show_multicheck: true });
@@ -319,6 +457,30 @@ export function openSelectManyDialog(st, options = {}) {
   dialog.querySelector('.close-selection').addEventListener('click', outputAndClose);
 }
 
+/**
+ * Opens a "Choose Many" dialog — a two-pane interface where the user moves records
+ * from an "Available" source list to a "Chosen" target list via double-click.
+ *
+ * Lifecycle:
+ * 1. Clones the relation twice: source (with items) and target (empty).
+ * 2. Creates overlay + dialog with two collapsible accordion sections.
+ * 3. Instantiates two nested relation instances (source and target).
+ * 4. Applies structural filters to the source pane.
+ * 5. Double-click on a source row copies it to the target (with duplicate detection by ID).
+ * 6. Double-click on a target row removes it from the chosen list.
+ * 7. Accordion headers toggle section visibility; counters update dynamically.
+ * 8. On close, collects IDs from the target pane and outputs as a JSON array.
+ * 9. Cleanup: unregisters both instances and removes DOM.
+ *
+ * Pattern: The "already exists" feedback is shown via a temporary text element
+ * that auto-hides after 2 seconds, using a timer reference on the DOM element.
+ *
+ * @param {Object} st - Source relation state.
+ * @param {Object} [options={}] - Configuration object.
+ * @param {Object} [options.filters] - Structural filters keyed by column name.
+ * @param {boolean} [options.allow_new] - Show "New" button.
+ * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
+ */
 export function openChooseManyDialog(st, options = {}) {
   const { filters, allow_new, allow_new_fast } = options;
   const relSource = cloneRelationForSelection(st);

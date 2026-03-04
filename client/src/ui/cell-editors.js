@@ -1,3 +1,19 @@
+/**
+ * @file cell-editors.js
+ * Input factory module for all column/attribute types in the relation builder.
+ * Provides `createInputForType` — the central factory that produces DOM elements
+ * for both read-only display and editable input of every supported att kind
+ * (string, number, boolean, date, color, code, credit_card, bank_account, isbn,
+ * regex, guid, ulid, fid, pointer, relation/association, i18n, object, file, etc.).
+ *
+ * Uses a dependency-injection pattern (`_deps`) to avoid circular imports with
+ * the main relation-builder module. Helper wrappers delegate to injected functions
+ * for translation, option resolution, calendar rendering, association/pointer cells,
+ * toast notifications, audit logging, and att property application.
+ *
+ * Also exports utility functions: `getInputType`, `getInputSizeClass`, `formatValueForInput`.
+ */
+
 import { generateGuid } from '../kinds/guid.js';
 import { generateUlid, ulidTimestamp } from '../kinds/ulid.js';
 import { detectCardNetwork, validateLuhn, formatCardNumber, maskCardNumber, parseCreditCardValue, CARD_NETWORK_SYMBOLS } from '../kinds/credit-card.js';
@@ -12,36 +28,96 @@ import { state } from '../core/state.js';
 
 let _deps = {};
 
+/**
+ * Injects external dependencies into this module to avoid circular imports.
+ * Called once during relation-builder initialization. The `deps` object provides
+ * functions like getAtt, getColumnOptions, buildCalendarDateInput, showToast, etc.
+ * @param {Object} deps - Map of dependency name to function reference.
+ */
 export function setCellEditorDeps(deps) {
   _deps = deps;
 }
 
+/** @param {string} k - Translation key. @returns {string} Translated string via window.t or identity fallback. */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+/** @param {string} k - Translation key. @param {Object} p - Interpolation params. @returns {string} Translated string with params via window.tf or identity fallback. */
 function tf(k, p) { return (window.tf || function(x) { return x; })(k, p); }
 
+/** @param {Object} st - Relation state. @param {number} colIdx - Column index. @returns {Object|null} Attribute definition for the given column. Delegates to _deps.getAtt. */
 function getAtt(st, colIdx) { return _deps.getAtt ? _deps.getAtt(st, colIdx) : null; }
+/** @param {Object} st - Relation state. @param {string} colName - Column name. @returns {Object} Column options map (key→display HTML). Delegates to _deps.getColumnOptions. */
 function getColumnOptions(st, colName) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {}; }
+/** @param {Object} opts - Raw options object. @returns {Object} Options resolved for display (e.g. with color swatches). Delegates to _deps.resolveOptionsForDisplay. */
 function resolveOptionsForDisplay(opts) { return _deps.resolveOptionsForDisplay ? _deps.resolveOptionsForDisplay(opts) : opts; }
+/** @param {HTMLElement} container - DOM container. @param {Object} options - Accordion config. Builds an accordion select widget. Delegates to _deps.buildAccordionSelectWidget. */
 function buildAccordionSelectWidget(container, options) { if (_deps.buildAccordionSelectWidget) return _deps.buildAccordionSelectWidget(container, options); }
+/** @param {*} value - Current date value. @param {Object} cfg - Date/calendar config. @param {boolean} editable - Edit mode flag. @param {Function} onChange - Change callback. @returns {HTMLElement} Calendar date input element. Delegates to _deps.buildCalendarDateInput. */
 function buildCalendarDateInput(value, cfg, editable, onChange) { return _deps.buildCalendarDateInput ? _deps.buildCalendarDateInput(value, cfg, editable, onChange) : document.createElement('span'); }
+/** @param {*} value - Multi-value array. @param {number} rowIdx - Row index. @param {number} colIdx - Column index. @param {boolean} editable - Edit mode. @param {Object} st - Relation state. @returns {HTMLElement} Multi-input widget. Delegates to _deps.buildMultiInput. */
 function buildMultiInput(value, rowIdx, colIdx, editable, st) { return _deps.buildMultiInput ? _deps.buildMultiInput(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
+/** @param {*} value - Association value. @param {number} rowIdx @param {number} colIdx @param {boolean} editable @param {Object} st @returns {HTMLElement} Association cell widget. Delegates to _deps.buildAssociationCell. */
 function buildAssociationCell(value, rowIdx, colIdx, editable, st) { return _deps.buildAssociationCell ? _deps.buildAssociationCell(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
+/** @param {*} value - Pointer value. @param {number} rowIdx @param {number} colIdx @param {boolean} editable @param {Object} st @returns {HTMLElement} Pointer cell widget. Delegates to _deps.buildPointerCell. */
 function buildPointerCell(value, rowIdx, colIdx, editable, st) { return _deps.buildPointerCell ? _deps.buildPointerCell(value, rowIdx, colIdx, editable, st) : document.createElement('div'); }
+/** @param {string} hex - Hex color code. @returns {string|null} Named color name if recognized. Delegates to _deps.getNamedColorName. */
 function getNamedColorName(hex) { return _deps.getNamedColorName ? _deps.getNamedColorName(hex) : null; }
+/** @param {number} colIdx @param {Object} st @returns {boolean} Whether the column is a date-kind attribute. Delegates to _deps.isAttDateColumn. */
 function isAttDateColumn(colIdx, st) { return _deps.isAttDateColumn ? _deps.isAttDateColumn(colIdx, st) : false; }
+/** @param {*} value - Raw date value. @returns {number|null} Numeric date representation. Delegates to _deps.getAttDateNumeric. */
 function getAttDateNumeric(value) { return _deps.getAttDateNumeric ? _deps.getAttDateNumeric(value) : null; }
+/** @param {number} numeric - Numeric date. @returns {string} Gregorian display string. Delegates to _deps.numericToGregorianDisplay. */
 function numericToGregorianDisplay(numeric) { return _deps.numericToGregorianDisplay ? _deps.numericToGregorianDisplay(numeric) : ''; }
+/** @param {number} colIdx @param {Object} st @returns {Object|null} Date configuration for the column. Delegates to _deps.getColumnDateConfig. */
 function getColumnDateConfig(colIdx, st) { return _deps.getColumnDateConfig ? _deps.getColumnDateConfig(colIdx, st) : null; }
+/** @param {string} type - Attribute kind string. @returns {boolean} True if the type starts with 'multi_'. */
 function isMultiType(type) { return typeof type === 'string' && type.startsWith('multi_'); }
+/** @param {string} type - Attribute kind string. @returns {string} Base type with 'multi_' prefix stripped, or original type if not multi. */
 function getMultiBaseType(type) { return isMultiType(type) ? type.substring(6) : type; }
+/** @param {string} type - Kind string. @param {Object} att - Attribute definition. @returns {boolean} True if the attribute uses multi-value behavior (multi_ prefix or att.multiple). */
 function isMultiBehavior(type, att) { return isMultiType(type) || (att && att.multiple === true); }
+/** @param {string} msg - Toast message. @param {string} type - Toast type ('error'|'success'|'info'). Shows a toast notification. Delegates to _deps.showToast. */
 function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+/** @param {Object} st - Relation state. @param {Object} data - Audit log entry data. Logs an operation for the audit trail. Delegates to _deps.logOperation. */
 function logOperation(st, data) { if (_deps.logOperation) _deps.logOperation(st, data); }
+/** @param {Object} st - Relation state. @param {Array} row - Row data array. @returns {*} Row identifier. Delegates to _deps.getRowId. */
 function getRowId(st, row) { return _deps.getRowId ? _deps.getRowId(st, row) : null; }
+/** @param {HTMLElement} input - Input element. @param {Object} st @param {number} colIdx. Applies attribute-level input properties (placeholder, maxlength, etc.). Delegates to _deps.applyAttInputProps. */
 function applyAttInputProps(input, st, colIdx) { if (_deps.applyAttInputProps) _deps.applyAttInputProps(input, st, colIdx); }
+/** @param {HTMLElement} wrapper - Wrapper element. @param {Object} st @param {number} colIdx. @returns {HTMLElement} Wrapper with att-level properties applied. Delegates to _deps.wrapWithAttProps. */
 function wrapWithAttProps(wrapper, st, colIdx) { return _deps.wrapWithAttProps ? _deps.wrapWithAttProps(wrapper, st, colIdx) : wrapper; }
+/** @param {*} value - i18n object or plain value. @returns {*} Resolved text for the current language. Delegates to _deps.getI18nText. */
 function getI18nText(value) { return _deps.getI18nText ? _deps.getI18nText(value) : value; }
 
+/**
+ * Central input factory — creates the appropriate DOM element(s) for displaying or editing
+ * a cell value based on its attribute kind/type. This is the main entry point used by
+ * row-operations.js and other UI modules to produce form inputs and read-only displays.
+ *
+ * Pattern: Two-phase branching. First, if `!editable`, renders read-only displays (spans,
+ * badges, swatches) for each type. Then, if editable, renders full interactive inputs
+ * (text inputs, selects, textareas, specialized forms for code/credit_card/bank_account/
+ * isbn/regex, color pickers, number inputs with validation, calendar date pickers, etc.).
+ *
+ * For complex types (code, credit_card, bank_account, regex), builds a multi-field form
+ * with local mutable state object, attaching a `_getXxxValue()` method to the form element
+ * so callers can extract the structured value on save.
+ *
+ * Handles multi-value arrays, number validation with on-blur feedback and toast errors,
+ * date columns via calendar engine, association/pointer delegation, and fallback to
+ * generic text input for unrecognized types. Applies att-level input properties (placeholder,
+ * maxlength, etc.) via `applyAttInputProps` and wraps the result via `wrapWithAttProps`.
+ *
+ * @param {string} type - The attribute kind/type string (e.g. 'string', 'number', 'boolean',
+ *   'select', 'radio', 'textarea', 'color', 'date', 'datetime', 'code', 'credit_card',
+ *   'bank_account', 'isbn', 'regular_expression', 'guid', 'ulid', 'fid', 'pointer',
+ *   'relation', 'i18n', 'object', 'file', 'html', 'password', 'multi_*', etc.).
+ * @param {*} value - The current cell value (type varies per kind).
+ * @param {number} rowIdx - Row index in the relation's items array (-1 for new row).
+ * @param {number} colIdx - Column index in the relation's columnNames array.
+ * @param {boolean} editable - Whether to render an editable input or read-only display.
+ * @param {Object} [st=state] - Relation state object (defaults to global state singleton).
+ * @returns {HTMLElement} A wrapper div containing the appropriate input or display element(s).
+ */
 export function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
   const wrapper = document.createElement('div');
   wrapper.className = 'relation-cell-input';
@@ -455,6 +531,13 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
     paramsSection.appendChild(paramsLabel);
     const paramsList = document.createElement('div');
     paramsList.className = 'code-params-list';
+    /**
+     * Renders the editable parameter list for the code editor form.
+     * Clears and rebuilds `paramsList` DOM from `codeState.parameters`.
+     * Each parameter row has name, type, and test_value inputs plus a remove button.
+     * Called initially and after any add/remove parameter action.
+     * @inner
+     */
     function renderParams() {
       paramsList.innerHTML = '';
       (codeState.parameters || []).forEach((p, i) => {
@@ -912,6 +995,12 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
       { flag: 'y', i18n: 'relation.regex.flag_y', fallback: 'sticky' },
       { flag: 'd', i18n: 'relation.regex.flag_d', fallback: 'indices' }
     ];
+    /**
+     * Rebuilds the regex flags string from the current state of flag checkboxes.
+     * Iterates all checkbox inputs in `flagsContainer`, concatenates checked flag
+     * characters into `reState.flags`, then triggers `updateTestResults`.
+     * @inner
+     */
     function rebuildFlagsFromCheckboxes() {
       let flags = '';
       flagsContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => { if (cb.checked) flags += cb.dataset.flag; });
@@ -948,6 +1037,12 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
     testInput.dataset.testid = 'input-regex-test';
     const testResult = document.createElement('span');
     testResult.className = 'regex-test-result';
+    /**
+     * Tests the current regex pattern and flags against the test input string.
+     * Updates `testResult` element with match/no-match/error indicator.
+     * Called on pattern change, flag toggle, and test input change.
+     * @inner
+     */
     function updateTestResults() {
       if (!testInput.value) { testResult.textContent = ''; return; }
       const result = testRegExpPattern(reState.pattern, reState.flags, testInput.value);
@@ -1209,6 +1304,15 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
   return wrapWithAttProps(wrapper, st, colIdx);
 }
 
+/**
+ * Maps an attribute kind/type string to the corresponding HTML input `type` attribute value.
+ * Used by the fallback branch of `createInputForType` to set the correct native input type
+ * for standard HTML5 input types (number, date, datetime-local, time, password, email,
+ * tel, url, search, color). Defaults to 'text' for unrecognized types.
+ *
+ * @param {string} type - The attribute kind string.
+ * @returns {string} HTML input type attribute value.
+ */
 export function getInputType(type) {
   switch (type) {
     case 'int':
@@ -1239,6 +1343,15 @@ export function getInputType(type) {
   }
 }
 
+/**
+ * Returns a CSS size class for the input element based on the attribute kind.
+ * Used by the fallback branch of `createInputForType` to apply width constraints.
+ * Short types (int, float, color) get 'input-size-short', date/time types get
+ * 'input-size-doubleshort', and everything else gets 'input-size-long'.
+ *
+ * @param {string} type - The attribute kind string.
+ * @returns {string} CSS class name for input sizing.
+ */
 export function getInputSizeClass(type) {
   switch (type) {
     case 'int':
@@ -1254,6 +1367,15 @@ export function getInputSizeClass(type) {
   }
 }
 
+/**
+ * Formats a raw cell value into a string suitable for setting as an HTML input's `.value`.
+ * Handles null/undefined (returns empty string) and datetime values (replaces space with 'T'
+ * to match the `datetime-local` input format). All other values are coerced to String.
+ *
+ * @param {string} type - The attribute kind string.
+ * @param {*} value - The raw cell value.
+ * @returns {string} Formatted string for the input element's value attribute.
+ */
 export function formatValueForInput(type, value) {
   if (value === null || value === undefined) return '';
   if (type === 'datetime' && typeof value === 'string') {

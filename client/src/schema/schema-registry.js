@@ -1,3 +1,33 @@
+/**
+ * @module schema-registry
+ * @description Central registry for all Schema.org entity definitions and type hierarchy.
+ *
+ * This module aggregates 900+ Schema.org entity JSON definitions from individual schema module files
+ * (schema-thing.js, schema-action.js, schema-biochementity.js, etc.) into a single master array
+ * (`ALL_SCHEMA_ENTITIES`) and provides a pre-computed type hierarchy map (`SCHEMA_HIERARCHY`).
+ *
+ * Structure:
+ * - `ALL_SCHEMA_ENTITIES` — Ordered array of all entity definition objects, each with a `name` (PascalCase)
+ *   and a `columns` array describing the entity's Schema.org properties.
+ * - `SCHEMA_HIERARCHY` — Object map where keys are PascalCase type names and values are
+ *   `{ parents: string[], children: string[] }` objects representing the Schema.org type inheritance graph.
+ *   Supports multiple inheritance (e.g., "Patient" extends both "MedicalAudience" and "Person").
+ * - `_entityMap` — Private O(1) lookup map built at module load by indexing `ALL_SCHEMA_ENTITIES` by name.
+ * - `getSchemaEntity(name)` — Public lookup function returning the entity definition or `null`.
+ *
+ * Re-exports all individual schema module exports for convenience, so consumers can import
+ * individual entity constants (e.g., `SCHEMA_PERSON_JSON`) directly from this module.
+ *
+ * Performance: The `_entityMap` is built once at module load (O(n) initialization) and provides
+ * O(1) lookups thereafter. No lazy initialization or caching concerns.
+ *
+ * Potential issues:
+ * - No validation that `ALL_SCHEMA_ENTITIES` entries have unique `name` values; duplicate names
+ *   would silently overwrite in `_entityMap` (last-write-wins).
+ * - No runtime check that `SCHEMA_HIERARCHY` keys match `ALL_SCHEMA_ENTITIES` names; mismatches
+ *   would cause silent lookup failures in hierarchy navigation.
+ * - `getSchemaEntity` does not validate its input parameter (accepts any type without throwing).
+ */
 import { SCHEMA_THING_JSON } from './schema-thing.js';
 import { SCHEMA_ACTION_JSON, SCHEMA_ACHIEVE_ACTION_JSON, SCHEMA_LOSE_ACTION_JSON, SCHEMA_TIE_ACTION_JSON, SCHEMA_WIN_ACTION_JSON, SCHEMA_ASSESS_ACTION_JSON, SCHEMA_CHOOSE_ACTION_JSON, SCHEMA_VOTE_ACTION_JSON, SCHEMA_IGNORE_ACTION_JSON, SCHEMA_REACT_ACTION_JSON, SCHEMA_AGREE_ACTION_JSON, SCHEMA_DISAGREE_ACTION_JSON, SCHEMA_DISLIKE_ACTION_JSON, SCHEMA_ENDORSE_ACTION_JSON, SCHEMA_LIKE_ACTION_JSON, SCHEMA_WANT_ACTION_JSON, SCHEMA_REVIEW_ACTION_JSON, SCHEMA_CONSUME_ACTION_JSON, SCHEMA_DRINK_ACTION_JSON, SCHEMA_EAT_ACTION_JSON, SCHEMA_INSTALL_ACTION_JSON, SCHEMA_LISTEN_ACTION_JSON, SCHEMA_PLAY_GAME_ACTION_JSON, SCHEMA_READ_ACTION_JSON, SCHEMA_USE_ACTION_JSON, SCHEMA_WEAR_ACTION_JSON, SCHEMA_VIEW_ACTION_JSON, SCHEMA_WATCH_ACTION_JSON, SCHEMA_CONTROL_ACTION_JSON, SCHEMA_ACTIVATE_ACTION_JSON, SCHEMA_AUTHENTICATE_ACTION_JSON, SCHEMA_DEACTIVATE_ACTION_JSON, SCHEMA_LOGIN_ACTION_JSON, SCHEMA_RESET_PASSWORD_ACTION_JSON, SCHEMA_RESUME_ACTION_JSON, SCHEMA_SUSPEND_ACTION_JSON, SCHEMA_CREATE_ACTION_JSON, SCHEMA_COOK_ACTION_JSON, SCHEMA_DRAW_ACTION_JSON, SCHEMA_FILM_ACTION_JSON, SCHEMA_PAINT_ACTION_JSON, SCHEMA_PHOTOGRAPH_ACTION_JSON, SCHEMA_WRITE_ACTION_JSON, SCHEMA_FIND_ACTION_JSON, SCHEMA_CHECK_ACTION_JSON, SCHEMA_DISCOVER_ACTION_JSON, SCHEMA_TRACK_ACTION_JSON, SCHEMA_INTERACT_ACTION_JSON, SCHEMA_BEFRIEND_ACTION_JSON, SCHEMA_COMMUNICATE_ACTION_JSON, SCHEMA_ASK_ACTION_JSON, SCHEMA_CHECK_IN_ACTION_JSON, SCHEMA_CHECK_OUT_ACTION_JSON, SCHEMA_COMMENT_ACTION_JSON, SCHEMA_INFORM_ACTION_JSON, SCHEMA_CONFIRM_ACTION_JSON, SCHEMA_RSVP_ACTION_JSON, SCHEMA_INVITE_ACTION_JSON, SCHEMA_REPLY_ACTION_JSON, SCHEMA_SHARE_ACTION_JSON, SCHEMA_FOLLOW_ACTION_JSON, SCHEMA_JOIN_ACTION_JSON, SCHEMA_LEAVE_ACTION_JSON, SCHEMA_MARRY_ACTION_JSON, SCHEMA_REGISTER_ACTION_JSON, SCHEMA_SUBSCRIBE_ACTION_JSON, SCHEMA_UN_REGISTER_ACTION_JSON, SCHEMA_MOVE_ACTION_JSON, SCHEMA_ARRIVE_ACTION_JSON, SCHEMA_DEPART_ACTION_JSON, SCHEMA_TRAVEL_ACTION_JSON, SCHEMA_ORGANIZE_ACTION_JSON, SCHEMA_ALLOCATE_ACTION_JSON, SCHEMA_ACCEPT_ACTION_JSON, SCHEMA_ASSIGN_ACTION_JSON, SCHEMA_AUTHORIZE_ACTION_JSON, SCHEMA_REJECT_ACTION_JSON, SCHEMA_APPLY_ACTION_JSON, SCHEMA_BOOKMARK_ACTION_JSON, SCHEMA_PLAN_ACTION_JSON, SCHEMA_CANCEL_ACTION_JSON, SCHEMA_RESERVE_ACTION_JSON, SCHEMA_SCHEDULE_ACTION_JSON, SCHEMA_PLAY_ACTION_JSON, SCHEMA_EXERCISE_ACTION_JSON, SCHEMA_PERFORM_ACTION_JSON, SCHEMA_SEARCH_ACTION_JSON, SCHEMA_SEEK_TO_ACTION_JSON, SCHEMA_SOLVE_MATH_ACTION_JSON, SCHEMA_TRADE_ACTION_JSON, SCHEMA_BUY_ACTION_JSON, SCHEMA_ORDER_ACTION_JSON, SCHEMA_PAY_ACTION_JSON, SCHEMA_PRE_ORDER_ACTION_JSON, SCHEMA_QUOTE_ACTION_JSON, SCHEMA_RENT_ACTION_JSON, SCHEMA_SELL_ACTION_JSON, SCHEMA_TIP_ACTION_JSON, SCHEMA_TRANSFER_ACTION_JSON, SCHEMA_BORROW_ACTION_JSON, SCHEMA_DONATE_ACTION_JSON, SCHEMA_DOWNLOAD_ACTION_JSON, SCHEMA_GIVE_ACTION_JSON, SCHEMA_LEND_ACTION_JSON, SCHEMA_MONEY_TRANSFER_JSON, SCHEMA_RECEIVE_ACTION_JSON, SCHEMA_RETURN_ACTION_JSON, SCHEMA_SEND_ACTION_JSON, SCHEMA_TAKE_ACTION_JSON, SCHEMA_UPDATE_ACTION_JSON, SCHEMA_ADD_ACTION_JSON, SCHEMA_INSERT_ACTION_JSON, SCHEMA_APPEND_ACTION_JSON, SCHEMA_PREPEND_ACTION_JSON, SCHEMA_DELETE_ACTION_JSON, SCHEMA_REPLACE_ACTION_JSON } from './schema-action.js';
 import { SCHEMA_BIO_CHEM_ENTITY_JSON, SCHEMA_CHEMICAL_SUBSTANCE_JSON, SCHEMA_GENE_JSON, SCHEMA_MOLECULAR_ENTITY_JSON, SCHEMA_PROTEIN_JSON } from './schema-biochementity.js';
@@ -11,6 +41,17 @@ import { SCHEMA_PLACE_JSON, SCHEMA_ACCOMMODATION_JSON, SCHEMA_APARTMENT_JSON, SC
 import { SCHEMA_PRODUCT_JSON, SCHEMA_INDIVIDUAL_PRODUCT_JSON, SCHEMA_PRODUCT_GROUP_JSON, SCHEMA_PRODUCT_MODEL_JSON, SCHEMA_SOME_PRODUCTS_JSON, SCHEMA_VEHICLE_JSON, SCHEMA_BUS_OR_COACH_JSON, SCHEMA_CAR_JSON, SCHEMA_MOTORCYCLE_JSON, SCHEMA_MOTORIZED_BICYCLE_JSON } from './schema-product.js';
 import { SCHEMA_TAXON_JSON } from './schema-taxon.js';
 
+/**
+ * Master array of all Schema.org entity JSON definitions.
+ * Each entry is an object with at minimum a `name` property (PascalCase Schema.org type name)
+ * and a `columns` array describing the entity's properties/attributes.
+ * Contains 900+ entities spanning Thing, Action, BioChemEntity, CreativeWork, Event,
+ * Intangible, MedicalEntity, Organization, Person, Place, Product, and Taxon hierarchies.
+ * Imported from individual schema module files (schema-thing.js, schema-action.js, etc.).
+ * Used by `_entityMap` for O(1) lookups via `getSchemaEntity()`, and by the schema navigation
+ * UI to browse and select Schema.org types.
+ * @type {Array<Object>}
+ */
 export const ALL_SCHEMA_ENTITIES = [
   SCHEMA_THING_JSON,
   SCHEMA_ACTION_JSON,
@@ -930,6 +971,17 @@ export const ALL_SCHEMA_ENTITIES = [
   SCHEMA_TAXON_JSON,
 ];
 
+/**
+ * Complete Schema.org type hierarchy map.
+ * Keys are PascalCase entity type names (e.g., "Thing", "Person", "CreativeWork").
+ * Values are objects with:
+ *   - `parents` {string[]} — direct parent type names (supports multiple inheritance, e.g., "Patient" extends both "MedicalAudience" and "Person")
+ *   - `children` {string[]} — direct child type names
+ * Used by the schema navigation UI to render tree views, breadcrumbs, and ancestor/descendant lookups.
+ * Covers all 900+ Schema.org types organized under root categories: Thing, Action, BioChemEntity,
+ * CreativeWork, Event, Intangible, MedicalEntity, Organization, Person, Place, Product, Taxon.
+ * @type {Object<string, {parents: string[], children: string[]}>}
+ */
 export const SCHEMA_HIERARCHY = {
   "Thing": { parents: [], children: ["Action","BioChemEntity","CreativeWork","Event","Intangible","MedicalEntity","Organization","Person","Place","Product","Taxon"] },
   "Action": { parents: ["Thing"], children: ["AchieveAction","AssessAction","ConsumeAction","ControlAction","CreateAction","FindAction","InteractAction","MoveAction","OrganizeAction","PlayAction","SearchAction","SeekToAction","SolveMathAction","TradeAction","TransferAction","UpdateAction"] },
@@ -1849,13 +1901,33 @@ export const SCHEMA_HIERARCHY = {
   "Taxon": { parents: ["Thing"], children: [] },
 };
 
+/**
+ * Private lookup map for O(1) entity retrieval by name.
+ * Built once at module load by iterating ALL_SCHEMA_ENTITIES and indexing each by its `name` property.
+ * @type {Object<string, Object>}
+ * @private
+ */
 const _entityMap = {};
 for (const e of ALL_SCHEMA_ENTITIES) _entityMap[e.name] = e;
 
+/**
+ * Retrieves a Schema.org entity definition by its PascalCase type name.
+ * Uses the pre-built `_entityMap` for O(1) constant-time lookup.
+ *
+ * @param {string} name - The PascalCase Schema.org type name (e.g., "Person", "CreativeWork", "LocalBusiness").
+ * @returns {Object|null} The entity JSON definition object if found, or `null` if no entity matches the given name.
+ */
 export function getSchemaEntity(name) {
   return _entityMap[name] || null;
 }
 
+/**
+ * Re-exports all individual entity constants from each schema module file.
+ * This allows consumers to import specific entity definitions (e.g., `SCHEMA_PERSON_JSON`)
+ * directly from this registry module without needing to know which sub-module file contains them.
+ * Covers: Thing, Action, BioChemEntity, CreativeWork, Event, Intangible, MedicalEntity,
+ * Organization, Person, Place, Product, and Taxon hierarchies.
+ */
 export * from './schema-thing.js';
 export * from './schema-action.js';
 export * from './schema-biochementity.js';

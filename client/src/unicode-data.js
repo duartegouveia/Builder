@@ -1,5 +1,51 @@
-// Unicode block definitions with codepoint ranges
-// Source: Unicode Standard blocks
+/**
+ * @file Unicode character data for the virtual keyboard system.
+ *
+ * Pure data module — exports constants and two lookup functions consumed by
+ * `virtual-keyboard.js`.  No side-effects, no DOM access.
+ *
+ * Exports:
+ *  - `unicodeBlocks`        — 200+ Unicode block definitions with start/end codepoints
+ *  - `pageHierarchy`        — Multi-level navigation tree (Portuguese labels) grouping blocks
+ *  - `transliterations`     — Latin romanisation tables for Greek, Cyrillic, Hebrew, Arabic,
+ *                             Hiragana, Katakana and Hangul Compatibility Jamo
+ *  - `accentedVariants`     — Base-char → accented/variant arrays for long-press input
+ *  - `keyboardLayouts`      — Flat key-order arrays for 10 Latin keyboard layouts
+ *  - `keyboardRows`         — Same layouts split into visual rows (incl. number row)
+ *  - `getBlockCharacters()` — Returns printable characters in a block (with optional limit)
+ *  - `getTransliteration()` — Returns Latin transliteration for a codepoint in a given block
+ *
+ * Structural notes:
+ *  - `pageHierarchy` uses a recursive object-or-array pattern: objects represent
+ *    sub-categories; leaf arrays list Unicode block names that must exist as keys
+ *    in `unicodeBlocks`.
+ *  - Some block names appear in multiple places in `pageHierarchy` (e.g. "Arabic
+ *    Presentation Forms-A" under both Linguas→Asia→Alfabeticas→Arabic and
+ *    Compatibilidade_e_Apresentacao). This is intentional — navigation shortcuts.
+ *  - `accentedVariants` covers Latin, Greek, digits, punctuation and currency.
+ *  - `transliterations` only cover the most common characters in each script;
+ *    many codepoints within a block will not have an entry.
+ *
+ * Potential issues:
+ *  - `pageHierarchy.Escritas.Componentes_e_Indices` references "Tangut Components
+ *    Supplement" which is not defined in `unicodeBlocks` — `getBlockCharacters`
+ *    returns `[]` silently; no error is raised.
+ *  - `isPrintable` does not filter out Unicode "Non-characters" (U+FDD0–U+FDEF,
+ *    U+xFFFE–U+xFFFF) which may render as blank boxes.
+ *  - No runtime validation that `pageHierarchy` leaf names match `unicodeBlocks` keys.
+ */
+
+/**
+ * Unicode block definitions mapping block names to their codepoint ranges.
+ * Each entry has `{ start: number, end: number }` representing the inclusive
+ * range of Unicode codepoints belonging to that block.
+ *
+ * Source: Unicode Standard blocks (Unicode 15+).
+ * Used by `getBlockCharacters()` to enumerate characters and by
+ * `virtual-keyboard.js` to render block grids.
+ *
+ * @type {Object<string, {start: number, end: number}>}
+ */
 export const unicodeBlocks = {
   // Basic Latin & Extended
   "Basic Latin": { start: 0x0000, end: 0x007F },
@@ -454,7 +500,23 @@ export const unicodeBlocks = {
   "Beria Erfe": { start: 0x10EF0, end: 0x10F2F }
 };
 
-// Hierarchy for navigation
+/**
+ * Multi-level navigation hierarchy for browsing Unicode blocks in the virtual keyboard.
+ *
+ * Structure uses a recursive pattern:
+ *  - Object values → sub-category (rendered as expandable navigation nodes)
+ *  - Array values  → leaf list of Unicode block names (rendered as clickable links)
+ *
+ * Labels are in Portuguese (e.g. "Linguas", "Diacriticos_e_Fonetica").
+ * Leaf block names must match keys in `unicodeBlocks` for `getBlockCharacters()` to work.
+ *
+ * Top-level categories: Linguas (by continent/script family), Diacriticos_e_Fonetica,
+ * Pontuacao_e_Separadores, Numeros_e_Envolventes, Moeda_e_Unidades, Setas, Matematica,
+ * Tecnico_e_Controlo, Caixas_e_Formas, Simbolos_Gerais_e_Dingbats, Pictogramas_e_Emoji,
+ * Jogos, Musica, Compatibilidade_e_Apresentacao, Surrogates, Uso_Privado, Escritas.
+ *
+ * @type {Object}
+ */
 export const pageHierarchy = {
   "Linguas": {
     "Europa": {
@@ -608,7 +670,23 @@ export const pageHierarchy = {
   }
 };
 
-// Latin transliterations for non-Latin scripts
+/**
+ * Latin transliterations for non-Latin scripts.
+ *
+ * Keyed by Unicode block name (must match `unicodeBlocks`), each value is an
+ * object mapping codepoint numbers to their romanised string representation.
+ *
+ * Coverage: Greek (upper+lower), Cyrillic (Russian), Hebrew, Arabic,
+ * Hiragana, Katakana, Hangul Compatibility Jamo (consonants + vowels).
+ *
+ * Used by `getTransliteration()` and displayed as tooltips / labels in the
+ * virtual keyboard when browsing non-Latin blocks.
+ *
+ * Note: Only the most common characters per script are included; many valid
+ * codepoints within the block range have no transliteration entry.
+ *
+ * @type {Object<string, Object<number, string>>}
+ */
 export const transliterations = {
   // Greek alphabet
   "Greek and Coptic": {
@@ -706,7 +784,19 @@ export const transliterations = {
   }
 };
 
-// Base characters and their accented variants for long-press
+/**
+ * Base characters mapped to arrays of accented / variant characters for long-press input.
+ *
+ * When a user long-presses a key on the virtual keyboard, this map provides the
+ * popup palette of alternative characters.  Covers:
+ *  - Latin vowels and consonants (a–z, A–Z) with diacritics
+ *  - Greek vowels and consonants with polytonic accents and breathing marks
+ *  - Digits 0–9 with superscript, subscript, circled and fraction variants
+ *  - Punctuation and operators with typographic / mathematical alternatives
+ *  - Currency via '$' → cent, pound, euro, yen, etc.
+ *
+ * @type {Object<string, string[]>}
+ */
 export const accentedVariants = {
   'a': ['à', 'á', 'â', 'ã', 'ä', 'å', 'ā', 'ă', 'ą', 'ǎ', 'ȁ', 'ȃ', 'ạ', 'ả', 'ấ', 'ầ', 'ẩ', 'ẫ', 'ậ', 'ắ', 'ằ', 'ẳ', 'ẵ', 'ặ', 'ª'],
   'A': ['À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Ā', 'Ă', 'Ą', 'Ǎ', 'Ȁ', 'Ȃ', 'Ạ', 'Ả', 'Ấ', 'Ầ', 'Ẩ', 'Ẫ', 'Ậ', 'Ắ', 'Ằ', 'Ẳ', 'Ẵ', 'Ặ'],
@@ -811,8 +901,20 @@ export const accentedVariants = {
   'Ρ': ['Ῥ']
 };
 
-// Layout orders for Latin keyboards
-// Keyboard layouts with row structure for visual line breaks
+/**
+ * Flat key-order arrays for Latin keyboard layouts.
+ *
+ * Each key is a layout identifier; the value is a 26-letter (or 27/29 for
+ * national layouts) array representing the key order left-to-right, top-to-bottom.
+ *
+ * Layouts: qwerty, azerty, qwertz, alphabetic, qwerty-pt, abnt2, bepo,
+ * dvorak, colemak, workman.
+ *
+ * Used by `virtual-keyboard.js` to arrange the on-screen key grid when no
+ * row-based layout is needed.
+ *
+ * @type {Object<string, string[]>}
+ */
 export const keyboardLayouts = {
   // Classic layouts
   qwerty: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'z', 'x', 'c', 'v', 'b', 'n', 'm'],
@@ -831,10 +933,27 @@ export const keyboardLayouts = {
   workman: ['q', 'd', 'r', 'w', 'b', 'j', 'f', 'u', 'p', 'a', 's', 'h', 't', 'g', 'y', 'n', 'e', 'o', 'i', 'z', 'x', 'm', 'c', 'v', 'k', 'l']
 };
 
-// Row structure for layouts that should have line breaks
-// Numbers row: 1-9 then 0
+/**
+ * Number row shared by all row-based keyboard layouts (1–9 then 0).
+ * @type {string[]}
+ */
 const numbersRow = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
+/**
+ * Row-structured keyboard layouts for visual rendering with line breaks.
+ *
+ * Each layout is an array of rows (each row is a `string[]`).
+ * Row 0 is always `numbersRow`; rows 1–3 are the alpha keys split
+ * to match the physical keyboard geometry.
+ *
+ * Layouts: qwerty, azerty, qwertz, qwerty-pt, abnt2, bepo, dvorak,
+ * colemak, workman.
+ *
+ * Used by `virtual-keyboard.js` to render keys with visual row breaks
+ * matching the physical keyboard layout.
+ *
+ * @type {Object<string, string[][]>}
+ */
 export const keyboardRows = {
   qwerty: [
     numbersRow,
@@ -892,7 +1011,23 @@ export const keyboardRows = {
   ]
 };
 
-// Get characters from a Unicode block (optionally limited for performance)
+/**
+ * Returns an array of printable characters from a Unicode block.
+ *
+ * Iterates from `block.start` to `block.end`, converting each codepoint via
+ * `String.fromCodePoint()` and filtering through `isPrintable()`.
+ *
+ * @param {string} blockName - Name of the block (must be a key in `unicodeBlocks`).
+ * @param {number} [limit=Infinity] - Maximum number of characters to return.
+ *   Useful for very large blocks (e.g. CJK Unified Ideographs with 20,992 codepoints)
+ *   to avoid freezing the UI.
+ * @returns {{code: number, char: string}[]} Array of `{ code, char }` objects.
+ *   Returns `[]` if `blockName` is not found in `unicodeBlocks`.
+ *
+ * Note: The `try/catch` around `String.fromCodePoint` guards against invalid
+ * codepoints but in practice all values in the defined ranges are valid;
+ * the guard is defensive only.
+ */
 export function getBlockCharacters(blockName, limit = Infinity) {
   const block = unicodeBlocks[blockName];
   if (!block) return [];
@@ -912,7 +1047,22 @@ export function getBlockCharacters(blockName, limit = Infinity) {
   return chars;
 }
 
-// Check if codepoint is printable
+/**
+ * Checks whether a Unicode codepoint is printable (should be rendered in the keyboard grid).
+ *
+ * Filters out:
+ *  - C0 control characters (U+0000–U+001F)
+ *  - C1 control characters and DEL (U+007F–U+009F)
+ *  - Surrogate codepoints (U+D800–U+DFFF) — not valid in isolation
+ *
+ * Does NOT filter:
+ *  - Private Use Area characters (commented out in source)
+ *  - Unicode "Non-characters" (U+FDD0–U+FDEF, U+xFFFE/U+xFFFF) — these may
+ *    render as empty boxes in some fonts
+ *
+ * @param {number} code - Unicode codepoint to test.
+ * @returns {boolean} `true` if the codepoint should be displayed.
+ */
 function isPrintable(code) {
   // Skip control characters (C0, C1, DEL)
   if (code < 0x20) return false;
@@ -924,7 +1074,16 @@ function isPrintable(code) {
   return true;
 }
 
-// Get transliteration for a codepoint in a block
+/**
+ * Returns the Latin transliteration string for a codepoint within a given Unicode block.
+ *
+ * Looks up `transliterations[blockName][code]`.  Returns `null` if the block
+ * has no transliteration table or the codepoint has no entry.
+ *
+ * @param {string} blockName - Unicode block name (key in `transliterations`).
+ * @param {number} code - Unicode codepoint to look up.
+ * @returns {string|null} Romanised representation, or `null` if unavailable.
+ */
 export function getTransliteration(blockName, code) {
   const blockTranslit = transliterations[blockName];
   if (blockTranslit && blockTranslit[code]) {

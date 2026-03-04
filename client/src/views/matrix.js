@@ -1,9 +1,43 @@
+/**
+ * @module views/matrix
+ * @description Correlation matrix heatmap and multivariate analysis UI.
+ * Provides computation and rendering of correlation/mutual-information matrices
+ * with heatmap visualization, plus a multivariate analysis configuration panel
+ * supporting PCA, factor analysis, canonical correlation, and MANOVA methods.
+ *
+ * Patterns: dependency-injection via `_deps`, DOM-based rendering, clone-and-replace
+ * for event listener cleanup, matrix symmetry optimization (compute upper triangle only).
+ *
+ * Potential issues:
+ * - `matrixToNumeric` silently returns null for unrecognized types, which may hide data issues.
+ * - `calculateMatrix` uses `Math.min/max(...arr)` on potentially large arrays (stack overflow risk).
+ * - `discretizeArr` inside `calculateMatrix` is redefined on every MI cell computation (could be hoisted).
+ * - Local `t()` at bottom shadows any module-level import; relies on `window.t` global.
+ * - `updateMultivariateUI` mutates DOM directly with `_bound` flags — fragile if DOM is rebuilt externally.
+ */
+
 let _deps = {};
 
+/**
+ * @function setMatrixDeps
+ * @description Injects external dependencies used by this module.
+ * Called once during application bootstrap to provide shared utilities
+ * (state, escapeHtml, getAtt, getSortedIndices, getUiState, runMultivariate).
+ * @param {Object} deps - Dependency map containing shared functions and state references.
+ */
 export function setMatrixDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * @function initMatrixView
+ * @description Initializes the correlation/MI matrix analysis panel.
+ * Binds the "Calculate" button click to `calculateMatrix`, and toggles
+ * the method-select row visibility based on the selected matrix type
+ * (hidden for mutual information, shown for correlation).
+ * Uses clone-and-replace pattern to prevent duplicate event listeners on re-init.
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ */
 export function initMatrixView(st) {
   if (!st) st = _deps.state;
   const container = st.container || document.querySelector('.relation-container');
@@ -29,6 +63,17 @@ export function initMatrixView(st) {
   }
 }
 
+/**
+ * @function matrixToNumeric
+ * @description Converts a cell value to a numeric representation suitable for
+ * correlation/MI computation. Handles int, float, date, datetime, time, number
+ * (object with `.value`), boolean, relation/file (count of items), and multi-types.
+ * Returns null for values that cannot be converted.
+ * @param {*} val - The raw cell value.
+ * @param {string} type - The column type (e.g., 'int', 'float', 'date', 'boolean').
+ * @param {string} [derivedType] - Optional derived type hint ('numeric', 'count', 'multi_numeric', 'multi_count').
+ * @returns {number|null} Numeric representation or null if not convertible.
+ */
 export function matrixToNumeric(val, type, derivedType) {
   if (val === null || val === undefined) return null;
   if (['int', 'float'].includes(type)) return typeof val === 'number' ? val : (isNaN(Number(val)) ? null : Number(val));
@@ -50,6 +95,16 @@ export function matrixToNumeric(val, type, derivedType) {
   return null;
 }
 
+/**
+ * @function matrixComputePearson
+ * @description Computes the Pearson product-moment correlation coefficient
+ * between two numeric arrays of equal length. Returns 0 if fewer than 2 data
+ * points or if the denominator is zero (constant arrays).
+ * Formula: r = (n·Σxy − Σx·Σy) / √[(n·Σx² − (Σx)²)(n·Σy² − (Σy)²)]
+ * @param {number[]} xArr - First variable values.
+ * @param {number[]} yArr - Second variable values.
+ * @returns {number} Pearson correlation coefficient in [-1, 1], or 0 on degenerate input.
+ */
 function matrixComputePearson(xArr, yArr) {
   const n = xArr.length;
   if (n < 2) return 0;
@@ -63,6 +118,15 @@ function matrixComputePearson(xArr, yArr) {
   return den === 0 ? 0 : num / den;
 }
 
+/**
+ * @function matrixComputeSpearman
+ * @description Computes Spearman's rank correlation coefficient. Converts both
+ * arrays to fractional ranks (handling ties via average rank), then computes
+ * Pearson correlation on the ranks.
+ * @param {number[]} xArr - First variable values.
+ * @param {number[]} yArr - Second variable values.
+ * @returns {number} Spearman rank correlation in [-1, 1].
+ */
 function matrixComputeSpearman(xArr, yArr) {
   function rank(arr) {
     const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
@@ -82,6 +146,16 @@ function matrixComputeSpearman(xArr, yArr) {
   return matrixComputePearson(xRanks, yRanks);
 }
 
+/**
+ * @function matrixComputeKendall
+ * @description Computes Kendall's tau-b rank correlation coefficient using the
+ * concordant/discordant pairs method. Iterates all unique pairs (i,j) and counts
+ * whether the ordering is consistent across both variables.
+ * O(n²) complexity — may be slow for large datasets.
+ * @param {number[]} xArr - First variable values.
+ * @param {number[]} yArr - Second variable values.
+ * @returns {number} Kendall's tau in [-1, 1], or 0 if fewer than 2 points.
+ */
 function matrixComputeKendall(xArr, yArr) {
   const n = xArr.length;
   if (n < 2) return 0;
@@ -97,6 +171,16 @@ function matrixComputeKendall(xArr, yArr) {
   return totalPairs > 0 ? (concordant - discordant) / totalPairs : 0;
 }
 
+/**
+ * @function matrixHeatmapColor
+ * @description Maps a numeric value to an RGB color string for heatmap cells.
+ * For correlation matrices (range [-1, 1]): blue for negative, white at zero, red for positive.
+ * For non-correlation (e.g., mutual information, range [0, 1]): white to red scale.
+ * Values are clamped to the valid range before mapping.
+ * @param {number} value - The numeric value to map.
+ * @param {boolean} isCorrelation - If true, uses diverging blue-white-red scale; otherwise white-red.
+ * @returns {string} CSS `rgb(r,g,b)` color string.
+ */
 export function matrixHeatmapColor(value, isCorrelation) {
   if (isCorrelation) {
     const clamped = Math.max(-1, Math.min(1, value));
@@ -122,6 +206,24 @@ export function matrixHeatmapColor(value, isCorrelation) {
   }
 }
 
+/**
+ * @function calculateMatrix
+ * @description Computes and renders a correlation or mutual information matrix
+ * as an HTML heatmap table. Steps:
+ * 1. Identifies numeric-compatible columns (int, float, date, time, boolean, number kind, relation count, multi-types).
+ * 2. Extracts column data using sorted indices and converts via `matrixToNumeric`.
+ * 3. Computes pairwise values using Pearson/Spearman/Kendall (correlation) or binned MI.
+ * 4. Exploits matrix symmetry: only computes upper triangle, mirrors to lower.
+ * 5. Renders an HTML table with heatmap coloring via `matrixHeatmapColor`.
+ * 6. Stores result in `getUiState(st).analysisResult` for export/reuse.
+ *
+ * Potential issues:
+ * - `discretizeArr` uses `Math.min/max(...arr)` spread which can overflow the call stack on very large arrays.
+ * - The `discretizeArr` function is re-declared inside the inner loop (every MI cell pair) — should be hoisted.
+ * - Diagonal for MI is set to `maxMi` which is a heuristic, not a true self-information value.
+ *
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ */
 export function calculateMatrix(st) {
   if (!st) st = _deps.state;
   const container = st.container || document.querySelector('.relation-container');
@@ -260,6 +362,15 @@ export function calculateMatrix(st) {
   getUiState(st).analysisResult = { type: 'matrix', matrixType, method, matrix, columns: numCols.map(c => c.name) };
 }
 
+/**
+ * @function initMultivariateView
+ * @description Initializes the multivariate analysis panel UI. Binds the "Run"
+ * button to `_deps.runMultivariate` and the method-select dropdown to
+ * `updateMultivariateUI` for dynamic config panel updates. Uses clone-and-replace
+ * pattern for event listener cleanup on re-init. Shows introductory placeholder
+ * text if the result area is empty.
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ */
 export function initMultivariateView(st) {
   if (!st) st = _deps.state;
   const container = st.container || document.querySelector('.relation-container');
@@ -285,6 +396,23 @@ export function initMultivariateView(st) {
   }
 }
 
+/**
+ * @function updateMultivariateUI
+ * @description Updates the multivariate analysis configuration panel based on the
+ * selected analysis method. Handles:
+ * - PCA / Factor analysis: shows component count row, hides method-specific configs.
+ * - Canonical correlation: shows dual column selectors (X predictors, Y outcomes).
+ * - MANOVA: shows grouping column selector from categorical columns.
+ * Also manages the numeric column checkbox grid with select-all/unselect-all buttons,
+ * and auto-sizes checkbox labels to the widest column name.
+ *
+ * Potential issues:
+ * - Uses `_bound` flag on DOM elements to prevent duplicate listeners — fragile if DOM is rebuilt externally.
+ * - `requestAnimationFrame` for measuring label widths may race with CSS transitions.
+ * - Removes and re-creates dynamic config divs on every call, which could cause flicker.
+ *
+ * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ */
 export function updateMultivariateUI(st) {
   if (!st) st = _deps.state;
   const { escapeHtml } = _deps;
@@ -375,6 +503,15 @@ export function updateMultivariateUI(st) {
   }
 }
 
+/**
+ * @function t
+ * @description Module-level translation helper. Delegates to the global `window.t`
+ * function if available, otherwise returns the key as-is. This local definition
+ * shadows any imported `t` and ensures the module works even if the global
+ * translation system is not yet initialized.
+ * @param {string} key - Translation key.
+ * @returns {string} Translated string or the key itself as fallback.
+ */
 function t(key) {
   return (window.t || (k => k))(key);
 }

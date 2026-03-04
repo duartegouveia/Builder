@@ -1,18 +1,86 @@
+/**
+ * @file correlation.js — Pairwise correlation analysis module.
+ *
+ * Provides a comprehensive suite of bivariate statistical methods:
+ *   - Pearson product-moment correlation (linear, numeric)
+ *   - Spearman rank correlation (monotonic, robust to outliers)
+ *   - Kendall's Tau (ordinal, small samples)
+ *   - Phi coefficient (2×2 binary association)
+ *   - Point-biserial correlation (binary × continuous)
+ *   - Cramér's V (categorical × categorical via chi-squared)
+ *   - Eta squared (categorical × numeric ANOVA effect size)
+ *   - Mutual information (general dependence, information-theoretic)
+ *   - Distance correlation (detects non-linear dependence)
+ *   - Polyserial / polychoric (ordinal × continuous / ordinal × ordinal)
+ *   - Chatterjee's Xi (functional dependence)
+ *   - Cosine similarity (vector angle, not mean-centered)
+ *   - Jaccard index (set overlap / binary similarity)
+ *
+ * Each method has two rendering variants:
+ *   1. Standalone — renders into the `.correlation-result` element (used by single-pair analysis).
+ *   2. "To" variant — renders into an arbitrary container element (used by the all-pairs accordion).
+ *
+ * Scatter plots and bar charts are rendered as inline SVG.
+ * Normality diagnostics (Jarque-Bera, D'Agostino-Pearson, Shapiro-Wilk approximation) accompany
+ * parametric methods (Pearson) to validate distributional assumptions.
+ *
+ * Edge cases handled:
+ *   - Zero-variance columns (denominator === 0 → returns 0)
+ *   - Insufficient data (< 2 pairs → early return with message)
+ *   - Tied values in rank-based methods (average-rank tie-breaking)
+ *   - Outlier detection via IQR method with visual highlighting
+ *
+ * Potential issues / refactoring notes:
+ *   - `rank()` helper is duplicated inside several functions (renderSpearmanCorrelation,
+ *     renderSpearmanCorrelationTo, analyzeAllPairs). Could be extracted to the top-level
+ *     `corrHelperRank` which already exists.
+ *   - `toNumeric()` is duplicated inside calculateCorrelation, analyzeAllPairs, and
+ *     renderPairContent. Should be a single shared helper.
+ *   - Large `calculateCorrelation` function (~1000 lines) with many `else if` branches —
+ *     each method could be its own function dispatched via a map.
+ *   - Shapiro-Wilk p-value approximation in `testNormality` is very rough (step-function),
+ *     not a proper critical-value table lookup.
+ *   - Some SVG strings use hardcoded English labels (e.g., "Outliers (IQR method)") instead
+ *     of translated strings.
+ *
+ * @module views/correlation
+ */
+
 import { escapeHtml } from '../core/utils.js';
 import { getUiState, getSortedIndices } from '../core/state.js';
 
 let _deps = {};
 
+/**
+ * Injects external dependencies required by this module.
+ * Called once during application bootstrap from the main relation-builder.
+ * @param {Object} deps - Dependency bag containing el, getAtt, getCategoricalOrNumericColumns, state, etc.
+ */
 export function setCorrelationDeps(deps) {
   _deps = deps;
 }
 
+/** @private Shortcut — queries a DOM element via the injected `el` helper. */
 function el(selector, st) { return _deps.el(selector, st); }
+/** @private Shortcut — translates a key via the global `t()` i18n function. */
 function t(key) { return (window.t || function(x) { return x; })(key); }
+/** @private Shortcut — translates a key with interpolation variables via global `tf()`. */
 function tf(key, vars) { return (window.tf || function(x) { return x; })(key, vars); }
+/** @private Retrieves the attribute config object for a given column index. */
 function getAtt(st, colIdx) { return _deps.getAtt(st, colIdx); }
+/** @private Returns the list of columns eligible for correlation analysis (numeric, categorical, temporal). */
 function getCategoricalOrNumericColumns(st) { return _deps.getCategoricalOrNumericColumns(st); }
 
+/**
+ * Initialises the correlation analysis UI panel.
+ * Populates the X / Y column dropdowns with eligible columns (numeric, categorical, temporal),
+ * and wires up "Calculate" and "Analyze All" buttons.
+ * Displays an empty-data message when items are absent.
+ *
+ * Pattern: cloneNode + replaceChild is used to remove previous event listeners before re-binding.
+ *
+ * @param {Object} [st=_deps.state] - Relation state object.
+ */
 export function initCorrelationConfig(st = _deps.state) {
   const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
   if (!corrView) return;
@@ -59,6 +127,13 @@ export function initCorrelationConfig(st = _deps.state) {
   
 }
 
+/**
+ * Computes fractional ranks for an array of numeric values (average-rank tie-breaking).
+ * Groups of tied values share the mean of their positional ranks.
+ *
+ * @param {number[]} arr - Input values.
+ * @returns {number[]} Array of ranks (1-based, fractional for ties).
+ */
 function corrHelperRank(arr) {
   const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
   const ranks = new Array(arr.length);
@@ -73,10 +148,23 @@ function corrHelperRank(arr) {
   return ranks;
 }
 
+/**
+ * Standard normal probability density function φ(x).
+ * @param {number} x - Z-score.
+ * @returns {number} Density value.
+ */
 function corrHelperNormalPdf(x) {
   return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
 }
 
+/**
+ * Approximate inverse of the standard normal CDF (quantile function).
+ * Uses the rational approximation by Abramowitz & Stegun (26.2.23).
+ * Accuracy is moderate — suitable for ranking-based normality transforms, not high-precision work.
+ *
+ * @param {number} p - Cumulative probability in (0, 1).
+ * @returns {number} Approximate z-score.
+ */
 function corrHelperNormalInvApprox(p) {
   if (p <= 0) return -Infinity;
   if (p >= 1) return Infinity;
@@ -89,6 +177,13 @@ function corrHelperNormalInvApprox(p) {
   return p < 0.5 ? -x : x;
 }
 
+/**
+ * Maps a [0, 1] association magnitude to a translated strength label.
+ * Thresholds: ≥0.5 strong, ≥0.3 moderate, ≥0.1 weak, ≥0.05 very weak, else no association.
+ *
+ * @param {number} v - Unsigned association value (e.g., Cramér's V, eta²).
+ * @returns {string} Translated strength descriptor.
+ */
 function corrHelperStrength01(v) {
   if (v >= 0.5) return t('relation.analysis.strong');
   if (v >= 0.3) return t('relation.analysis.moderate');
@@ -97,6 +192,13 @@ function corrHelperStrength01(v) {
   return t('relation.analysis.no_association');
 }
 
+/**
+ * Maps a [-1, 1] signed correlation value to a translated strength label.
+ * Uses absolute value with thresholds: ≥0.9 very strong … ≥0.1 very weak, else no correlation.
+ *
+ * @param {number} v - Signed correlation coefficient.
+ * @returns {string} Translated strength descriptor.
+ */
 function corrHelperStrengthSigned(v) {
   const a = Math.abs(v);
   if (a >= 0.9) return t('relation.analysis.very_strong');
@@ -107,14 +209,40 @@ function corrHelperStrengthSigned(v) {
   return t('relation.analysis.no_correlation');
 }
 
+/**
+ * Returns a CSS class name indicating sign/direction for signed correlation values.
+ * Positive (>0.1) → 'correlation-positive', negative (<-0.1) → 'correlation-negative', else neutral.
+ *
+ * @param {number} v - Signed correlation value.
+ * @returns {string} CSS class name.
+ */
 function corrHelperColorClass(v) {
   return v > 0.1 ? 'correlation-positive' : v < -0.1 ? 'correlation-negative' : 'correlation-neutral';
 }
 
+/**
+ * Returns a CSS class name for unsigned [0,1] association values.
+ * ≥0.3 → positive, ≥0.1 → neutral, else neutral.
+ * Note: both mid and low thresholds return 'correlation-neutral' — possible bug (no 'negative' branch).
+ *
+ * @param {number} v - Unsigned association value.
+ * @returns {string} CSS class name.
+ */
 function corrHelperColorClass01(v) {
   return v >= 0.3 ? 'correlation-positive' : v >= 0.1 ? 'correlation-neutral' : 'correlation-neutral';
 }
 
+/**
+ * Renders a simple SVG scatter plot for an array of {x, y} pairs.
+ * Axes show column names; dots are uniform colour. No outlier highlighting or trend line.
+ *
+ * @param {Array<{x: number, y: number}>} pairs - Data points.
+ * @param {number} xIdx - Column index for the X axis (used for label).
+ * @param {number} yIdx - Column index for the Y axis (used for label).
+ * @param {Object} st - Relation state (provides columnNames).
+ * @param {string} [dotColor='#3b82f6'] - Fill colour for scatter dots.
+ * @returns {string} SVG markup string.
+ */
 function corrRenderScatter(pairs, xIdx, yIdx, st, dotColor) {
   const width = 400, height = 300, padding = 40;
   const xMin = Math.min(...pairs.map(p => p.x));
@@ -135,6 +263,14 @@ function corrRenderScatter(pairs, xIdx, yIdx, st, dotColor) {
   return svg;
 }
 
+/**
+ * Renders a horizontal progress-bar SVG for a [0, 1] value.
+ * Background is grey; filled portion is green (#10b981). Labels "0" and "1" at ends.
+ *
+ * @param {number} value - Value in [0, 1].
+ * @param {number} [width=300] - SVG width in pixels.
+ * @returns {string} SVG markup string.
+ */
 function corrRenderBar01(value, width) {
   width = width || 300;
   const barHeight = 30;
@@ -147,15 +283,47 @@ function corrRenderBar01(value, width) {
   return svg;
 }
 
+/**
+ * Locates the `.correlation-result` DOM element within the analysis pairwise panel.
+ *
+ * @param {Object} st - Relation state (may contain `container` for scoped queries).
+ * @returns {HTMLElement|null} The result container element, or null.
+ */
 function corrGetResultEl(st) {
   const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
   return corrView ? corrView.querySelector('.correlation-result') : null;
 }
 
+/**
+ * Persists the latest correlation result into the UI state for potential later use
+ * (e.g., exporting, display in other views).
+ *
+ * @param {Object} st - Relation state.
+ * @param {string} method - Method name (e.g., 'pearson', 'cramers').
+ * @param {number} value - Computed statistic.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ */
 function corrStoreResult(st, method, value, xIdx, yIdx) {
   getUiState(st).analysisResult = { method: method, value: value, columns: [st.columnNames[xIdx], st.columnNames[yIdx]], timestamp: Date.now() };
 }
 
+/**
+ * Main dispatcher for single-pair correlation analysis.
+ *
+ * Reads the selected X / Y columns and method from the UI, auto-detects the best method
+ * when 'auto' is chosen (based on column types: numeric, temporal, boolean, categorical),
+ * computes the statistic, and delegates rendering to the appropriate `render*` function.
+ *
+ * Supported methods: pearson, spearman, kendall, pointbiserial, phi, cramers, eta,
+ * mutual_info, distance_corr, polyserial, polychoric, chatterjee, cosine_sim, jaccard.
+ *
+ * Potential issue: The function body is ~1000 lines of if/else-if branches. Each branch
+ * independently collects data, computes, and renders. Extracting each into its own function
+ * and using a dispatch map (methodName → handler) would improve readability.
+ *
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 export function calculateCorrelation(st = _deps.state) {
   const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
   if (!corrView) return;
@@ -285,6 +453,9 @@ export function calculateCorrelation(st = _deps.state) {
     
     renderPhiCorrelation(pairs, xIdx, yIdx, st);
   } else if (effectiveMethod === 'eta') {
+    // Eta Squared (η²): ANOVA-based effect size measuring proportion of variance
+    // in numeric variable explained by categorical grouping. Range [0,1].
+    // Edge case: ssTotal=0 (zero-variance numeric column) → returns 0.
     const isCatX = !isNumericX && !isTemporalX;
     const isCatY = !isNumericY && !isTemporalY;
     const isNumX = isNumericX || isTemporalX;
@@ -333,6 +504,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'mutual_info') {
+    // Mutual Information (MI): information-theoretic measure of general dependence.
+    // Discretizes continuous variables into bins before computing MI = Σ p(x,y) log(p(x,y)/(p(x)p(y))).
+    // Range [0, ∞). MI=0 iff variables are independent. Works for any data type.
+    // Edge case: zero joint probability cells are skipped (0 * log(0) = 0 by convention).
     const bins = 10;
     function discretize(vals, type) {
       if (['int', 'float'].includes(type) || ['date', 'datetime', 'time'].includes(type)) {
@@ -390,6 +565,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'distance_corr') {
+    // Distance Correlation (dCor): detects any type of dependence (linear and non-linear).
+    // Uses double-centered Euclidean distance matrices. dCor=0 iff variables are independent.
+    // Range [0, 1]. O(n²) space and time for the distance matrices.
+    // Edge case: dCovXX or dCovYY = 0 (constant column) → returns 0.
     if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Distance Correlation requires two numeric columns</p>';
       return;
@@ -460,6 +639,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'polyserial') {
+    // Polyserial Correlation: association between ordinal and continuous variables.
+    // Approximated via rank-Pearson — ranks the ordinal variable, then computes
+    // Pearson between ranks and continuous values. Range [-1, 1].
+    // Edge case: denominator=0 (zero variance in ranks or continuous) → returns 0.
     const isOrdX = ['int', 'select'].includes(xType);
     const isOrdY = ['int', 'select'].includes(yType);
     const isContX = xType === 'float' || xType === 'range' || isTemporalX;
@@ -508,6 +691,11 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'polychoric') {
+    // Polychoric Correlation: estimates correlation between two ordinal variables
+    // assuming underlying bivariate normal distributions.
+    // Approximated by converting ranks to normal quantiles via inverse CDF, then
+    // computing Pearson on the transformed values. Range [-1, 1].
+    // Edge case: denX or denY = 0 (zero variance after transform) → returns 0.
     const isOrdX = ['int', 'select'].includes(xType);
     const isOrdY = ['int', 'select'].includes(yType);
     if (!isOrdX || !isOrdY) {
@@ -552,6 +740,11 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'tetrachoric') {
+    // Tetrachoric Correlation: estimates correlation between two binary variables
+    // assuming underlying bivariate normal distribution.
+    // Uses cosine approximation: r_tet = cos(π / (1 + √(ad/bc))).
+    // Edge cases: ad=0 and bc=0 → r=0; bc=0 (no discordant cells) → r=1.
+    // Requires exactly 2 unique values per column.
     const uniqueX = new Set();
     const uniqueY = new Set();
     getSortedIndices(st).forEach(i => {
@@ -604,6 +797,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'biserial') {
+    // Biserial Correlation: estimates correlation assuming the binary variable is a
+    // dichotomized normal variable. Uses formula: r_b = ((M1-M0)/σ) × (p0×p1/φ(z)).
+    // Can exceed [-1,1] range unlike point-biserial. Requires φ(z) ≠ 0.
+    // Edge case: phiZ=0 (degenerate split) → returns 0.
     if (!((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX)))) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Biserial requires one binary and one continuous column</p>';
       return;
@@ -651,6 +848,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'rank_biserial') {
+    // Rank-Biserial Correlation: rank-based effect size between binary and continuous.
+    // Formula: r_rb = 2 × (meanRank1 - meanRank0) / n. Range [-1, 1].
+    // Non-parametric alternative to biserial; no distributional assumptions.
+    // Edge case: one empty group → early exit.
     if (!((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX)))) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Rank-Biserial requires one binary and one continuous column</p>';
       return;
@@ -692,6 +893,9 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'somers_d') {
+    // Somers' D: asymmetric ordinal association measure. D(Y|X) = (C-D)/(C+D+Ty).
+    // Accounts for ties on Y but not on X. O(n²) pair comparisons.
+    // Range [-1, 1]. Edge case: C+D+Ty=0 (all tied) → returns 0.
     if (!(isNumericX || isTemporalX || ['int', 'select'].includes(xType)) || !(isNumericY || isTemporalY || ['int', 'select'].includes(yType))) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Somers\' D requires both columns to be ordinal or numeric</p>';
       return;
@@ -732,6 +936,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'gamma') {
+    // Goodman-Kruskal Gamma: symmetric ordinal association measure ignoring ties.
+    // γ = (C-D)/(C+D). Range [-1, 1]. O(n²) pair comparisons.
+    // Tends to overestimate strength when many ties are present.
+    // Edge case: C+D=0 (all pairs tied) → returns 0.
     if (!(isNumericX || isTemporalX || ['int', 'select'].includes(xType)) || !(isNumericY || isTemporalY || ['int', 'select'].includes(yType))) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Gamma requires both columns to be ordinal or numeric</p>';
       return;
@@ -770,6 +978,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'lambda') {
+    // Goodman-Kruskal Lambda: proportional reduction in error (PRE) predicting Y from X.
+    // λ = (E1 - E2) / E1 where E1 = errors without X, E2 = errors with X.
+    // Range [0, 1]. Asymmetric — λ(Y|X) ≠ λ(X|Y) in general.
+    // Edge case: E1=0 (Y has only one category, no errors possible) → returns 0.
     const contingency = {};
     const yCounts = {};
     const xCounts = {};
@@ -810,6 +1022,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'tau_c') {
+    // Kendall's Tau-c (Stuart's Tau-c): ordinal association adjusted for table size.
+    // τ_c = 2m(C-D) / (n²(m-1)) where m = min(unique X, unique Y).
+    // Suitable for rectangular (non-square) contingency tables. Range [-1, 1].
+    // Edge case: m ≤ 1 (only one category) → returns 0.
     const pairs = [];
     getSortedIndices(st).forEach(i => {
       const row = st.relation.items[i];
@@ -848,6 +1064,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'uncertainty') {
+    // Uncertainty Coefficient (Theil's U): information-theoretic PRE measure.
+    // U = MI / H(Y) — proportion of Y's entropy explained by X.
+    // Range [0, 1]. Asymmetric. U=0 iff X provides no information about Y.
+    // Edge case: H(Y)=0 (Y is constant, entropy=0) → returns 0.
     const joint = {};
     const margX = {};
     const margY = {};
@@ -895,6 +1115,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'hoeffding') {
+    // Hoeffding's D: non-parametric test for any type of dependence (not just monotonic).
+    // Based on bivariate ranks and joint rank counts. Range [-0.5, 1].
+    // D ≈ 0 suggests independence. Requires n ≥ 5 for meaningful computation.
+    // O(n²) for the inner rank-counting loop.
     if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Hoeffding\'s D requires two numeric columns</p>';
       return;
@@ -937,6 +1161,9 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'blomqvist') {
+    // Blomqvist's Beta (medial correlation coefficient): concordance relative to medians.
+    // β = 4 × (concordant/n) - 1. Range [-1, 1]. Highly robust to outliers.
+    // Uses sample medians as reference point. Simple and interpretable.
     if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Blomqvist\'s Beta requires two numeric columns</p>';
       return;
@@ -975,6 +1202,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'chatterjee') {
+    // Chatterjee's Xi (ξ): detects any functional relationship (not just linear/monotonic).
+    // ξ = 1 - 3Σ|R(i+1)-R(i)| / (n²-1), where R are Y-ranks after sorting by X.
+    // Range [0, 1]. ξ≈0 = no functional dependence; ξ≈1 = Y is a function of X.
+    // Requires n ≥ 3. Asymmetric — ξ(Y|X) ≠ ξ(X|Y).
     if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Chatterjee\'s Xi requires two numeric columns</p>';
       return;
@@ -1010,6 +1241,9 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'cosine_sim') {
+    // Cosine Similarity: measures the angle between two vectors (columns treated as vector components).
+    // cos(θ) = (X·Y) / (|X|×|Y|). Range [-1, 1]. Unlike Pearson, not mean-centered.
+    // Sensitive to magnitude differences. Edge case: zero-magnitude vector → returns 0.
     if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
       if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Cosine Similarity requires two numeric columns</p>';
       return;
@@ -1043,6 +1277,11 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else if (effectiveMethod === 'jaccard') {
+    // Jaccard Index: set overlap / binary similarity measure.
+    // Binary mode: J = n11 / (n11 + n10 + n01), ignoring 0-0 co-occurrences.
+    // Categorical mode: J = |A∩B| / |A∪B| where A, B are sets of unique values.
+    // Range [0, 1]. J=0 = disjoint; J=1 = identical.
+    // Edge case: empty denominator → returns 0.
     const pairs = [];
     getSortedIndices(st).forEach(i => {
       const row = st.relation.items[i];
@@ -1089,6 +1328,10 @@ export function calculateCorrelation(st = _deps.state) {
     const el2 = corrGetResultEl(st);
     if (el2) el2.innerHTML = html;
   } else {
+    // Default fallback: Cramér's V — categorical × categorical association via chi-squared.
+    // V = √(χ² / (n × (min(r,c) - 1))). Range [0, 1].
+    // Used when no specific method matches or as the catch-all for categorical columns.
+    // Edge case: k ≤ 1 (only 1 category in one dimension) → returns 0.
     const contingency = {};
     const xCounts = {};
     const yCounts = {};
@@ -1133,6 +1376,14 @@ export function calculateCorrelation(st = _deps.state) {
   }
 }
 
+/**
+ * Detects outliers using the IQR (Interquartile Range) method.
+ * Points below Q1 - 1.5×IQR or above Q3 + 1.5×IQR are considered outliers.
+ *
+ * @param {number[]} values - Numeric data array.
+ * @returns {{lowerBound: number, upperBound: number, q1: number, q3: number, iqr: number}}
+ *   Bounds and quartile information.
+ */
 function detectOutliers(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const n = sorted.length;
@@ -1144,6 +1395,29 @@ function detectOutliers(values) {
   return { lowerBound, upperBound, q1, q3, iqr };
 }
 
+/**
+ * Performs three normality tests on a numeric sample and returns a consensus verdict.
+ *
+ * Tests applied:
+ *   1. **Jarque-Bera** — based on skewness and kurtosis; best for n > 50.
+ *   2. **D'Agostino-Pearson K²** — z-scores of skewness and kurtosis; best for 20 < n < 50.
+ *   3. **Shapiro-Wilk (simplified)** — correlation between ordered stats and expected normal
+ *      quantiles; best for small n (3–50). Note: the p-value is approximated as a step function
+ *      (not a proper critical-value table), so results are indicative only.
+ *
+ * Consensus rule: if ≥2 of 3 tests pass at α=0.05, the distribution is deemed normal.
+ *
+ * Edge cases:
+ *   - n < 3 → returns null (insufficient data for any test).
+ *   - Zero variance (std=0) → forced to 1 to avoid division by zero.
+ *
+ * Potential issue: The Shapiro-Wilk approximation uses a simplified inverse-normal
+ * (`-sqrt(-2*log(p))`) instead of the Beasley-Springer-Moro algorithm mentioned in the comment.
+ *
+ * @param {number[]} values - Numeric data array.
+ * @returns {Object|null} Normality result containing skewness, kurtosis, tests array,
+ *   overall isNormal boolean, and recommended test name.
+ */
 function testNormality(values) {
   const n = values.length;
   if (n < 3) return null;
@@ -1234,6 +1508,17 @@ function testNormality(values) {
   };
 }
 
+/**
+ * Renders an HTML panel showing normality analysis for both X and Y variables.
+ * Displays skewness, kurtosis, a table of test results (Jarque-Bera, D'Agostino-Pearson,
+ * Shapiro-Wilk), and an overall conclusion on whether Pearson's assumptions hold.
+ *
+ * @param {number[]} xValues - X variable numeric data.
+ * @param {number[]} yValues - Y variable numeric data.
+ * @param {string} xName - Display name of X column.
+ * @param {string} yName - Display name of Y column.
+ * @returns {string} HTML markup for the normality panel (empty string if insufficient data).
+ */
 function renderNormalityPanel(xValues, yValues, xName, yName) {
   const xNorm = testNormality(xValues);
   const yNorm = testNormality(yValues);
@@ -1288,6 +1573,19 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
   return html;
 }
 
+/**
+ * Computes and renders Pearson product-moment correlation (standalone variant).
+ * Outputs: r value, R², strength label, scatter plot with trend line, outlier highlighting,
+ * normality panel, and alternative-method buttons (Spearman / Kendall).
+ *
+ * Formula: r = (n·ΣXY - ΣX·ΣY) / √((n·ΣX² - (ΣX)²)(n·ΣY² - (ΣY)²))
+ * Handles zero-variance (denominator=0 → r=0).
+ *
+ * @param {Array<{x: number, y: number}>} pairs - Valid (non-null) numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   const sumX = pairs.reduce((s, p) => s + p.x, 0);
@@ -1422,6 +1720,18 @@ function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   corrStoreResult(st, 'pearson', r, xIdx, yIdx);
 }
 
+/**
+ * Computes and renders Spearman rank correlation (standalone variant).
+ * Converts values to ranks (with tie-breaking via average rank), then computes Pearson
+ * on the ranks. Robust to outliers and non-linear monotonic relationships.
+ *
+ * Note: Contains a local `rank()` function that duplicates `corrHelperRank`.
+ *
+ * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   
@@ -1543,6 +1853,21 @@ function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   corrStoreResult(st, 'spearman', rho, xIdx, yIdx);
 }
 
+/**
+ * Computes and renders Kendall's Tau-a correlation (standalone variant).
+ * Counts concordant and discordant pairs: τ = (C - D) / (n(n-1)/2).
+ *
+ * Recommended for small samples (n < 30) and ordinal data.
+ * O(n²) time complexity — may be slow for very large datasets.
+ *
+ * Note: Uses Tau-a (does not adjust for ties). Tau-b or Tau-c might be more appropriate
+ * when many ties are expected.
+ *
+ * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   
@@ -1643,6 +1968,20 @@ function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   corrStoreResult(st, 'kendall', tau, xIdx, yIdx);
 }
 
+/**
+ * Computes and renders Point-Biserial correlation (standalone variant).
+ * Measures association between a binary variable and a continuous variable.
+ * Formula: r_pb = ((M1 - M0) / σ) × √(n0·n1 / n²)
+ *
+ * Renders a dual-row dot plot showing group 0 and group 1 distributions with mean markers.
+ *
+ * @param {Array<{binary: number, numeric: number}>} pairs - Binary (0/1) + continuous value pairs.
+ * @param {number} xIdx - Original X column index (for labelling).
+ * @param {number} yIdx - Original Y column index (for labelling).
+ * @param {number} binaryIdx - Column index of the binary variable.
+ * @param {number} numericIdx - Column index of the continuous variable.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx, st = _deps.state) {
   const n = pairs.length;
   const group0 = pairs.filter(p => p.binary === 0).map(p => p.numeric);
@@ -1726,6 +2065,19 @@ function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx
   corrStoreResult(st, 'pointbiserial', rpb, xIdx, yIdx);
 }
 
+/**
+ * Computes and renders the Phi coefficient for two binary variables (standalone variant).
+ * Constructs a 2×2 contingency table (a, b, c, d) and computes:
+ *   φ = (ad - bc) / √((a+b)(c+d)(a+c)(b+d))
+ *
+ * Equivalent to Pearson correlation on two binary variables.
+ * Warns if any cell count < 5 (Fisher's exact test may be more appropriate).
+ *
+ * @param {Array<{x: number, y: number}>} pairs - Binary (0/1) pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   
@@ -1780,6 +2132,21 @@ function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   corrStoreResult(st, 'phi', phi, xIdx, yIdx);
 }
 
+/**
+ * Renders Cramér's V result (standalone variant).
+ * V is already computed by the caller; this function handles strength labelling,
+ * visual bar chart, and output to the correlation result container.
+ *
+ * Cramér's V = √(χ² / (n × (min(r, c) - 1))), range [0, 1].
+ *
+ * @param {number} v - Pre-computed Cramér's V value.
+ * @param {number} n - Total observation count.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {number} xCategories - Number of unique X categories.
+ * @param {number} yCategories - Number of unique Y categories.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderCramersV(v, n, xIdx, yIdx, xCategories, yCategories, st = _deps.state) {
   let strength = t('relation.analysis.no_association');
   if (v >= 0.5) strength = t('relation.analysis.strong');
@@ -1814,6 +2181,21 @@ function renderCramersV(v, n, xIdx, yIdx, xCategories, yCategories, st = _deps.s
   corrStoreResult(st, 'cramers', v, xIdx, yIdx);
 }
 
+/**
+ * Analyses all valid column pairs and renders an accordion of results sorted by |correlation|.
+ *
+ * For each pair, auto-selects the appropriate method (Pearson for numeric×numeric, Phi for
+ * boolean×boolean, Point-biserial for binary×numeric, Cramér's V for categorical×categorical).
+ * Respects the user-chosen method override from the dropdown.
+ *
+ * Results are displayed in a collapsible accordion; each item lazy-loads detailed analysis
+ * (scatter plot, diagnostics) via `renderPairDetail` when expanded.
+ *
+ * Performance note: For Kendall's Tau, the O(n²) pair comparison runs for each column pair,
+ * which can be slow for datasets with many rows and columns.
+ *
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 export function analyzeAllPairs(st = _deps.state) {
   const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
   if (!corrView) return;
@@ -2113,6 +2495,17 @@ export function analyzeAllPairs(st = _deps.state) {
   }
 }
 
+/**
+ * Renders detailed analysis for a single column pair inside the all-pairs accordion.
+ * Creates a content area and an alternatives toolbar with buttons for switching methods.
+ * Delegates actual computation and rendering to `renderPairContent`.
+ *
+ * @param {HTMLElement} container - The accordion content div to render into.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {string} method - Correlation method to use (e.g., 'pearson', 'spearman').
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPairDetail(container, xIdx, yIdx, method, st = _deps.state) {
   const xType = st.columnTypes[xIdx];
   const yType = st.columnTypes[yIdx];
@@ -2173,6 +2566,19 @@ function renderPairDetail(container, xIdx, yIdx, method, st = _deps.state) {
   });
 }
 
+/**
+ * Dispatches pair content rendering to the appropriate "*To" method variant.
+ * Collects data pairs from the relation items, converts to numeric where needed,
+ * and calls renderPearsonCorrelationTo / renderSpearmanCorrelationTo / etc.
+ *
+ * Contains a local `toNumeric()` helper (duplicated from `calculateCorrelation`).
+ *
+ * @param {HTMLElement} container - DOM element to render into.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {string} method - Correlation method identifier.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPairContent(container, xIdx, yIdx, method, st = _deps.state) {
   const xType = st.columnTypes[xIdx];
   const yType = st.columnTypes[yIdx];
@@ -2278,6 +2684,17 @@ function renderPairContent(container, xIdx, yIdx, method, st = _deps.state) {
   }
 }
 
+/**
+ * Computes and renders Pearson correlation into an arbitrary container element
+ * (used by the all-pairs accordion). Includes scatter plot with trend line,
+ * outlier highlighting, normality panel, and explanatory glossary.
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPearsonCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   const sumX = pairs.reduce((s, p) => s + p.x, 0);
@@ -2370,6 +2787,16 @@ function renderPearsonCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.sta
   container.innerHTML = html;
 }
 
+/**
+ * Computes and renders Spearman rank correlation into an arbitrary container element
+ * (all-pairs accordion variant). Contains a local `rank()` helper (duplicate of `corrHelperRank`).
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderSpearmanCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   
@@ -2449,6 +2876,16 @@ function renderSpearmanCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.st
   container.innerHTML = html;
 }
 
+/**
+ * Computes and renders Kendall's Tau into an arbitrary container element
+ * (all-pairs accordion variant). O(n²) concordant/discordant pair counting.
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderKendallCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   let concordant = 0, discordant = 0;
@@ -2514,6 +2951,18 @@ function renderKendallCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.sta
   container.innerHTML = html;
 }
 
+/**
+ * Computes and renders Point-Biserial correlation into an arbitrary container element
+ * (all-pairs accordion variant). Shows dual-row dot plot with group means.
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Array<{binary: number, numeric: number}>} pairs - Binary + continuous pairs.
+ * @param {number} xIdx - Original X column index.
+ * @param {number} yIdx - Original Y column index.
+ * @param {number} binaryIdx - Column index of the binary variable.
+ * @param {number} numericIdx - Column index of the continuous variable.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPointBiserialCorrelationTo(container, pairs, xIdx, yIdx, binaryIdx, numericIdx, st = _deps.state) {
   const n = pairs.length;
   const group0 = pairs.filter(p => p.binary === 0).map(p => p.numeric);
@@ -2583,6 +3032,16 @@ function renderPointBiserialCorrelationTo(container, pairs, xIdx, yIdx, binaryId
   container.innerHTML = html;
 }
 
+/**
+ * Computes and renders the Phi coefficient into an arbitrary container element
+ * (all-pairs accordion variant). Shows 2×2 contingency table and glossary.
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Array<{x: number, y: number}>} pairs - Binary (0/1) pairs.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderPhiCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
   let a = 0, b = 0, c = 0, d = 0;
@@ -2636,6 +3095,22 @@ function renderPhiCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) 
   container.innerHTML = html;
 }
 
+/**
+ * Computes and renders Cramér's V into an arbitrary container element
+ * (all-pairs accordion variant). Computes chi-squared from the contingency table,
+ * then V = √(χ² / (n × (min(r,c) - 1))). Includes glossary and bar chart.
+ *
+ * @param {HTMLElement} container - Target DOM element.
+ * @param {Object} contingency - Nested object of observed counts {xVal: {yVal: count}}.
+ * @param {number} total - Total observation count.
+ * @param {number} xIdx - X column index.
+ * @param {number} yIdx - Y column index.
+ * @param {number} xCategories - Number of unique X categories.
+ * @param {number} yCategories - Number of unique Y categories.
+ * @param {Object} xCounts - Marginal counts for X categories.
+ * @param {Object} yCounts - Marginal counts for Y categories.
+ * @param {Object} [st=_deps.state] - Relation state.
+ */
 function renderCramersVTo(container, contingency, total, xIdx, yIdx, xCategories, yCategories, xCounts, yCounts, st = _deps.state) {
   const xKeys = Object.keys(xCounts);
   const yKeys = Object.keys(yCounts);

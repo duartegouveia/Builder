@@ -2,57 +2,143 @@ import { CARDINALITY_BLOCKED_ALWAYS_VISIBLE } from '../core/constants.js';
 
 let _deps = {};
 
+/**
+ * Injects external dependencies into the advanced-search module.
+ * Uses the dependency-injection pattern (`_deps` object) to decouple this
+ * module from the main relation-builder and other modules.
+ * All helper wrappers below (t, tf, el, getAtt, …) delegate to functions
+ * stored in `_deps`, falling back to no-ops or sensible defaults.
+ *
+ * @param {Object} deps - Map of dependency names to functions/values.
+ *   Expected keys include: t, tf, el, getAtt, getAttDisplayName, isAssociationAtt,
+ *   getAssociationConfig, isPointerAtt, getPointerConfig, resolveAttColumns, showToast,
+ *   renderTable, applyFilters, applySorting, updateJsonOutput, showContentBasedOnMode,
+ *   getDetailPanel, closeAllMenus, isCardinalityMaxReached, getHighlightedRow,
+ *   handleRowOperation, openSelectOneDialog, openSelectManyDialog, openChooseManyDialog,
+ *   showImportDialog, showExportDialog, performIntegrityCheck, logOperation, getRowId,
+ *   getRelationContainer, parseTimeToMs, setFilteredIndices, setSortedIndices,
+ *   getFilteredIndices, getUiState, clearDetailPanel, outputRelationState,
+ *   outputRelationStateFull, getColumnOptions, all_entities, showTemplateEnterDialog,
+ *   showTemplateApplyDialog, isTemplateMode, exitTemplateMode, getActiveItems,
+ *   generateDemoDataForEntity, getColumnGenerationInfo.
+ */
 export function setAdvancedSearchDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Dependency-wrapper helpers. Each delegates to the corresponding function in
+ * `_deps`, falling back to a no-op or a sensible default when the dependency
+ * has not been injected. This pattern decouples the advanced-search module
+ * from the main relation-builder and other modules, enabling independent testing.
+ *
+ * @private
+ */
+/** @returns {string} Translated string for key `k`, or the key itself as fallback. */
 function t(k) { return (_deps.t || (typeof window !== 'undefined' && window.t) || function(x) { return x; })(k); }
+/** @returns {string} Translated string with parameter interpolation. */
 function tf(k, p) { return (_deps.tf || (typeof window !== 'undefined' && window.tf) || function(x) { return x; })(k, p); }
+/** @returns {HTMLElement|null} DOM element matching `sel` within relation scope `st`. */
 function el(sel, st) { return _deps.el ? _deps.el(sel, st) : null; }
+/** @returns {Object|null} Attribute config object for column at `colIdx`. */
 function getAtt(st, colIdx) { return _deps.getAtt ? _deps.getAtt(st, colIdx) : null; }
+/** @returns {string} Display name for attribute at `colIdx` (localised). */
 function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName ? _deps.getAttDisplayName(st, colIdx) : ''; }
+/** @returns {boolean} Whether `att` is an association-kind attribute. */
 function isAssociationAtt(att) { return _deps.isAssociationAtt ? _deps.isAssociationAtt(att) : false; }
+/** @returns {Object|null} Association sub-config for `att`. */
 function getAssociationConfig(att) { return _deps.getAssociationConfig ? _deps.getAssociationConfig(att) : null; }
+/** @returns {boolean} Whether `att` is a pointer-kind attribute. */
 function isPointerAtt(att) { return _deps.isPointerAtt ? _deps.isPointerAtt(att) : false; }
+/** @returns {Object|null} Pointer sub-config for `att`. */
 function getPointerConfig(att) { return _deps.getPointerConfig ? _deps.getPointerConfig(att) : null; }
+/** @returns {{names:string[], types:string[], atts:Object[]}} Resolved column info for `cols`. */
 function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolveAttColumns(cols) : { names: [], types: [], atts: [] }; }
+/** Displays a toast notification with `msg` and severity `type`. */
 function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+/** Re-renders the table view for relation state `st`. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
+/** Applies column-level filters to relation state `st`. */
 function applyFilters(st) { if (_deps.applyFilters) _deps.applyFilters(st); }
+/** Applies sorting to the current filtered indices of `st`. */
 function applySorting(st) { if (_deps.applySorting) _deps.applySorting(st); }
+/** Refreshes the JSON output panel with the current state of `st`. */
 function updateJsonOutput(st) { if (_deps.updateJsonOutput) _deps.updateJsonOutput(st); }
+/** Renders content in the detail panel or popup depending on UI mode. @returns {Function|null} Close handler. */
 function showContentBasedOnMode(st, cb, title, footer) { return _deps.showContentBasedOnMode ? _deps.showContentBasedOnMode(st, cb, title, footer) : null; }
+/** @returns {HTMLElement|null} The detail panel DOM element for `st`. */
 function getDetailPanel(st) { return _deps.getDetailPanel ? _deps.getDetailPanel(st) : null; }
+/** Closes all open dropdown/context menus in the UI. */
 function closeAllMenus() { if (_deps.closeAllMenus) _deps.closeAllMenus(); }
+/** @returns {boolean} Whether the relation has reached its maximum cardinality. */
 function isCardinalityMaxReached(st) { return _deps.isCardinalityMaxReached ? _deps.isCardinalityMaxReached(st) : false; }
+/** @returns {number|null} Index of the currently highlighted/selected row, or null. */
 function getHighlightedRow(st) { return _deps.getHighlightedRow ? _deps.getHighlightedRow(st) : null; }
+/** Dispatches a row operation (view, edit, delete, etc.) for row at `idx`. */
 function handleRowOperation(st, idx, action) { if (_deps.handleRowOperation) _deps.handleRowOperation(st, idx, action); }
+/** Opens the Select One dialog for `st`. */
 function openSelectOneDialog(st) { if (_deps.openSelectOneDialog) _deps.openSelectOneDialog(st); }
+/** Opens the Select Many dialog for `st`. */
 function openSelectManyDialog(st) { if (_deps.openSelectManyDialog) _deps.openSelectManyDialog(st); }
+/** Opens the Choose Many dialog for `st`. */
 function openChooseManyDialog(st) { if (_deps.openChooseManyDialog) _deps.openChooseManyDialog(st); }
+/** Opens the import-from-file dialog for `st`. */
 function showImportDialog(st) { if (_deps.showImportDialog) _deps.showImportDialog(st); }
+/** Opens the export-to-file dialog for `st`. */
 function showExportDialog(st) { if (_deps.showExportDialog) _deps.showExportDialog(st); }
+/** Runs the integrity check and displays results for `st`. */
 function performIntegrityCheck(st) { if (_deps.performIntegrityCheck) _deps.performIntegrityCheck(st); }
+/** Logs an operation `op` to the audit trail for `st`. */
 function logOperation(st, op) { if (_deps.logOperation) _deps.logOperation(st, op); }
+/** @returns {*} Unique row identifier for `row` within `st`. */
 function getRowId(st, row) { return _deps.getRowId ? _deps.getRowId(st, row) : null; }
+/** @returns {HTMLElement|null} Root container element for the relation instance `st`. */
 function getRelationContainer(st) { return _deps.getRelationContainer ? _deps.getRelationContainer(st) : null; }
+/** @returns {number} Time string `s` (e.g. "12:30") converted to milliseconds. */
 function parseTimeToMs(s) { return _deps.parseTimeToMs ? _deps.parseTimeToMs(s) : 0; }
+/** Sets the filtered row indices array on `st`. */
 function setFilteredIndices(st, arr) { if (_deps.setFilteredIndices) _deps.setFilteredIndices(st, arr); }
+/** Sets the sorted row indices array on `st`. */
 function setSortedIndices(st, arr) { if (_deps.setSortedIndices) _deps.setSortedIndices(st, arr); }
+/** @returns {number[]} Current filtered row indices for `st`. */
 function getFilteredIndices(st) { return _deps.getFilteredIndices ? _deps.getFilteredIndices(st) : []; }
+/** @returns {Object} Per-instance UI state object (transient, not persisted). */
 function getUiState(st) { return _deps.getUiState ? _deps.getUiState(st) : {}; }
+/** Clears/closes the detail panel for `st`. */
 function clearDetailPanel(st) { if (_deps.clearDetailPanel) _deps.clearDetailPanel(st); }
+/** Outputs compact relation state to console/log for `st`. */
 function outputRelationState(st) { if (_deps.outputRelationState) _deps.outputRelationState(st); }
+/** Outputs full relation state (including items) to console/log for `st`. */
 function outputRelationStateFull(st) { if (_deps.outputRelationStateFull) _deps.outputRelationStateFull(st); }
+/** @returns {Object} Column-specific options for column `name` in `st`. */
 function getColumnOptions(st, name) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, name) : {}; }
+/** @returns {Object} Map of all available entity definitions (keyed by entity name). */
 function getAllEntities() { return _deps.all_entities || {}; }
+/** Opens the template-enter dialog for `st`. */
 function showTemplateEnterDialog(st) { if (_deps.showTemplateEnterDialog) _deps.showTemplateEnterDialog(st); }
+/** Opens the template-apply dialog for `st`. */
 function showTemplateApplyDialog(st) { if (_deps.showTemplateApplyDialog) _deps.showTemplateApplyDialog(st); }
+/** @returns {boolean} Whether template mode is currently active. */
 function isTemplateModeActive() { return _deps.isTemplateMode ? _deps.isTemplateMode() : false; }
+/** @returns {Array} Active items array (template items or relation items) for `st`. */
 function getActiveItemsForSt(st) { return _deps.getActiveItems ? _deps.getActiveItems(st) : (st.relation ? st.relation.items : []); }
+/** @returns {Array<Array>} Array of generated demo data rows for `st`. */
 function generateDemoDataForEntity(st, count) { return _deps.generateDemoDataForEntity ? _deps.generateDemoDataForEntity(st, count) : []; }
+/** @returns {{generate:Array, skip:Array}} Column generation info for demo data. */
 function getColumnGenerationInfo(st) { return _deps.getColumnGenerationInfo ? _deps.getColumnGenerationInfo(st) : { generate: [], skip: [] }; }
 
+/**
+ * Returns the list of comparison operators available for a given column type.
+ * Each operator object has `{ value, label }` where the label is translated.
+ * Shared "common" operators (is_null, is_not_null, in_list, not_in_list) are
+ * appended to type-specific operators. Boolean types get a reduced set.
+ *
+ * @param {string} type - Column type: 'boolean', 'string', 'textarea', 'select',
+ *   'int', 'float', 'range', 'number', 'date', 'datetime', 'time', or any other.
+ * @returns {Array<{value:string, label:string}>} Ordered operator list.
+ *
+ * @note For unrecognised types, falls back to 'equals' + common operators only.
+ */
 export function getOperatorsForType(type) {
   const common = [
     { value: 'is_null', label: t('relation.filter.op_is_null') },
@@ -108,6 +194,14 @@ export function getOperatorsForType(type) {
   ];
 }
 
+/**
+ * Maps a column type and operator to the appropriate HTML `<input>` type.
+ * Used when building criterion value inputs in the advanced search UI.
+ *
+ * @param {string} type - Column data type (e.g. 'int', 'float', 'date', 'datetime', 'time').
+ * @param {string} op - Currently selected operator (e.g. 'in_list' forces text input).
+ * @returns {string} HTML input type string ('number', 'date', 'datetime-local', 'time', or 'text').
+ */
 export function getInputTypeForColumn(type, op) {
   if (op === 'in_list' || op === 'not_in_list') return 'text';
   if (type === 'int' || type === 'float' || type === 'range' || type === 'number') return 'number';
@@ -117,6 +211,25 @@ export function getInputTypeForColumn(type, op) {
   return 'text';
 }
 
+/**
+ * Builds a DOM row representing a single search criterion with column select,
+ * operator select, value input(s), NOT toggle, and remove button.
+ *
+ * Dynamically rebuilds the operator dropdown when the column changes (via
+ * `populateOps`) and rebuilds value inputs when the operator changes (via
+ * `buildValueInputs`). The 'between' operator renders two value inputs.
+ *
+ * @param {Object} st - Relation state containing columnNames, columnTypes, etc.
+ * @param {Object} criterion - Mutable criterion object { col, op, value, value2, not }.
+ *   Modified in-place when the user interacts with controls.
+ * @param {Function} onChange - Callback invoked on any criterion change.
+ * @param {Function} onRemove - Callback invoked when the remove button is clicked.
+ * @returns {HTMLDivElement} The criterion row element.
+ *
+ * @note Criterion's `col` is stored as a numeric index into `st.columnNames`.
+ *   If the selected column type changes and the current operator is no longer valid,
+ *   the operator resets to the first available one for that type.
+ */
 export function buildCriterionRow(st, criterion, onChange, onRemove) {
   const row = document.createElement('div');
   row.className = 'adv-search-criterion';
@@ -137,6 +250,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   opSelect.className = 'op-select';
   opSelect.setAttribute('data-testid', 'adv-criterion-op');
 
+  /** Rebuilds the operator `<select>` dropdown based on the currently selected column's type. Resets the operator if the current one is invalid for the new type. */
   function populateOps() {
     const colType = st.columnTypes[criterion.col] || 'string';
     const ops = getOperatorsForType(colType);
@@ -160,6 +274,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   valContainer.style.gap = '4px';
   valContainer.style.alignItems = 'center';
 
+  /** Rebuilds value input(s) in `valContainer` based on the current operator. No-value operators (is_null, is_true, etc.) produce no inputs; 'between' produces two inputs. */
   function buildValueInputs() {
     valContainer.innerHTML = '';
     const op = criterion.op;
@@ -244,6 +359,33 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   return row;
 }
 
+/**
+ * Evaluates a single search criterion against one data row.
+ *
+ * Supports operators: is_null, is_not_null, is_true, is_false, in_list, not_in_list,
+ * equals, not_equals, contains, starts_with, ends_with, regex, and numeric/date
+ * comparisons (eq, neq, gt, gte, lt, lte, between).
+ *
+ * Type coercion is applied based on `st.columnTypes[colIdx]`:
+ * - int/float/range → Number()
+ * - date/datetime → Date().getTime()
+ * - time → parseTimeToMs()
+ * - otherwise → String()
+ *
+ * The `criterion.not` flag inverts the final result.
+ *
+ * @param {Array} row - Data row array (values indexed by column index).
+ * @param {Object} criterion - { col, op, value, value2, not } criterion descriptor.
+ * @param {Object} st - Relation state with columnTypes array.
+ * @returns {boolean} Whether the row matches the criterion.
+ *
+ * @note String comparisons are case-insensitive. Regex errors are silently caught
+ *   and treated as non-matching. Null/undefined values return false for most operators
+ *   except is_null (true) and not_equals (true).
+ * @issue The 'number' type is handled alongside int/float/range for numeric coercion,
+ *   but it is not explicitly listed in the `colType` branch — relies on the else-string
+ *   fallback, which may cause incorrect comparisons for the 'number' att kind.
+ */
 export function evaluateCriterion(row, criterion, st) {
   const colIdx = criterion.col;
   const value = row[colIdx];
@@ -320,6 +462,16 @@ export function evaluateCriterion(row, criterion, st) {
   return criterion.not ? !result : result;
 }
 
+/**
+ * Evaluates a group of criteria against a single data row.
+ * A group combines multiple criteria with AND or OR logic.
+ *
+ * @param {Array} row - Data row array.
+ * @param {Object} group - { logic: 'and'|'or', criteria: Array<criterion> }.
+ * @param {Object} st - Relation state.
+ * @returns {boolean} True if the row passes the group's combined criteria.
+ *   Empty/missing criteria arrays always return true.
+ */
 export function evaluateGroup(row, group, st) {
   if (!group.criteria || group.criteria.length === 0) return true;
   if (group.logic === 'or') {
@@ -328,6 +480,19 @@ export function evaluateGroup(row, group, st) {
   return group.criteria.every(c => evaluateCriterion(row, c, st));
 }
 
+/**
+ * Executes a single pipeline operation on the current set of row indices.
+ * Dispatches to the appropriate handler based on `op.type`:
+ * - 'filter' (or missing type) → filters indices via `evaluateGroup`
+ * - 'set' → set operation (union/intersection/difference)
+ * - 'join' → join operation (inner/left/right/cross)
+ * - 'groupby' → group-by with aggregations and optional HAVING clause
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} op - Pipeline operation descriptor with `type` and type-specific fields.
+ * @param {number[]} currentIndices - Row indices to operate on.
+ * @returns {number[]} Filtered/transformed row indices.
+ */
 export function executePipelineOp(st, op, currentIndices) {
   if (!op.type || op.type === 'filter') {
     return currentIndices.filter(i => evaluateGroup(st.relation.items[i], op, st));
@@ -338,6 +503,16 @@ export function executePipelineOp(st, op, currentIndices) {
   return currentIndices;
 }
 
+/**
+ * Finds columns shared between the current relation state and another relation
+ * by matching column names. Used by set operations and join auto-detection.
+ *
+ * @param {Object} st - Current relation state with `columnNames`.
+ * @param {Object} otherRelation - Target relation object with `columns`.
+ * @returns {{ shared: Array<{leftIdx:number, rightIdx:number, name:string}>, otherResolved: Object }}
+ *   `shared` contains matched column pairs; `otherResolved` is the resolved column info
+ *   of the other relation.
+ */
 export function findSharedColumns(st, otherRelation) {
   const otherResolved = resolveAttColumns(otherRelation.columns);
   const shared = [];
@@ -351,6 +526,17 @@ export function findSharedColumns(st, otherRelation) {
   return { shared, otherResolved };
 }
 
+/**
+ * Checks whether two rows match on all specified shared columns.
+ * Comparison is string-based (both values coerced via `String()`).
+ *
+ * @param {Array} leftRow - Row from the left/current relation.
+ * @param {Array} rightRow - Row from the right/other relation.
+ * @param {Array<{leftIdx:number, rightIdx:number}>} sharedCols - Column mapping pairs.
+ * @returns {boolean} True if all mapped columns have equal string representations.
+ *
+ * @note Null/undefined values are coerced to empty string via `?? ''`.
+ */
 export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
   for (const sc of sharedCols) {
     const lv = String(leftRow[sc.leftIdx] ?? '');
@@ -360,6 +546,24 @@ export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
   return true;
 }
 
+/**
+ * Executes a set operation (union, intersection, or difference) between the
+ * current relation's rows and another relation's rows, matched on shared columns.
+ *
+ * - union: returns currentIndices unchanged (no actual merging of rows from the other relation).
+ * - intersection: keeps only rows that have a matching row in the other relation.
+ * - difference: keeps only rows that do NOT have a matching row in the other relation.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} op - { setOp: 'union'|'intersection'|'difference', withRelation: string }.
+ * @param {number[]} currentIndices - Current row indices.
+ * @returns {number[]} Resulting row indices after the set operation.
+ *
+ * @issue The 'union' operation simply returns currentIndices without merging rows
+ *   from the other relation, which means it behaves as a no-op rather than a true union.
+ * @issue `otherResolved` is computed but unused — the matching uses `findSharedColumns`'s
+ *   `shared` result, which stores indices already.
+ */
 export function executeSetOp(st, op, currentIndices) {
   const otherRelation = getAllEntities()[op.withRelation];
   if (!otherRelation || !otherRelation.items) return currentIndices;
@@ -386,6 +590,27 @@ export function executeSetOp(st, op, currentIndices) {
   return currentIndices;
 }
 
+/**
+ * Executes a join operation between the current relation and another relation.
+ * Supports inner, left, right, and cross join types.
+ *
+ * - inner/right: filters currentIndices to rows that have at least one matching
+ *   row in the other relation based on `op.onColumns` mappings.
+ * - left/cross: returns currentIndices unchanged (left join keeps all left rows,
+ *   cross join is treated as a passthrough).
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} op - { joinType: 'inner'|'left'|'right'|'cross', withRelation: string,
+ *   onColumns: Array<{left:number, right:number}> }.
+ * @param {number[]} currentIndices - Current row indices.
+ * @returns {number[]} Resulting row indices after the join filter.
+ *
+ * @issue Left and cross joins are no-ops — they don't actually produce joined/combined
+ *   rows. Right join behaves identically to inner join (filters left rows that match).
+ *   True relational join semantics would require producing new composite rows, which
+ *   is not possible with the current index-based filtering approach.
+ * @issue `otherResolved` is computed but never used.
+ */
 export function executeJoinOp(st, op, currentIndices) {
   const otherRelation = getAllEntities()[op.withRelation];
   if (!otherRelation || !otherRelation.items) return currentIndices;
@@ -412,6 +637,32 @@ export function executeJoinOp(st, op, currentIndices) {
   return currentIndices;
 }
 
+/**
+ * Executes a GROUP BY operation with optional aggregations and HAVING clause.
+ *
+ * Groups rows by the specified columns, computes aggregations (count, sum, avg,
+ * min, max) on each group, then applies HAVING criteria to filter groups.
+ * Returns a sorted array of row indices from groups that pass the HAVING filter.
+ *
+ * If no HAVING clause is defined, returns all currentIndices unchanged.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} op - { groupColumns: number[], aggregations: Array<{col:number, fn:string, as:string}>,
+ *   having: {logic:'and'|'or', criteria: Array<{col:string|number, op:string, value:string, value2:string, not:boolean}>} }.
+ * @param {number[]} currentIndices - Row indices to group.
+ * @returns {number[]} Row indices belonging to groups that pass the HAVING clause,
+ *   sorted in ascending order.
+ *
+ * @note The group key is formed by joining stringified column values with NUL character.
+ * @note Without a HAVING clause, this operation is a no-op (all indices returned).
+ *   The grouping itself doesn't transform the result set — it only serves as a
+ *   mechanism for the HAVING filter.
+ * @issue HAVING uses 'and' logic only (short-circuits on first failure per group);
+ *   the `having.logic` field for 'or' combination is not implemented — all criteria
+ *   are evaluated with implicit AND.
+ * @issue NaN values from non-numeric cells are silently filtered out of aggregation
+ *   inputs, which may produce surprising results for count vs sum.
+ */
 export function executeGroupByOp(st, op, currentIndices) {
   const groupColumns = op.groupColumns || [];
   const aggregations = op.aggregations || [];
@@ -480,6 +731,19 @@ export function executeGroupByOp(st, op, currentIndices) {
   return result.sort((a, b) => a - b);
 }
 
+/**
+ * Executes the full advanced search pipeline on a relation's items.
+ *
+ * In 'subtractive' mode (AND): starts with all row indices and sequentially
+ * narrows them through each pipeline operation.
+ * In 'additive' mode (OR): runs each operation against all rows independently,
+ * then merges results into a deduplicated sorted set.
+ *
+ * @param {Object} st - Relation state with `relation.items`.
+ * @param {Array} pipeline - Array of pipeline operation descriptors.
+ * @param {string} mode - 'subtractive' (AND chain) or 'additive' (OR union).
+ * @returns {number[]} Sorted array of matching row indices.
+ */
 export function executeAdvancedSearch(st, pipeline, mode) {
   const items = st.relation.items;
   const totalIndices = items.map((_, i) => i);
@@ -504,6 +768,14 @@ export function executeAdvancedSearch(st, pipeline, mode) {
   }
 }
 
+/**
+ * Converts an array of criteria from internal (column-index-based) format to
+ * portable (column-name-based) format for serialization/saved searches.
+ *
+ * @param {Array<Object>} criteria - Array of criterion objects with numeric `col` indices.
+ * @param {Object} st - Relation state with `columnNames`.
+ * @returns {Array<Object>} Criteria with `col` replaced by column name strings.
+ */
 export function criteriaToPortable(criteria, st) {
   return criteria.map(c => ({
     col: st.columnNames[c.col] || c.col,
@@ -514,6 +786,18 @@ export function criteriaToPortable(criteria, st) {
   }));
 }
 
+/**
+ * Converts criteria from portable (column-name-based) format back to internal
+ * (column-index-based) format. Inverse of `criteriaToPortable`.
+ *
+ * @param {Array<Object>} criteria - Portable criteria with string `col` names.
+ * @param {Object} st - Relation state with `columnNames`.
+ * @returns {Array<Object>} Criteria with `col` resolved to numeric indices.
+ *   If a column name is not found, defaults to index 0.
+ *
+ * @issue Defaulting unresolved column names to index 0 may silently apply criteria
+ *   to the wrong column rather than raising an error or skipping the criterion.
+ */
 export function criteriaFromPortable(criteria, st) {
   return criteria.map(c => {
     let colIdx = typeof c.col === 'string' ? st.columnNames.indexOf(c.col) : c.col;
@@ -522,6 +806,15 @@ export function criteriaFromPortable(criteria, st) {
   });
 }
 
+/**
+ * Converts an entire pipeline from internal (index-based) format to portable
+ * (name-based) format for serialization. Handles filter, set, join, and groupby
+ * operation types, converting column references from indices to names.
+ *
+ * @param {Array} pipeline - Internal pipeline array.
+ * @param {Object} st - Relation state with `columnNames`.
+ * @returns {Array} Portable pipeline suitable for JSON storage.
+ */
 export function pipelineToPortable(pipeline, st) {
   return pipeline.map(op => {
     if (!op.type || op.type === 'filter') {
@@ -556,6 +849,18 @@ export function pipelineToPortable(pipeline, st) {
   });
 }
 
+/**
+ * Converts a portable (name-based) pipeline back to internal (index-based) format.
+ * Inverse of `pipelineToPortable`. Resolves column name strings to numeric indices
+ * using `st.columnNames`. Used when loading saved searches.
+ *
+ * @param {Array} pipeline - Portable pipeline from JSON storage.
+ * @param {Object} st - Relation state with `columnNames`.
+ * @returns {Array} Internal pipeline with numeric column indices.
+ *
+ * @issue Uses `Math.max(0, indexOf(...))` for unresolved names, which silently
+ *   maps missing columns to index 0 instead of flagging an error.
+ */
 export function pipelineFromPortable(pipeline, st) {
   return pipeline.map(op => {
     if (!op.type || op.type === 'filter') {
@@ -590,6 +895,16 @@ export function pipelineFromPortable(pipeline, st) {
   });
 }
 
+/**
+ * Saves an advanced search pipeline under a given name in `st.rel_options.savedSearches`.
+ * If a search with the same name exists, it is overwritten. Otherwise a new entry
+ * is appended. The pipeline is converted to portable format before storage.
+ *
+ * @param {Object} st - Relation state (mutated: savedSearches array updated).
+ * @param {string} name - Name for the saved search.
+ * @param {Array} pipeline - Internal pipeline to save.
+ * @param {string} mode - 'subtractive' or 'additive'.
+ */
 export function saveAdvancedSearch(st, name, pipeline, mode) {
   if (!st.rel_options.savedSearches) st.rel_options.savedSearches = [];
   const existing = st.rel_options.savedSearches.findIndex(s => s.name === name);
@@ -602,6 +917,14 @@ export function saveAdvancedSearch(st, name, pipeline, mode) {
   updateJsonOutput(st);
 }
 
+/**
+ * Loads a saved advanced search by name from `st.rel_options.savedSearches`.
+ * Converts the stored portable pipeline back to internal format.
+ *
+ * @param {Object} st - Relation state.
+ * @param {string} name - Name of the saved search to load.
+ * @returns {{ pipeline: Array, mode: string }|null} Loaded search or null if not found.
+ */
 export function loadAdvancedSearch(st, name) {
   if (!st.rel_options.savedSearches) return null;
   const entry = st.rel_options.savedSearches.find(s => s.name === name);
@@ -609,12 +932,30 @@ export function loadAdvancedSearch(st, name) {
   return { pipeline: pipelineFromPortable(entry.pipeline, st), mode: entry.mode };
 }
 
+/**
+ * Deletes a saved advanced search by name from `st.rel_options.savedSearches`.
+ *
+ * @param {Object} st - Relation state (mutated: savedSearches array filtered).
+ * @param {string} name - Name of the saved search to delete.
+ */
 export function deleteAdvancedSearch(st, name) {
   if (!st.rel_options.savedSearches) return;
   st.rel_options.savedSearches = st.rel_options.savedSearches.filter(s => s.name !== name);
   updateJsonOutput(st);
 }
 
+/**
+ * Displays a modal dialog for naming and saving an advanced search.
+ * Creates a full-screen overlay with a dialog containing a text input,
+ * validation (empty name, duplicate name), and save/cancel buttons.
+ *
+ * Supports keyboard shortcuts: Enter to save, Escape to cancel.
+ * Inline error messages clear on input change.
+ *
+ * @param {string[]} existingNames - Already-saved search names (used for duplicate check,
+ *   case-insensitive comparison).
+ * @param {Function} onSave - Callback invoked with the chosen name string on successful save.
+ */
 export function showSaveSearchDialog(existingNames, onSave) {
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -653,6 +994,7 @@ export function showSaveSearchDialog(existingNames, onSave) {
   saveBtn.textContent = t('relation.objecteditor.save_title');
   saveBtn.setAttribute('data-testid', 'save-search-confirm');
 
+  /** Removes the overlay from the DOM, closing the save-search dialog. */
   function close() { overlay.remove(); }
 
   cancelBtn.addEventListener('click', close);
@@ -693,6 +1035,42 @@ export function showSaveSearchDialog(existingNames, onSave) {
   input.focus();
 }
 
+/**
+ * Opens the full Advanced Search panel UI for a relation.
+ *
+ * This is the main entry point for the advanced search feature. It:
+ * 1. Closes any open menus, hides the table wrapper
+ * 2. Restores previous search state from `uiState.advancedSearch` if available
+ * 3. Renders a panel with mode toggle (subtractive/additive), pipeline builder,
+ *    action buttons (execute, clear, reset, save, apply), and saved searches list
+ * 4. Uses `showContentBasedOnMode` to display content in the detail panel or popup
+ *
+ * The pipeline supports four operation types: filter, set, join, groupby.
+ * Each has its own card builder (buildFilterCard, buildSetCard, buildJoinCard,
+ * buildGroupByCard).
+ *
+ * Internal closures:
+ * - `persistState()` — serializes current pipeline+mode to uiState
+ * - `buildFilterCard()` — renders a filter group with criteria rows, logic toggle
+ * - `buildRelationSelect()` — dropdown of all available entities
+ * - `buildSetCard()` — set operation card (union/intersection/difference)
+ * - `buildJoinCard()` — join card with type, relation, column mappings, auto-detect
+ * - `autoDetectJoinColumns()` — heuristic to find join columns via associations/pointers
+ *   or shared column names
+ * - `buildGroupByCard()` — group-by card with column checkboxes, aggregations, HAVING
+ * - `rebuildPipeline()` — re-renders all pipeline cards and separators
+ * - `rebuildSavedSection()` — re-renders the saved searches list
+ *
+ * @param {Object} st - Relation state.
+ *
+ * @note The document-level click listener for closing the add-operation menu is
+ *   registered without `once: true`, which means it will keep firing on every click.
+ *   This is intentional (closes the menu on any outside click) but adds a permanent
+ *   listener that is never removed.
+ * @issue The table wrapper restore logic attaches click handlers to close buttons
+ *   found at call time; if the panel is re-opened in a different DOM context, old
+ *   handlers may reference stale elements.
+ */
 export function showAdvancedSearchPanel(st) {
   closeAllMenus();
 
@@ -708,10 +1086,21 @@ export function showAdvancedSearchPanel(st) {
   const tableWrapper = el('.view-table .relation-table-wrapper', st) || el('.relation-table-wrapper', st);
   if (tableWrapper) tableWrapper.style.display = 'none';
 
+  /** Serialises the current pipeline and mode into the per-instance `uiState.advancedSearch` so it survives panel close/reopen within the same session. */
   function persistState() {
     getUiState(st).advancedSearch = { mode, pipeline: pipelineToPortable(pipeline, st) };
   }
 
+  /**
+   * Builds a filter-group card element for the pipeline at position `gIdx`.
+   * Contains a header with logic toggle (AND/OR) and remove button,
+   * a body with criterion rows, and a footer with an "add criterion" button.
+   *
+   * @param {HTMLElement} body - Parent panel body (used for rebuild callbacks).
+   * @param {Object} group - Filter group: { logic: 'and'|'or', criteria: Array }.
+   * @param {number} gIdx - Pipeline index of this group.
+   * @returns {HTMLDivElement} The filter group card element.
+   */
   function buildFilterCard(body, group, gIdx) {
     const groupEl = document.createElement('div');
     groupEl.className = 'adv-search-group';
@@ -780,6 +1169,15 @@ export function showAdvancedSearchPanel(st) {
     return groupEl;
   }
 
+  /**
+   * Creates a `<select>` dropdown populated with all available entity names.
+   * Selecting an entity sets `op[field]` and calls `onChange`.
+   *
+   * @param {Object} op - Pipeline operation object to mutate.
+   * @param {string} field - Property name on `op` to write the selected entity name.
+   * @param {Function} [onChange] - Optional callback after selection changes.
+   * @returns {HTMLSelectElement} The relation selector element.
+   */
   function buildRelationSelect(op, field, onChange) {
     const sel = document.createElement('select');
     sel.className = 'adv-op-select';
@@ -802,6 +1200,15 @@ export function showAdvancedSearchPanel(st) {
     return sel;
   }
 
+  /**
+   * Builds a set-operation card (union/intersection/difference) for pipeline position `gIdx`.
+   * Shows operation type selector, target relation selector, and shared-column info.
+   *
+   * @param {HTMLElement} body - Parent panel body.
+   * @param {Object} op - Set operation: { type:'set', setOp, withRelation }.
+   * @param {number} gIdx - Pipeline index.
+   * @returns {HTMLDivElement} The set operation card element.
+   */
   function buildSetCard(body, op, gIdx) {
     const card = document.createElement('div');
     card.className = 'adv-search-group adv-search-op-set';
@@ -855,6 +1262,7 @@ export function showAdvancedSearchPanel(st) {
     infoDiv.className = 'adv-op-info';
     cardBody.appendChild(infoDiv);
 
+    /** Re-renders the shared-columns info panel inside the set card, showing how many columns match between the current and target relations. */
     function rebuildSetInfo() {
       infoDiv.innerHTML = '';
       if (op.withRelation && getAllEntities()[op.withRelation]) {
@@ -875,6 +1283,16 @@ export function showAdvancedSearchPanel(st) {
     return card;
   }
 
+  /**
+   * Builds a join-operation card for pipeline position `gIdx`.
+   * Contains join type selector (inner/left/right/cross), target relation selector,
+   * column mapping rows with add/remove/auto-detect capabilities.
+   *
+   * @param {HTMLElement} body - Parent panel body.
+   * @param {Object} op - Join operation: { type:'join', joinType, withRelation, onColumns }.
+   * @param {number} gIdx - Pipeline index.
+   * @returns {HTMLDivElement} The join operation card element.
+   */
   function buildJoinCard(body, op, gIdx) {
     const card = document.createElement('div');
     card.className = 'adv-search-group adv-search-op-join';
@@ -928,11 +1346,13 @@ export function showAdvancedSearchPanel(st) {
     mappingContainer.className = 'adv-join-mapping';
     cardBody.appendChild(mappingContainer);
 
+    /** @returns {string[]} Column names from the target relation, or empty array if not selected. */
     function getOtherColumnNames() {
       if (!op.withRelation || !getAllEntities()[op.withRelation]) return [];
       return Object.keys(getAllEntities()[op.withRelation].columns);
     }
 
+    /** Re-renders all column mapping rows inside the join card, including left/right selects, add-mapping button, and auto-detect button. */
     function rebuildJoinMappings() {
       mappingContainer.innerHTML = '';
       if (!op.onColumns) op.onColumns = [];
@@ -1027,6 +1447,20 @@ export function showAdvancedSearchPanel(st) {
     return card;
   }
 
+  /**
+   * Heuristically detects join column mappings between `st` and `targetRelation`.
+   * First tries association/pointer att configs that reference the target entity
+   * (mapping the att column to the target's 'id' column). If no associations/pointers
+   * found, falls back to matching columns by name (excluding 'id').
+   *
+   * @param {Object} st - Current relation state.
+   * @param {string} targetRelation - Name of the target entity to join with.
+   * @returns {Array<{left:number, right:number}>} Detected column index mappings.
+   *
+   * @issue When mapping via associations/pointers, assumes the right-side column
+   *   is always 'id', which may not hold for all schemas.
+   * @issue Variable `t` on line 1378 shadows the translation function `t()`.
+   */
   function autoDetectJoinColumns(st, targetRelation) {
     if (!targetRelation || !getAllEntities()[targetRelation]) return [];
     const mappings = [];
@@ -1072,6 +1506,16 @@ export function showAdvancedSearchPanel(st) {
     return mappings;
   }
 
+  /**
+   * Builds a GROUP BY operation card for pipeline position `gIdx`.
+   * Contains group-column checkboxes, aggregation rows (column + function + alias),
+   * and a HAVING clause section with its own criteria and logic toggle.
+   *
+   * @param {HTMLElement} body - Parent panel body.
+   * @param {Object} op - GroupBy operation: { type:'groupby', groupColumns, aggregations, having }.
+   * @param {number} gIdx - Pipeline index.
+   * @returns {HTMLDivElement} The group-by card element.
+   */
   function buildGroupByCard(body, op, gIdx) {
     const card = document.createElement('div');
     card.className = 'adv-search-group adv-search-op-groupby';
@@ -1134,6 +1578,7 @@ export function showAdvancedSearchPanel(st) {
     aggSection.appendChild(aggContainer);
     if (!op.aggregations) op.aggregations = [];
 
+    /** Re-renders all aggregation rows (column select, function select, alias input, remove button) plus an "add aggregation" button inside the aggregation container. */
     function rebuildAggregations() {
       aggContainer.innerHTML = '';
       op.aggregations.forEach((agg, aIdx) => {
@@ -1208,6 +1653,7 @@ export function showAdvancedSearchPanel(st) {
     const havingBody = document.createElement('div');
     havingBody.className = 'adv-groupby-having';
 
+    /** Re-renders the HAVING clause UI: logic toggle (AND/OR), criteria rows referencing aggregation labels, operator selects, value inputs, NOT toggles, and an "add having" button. */
     function rebuildHaving() {
       havingBody.innerHTML = '';
 
@@ -1308,6 +1754,12 @@ export function showAdvancedSearchPanel(st) {
     return card;
   }
 
+  /**
+   * Clears and re-renders all pipeline operation cards and mode separators (AND/OR)
+   * inside the pipeline container. Also triggers saved-section rebuild and state persistence.
+   *
+   * @param {HTMLElement} body - Panel body containing `.adv-search-pipeline`.
+   */
   function rebuildPipeline(body) {
     const pipelineContainer = body.querySelector('.adv-search-pipeline');
     if (!pipelineContainer) return;
@@ -1347,6 +1799,13 @@ export function showAdvancedSearchPanel(st) {
     persistState();
   }
 
+  /**
+   * Re-renders the saved searches section inside `.adv-search-saved`.
+   * For each saved search, shows name, mode badge, load button, and delete button.
+   * Loading a search replaces the current pipeline and mode, then rebuilds the UI.
+   *
+   * @param {HTMLElement} body - Panel body containing `.adv-search-saved`.
+   */
   function rebuildSavedSection(body) {
     const savedSection = body.querySelector('.adv-search-saved');
     if (!savedSection) return;
@@ -1607,6 +2066,7 @@ export function showAdvancedSearchPanel(st) {
 
   }, 'Advanced Search', '');
 
+  /** Restores table wrapper visibility after the advanced search panel is closed. */
   function restoreTable() {
     if (tableWrapper) tableWrapper.style.display = '';
   }
@@ -1632,6 +2092,20 @@ export function showAdvancedSearchPanel(st) {
   }
 }
 
+/**
+ * Builds the HTML string for the "always-visible" action buttons bar.
+ * Maps a list of operation names to button elements with icons, labels,
+ * and data-action attributes. Respects cardinality constraints by disabling
+ * blocked actions when the maximum row count is reached.
+ *
+ * The returned HTML contains a trigger button with a dropdown menu of actions.
+ *
+ * @param {string[]} options - Array of operation display names (e.g. 'View', 'Edit', 'New').
+ * @param {Object} st - Relation state (used for cardinality check).
+ * @returns {string} HTML string for the always-visible actions dropdown.
+ *
+ * @note Operations not found in the internal map are silently filtered out.
+ */
 export function buildAlwaysVisibleOptionsHtml(options, st) {
   const alwaysVisibleOperationsMap = {
     'View': { value: 'view-row', icon: '👁', label: t('relation.rowops.view') },
@@ -1678,9 +2152,32 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
   </div>`;
 }
 
-// Handle always-visible action (calls same row operations but without a specific row)
+/**
+ * Handles an action triggered from the always-visible actions bar.
+ * Dispatches to the appropriate operation handler based on the action string.
+ *
+ * For row-specific actions (view, edit, copy, delete, print), uses the currently
+ * highlighted row or falls back to row index 0. For global actions (new, import,
+ * export, advanced search, etc.), operates without a specific row context.
+ *
+ * Special handling includes:
+ * - Cardinality enforcement: blocks actions in CARDINALITY_BLOCKED_ALWAYS_VISIBLE
+ *   when max is reached
+ * - Remove Duplicates: deduplicates rows based on visible column values, logs the
+ *   operation, and re-renders
+ * - Relation JSON toggle: shows/hides the JSON output section with scroll-to behavior
+ * - Template operations: enter/exit/apply template mode
+ * - Generate Demo Data: opens the demo data generation dialog
+ *
+ * @param {Object} st - Relation state.
+ * @param {string} action - Action identifier (e.g. 'new-row', 'edit-row', 'advanced-search').
+ *
+ * @issue Remove Duplicates uses `Array.includes()` for filtering removed rows,
+ *   which is an O(n²) operation on large datasets. A Set-based approach would be faster.
+ * @issue Template exit falls back to setting `window.templateName` directly when
+ *   `_deps.exitTemplateMode` is not available, bypassing any proper state management.
+ */
 export function handleAlwaysVisibleAction(st, action) {
-  // For actions that need a row, use the highlighted row or first row
   const highlightedRow = getHighlightedRow(st);
   const rowIdx = highlightedRow !== null ? highlightedRow : 0;
   
@@ -1844,6 +2341,22 @@ export function handleAlwaysVisibleAction(st, action) {
   }
 }
 
+/**
+ * Displays a modal dialog for generating demo/test data for the current relation.
+ *
+ * Shows a count input (1-1000), lists which columns will be generated (with their
+ * kind and custom function if any), which will be skipped (with reason: flag or
+ * unsupported type), and provides Generate/Cancel buttons.
+ *
+ * On generate: creates the specified number of rows via `generateDemoDataForEntity`,
+ * appends them to the active items array, re-renders the table, and shows a success toast.
+ *
+ * @param {Object} st - Relation state. Used to get column generation info and active items.
+ *
+ * @note The dialog disables the Generate button when no columns can be generated.
+ * @note Rows are pushed directly into the active items array (mutation), which may
+ *   be the template items or the relation items depending on template mode.
+ */
 function showDemoDataDialog(st) {
   const info = getColumnGenerationInfo(st);
 

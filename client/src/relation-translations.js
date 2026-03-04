@@ -1,8 +1,71 @@
-// Relation Builder — Internationalization (i18n)
-// Translation dictionary + language selector
+/**
+ * @file relation-translations.js — Relation Builder Internationalization (i18n)
+ *
+ * Central translation dictionary and language engine for the Relation Builder UI.
+ * Provides all user-facing strings in 6 languages: pt, en, es, fr, it, de.
+ *
+ * ## Architecture
+ *
+ * - **Dictionary**: `window.RELATION_TRANSLATIONS` — flat object keyed by dot-notation
+ *   translation keys (e.g. `"relation.common.save"`). Each value is an object mapping
+ *   language codes to translated strings: `{ pt: "...", en: "...", es: "...", ... }`.
+ *
+ * - **Namespaces** (key prefixes): common, integrity, export, import, sort, filter,
+ *   advsearch, colmenu, rowops, multi, dialog, pagination, hierarchy, statistics,
+ *   columns, color, object, file, confirm, association, savedviews, structure, ai,
+ *   pivot, analysis, cards, viewtabs, toast.*, kind.*, options_source, rbac, fid, etc.
+ *
+ * - **Engine functions** (all on `window`):
+ *   - `t(key)`              — basic lookup with fallback chain
+ *   - `tf(key, vars)`       — lookup + `{placeholder}` substitution
+ *   - `applyTranslations()` — DOM-driven i18n via `data-i18n*` attributes
+ *
+ * ## Fallback Chain (`t()`)
+ *   entry[currentLang] → entry['en'] → entry['pt'] → raw key string
+ *
+ * ## DOM Integration (`applyTranslations(root)`)
+ *   Scans the given root (or `document`) for elements with:
+ *   - `data-i18n="key"`              — sets textContent (or innerHTML if `data-i18n-html` present)
+ *   - `data-i18n-attr="title"`       — sets the named attribute instead of textContent
+ *   - `data-i18n-vars='{"n":5}'`     — passes variables to `tf()` for placeholder substitution
+ *   - `data-i18n-placeholder="key"`  — sets the `placeholder` attribute
+ *
+ * ## Known Issues (T014 audit)
+ *
+ * ### Duplicate keys (61 keys appear more than once; 1939 total, 1878 unique)
+ *   Because this is a plain JS object, later declarations silently overwrite earlier ones.
+ *   Affected namespaces: rowops (18 keys), dialog (8), common (6), structure (6),
+ *   hierarchy (5), confirm (4), advsearch (3), integrity (2), filter (2), import (1),
+ *   colmenu (1), ai (1), cards (1), options_source (1).
+ *   Notable conflict: `relation.rowops.view` — first occurrence has pt:"Visualizar",
+ *   second (winner) has pt:"Ver".
+ *
+ * ### Missing languages (163 keys have pt-only, no en/es/fr/it/de)
+ *   These are mostly newer entries added without full translation coverage.
+ *   Affected namespaces include: integrity (error_count, warning_count, info_count),
+ *   import (file_info), filter (dialog_title), multi (8+ keys), file, confirm,
+ *   kind.*, analysis.*, structure.*, savedviews.*, cards.*, statistics.*, ai.*,
+ *   hierarchy.*, advsearch.*, toast.*, and others.
+ *   The fallback chain ensures these keys still resolve (pt is the last fallback).
+ *
+ * ### Inconsistent key naming
+ *   Some keys use singular nouns (`relation.dialog.record`) while others use
+ *   action_target (`relation.dialog.new_record`). Toast messages use a separate
+ *   `relation.toast.*` namespace but some status messages live under their
+ *   feature namespace.
+ *
+ * @see client/src/relation-builder.js — main app entry that loads this file
+ * @see client/src/core/constants.js   — KIND constants referenced by kind.* keys
+ */
 
+/** @type {string} Current active language code. Default: 'pt' (Portuguese). */
 window.currentLang = 'pt';
 
+/**
+ * Translation dictionary — flat map of dot-notation keys to per-language string objects.
+ * ~1300 unique keys after deduplication, organized in ~50+ labeled sections.
+ * @type {Object<string, {pt?: string, en?: string, es?: string, fr?: string, it?: string, de?: string}>}
+ */
 window.RELATION_TRANSLATIONS = {
 
   // ─── COMMON ───────────────────────────────────────────────
@@ -2209,14 +2272,26 @@ window.RELATION_TRANSLATIONS = {
   "keyboard.click_to_insert": { pt: "Clique para inserir", en: "Click to insert", es: "Haga clic para insertar", fr: "Cliquez pour insérer", it: "Clicca per inserire", de: "Zum Einfügen klicken" },
 };
 
-// Translation function — returns translated string for key
+/**
+ * Translate a key to the current language string.
+ * Fallback chain: currentLang → 'en' → 'pt' → raw key.
+ * @param {string} key - Dot-notation translation key (e.g. "relation.common.save")
+ * @returns {string} Translated string, or the key itself if not found
+ */
 window.t = function(key) {
   const entry = window.RELATION_TRANSLATIONS[key];
   if (!entry) return key;
   return entry[window.currentLang] || entry['en'] || entry['pt'] || key;
 };
 
-// Translation function with placeholder substitution — tf('key', {count: 5, name: 'X'})
+/**
+ * Translate a key with placeholder substitution.
+ * Replaces `{placeholder}` tokens in the translated string with provided values.
+ * @param {string} key - Dot-notation translation key
+ * @param {Object<string, string|number>} vars - Map of placeholder names to values
+ * @returns {string} Translated string with placeholders replaced
+ * @example tf('relation.integrity.error_count', { count: 3 }) // "3 erros encontrados"
+ */
 window.tf = function(key, vars) {
   let text = window.t(key);
   if (vars && typeof vars === 'object') {
@@ -2227,7 +2302,15 @@ window.tf = function(key, vars) {
   return text;
 };
 
-// Surgical DOM update — updates all elements with data-i18n without rebuilding the DOM
+/**
+ * Surgical DOM update — applies translations to all elements with `data-i18n*` attributes
+ * without rebuilding the DOM tree. Supports four attribute patterns:
+ * - `data-i18n="key"` → sets `textContent` (or `innerHTML` if `data-i18n-html` is present)
+ * - `data-i18n-attr="attrName"` → sets the named attribute (e.g. title, aria-label)
+ * - `data-i18n-vars='{"k":"v"}'` → JSON-parsed and passed to `tf()` for substitution
+ * - `data-i18n-placeholder="key"` → sets the input `placeholder` attribute
+ * @param {Element|Document} [root=document] - Scope element to scan for i18n attributes
+ */
 window.applyTranslations = function(root) {
   const scope = root || document;
   scope.querySelectorAll('[data-i18n]').forEach(el => {

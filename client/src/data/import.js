@@ -1,8 +1,50 @@
 // ─── Import from File ───────────────────────────────────────────────────
 import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
+
+/**
+ * Retrieves a named function from the global `window._rb` registry.
+ * Used as a dependency-injection bridge to access relation-builder functions
+ * (e.g. showToast, renderTable, convertValue, logOperation) without direct imports.
+ *
+ * @param {string} name - The function name to look up in `window._rb`.
+ * @returns {Function|undefined} The registered function, or undefined if not found.
+ *
+ * Pattern: Service-locator via global registry.
+ * Note: No guard against missing functions — callers will throw if _rb[name] is undefined.
+ */
 function _rb(name) { return window._rb && window._rb[name]; }
 
 
+/**
+ * Opens a modal dialog for importing data from files (CSV, TSV, TXT, JSON, XML, HTML, XLS).
+ * The dialog provides a multi-step workflow:
+ *   1. File upload via drag-and-drop or file picker
+ *   2. Table selection (when a file contains multiple tables)
+ *   3. Data preview (first 10 rows)
+ *   4. Column mapping (source columns → destination relation columns)
+ *   5. Optional text editing of parsed data
+ *   6. Confirmation and row insertion
+ *
+ * @param {Object} st - The relation state object containing `st.relation.columns` (column definitions)
+ *   and `st.relation.items` (data rows). Rows are appended in-place on confirm.
+ *
+ * Pattern: Single-function dialog builder with nested closures for state management.
+ * All sub-functions (processFile, selectTable, showPreview, buildMapping, findBestColumnMatch)
+ * are closures sharing the dialog's local state (parsedTables, currentTable, columnMapping).
+ *
+ * Issues / Observations:
+ * - The `_rb('convertValue')` call in the confirm handler has no null check; if convertValue
+ *   is not registered, import will throw at runtime.
+ * - ID column detection uses `destKinds[i] === 'id'` but the findIndex callback ignores `_`
+ *   (first param), which works but is semantically misleading (it checks kind, not column name).
+ * - The text-edit toggle reuses `t('relation.assoc.edit_text')` and `t('relation.assoc.update_from_edit')`
+ *   which are association-related translation keys — should have dedicated import-specific keys.
+ * - Preview row count (10) and "... e mais N registos" are hardcoded in Portuguese.
+ * - No validation that mapped destination columns are unique (two source columns could map to the
+ *   same destination, causing silent data overwrites within a row).
+ * - No undo mechanism after import confirmation.
+ * - The file size display uses KB with 1 decimal, which may be misleading for very large files.
+ */
 export function showImportDialog(st) {
   const overlay = document.createElement('div');
   overlay.className = 'confirm-dialog-overlay';
@@ -85,6 +127,20 @@ export function showImportDialog(st) {
   });
   fileInput.addEventListener('change', () => { if (fileInput.files.length > 0) processFile(fileInput.files[0]); });
 
+  /**
+   * Reads and parses an uploaded file based on its extension, delegating to the
+   * appropriate parser from `parsers.js`. Supports CSV/TSV/TXT, JSON, XML, HTML, and
+   * Excel XML (.xls) formats. XLSX is explicitly rejected.
+   *
+   * After parsing, if multiple tables are found, shows a table selector dropdown.
+   * Always selects the first table by default.
+   *
+   * @param {File} file - The File object from the file input or drag-and-drop.
+   *
+   * Note: Uses `file.text()` (modern API) — no fallback for older browsers.
+   * Note: The `parsedTables.forEach` callback shadows the global `t` function with the
+   *   loop variable name `t`, which works but could confuse readers.
+   */
   async function processFile(file) {
     const ext = file.name.split('.').pop().toLowerCase();
     fileInfo.style.display = '';
@@ -136,6 +192,12 @@ export function showImportDialog(st) {
     }
   }
 
+  /**
+   * Selects a parsed table by index and triggers preview rendering and column mapping.
+   * Shows the edit-text and confirm buttons.
+   *
+   * @param {number} idx - Zero-based index into the `parsedTables` array.
+   */
   function selectTable(idx) {
     currentTable = parsedTables[idx];
     if (!currentTable) return;
@@ -146,6 +208,18 @@ export function showImportDialog(st) {
     confirmBtn.style.display = '';
   }
 
+  /**
+   * Renders an HTML preview table showing up to 10 rows of the parsed data.
+   * If the table has more than 10 rows, appends a summary row indicating
+   * the remaining count.
+   *
+   * @param {Object} table - Parsed table object with `headers` (string[]) and `rows` (string[][]).
+   *
+   * Note: The "... e mais N registos" message is hardcoded in Portuguese rather than
+   * using the translation system.
+   * Note: Cell values are inserted via string interpolation without HTML escaping,
+   * which could be a XSS vector if importing untrusted HTML files.
+   */
   function showPreview(table) {
     stepPreview.style.display = '';
     let html = '<table class="import-preview-table"><thead><tr>';
@@ -164,6 +238,22 @@ export function showImportDialog(st) {
     previewWrap.innerHTML = html;
   }
 
+  /**
+   * Builds the column-mapping UI, creating one row per source column with a dropdown
+   * to select the corresponding destination column in the relation. Uses `findBestColumnMatch`
+   * to auto-select the most likely destination column based on name similarity.
+   *
+   * Each mapping row shows: source column name → destination dropdown → kind indicator.
+   * The `columnMapping` array is populated with `{ srcIdx, srcCol, destSelect }` entries
+   * for use during the confirm step.
+   *
+   * @param {Object} table - Parsed table object with `headers` (string[]).
+   *
+   * Note: The "(ignorar)" skip option is hardcoded in Portuguese.
+   * Note: Destination columns are identified by `Object.keys(st.relation.columns)` which
+   *   gives column names, while kinds come from `Object.values(st.relation.columns)`.
+   *   This assumes `columns` is an ordered object (valid in modern JS engines).
+   */
   function buildMapping(table) {
     stepMapping.style.display = '';
     const destCols = Object.keys(st.relation.columns);
@@ -222,6 +312,20 @@ export function showImportDialog(st) {
     });
   }
 
+  /**
+   * Finds the best-matching destination column for a given source column name using
+   * case-insensitive, punctuation-stripped string comparison. Exact matches score 100;
+   * substring containment scores 50+ proportional to length ratio.
+   *
+   * @param {string} srcCol - Source column name from the imported file.
+   * @param {string[]} destCols - Array of destination column names in the relation.
+   * @returns {string|null} The best-matching destination column name, or null if no
+   *   match scores >= 40.
+   *
+   * Note: The algorithm is simple substring matching — it does not use edit distance
+   * or fuzzy matching, so "first_name" won't match "nome" across languages.
+   * Note: Strips underscores, hyphens, and spaces but not other punctuation.
+   */
   function findBestColumnMatch(srcCol, destCols) {
     const srcLower = srcCol.toLowerCase().replace(/[_\-\s]/g, '');
     let bestMatch = null;

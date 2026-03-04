@@ -1,3 +1,37 @@
+/**
+ * @file calendar-engine.js
+ * @description Multi-calendar date conversion engine supporting Gregorian, Julian, Islamic (Hijri),
+ *   Rumi (Ottoman), French Republican, Chinese (approximate), and Japanese (era-based) calendars.
+ *
+ * Architecture:
+ * - Hub-and-spoke pattern: all calendars convert to/from Julian Day Number (JDN) as a universal
+ *   intermediary, enabling any-to-any calendar conversion with O(n) converter functions.
+ * - Time systems: standard (hours/minutes/seconds), Swatch Internet Time (.beats), and French
+ *   Republican decimal time are supported as independent time encoding layers on top of JDN dates.
+ * - Numeric representation: dates+times are combined into a single float (JDN integer + fractional day)
+ *   for comparison and storage via dateToNumericValue/numericValueToDate.
+ *
+ * Data structures:
+ * - CALENDAR_DEFINITIONS: comprehensive calendar metadata (month names, leap rules, eras, units, etc.)
+ *   with i18n support for 6+ languages (pt, en, es, fr, it, de, plus ar/zh/ja/tr for specific calendars).
+ * - UTC_OFFSETS: global timezone offset table with city labels.
+ * - CALENDAR_VALIDATION_MESSAGES / CALENDAR_DESCRIPTIONS: localized strings for validation and UI.
+ *
+ * Known issues flagged during inspection:
+ * 1. Weekday convention inconsistency: gregorianWeekday (jdn%7, 0=Monday) vs weekdayFromJDN ((jdn+1)%7, 0=Sunday).
+ * 2. Dead code: `const b = 0` in jdnToJulian is unused.
+ * 3. Chinese calendar is only approximate — uses a simple year offset, not astronomical calculations.
+ * 4. japaneseToJDN silently falls back to Gregorian on unknown era name instead of throwing.
+ * 5. jdnToFrenchRepublican has an infinite loop risk for pre-epoch JDN values.
+ * 6. frenchRepublicanToJDN uses O(n) loop instead of a direct formula for large years.
+ * 7. fractionToTime may produce hours=24 due to Math.round at boundary values.
+ * 8. Gregorian validation may produce duplicate error messages for Feb 29 in non-leap years.
+ * 9. No bounds checking on month parameter in gregorianDaysInMonth / hijriDaysInMonth.
+ * 10. getCalendarUnitRange may behave unexpectedly if min_unit/max_unit not found in units array.
+ *
+ * Exports: All calendar definitions, conversion functions, validation, formatting, and utility functions.
+ */
+
 const CALENDAR_DEFINITIONS = {
   gregorian: {
     name: 'gregorian',
@@ -225,20 +259,52 @@ const UTC_OFFSETS = [
   { offset: 14, label: 'UTC+14:00', name: 'Line Islands' }
 ];
 
+/**
+ * Determines if a Gregorian year is a leap year.
+ * Uses the standard rule: divisible by 4, except centuries unless divisible by 400.
+ * @param {number} year - The Gregorian year to check.
+ * @returns {boolean} True if the year is a leap year.
+ * @edge-case Negative years (BCE) are handled correctly by the modulo arithmetic,
+ *   but the proleptic Gregorian calendar may not match historical usage before 1582.
+ */
 function isGregorianLeapYear(year) {
   return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
 }
 
+/**
+ * Returns the number of days in a given Gregorian month.
+ * Accounts for leap years in February.
+ * @param {number} year - The Gregorian year.
+ * @param {number} month - The month (1-12).
+ * @returns {number} Number of days in the month.
+ * @edge-case No bounds checking on `month` — passing month < 1 or > 12 returns undefined.
+ */
 function gregorianDaysInMonth(year, month) {
   const base = [31,28,31,30,31,30,31,31,30,31,30,31];
   if (month === 2 && isGregorianLeapYear(year)) return 29;
   return base[month - 1];
 }
 
+/**
+ * Returns the total number of days in a Gregorian year.
+ * @param {number} year - The Gregorian year.
+ * @returns {number} 366 for leap years, 365 otherwise.
+ */
 function gregorianDaysInYear(year) {
   return isGregorianLeapYear(year) ? 366 : 365;
 }
 
+/**
+ * Converts a Gregorian date to Julian Day Number (JDN).
+ * Uses the standard algorithm from the proleptic Gregorian calendar.
+ * Pattern: Integer arithmetic conversion via intermediate variables a, y, m.
+ * @param {number} year - The Gregorian year.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month (1-31).
+ * @returns {number} The Julian Day Number (integer, noon-based epoch).
+ * @edge-case Works for proleptic Gregorian dates (before 1582) but those dates
+ *   did not historically exist under the Gregorian system.
+ */
 function gregorianToJDN(year, month, day) {
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
@@ -246,6 +312,12 @@ function gregorianToJDN(year, month, day) {
   return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
 }
 
+/**
+ * Converts a Julian Day Number (JDN) back to a Gregorian date.
+ * Inverse of gregorianToJDN. Uses integer arithmetic decomposition.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number }} Gregorian date components.
+ */
 function jdnToGregorian(jdn) {
   const a = jdn + 32044;
   const b = Math.floor((4 * a + 3) / 146097);
@@ -259,32 +331,85 @@ function jdnToGregorian(jdn) {
   return { year, month, day };
 }
 
+/**
+ * Computes the day of the week for a Gregorian date.
+ * @param {number} year - The Gregorian year.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} Weekday index (0=Monday in JDN%7 convention).
+ * @issue The weekday convention (jdn % 7) differs from weekdayFromJDN ((jdn+1) % 7),
+ *   creating potential inconsistency. This function uses jdn%7 where 0=Monday,
+ *   while weekdayFromJDN uses (jdn+1)%7 where 0=Sunday. Callers must know which
+ *   convention is in use.
+ */
 function gregorianWeekday(year, month, day) {
   const jdn = gregorianToJDN(year, month, day);
   return jdn % 7;
 }
 
+/**
+ * Computes the day of the week from a Julian Day Number.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {number} Weekday index where 0=Sunday, 1=Monday, ..., 6=Saturday.
+ * @issue Uses a different convention than gregorianWeekday (which uses jdn%7).
+ *   This function adds 1 before modulo, yielding 0=Sunday instead of 0=Monday.
+ */
 function weekdayFromJDN(jdn) {
   return ((jdn + 1) % 7);
 }
 
+/**
+ * Determines if a Hijri (Islamic) year is a leap year.
+ * Uses the tabular 30-year cycle: years 2,5,7,10,13,16,18,21,24,26,29 are leap years.
+ * @param {number} year - The Hijri year.
+ * @returns {boolean} True if it is a leap year.
+ * @edge-case This is the tabular Islamic calendar; actual observation-based calendars
+ *   may differ by ±1 day for month boundaries.
+ */
 function isHijriLeapYear(year) {
   return CALENDAR_DEFINITIONS.hijri.leap_year_pattern.includes(year % 30);
 }
 
+/**
+ * Returns the number of days in a given Hijri month.
+ * Months alternate 30/29 days; month 12 gets 30 days in leap years.
+ * @param {number} year - The Hijri year.
+ * @param {number} month - The month (1-12).
+ * @returns {number} Number of days in the month.
+ * @edge-case No bounds checking on `month` parameter.
+ */
 function hijriDaysInMonth(year, month) {
   if (month === 12 && isHijriLeapYear(year)) return 30;
   return CALENDAR_DEFINITIONS.hijri.days_per_month[month - 1];
 }
 
+/**
+ * Returns the total number of days in a Hijri year.
+ * @param {number} year - The Hijri year.
+ * @returns {number} 355 for leap years, 354 otherwise.
+ */
 function hijriDaysInYear(year) {
   return isHijriLeapYear(year) ? 355 : 354;
 }
 
+/**
+ * Converts a Hijri (Islamic) date to Julian Day Number.
+ * Uses the tabular arithmetic algorithm for the Islamic calendar.
+ * @param {number} year - The Hijri year.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} The Julian Day Number.
+ */
 function hijriToJDN(year, month, day) {
   return Math.floor((11 * year + 3) / 30) + 354 * year + 30 * month - Math.floor((month - 1) / 2) + day + 1948440 - 385;
 }
 
+/**
+ * Converts a Julian Day Number back to a Hijri (Islamic) date.
+ * Inverse of hijriToJDN. Uses the Kuwaiti algorithm with integer arithmetic.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number }} Hijri date components.
+ */
 function jdnToHijri(jdn) {
   const l = jdn - 1948440 + 10632;
   const n = Math.floor((l - 1) / 10631);
@@ -297,10 +422,24 @@ function jdnToHijri(jdn) {
   return { year, month, day };
 }
 
+/**
+ * Determines if a Julian year is a leap year.
+ * Simple rule: every year divisible by 4 is a leap year.
+ * @param {number} year - The Julian year.
+ * @returns {boolean} True if the year is a leap year.
+ */
 function isJulianLeapYear(year) {
   return year % 4 === 0;
 }
 
+/**
+ * Converts a Julian calendar date to Julian Day Number.
+ * Similar to Gregorian conversion but without the century correction.
+ * @param {number} year - The Julian year.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} The Julian Day Number.
+ */
 function julianToJDN(year, month, day) {
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
@@ -308,6 +447,14 @@ function julianToJDN(year, month, day) {
   return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
 }
 
+/**
+ * Converts a Julian Day Number back to a Julian calendar date.
+ * Inverse of julianToJDN.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number }} Julian date components.
+ * @issue Variable `b` is declared as 0 and never used — dead code, likely left from
+ *   a copy of the Gregorian algorithm where `b` is computed.
+ */
 function jdnToJulian(jdn) {
   const b = 0;
   const c = jdn + 32082;
@@ -320,16 +467,39 @@ function jdnToJulian(jdn) {
   return { year, month, day };
 }
 
+/**
+ * Converts a Rumi (Ottoman) calendar date to Julian Day Number.
+ * The Rumi calendar is Julian-based with a 584-year offset from the Hijra epoch.
+ * @param {number} year - The Rumi year.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} The Julian Day Number.
+ */
 function rumiToJDN(year, month, day) {
   const julianYear = year + 584;
   return julianToJDN(julianYear, month, day);
 }
 
+/**
+ * Converts a Julian Day Number back to a Rumi (Ottoman) date.
+ * Delegates to jdnToJulian and applies the 584-year offset.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number }} Rumi date components.
+ */
 function jdnToRumi(jdn) {
   const jul = jdnToJulian(jdn);
   return { year: jul.year - 584, month: jul.month, day: jul.day };
 }
 
+/**
+ * Determines if a French Republican year is a leap year.
+ * For years 1-14 (the calendar's actual historical usage), uses the known historical
+ * leap years [3, 7, 11]. For later years, applies the Gregorian-like rule.
+ * @param {number} year - The French Republican year.
+ * @returns {boolean} True if the year is a leap year.
+ * @edge-case The calendar was only used from year 1 to year 14 (1793-1805).
+ *   Years beyond 14 use an extrapolated rule that was never officially adopted.
+ */
 function isFrenchRepublicanLeapYear(year) {
   if (year <= 14) {
     return [3, 7, 11].includes(year);
@@ -339,6 +509,17 @@ function isFrenchRepublicanLeapYear(year) {
 
 const FRENCH_REPUBLICAN_EPOCH_JDN = 2375840;
 
+/**
+ * Converts a French Republican date to Julian Day Number.
+ * All 12 regular months have exactly 30 days; remaining days are complementary (month 13).
+ * Pattern: Iterative year accumulation — adds days year by year from the epoch.
+ * @param {number} year - The French Republican year.
+ * @param {number} month - The month (1-13, where 13 = complementary days).
+ * @param {number} day - The day of the month (1-30 for months 1-12, 1-5/6 for month 13).
+ * @returns {number} The Julian Day Number.
+ * @issue Performance: uses a loop over years from 1 to `year`. For very large year values
+ *   this is O(n). Could be optimized with a direct formula for the post-14 range.
+ */
 function frenchRepublicanToJDN(year, month, day) {
   let jdn = FRENCH_REPUBLICAN_EPOCH_JDN;
   for (let y = 1; y < year; y++) {
@@ -349,6 +530,16 @@ function frenchRepublicanToJDN(year, month, day) {
   return jdn;
 }
 
+/**
+ * Converts a Julian Day Number back to a French Republican date.
+ * Inverse of frenchRepublicanToJDN. Iteratively subtracts year lengths.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number, complementary: boolean }}
+ *   French Republican date components. `complementary` is true for the 5-6 extra days.
+ * @edge-case If `remaining` is exactly 0 or negative (JDN before the epoch),
+ *   the while loop never breaks properly and year increments indefinitely — no guard
+ *   against pre-epoch JDN values.
+ */
 function jdnToFrenchRepublican(jdn) {
   let remaining = jdn - FRENCH_REPUBLICAN_EPOCH_JDN;
   let year = 1;
@@ -368,16 +559,47 @@ function jdnToFrenchRepublican(jdn) {
   }
 }
 
+/**
+ * Approximate conversion of a Chinese calendar date to Julian Day Number.
+ * Uses a simple offset (2697 years) from the Gregorian calendar. This is NOT
+ * an accurate lunisolar conversion — it is a rough approximation only.
+ * @param {number} year - The Chinese year (in the continuous counting system).
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} The approximate Julian Day Number.
+ * @issue Clamps month to 12 and day to 28 to avoid invalid Gregorian dates,
+ *   but this loses precision. The Chinese calendar has months of 29-30 days and
+ *   leap months that cannot be accurately mapped with this simple offset approach.
+ */
 function chineseApproxToJDN(year, month, day) {
   const gYear = year + 2697;
   return gregorianToJDN(gYear, Math.min(month, 12), Math.min(day, 28));
 }
 
+/**
+ * Approximate conversion of a Julian Day Number to a Chinese calendar date.
+ * Inverse of chineseApproxToJDN. Always sets leap_month to false.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ year: number, month: number, day: number, leap_month: boolean }}
+ *   Approximate Chinese date components.
+ * @issue This is a rough approximation. Actual Chinese calendar month boundaries
+ *   depend on astronomical new moon calculations that are not implemented here.
+ */
 function jdnToChineseApprox(jdn) {
   const g = jdnToGregorian(jdn);
   return { year: g.year - 2697, month: g.month, day: g.day, leap_month: false };
 }
 
+/**
+ * Determines the Japanese imperial era for a given Gregorian date.
+ * Iterates eras in reverse chronological order to find the most recent matching era.
+ * @param {number} gYear - The Gregorian year.
+ * @param {number} gMonth - The Gregorian month (1-12).
+ * @param {number} gDay - The Gregorian day of the month.
+ * @returns {{ era: object, eraYear: number }} The matching era definition and the year within that era.
+ * @edge-case For dates before Meiji (1868), falls back to the first era (Meiji) with
+ *   potentially negative era years. Only 5 modern eras are defined.
+ */
 function getJapaneseEra(gYear, gMonth, gDay) {
   const eras = CALENDAR_DEFINITIONS.japanese.eras;
   for (let i = eras.length - 1; i >= 0; i--) {
@@ -389,6 +611,17 @@ function getJapaneseEra(gYear, gMonth, gDay) {
   return { era: eras[0], eraYear: gYear - eras[0].start.year + 1 };
 }
 
+/**
+ * Converts a Japanese era-based date to Julian Day Number.
+ * Resolves the era by name or kanji, then delegates to Gregorian conversion.
+ * @param {string} eraName - The era name (e.g. 'Reiwa') or kanji (e.g. '令和').
+ * @param {number} eraYear - The year within the era.
+ * @param {number} month - The month (1-12).
+ * @param {number} day - The day of the month.
+ * @returns {number} The Julian Day Number.
+ * @issue If era is not found, silently falls back to treating eraYear as a Gregorian year,
+ *   which produces incorrect results rather than signaling an error.
+ */
 function japaneseToJDN(eraName, eraYear, month, day) {
   const eras = CALENDAR_DEFINITIONS.japanese.eras;
   const era = eras.find(e => e.name === eraName || e.kanji === eraName);
@@ -397,17 +630,42 @@ function japaneseToJDN(eraName, eraYear, month, day) {
   return gregorianToJDN(gYear, month, day);
 }
 
+/**
+ * Converts a Julian Day Number to a Japanese era-based date.
+ * Delegates to Gregorian conversion, then resolves the era.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {{ era: string, kanji: string, year: number, month: number, day: number }}
+ *   Japanese date components with era name, kanji, and era-relative year.
+ */
 function jdnToJapanese(jdn) {
   const g = jdnToGregorian(jdn);
   const info = getJapaneseEra(g.year, g.month, g.day);
   return { era: info.era.name, kanji: info.era.kanji, year: info.eraYear, month: g.month, day: g.day };
 }
 
+/**
+ * Converts a date from one calendar system to another.
+ * Pattern: Hub-and-spoke via Julian Day Number (JDN) as the universal intermediary.
+ * All calendars convert to/from JDN, enabling O(n) converters instead of O(n²) pairs.
+ * @param {string} fromCalendar - Source calendar name (e.g. 'gregorian', 'hijri').
+ * @param {string} toCalendar - Target calendar name.
+ * @param {object} dateComponents - Date components in the source calendar's format.
+ * @returns {object} Date components in the target calendar's format.
+ * @edge-case Time components (hours, minutes, etc.) are NOT preserved across conversion —
+ *   only the date (JDN integer) is converted. Callers must handle time separately.
+ */
 function convertBetweenCalendars(fromCalendar, toCalendar, dateComponents) {
   const jdn = calendarToJDN(fromCalendar, dateComponents);
   return jdnToCalendar(toCalendar, jdn);
 }
 
+/**
+ * Dispatches a calendar-specific date to its JDN conversion function.
+ * @param {string} calendarName - The calendar system name.
+ * @param {object} components - Date components (year, month, day, and optionally era for Japanese).
+ * @returns {number} The Julian Day Number.
+ * @edge-case Falls back to Gregorian for unknown calendar names — no error thrown.
+ */
 function calendarToJDN(calendarName, components) {
   switch (calendarName) {
     case 'gregorian':
@@ -428,6 +686,13 @@ function calendarToJDN(calendarName, components) {
   }
 }
 
+/**
+ * Dispatches a JDN to the appropriate calendar-specific conversion function.
+ * @param {string} calendarName - The target calendar system name.
+ * @param {number} jdn - The Julian Day Number.
+ * @returns {object} Date components in the target calendar's format.
+ * @edge-case Falls back to Gregorian for unknown calendar names — no error thrown.
+ */
 function jdnToCalendar(calendarName, jdn) {
   switch (calendarName) {
     case 'gregorian':
@@ -448,11 +713,29 @@ function jdnToCalendar(calendarName, jdn) {
   }
 }
 
+/**
+ * Converts a time-of-day to a fractional day value (0.0 to 1.0).
+ * Used to combine date (JDN integer) with time (fraction) into a single numeric value.
+ * @param {number} hours - Hours (0-23).
+ * @param {number} minutes - Minutes (0-59).
+ * @param {number} seconds - Seconds (0-59).
+ * @param {number} milliseconds - Milliseconds (0-999).
+ * @returns {number} Fraction of day (0.0 = midnight, 0.5 = noon).
+ */
 function timeToFraction(hours, minutes, seconds, milliseconds) {
   const totalMs = ((hours * 60 + minutes) * 60 + seconds) * 1000 + milliseconds;
   return totalMs / 86400000;
 }
 
+/**
+ * Converts a fractional day value back to time components.
+ * Inverse of timeToFraction.
+ * @param {number} fraction - Fraction of day (0.0 to 1.0).
+ * @returns {{ hours: number, minutes: number, seconds: number, milliseconds: number }}
+ *   Time components.
+ * @edge-case Uses Math.round on totalMs which could produce 86400000 (next day)
+ *   for fractions very close to 1.0, yielding hours=24 — not handled.
+ */
 function fractionToTime(fraction) {
   const totalMs = Math.round(fraction * 86400000);
   const hours = Math.floor(totalMs / 3600000);
@@ -462,6 +745,17 @@ function fractionToTime(fraction) {
   return { hours, minutes, seconds, milliseconds };
 }
 
+/**
+ * Converts standard time to Swatch Internet Time (.beats).
+ * Swatch beats divide the day into 1000 units, referenced to UTC+1 (Biel Mean Time).
+ * @param {number} hours - Hours (0-23) in the source timezone.
+ * @param {number} minutes - Minutes (0-59).
+ * @param {number} seconds - Seconds (0-59).
+ * @param {number} [utcOffset] - The UTC offset of the source time in hours (e.g. 0 for UTC).
+ * @returns {number} Swatch .beats (0-999).
+ * @edge-case If utcOffset is undefined, defaults to 0 (UTC). Negative results are
+ *   wrapped to positive via +1000.
+ */
 function timeToSwatchBeats(hours, minutes, seconds, utcOffset) {
   const bielHours = hours + (utcOffset !== undefined ? utcOffset : 0) + 1;
   const totalSeconds = ((bielHours * 3600) + (minutes * 60) + seconds);
@@ -469,6 +763,14 @@ function timeToSwatchBeats(hours, minutes, seconds, utcOffset) {
   return beats < 0 ? beats + 1000 : beats;
 }
 
+/**
+ * Converts Swatch Internet Time (.beats) back to standard UTC time.
+ * Subtracts 1 hour for the Biel Mean Time offset.
+ * @param {number} beats - Swatch .beats (0-999).
+ * @returns {{ hours: number, minutes: number, seconds: number }} UTC time components.
+ * @edge-case The returned time is always in UTC (offset -1 from BMT). The wrapping
+ *   via ((utcHours % 24) + 24) % 24 handles negative hours correctly.
+ */
 function swatchBeatsToTime(beats) {
   const totalSeconds = beats * 86.4;
   const bielHours = Math.floor(totalSeconds / 3600);
@@ -478,6 +780,16 @@ function swatchBeatsToTime(beats) {
   return { hours: ((utcHours % 24) + 24) % 24, minutes: bielMinutes, seconds: bielSeconds };
 }
 
+/**
+ * Converts standard time to French Republican decimal time.
+ * Decimal time: 10 hours/day, 100 minutes/hour, 100 seconds/minute.
+ * Total: 100,000 decimal seconds per day vs 86,400 standard seconds.
+ * @param {number} hours - Standard hours (0-23).
+ * @param {number} minutes - Standard minutes (0-59).
+ * @param {number} seconds - Standard seconds (0-59).
+ * @returns {{ decimal_hour: number, decimal_minute: number, decimal_second: number }}
+ *   Decimal time components (hour: 0-9, minute: 0-99, second: 0-99).
+ */
 function timeToDecimal(hours, minutes, seconds) {
   const totalSeconds = hours * 3600 + minutes * 60 + seconds;
   const decimalSeconds = (totalSeconds / 86400) * 100000;
@@ -487,6 +799,14 @@ function timeToDecimal(hours, minutes, seconds) {
   return { decimal_hour: decHour, decimal_minute: decMinute, decimal_second: decSecond };
 }
 
+/**
+ * Converts French Republican decimal time back to standard time.
+ * Inverse of timeToDecimal.
+ * @param {number} decHour - Decimal hour (0-9).
+ * @param {number} decMinute - Decimal minute (0-99).
+ * @param {number} decSecond - Decimal second (0-99).
+ * @returns {{ hours: number, minutes: number, seconds: number }} Standard time components.
+ */
 function decimalToTime(decHour, decMinute, decSecond) {
   const totalDecimalSeconds = decHour * 10000 + decMinute * 100 + decSecond;
   const totalSeconds = (totalDecimalSeconds / 100000) * 86400;
@@ -496,6 +816,19 @@ function decimalToTime(decHour, decMinute, decSecond) {
   return { hours, minutes, seconds };
 }
 
+/**
+ * Applies a timezone offset conversion to a time value.
+ * Computes the time in the target timezone and indicates if the date shifts by ±1 day.
+ * @param {number} hours - Hours in the source timezone (0-23).
+ * @param {number} minutes - Minutes (0-59).
+ * @param {number} fromOffset - Source UTC offset in hours (e.g. -5 for EST).
+ * @param {number} toOffset - Target UTC offset in hours (e.g. 1 for CET).
+ * @returns {{ hours: number, minutes: number, dayShift: number }}
+ *   Converted time and dayShift (-1, 0, or 1) indicating date change.
+ * @edge-case Only handles a single day boundary crossing. If the offset difference
+ *   exceeds 24 hours (theoretically impossible with real timezones, but possible
+ *   with arbitrary offsets), the dayShift would be incorrect.
+ */
 function applyTimezoneOffset(hours, minutes, fromOffset, toOffset) {
   const diffMinutes = (toOffset - fromOffset) * 60;
   let totalMinutes = hours * 60 + minutes + diffMinutes;
@@ -509,6 +842,14 @@ function applyTimezoneOffset(hours, minutes, fromOffset, toOffset) {
   };
 }
 
+/**
+ * Converts a full date+time in any calendar to a single numeric value (JDN + fraction).
+ * The integer part is the Julian Day Number; the fractional part encodes the time.
+ * Different calendars use different time systems (standard, Swatch beats, decimal).
+ * @param {string} calendarName - The calendar system name.
+ * @param {object} components - Date and time components.
+ * @returns {number} A continuous numeric value representing the date and time.
+ */
 function dateToNumericValue(calendarName, components) {
   const jdn = calendarToJDN(calendarName, components);
   let fraction = 0;
@@ -532,6 +873,13 @@ function dateToNumericValue(calendarName, components) {
   return jdn + fraction;
 }
 
+/**
+ * Converts a single numeric value (JDN + fraction) back to date+time components.
+ * Inverse of dateToNumericValue. Dispatches time decoding based on calendar type.
+ * @param {string} calendarName - The calendar system name.
+ * @param {number} value - The numeric date+time value (JDN + fractional day).
+ * @returns {object} Date and time components in the specified calendar's format.
+ */
 function numericValueToDate(calendarName, value) {
   const jdn = Math.floor(value);
   const fraction = value - jdn;
@@ -557,6 +905,23 @@ function numericValueToDate(calendarName, value) {
   return dateParts;
 }
 
+/**
+ * Validates date and time components for a given calendar system.
+ * Checks month ranges, day ranges (accounting for leap years), and time unit bounds.
+ * Uses localized error messages from CALENDAR_VALIDATION_MESSAGES.
+ * Pattern: Internal `t(key)` and `tf(key, vars)` helpers for i18n message resolution
+ *   with placeholder substitution.
+ * @param {string} calendarName - The calendar system name.
+ * @param {object} components - Date and time components to validate.
+ * @param {string} lang - Language code for error messages (e.g. 'en', 'pt').
+ * @returns {string[]} Array of localized error messages (empty if valid).
+ * @edge-case Chinese and Japanese calendars have no specific date validation —
+ *   only generic time validation applies. The Rumi calendar validates via its
+ *   Julian-based days-in-month logic.
+ * @edge-case Gregorian validation checks leap year redundantly: both day > maxDay
+ *   (which already accounts for leap) AND a separate Feb 29 non-leap check are applied,
+ *   potentially producing two messages for the same invalid date.
+ */
 function validateDateComponents(calendarName, components, lang) {
   const errors = [];
   const t = (key) => {
@@ -767,6 +1132,15 @@ const CALENDAR_VALIDATION_MESSAGES = {
   }
 };
 
+/**
+ * Computes the active date/time units for a calendar definition, filtered by
+ * the calendar's exclude list and bounded by min_unit/max_unit.
+ * Used to determine which input fields to show in date editors.
+ * @param {object} calendarDef - A calendar definition from CALENDAR_DEFINITIONS.
+ * @returns {string[]} Ordered list of active unit names within the min/max range.
+ * @edge-case If min_unit or max_unit is not found in the units array, indexOf returns -1
+ *   and the range filter may include unexpected units or none at all.
+ */
 function getCalendarUnitRange(calendarDef) {
   const allUnits = calendarDef.units;
   const excluded = new Set(calendarDef.exclude_units || []);
@@ -779,6 +1153,13 @@ function getCalendarUnitRange(calendarDef) {
   });
 }
 
+/**
+ * Determines if a native HTML date input type can be used for the given calendar.
+ * Only the Gregorian calendar supports native HTML inputs. Returns the appropriate
+ * input type string ('date', 'datetime-local', 'month', 'week', 'time') or false.
+ * @param {object} calendarDef - A calendar definition from CALENDAR_DEFINITIONS.
+ * @returns {string|false} The HTML input type to use, or false if native input is not suitable.
+ */
 function canUseNativeDateInput(calendarDef) {
   if (calendarDef.name !== 'gregorian') return false;
   const excluded = new Set(calendarDef.exclude_units || []);
@@ -794,6 +1175,14 @@ function canUseNativeDateInput(calendarDef) {
   return false;
 }
 
+/**
+ * Checks consistency between multiple active calendar definitions.
+ * Detects mismatches where one calendar includes time units and another does not,
+ * or one includes date units and another does not.
+ * @param {object[]} calendars - Array of calendar definitions.
+ * @returns {{ cal1: string, cal2: string, type: string }[]} Array of warning objects
+ *   describing inconsistencies (type: 'time_mismatch' or 'date_mismatch').
+ */
 function checkCalendarConsistency(calendars) {
   const warnings = [];
   const activeCalendars = calendars.filter(c => c.active !== false);
@@ -825,6 +1214,18 @@ function checkCalendarConsistency(calendars) {
   return warnings;
 }
 
+/**
+ * Formats a calendar date+time into a human-readable localized string.
+ * Handles calendar-specific formatting: Japanese era names, complementary day names
+ * (French Republican), Swatch beats (@NNN.CC), decimal time, and standard HH:MM:SS.
+ * @param {string} calendarName - The calendar system name.
+ * @param {object} components - Date and time components.
+ * @param {string} lang - Language code for localized month/day names.
+ * @param {object} [calendarDef] - Optional calendar definition (defaults to lookup from CALENDAR_DEFINITIONS).
+ * @returns {string} Formatted date string.
+ * @edge-case If calendarDef is not found and not provided, returns JSON.stringify(components)
+ *   as a fallback — functional but not user-friendly.
+ */
 function formatCalendarDate(calendarName, components, lang, calendarDef) {
   const def = calendarDef || CALENDAR_DEFINITIONS[calendarName];
   if (!def) return JSON.stringify(components);
@@ -896,6 +1297,14 @@ function formatCalendarDate(calendarName, components, lang, calendarDef) {
   return datePart;
 }
 
+/**
+ * Retrieves a localized textual description of a calendar system.
+ * Descriptions are stored in CALENDAR_DESCRIPTIONS and provide a brief overview
+ * of the calendar's structure, rules, and historical context.
+ * @param {string} calendarName - The calendar system name.
+ * @param {string} lang - Language code (e.g. 'en', 'pt', 'fr').
+ * @returns {string} Localized description, or empty string if not found.
+ */
 function getCalendarDescription(calendarName, lang) {
   const def = CALENDAR_DEFINITIONS[calendarName];
   if (!def) return '';

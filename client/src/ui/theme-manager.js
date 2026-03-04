@@ -3,6 +3,24 @@ import { HARMONY_STRATEGIES, COLOR_ROLE_LABELS } from '../core/color-harmony.js'
 import { createColorWheel } from './color-wheel.js';
 import { escapeHtml } from '../core/utils.js';
 
+/**
+ * Initialises the entire theme management UI: dark/light toggle, visual style picker,
+ * visual theme picker (with grouped accordion), color-wheel custom palette panel,
+ * and font-scale increase/decrease buttons.
+ *
+ * All user preferences are persisted to `localStorage` under keys prefixed with
+ * `relation_`. CSS custom properties (`--palette-*`, `--font-*`, `data-theme`,
+ * `data-visual-style`, `data-visual-theme`) are set on `document.documentElement`
+ * so that the rest of the app inherits theme changes via CSS variable cascading.
+ *
+ * The function is called once at app startup and attaches DOM event listeners for
+ * interactive controls. It also listens for the custom `languageChanged` window
+ * event to re-render labels when the UI language changes.
+ *
+ * Pattern: imperative DOM construction with closure-scoped state (no framework).
+ *
+ * @returns {void}
+ */
 export function initThemeManager() {
   const t = window.t || function(k) { return k; };
 
@@ -69,6 +87,13 @@ export function initThemeManager() {
     let currentThemeId = localStorage.getItem('relation_visual_theme') || 'default';
     const expandedGroups = {};
 
+    /**
+     * Finds the group name that contains a theme with the given id.
+     * Iterates through all VISUAL_THEMES groups and their nested themes.
+     *
+     * @param {string} id - The theme id to search for.
+     * @returns {string|null} The group name, or null if not found.
+     */
     function findGroupForTheme(id) {
       for (const g of VISUAL_THEMES) {
         for (const th of g.themes) {
@@ -78,6 +103,12 @@ export function initThemeManager() {
       return null;
     }
 
+    /**
+     * Collapses all accordion groups in the theme picker, then expands only
+     * the group that contains the currently active theme.
+     *
+     * @returns {void}
+     */
     function collapseAllExpandOnlyCurrent() {
       VISUAL_THEMES.forEach(g => { expandedGroups[g.group] = false; });
       const activeGroup = findGroupForTheme(currentThemeId);
@@ -86,6 +117,14 @@ export function initThemeManager() {
 
     collapseAllExpandOnlyCurrent();
 
+    /**
+     * Resolves a theme object by its id. Handles the special `'custom'` id by
+     * reading the custom palette from localStorage. For built-in themes, searches
+     * through all VISUAL_THEMES groups.
+     *
+     * @param {string} id - Theme id to look up.
+     * @returns {Object|null} Theme object with `{id, label, colors, strategy}`, or null.
+     */
     function findThemeById(id) {
       if (id === 'custom') {
         const cp = getCustomPalette();
@@ -104,16 +143,35 @@ export function initThemeManager() {
       return null;
     }
 
+    /**
+     * Returns the localised display label for a theme object.
+     *
+     * @param {Object} th - Theme object with a `label` map keyed by language code.
+     * @returns {string} The label in the current language, falling back to English then id.
+     */
     function getThemeLabel(th) {
       const lang = window.currentLang || 'pt';
       return th.label[lang] || th.label.en || th.id;
     }
 
+    /**
+     * Returns the localised display label for a theme group.
+     *
+     * @param {Object} g - Group object with a `groupLabel` map keyed by language code.
+     * @returns {string} The label in the current language, falling back to English then group key.
+     */
     function getGroupLabel(g) {
       const lang = window.currentLang || 'pt';
       return g.groupLabel[lang] || g.groupLabel.en || g.group;
     }
 
+    /**
+     * Applies an array of 5 hex colour values to CSS custom properties
+     * `--palette-1` through `--palette-5` on the document root element.
+     *
+     * @param {string[]} colors - Array of 5 hex colour strings.
+     * @returns {void}
+     */
     function applyCustomPaletteColors(colors) {
       const root = document.documentElement;
       colors.forEach((hex, i) => {
@@ -121,6 +179,12 @@ export function initThemeManager() {
       });
     }
 
+    /**
+     * Removes the `--palette-1` through `--palette-5` CSS custom properties
+     * from the document root, reverting to default/theme-defined values.
+     *
+     * @returns {void}
+     */
     function clearCustomPaletteColors() {
       const root = document.documentElement;
       for (let i = 1; i <= 5; i++) {
@@ -128,10 +192,25 @@ export function initThemeManager() {
       }
     }
 
+    /**
+     * Reads and parses the custom palette object from localStorage.
+     * Returns null on parse failure or if no custom palette is stored.
+     *
+     * @returns {Object|null} Parsed palette `{colors, strategy, fonts}` or null.
+     */
     function getCustomPalette() {
       try { return JSON.parse(localStorage.getItem('relation_custom_palette')); } catch { return null; }
     }
 
+    /**
+     * Applies a visual theme by id. For `'custom'`, reads palette from localStorage
+     * and sets CSS custom properties directly. For built-in themes, sets the
+     * `data-visual-theme` attribute. Persists the choice to localStorage and
+     * re-renders the picker UI.
+     *
+     * @param {string} id - Theme id to apply (`'default'`, `'custom'`, or a built-in id).
+     * @returns {void}
+     */
     function applyTheme(id) {
       currentThemeId = id;
       if (id === 'custom') {
@@ -158,6 +237,16 @@ export function initThemeManager() {
       renderPicker();
     }
 
+    /**
+     * Renders (or re-renders) the full theme picker dropdown UI.
+     * Builds the display button showing the active theme's colour swatches and label,
+     * the dropdown with custom palette option (if saved), and all built-in theme
+     * groups as an accordion. Attaches click, keydown and accessibility handlers.
+     *
+     * Pattern: full DOM rebuild on each call — previous content is cleared via innerHTML.
+     *
+     * @returns {void}
+     */
     function renderPicker() {
       themePicker.innerHTML = '';
       const th = findThemeById(currentThemeId);
@@ -350,6 +439,12 @@ export function initThemeManager() {
         if (savedCustom.fonts) cwCurrentFonts = { ...cwCurrentFonts, ...savedCustom.fonts };
       }
 
+      /**
+       * Closes and removes the colour-wheel custom palette panel from the DOM.
+       * Also destroys the colour-wheel instance to clean up canvas listeners.
+       *
+       * @returns {void}
+       */
       function closeCwPanel() {
         if (cwPanel) {
           if (cwInstance) { cwInstance.destroy(); cwInstance = null; }
@@ -358,11 +453,29 @@ export function initThemeManager() {
         }
       }
 
+      /**
+       * Applies palette colours to CSS custom properties in real time (live preview)
+       * without persisting to localStorage. Used during colour-wheel interaction.
+       *
+       * @param {string[]} colors - Array of hex colour strings.
+       * @returns {void}
+       */
       function applyColorsLive(colors) {
         const root = document.documentElement;
         colors.forEach((hex, i) => { root.style.setProperty('--palette-' + (i + 1), hex); });
       }
 
+      /**
+       * Opens the colour-wheel custom palette panel. If already open, closes it (toggle).
+       * Builds the full panel UI: harmony strategy selector, colour-wheel canvas,
+       * 5 colour swatches with hex inputs and native colour pickers, font family
+       * selectors for text/code/display, and Apply/Reset action buttons.
+       *
+       * The panel is appended to `document.body` and positioned via CSS class `cw-panel`.
+       * Colour changes are applied live via `applyColorsLive` and persisted on Apply.
+       *
+       * @returns {void}
+       */
       function openCwPanel() {
         if (cwPanel) { closeCwPanel(); return; }
         const lang = window.currentLang || 'pt';
@@ -545,6 +658,13 @@ export function initThemeManager() {
 
         document.body.appendChild(cwPanel);
 
+        /**
+         * Synchronises all 5 colour swatch elements, hex text inputs, and native
+         * colour picker inputs with the given colours array.
+         *
+         * @param {string[]} colors - Array of 5 hex colour strings.
+         * @returns {void}
+         */
         function syncUI(colors) {
           for (let i = 0; i < 5; i++) {
             hexInputs[i].value = colors[i];
@@ -596,6 +716,16 @@ export function initThemeManager() {
     const savedScale = parseInt(localStorage.getItem('relation_font_scale') || String(FONT_SCALE_DEFAULT), 10);
     let scaleIndex = FONT_SCALE_STEPS.indexOf(savedScale);
     if (scaleIndex === -1) scaleIndex = FONT_SCALE_STEPS.indexOf(FONT_SCALE_DEFAULT);
+    /**
+     * Applies the current font scale percentage to the document root element's
+     * `fontSize` CSS property (as a rem value), updates the display label with
+     * the percentage, visually disables the decrease/increase buttons at their
+     * respective boundary indices, and persists the chosen scale to localStorage.
+     *
+     * Relies on the closure-scoped `scaleIndex` to index into `FONT_SCALE_STEPS`.
+     *
+     * @returns {void}
+     */
     const applyFontScale = () => {
       const pct = FONT_SCALE_STEPS[scaleIndex];
       document.documentElement.style.fontSize = (pct / 100) + 'rem';

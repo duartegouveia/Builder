@@ -1,3 +1,11 @@
+/**
+ * Schema.org Product hierarchy — product types and subtypes.
+ * Entities: 10 (Product, IndividualProduct, ProductGroup, ProductModel, Vehicle, Car, etc.)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~3,437
+ */
 export const SCHEMA_PRODUCT_JSON = {
   "pot": "relation",
   "guid": "",

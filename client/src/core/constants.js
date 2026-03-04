@@ -1,5 +1,38 @@
 // ─── Constants & Defaults ─────────────────────────────────────────────
+// Central registry of application-wide constants, default configurations, and reference data.
+// Consumed by virtually every module in the application: relation-builder.js, integrity.js,
+// structure.js, row-operations.js, cell-renderers.js, demo.js, schema.js, and more.
+//
+// Registry gaps / issues found during inspection:
+// 1. COLUMN_TYPES is a legacy list (id, boolean, string, textarea, int, float, date, datetime,
+//    time, relation, select, color) that does not cover the full ATT_KIND_MAP. It appears unused
+//    or only partially used — consider deprecating or expanding.
+// 2. ATT_KIND_MAP maps kind identifiers to internal type tokens. Many entries map to themselves
+//    (e.g., 'group' → 'group'). The map serves as an exhaustive registry of all supported kinds
+//    including mathematical/logical expression kinds. All ATT_KIND_MAP entries should have
+//    corresponding translation keys in relation-translations.js.
+// 3. DEFAULT_ATT contains all attribute-level defaults. Every property here should also appear
+//    in KNOWN_ATT_KEYS (integrity.js) for validation. Kind-specific sub-config objects
+//    (number, tabsheet, object, html, button, qr_code, gps, credit_card, bank_account, regexp,
+//    guid, ulid, group) are stored at runtime on the attribute but not in DEFAULT_ATT itself —
+//    they are initialized on demand.
+// 4. DEFAULT_REL_OPTIONS.order.Coluna_Order uses mixed Portuguese/English naming — consider
+//    renaming for consistency.
+// 5. EXPRESSION_OPERATOR_REGISTRY duplicates `not_contained_in` and `not_strictly_contained_in`
+//    both using infix '⊄' — the latter should likely be '⊄' vs '⊊' for strict non-containment.
+// 6. `modulus` appears in NUMERIC_EXPRESSION_KINDS and EXPRESSION_OPERATOR_REGISTRY but is
+//    missing from ATT_KIND_MAP. This means it cannot be selected as an attribute kind in the
+//    UI, yet it participates in expression validation and rendering — add
+//    `'modulus': 'modulus'` to ATT_KIND_MAP for consistency.
 
+/**
+ * @constant {string[]} ALL_FILES_JS
+ * Complete registry of all JavaScript source files in `client/src/`.
+ * Used by the Structure view's file browser, code inspection tools, and file-listing utilities.
+ * Each entry is a relative path from `client/src/`.
+ * Must be kept in sync with actual files on disk — missing entries cause files to be invisible
+ * in the Structure view file listing.
+ */
 export const ALL_FILES_JS = [
   'relation-builder.js',
   'relation-translations.js',
@@ -86,6 +119,13 @@ export const ALL_FILES_JS = [
   'lib/error-utils.js',
 ];
 
+/**
+ * @constant {string[]} ALL_FILES_CSS
+ * Complete registry of all CSS source files in `client/src/`.
+ * Used by the Structure view's file browser and theme management utilities.
+ * Each entry is a relative path from `client/src/`.
+ * Must be kept in sync with actual CSS files on disk.
+ */
 export const ALL_FILES_CSS = [
   'styles.css',
   'css/tokens.css',
@@ -117,6 +157,13 @@ export const ALL_FILES_CSS = [
   'css/virtual-keyboard.css',
 ];
 
+/**
+ * @constant {Array<{id: string, label: Object}>} VISUAL_STYLES
+ * Available visual style presets for the relation table UI.
+ * Each style adjusts spacing, font, and contrast characteristics.
+ * Labels are i18n objects with keys for pt, en, es, fr, it, de.
+ * Consumed by theme-manager.js and the options panel in relation-builder.js.
+ */
 export const VISUAL_STYLES = [
   { id: 'default', label: { pt: 'Padrão', en: 'Default', es: 'Estándar', fr: 'Standard', it: 'Standard', de: 'Standard' } },
   { id: 'compact', label: { pt: 'Compacto', en: 'Compact', es: 'Compacto', fr: 'Compact', it: 'Compatto', de: 'Kompakt' } },
@@ -126,6 +173,13 @@ export const VISUAL_STYLES = [
   { id: 'monospace', label: { pt: 'Monoespaçado', en: 'Monospace', es: 'Monoespaciado', fr: 'Monospace', it: 'Monospaziato', de: 'Monospace' } },
 ];
 
+/**
+ * @constant {Array<{group: string, groupLabel: Object, themes: Array}>} VISUAL_THEMES
+ * Grouped color theme definitions for the relation table UI.
+ * Organized by category (colors, seasons, mood). Each theme specifies a color harmony
+ * strategy (analogous, triadic, split-complementary, compound, shades) and a palette of
+ * 5 base colors. Consumed by theme-manager.js and color-harmony.js for palette generation.
+ */
 export const VISUAL_THEMES = [
   {
     group: 'colors',
@@ -160,11 +214,38 @@ export const VISUAL_THEMES = [
   },
 ];
 
+/**
+ * @constant {number[]} FONT_SCALE_STEPS
+ * Available font scale percentages for UI zoom control.
+ * Consumed by theme-manager.js font size picker.
+ */
 export const FONT_SCALE_STEPS = [75, 85, 90, 95, 100, 105, 110, 120, 130, 150];
+
+/**
+ * @constant {number} FONT_SCALE_DEFAULT
+ * Default font scale percentage (100% = base size). Used as initial value for font scaling.
+ */
 export const FONT_SCALE_DEFAULT = 100;
 
+/**
+ * @constant {string[]} COLUMN_TYPES
+ * Legacy list of basic column types. Does NOT cover the full range of ATT_KIND_MAP kinds.
+ * Appears to be a holdover from an earlier version of the schema — many newer kinds
+ * (group, pointer, lookup, expression kinds, etc.) are absent.
+ * Consider deprecating in favor of ATT_KIND_MAP keys.
+ * Consumed by: parsers.js column type detection (limited usage).
+ */
 export const COLUMN_TYPES = ['id', 'boolean', 'string', 'textarea', 'int', 'float', 'date', 'datetime', 'time', 'relation', 'select', 'color'];
 
+/**
+ * @constant {Object<string, string>} ALL_LANGUAGES
+ * Complete map of ISO 639-1 language codes to their native language names.
+ * The first 6 entries (pt, en, es, fr, it, de) are the primary supported languages
+ * for the application UI. The remaining entries support i18n attribute values and
+ * the virtual keyboard's language selector.
+ * Consumed by: relation-translations.js, virtual-keyboard.js, i18n kind rendering,
+ * structure.js language pickers, and export modules.
+ */
 export const ALL_LANGUAGES = {
   pt: 'Português', en: 'English', es: 'Español', fr: 'Français', it: 'Italiano', de: 'Deutsch',
   af: 'Afrikaans', ak: 'Akan', am: 'አማርኛ', an: 'Aragonés', ar: 'العربية', as: 'অসমীয়া',
@@ -203,6 +284,24 @@ export const ALL_LANGUAGES = {
   yi: 'ייִדיש', yo: 'Yorùbá', za: 'Saɯ cueŋƅ', zh: '中文', zu: 'isiZulu'
 };
 
+/**
+ * @constant {Object<string, string>} ATT_KIND_MAP
+ * Exhaustive mapping of attribute kind identifiers to their internal type tokens.
+ * Serves as the canonical registry of all supported attribute kinds in the system.
+ * Categories include:
+ *   - Basic data types: text, checkbox, color, date, number, password, etc.
+ *   - Rich types: media/file, textarea, html, i18n, code
+ *   - Relational: association, pointer, lookup
+ *   - UI-only: group, button, tabsheet, range
+ *   - Multi-value variants: multi_text, multi_string, multi_int, etc.
+ *   - Identifiers: guid, ulid, fid, isbn, credit_card, bank_account, regular_expression
+ *   - Mathematical expressions: all numeric, logical, set-theory, and algebraic operators
+ *   - Audit: created_by, last_modified_by, created_when, last_modified_when
+ * Consumed by: kind-registry.js (kind resolution), cell-renderers.js, cell-editors.js,
+ * row-operations.js, structure.js, demo.js, and virtually all rendering/editing modules.
+ * Note: Many entries self-map (e.g., 'group' → 'group') while some normalize
+ * (e.g., 'checkbox' → 'boolean', 'association' → 'relation').
+ */
 export const ATT_KIND_MAP = {
   'text': 'string',
   'checkbox': 'boolean',
@@ -366,6 +465,35 @@ export const ATT_KIND_MAP = {
   'number_set': 'number_set'
 };
 
+/**
+ * @constant {Object} DEFAULT_ATT
+ * Default values for every attribute-level property in a relation column definition.
+ * When a new attribute is created or an existing one is loaded, missing properties are
+ * filled from this object. Each key here should also be listed in KNOWN_ATT_KEYS
+ * (integrity.js) for validation coverage.
+ *
+ * Key property groups:
+ *   - Identity: name, entity, entity_as, short_name
+ *   - Display: visible, show_label, display_orientation, label_field_orientation,
+ *     label_prefix, label_suffix, show_description, description, interface_width, class
+ *   - Behavior: readonly, autocomplete, save_to_database, mandatory, recomended,
+ *     multiple, unique_in_relation, unique_in_multiple, validation_regex, options_source
+ *   - Defaults & validation: default_value, length_max, length_min, validations, conditions
+ *   - Demo data: demo_data_use_ai, demo_data_relevant_attributes, demo_data_skip,
+ *     demo_data_fn, demo_data_distributions
+ *   - Visibility flags: visible_in_view, visible_in_edit, visible_in_new, etc.
+ *   - Datapot epistemic: datapot_show_attribute_details, datapot_temporal, datapot_objective,
+ *     datapot_subjective, datapot_subjective_fuzzy_belief, datapot_subjective_justified, etc.
+ *   - Grouping: in_group (references a group-kind column name, empty = no group)
+ *   - Kind type: attribute_kind (array, default ['text'])
+ *
+ * Note: Kind-specific sub-config objects (number, group, tabsheet, object, html, button,
+ * qr_code, gps, credit_card, bank_account, regexp, guid, ulid) are NOT included here —
+ * they are initialized separately via their respective default config constants.
+ *
+ * Consumed by: relation-builder.js (column initialization), schema.js (serialization
+ * filtering), integrity.js (validation), structure.js (editor defaults).
+ */
 export const DEFAULT_ATT = {
   attribute_kind: ['text'],
   entity: '',
@@ -430,11 +558,37 @@ export const DEFAULT_ATT = {
   in_group: ''
 };
 
+/**
+ * @constant {Object} DEFAULT_GROUP_CONFIG
+ * Default sub-configuration for attributes with kind 'group'.
+ * Groups are visual-only containers that organize other attributes in forms.
+ * - orientation: 'horizontal' (flex-row) or 'vertical' (flex-column) layout
+ * - dynamic_items: array of member attribute names, auto-populated at init time
+ *   by resolveGroupDynamicItems() from attributes that reference this group via in_group
+ * Consumed by: row-operations.js (form rendering), structure.js (group editor),
+ * resolveGroupDynamicItems() in utils.js.
+ */
 export const DEFAULT_GROUP_CONFIG = {
   orientation: 'horizontal',
   dynamic_items: []
 };
 
+/**
+ * @constant {Object} DEFAULT_NUMBER_CONFIG
+ * Default sub-configuration for attributes with kind 'number'.
+ * Defines numeric constraints and display options:
+ *   - group: mathematical number set ('N', 'Z', 'Q', 'R', 'C', etc.) — see NUMBER_GROUPS
+ *   - min/max: value range constraints (null = unbounded)
+ *   - continuous/step: continuity and increment step for range inputs
+ *   - decimal_units: number of decimal places to display (null = auto)
+ *   - autoincrement: whether the value auto-increments on new rows
+ *   - autoincrement_max: tracks the current max value for auto-increment
+ *   - show_thousands_separator: display formatting flag
+ *   - show_spin_buttons: whether to show +/- spin buttons
+ *   - associated_error: linked error/uncertainty value
+ * Consumed by: cell-editors.js (number input rendering), cell-renderers.js,
+ * structure.js (number config editor), validation.js (range checks).
+ */
 export const DEFAULT_NUMBER_CONFIG = {
   group: 'R',
   min: null,
@@ -449,8 +603,29 @@ export const DEFAULT_NUMBER_CONFIG = {
   associated_error: null
 };
 
+/**
+ * @constant {string[]} NUMBER_GROUPS
+ * Valid mathematical number set identifiers for the number kind's `group` property.
+ * Covers: Natural (N, N0), Integer (Z and variants), Rational (Q and variants),
+ * Real (R and variants), and Complex (C) number sets.
+ * The '+'/'-' suffixes denote positive/negative subsets; '0+' / '0-' include zero.
+ * Consumed by: structure.js (number group dropdown), validation.js (input validation
+ * based on the selected number set — e.g., Z rejects decimals, N rejects negatives).
+ */
 export const NUMBER_GROUPS = ['N', 'N0', 'Z', 'Z+', 'Z-', 'Z0+', 'Z0-', 'Q', 'Q+', 'Q-', 'Q0+', 'Q0-', 'R', 'R+', 'R-', 'R0+', 'R0-', 'C'];
 
+/**
+ * @constant {Object} OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS
+ * Default sub-configuration for attributes with kind 'object'.
+ * Controls how structured/nested object values are edited and displayed:
+ *   - key_mode: 'free' (any key) or 'fixed' (predefined keys only)
+ *   - value_constraint: 'json_primitive' restricts values to JSON primitives
+ *   - max_depth: maximum nesting depth for nested objects (default 3)
+ *   - display_mode: 'vertical' or 'horizontal' layout for property editors
+ *   - properties: array of predefined property descriptors (for fixed key mode)
+ * Consumed by: cell-editors.js (object editor), cell-renderers.js (object display),
+ * structure.js (object config editor).
+ */
 export const OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS = {
   key_mode: 'free',
   value_constraint: 'json_primitive',
@@ -459,6 +634,15 @@ export const OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS = {
   properties: []
 };
 
+/**
+ * @constant {Set<string>} NUMERIC_EXPRESSION_KINDS
+ * Set of all attribute kinds that represent numeric mathematical expressions.
+ * Used to define valid child term types in EXPRESSION_OPERATOR_REGISTRY.
+ * Includes arithmetic operators, trigonometric functions (and their inverses/hyperbolics),
+ * logarithms, calculus operators, constants (pi, e, i), and algebraic structures.
+ * Consumed by: expression.js (expression tree validation and rendering),
+ * EXPRESSION_OPERATOR_REGISTRY (terms constraints).
+ */
 export const NUMERIC_EXPRESSION_KINDS = new Set([
   'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division',
   'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign',
@@ -474,6 +658,14 @@ export const NUMERIC_EXPRESSION_KINDS = new Set([
   'dot_product', 'cross_product', 'determinant'
 ]);
 
+/**
+ * @constant {Set<string>} PROPOSITION_KINDS
+ * Set of all attribute kinds that represent logical propositions / boolean expressions.
+ * Includes comparison operators, logical connectives (and, or, not, xor, implies, etc.),
+ * set membership/containment predicates, and quantifiers.
+ * Used as valid child term types for logical operators in EXPRESSION_OPERATOR_REGISTRY.
+ * Consumed by: expression.js (expression tree validation and rendering).
+ */
 export const PROPOSITION_KINDS = new Set([
   'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal',
   'not', 'and', 'or', 'xor', 'implies', 'equivalent',
@@ -483,11 +675,39 @@ export const PROPOSITION_KINDS = new Set([
   'tautology', 'contradiction', 'nand', 'nor'
 ]);
 
+/**
+ * @constant {Set<string>} SET_KINDS
+ * Set of all attribute kinds that represent set-theory expressions.
+ * Includes set operations (union, intersection, difference, complement, Cartesian product,
+ * power set), set properties (cardinality, empty set), intervals, and variables.
+ * Used as valid child term types for set operators in EXPRESSION_OPERATOR_REGISTRY.
+ * Consumed by: expression.js (expression tree validation and rendering).
+ */
 export const SET_KINDS = new Set([
   'number_set', 'empty_set', 'union_set', 'intersection_set', 'set_difference',
   'complement', 'cartesian_product', 'power_set', 'interval', 'variable'
 ]);
 
+/**
+ * @constant {Object} EXPRESSION_OPERATOR_REGISTRY
+ * Comprehensive registry of all mathematical/logical expression operators and their metadata.
+ * Each entry defines:
+ *   - arity: [min, max] number of child operands (0 = leaf/constant, Infinity = variadic)
+ *   - infix/prefix/suffix: display symbols for rendering the expression
+ *   - prefix_i18n: localized prefix symbols (for operators with language-dependent notation)
+ *   - identity: identity element for variadic operators (e.g., 0 for addition, 1 for multiplication)
+ *   - terms: Set of valid child kind types (NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, or SET_KINDS)
+ *   - result: output type when different from input ('proposition' for comparison operators)
+ *   - symbol: fixed symbol for nullary constants (π, e, i, ∅, ⊤, ⊥)
+ *   - leaf: true for leaf nodes that hold raw values (monomial, polynomial, constant, variable, matrix)
+ *   - values: named value map for enumerable constants (number_set: ℕ, ℤ, ℚ, ℝ, ℂ)
+ *
+ * Known issue: `not_contained_in` and `not_strictly_contained_in` both use infix '⊄'.
+ * The latter should likely use '⊊' or another distinct symbol for strict non-containment.
+ *
+ * Consumed by: expression.js (expression tree building, validation, and MathML/LaTeX rendering),
+ * logic-builder.js (logical expression construction UI).
+ */
 export const EXPRESSION_OPERATOR_REGISTRY = {
   addition: { arity: [0, Infinity], infix: '+', identity: 0, terms: NUMERIC_EXPRESSION_KINDS },
   subtraction: { arity: [2, 2], infix: '−', terms: NUMERIC_EXPRESSION_KINDS },
@@ -595,6 +815,14 @@ export const EXPRESSION_OPERATOR_REGISTRY = {
   variable: { arity: [0, 0], leaf: true }
 };
 
+/**
+ * @constant {Object<string, {name: string, colors: string[]}>} COLOR_PALETTES
+ * Named color palette collections for the color picker UI.
+ * Each palette provides a curated set of hex color values grouped by mood/intensity:
+ * pastel, vivid, dark, neutral, warm, cool, danger, highlight.
+ * Consumed by: color-wheel.js (palette display), cell-editors.js (color kind quick picks),
+ * theme-manager.js (palette selection).
+ */
 export const COLOR_PALETTES = {
   pastel: {
     name: 'Pastel',
@@ -630,6 +858,17 @@ export const COLOR_PALETTES = {
   }
 };
 
+/**
+ * @constant {Object} NAMED_COLORS_RELATION
+ * Pre-built relation definition containing all 139 CSS named colors organized by chromatic group.
+ * Structure mirrors a standard relation with columns (id, hex, name as i18n, panel, x, y)
+ * and items array. The `panel` field assigns each color to a chromatic group:
+ * reds, yellow_orange_brown, light_blues_greens, greens, dark_blues, purple_violet, grays.
+ * The x/y coordinates are used for 2D color scatter plot positioning.
+ * All color names are provided in 6 languages (pt, en, es, fr, it, de).
+ * Consumed by: color-wheel.js (named color browser), cell-renderers.js (color name lookup),
+ * and the colors visualization view.
+ */
 export const NAMED_COLORS_RELATION = {
   name: "named_colors",
   title: { pt: "Grupos cromáticos CSS", en: "CSS Chromatic Groups", es: "Grupos cromáticos CSS", fr: "Groupes chromatiques CSS", it: "Gruppi cromatici CSS", de: "CSS-Farbgruppen" },
@@ -777,6 +1016,35 @@ export const NAMED_COLORS_RELATION = {
   ]
 };
 
+/**
+ * @constant {Object} DEFAULT_REL_OPTIONS
+ * Default relation-level options controlling behavior, layout, and feature availability.
+ * Applied when creating a new relation or loading one without explicit options.
+ *
+ * Key property groups:
+ *   - Editing: editable (master edit toggle)
+ *   - Table display: show_multicheck, show_natural_order, show_id, show_column_kind, show_stats
+ *   - Hierarchy: show_hierarchy, hierarchy_column, hierarchy_childs_column, hierarchy_show_column,
+ *     hierarchy_root_value, hierarchy_initial_value
+ *   - Inheritance: show_is_a, is_a_column, can_be_column
+ *   - Templates: show_templates
+ *   - Cardinality: cardinality_min, cardinality_max
+ *   - UI behavior: single_item_mode, label_field_top_down, OnDoubleClickAction
+ *   - Menu configuration: general_view_options, general_always_visible_options,
+ *     general_line_options, general_multi_options
+ *   - Feature toggles: show_filter_comparison, show_filter_criteria, show_filter_topn,
+ *     show_filter_outliers, show_binning, show_derived_columns, show_cartesian_product,
+ *     show_formatting, show_groupby, kind_specific
+ *   - State: columns_visible, sortCriteria, filters, formatting, groupByColumns
+ *   - Data integrity: unique_candidate_keys
+ *   - Ordering: order (DragDrop_Order, Coluna_Order)
+ *   - Drill-down: drill_down_rel_options
+ *
+ * Note: `order.Coluna_Order` uses mixed Portuguese/English naming ('Coluna' = column in PT).
+ *
+ * Consumed by: relation-builder.js (initRelationInstance), options.js (options panel),
+ * structure.js (options editor), schema.js (serialization).
+ */
 export const DEFAULT_REL_OPTIONS = {
   editable: false,
   show_multicheck: false,
@@ -826,6 +1094,28 @@ export const DEFAULT_REL_OPTIONS = {
   drill_down_rel_options: null
 };
 
+/**
+ * @constant {Object} DEFAULT_UI_STATE
+ * Default transient UI state for a relation instance.
+ * Unlike DEFAULT_REL_OPTIONS (which is saved with the relation), UI state is ephemeral
+ * and represents the current viewing/interaction state. It can optionally be persisted
+ * via the Saved Views feature.
+ *
+ * Key properties:
+ *   - Navigation: currentView, pageSize, currentPage, cardsPageSize, cardsCurrentPage
+ *   - Selection: selectedRows (serialized as Array, converted to Set at runtime),
+ *     highlightedRow, selectedColumns
+ *   - Sorting/filtering: sortCriteria, filters, formatting, quickSearchText
+ *   - Grouping: groupByColumns, groupedData, groupAllKeepVisible, expandedGroups,
+ *     groupBySelectedValues
+ *   - Views: pivotConfig, diagramNodes, analysisResult, advancedSearch
+ *   - Computed indices: filteredIndices, sortedIndices
+ *   - Hierarchy: currentHierarchyValue, showAllDescendants
+ *   - Layout: manualResizeHeight, columns_visible
+ *
+ * Consumed by: state.js (state initialization), relation-builder.js (view switching),
+ * filtering.js, sorting.js, pagination, and all view modules.
+ */
 export const DEFAULT_UI_STATE = {
   currentView: 'table',
   pageSize: 5,
@@ -856,11 +1146,39 @@ export const DEFAULT_UI_STATE = {
   advancedSearch: null
 };
 
+/**
+ * @constant {Set<string>} CARDINALITY_BLOCKED_ALWAYS_VISIBLE
+ * Set of always-visible toolbar action IDs that should be disabled when the relation
+ * has reached its cardinality_max (maximum number of rows).
+ * Prevents creating new rows or importing data that would exceed the limit.
+ * Consumed by: relation-builder.js (toolbar rendering, action enablement).
+ */
 export const CARDINALITY_BLOCKED_ALWAYS_VISIBLE = new Set(['new-row', 'new-fast-row', 'import-file']);
 
+/**
+ * @constant {Set<string>} CARDINALITY_BLOCKED_LINE
+ * Set of per-row action IDs that should be disabled when the relation has reached
+ * its cardinality_max. Prevents row copy and new row creation at the line level.
+ * Consumed by: relation-builder.js (row context menu rendering).
+ */
 export const CARDINALITY_BLOCKED_LINE = new Set(['copy-row', 'new-row', 'new-fast-row']);
 
+/**
+ * @constant {Set<string>} CARDINALITY_BLOCKED_MULTI
+ * Set of multi-row action IDs that should be disabled when the relation has reached
+ * its cardinality_max. Prevents bulk copy operations that would exceed the limit.
+ * Consumed by: multi-operations.js (multi-action menu rendering).
+ */
 export const CARDINALITY_BLOCKED_MULTI = new Set(['multi-copy']);
 
+/**
+ * @constant {string[]} AUDIT_ATTRIBUTE_KINDS
+ * List of attribute kind identifiers that represent audit/tracking fields.
+ * These are auto-populated system fields recording who created/modified a record and when.
+ * Used to identify audit columns for special handling: they are typically readonly,
+ * auto-filled, and excluded from user editing forms.
+ * Consumed by: audit.js (audit field population), cell-editors.js (readonly enforcement),
+ * row-operations.js (form field skipping for audit kinds).
+ */
 export const AUDIT_ATTRIBUTE_KINDS = ['created_by', 'last_modified_by', 'created_when', 'last_modified_when'];
 

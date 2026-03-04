@@ -1,5 +1,15 @@
 // ─── Credit Card Utilities ────────────────────────────────────────────
-/** Detects card network from PAN prefix (Visa, Mastercard, Amex, etc). @param {string} pan @returns {string} network name */
+
+/**
+ * Detects the card payment network from the Primary Account Number (PAN) prefix.
+ * Uses BIN (Bank Identification Number) ranges to identify Visa, Mastercard, Amex,
+ * Discover, JCB, UnionPay, Diners Club, and Maestro networks.
+ *
+ * Pattern: prefix-based classification using numeric range checks on the first 2, 4, or 6 digits.
+ *
+ * @param {string} pan - The card number (may contain non-digit characters which are stripped).
+ * @returns {string} Network name: 'visa'|'mastercard'|'amex'|'discover'|'jcb'|'unionpay'|'diners'|'maestro'|'other'.
+ */
 export function detectCardNetwork(pan) {
   if (!pan) return 'other';
   const d = pan.replace(/\D/g, '');
@@ -18,7 +28,14 @@ export function detectCardNetwork(pan) {
   return 'other';
 }
 
-/** Validates a card number using the Luhn algorithm. @param {string} pan @returns {boolean} */
+/**
+ * Validates a card number using the Luhn algorithm (ISO/IEC 7812-1).
+ * Doubles every second digit from the right, subtracts 9 if >9, and checks if
+ * the total sum is divisible by 10. Also enforces length constraints (12–19 digits).
+ *
+ * @param {string} pan - The card number (non-digit characters are stripped).
+ * @returns {boolean} True if the card number passes the Luhn checksum and length check.
+ */
 export function validateLuhn(pan) {
   if (!pan) return false;
   const d = pan.replace(/\D/g, '');
@@ -34,7 +51,13 @@ export function validateLuhn(pan) {
   return sum % 10 === 0;
 }
 
-/** Formats a card number with spaces every 4 digits. @param {string} pan @returns {string} */
+/**
+ * Formats a card number with spaces for readability.
+ * Uses 4-6-5 grouping for Amex cards, and 4-4-4-... grouping for all others.
+ *
+ * @param {string} pan - The card number (non-digit characters are stripped).
+ * @returns {string} The formatted card number with spaces between digit groups.
+ */
 export function formatCardNumber(pan) {
   if (!pan) return '';
   const d = pan.replace(/\D/g, '');
@@ -42,7 +65,13 @@ export function formatCardNumber(pan) {
   return d.replace(/(\d{4})/g, '$1 ').trim();
 }
 
-/** Masks a card number showing only last 4 digits. @param {string} pan @returns {string} */
+/**
+ * Masks a card number, replacing all digits except the last 4 with asterisks.
+ * Preserves the card's display grouping format (4-6-5 for Amex, 4-4-4-... otherwise).
+ *
+ * @param {string} pan - The card number (non-digit characters are stripped).
+ * @returns {string} The masked card number (e.g., '**** **** **** 1234').
+ */
 export function maskCardNumber(pan) {
   if (!pan) return '';
   const d = pan.replace(/\D/g, '');
@@ -53,7 +82,14 @@ export function maskCardNumber(pan) {
   return masked.replace(/(.{4})/g, '$1 ').trim();
 }
 
-/** Parses a credit card value object or string. @param {*} val @returns {Object|null} {pan, holder, expiry_month, expiry_year, network} */
+/**
+ * Parses a credit card value into a normalized object structure.
+ * Returns a default empty object if the input is null, undefined, or not an object.
+ *
+ * @param {*} val - The credit card value (expected to be an object with card fields).
+ * @returns {Object} Normalized card object with: masked_number, last4, cardholder_name,
+ *   card_network, expiry_month, expiry_year, payment_token.
+ */
 export function parseCreditCardValue(val) {
   if (!val || typeof val !== 'object') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
   return {
@@ -67,5 +103,5 @@ export function parseCreditCardValue(val) {
   };
 }
 
+/** Maps card network identifiers to emoji+letter display symbols for compact rendering. */
 export const CARD_NETWORK_SYMBOLS = { visa: '💳V', mastercard: '💳M', amex: '💳A', discover: '💳D', jcb: '💳J', unionpay: '💳U', diners: '💳Di', maestro: '💳Ma', other: '💳' };
-

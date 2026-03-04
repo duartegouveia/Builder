@@ -1,7 +1,36 @@
 // ─── Export to File ─────────────────────────────────────────────────────
+
+/**
+ * @private
+ * Resolves a named function from the global `window._rb` registry.
+ * Used to access relation-builder functions (e.g., `getSelectedRows`, `getHighlightedRow`, `showToast`)
+ * without direct imports, decoupling export logic from the main builder module.
+ *
+ * @param {string} name - The function name to retrieve from `_rb`.
+ * @returns {Function|undefined} The registered function, or undefined if not found.
+ *
+ * @issue No guard against missing `_rb[name]` — callers assume the function exists and will
+ *        throw a TypeError if it's not registered. Consider adding a fallback or warning.
+ */
 function _rb(name) { return window._rb && window._rb[name]; }
 
 
+/**
+ * Retrieves the items (rows) to export based on the specified scope.
+ * Supports three scopes: 'all' (every row), 'checked' (user-selected rows via checkboxes),
+ * and 'selected' (the single currently highlighted row).
+ *
+ * Also extracts column names and column kinds (attribute types) from the relation definition.
+ *
+ * @param {Object} st - The relation state object containing `relation.columns` and `relation.items`.
+ * @param {string} scope - One of 'all', 'checked', or 'selected'.
+ * @returns {{ items: Array<Array>, columnNames: string[], columnKinds: Array }} The filtered rows, column names, and column kinds.
+ *
+ * @issue `columnKinds` uses `Object.values(st.relation.columns)` which returns the full column
+ *        config objects, not just the kind strings. Downstream consumers (e.g., `exportToSQL`)
+ *        compare these with `=== 'int'`, which works only if columns are stored as plain kind strings.
+ *        If columns are objects with a `.kind` property, this would silently produce wrong type mappings.
+ */
 export function getExportItems(st, scope) {
   const columnNames = Object.keys(st.relation.columns);
   const columnKinds = Object.values(st.relation.columns);
@@ -18,6 +47,22 @@ export function getExportItems(st, scope) {
   return { items, columnNames, columnKinds };
 }
 
+/**
+ * Exports items to CSV format using semicolon (`;`) as the delimiter.
+ * Values containing quotes, commas, newlines, or semicolons are double-quoted with
+ * internal quotes escaped by doubling (`""`).
+ *
+ * @param {Array<Array>} items - The rows to export, each row being an array of cell values.
+ * @param {string[]} columnNames - The header column names.
+ * @returns {string} The CSV-formatted string.
+ *
+ * @issue Uses `;` as delimiter (European convention) but the escape function also checks for `,`.
+ *        This is correct (ensures interoperability if pasted into comma-delimited contexts),
+ *        but the delimiter choice is hardcoded — no option for comma-delimited output.
+ * @issue Nested relation objects (`pot === 'relation'`) are replaced with `[Relation]` placeholder,
+ *        but other complex objects (arrays, plain objects) are silently coerced via `String()`,
+ *        which produces `[object Object]`. Consider using `JSON.stringify` for non-relation objects.
+ */
 export function exportToCSV(items, columnNames) {
   const escape = v => {
     const s = v == null ? '' : String(v);
@@ -34,6 +79,24 @@ export function exportToCSV(items, columnNames) {
   return header + '\n' + rows.join('\n');
 }
 
+/**
+ * Exports items to Microsoft Excel XML Spreadsheet format (SpreadsheetML).
+ * Produces a well-formed XML document that Excel can open directly via the `.xls` extension
+ * and the `mso-application` processing instruction.
+ *
+ * Numeric columns (int, float, range) use `ss:Type="Number"`, all others use `ss:Type="String"`.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The header column names.
+ * @param {Array} columnKinds - The kind/type of each column (e.g., 'int', 'float', 'string').
+ * @param {string} [relationName] - The worksheet name; defaults to 'Data'.
+ * @returns {string} The Excel XML string.
+ *
+ * @issue `relationName` is inserted directly into the `ss:Name` attribute without XML-escaping.
+ *        If the name contains `"` or `&`, it will produce malformed XML. Should use `escapeXML()`.
+ * @issue Boolean values are exported as `ss:Type="String"` with value "true"/"false" rather than
+ *        using Excel's Boolean type. Date/datetime columns are also exported as strings.
+ */
 export function exportToExcelXML(items, columnNames, columnKinds, relationName) {
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += '<?mso-application progid="Excel.Sheet"?>\n';
@@ -64,6 +127,21 @@ export function exportToExcelXML(items, columnNames, columnKinds, relationName) 
   return xml;
 }
 
+/**
+ * Exports items to a generic XML format with `<record>` elements.
+ * Each row becomes a `<record>` element, with child elements named after columns.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names used as XML element tag names.
+ * @param {string} [relationName] - The root element name; defaults to 'relation'.
+ * @returns {string} The XML string.
+ *
+ * @issue Column names are used directly as XML tag names without sanitization. Names containing
+ *        spaces, special characters, or starting with digits will produce invalid XML.
+ *        Should sanitize column names (e.g., replace spaces/special chars with `_`).
+ * @issue `relationName` is used as the root tag name without sanitization — same issue.
+ * @issue Non-relation objects are stringified via `String()` producing `[object Object]`.
+ */
 export function exportToXML(items, columnNames, relationName) {
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += `<${relationName || 'relation'}>\n`;
@@ -80,10 +158,38 @@ export function exportToXML(items, columnNames, relationName) {
   return xml;
 }
 
+/**
+ * Escapes special XML characters in a string: `&`, `<`, `>`, `"`, `'`.
+ * Used by all XML-producing export functions.
+ *
+ * @param {string} s - The string to escape.
+ * @returns {string} The XML-safe escaped string.
+ *
+ * @note Order of replacements is correct — `&` is replaced first to avoid double-escaping.
+ */
 export function escapeXML(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
+/**
+ * Exports items to an HTML table document, optionally optimized for PDF printing.
+ * Generates a self-contained HTML document with inline styles for consistent rendering.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The header column names.
+ * @param {Array} columnKinds - The kind/type of each column (currently unused in rendering).
+ * @param {string} [relationName] - The document title; defaults to 'Exportação'.
+ * @param {boolean} [forPdf=false] - If true, adds `@media print` CSS for PDF optimization.
+ * @returns {string} The complete HTML document as a string.
+ *
+ * @issue Cell values are inserted raw into `<td>` elements without HTML escaping. If cell values
+ *        contain HTML tags or `<script>` elements, they will be rendered/executed. This is an
+ *        XSS vulnerability when opening the exported file in a browser. Should escape `<`, `>`, `&`.
+ * @issue The footer text uses hardcoded Portuguese ("registos exportados") and locale `pt-PT`.
+ *        Should use the `t()` translation function or at least be configurable.
+ * @issue `columnKinds` parameter is accepted but never used — could be leveraged for
+ *        type-specific cell formatting (e.g., right-aligning numbers).
+ */
 export function exportToHTML(items, columnNames, columnKinds, relationName, forPdf) {
   const title = relationName || 'Exportação';
   let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title>
@@ -116,6 +222,20 @@ ${forPdf ? '@media print { body { margin: 0; } }' : ''}
   return html;
 }
 
+/**
+ * Exports items to TSV (Tab-Separated Values) format.
+ * Tabs and newlines in cell values are replaced with spaces to maintain row integrity.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The header column names.
+ * @returns {string} The TSV-formatted string.
+ *
+ * @note Unlike CSV, TSV does not use quoting — tabs/newlines are simply stripped.
+ *        This means data containing tabs is silently modified (lossy).
+ * @note Complex objects (non-relation) are serialized with `JSON.stringify`, which is
+ *        better than the CSV exporter's `String()` coercion. This inconsistency could
+ *        be unified across exporters.
+ */
 export function exportToTSV(items, columnNames) {
   const escape = v => {
     const s = v == null ? '' : String(v);
@@ -130,6 +250,28 @@ export function exportToTSV(items, columnNames) {
   return header + '\n' + rows.join('\n');
 }
 
+/**
+ * Exports items as SQL DDL + INSERT statements for a relational database.
+ * Generates a `CREATE TABLE` statement followed by one `INSERT INTO` per row.
+ *
+ * Supports dialect selection (currently only affects JSON column types: `JSONB` for PostgreSQL,
+ * `TEXT` for others).
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names (sanitized to `[a-zA-Z0-9_]`).
+ * @param {Array} columnKinds - The kind/type of each column for SQL type mapping.
+ * @param {string} [relationName] - The table name; defaults to 'data'.
+ * @param {string} [dialect='postgresql'] - The SQL dialect ('postgresql' or other).
+ * @returns {string} The SQL DDL + DML statements.
+ *
+ * @issue No PRIMARY KEY is defined in the CREATE TABLE. Most databases require at least one.
+ * @issue String values are escaped by doubling single quotes, which is correct for SQL, but
+ *        there is no protection against SQL injection in column/table names beyond `[a-zA-Z0-9_]`
+ *        sanitization. This is acceptable for file export but worth noting.
+ * @issue The `number` kind (used for the new unified number type) is not mapped — falls through
+ *        to TEXT. Should map to NUMERIC or REAL.
+ * @issue `time` kind is not mapped — falls through to TEXT.
+ */
 export function exportToSQL(items, columnNames, columnKinds, relationName, dialect) {
   const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
   dialect = dialect || 'postgresql';
@@ -161,6 +303,25 @@ export function exportToSQL(items, columnNames, columnKinds, relationName, diale
   return sql;
 }
 
+/**
+ * Exports items as Apache Cassandra CQL (CREATE TABLE + INSERT statements).
+ * Similar to `exportToSQL` but with Cassandra-specific type mappings and a mandatory PRIMARY KEY.
+ *
+ * The PRIMARY KEY is inferred as the first column named 'id' (case-insensitive),
+ * falling back to the first column if no 'id' column exists.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names.
+ * @param {Array} columnKinds - The kind/type of each column for CQL type mapping.
+ * @param {string} [relationName] - The table name; defaults to 'data'.
+ * @returns {string} The CQL statements.
+ *
+ * @issue Date/datetime columns are both mapped to `timestamp` — Cassandra has a `date` type
+ *        for date-only values. Using `timestamp` for pure dates works but loses semantic clarity.
+ * @issue Complex objects (non-relation) are serialized with `JSON.stringify` and inserted as
+ *        text strings. Cassandra has native map/list/set types that could be leveraged.
+ * @issue No `IF NOT EXISTS` on INSERT statements — re-running the script may produce duplicate errors.
+ */
 export function exportToCassandraCQL(items, columnNames, columnKinds, relationName) {
   const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
   const cqlType = (kind) => {
@@ -188,6 +349,22 @@ export function exportToCassandraCQL(items, columnNames, columnKinds, relationNa
   return cql;
 }
 
+/**
+ * Exports items as a Firebase Realtime Database-style JSON structure.
+ * Each row becomes a document keyed by its first column value (or `doc_${idx}` if null),
+ * nested under a collection named after the relation.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names used as document field names.
+ * @param {string} [relationName] - The collection name; defaults to 'data'.
+ * @returns {string} The JSON string (pretty-printed with 2-space indentation).
+ *
+ * @issue If multiple rows share the same first-column value, later rows silently overwrite
+ *        earlier ones in the result object. No warning or de-duplication is performed.
+ * @issue Relation-type cells are replaced with a summary object `{ _type: 'relation', items_count }`,
+ *        which is a reasonable lossy representation but the `items_count` access uses optional
+ *        chaining (`val.items?.length`) — safe against null but could be 0 for empty relations.
+ */
 export function exportToFirebaseJSON(items, columnNames, relationName) {
   const collection = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
   const result = {};
@@ -204,6 +381,31 @@ export function exportToFirebaseJSON(items, columnNames, relationName) {
   return JSON.stringify({ [collection]: result }, null, 2);
 }
 
+/**
+ * Exports items in InfluxDB Line Protocol format.
+ * Each row becomes one line with measurement name, tags, fields, and optional timestamp.
+ *
+ * String columns mapped as 'string' or 'select' kinds become tags; numeric/boolean columns
+ * become fields. The first datetime/date column found is used as the timestamp.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names (spaces/commas/equals replaced with `_`).
+ * @param {Array} columnKinds - The kind/type of each column for tag/field classification.
+ * @param {string} [relationName] - The measurement name; defaults to 'data'.
+ * @returns {string} The InfluxDB Line Protocol string.
+ *
+ * @issue Timestamp is computed as `d.getTime() + '000000'` (string concatenation) to produce
+ *        nanosecond precision. This is correct for InfluxDB v1/v2 default precision, but the
+ *        string concatenation approach could produce floating-point artifacts for very large
+ *        timestamps. Using `BigInt` or explicit multiplication would be safer.
+ * @issue Only the first date/datetime column is used as timestamp. If a relation has multiple
+ *        date columns, subsequent ones are silently treated as fields/tags.
+ * @issue If no fields are produced for a row (all values null or only tags), a synthetic
+ *        `_count=1i` field is added. The `i` suffix marks it as an integer in InfluxDB, which
+ *        is correct line protocol syntax.
+ * @issue Tag values containing spaces are replaced with `_`, which is lossy. InfluxDB supports
+ *        escaped spaces in tags, but the simpler replacement avoids protocol-level escaping complexity.
+ */
 export function exportToInfluxDBLineProtocol(items, columnNames, columnKinds, relationName) {
   const measurement = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
   const dateColIdx = columnKinds.findIndex(k => k === 'datetime' || k === 'date');
@@ -238,6 +440,22 @@ export function exportToInfluxDBLineProtocol(items, columnNames, columnKinds, re
   return lines.join('\n');
 }
 
+/**
+ * Exports items in DBUnit XML flat dataset format.
+ * Each row becomes a self-closing XML element named after the relation, with column values
+ * as XML attributes.
+ *
+ * Only non-null, non-empty values are included as attributes.
+ *
+ * @param {Array<Array>} items - The rows to export.
+ * @param {string[]} columnNames - The column names (sanitized to `[a-zA-Z0-9_]` for attribute names).
+ * @param {string} [relationName] - The element name for each row; defaults to 'data'.
+ * @returns {string} The DBUnit XML dataset string.
+ *
+ * @note Values are XML-escaped via `escapeXML`, which correctly handles `&`, `<`, `>`, `"`, `'`.
+ * @issue Object values are serialized with `JSON.stringify`, which may produce very long attribute
+ *        values. DBUnit typically expects simple scalar values in attributes.
+ */
 export function exportToDBUnitXML(items, columnNames, relationName) {
   const tableName = (relationName || 'data').replace(/[^a-zA-Z0-9_]/g, '_');
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<dataset>\n';
@@ -256,6 +474,19 @@ export function exportToDBUnitXML(items, columnNames, relationName) {
   return xml;
 }
 
+/**
+ * Triggers a browser file download by creating a temporary `<a>` element with a Blob URL.
+ * The element is appended to the DOM, clicked programmatically, then immediately removed.
+ *
+ * @param {string} content - The file content to download.
+ * @param {string} filename - The suggested filename for the download.
+ * @param {string} mimeType - The MIME type for the Blob (e.g., 'text/csv;charset=utf-8').
+ *
+ * @note The Blob URL is revoked immediately after clicking, which is correct for memory cleanup.
+ * @issue No BOM (Byte Order Mark) is prepended for UTF-8 CSV files. Some spreadsheet applications
+ *        (notably older Excel versions) require a UTF-8 BOM (`\uFEFF`) to correctly detect encoding.
+ *        Consider adding it for CSV/TSV formats.
+ */
 export function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -268,12 +499,48 @@ export function downloadFile(content, filename, mimeType) {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Opens the exported content in a new browser tab using a Blob URL.
+ *
+ * @param {string} content - The file content to display.
+ * @param {string} mimeType - The MIME type for the Blob.
+ *
+ * @issue The Blob URL is never revoked, causing a minor memory leak. Unlike `downloadFile`,
+ *        there is no cleanup because the URL must remain valid for the new tab. However,
+ *        the URL will be invalidated when the originating page is closed.
+ * @issue Pop-up blockers may prevent `window.open` from working. No fallback is provided.
+ */
 export function openInNewTab(content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
 }
 
+/**
+ * Renders and displays the full export dialog UI.
+ * Provides scope selection (all/checked/selected), format selection (CSV, TSV, Excel, XML, HTML,
+ * PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB, DBUnit), template support (fetched from
+ * server via `/api/export/templates`), and action selection (download or open in new tab).
+ *
+ * The dialog is rendered as a modal overlay appended to `document.body`.
+ *
+ * Pattern: Imperative DOM construction with event listeners. The dialog is self-contained
+ * and removes itself on close.
+ *
+ * @param {Object} st - The relation state object.
+ *
+ * @issue The `loadTemplates` function shadows the global `t` (translation) function inside
+ *        its `forEach` callback: `data.templates.forEach(t => ...)`. This causes the translation
+ *        function `t()` to be inaccessible within that callback scope. The parameter should be
+ *        renamed (e.g., `tmpl`) to avoid shadowing.
+ * @issue Error handling in template loading silently swallows errors with `catch (_)`. The user
+ *        receives no feedback if the template API fails — the section simply hides.
+ * @issue The `loadTemplates` listener uses `r.value` from the closure, but all radio buttons
+ *        share the same listener setup in `forEach`. Each listener captures its own `r`, so
+ *        the format value is correctly bound. However, `loadTemplates` is called on change of
+ *        any format radio, which is the intended behavior.
+ * @issue No keyboard accessibility — Escape key does not close the dialog, no focus trapping.
+ */
 export function showExportDialog(st) {
   const hasChecked = _rb('getSelectedRows')(st).size > 0;
   const hasHighlighted = _rb('getHighlightedRow')(st) !== null && _rb('getHighlightedRow')(st) >= 0;
@@ -459,11 +726,56 @@ export function showExportDialog(st) {
   });
 }
 
+/**
+ * Returns the MIME type string for a given export format identifier.
+ *
+ * @param {string} format - The format key (e.g., 'csv', 'excel', 'xml', 'word', 'pdf').
+ * @returns {string} The corresponding MIME type string, or 'text/plain' for unknown formats.
+ *
+ * @issue The map is incomplete — does not include 'tsv', 'sql', 'cassandra', 'firebase',
+ *        'influxdb', or 'dbunit' formats. These all fall through to 'text/plain', which
+ *        is acceptable but inconsistent with the MIME types used in `showExportDialog`
+ *        (e.g., 'application/json;charset=utf-8' for Firebase, 'application/xml' for DBUnit).
+ *        This function is only called from the template code path, so it may not matter in
+ *        practice, but should be kept in sync for correctness.
+ */
 export function getMimeType(format) {
   const map = { csv: 'text/csv;charset=utf-8', excel: 'application/vnd.ms-excel', xml: 'application/xml', word: 'text/html;charset=utf-8', pdf: 'text/html;charset=utf-8' };
   return map[format] || 'text/plain';
 }
 
+/**
+ * Interpolates a Mustache-like template with export data.
+ * Supports the following template variables and block constructs:
+ *
+ * - `{{relation_name}}` — replaced with the relation name
+ * - `{{date}}` — replaced with the current date/time in `pt-PT` locale
+ * - `{{count}}` — replaced with the number of items
+ * - `{{columns_json}}` — replaced with JSON array of column names
+ * - `{{#header}}...{{/header}}` — repeated for each column; `{{column_name}}` available inside
+ * - `{{#rows}}...{{/rows}}` — repeated for each row; supports:
+ *   - `{{row_index}}` — 1-based row index
+ *   - `{{#cells}}...{{/cells}}` — repeated for each cell; `{{value}}`, `{{column_name}}`, `{{column_kind}}` available
+ *   - `{{column_name_literal}}` — direct column name reference (e.g., `{{Name}}`) replaced with cell value
+ *
+ * @param {string} template - The template string with Mustache-like placeholders.
+ * @param {Array<Array>} items - The data rows.
+ * @param {string[]} columnNames - The column names.
+ * @param {Array} columnKinds - The column kinds/types.
+ * @param {string} [relationName] - The relation name for `{{relation_name}}`.
+ * @returns {string} The interpolated result.
+ *
+ * @issue Uses `new RegExp(...)` with user-provided column names without escaping regex special
+ *        characters. Column names containing `.`, `*`, `+`, `(`, `)`, `[`, `]`, etc. will cause
+ *        regex errors or incorrect matches. Should use a regex-escape utility.
+ * @issue The `{{date}}` placeholder is hardcoded to `pt-PT` locale, same as `exportToHTML`.
+ * @issue Nested `{{#rows}}` / `{{#cells}}` blocks are matched with non-greedy `[\s\S]*?`, which
+ *        is correct for single occurrences but would fail if the template contained multiple
+ *        independent `{{#rows}}` blocks (unlikely but possible).
+ * @issue Relation-type cells inside `{{#cells}}` are replaced with `[Relation]`, consistent
+ *        with other exporters, but within direct column references (the `forEach` at the end),
+ *        the same replacement is applied — good consistency.
+ */
 export function interpolateTemplate(template, items, columnNames, columnKinds, relationName) {
   let result = template;
   result = result.replace(/\{\{relation_name\}\}/g, relationName || 'Relation');
@@ -508,4 +820,3 @@ export function interpolateTemplate(template, items, columnNames, columnKinds, r
 
   return result;
 }
-

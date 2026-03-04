@@ -1,11 +1,51 @@
+/**
+ * @file core/demo.js — Demo data generation engine.
+ *
+ * Provides facilities for generating synthetic/demo data for relations:
+ * - 16 statistical distribution generators (uniform, normal, lognormal, exponential,
+ *   poisson, binomial, beta, gamma, weibull, pareto, cauchy, chi-squared, student-t,
+ *   triangular, zipf, polynomial)
+ * - Per-kind value generators (string, number, date, email, color, etc.)
+ * - Custom named generator functions (person_name, company_name, city_name, country_name)
+ * - Full demo relation scaffolding with 50 rows and diverse column types
+ *
+ * Issues / observations:
+ * - `gammaVariate` with shape < 1 recurses; extreme values of shape could cause deep recursion.
+ * - `cauchy` distribution can produce extreme outliers (±Infinity effectively); the NaN/Infinity
+ *   guard in `generateNumberFromDistributions` handles this, but downstream consumers should
+ *   still be aware of potential outlier magnitudes after clamping.
+ * - `polynomial` generator normalizes output assuming the polynomial evaluates in [0, 1] range
+ *   for x ∈ [0, 1], but arbitrary coefficients can produce values outside that range, leading
+ *   to values outside [min, max] before clamping.
+ * - `generateDemoRelation` destructures many `_deps` functions but `isMultiType` and
+ *   `getMultiBaseType` are used without null-guards; if `_deps` is incomplete, these will throw.
+ * - `generateNestedRelation` always uses `DEFAULT_REL_OPTIONS` spread but ignores any
+ *   schema-level options — intentional for demo but limits fidelity.
+ * - `SKIP_KINDS` correctly includes 'group' for the group att kind feature.
+ * - ID uniqueness: `idCounter` pattern ensures unique IDs within a single generation call,
+ *   and `generateDemoDataForEntity` scans existing items first — correct approach.
+ */
 import { DEFAULT_REL_OPTIONS } from './constants.js';
 
+/** @type {Object} Module-level dependency injection container, set via `setDemoDeps`. */
 let _deps = {};
 
+/**
+ * Injects external dependencies required by the demo generation module.
+ * Uses a dependency-injection pattern to avoid circular imports with relation-builder.
+ * @param {Object} deps - Map of dependency functions (resolveColumnKind, isAttObject, getAtt,
+ *   isAuditAtt, getAuditKind, generateGuid, generateUlid, gregorianToJDN, etc.)
+ */
 export function setDemoDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Generates a random alphabetic string of the specified length.
+ * Uses uppercase and lowercase Latin letters only (no digits or symbols).
+ * @param {number} [length=8] - Desired string length.
+ * @returns {string} Random alphabetic string.
+ */
 function generateRandomString(length = 8) {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
   let result = '';
@@ -15,8 +55,16 @@ function generateRandomString(length = 8) {
   return result;
 }
 
+/** @const {string[]} Standard Lorem Ipsum word pool for sentence/paragraph generation. */
 const LOREM_WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do', 'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim', 'ad', 'minim', 'veniam', 'quis', 'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex', 'ea', 'commodo', 'consequat', 'duis', 'aute', 'irure', 'in', 'reprehenderit', 'voluptate', 'velit', 'esse', 'cillum', 'fugiat', 'nulla', 'pariatur', 'excepteur', 'sint', 'occaecat', 'cupidatat', 'non', 'proident', 'sunt', 'culpa', 'qui', 'officia', 'deserunt', 'mollit', 'anim', 'id', 'est', 'laborum'];
 
+/**
+ * Generates a single Lorem Ipsum sentence with a random word count in [minWords, maxWords].
+ * First word is capitalized; sentence ends with a period.
+ * @param {number} minWords - Minimum number of words.
+ * @param {number} maxWords - Maximum number of words.
+ * @returns {string} A Lorem Ipsum sentence ending with '.'.
+ */
 function loremSentence(minWords, maxWords) {
   const count = minWords + Math.floor(Math.random() * (maxWords - minWords + 1));
   const words = [];
@@ -27,6 +75,11 @@ function loremSentence(minWords, maxWords) {
   return words.join(' ') + '.';
 }
 
+/**
+ * Generates a Lorem Ipsum paragraph composed of multiple sentences.
+ * @param {number} [sentences] - Number of sentences; defaults to random 2–4.
+ * @returns {string} A paragraph string with space-separated sentences.
+ */
 function loremParagraph(sentences) {
   const count = sentences || (2 + Math.floor(Math.random() * 3));
   const result = [];
@@ -36,6 +89,12 @@ function loremParagraph(sentences) {
   return result.join(' ');
 }
 
+/**
+ * Generates a normally distributed random value using the Box-Muller transform.
+ * @param {number} mean - Distribution mean.
+ * @param {number} stddev - Standard deviation.
+ * @returns {number} A value drawn from N(mean, stddev²).
+ */
 function randNormal(mean, stddev) {
   let u = 0, v = 0;
   while (u === 0) u = Math.random();
@@ -44,6 +103,26 @@ function randNormal(mean, stddev) {
   return mean + z * stddev;
 }
 
+/**
+ * Registry of statistical distribution random variate generators.
+ * Each generator accepts a `params` object (distribution-specific parameters) and
+ * optional `min`/`max` bounds from the attribute's number config.
+ *
+ * Supported distributions (16 total):
+ * - uniform, normal, lognormal, exponential, poisson, binomial, beta, gamma,
+ *   weibull, pareto, cauchy, chi_squared, student_t, triangular, zipf, polynomial
+ *
+ * Edge cases / issues:
+ * - `cauchy`: Can produce extreme outliers; `tan(π * (r - 0.5))` approaches ±∞ as r → 0 or 1.
+ *   Downstream `generateNumberFromDistributions` has NaN/Infinity guards.
+ * - `pareto`: With very small alpha, values can be extremely large.
+ * - `polynomial`: Assumes polynomial output maps to [min, max] linearly from a naive
+ *   `(y - 0) * (hi - lo)` formula — doesn't normalize by actual polynomial range.
+ * - `zipf`: Uses inverse-CDF method; O(N) per sample. Fine for N ≤ 100 (default).
+ * - All generators that use `Math.log(1 - u)` guard `u >= 1` to avoid `log(0)`.
+ *
+ * @const {Object.<string, function(Object, number=, number=): number>}
+ */
 const DISTRIBUTION_GENERATORS = {
   uniform(params, min, max) {
     const lo = params.min != null ? params.min : (min != null ? min : 0);
@@ -170,6 +249,14 @@ const DISTRIBUTION_GENERATORS = {
   }
 };
 
+/**
+ * Generates a Gamma-distributed random variate using the Marsaglia-Tsang method.
+ * For shape < 1, uses the identity: Gamma(a) = Gamma(a+1) * U^(1/a).
+ * Contains an infinite loop with rejection sampling — always terminates in practice
+ * but has no explicit iteration cap.
+ * @param {number} shape - Shape parameter (k or α). Must be > 0.
+ * @returns {number} A Gamma(shape, 1) variate (scale=1).
+ */
 function gammaVariate(shape) {
   if (shape < 1) {
     return gammaVariate(shape + 1) * Math.pow(Math.random(), 1 / shape);
@@ -189,6 +276,21 @@ function gammaVariate(shape) {
   }
 }
 
+/**
+ * Generates a numeric value for an attribute using its configured statistical distributions.
+ * If no distributions are configured, falls back to uniform random in [min, max] (default [0, 1000]).
+ * Applies min/max clamping and decimal rounding from the attribute's `.number` config.
+ *
+ * Pattern: Weighted random selection among multiple configured distributions,
+ * then delegates to the matching generator in `DISTRIBUTION_GENERATORS`.
+ *
+ * Guards: Checks for NaN/Infinity after generation and falls back to uniform if detected.
+ *
+ * @param {Object} att - The attribute definition, expected to have `.number` (min, max,
+ *   decimal_units) and `.demo_data_distributions` (array of {type, params, weight}).
+ * @returns {{input: string, value: number, error: null}} Number result object matching
+ *   the number-kind value format used throughout the system.
+ */
 export function generateNumberFromDistributions(att) {
   const numCfg = att.number || {};
   const min = numCfg.min;
@@ -239,6 +341,19 @@ export function generateNumberFromDistributions(att) {
   return { input: String(value), value: value, error: null };
 }
 
+/**
+ * Generates a single random value appropriate for the given column type.
+ * Handles primitive types (string, boolean, number, date, etc.) and nested relations.
+ * Used by `generateNestedRelation` and `generateDemoRelation` for per-cell value generation.
+ *
+ * Note: For 'number' kind, returns the `{input, value, error}` object format.
+ * For 'guid'/'ulid', depends on `_deps` functions — returns null if unavailable.
+ * For 'file' and 'radio', always returns null (no meaningful demo generation).
+ *
+ * @param {string} type - The column kind/type string (e.g., 'string', 'date', 'email').
+ * @param {Object|null} [nestedRelationSchema=null] - Schema for nested relation generation.
+ * @returns {*} Generated value appropriate for the type, or null if unsupported.
+ */
 function generateRandomValue(type, nestedRelationSchema = null) {
   switch (type) {
     case 'boolean':
@@ -324,6 +439,18 @@ function generateRandomValue(type, nestedRelationSchema = null) {
   }
 }
 
+/**
+ * Generates a nested relation object with 1–4 random rows for sub-table attributes.
+ * Creates a complete relation structure with pot, columns, options, rel_options, and items.
+ * Each row gets unique sequential IDs via the shared `idCounter`.
+ *
+ * Note: 10% of non-ID cells are randomly set to null to simulate sparse data.
+ * Uses `DEFAULT_REL_OPTIONS` spread for rel_options — schema-level options are ignored.
+ *
+ * @param {Object} schema - Schema with `columns` (name→type map) and optional `options`.
+ * @param {{value: number}} idCounter - Mutable counter object for sequential ID assignment.
+ * @returns {Object} A complete nested relation object with generated items.
+ */
 function generateNestedRelation(schema, idCounter) {
   const numRows = Math.floor(Math.random() * 4) + 1; // 1-4 rows
   const columnNames = Object.keys(schema.columns);
@@ -351,6 +478,15 @@ function generateNestedRelation(schema, idCounter) {
   };
 }
 
+/**
+ * Registry of named custom generator functions for the `demo_data_fn` attribute config.
+ * Each function returns a realistic-looking value for its domain.
+ * Referenced by name in attribute definitions (e.g., `demo_data_fn: 'person_name'`).
+ *
+ * Available generators: person_name, company_name, city_name, country_name.
+ *
+ * @const {Object.<string, function(Object=, number=, Array=, Object=): *>}
+ */
 const DEMO_CUSTOM_FN_REGISTRY = {
   person_name() {
     const first = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack', 'Maria', 'Pedro', 'Ana', 'Carlos', 'Sofia', 'João', 'Miguel', 'Rita', 'Beatriz', 'José'];
@@ -372,8 +508,29 @@ const DEMO_CUSTOM_FN_REGISTRY = {
   }
 };
 
+/**
+ * Set of attribute kinds that are skipped during demo data generation.
+ * These kinds either have no meaningful random value (group, lookup) or require
+ * special handling outside the standard generation pipeline (association, pointer,
+ * relation, file).
+ * @const {Set<string>}
+ */
 const SKIP_KINDS = new Set(['association', 'pointer', 'relation', 'file', 'lookup', 'group']);
 
+/**
+ * Per-kind demo value generators used by `generateDemoDataForEntity`.
+ * Each generator function receives (att, colIdx, row, st, idCounter) and returns
+ * a value in the format expected by that kind's cell renderer.
+ *
+ * Covers: id, guid, ulid, fid, string, text, textarea, number, int, float,
+ * boolean, checkbox, date, datetime, time, email, tel, url, color, password,
+ * search, select, radio, range, html, gps, qr_code.
+ *
+ * Note: 'fid' always returns null — FIDs are computed by the FID engine, not generated.
+ * 'number' returns `{input, value, error}` object; 'int'/'float' return raw numbers.
+ *
+ * @const {Object.<string, function(Object, number, Array, Object, {value:number}): *>}
+ */
 const DEMO_GENERATORS = {
   id(att, colIdx, row, st, idCounter) {
     return String(idCounter.value++);
@@ -492,6 +649,18 @@ const DEMO_GENERATORS = {
   }
 };
 
+/**
+ * Analyzes all columns in a relation and classifies them as "generate" or "skip"
+ * for demo data purposes. Used by the UI to show which columns will receive
+ * generated data and which will be skipped (with reasons).
+ *
+ * Skip reasons: 'flag' (att.demo_data_skip is true), 'type' (kind is in SKIP_KINDS).
+ *
+ * @param {Object} st - The relation state object with `relation.columns`.
+ * @returns {{generate: Array<{name:string, kind:string, customFn:string|null}>,
+ *            skip: Array<{name:string, kind:string, reason:string}>}}
+ *   Classification of columns into generatable and skippable sets.
+ */
 export function getColumnGenerationInfo(st) {
   const resolveColumnKind = _deps.resolveColumnKind;
   const isAttObject = _deps.isAttObject;
@@ -530,6 +699,23 @@ export function getColumnGenerationInfo(st) {
   return { generate, skip };
 }
 
+/**
+ * Generates `count` rows of demo data for an existing entity/relation.
+ * Respects per-column skip flags, SKIP_KINDS, audit attributes, custom generator
+ * functions (`demo_data_fn`), select/radio option pools, and distribution configs.
+ *
+ * ID uniqueness: Scans existing items to find the max ID and starts the counter
+ * from max+1, ensuring no ID collisions with pre-existing rows.
+ *
+ * Special handling:
+ * - Audit atts (created_by, etc.) get realistic user/date values.
+ * - Select/radio use `getColumnOptions` from `_deps` to pick from actual option keys.
+ * - Custom functions from `DEMO_CUSTOM_FN_REGISTRY` are invoked when `demo_data_fn` matches.
+ *
+ * @param {Object} st - The relation state object with `relation.columns` and `relation.items`.
+ * @param {number} count - Number of rows to generate.
+ * @returns {Array<Array>} Array of generated rows (each row is an array of cell values).
+ */
 export function generateDemoDataForEntity(st, count) {
   const resolveColumnKind = _deps.resolveColumnKind;
   const isAttObject = _deps.isAttObject;
@@ -613,6 +799,24 @@ export function generateDemoDataForEntity(st, count) {
   return rows;
 }
 
+/**
+ * Generates a complete demo relation with a rich, diverse schema and 50 pre-populated rows.
+ * This is the main "showcase" function used to demonstrate the system's capabilities.
+ *
+ * The generated relation includes columns of many kinds: id, guid, ulid, fid, text,
+ * select, boolean, number, date, time, textarea, password, email, tel, url, search,
+ * color, radio, file, range, pointer, relation (nested), multi-value variants,
+ * and audit columns (created_by, created_when, last_modified_by, last_modified_when).
+ *
+ * Also includes a multi-calendar date column with 7 calendar systems configured.
+ *
+ * Depends heavily on `_deps` — destructures resolveColumnKind, isAttObject, isMultiType,
+ * getMultiBaseType, isAuditAtt, getAuditKind, createEmptyFileRelation, generateGuid,
+ * generateUlid, gregorianToJDN. Missing deps will cause runtime errors.
+ *
+ * @returns {Object} A complete relation object with pot, guid, name, columns, options,
+ *   rel_options, and items (50 rows).
+ */
 export function generateDemoRelation() {
   const resolveColumnKind = _deps.resolveColumnKind;
   const isAttObject = _deps.isAttObject;

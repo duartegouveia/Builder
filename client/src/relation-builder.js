@@ -59,6 +59,15 @@ import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode } from './core/templates.js';
 
+/**
+ * Resolves the effective column kind from a column definition value.
+ * Handles both simple string kinds (e.g., 'string', 'int') and complex attribute objects
+ * with multi-kind support via `attribute_kind` arrays.
+ * @param {string|object} colValue - Column definition: either a kind string or an attribute object
+ * @returns {string} The resolved kind string (e.g., 'string', 'int', 'date')
+ * @note Uses ATT_KIND_MAP for alias resolution (e.g., 'text' → 'string')
+ * @issue No validation that colValue.attribute_kind contains valid kind strings
+ */
 function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
   if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind) && colValue.attribute_kind.length > 0) {
@@ -68,6 +77,12 @@ function resolveColumnKind(colValue) {
   return 'string';
 }
 
+/**
+ * Wraps the imported menu-engine renderer, injecting local dependencies (RBAC, toast, translations, entities).
+ * @param {object} menuRel - A relation object describing menu items
+ * @param {object} options - Rendering options passed through to the menu engine
+ * @returns {HTMLElement|null} The rendered menu DOM element
+ */
 function renderMenuFromRelation(menuRel, options) {
   return _renderMenuFromRelation(menuRel, options, {
     rbacEnforceMenuVisibility: rbacEnforceMenuVisibility,
@@ -77,6 +92,12 @@ function renderMenuFromRelation(menuRel, options) {
   });
 }
 
+/**
+ * Wraps the imported menu action executor, injecting local dependencies.
+ * @param {object} menuItem - The menu item that was clicked
+ * @param {Function} onAction - Callback to execute on the action
+ * @returns {*} Result of the action execution
+ */
 function executeMenuAction(menuItem, onAction) {
   return _executeMenuAction(menuItem, onAction, {
     showToast: showToast,
@@ -85,6 +106,16 @@ function executeMenuAction(menuItem, onAction) {
   });
 }
 
+/**
+ * Extracts date/datetime column values from a relation state for agenda/calendar display.
+ * Iterates all columns, finds date/datetime kinds, and collects date strings per column.
+ * Supports multiple date formats: numeric JDN objects, ISO strings, raw numbers, and Date instances.
+ * @param {object} st - Relation state with columnTypes, columnNames, and relation.items
+ * @returns {Array<{name:string, color:string, dates:Array<{date:string, rowId:number}>, visible:boolean, colIdx:number}>}
+ *   Array of date sets, one per date/datetime column, each with extracted dates and a cycling color
+ * @issue Uses a fixed 8-color palette that may not be sufficient for relations with many date columns
+ * @issue Does not handle timezone offsets for string-based date parsing
+ */
 function extractAgendaDates(st) {
   const items = st?.relation?.items || st?.data;
   if (!items || !st.columnTypes) return [];
@@ -131,23 +162,52 @@ function extractAgendaDates(st) {
   return dateSets;
 }
 
+/**
+ * Checks if a column type string represents a multi-value type (prefixed with 'multi_').
+ * @param {string} type - The column type string
+ * @returns {boolean} True if the type starts with 'multi_'
+ */
 function isMultiType(type) {
   return typeof type === 'string' && type.startsWith('multi_');
 }
 
+/**
+ * Strips the 'multi_' prefix from a multi-value type to get the base type.
+ * @param {string} type - The column type string (e.g., 'multi_int')
+ * @returns {string} The base type (e.g., 'int'), or the original type if not multi
+ */
 function getMultiBaseType(type) {
   if (isMultiType(type)) return type.substring(6);
   return type;
 }
 
+/**
+ * Determines if a column should behave as multi-value, either by type prefix or att.multiple flag.
+ * @param {string} type - The column type
+ * @param {object|null} att - The attribute configuration object
+ * @returns {boolean} True if multi-value behavior applies
+ */
 function isMultiBehavior(type, att) {
   return isMultiType(type) || (att && att.multiple === true);
 }
 
+/**
+ * Checks if a column value is a full attribute object (has an attribute_kind array).
+ * Distinguishes between simple string types ('int') and rich attribute definitions.
+ * @param {*} colValue - The column definition value from relation.columns
+ * @returns {boolean} True if the value is an attribute object
+ */
 function isAttObject(colValue) {
   return colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind);
 }
 
+/**
+ * Retrieves the attribute definition object for a column by index.
+ * Returns null for simple string types or missing attributes.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {object|null} The attribute object or null
+ */
 function getAtt(st, colIdx) {
   if (!st.columnAtts) return null;
   const att = st.columnAtts[colIdx];
@@ -155,12 +215,27 @@ function getAtt(st, colIdx) {
   return att;
 }
 
+/**
+ * Gets a specific property from a column's attribute, with fallback to DEFAULT_ATT.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @param {string} prop - Property name to retrieve
+ * @param {*} [fallback] - Override fallback; uses DEFAULT_ATT[prop] if not provided
+ * @returns {*} The property value
+ */
 function getAttProp(st, colIdx, prop, fallback) {
   const att = getAtt(st, colIdx);
   if (!att) return fallback !== undefined ? fallback : DEFAULT_ATT[prop];
   return att[prop] !== undefined ? att[prop] : (fallback !== undefined ? fallback : DEFAULT_ATT[prop]);
 }
 
+/**
+ * Gets the internationalized title for a column, trying att.name then att.short_name with
+ * language fallback (current → en → pt). Falls back to the raw column name.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The localized column title
+ */
 function getAttI18nTitle(st, colIdx) {
   const lang = window.currentLang || 'pt';
   const att = getAtt(st, colIdx);
@@ -179,6 +254,13 @@ function getAttI18nTitle(st, colIdx) {
   return st.columnNames[colIdx];
 }
 
+/**
+ * Gets the display name for a column, preferring short_name over name.
+ * Uses getI18nText for localization resolution.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The display name
+ */
 function getAttDisplayName(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (att) {
@@ -196,6 +278,13 @@ function getAttDisplayName(st, colIdx) {
   return st.columnNames[colIdx];
 }
 
+/**
+ * Gets the full (non-abbreviated) name for a column, using att.name only.
+ * Falls back to raw column name from st.columnNames.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The full column name
+ */
 function getAttFullName(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (att && att.name) {
@@ -206,6 +295,13 @@ function getAttFullName(st, colIdx) {
 }
 
 
+/**
+ * Resolves an internationalized text value. Supports strings, i18n objects ({pt:'...', en:'...'}),
+ * and falls back to first value or String coercion.
+ * @param {string|object|*} value - The text or i18n object
+ * @param {string} [lang] - Language code override; defaults to window.currentLang or 'pt'
+ * @returns {string} The resolved text
+ */
 function getI18nText(value, lang) {
   if (!value) return '';
   if (typeof value === 'string') return value;
@@ -216,6 +312,12 @@ function getI18nText(value, lang) {
   return String(value);
 }
 
+/**
+ * Translates a column kind into a human-readable label using the i18n system.
+ * Handles 'lookup:target' compound kinds by translating both parts.
+ * @param {string} kind - The kind string (e.g., 'string', 'lookup:product')
+ * @returns {string} Translated label or the original kind if no translation found
+ */
 function translateKind(kind) {
   if (!kind) return '';
   var baseKind = kind;
@@ -228,6 +330,12 @@ function translateKind(kind) {
   return t('relation.kind.' + baseKind) || kind;
 }
 
+/**
+ * Decomposes a columns definition object into parallel arrays of names, types, and attribute configs.
+ * Merges attribute objects with DEFAULT_ATT and applies width heuristics (range → 'long', numeric → 'short').
+ * @param {object} columns - Map of column name → kind string or attribute object
+ * @returns {{names: string[], types: string[], atts: Array<object|string>}} Parallel arrays
+ */
 function resolveAttColumns(columns) {
   const names = [];
   const types = [];
@@ -254,7 +362,12 @@ function resolveAttColumns(columns) {
   return { names, types, atts };
 }
 
-// Color palettes for conditional formatting
+/**
+ * Looks up a human-readable color name from a hex value using the NAMED_COLORS_RELATION.
+ * Performs case-insensitive hex comparison and resolves i18n color names.
+ * @param {string} hex - Hex color string (e.g., '#FF0000')
+ * @returns {string|null} Localized color name or null if not found
+ */
 function getNamedColorName(hex) {
   if (!hex) return null;
   const h = hex.toUpperCase();
@@ -274,6 +387,15 @@ function getNamedColorName(hex) {
   return null;
 }
 
+/**
+ * Reorders a row via drag-and-drop by moving it to a new position and recalculating order column values.
+ * Uses odd numbering (1, 3, 5, ...) for order values to allow future insertions between rows.
+ * @param {object} st - Relation state
+ * @param {number} fromItemIdx - Source row index in items array
+ * @param {number} toItemIdx - Target row index
+ * @param {boolean} insertBefore - If true, insert before target; otherwise insert after
+ * @note Triggers renderTable after reordering; logs the operation
+ */
 function reorderRowByDragDrop(st, fromItemIdx, toItemIdx, insertBefore) {
   const orderCfg = st.rel_options.order || {};
   const orderColName = orderCfg.Coluna_Order || 'order';
@@ -303,6 +425,12 @@ function reorderRowByDragDrop(st, fromItemIdx, toItemIdx, insertBefore) {
 
 import { PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON, USERS_JSON, AUDITLOG_JSON, COMPANY_TYPES_JSON, ALL_STOCKS_JSON, DISTRIBUTOR_JSON, ADMIN_DATA_MANAGEMENT_JSON, USER_PREFERENCES_JSON, TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON, MENUS_JSON, ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORT_JSON, STOCK_WAREHOUSE_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, PRODUCT_CATALOG_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, ALL_PRICELISTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_SPECIES_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON, ALL_COMPANIES_JSON, ENTITIES_AS_JSON } from './entities_as_json.js';
 
+/**
+ * Builds a dependency map from source column names to arrays of dependent lookup column indices.
+ * Used to know which lookup columns to refresh when a source column value changes.
+ * @param {object} st - Relation state; result stored in st.columnDependencies
+ * @pattern Modifies state in-place (st.columnDependencies)
+ */
 function buildColumnDependencies(st) {
   const deps = {};
   for (let colIdx = 0; colIdx < st.columnNames.length; colIdx++) {
@@ -326,6 +454,15 @@ function buildColumnDependencies(st) {
   st.columnDependencies = deps;
 }
 
+/**
+ * Attaches input/change event listeners to source columns so that dependent lookup columns
+ * are automatically re-resolved when source values change. Temporarily mutates the row for
+ * resolution, then restores the original value.
+ * @param {HTMLElement} container - The DOM container with column inputs
+ * @param {object} st - Relation state
+ * @param {Array} row - The row data array being edited
+ * @issue Temporarily adds row to st.relation.items for new rows — potential race condition
+ */
 function initLookupDependencyListeners(container, st, row) {
   const deps = st.columnDependencies;
   if (!deps || Object.keys(deps).length === 0) return;
@@ -395,6 +532,13 @@ function initLookupDependencyListeners(container, st, row) {
   }
 }
 
+/**
+ * Inserts a new column into the columns_visible ordering right after a source column.
+ * Creates columns_visible if it doesn't exist. Logs the reorder operation.
+ * @param {object} st - Relation state
+ * @param {string} sourceColName - The column after which to insert
+ * @param {string} newColName - The new column name to insert
+ */
 function insertColumnAfterInVisible(st, sourceColName, newColName) {
   let cv = getColumnsVisible(st);
   if (!cv) {
@@ -418,6 +562,12 @@ function insertColumnAfterInVisible(st, sourceColName, newColName) {
   logOperation(st, { op: 'columns_visible_reorder', source_column: sourceColName, new_column: newColName });
 }
 
+/**
+ * Returns an array of column indices in their visible order, respecting columns_visible config.
+ * If no columns_visible config exists, returns all column indices in natural order.
+ * @param {object} st - Relation state
+ * @returns {number[]} Ordered array of visible column indices
+ */
 function getVisibleColumnIndices(st) {
   const cv = getColumnsVisible(st);
   if (!cv || Object.keys(cv).length === 0) {
@@ -431,6 +581,12 @@ function getVisibleColumnIndices(st) {
   return indices;
 }
 
+/**
+ * Gets the configured width for a column from columns_visible config.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {number} Width value (0 if not configured or no columns_visible)
+ */
 function getColumnWidth(st, colIdx) {
   const cv = getColumnsVisible(st);
   if (!cv) return 0;
@@ -438,34 +594,60 @@ function getColumnWidth(st, colIdx) {
   return cv[name] || 0;
 }
 
+/**
+ * Checks if a column is visible. All columns are visible when no columns_visible config exists.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {boolean} True if the column should be displayed
+ */
 function isColumnVisible(st, colIdx) {
   const cv = getColumnsVisible(st);
   if (!cv || Object.keys(cv).length === 0) return true;
   return st.columnNames[colIdx] in cv;
 }
 
-// Helper function to get the relation container for a state
+/**
+ * Gets the DOM container element for a relation state instance.
+ * Prefers st.container (direct reference) over DOM lookup by UID class.
+ * @param {object} st - Relation state
+ * @returns {HTMLElement|null} The container element
+ */
 function getRelationContainer(st) {
   if (st.container) return st.container;
   return document.querySelector('.relation_' + st.uid);
 }
 
-// Helper function to query elements within a relation container
+/**
+ * Queries a single element within the relation container scope.
+ * @param {string} selector - CSS selector
+ * @param {object} [st=state] - Relation state (defaults to global state)
+ * @returns {HTMLElement|null} The matched element
+ */
 function el(selector, st = state) {
   const container = getRelationContainer(st);
   if (!container) return null;
   return container.querySelector(selector);
 }
 
-// Helper function to query all elements within a relation container
+/**
+ * Queries all elements within the relation container scope.
+ * @param {string} selector - CSS selector
+ * @param {object} [st=state] - Relation state
+ * @returns {NodeList|Array} The matched elements
+ */
 function elAll(selector, st = state) {
   const container = getRelationContainer(st);
   if (!container) return [];
   return container.querySelectorAll(selector);
 }
 
-// Helper: query within main panel only (skips nested relation instances)
-// Uses a filter to exclude elements that are inside a nested relation container
+/**
+ * Queries a single element within the main panel only, excluding nested relation instances.
+ * Filters out elements inside `.relation_*` or `.ai-history-container` subtrees.
+ * @param {string} selector - CSS selector
+ * @param {object} [st=state] - Relation state
+ * @returns {HTMLElement|null} First matching element not inside a nested relation
+ */
 function elMain(selector, st = state) {
   const container = getRelationContainer(st);
   if (!container) return null;
@@ -478,6 +660,12 @@ function elMain(selector, st = state) {
   return null;
 }
 
+/**
+ * Queries all elements within the main panel, excluding nested relation instances.
+ * @param {string} selector - CSS selector
+ * @param {object} [st=state] - Relation state
+ * @returns {Array<HTMLElement>} Matching elements not inside nested relations
+ */
 function elAllMain(selector, st = state) {
   const container = getRelationContainer(st);
   if (!container) return [];
@@ -491,6 +679,13 @@ function elAllMain(selector, st = state) {
   return result;
 }
 
+/**
+ * Checks if a DOM node is inside a nested relation container or AI history container,
+ * walking up the DOM tree until reaching the stopAt boundary.
+ * @param {HTMLElement} node - The node to check
+ * @param {HTMLElement} stopAt - The boundary element to stop traversal
+ * @returns {boolean} True if the node is inside a nested relation
+ */
 function isInsideNestedRelation(node, stopAt) {
   let parent = node.parentElement;
   while (parent && parent !== stopAt) {
@@ -503,13 +698,21 @@ function isInsideNestedRelation(node, stopAt) {
   return false;
 }
 
-// Helper function to get the detail panel for a relation instance
+/**
+ * Gets the detail panel element for a relation instance.
+ * @param {object} [st=state] - Relation state
+ * @returns {HTMLElement|null} The detail panel DOM element
+ */
 function getDetailPanel(st = state) {
   return el('.relation-detail-panel', st);
 }
 
-// Helper function to update the flex wrapper state based on detail panel content
-// Call this after adding/removing content to the detail panel
+/**
+ * Updates the flex wrapper's CSS class based on whether the detail panel has content.
+ * Adds 'has-detail' class when detail panel is populated, removes it when empty.
+ * Should be called after adding/removing content to the detail panel.
+ * @param {object} [st=state] - Relation state
+ */
 function updateDetailPanelState(st = state) {
   const wrapper = el('.relation-flex-wrapper', st);
   const detailPanel = getDetailPanel(st);
@@ -522,8 +725,12 @@ function updateDetailPanelState(st = state) {
   }
 }
 
-// Helper function to check if hierarchy should be shown
-// Returns true only if show_hierarchy is true AND the hierarchy_column exists
+/**
+ * Checks if hierarchy view should be active for this relation.
+ * Requires show_hierarchy option AND a valid hierarchy_column that exists in the relation.
+ * @param {object} st - Relation state
+ * @returns {boolean} True if hierarchy should be displayed
+ */
 function shouldShowHierarchy(st) {
   if (!st.rel_options.show_hierarchy) return false;
   const hierarchyColumn = st.rel_options.hierarchy_column;
@@ -531,12 +738,22 @@ function shouldShowHierarchy(st) {
   return st.columnNames.includes(hierarchyColumn);
 }
 
+/**
+ * Checks if the maximum cardinality constraint has been reached (no more rows can be added).
+ * @param {object} st - Relation state
+ * @returns {boolean} True if max cardinality is set and item count has reached it
+ */
 function isCardinalityMaxReached(st) {
   const max = st.rel_options.cardinality_max;
   if (max === null || max === undefined) return false;
   return st.relation.items.length >= max;
 }
 
+/**
+ * Checks if the minimum cardinality constraint is not yet met (too few rows).
+ * @param {object} st - Relation state
+ * @returns {boolean} True if min cardinality is set and item count is below it
+ */
 function isCardinalityMinUnmet(st) {
   const min = st.rel_options.cardinality_min;
   if (!min || min <= 0) return false;
@@ -546,11 +763,21 @@ function isCardinalityMinUnmet(st) {
 
 
 
+/**
+ * Checks if an attribute definition is a range type (has 'range' in attribute_kind).
+ * @param {object} att - Attribute definition object
+ * @returns {boolean} True if this is a range attribute
+ */
 function isRangeAtt(att) {
   if (!att || typeof att !== 'object') return false;
   return Array.isArray(att.attribute_kind) && att.attribute_kind.includes('range');
 }
 
+/**
+ * Extracts range configuration (min/max bounds) from a range attribute.
+ * @param {object} att - Attribute definition object
+ * @returns {{min: number, max: number|null}} Range bounds with defaults
+ */
 function getRangeConfig(att) {
   if (!isRangeAtt(att)) return { min: 0, max: null };
   const cfg = att.range || {};
@@ -560,6 +787,14 @@ function getRangeConfig(att) {
 
 
 
+/**
+ * Parses a JSON string into a validated relation object. Validates pot='relation', columns object,
+ * and items array. Applies DEFAULT_REL_OPTIONS for missing options, normalizes column kinds
+ * (e.g., 'multilinestring' → 'textarea'), migrates deprecated view options
+ * (Correlation/Diagram → Analysis), and ensures options/log exist.
+ * @param {string} jsonStr - JSON string to parse
+ * @returns {{success: boolean, data?: object, error?: string}} Parse result with data or error
+ */
 function parseRelation(jsonStr) {
   try {
     const data = JSON.parse(jsonStr);
@@ -636,7 +871,12 @@ function parseRelation(jsonStr) {
   }
 }
 
-// Group By functions
+/**
+ * Applies group-by logic to filtered indices, producing a Map of group keys to {keyValues, indices}.
+ * Clears grouped data if no group-by columns are configured.
+ * @param {object} [st=state] - Relation state
+ * @pattern Uses JSON.stringify for composite key generation from multi-column grouping
+ */
 function applyGroupBy(st = state) {
   if (getGroupByColumns(st).length === 0) {
     setGroupedData(st, null);
@@ -661,6 +901,11 @@ function applyGroupBy(st = state) {
   setGroupedData(st, groups);
 }
 
+/**
+ * Returns column metadata for visible (non-grouped-by) columns, unless groupAllKeepVisible is set.
+ * @param {object} [st=state] - Relation state
+ * @returns {Array<{name: string, type: string, idx: number}>} Visible column descriptors
+ */
 function getVisibleColumns(st = state) {
   const keepVisible = getUiState(st).groupAllKeepVisible;
   return st.columnNames
@@ -668,7 +913,18 @@ function getVisibleColumns(st = state) {
     .filter((_, idx) => keepVisible || !getGroupByColumns(st).includes(idx));
 }
 
-// Relation type functions
+/**
+ * Formats a cell value for table display based on its column type.
+ * Handles 30+ types including boolean, number, relation, textarea, select, color, url, email,
+ * gps, html, guid, ulid, credit_card, bank_account, isbn, regex, fid, code, qr_code, etc.
+ * Returns HTML string with appropriate formatting and icons. Recursively handles multi-value types.
+ * @param {*} value - The cell value
+ * @param {string} type - Column type identifier
+ * @param {string} colName - Column name for options lookup
+ * @param {object|null} st - Relation state (null disables attribute lookup)
+ * @returns {string} HTML string for cell display
+ * @issue Uses global `state` instead of `st` param for select/radio option lookup (line 921)
+ */
 function formatCellValue(value, type, colName, st) {
   if (value === null || value === undefined) return '';
   
@@ -1173,6 +1429,14 @@ setRowOpsDeps({
   showSpecializeDialog: showSpecializeDialog
 });
 
+/**
+ * Converts a raw string value to the appropriate JavaScript type for a given column kind.
+ * Handles int, float, range, number (via parseNumberInput), and boolean conversions.
+ * Boolean parsing accepts multilingual affirmatives (true/1/sim/yes) and negatives.
+ * @param {*} val - The raw value to convert
+ * @param {string} targetKind - Target column kind ('int', 'float', 'boolean', etc.)
+ * @returns {number|boolean|string|object} The converted value
+ */
 function convertValue(val, targetKind) {
   if (val == null || val === '') return '';
   const str = String(val).trim();
@@ -1198,6 +1462,16 @@ function convertValue(val, targetKind) {
 }
 
 
+/**
+ * Displays a modal confirmation dialog with Confirm/Cancel buttons.
+ * Creates an overlay with programmatic DOM construction. Auto-focuses the confirm button.
+ * @param {string} message - The confirmation message text
+ * @param {Function} onConfirm - Callback invoked when user clicks confirm
+ * @param {object} [options] - Dialog options
+ * @param {string} [options.confirmText='Confirmar'] - Confirm button label
+ * @param {string} [options.cancelText='Cancelar'] - Cancel button label
+ * @param {string} [options.type='danger'] - Button style type (maps to btn-{type} CSS class)
+ */
 function showConfirmDialog(message, onConfirm, options = {}) {
   const { confirmText = 'Confirmar', cancelText = 'Cancelar', type = 'danger' } = options;
   const overlay = document.createElement('div');
@@ -1226,6 +1500,13 @@ function showConfirmDialog(message, onConfirm, options = {}) {
   confirmBtn.focus();
 }
 
+/**
+ * Shows a temporary toast notification message. Creates a toast container if needed.
+ * Toasts auto-dismiss after duration and can be manually closed via the ✕ button.
+ * @param {string} message - Toast message text
+ * @param {string} [type='info'] - Toast type ('info', 'success', 'error', 'warning')
+ * @param {number} [duration=3000] - Auto-dismiss duration in milliseconds
+ */
 function showToast(message, type = 'info', duration = 3000) {
   let container = document.querySelector('.toast-container');
   if (!container) {
@@ -1258,6 +1539,12 @@ function showToast(message, type = 'info', duration = 3000) {
   }
 }
 
+/**
+ * Shows a generic modal dialog with a title and HTML content.
+ * Supports close via button click or clicking outside the dialog.
+ * @param {string} title - Dialog title (rendered as HTML inside an h3)
+ * @param {string} contentHtml - HTML content for the dialog body
+ */
 function showGenericDialog(title, contentHtml) {
   const overlay = document.createElement('div');
   overlay.className = 'generic-dialog-overlay';
@@ -1271,6 +1558,13 @@ function showGenericDialog(title, contentHtml) {
   document.body.appendChild(overlay);
 }
 
+/**
+ * Renders a QR code matrix onto an HTML canvas element.
+ * Uses generateQrMatrix for matrix generation, then draws filled rectangles for dark modules.
+ * @param {HTMLCanvasElement} canvas - Target canvas element
+ * @param {string} data - Data to encode in the QR code
+ * @param {number} size - Canvas size in pixels (square)
+ */
 function renderQrToCanvas(canvas, data, size) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -1288,6 +1582,14 @@ function renderQrToCanvas(canvas, data, size) {
   }
 }
 
+/**
+ * Generates a simplified QR-like matrix from input data.
+ * Places finder patterns at corners and fills data bits in a zigzag pattern.
+ * Matrix size scales from 21 to 41 based on data length.
+ * @param {*} data - Data to encode (converted to string)
+ * @returns {boolean[][]} 2D boolean matrix where true = dark module
+ * @note This is a simplified QR implementation — not standards-compliant
+ */
 function generateQrMatrix(data) {
   const str = String(data);
   const size = Math.max(21, Math.min(21 + Math.ceil(str.length / 10) * 4, 41));
@@ -1334,6 +1636,10 @@ function generateQrMatrix(data) {
   return matrix;
 }
 
+/**
+ * Updates the JSON textarea element with the current relation state serialized as pretty JSON.
+ * @param {object} [st=state] - Relation state
+ */
 function updateTextarea(st = state) {
   const textarea = st.container 
     ? st.container.querySelector('.relation-json')
@@ -1341,6 +1647,12 @@ function updateTextarea(st = state) {
   if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
 }
 
+/**
+ * Builds a breadcrumb trail for nested relation navigation by walking up the _parentAssociation chain.
+ * Each breadcrumb contains label, parent state, and row/col references for navigation.
+ * @param {object} st - Relation state (may have _parentAssociation linking to parent)
+ * @returns {Array<{label: string, st: object, rowIdx: number, colIdx: number}>} Breadcrumb array, root first
+ */
 function getNavigationBreadcrumbs(st) {
   const crumbs = [];
   let current = st;
@@ -1354,7 +1666,11 @@ function getNavigationBreadcrumbs(st) {
   return crumbs;
 }
 
-// Alias for updateTextarea
+/**
+ * Updates JSON output and synchronizes changes back to the global entity registry.
+ * Also invalidates options source cache when text_options or color_options entities change.
+ * @param {object} [st=state] - Relation state
+ */
 function updateJsonOutput(st = state) {
   updateTextarea(st);
   const name = st.relation && st.relation.name;
@@ -1366,12 +1682,23 @@ function updateJsonOutput(st = state) {
   }
 }
 
-// Pagination functions
+/**
+ * Calculates the total number of pages based on sorted indices and page size.
+ * Returns 1 when page size is 'all'.
+ * @param {object} [st=state] - Relation state
+ * @returns {number} Total page count
+ */
 function getTotalPages(st = state) {
   if (getPageSize(st) === 'all') return 1;
   return Math.ceil(getSortedIndices(st).length / getPageSize(st));
 }
 
+/**
+ * Returns the subset of sorted indices that belong to the current page.
+ * Returns all sorted indices when page size is 'all'.
+ * @param {object} [st=state] - Relation state
+ * @returns {number[]} Array of item indices for the current page
+ */
 function getCurrentPageIndices(st = state) {
   if (getPageSize(st) === 'all') {
     return getSortedIndices(st);
@@ -1381,7 +1708,12 @@ function getCurrentPageIndices(st = state) {
   return getSortedIndices(st).slice(start, end);
 }
 
-// Selection functions
+/**
+ * Syncs the header "select all" checkbox state (checked/unchecked/indeterminate)
+ * based on how many rows are currently selected.
+ * @param {object} [st=state] - Relation state
+ * @param {HTMLElement|null} [container=null] - Override container for element lookup
+ */
 function updateHeaderCheckbox(st = state, container = null) {
   const headerCheckbox = container 
     ? container.querySelector('.select-all-checkbox')
@@ -1403,6 +1735,11 @@ function updateHeaderCheckbox(st = state, container = null) {
   }
 }
 
+/**
+ * Toggles selection of all sorted rows. If all are selected, deselects all; otherwise selects all.
+ * Triggers a full table re-render after toggling.
+ * @param {object} [st=state] - Relation state
+ */
 function toggleSelectAll(st = state) {
   const allIndices = getSortedIndices(st);
   const allSelected = allIndices.every(i => getSelectedRows(st).has(i));
@@ -1416,6 +1753,12 @@ function toggleSelectAll(st = state) {
   renderTable(st);
 }
 
+/**
+ * Inverts the current row selection (selected↔unselected).
+ * Can operate on current page only or all sorted indices.
+ * @param {boolean} [pageOnly=false] - If true, only inverts selection on the current page
+ * @param {object} [st=state] - Relation state
+ */
 function invertSelection(pageOnly = false, st = state) {
   const indices = pageOnly ? getCurrentPageIndices(st) : getSortedIndices(st);
   
@@ -1430,6 +1773,12 @@ function invertSelection(pageOnly = false, st = state) {
   renderTable(st);
 }
 
+/**
+ * Removes all selected rows from the relation data. Logs the operation with removed IDs and records.
+ * Removes in descending index order to preserve indices during splice operations.
+ * @param {object} [st=state] - Relation state
+ * @param {boolean} [skipConfirm=false] - If true, skips the confirmation dialog
+ */
 function removeSelectedRows(st = state, skipConfirm = false) {
   if (getSelectedRows(st).size === 0) return;
   
@@ -1453,6 +1802,11 @@ function removeSelectedRows(st = state, skipConfirm = false) {
   showToast(tf('relation.toast.records_deleted', {count: removedCount}), 'success');
 }
 
+/**
+ * Removes all unselected rows, keeping only selected ones. Inverse of removeSelectedRows.
+ * Logs the operation and resets pagination.
+ * @param {object} [st=state] - Relation state
+ */
 function removeUnselectedRows(st = state) {
   if (getSelectedRows(st).size === 0) return;
   
@@ -1474,7 +1828,14 @@ function removeUnselectedRows(st = state) {
   showToast(tf('relation.toast.records_deleted', {count: unselectedCount}), 'success');
 }
 
-// Render functions
+/**
+ * Wraps a cell/input element with attribute prefix, suffix, and description decorations.
+ * Supports vertical/horizontal orientation via att.display_orientation.
+ * @param {HTMLElement} wrapper - The inner element to wrap
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {HTMLElement} The wrapped element (or original if no decorations needed)
+ */
 function wrapWithAttProps(wrapper, st, colIdx) {
   const att = getAtt(st, colIdx);
   if (!att) return wrapper;
@@ -1506,6 +1867,13 @@ function wrapWithAttProps(wrapper, st, colIdx) {
   return outer;
 }
 
+/**
+ * Applies attribute-driven HTML input properties: autocomplete, interface_width CSS class,
+ * and length constraints (maxlength, minlength).
+ * @param {HTMLInputElement} input - The input element to configure
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ */
 function applyAttInputProps(input, st, colIdx) {
   const att = getAtt(st, colIdx);
   if (!att) return;
@@ -1520,6 +1888,13 @@ function applyAttInputProps(input, st, colIdx) {
 
 // createInputForType, getInputType, getInputSizeClass, formatValueForInput moved to ui/cell-editors.js
 
+/**
+ * Returns an HTML string for the sort indicator arrow and priority badge for a column.
+ * Shows ↑/↓ direction and numeric priority when multiple sort criteria exist.
+ * @param {number} colIdx - Column index
+ * @param {object} [st=state] - Relation state
+ * @returns {string} HTML string with sort indicator, or empty string if column is not sorted
+ */
 function getSortIndicator(colIdx, st = state) {
   const criterion = getSortCriteria(st).find(c => c.column === colIdx);
   if (!criterion) return '';
@@ -1529,6 +1904,16 @@ function getSortIndicator(colIdx, st = state) {
   return `<span class="sort-indicator">${arrow}${priority}</span>`;
 }
 
+/**
+ * Applies conditional formatting rules to a table cell. Checks formatting rules for color,
+ * background, font weight/style, data bars (gradient fill based on min/max), and prepended icons.
+ * Also applies persisted cell colors from relation.colored_items.
+ * @param {*} value - Cell value to evaluate against conditions
+ * @param {number} colIdx - Column index
+ * @param {HTMLElement} cell - The TD element to style
+ * @param {number} rowIdx - Row index (for persisted color lookup)
+ * @param {object} [st=state] - Relation state
+ */
 function applyConditionalFormatting(value, colIdx, cell, rowIdx, st = state) {
   const rules = getFormatting(st)[colIdx];
   const type = st.columnTypes[colIdx];
@@ -1580,6 +1965,15 @@ function applyConditionalFormatting(value, colIdx, cell, rowIdx, st = state) {
   applyPersistedColor(colIdx, cell, rowIdx);
 }
 
+/**
+ * Applies persisted per-cell colors from relation.colored_items.
+ * Looks up the row's ID and checks if a color entry exists for this column+row combination.
+ * Auto-calculates contrast text color for readability.
+ * @param {number} colIdx - Column index
+ * @param {HTMLElement} cell - The TD element to style
+ * @param {number} rowIdx - Row index in items array
+ * @issue Uses global `state` instead of accepting `st` parameter — inconsistent with other functions
+ */
 function applyPersistedColor(colIdx, cell, rowIdx) {
   if (!state.relation || !state.relation.colored_items) return;
   if (!state.columnNames || !state.relation.items) return;
@@ -1606,6 +2000,15 @@ function applyPersistedColor(colIdx, cell, rowIdx) {
   }
 }
 
+/**
+ * Evaluates whether a cell value matches a conditional formatting rule.
+ * Supports: equals, gt, gte, lt, lte, isNull, isNotNull, contains, and activeFilter.
+ * All numeric comparisons are sequential (multiple conditions AND together).
+ * @param {*} value - The cell value
+ * @param {object} condition - The condition object with comparison operators
+ * @param {string} type - Column type (currently unused but available for type-specific logic)
+ * @returns {boolean} True if the value matches the condition
+ */
 function matchesFormattingCondition(value, condition, type) {
   if (condition.activeFilter) return hasActiveFilter();
   if (condition.equals !== undefined) return value === condition.equals;
@@ -1621,6 +2024,12 @@ function matchesFormattingCondition(value, condition, type) {
   return true;
 }
 
+/**
+ * Renders the full pagination bar including record counts, page size selector, navigation buttons,
+ * page input, multi-selection action menu, and cardinality warnings.
+ * Attaches event listeners for page navigation, size changes, and multi-action dropdown.
+ * @param {object} [st=state] - Relation state
+ */
 function renderPagination(st = state) {
   // Get container - from instance container or pagination container
   const paginationContainer = st.container
@@ -1758,6 +2167,13 @@ function renderPagination(st = state) {
   }
 }
 
+/**
+ * Synchronizes footer table column widths with the main table header widths.
+ * Uses requestAnimationFrame to wait for DOM rendering. Also syncs horizontal scroll
+ * between the main table wrapper and footer wrapper.
+ * @param {HTMLTableElement} mainTable - The main data table
+ * @param {HTMLTableElement} footerTable - The footer/stats table to sync
+ */
 function syncFooterColumnWidths(mainTable, footerTable) {
   // Wait for DOM to render, then sync widths
   requestAnimationFrame(() => {
@@ -1788,6 +2204,16 @@ function syncFooterColumnWidths(mainTable, footerTable) {
   }
 }
 
+/**
+ * Main table rendering function — the core of the relation display.
+ * Rebuilds the entire table DOM including: template mode banner, hierarchy breadcrumbs,
+ * column headers with sort indicators, data rows with cell formatting, group-by sections,
+ * footer statistics, pagination, and event listener attachment.
+ * Handles: filtering, sorting, RBAC enforcement, conditional formatting, drag-drop reorder,
+ * editable/readonly modes, multi-select checkboxes, and audit column collapsing.
+ * @param {object} [st=state] - Relation state
+ * @note This is the most called function — triggers a full DOM rebuild on every data change
+ */
 function renderTable(st = state) {
   try {
   syncItemsForMode(st);
@@ -2437,6 +2863,13 @@ function renderTable(st = state) {
 // Global flag to prevent menu close after long press
 let longPressJustTriggered = false;
 
+/**
+ * Adds long-press support to a DOM element. Triggers callback after holding for `duration` ms.
+ * Supports both mouse and touch events. Cancels on move or early release.
+ * @param {HTMLElement} element - The target element
+ * @param {Function} callback - Function called on long press with the triggering event
+ * @param {number} [duration=500] - Hold duration in milliseconds
+ */
 function addLongPressSupport(element, callback, duration = 500) {
   let pressTimer = null;
   let longPressTriggered = false;
@@ -2477,6 +2910,16 @@ function addLongPressSupport(element, callback, duration = 500) {
   element._wasLongPress = () => longPressTriggered;
 }
 
+/**
+ * Attaches all event listeners to the rendered table: header click (sort/column-select),
+ * header context-menu, select-all checkbox, row checkboxes, pagination controls,
+ * page-size selector, cell editing (change/input/focusout for inline edits), row ops buttons,
+ * double-click (hierarchy drill-down or configured action), nested relation cell buttons,
+ * long-press for row context menu, drag-and-drop row reordering, and hierarchy breadcrumb
+ * navigation. Called at the end of renderTable().
+ * @param {object} [st=state] - Relation state
+ * @param {HTMLElement|null} [container=null] - Override container (defaults to st.container)
+ */
 function attachTableEventListeners(st = state, container = null) {
   // Get the table container to scope event listener queries
   const tableContainer = container || el('.relation-table-container');
@@ -2770,6 +3213,13 @@ function attachTableEventListeners(st = state, container = null) {
   });
 }
 
+/**
+ * Updates a tri-state boolean checkbox DOM element. Cycles through true/false/null states
+ * with corresponding CSS classes (bool-tristate-true/false/null).
+ * Uses setTimeout to ensure DOM properties are set after the event cycle.
+ * @param {HTMLInputElement} checkbox - The checkbox element
+ * @param {boolean|null} value - The boolean value (true, false, or null for indeterminate)
+ */
 function updateBoolCheckbox(checkbox, value) {
   checkbox.classList.remove('bool-tristate-true', 'bool-tristate-false', 'bool-tristate-null');
   
@@ -2791,6 +3241,14 @@ function updateBoolCheckbox(checkbox, value) {
   }, 0);
 }
 
+/**
+ * Handles column sort click. Cycles through: unsorted → asc → desc → unsorted.
+ * When addToExisting is false, clears other sort criteria (single-column sort).
+ * When true, adds to existing multi-column sort (Shift+click behavior).
+ * @param {number} colIdx - Column index to sort by
+ * @param {boolean} addToExisting - If true, add to multi-sort; if false, replace sort
+ * @param {object} [st=state] - Relation state
+ */
 function handleSort(colIdx, addToExisting, st = state) {
   const existingIdx = getSortCriteria(st).findIndex(c => c.column === colIdx);
   
@@ -2841,7 +3299,14 @@ setHierarchyDeps({
 });
 
 
-// AI Panel functions
+/**
+ * Sends a question about the relation data to the AI backend (/api/ai/analyze).
+ * Displays loading state, handles filter-type responses (with apply button) and
+ * answer-type responses (HTML display). Logs entries to AI history.
+ * @param {string} question - The user's natural language question
+ * @param {object} [st=state] - Relation state
+ * @async
+ */
 async function askAI(question, st = state) {
   const aiView = st.container ? st.container.querySelector('.view-ai') : el('.view-ai');
   const responseDiv = aiView ? aiView.querySelector('.ai-response') : el('.ai-response');
@@ -2906,6 +3371,13 @@ async function askAI(question, st = state) {
   }
 }
 
+/**
+ * Applies AI-generated filter conditions to the relation. Translates AI condition operators
+ * (equals, contains, gt, gte, lt, lte, isNull, isNotNull) into the internal filter system.
+ * For comparison operators, pre-scans all rows to build a matching value set.
+ * @param {Array<{column: string, operator: string, value: *}>} conditions - AI filter conditions
+ * @param {object} [st=state] - Relation state
+ */
 function applyAIFilter(conditions, st = state) {
   conditions.forEach(cond => {
     const colIdx = st.columnNames.indexOf(cond.column);
@@ -2990,7 +3462,13 @@ const VIEW_TAB_ICONS = {
   agenda: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
 };
 
-// Render view tabs dynamically based on general_view_options
+/**
+ * Renders the view tab bar (Table, Cards, Pivot, Analysis, AI, Saved, etc.)
+ * dynamically based on rel_options.general_view_options. Creates left section (tabs)
+ * and right section (quick search, always-visible options, keyboard help badge).
+ * Hides Cards tab when hierarchy mode is active.
+ * @note Only operates on the global `state` — not parametrized for instances
+ */
 function renderViewTabs() {
   const viewTabs = el('.view-tabs');
   if (!viewTabs) return;
@@ -3147,9 +3625,13 @@ function renderViewTabs() {
   viewTabs.style.display = 'flex';
 }
 
-// Keyboard help tooltip functions
 let keyboardHelpTooltipEl = null;
 
+/**
+ * Shows a fixed-position keyboard shortcuts tooltip near the help badge.
+ * Positions above the badge by default, adjusts if near viewport edges.
+ * @param {MouseEvent} e - The mouseenter event from the help badge
+ */
 function showKeyboardHelpTooltip(e) {
   const badge = e.currentTarget;
   const rect = badge.getBoundingClientRect();
@@ -3202,6 +3684,9 @@ function showKeyboardHelpTooltip(e) {
   keyboardHelpTooltipEl.style.left = left + 'px';
 }
 
+/**
+ * Removes the keyboard help tooltip from the DOM.
+ */
 function hideKeyboardHelpTooltip() {
   if (keyboardHelpTooltipEl) {
     keyboardHelpTooltipEl.remove();
@@ -3209,6 +3694,12 @@ function hideKeyboardHelpTooltip() {
   }
 }
 
+/**
+ * Renders the group-by panel UI showing active grouping columns with value selectors.
+ * Each group column gets a dropdown of unique values with item counts.
+ * Includes remove-group and clear-all-groups buttons.
+ * @param {object} [st=state] - Relation state
+ */
 function renderGroupByPanel(st = state) {
   let panelContainer = null;
   if (st.container) {
@@ -3340,6 +3831,12 @@ function renderGroupByPanel(st = state) {
   });
 }
 
+/**
+ * Switches the active view (table/cards/pivot/analysis/ai/saved/structure/agenda) for the global state.
+ * Updates tab active states, toggles view content visibility, and shows/hides search/action bars.
+ * Triggers view-specific rendering (e.g., renderCardsView, initPivotConfig, renderAnalysis).
+ * @param {string} viewName - View key (e.g., 'table', 'cards', 'pivot')
+ */
 function switchView(viewName) {
   setCurrentView(state, viewName);
   
@@ -3388,6 +3885,12 @@ function switchView(viewName) {
   }
 }
 
+/**
+ * Renders the agenda/calendar view by extracting date columns and delegating to
+ * window.createAgendaView. Creates a calendar, legend, and drill-down area for day clicks.
+ * Falls back to a "not loaded" message if the agenda module isn't available.
+ * @param {object} st - Relation state (defaults to global state if null)
+ */
 function renderAgendaView(st) {
   if (!st) st = state;
   const container = st.container ? st.container.querySelector('.view-agenda') : elMain('.view-agenda');
@@ -3451,6 +3954,21 @@ function renderAgendaView(st) {
   }
 }
 
+/**
+ * Initializes a new relation instance inside a DOM container. This is the main entry point
+ * for creating embedded relation displays (nested relations, association drilldowns, etc.).
+ * Creates an independent instanceState from createRelationState(), resolves columns/types/atts,
+ * applies rel_options with defaults, builds the full DOM structure (tabs, table, pagination,
+ * detail panel), and attaches event listeners. Registers the instance in the global registry.
+ * @param {HTMLElement} container - DOM element to render the relation into
+ * @param {object} relationData - The relation JSON object (pot='relation')
+ * @param {object} [options] - Configuration options
+ * @param {boolean} [options.showJsonEditor=false] - Show the JSON editor textarea
+ * @param {boolean} [options.isNested=false] - Whether this is a nested/child instance
+ * @param {object} [options.parentAssociation=null] - Parent association link info
+ * @returns {object} The created instanceState
+ * @pattern Dependency injection via _deps objects set earlier in the file
+ */
 function initRelationInstance(container, relationData, options = {}) {
   try {
   const { showJsonEditor = false, isNested = false, parentAssociation = null } = options;
@@ -4117,7 +4635,11 @@ function initRelationInstance(container, relationData, options = {}) {
   }
 }
 
-// Initialize event listeners for a relation instance
+/**
+ * Initializes event listeners for a relation instance: view tab clicks, keyboard help badge,
+ * always-visible options menu, quick search input/clear, new row button, and association toolbar.
+ * @param {object} st - The instance state
+ */
 function initInstanceEventListeners(st) {
   const container = st.container;
   
@@ -4231,7 +4753,13 @@ function initInstanceEventListeners(st) {
   }
 }
 
-// Switch view for a specific instance
+/**
+ * Switches the active view for a specific relation instance (parametrized version of switchView).
+ * Hides all view wrappers within the instance scope (excluding nested relations), shows the
+ * selected view, and triggers view-specific rendering.
+ * @param {object} st - Instance state
+ * @param {string} view - View key ('table', 'cards', 'pivot', etc.)
+ */
 function switchViewForInstance(st, view) {
   setCurrentView(st, view);
   const container = st.container;
@@ -4366,11 +4894,18 @@ setAdvancedSearchDeps({
   resolveColumnKind: resolveColumnKind
 });
 
-// Wrapper functions for parametrized view rendering - all views use same code path
+/**
+ * Wrapper for renderCardsView with state parameter.
+ * @param {object} [st=state] - Relation state
+ */
 function renderCards(st = state) {
   renderCardsView(st);
 }
 
+/**
+ * Initializes pivot view configuration and binds the help badge toggle.
+ * @param {object} [st=state] - Relation state
+ */
 function renderPivot(st = state) {
   initPivotConfig(st);
   const container = st.container || document.querySelector(".relation-container");
@@ -4386,10 +4921,20 @@ function renderPivot(st = state) {
   }
 }
 
+/**
+ * Initializes correlation analysis configuration.
+ * @param {object} [st=state] - Relation state
+ */
 function renderCorrelation(st = state) {
   initCorrelationConfig(st);
 }
 
+/**
+ * Renders the Analysis view with sub-tabs (pairwise, matrix, clustering, multivariate).
+ * Clones and re-binds sub-tab click handlers, initializes the active sub-view,
+ * and sets up help badge toggles for each analysis panel.
+ * @param {object} [st=state] - Relation state
+ */
 function renderAnalysis(st = state) {
   const container = st.container || document.querySelector('.relation-container');
   if (!container) return;
@@ -4439,6 +4984,10 @@ function renderAnalysis(st = state) {
   setupPanelHelpBadge('.pairwise-help-badge', '.pairwise-help-panel');
 }
 
+/**
+ * Initializes the AI view and binds the help badge toggle.
+ * @param {object} [st=state] - Relation state
+ */
 function renderAI(st = state) {
   initAIView(st);
   const container = st.container || document.querySelector(".relation-container");
@@ -4454,11 +5003,23 @@ function renderAI(st = state) {
   }
 }
 
+/**
+ * Initializes the Saved Views panel.
+ * @param {object} [st=state] - Relation state
+ */
 function renderSaved(st = state) {
   initSavedView(st);
 }
 
 
+/**
+ * Legacy *WithState variant of askAI. Sends question to /api/ai/analyze with column context
+ * and sample data. Less complete than the parametrized askAI — consider removal.
+ * @param {string} question - The user's question
+ * @param {object} [st=state] - Relation state
+ * @async
+ * @deprecated Use askAI(question, st) instead
+ */
 async function askAIWithState(question, st = state) {
   if (!st.relation) return;
   
@@ -4491,6 +5052,13 @@ async function askAIWithState(question, st = state) {
 
 // renderTableWithState removed - using parametrized renderTable(st) directly
 
+/**
+ * Legacy *WithState variant of getSortIndicator. Uses ▲/▼ arrows instead of ↑/↓.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} HTML sort indicator string
+ * @deprecated Use getSortIndicator(colIdx, st) instead
+ */
 function getSortIndicatorWithState(st, colIdx) {
   const criteria = getSortCriteria(st);
   const sortInfo = criteria.find(c => c.column === colIdx);
@@ -4501,6 +5069,13 @@ function getSortIndicatorWithState(st, colIdx) {
   return criteria.length > 1 ? ` <span class="sort-indicator">${arrow}<sub>${position}</sub></span>` : ` <span class="sort-indicator">${arrow}</span>`;
 }
 
+/**
+ * Legacy *WithState variant of updateHeaderCheckbox. Operates on page indices only
+ * (vs all sorted indices in the parametrized version).
+ * @param {object} st - Relation state
+ * @param {HTMLElement} container - Container element
+ * @deprecated Use updateHeaderCheckbox(st, container) instead
+ */
 function updateHeaderCheckboxWithState(st, container) {
   const headerCheckbox = container.querySelector('.select-all-checkbox');
   if (!headerCheckbox) return;
@@ -4520,6 +5095,13 @@ function updateHeaderCheckboxWithState(st, container) {
   }
 }
 
+/**
+ * Legacy *WithState variant of renderPagination. Renders a simpler pagination bar
+ * without multi-action menus or cardinality warnings.
+ * @param {object} st - Relation state
+ * @param {HTMLElement} paginationDiv - The pagination container element
+ * @deprecated Use renderPagination(st) instead
+ */
 function renderPaginationWithState(st, paginationDiv) {
   const totalItems = getSortedIndices(st).length;
   const pageSize = getPageSize(st);
@@ -4551,6 +5133,17 @@ function renderPaginationWithState(st, paginationDiv) {
   `;
 }
 
+/**
+ * Legacy *WithState variant that delegates to createInputForType.
+ * @param {object} st - Relation state
+ * @param {string} type - Column type
+ * @param {*} value - Current value
+ * @param {number} rowIdx - Row index
+ * @param {number} colIdx - Column index
+ * @param {boolean} editable - Whether the input should be editable
+ * @returns {string} HTML input string
+ * @deprecated Use createInputForType directly
+ */
 function createInputForTypeWithState(st, type, value, rowIdx, colIdx, editable) {
   const colName = st.columnNames[colIdx];
   const options = st.options;
@@ -4559,6 +5152,17 @@ function createInputForTypeWithState(st, type, value, rowIdx, colIdx, editable) 
   return createInputForType(type, value, rowIdx, colIdx, editable);
 }
 
+/**
+ * Legacy *WithState variant of applyConditionalFormatting. Less complete — uses undefined
+ * evaluateCondition function instead of matchesFormattingCondition.
+ * @param {object} st - Relation state
+ * @param {*} value - Cell value
+ * @param {number} colIdx - Column index
+ * @param {HTMLElement} td - The TD element
+ * @param {number} rowIdx - Row index
+ * @deprecated Use applyConditionalFormatting(value, colIdx, cell, rowIdx, st) instead
+ * @issue References undefined `evaluateCondition` — will throw at runtime
+ */
 function applyConditionalFormattingWithState(st, value, colIdx, td, rowIdx) {
   const formatting = getFormatting(st);
   if (!formatting[colIdx]) return;
@@ -4573,6 +5177,13 @@ function applyConditionalFormattingWithState(st, value, colIdx, td, rowIdx) {
   }
 }
 
+/**
+ * Legacy *WithState variant of attachTableEventListeners. Attaches header sort, selection,
+ * pagination, cell editing, row ops, and double-click listeners for a specific instance.
+ * @param {object} st - Relation state
+ * @param {HTMLElement} container - The table container element
+ * @deprecated The parametrized attachTableEventListeners is integrated into renderTable
+ */
 function attachTableEventListenersWithState(st, container) {
   const totalItems = getSortedIndices(st).length;
   const pageSize = getPageSize(st);
@@ -4707,6 +5318,13 @@ function attachTableEventListenersWithState(st, container) {
   });
 }
 
+/**
+ * Legacy *WithState variant of handleSort. Same cycle logic (unsorted→asc→desc→unsorted).
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @param {boolean} addToExisting - Whether to add to multi-sort
+ * @deprecated Use handleSort(colIdx, addToExisting, st) instead
+ */
 function handleSortWithState(st, colIdx, addToExisting) {
   const criteria = getSortCriteria(st);
   const existingIdx = criteria.findIndex(c => c.column === colIdx);
@@ -4728,6 +5346,12 @@ function handleSortWithState(st, colIdx, addToExisting) {
   renderTable(st);
 }
 
+/**
+ * Legacy *WithState variant of toggleSelectAll. Operates on current page indices only.
+ * @param {object} st - Relation state
+ * @param {HTMLElement} container - Container element
+ * @deprecated Use toggleSelectAll(st) instead
+ */
 function toggleSelectAllWithState(st, container) {
   const pageIndices = getCurrentPageIndices(st);
   const allSelected = pageIndices.every(idx => getSelectedRows(st).has(idx));
@@ -4741,6 +5365,13 @@ function toggleSelectAllWithState(st, container) {
   renderTable(st);
 }
 
+/**
+ * Legacy *WithState variant for updating relation data from an inline input change.
+ * Handles boolean, int, float, and string types. Stamps audit fields and logs the operation.
+ * @param {object} st - Relation state
+ * @param {HTMLInputElement} input - The changed input element (with data-row and data-col)
+ * @deprecated Use updateRelationFromInput(input, st) instead
+ */
 function updateRelationFromInputWithState(st, input) {
   const rowIdx = parseInt(input.dataset.row);
   const colIdx = parseInt(input.dataset.col);
@@ -4773,6 +5404,14 @@ function updateRelationFromInputWithState(st, input) {
   }
 }
 
+/**
+ * Shows a simplified context menu for a column header in a nested instance.
+ * Offers sort ascending/descending, filter, and clear filter options.
+ * @param {object} st - Instance state
+ * @param {number} colIdx - Column index
+ * @param {number} x - Mouse X position
+ * @param {number} y - Mouse Y position
+ */
 function showColumnMenuForInstance(st, colIdx, x, y) {
   closeAllMenus();
   
@@ -4824,6 +5463,15 @@ function showColumnMenuForInstance(st, colIdx, x, y) {
   }, 10);
 }
 
+/**
+ * Shows a context menu for a row in a nested instance with line operations
+ * (view, edit, copy, new, delete, etc.) and bulk operations for selected rows.
+ * Respects cardinality constraints for row-adding operations.
+ * @param {object} st - Instance state
+ * @param {number} rowIdx - Row index
+ * @param {number} x - Mouse X position
+ * @param {number} y - Mouse Y position
+ */
 function showRowMenuForInstance(st, rowIdx, x, y) {
   closeAllMenus();
   
@@ -4889,6 +5537,13 @@ function showRowMenuForInstance(st, rowIdx, x, y) {
   }, 10);
 }
 
+/**
+ * Simple display formatter for values — a lighter alternative to formatCellValue.
+ * Handles boolean (✓/✗), relation (📋 count), and falls back to escaped string.
+ * @param {*} value - The value to format
+ * @param {string} type - Column type
+ * @returns {string} Formatted display string
+ */
 function formatValueForDisplay(value, type) {
   if (value === null || value === undefined) return '';
   if (type === 'boolean') return value ? '✓ true' : '✗ false';
@@ -4896,6 +5551,18 @@ function formatValueForDisplay(value, type) {
   return escapeHtml(String(value));
 }
 
+/**
+ * Generates HTML for an edit input based on column type. Handles 30+ types including:
+ * i18n, object, set/bag/tuple, multi-value, boolean, number (with spin buttons),
+ * select (with accordion), radio, textarea, date/datetime/time (with calendar),
+ * relation, pointer, file, guid, ulid, fid, credit_card, bank_account, regex, code,
+ * isbn, color (with palette), and range (with slider).
+ * @param {string} type - Column type
+ * @param {*} value - Current cell value
+ * @param {number} colIdx - Column index
+ * @param {object} st - Relation state
+ * @returns {string} HTML string for the edit input
+ */
 function createEditInputHtml(type, value, colIdx, st) {
   const att = getAtt(st, colIdx);
   if (type === 'i18n') {
@@ -5040,6 +5707,12 @@ function createEditInputHtml(type, value, colIdx, st) {
   }
 }
 
+/**
+ * Shows a basic statistics popup for a column in a nested instance.
+ * Displays count, min, max, and mean for numeric columns. Handles multi-value flattening.
+ * @param {object} st - Instance state
+ * @param {number} colIdx - Column index
+ */
 function showStatisticsPanelForInstance(st, colIdx) {
   const type = st.columnTypes[colIdx];
   const instBaseType = getMultiBaseType(type);
@@ -5117,6 +5790,17 @@ window._rb = {
   getFilteredIndices
 };
 
+/**
+ * Main initialization function for the RelationBuilder application.
+ * Sets up: language selector, theme manager, JSON editor toggle, entity load buttons,
+ * entity selector dropdown, format detection (relation vs raw object), parse/generate
+ * buttons, and creates the main relation instance. Also initializes the resize handle
+ * and sets up the schema entity sidebar.
+ * This function is called once on page load via `init()` at the bottom of the file.
+ * @note Contains nested helper functions: loadRelationFromEntity, updateRelationTitleH2,
+ *   createMainRelationInstance, createSecondRelationInstance, detectKind, objectToRelation,
+ *   relationToObject
+ */
 function init() {
   try {
   const langSelector = document.getElementById('lang-selector');
@@ -6438,6 +7122,12 @@ function init() {
   }
 }
 
+/**
+ * Sets up the resize handle for the table container, allowing users to drag to resize
+ * the table height. Supports both mouse and touch events. Uses page coordinates to
+ * handle scroll correctly. Auto-scrolls when the drag nears the bottom of the viewport.
+ * Persists the final height via setManualResizeHeight().
+ */
 function setupResizeHandle() {
   const container = el('.relation-table-container');
   const handle = container?.querySelector('.resize-handle');

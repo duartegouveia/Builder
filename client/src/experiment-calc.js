@@ -1,6 +1,41 @@
+/**
+ * @file experiment-calc.js
+ * @description Experimental measurement calculator with uncertainty/error propagation.
+ * Provides a UI for defining measured variables (with instrument type, resolution,
+ * and uncertainty), entering a mathematical expression, and computing the propagated
+ * uncertainty using the GUM (Guide to the Expression of Uncertainty in Measurement)
+ * partial-derivative method. Uses mathjs for symbolic differentiation via `error-utils.js`.
+ *
+ * Architecture: Vanilla JS with imperative DOM rendering. A single `state` object holds
+ * all variables, the expression, computation result, and UI toggle state. Each mutation
+ * triggers a full re-render of the affected sections (variables list and/or result panel).
+ *
+ * Patterns: Module-level singleton state, innerHTML-based rendering with event re-attachment,
+ * custom dropdown (select-trigger / select-content) without native <select>.
+ *
+ * Issues / Refactoring notes:
+ * - Re-renders the entire variables list on every change (no diffing), which re-attaches
+ *   all event listeners. Fine for small variable counts but would not scale.
+ * - `generateId` uses `Math.random` — not cryptographically secure, but acceptable here
+ *   since IDs are ephemeral and local.
+ * - No input sanitization on the expression string — relies on mathjs to reject invalid input.
+ * - The `init` function does not guard against being called multiple times (would add
+ *   duplicate listeners on the add-variable button and expression input).
+ * - `renderVariables` builds HTML via template literals with user-supplied variable names
+ *   embedded directly — potential XSS if variable names contained HTML, though in practice
+ *   names are short symbols entered by the user themselves.
+ */
 import './styles.css';
 import { computePropagation, calculateUncertainty } from './lib/error-utils.js';
 
+/**
+ * Application state singleton. Holds all mutable state for the calculator:
+ * - `variables`: array of measured variable definitions (id, name, value, type, resolution, uncertainty)
+ * - `expression`: the mathematical expression string entered by the user
+ * - `result`: the most recent computation result (or null if invalid/empty)
+ * - `showSteps`: whether the per-variable breakdown panel is expanded
+ * @type {{variables: Array<{id: string, name: string, value: number, type: string, resolution: number, uncertainty: number}>, expression: string, result: object|null, showSteps: boolean}}
+ */
 const state = {
   variables: [
     { id: '1', name: 'x', value: 10, type: 'analog', resolution: 0.1, uncertainty: 0.05 },
@@ -11,10 +46,37 @@ const state = {
   showSteps: false
 };
 
+/**
+ * Generates a short random alphanumeric ID string (9 characters, base-36).
+ * Used as ephemeral identifiers for variable entries within the current session.
+ *
+ * @returns {string} A 9-character random string (e.g., "k7f2m9x1p")
+ *
+ * @note Uses `Math.random` — not suitable for cryptographic or collision-critical
+ *       purposes, but sufficient for local UI element identification.
+ */
 function generateId() {
   return Math.random().toString(36).substr(2, 9);
 }
 
+/**
+ * Recalculates the propagated uncertainty for the current expression and variables.
+ * Updates `state.result` with the computation output or sets it to null on failure.
+ *
+ * Pre-conditions checked before computation:
+ * - Expression must be non-empty
+ * - At least one variable must exist
+ * - All variable names must be unique (duplicate names → result set to null)
+ *
+ * Delegates to `computePropagation` from `error-utils.js` which performs symbolic
+ * differentiation and GUM error propagation.
+ *
+ * @returns {void} Mutates `state.result` in place.
+ *
+ * @note Errors from mathjs (parse failures, undefined variables) are caught and
+ *       logged to console; `state.result` is set to null so the UI shows the
+ *       placeholder message.
+ */
 function recalculate() {
   try {
     if (!state.expression || state.variables.length === 0) {
@@ -35,6 +97,26 @@ function recalculate() {
   }
 }
 
+/**
+ * Renders the variables list into the `#variables-container` DOM element.
+ * Builds the full HTML for all variables using template literals and sets it via
+ * `innerHTML`, then calls `attachVariableListeners` to wire up event handlers.
+ *
+ * Each variable row includes:
+ * - Symbol (name) input
+ * - Numeric value input
+ * - Equipment type dropdown (analog / digital / custom)
+ * - Remove button (disabled when only one variable remains)
+ * - Resolution input (disabled for non-custom types, since it's instrument-defined)
+ * - Uncertainty display (read-only for analog/digital, editable for custom)
+ *
+ * @returns {void} Mutates the DOM directly.
+ *
+ * @note Full re-render on every call — all previous event listeners on child elements
+ *       are discarded when innerHTML is overwritten, replaced by `attachVariableListeners`.
+ * @note Variable names are interpolated into HTML without escaping — safe only because
+ *       the user controls all input in this single-user calculator context.
+ */
 function renderVariables() {
   const container = document.getElementById('variables-container');
   if (!container) return;
@@ -149,6 +231,28 @@ function renderVariables() {
   attachVariableListeners();
 }
 
+/**
+ * Renders the computation result into the `#result-container` DOM element.
+ * If `state.result` is non-null, displays:
+ * - The computed value (4 significant figures)
+ * - The propagated uncertainty (2 significant figures)
+ * - An expandable "Breakdown" section showing per-variable contributions:
+ *   symbolic partial derivative, evaluated derivative value, and percentage
+ *   contribution to total squared error
+ *
+ * If `state.result` is null (no valid computation), displays a placeholder message.
+ *
+ * Also attaches a click listener to the "Breakdown" toggle button to flip
+ * `state.showSteps` and re-render.
+ *
+ * @returns {void} Mutates the DOM directly.
+ *
+ * @note The contribution percentage is computed as `(step.contribution / totalError²) * 100`,
+ *       which correctly represents each variable's share of the total variance.
+ * @note Potential issue: if `state.result.error` is 0 (all derivatives are zero or all
+ *       uncertainties are zero), the contribution percentage calculation divides by zero,
+ *       producing `NaN%` or `Infinity%` in the display.
+ */
 function renderResult() {
   const container = document.getElementById('result-container');
   if (!container) return;
@@ -213,6 +317,27 @@ function renderResult() {
   }
 }
 
+/**
+ * Attaches event listeners to all interactive elements within the rendered variables list.
+ * Called after every `renderVariables()` since innerHTML replacement destroys previous listeners.
+ *
+ * Binds the following:
+ * - `[data-field="name"]` and `[data-field="value"]` inputs: on change, update the variable
+ *   (parsing numeric values for the "value" field)
+ * - `[data-field="resolution"]` inputs: on change, update resolution
+ * - `[data-field="uncertainty"]` inputs: on change, update uncertainty (only effective for
+ *   custom-type variables since analog/digital are read-only)
+ * - `[data-remove-id]` buttons: on click, remove the variable
+ * - `.select-trigger` buttons: on click, toggle the custom dropdown visibility, closing
+ *   any other open dropdowns
+ * - `.select-item` elements: on click, update the variable's type to the selected value
+ *
+ * @returns {void}
+ *
+ * @note Uses broad `querySelectorAll` selectors that match any element in the document
+ *       with these data attributes — safe here because this is a standalone page, but
+ *       could conflict if embedded alongside other components using the same attributes.
+ */
 function attachVariableListeners() {
   document.querySelectorAll('[data-field="name"], [data-field="value"]').forEach(input => {
     input.addEventListener('change', (e) => {
@@ -265,6 +390,22 @@ function attachVariableListeners() {
   });
 }
 
+/**
+ * Updates a single field of a variable identified by its ID, then recalculates
+ * and re-renders both the variables list and the result panel.
+ *
+ * Special behavior for type/resolution changes on non-custom instruments:
+ * automatically recalculates the uncertainty using `calculateUncertainty`
+ * (analog → resolution/2, digital → resolution).
+ *
+ * @param {string} id - The unique ID of the variable to update
+ * @param {string} field - The field name to update ('name', 'value', 'type', 'resolution', 'uncertainty')
+ * @param {string|number} value - The new value for the field
+ * @returns {void} Mutates `state.variables` in place, then triggers re-render.
+ *
+ * @note Creates a new array via `.map` (immutable update pattern at the array level),
+ *       but the overall state mutation is still imperative.
+ */
 function updateVariable(id, field, value) {
   state.variables = state.variables.map(v => {
     if (v.id !== id) return v;
@@ -285,6 +426,20 @@ function updateVariable(id, field, value) {
   renderResult();
 }
 
+/**
+ * Adds a new variable to the state with a default configuration and re-renders.
+ * Automatically picks the next available single-letter symbol name from the candidates
+ * list ['z', 't', 'm', 'v', 'a', 'b', 'c'], falling back to 'varN' if all are taken.
+ *
+ * New variables default to analog type with resolution=1 and uncertainty=0.5 (= 1/2).
+ *
+ * @returns {void} Mutates `state.variables` by pushing a new entry, then triggers
+ *          recalculation and full re-render.
+ *
+ * @note The candidate list is limited to 7 names; for large variable counts, names
+ *       become generic ('var3', 'var4', etc.). The candidate list intentionally avoids
+ *       'x' and 'y' since they are used in the default initial state.
+ */
 function addVariable() {
   const usedNames = state.variables.map(v => v.name);
   const candidates = ['z', 't', 'm', 'v', 'a', 'b', 'c'];
@@ -304,6 +459,16 @@ function addVariable() {
   renderResult();
 }
 
+/**
+ * Removes a variable by its ID from the state and re-renders.
+ * The UI prevents removal when only one variable remains (button is disabled),
+ * but this function does not enforce that constraint — it will happily remove
+ * the last variable if called directly.
+ *
+ * @param {string} id - The unique ID of the variable to remove
+ * @returns {void} Mutates `state.variables` via filter, then triggers
+ *          recalculation and full re-render.
+ */
 function removeVariable(id) {
   state.variables = state.variables.filter(v => v.id !== id);
   recalculate();
@@ -311,6 +476,22 @@ function removeVariable(id) {
   renderResult();
 }
 
+/**
+ * Initializes the calculator application. Called once on DOMContentLoaded.
+ *
+ * Sets up:
+ * - Click listener on `#btn-add-variable` to add new variables
+ * - Input listener on `#input-expression` for live expression updates
+ * - Document-level click listener to close any open custom dropdowns
+ *   (implements "click outside to close" behavior for the equipment type selector)
+ * - Initial calculation and rendering of both variables and result panels
+ *
+ * @returns {void}
+ *
+ * @note No guard against multiple invocations — calling init() twice would add
+ *       duplicate listeners to the add-variable button and expression input.
+ *       Not a practical concern since DOMContentLoaded fires only once.
+ */
 function init() {
   document.getElementById('btn-add-variable')?.addEventListener('click', addVariable);
   

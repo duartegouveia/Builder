@@ -1,3 +1,11 @@
+/**
+ * Schema.org Taxon — taxonomic classification entity.
+ * Entities: 1 (Taxon)
+ * Hierarchy parent: Thing
+ * Format: Each entity is an exported JSON constant with { pot, guid, name, title, columns, rel_options, items }.
+ * Columns use attribute_kind arrays, i18n titles/descriptions (en, pt, es, it, de, fr), and typed sub-configs (association, pointer).
+ * Lines: ~181
+ */
 export const SCHEMA_TAXON_JSON = {
   "pot": "relation",
   "guid": "",

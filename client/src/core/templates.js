@@ -1,29 +1,142 @@
+/**
+ * @module core/templates
+ * @description Template mode management for relation entities.
+ *
+ * Implements a "template mode" pattern where users can create named sets of rows
+ * (template_items) that serve as reusable record blueprints. When template mode is
+ * active, `st.relation.items` is swapped to point at the template's row array, so all
+ * existing table operations (add, edit, delete) work transparently on template data.
+ *
+ * Key patterns:
+ * - **Reference-swap**: `enterTemplateMode` saves the real `items` array reference in
+ *   `_baseItems` and replaces `items` with the template array. `exitTemplateMode` reverses
+ *   the swap. This is a shallow reference swap — no deep cloning occurs.
+ * - **Dependency injection**: External functions (generateGuid, renderTable, etc.) are
+ *   injected via `setTemplateDeps` to avoid circular imports with relation-builder.
+ * - **Global state**: `window.templateName` tracks the active template name globally,
+ *   which means only one template mode can be active at a time across all entities.
+ *
+ * Potential issues flagged:
+ * - DATA CORRUPTION RISK: `enterTemplateMode` does a shallow reference swap. If any code
+ *   holds a stale reference to the original `items` array and mutates it, changes may be
+ *   lost or applied to the wrong dataset.
+ * - NO DEEP CLONE in `applyTemplate`: rows are shallow-copied with spread (`[...templateRow]`).
+ *   If row cells contain objects/arrays (e.g., association values), both template and applied
+ *   rows will share the same nested references.
+ * - `_baseItems` is never cleaned up: after `exitTemplateMode`, `_baseItems` remains on the
+ *   relation object. Re-entering template mode will skip saving `_baseItems` if it already
+ *   exists, which is correct but relies on the reference still being valid.
+ * - `window.templateName` is global: switching entities while in template mode does not
+ *   auto-exit, potentially causing `syncItemsForMode` to operate on the wrong entity.
+ * - `totalRecords` is computed in `showTemplateApplyDialog` but never used (dead code).
+ */
+
+/** @type {Object} Injected dependencies from the host module */
 let _deps = {};
 
+/**
+ * Injects external dependencies needed by this module.
+ * Uses the dependency-injection pattern to break circular imports with relation-builder.
+ * @param {Object} deps - Dependency map containing: all_entities, getNextNegativeId,
+ *   generateGuid, generateUlid, generateFid, resolveColumnKind, showToast, renderTable
+ */
 export function setTemplateDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Returns the global entity map from injected deps.
+ * @returns {Object} Map of entity name → entity state objects
+ */
 function getAllEntities() { return _deps.all_entities || {}; }
+
+/**
+ * Generates a new negative ID for template-applied rows (avoids collision with real IDs).
+ * Falls back to `-Date.now()` string if dep not injected.
+ * @returns {string} A negative numeric string ID
+ */
 function getNextNegativeId() { return _deps.getNextNegativeId ? _deps.getNextNegativeId() : String(-Date.now()); }
+
+/**
+ * Generates a new GUID. Falls back to `crypto.randomUUID()` if dep not injected.
+ * @returns {string} A UUID v4 string
+ */
 function generateGuid() { return _deps.generateGuid ? _deps.generateGuid() : crypto.randomUUID(); }
+
+/**
+ * Generates a new ULID. Returns empty string if dep not injected.
+ * @returns {string} A ULID string or empty string
+ */
 function generateUlid() { return _deps.generateUlid ? _deps.generateUlid() : ''; }
+
+/**
+ * Generates a formatted ID (FID) based on column config and relation context.
+ * Returns empty string if dep not injected.
+ * @param {Object} cfg - FID configuration object
+ * @param {Object} rel - The relation object (used for sequence counters)
+ * @returns {string} A formatted ID string or empty string
+ */
 function generateFid(cfg, rel) { return _deps.generateFid ? _deps.generateFid(cfg, rel) : ''; }
+
+/**
+ * Resolves the effective kind of a column definition.
+ * Falls back to 'string' if dep not injected.
+ * @param {*} colValue - Column definition (string kind name or object with attribute_kind)
+ * @returns {string} The resolved kind name
+ */
 function resolveColumnKind(colValue) { return _deps.resolveColumnKind ? _deps.resolveColumnKind(colValue) : 'string'; }
+
+/**
+ * Displays a toast notification. No-op if dep not injected.
+ * @param {string} msg - Toast message text
+ * @param {string} type - Toast type ('success', 'info', 'error', etc.)
+ */
 function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+
+/**
+ * Re-renders the table for the given state. No-op if dep not injected.
+ * @param {Object} st - Relation state object
+ */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
 
+/**
+ * Translation helper — delegates to `window.t()` or returns the key as-is.
+ * @param {string} k - Translation key
+ * @returns {string} Translated string or the key itself
+ */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+
+/**
+ * Formatted translation helper — delegates to `window.tf()` for interpolated translations.
+ * @param {string} k - Translation key
+ * @param {Object} v - Interpolation values
+ * @returns {string} Translated and interpolated string
+ */
 function tf(k, v) { return (window.tf || function(x) { return x; })(k, v); }
 
 if (typeof window !== 'undefined' && window.templateName === undefined) {
   window.templateName = '';
 }
 
+/**
+ * Checks whether the application is currently in template mode.
+ * Template mode is tracked via the global `window.templateName` — non-empty means active.
+ * @returns {boolean} True if a template is currently active
+ */
 export function isTemplateMode() {
   return typeof window !== 'undefined' && window.templateName !== '' && window.templateName != null;
 }
 
+/**
+ * Returns the active items array depending on whether template mode is active.
+ * In template mode, returns (and lazily initializes) the template's item array.
+ * In normal mode, returns `st.relation.items`.
+ *
+ * NOTE: Mutates `st.relation` by creating `template_items` and sub-arrays if missing.
+ *
+ * @param {Object} st - Relation state object with `st.relation.items` and optional `st.relation.template_items`
+ * @returns {Array} The active items array (real or template)
+ */
 export function getActiveItems(st) {
   if (!st || !st.relation) return [];
   if (isTemplateMode()) {
@@ -36,6 +149,13 @@ export function getActiveItems(st) {
   return st.relation.items;
 }
 
+/**
+ * Replaces the active items array depending on the current mode.
+ * In template mode, sets the template's item array. In normal mode, sets `st.relation.items`.
+ *
+ * @param {Object} st - Relation state object
+ * @param {Array} items - The new items array to assign
+ */
 export function setActiveItems(st, items) {
   if (!st || !st.relation) return;
   if (isTemplateMode()) {
@@ -46,11 +166,22 @@ export function setActiveItems(st, items) {
   }
 }
 
+/**
+ * Returns the list of template names defined on a single entity's relation.
+ * @param {Object} st - Relation state object
+ * @returns {string[]} Array of template names, or empty array if none
+ */
 export function getTemplateNames(st) {
   if (!st || !st.relation || !st.relation.template_items) return [];
   return Object.keys(st.relation.template_items);
 }
 
+/**
+ * Collects all unique template names across every entity in the system.
+ * Iterates all entities from `_deps.all_entities`, handling both `entitySt.relation`
+ * and direct `entitySt` structures (dual-format tolerance).
+ * @returns {string[]} Deduplicated array of template names across all entities
+ */
 export function getTemplateNamesAcrossAllEntities() {
   const all = getAllEntities();
   const names = new Set();
@@ -65,6 +196,13 @@ export function getTemplateNamesAcrossAllEntities() {
   return [...names];
 }
 
+/**
+ * Gathers summary info about a specific template across all entities.
+ * Returns which entities have rows for this template and how many.
+ * Skips entities with zero template rows.
+ * @param {string} templateName - The template name to look up
+ * @returns {Array<{entity: string, count: number}>} Per-entity record counts
+ */
 export function getTemplateInfo(templateName) {
   const all = getAllEntities();
   const info = [];
@@ -80,10 +218,29 @@ export function getTemplateInfo(templateName) {
   return info;
 }
 
+/**
+ * Ensures the `template_items` map exists on a relation object.
+ * Mutates `rel` in place by adding an empty object if missing.
+ * @param {Object} rel - Relation object (st.relation)
+ */
 export function ensureTemplateItems(rel) {
   if (!rel.template_items) rel.template_items = {};
 }
 
+/**
+ * Applies a named template by copying its rows into each entity's real `items` array.
+ * For each template row:
+ * 1. Shallow-copies the row array (`[...templateRow]`)
+ * 2. Regenerates identity columns (id, guid, ulid, fid) so applied rows get unique IDs
+ * 3. Stamps `_template_source` column (if present) with the template name
+ * 4. Pushes the new row into `rel.items`
+ *
+ * ISSUE: Only shallow-copies rows — nested objects/arrays in cells are shared between
+ * template and applied rows. Consider using `structuredClone` for full isolation.
+ *
+ * @param {string} templateName - The template to apply
+ * @returns {{totalCreated: number, entityCount: number}} Summary of rows created and entities affected
+ */
 export function applyTemplate(templateName) {
   const all = getAllEntities();
   let totalCreated = 0;
@@ -133,6 +290,20 @@ export function applyTemplate(templateName) {
   return { totalCreated, entityCount };
 }
 
+/**
+ * Enters template mode for a given state and template name.
+ * Performs a reference-swap: saves the current `items` in `_baseItems`, then points
+ * `items` at the template's row array. Sets `window.templateName` globally.
+ *
+ * ISSUE: If called while already in template mode for a different template, `_baseItems`
+ * will NOT be updated (guard: `if (!st.relation._baseItems)`), which is correct — it
+ * preserves the original real items. However, this means template-to-template switching
+ * leaves the intermediate template's items orphaned in `items` until `syncItemsForMode`
+ * or `exitTemplateMode` is called.
+ *
+ * @param {Object} st - Relation state object
+ * @param {string} templateName - Name of the template to activate
+ */
 export function enterTemplateMode(st, templateName) {
   if (!templateName) return;
   ensureTemplateItems(st.relation);
@@ -146,6 +317,15 @@ export function enterTemplateMode(st, templateName) {
   st.relation.items = st.relation.template_items[templateName];
 }
 
+/**
+ * Exits template mode by restoring `items` from `_baseItems` and clearing the global
+ * template name. Does NOT delete `_baseItems` from the relation (kept for potential re-entry).
+ *
+ * ISSUE: Does not validate `st` or `st.relation` — will throw if called with null/undefined.
+ * Contrast with `syncItemsForMode` which has null guards.
+ *
+ * @param {Object} st - Relation state object
+ */
 export function exitTemplateMode(st) {
   if (st.relation._baseItems) {
     st.relation.items = st.relation._baseItems;
@@ -153,6 +333,16 @@ export function exitTemplateMode(st) {
   window.templateName = '';
 }
 
+/**
+ * Synchronizes `st.relation.items` to match the current mode (template or normal).
+ * Called when re-rendering or switching context to ensure `items` points to the correct
+ * array. Essentially a defensive re-application of the reference-swap.
+ *
+ * In template mode: saves `_baseItems` if needed, points `items` at the template array.
+ * In normal mode: restores `items` from `_baseItems` if it exists.
+ *
+ * @param {Object} st - Relation state object (null-safe)
+ */
 export function syncItemsForMode(st) {
   if (!st || !st.relation) return;
   if (isTemplateMode()) {
@@ -169,6 +359,21 @@ export function syncItemsForMode(st) {
   }
 }
 
+/**
+ * Displays a modal dialog for entering template mode.
+ * Offers two options: select an existing template from a dropdown, or type a new
+ * template name. On confirm, calls `enterTemplateMode` and re-renders the table.
+ *
+ * UI pattern: Creates a full-screen overlay with centered dialog, built entirely
+ * via DOM API (no innerHTML). Dismissible by clicking the overlay backdrop.
+ *
+ * ISSUE: The `selectedName` variable is shared between the select dropdown and the
+ * text input. If user selects from dropdown then types in the input, the input wins
+ * (last-write). However, selecting from dropdown after typing does NOT clear the
+ * input's visual value, which could confuse users about which name will be used.
+ *
+ * @param {Object} st - Relation state object
+ */
 export function showTemplateEnterDialog(st) {
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -249,6 +454,18 @@ export function showTemplateEnterDialog(st) {
   document.body.appendChild(overlay);
 }
 
+/**
+ * Displays a modal dialog for applying an existing template to real data.
+ * Shows a selectable list of all templates across entities, with per-entity record counts.
+ * Skips the currently active template (if in template mode) to prevent self-application.
+ * On confirm, calls `applyTemplate` which copies template rows into real `items` arrays
+ * with regenerated identity columns, then shows a success toast and re-renders.
+ *
+ * ISSUE: `totalRecords` (line computing `info.reduce(...)`) is calculated but never used
+ * — this is dead code that could be removed or used for display.
+ *
+ * @param {Object} st - Relation state object
+ */
 export function showTemplateApplyDialog(st) {
   const allNames = getTemplateNamesAcrossAllEntities();
   if (allNames.length === 0) {

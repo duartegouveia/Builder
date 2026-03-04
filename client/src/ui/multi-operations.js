@@ -1,3 +1,38 @@
+/**
+ * @file multi-operations.js
+ * @description Multi-record operations module for the Relation Builder.
+ *
+ * Provides dialogs and logic for batch operations on checked (selected) rows:
+ * - **Multi View**: Side-by-side read-only comparison of 1–4 checked records with independent navigation.
+ * - **Multi Edit**: Side-by-side editable panels with per-panel save; supports type-aware value parsing.
+ * - **Group Edit**: Batch-update specific fields across all checked records; shows histograms of current values.
+ * - **Merge**: Combines multiple records into one; source panels provide radio-button field selection and
+ *   checkbox-based relation sub-item merging. Handles duplicate negative ID reassignment.
+ * - **Multi Copy**: Clones checked records N times with regenerated unique-kind values (guid, ulid, fid).
+ * - **Multi Delete**: Confirms and removes all checked records.
+ *
+ * Architecture:
+ * - Uses dependency injection (`setMultiOpsDeps`) to receive rendering, state, and translation functions
+ *   from the main relation-builder module, avoiding circular imports.
+ * - All dialogs use `showContentBasedOnMode` for consistent panel/popup rendering.
+ * - Multi-panel dialogs share a common infrastructure: `renderMultiPanelContent` for panel layout,
+ *   `buildMultiPanelNavigationHtml` for navigation, `alignMultiPanelFieldHeights` for visual alignment,
+ *   and `setupMultiPanelSyncScroll` for synchronised scrolling.
+ *
+ * Patterns:
+ * - Deferred event binding via `setTimeout(() => {...}, 0)` after dialog rendering to ensure DOM availability.
+ * - Panel positions tracked as a mutable array passed by reference across navigation callbacks.
+ * - `findNextAvailablePos` prevents multiple panels from showing the same record in edit/merge modes.
+ *
+ * Known issues / refactoring opportunities:
+ * - `showMergeDialog` destructures `getSelectedRows` twice (also as `_gs`), the alias is unused.
+ * - Value collection in save handlers (multi-edit, group-edit, merge) repeats type-specific parsing
+ *   logic (boolean/int/float/range) — could be extracted into a shared `extractInputValue(type, input)` utility.
+ * - The `removeSelectedRows` call in multi-delete passes `true` as a second argument but the parameter
+ *   semantics are not documented here — relies on the injected implementation.
+ * - `showMultiCopyDialog` and `showMultiDeleteDialog` require ≥2 checked records, but `showGroupEditDialog`
+ *   requires ≥1 — this inconsistency may be intentional but is not documented.
+ */
 import { CARDINALITY_BLOCKED_MULTI, DEFAULT_REL_OPTIONS } from '../core/constants.js';
 import { generateGuid } from '../kinds/guid.js';
 import { generateUlid } from '../kinds/ulid.js';
@@ -5,10 +40,27 @@ import { generateFid } from '../kinds/fid.js';
 
 let deps = {};
 
+/**
+ * Injects external dependencies used by all multi-operation functions.
+ * Uses the dependency-injection pattern to avoid circular imports — the caller
+ * (relation-builder.js) passes translation helpers, state accessors, rendering
+ * functions, and storage utilities as a single object.
+ * @param {Object} d - Dependency map containing t, tf, getSelectedRows, renderTable, etc.
+ */
 export function setMultiOpsDeps(d) {
   deps = d;
 }
 
+/**
+ * Builds the list of available multi-operations for the checked-actions menu.
+ * Each operation is enriched with an icon, translated label, and a disabled flag
+ * based on whether rows are selected and whether cardinality limits are reached.
+ * The available operations are controlled by `st.rel_options.general_multi_options`.
+ * @param {Object} st - Relation state object.
+ * @param {number} [selectedCount=0] - Number of currently selected (checked) rows.
+ * @param {number} [filteredCount=0] - Total number of rows after filtering.
+ * @returns {Array<{value: string, icon: string, label: string, disabled: boolean}>} Ordered operation descriptors.
+ */
 export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0) {
   const { t, tf, isCardinalityMaxReached } = deps;
   const multiOperationsMap = {
@@ -40,12 +92,29 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0)
     });
 }
 
+/**
+ * Generates an HTML string of `<option>` elements for the multi-operations `<select>` dropdown.
+ * Delegates to `getMultiOperationsList` for the data, then maps each entry to an option tag.
+ * @param {Object} st - Relation state object.
+ * @param {number} [selectedCount=0] - Number of selected rows.
+ * @param {number} [filteredCount=0] - Total filtered row count.
+ * @returns {string} Concatenated HTML option strings.
+ */
 export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0) {
   return getMultiOperationsList(st, selectedCount, filteredCount)
     .map(op => `<option value="${op.value}"${op.disabled ? ' disabled' : ''}>${op.icon} ${op.label}</option>`)
     .join('\n        ');
 }
 
+/**
+ * Generates an HTML string for the checked-actions popup menu (button-triggered dropdown).
+ * Renders each multi-operation as a `<button>` with a `data-action` attribute, wrapped
+ * in a `.checked-actions-wrapper` container with a trigger button.
+ * @param {Object} st - Relation state object.
+ * @param {number} [selectedCount=0] - Number of selected rows.
+ * @param {number} [filteredCount=0] - Total filtered row count.
+ * @returns {string} Complete HTML for the checked-actions dropdown menu.
+ */
 export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount = 0) {
   const { t } = deps;
   const items = getMultiOperationsList(st, selectedCount, filteredCount);
@@ -60,6 +129,15 @@ export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount =
   </div>`;
 }
 
+/**
+ * Dispatches a multi-operation action by name. Handles selection toggling (invert, select-all,
+ * deselect-all), row removal (remove-selected/unselected), and opens dialogs for multi-view,
+ * multi-edit, group-edit, merge, multi-copy, and multi-delete. After the action, calls the
+ * provided render function or the default `renderTable`.
+ * @param {Object} st - Relation state object.
+ * @param {string} action - Action identifier (e.g., 'invert-page', 'multi-edit', 'merge').
+ * @param {Object} [options={}] - Optional overrides: pageIndices, allIndices, renderFn.
+ */
 export function handleMultiAction(st, action, options = {}) {
   const { getPageSize, getCurrentPage, getSortedIndices, getSelectedRows, removeSelectedRows, removeUnselectedRows, renderTable } = deps;
   const { pageIndices = null, allIndices = null, renderFn = null } = options;
@@ -131,6 +209,15 @@ export function handleMultiAction(st, action, options = {}) {
   }
 }
 
+/**
+ * Builds the HTML navigation bar for a single panel in a multi-panel dialog.
+ * Includes first/prev/next/last buttons and a numeric input for direct position entry.
+ * Buttons are disabled when at the boundary of the checked records range.
+ * @param {number} panelIdx - Zero-based panel index (used in data-panel attributes).
+ * @param {number} currentRecordPos - Current position within checkedIndices.
+ * @param {number} totalChecked - Total number of checked records.
+ * @returns {string} HTML string for the navigation bar.
+ */
 export function buildMultiPanelNavigationHtml(panelIdx, currentRecordPos, totalChecked) {
   return `<div class="multi-panel-nav" data-panel="${panelIdx}">
     <button class="btn-page mp-first" data-panel="${panelIdx}" ${currentRecordPos <= 0 ? 'disabled' : ''}>⟨⟨</button>
@@ -144,6 +231,13 @@ export function buildMultiPanelNavigationHtml(panelIdx, currentRecordPos, totalC
   </div>`;
 }
 
+/**
+ * Aligns the heights of corresponding `.row-field` elements across all panels in a
+ * multi-panel dialog. Iterates field indices, finds the maximum height among panels
+ * at each index, and sets `minHeight` on all matching fields. Called via
+ * `requestAnimationFrame` after panel content is rendered.
+ * @param {HTMLElement} container - The container element holding all `.multi-panel` elements.
+ */
 export function alignMultiPanelFieldHeights(container) {
   const panels = container.querySelectorAll('.multi-panel');
   if (panels.length < 2) return;
@@ -162,6 +256,21 @@ export function alignMultiPanelFieldHeights(container) {
   });
 }
 
+/**
+ * Renders the content of all panels in a multi-panel dialog (view, edit, merge modes).
+ * Clears and rebuilds the `.multi-panels-grid`, creating one `.multi-panel` per panel.
+ * Each panel shows a navigation bar and the formatted row content for its current position
+ * in `checkedIndices`. For merge mode, the first panel is editable and subsequent panels
+ * are read-only with radio buttons for field selection. Initialises relation/file fields,
+ * sets up navigation events, scroll sync, and merge radio events as needed.
+ * @param {HTMLElement} container - Parent container with a `.multi-panels-grid` child.
+ * @param {Object} st - Relation state object.
+ * @param {number[]} checkedIndices - Array of selected row indices.
+ * @param {number[]} panelPositions - Current position within checkedIndices for each panel.
+ * @param {number} numPanels - Number of panels to render (1–4).
+ * @param {string} mode - Rendering mode: 'view' or 'edit'.
+ * @param {Object} [options={}] - Additional flags: isEdit, isMerge, mergeState.
+ */
 export function renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options = {}) {
   const { generateRowFormattedContent, initRelationFieldsInContainer, initFileFieldsInContainer } = deps;
   const { isEdit = false, isMerge = false, mergeState = null } = options;
@@ -201,6 +310,12 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
   setupMultiPanelSyncScroll(container);
 }
 
+/**
+ * Synchronises vertical scroll position across all `.multi-panel-body` elements
+ * within the container. When one panel body scrolls, all others are updated to
+ * the same `scrollTop`. Uses a `syncing` guard flag to prevent recursive scroll events.
+ * @param {HTMLElement} container - The multi-panel container element.
+ */
 export function setupMultiPanelSyncScroll(container) {
   const bodies = container.querySelectorAll('.multi-panel-body');
   if (bodies.length < 2) return;
@@ -218,6 +333,17 @@ export function setupMultiPanelSyncScroll(container) {
   });
 }
 
+/**
+ * Attaches change event listeners to `.merge-field-radio` inputs in merge dialogs.
+ * When a radio button is selected (choosing a source value from a non-edit panel),
+ * the corresponding input in the edit panel (panel 0) is updated with the source
+ * row's value. Handles type-specific value assignment for booleans, numbers, selects,
+ * and text inputs.
+ * @param {HTMLElement} container - The merge dialog container.
+ * @param {Object} st - Relation state object.
+ * @param {number[]} checkedIndices - Selected row indices.
+ * @param {number[]} panelPositions - Current panel positions.
+ */
 export function setupMergeRadioEvents(container, st, checkedIndices, panelPositions) {
   container.querySelectorAll('.merge-field-radio').forEach(radio => {
     radio.addEventListener('change', () => {
@@ -238,6 +364,19 @@ export function setupMergeRadioEvents(container, st, checkedIndices, panelPositi
   });
 }
 
+/**
+ * Wires up click/change events for multi-panel navigation buttons (first, prev, next, last)
+ * and the numeric position input. In edit mode, uses `findNextAvailablePos` to skip
+ * positions already occupied by other panels. Each navigation action updates the panel
+ * position and re-renders all panel content.
+ * @param {HTMLElement} container - The multi-panel container element.
+ * @param {Object} st - Relation state object.
+ * @param {number[]} checkedIndices - Selected row indices.
+ * @param {number[]} panelPositions - Mutable array of current positions per panel.
+ * @param {number} numPanels - Number of active panels.
+ * @param {string} mode - 'view' or 'edit'.
+ * @param {Object} options - Additional flags (isEdit, isMerge, etc.).
+ */
 export function setupMultiPanelNavEvents(container, st, checkedIndices, panelPositions, numPanels, mode, options) {
   const { isEdit = false, isMerge = false } = options;
   container.querySelectorAll('.multi-panel-nav').forEach(nav => {
@@ -273,6 +412,19 @@ export function setupMultiPanelNavEvents(container, st, checkedIndices, panelPos
   });
 }
 
+/**
+ * Finds the next unoccupied position for a panel, starting from `startPos` and
+ * moving in the given direction. A position is "occupied" if another panel already
+ * points to it. If no free position is found in the primary direction, reverses
+ * direction to search backwards. Falls back to the panel's current position if
+ * all positions are occupied.
+ * @param {number[]} panelPositions - Array of current positions for all panels.
+ * @param {number} currentPanel - Index of the panel being repositioned.
+ * @param {number} startPos - Starting position to search from.
+ * @param {number} total - Total number of checked records.
+ * @param {number} direction - Search direction: 1 (forward) or -1 (backward).
+ * @returns {number} The next available position index.
+ */
 export function findNextAvailablePos(panelPositions, currentPanel, startPos, total, direction) {
   let pos = startPos;
   while (pos >= 0 && pos < total) {
@@ -289,6 +441,14 @@ export function findNextAvailablePos(panelPositions, currentPanel, startPos, tot
   return panelPositions[currentPanel];
 }
 
+/**
+ * Computes the initial position mapping for multi-panel dialogs. Each panel starts
+ * at a sequential index (0, 1, 2, …), clamped to the last available checked record
+ * if there are fewer checked records than panels.
+ * @param {number} numPanels - Number of panels requested.
+ * @param {number} totalChecked - Total number of checked records.
+ * @returns {number[]} Array of initial position indices, one per panel.
+ */
 function getInitialPanelPositions(numPanels, totalChecked) {
   const positions = [];
   for (let i = 0; i < numPanels; i++) {
@@ -297,6 +457,13 @@ function getInitialPanelPositions(numPanels, totalChecked) {
   return positions;
 }
 
+/**
+ * Opens the Multi View dialog, showing side-by-side read-only panels for checked records.
+ * Users can navigate each panel independently through the checked records and adjust the
+ * number of panels (1–4). Uses `showContentBasedOnMode` for dialog rendering and
+ * `renderMultiPanelContent` for panel content. Panel count changes reset positions.
+ * @param {Object} st - Relation state object.
+ */
 function showMultiViewDialog(st) {
   const { t, tf, getSelectedRows, showToast, showContentBasedOnMode } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
@@ -333,6 +500,15 @@ function showMultiViewDialog(st) {
   }, 0);
 }
 
+/**
+ * Opens the Multi Edit dialog, showing side-by-side editable panels for checked records.
+ * Each panel displays its record in edit mode with input fields. The "Save" button
+ * collects values from all visible panels, writes them back to `st.relation.items`,
+ * re-renders the table, and outputs updated state. Handles type-specific value parsing
+ * (boolean, int, float, range). Panel navigation avoids duplicate positions via
+ * `findNextAvailablePos`.
+ * @param {Object} st - Relation state object.
+ */
 export function showMultiEditDialog(st) {
   const { t, tf, getSelectedRows, showToast, showContentBasedOnMode, renderTable, outputRelationState } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
@@ -394,6 +570,15 @@ export function showMultiEditDialog(st) {
   }, 0);
 }
 
+/**
+ * Opens the Group Edit dialog for batch-updating specific fields across all checked records.
+ * Displays all columns with a checkbox, a histogram of current values across checked rows,
+ * and an editable input (hidden until the checkbox is ticked). On save, only checked fields
+ * are written to all checked records simultaneously. Supports multi-value editors (e.g.,
+ * accordion selects) and standard input types. Shows a toast with the count of updated
+ * fields and records.
+ * @param {Object} st - Relation state object.
+ */
 export function showGroupEditDialog(st) {
   const { t, tf, getSelectedRows, getAtt, showToast, showContentBasedOnMode, renderTable, outputRelationState, escapeHtml, createEditInputHtml, initAccordionSelectsInContainer, initColorEditorsInContainer, isMultiBehavior } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
@@ -502,6 +687,16 @@ export function showGroupEditDialog(st) {
   }, 0);
 }
 
+/**
+ * Builds an HTML histogram showing the distribution of values for a given column
+ * across the checked records. Groups values by string representation, sorts by
+ * frequency (descending), and renders each as a row with the value and its count.
+ * Null/undefined values are displayed as "(null)".
+ * @param {Object} st - Relation state object.
+ * @param {number[]} checkedIndices - Indices of checked rows to aggregate.
+ * @param {number} colIdx - Column index to build the histogram for.
+ * @returns {string} HTML string containing the histogram rows.
+ */
 function buildFieldHistogram(st, checkedIndices, colIdx) {
   const { escapeHtml } = deps;
   const counts = {};
@@ -516,6 +711,19 @@ function buildFieldHistogram(st, checkedIndices, colIdx) {
   ).join('') + '</div>';
 }
 
+/**
+ * Opens the Merge dialog for combining multiple checked records into one. Panel 0
+ * is the editable "target" record; panels 1+ are read-only "source" records with
+ * radio buttons per field to select which value to pull into the target. For relation
+ * columns, checkboxes allow selecting individual sub-items to merge. On execute:
+ * updates the target row with collected values, merges selected relation sub-items
+ * (handling duplicate negative IDs), removes all non-target checked rows from items,
+ * resets filters/sorted indices, logs the merge operation, and refreshes the table.
+ *
+ * Note: Destructures `getSelectedRows` twice (as both `getSelectedRows` and `_gs`) —
+ * the `_gs` alias is unused and could be removed.
+ * @param {Object} st - Relation state object.
+ */
 export function showMergeDialog(st) {
   const { t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode, renderTable, outputRelationState, escapeHtml, getSelectedRows: _gs, setFilteredIndices, setSortedIndices, getFilteredIndices, getRowId, buildRowRecord, logOperation } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
@@ -624,6 +832,15 @@ export function showMergeDialog(st) {
   }, 0);
 }
 
+/**
+ * Injects radio buttons into the edit panel (panel 0) of a merge dialog. For each
+ * editable field (non-id, non-relation), adds a pre-checked radio input as the first
+ * child of the `.row-field` element, allowing the user to confirm or switch the source
+ * for that field's value. The radio's `name` attribute groups all panels per column.
+ * @param {HTMLElement} panelDiv - The edit panel's DOM element.
+ * @param {Object} st - Relation state object.
+ * @param {number} rowIdx - Row index of the record displayed in the edit panel.
+ */
 function injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx) {
   const fields = panelDiv.querySelectorAll('.row-field');
   fields.forEach(field => {
@@ -648,6 +865,19 @@ function injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx) {
   });
 }
 
+/**
+ * Generates HTML content for a read-only source panel in the merge dialog (panels 1+).
+ * For each column: renders a radio button (to select this panel's value as the merge
+ * source), the field label, and the formatted display value. For relation columns,
+ * renders checkboxes for each sub-item allowing selective merging of nested records.
+ * Uses top-down or horizontal layout based on `st.rel_options.label_field_top_down`.
+ * @param {Object} st - Relation state object.
+ * @param {Array} row - The row data array for this panel's record.
+ * @param {number} rowIdx - The row's index in `st.relation.items`.
+ * @param {Object} mergeState - Shared merge state tracking radio selections.
+ * @param {number} panelIdx - The panel index (1-based for source panels).
+ * @returns {string} HTML string for the panel content.
+ */
 function generateMergePanelContent(st, row, rowIdx, mergeState, panelIdx) {
   const { escapeHtml, formatValueForViewDisplay } = deps;
   const labelTopDown = st.rel_options.label_field_top_down !== false;
@@ -683,6 +913,14 @@ function generateMergePanelContent(st, row, rowIdx, mergeState, panelIdx) {
   return html;
 }
 
+/**
+ * Opens the Multi Copy dialog, showing checked records in read-only panels with
+ * a numeric input to specify how many copies per record. On "Generate Copies":
+ * clones each checked row N times, assigning new negative IDs and regenerating
+ * unique-kind values (guid, ulid, fid). Appends copies to `st.relation.items`,
+ * resets filter/sort indices, logs the operation, and refreshes the table.
+ * @param {Object} st - Relation state object.
+ */
 export function showMultiCopyDialog(st) {
   const { t, tf, getSelectedRows, showToast, showContentBasedOnMode, renderTable, outputRelationState, setFilteredIndices, setSortedIndices, getFilteredIndices, getNextNegativeId, logOperation, getRowId } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
@@ -747,6 +985,12 @@ export function showMultiCopyDialog(st) {
   }, 0);
 }
 
+/**
+ * Opens the Multi Delete dialog, showing checked records in read-only panels with
+ * a "Delete All" button. On confirmation (via `showConfirmDialog`), removes all
+ * selected rows using `removeSelectedRows`, shows a success toast, and closes the dialog.
+ * @param {Object} st - Relation state object.
+ */
 export function showMultiDeleteDialog(st) {
   const { t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode, removeSelectedRows, renderTable } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));

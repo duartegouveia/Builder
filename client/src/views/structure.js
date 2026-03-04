@@ -6,25 +6,56 @@ import { renderDiagram, setupDiagramClickHandler, runClustering, addClustersAsCo
 
 let _deps = {};
 
+/**
+ * Injects external dependencies used throughout the structure module.
+ * Uses the dependency-injection pattern common across the codebase to avoid
+ * circular imports. Dependencies include DOM helpers (el, elMain), attribute
+ * accessors (getAtt, isAttObject, getAttDisplayName), translation (translateKind),
+ * column resolution (resolveAttColumns, buildColumnDependencies), and UI helpers
+ * (renderTable, updateJsonOutput, showToast, buildObjectEditor).
+ * @param {Object} deps - Map of dependency name to function reference.
+ */
 export function setStructureDeps(deps) {
   _deps = deps;
 }
 
+/** @param {string} k - Translation key. @returns {string} Translated string via global t(). */
 function t(k) { return (window.t || function(x) { return x; })(k); }
+/** @param {string} k - Translation key with placeholders. @param {Object} v - Replacement values. @returns {string} Formatted translated string via global tf(). */
 function tf(k, v) { return (window.tf || function(x) { return x; })(k, v); }
+/** @param {string} sel - CSS selector. @param {Object} [st] - State object. @returns {Element|null} DOM element within the state container. */
 function el(sel, st) { return _deps.el(sel, st || state); }
+/** @param {string} sel - CSS selector. @param {Object} [st] - State object. @returns {Element|null} DOM element within the main container. */
 function elMain(sel, st) { return _deps.elMain(sel, st || state); }
+/** @param {Object} st - State object. @param {number} colIdx - Column index. @returns {Object} The attribute config object for the column. */
 function getAtt(st, colIdx) { return _deps.getAtt(st, colIdx); }
+/** @param {*} colValue - A column definition value. @returns {boolean} True if the value is an att config object (not a simple type string). */
 function isAttObject(colValue) { return _deps.isAttObject(colValue); }
+/** @param {Object} st - State object. @param {number} colIdx - Column index. @returns {string} The user-facing display name for the column. */
 function getAttDisplayName(st, colIdx) { return _deps.getAttDisplayName(st, colIdx); }
+/** @param {string} kind - Kind identifier. @returns {string} The kind name translated to the current UI language. */
 function translateKind(kind) { return _deps.translateKind(kind); }
+/** @param {Object} columns - The relation's columns definition object. @returns {{names: string[], types: string[], atts: Object[]}} Resolved column metadata arrays. */
 function resolveAttColumns(columns) { return _deps.resolveAttColumns(columns); }
+/** @param {Object} st - State object. Rebuilds internal column dependency graph (lookups, expressions, etc.). */
 function buildColumnDependencies(st) { return _deps.buildColumnDependencies(st); }
+/** @param {Object} st - State object. Re-renders the JSON output panel to reflect current state. */
 function updateJsonOutput(st) { return _deps.updateJsonOutput(st); }
+/** @param {Object} st - State object. Re-renders the main table view. */
 function renderTable(st) { return _deps.renderTable(st); }
+/** @param {string} msg - Toast message. @param {string} type - Toast type (success/error/info). @param {number} [dur] - Duration in ms. */
 function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+/** @param {Object} obj - Object to edit. @param {boolean} editable - Whether fields are editable. @param {function} onChange - Callback on change. @param {string} [title] - Panel title. @returns {HTMLElement} An interactive object editor widget. */
 function buildObjectEditor(obj, editable, onChange, title) { return _deps.buildObjectEditor(obj, editable, onChange, title); }
 
+/**
+ * Returns the complete list of all supported attribute kind type identifiers.
+ * Used to populate kind-select dropdowns in the structure/column editor.
+ * Includes simple types (string, int, boolean, etc.), multi-value variants,
+ * specialized kinds (gps, qr_code, tabsheet, group), and identifier kinds
+ * (guid, ulid, isbn, fid, credit_card, bank_account, regular_expression, code).
+ * @returns {string[]} Array of all kind type string identifiers.
+ */
 export function getAllKindTypes() {
   return [
     'id', 'string', 'textarea', 'int', 'float', 'boolean',
@@ -40,6 +71,14 @@ export function getAllKindTypes() {
   ];
 }
 
+/**
+ * Reverse-maps a resolved column type back to its ATT_KIND_MAP key.
+ * Iterates through ATT_KIND_MAP entries to find which kind maps to the given type.
+ * Falls back to returning the type itself if no mapping is found, making it
+ * safe for types that are their own kind (e.g., 'string', 'int').
+ * @param {string} type - The resolved column type (e.g., 'string', 'association').
+ * @returns {string} The ATT_KIND_MAP key, or the type unchanged if no mapping exists.
+ */
 export function getAttKindFromType(type) {
   for (const [kind, mapped] of Object.entries(ATT_KIND_MAP)) {
     if (mapped === type) return kind;
@@ -47,6 +86,16 @@ export function getAttKindFromType(type) {
   return type;
 }
 
+/**
+ * Builds an array of row descriptor objects for the structure view table.
+ * Each row captures column metadata: order index, internal name, resolved kind,
+ * whether it is an att object, display name, short name, a shallow copy of
+ * the att config, original kind, and the raw column definition.
+ * Used by renderStructure to populate the columns table and by change-application
+ * functions to track which columns have pending edits.
+ * @param {Object} st - The relation state object containing columnNames, relation.columns, columnTypes, etc.
+ * @returns {Array<Object>} Array of row descriptor objects, one per column.
+ */
 export function buildStructureColumnRows(st) {
   const rows = [];
   if (!st.columnNames || !st.relation?.columns) return rows;
@@ -73,6 +122,18 @@ export function buildStructureColumnRows(st) {
   return rows;
 }
 
+/**
+ * Converts a cell value from one column kind to another during kind changes.
+ * Handles conversions between numeric types (int, float, range), string types
+ * (string, textarea, password, email, tel, url, search, html), booleans,
+ * dates/datetimes/times, selects, colors, and the composite 'number' kind.
+ * Complex types (relation, file, pointer) cannot be converted and return null.
+ * Returns null when conversion is not feasible (e.g., non-hex string to color).
+ * @param {*} value - The current cell value to convert.
+ * @param {string} fromType - The source column kind.
+ * @param {string} toType - The target column kind.
+ * @returns {*} The converted value, or null if conversion is not possible.
+ */
 export function convertValueForKindChange(value, fromType, toType) {
   if (value === null || value === undefined) return null;
 
@@ -157,6 +218,16 @@ export function convertValueForKindChange(value, fromType, toType) {
   return null;
 }
 
+/**
+ * Determines whether a kind conversion is possible and whether it is lossless.
+ * Complex types (relation, file, pointer, association) cannot be converted to/from
+ * other types. Numeric-to-numeric and string-to-string conversions are always possible;
+ * float-to-int is flagged as lossy (truncation). All other conversions are marked as
+ * possible but lossy.
+ * @param {string} fromType - The source column kind.
+ * @param {string} toType - The target column kind.
+ * @returns {{possible: boolean, lossless: boolean}} Conversion feasibility descriptor.
+ */
 export function canConvertKind(fromType, toType) {
   if (fromType === toType) return { possible: true, lossless: true };
   const complexTypes = ['relation', 'file', 'pointer', 'association'];
@@ -174,6 +245,16 @@ export function canConvertKind(fromType, toType) {
   return { possible: true, lossless: false };
 }
 
+/**
+ * Builds a <select> element populated with all available column kinds, organized
+ * into three optgroups: simple types (id, string, int, etc.), ATT_KIND_MAP-derived
+ * kinds (excluding multi_ prefixed and already-listed simple kinds), and extended
+ * types (password, email, pointer, group, etc.). The currently selected kind is
+ * pre-selected. Fires onChange callback with the new kind value on change.
+ * @param {string} currentKind - The currently active kind to pre-select.
+ * @param {function(string):void} onChange - Callback invoked with the newly selected kind.
+ * @returns {HTMLSelectElement} The constructed select element.
+ */
 export function buildKindSelect(currentKind, onChange) {
   const select = document.createElement('select');
 
@@ -223,6 +304,21 @@ export function buildKindSelect(currentKind, onChange) {
   return select;
 }
 
+/**
+ * Builds the collapsible "Relation Options" panel for the structure view.
+ * Renders all rel_options fields organized into sections: General (editable,
+ * show_multicheck, etc.), Behavior (single_item_mode, double-click action),
+ * Cardinality (min/max), Candidate Keys (JSON editor), Hierarchy config,
+ * Is-A inheritance config, RBAC, Templates, Order (drag-drop, order column),
+ * Filters/derived columns toggles, View options checklist, Always-visible
+ * actions checklist, Line actions checklist, and Multi actions checklist.
+ * Uses a pending-changes pattern: edits are buffered until the user clicks Apply.
+ * Each field shows a "default" tag when its value matches DEFAULT_REL_OPTIONS.
+ * Sections with boolean toggles use tri-state checkboxes to select/deselect all.
+ * @param {Object} st - The relation state object with rel_options and relation.
+ * @param {function():void} reRender - Callback to re-render the structure view after apply.
+ * @returns {HTMLDivElement} The relation options panel element.
+ */
 export function buildRelOptionsPanel(st, reRender) {
   const panel = document.createElement('div');
   panel.className = 'rel-options-panel';
@@ -256,10 +352,12 @@ export function buildRelOptionsPanel(st, reRender) {
   const pending = {};
   let hasPending = false;
 
+  /** @param {string} key - Rel option key. @returns {*} The pending value if buffered, else the current rel_options value. */
   function getEffective(key) {
     return key in pending ? pending[key] : ro[key];
   }
 
+  /** @param {string} key - Rel option key. @returns {boolean} True if the effective value matches the DEFAULT_REL_OPTIONS default. */
   function isDefaultEffective(key) {
     const cur = getEffective(key);
     const def = dro[key];
@@ -267,12 +365,14 @@ export function buildRelOptionsPanel(st, reRender) {
     return cur === def;
   }
 
+  /** @param {string} key - Rel option key. @param {*} value - New value. Buffers a change and updates the apply bar visibility. */
   function markPending(key, value) {
     pending[key] = value;
     hasPending = true;
     updateApplyButtons();
   }
 
+  /** @returns {HTMLSpanElement} A small "default" badge element indicating the value matches the default. */
   function defaultTag() {
     const sp = document.createElement('span');
     sp.className = 'rel-options-default-tag';
@@ -280,6 +380,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return sp;
   }
 
+  /** @param {string} titleKey - Translation key for the section title. @param {Object} [triStateConfig] - If provided, adds a tri-state checkbox controlling all child toggles. @returns {HTMLDivElement} A collapsible section container. */
   function makeSection(titleKey, triStateConfig) {
     const sec = document.createElement('div');
     sec.className = 'rel-options-section';
@@ -310,6 +411,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return sec;
   }
 
+  /** @param {Object} config - Tri-state config with _triCheckbox and _childCheckboxes. Updates the parent checkbox's checked/indeterminate state based on children. */
   function updateTriState(config) {
     if (!config || !config._triCheckbox || !config._childCheckboxes.length) return;
     const checked = config._childCheckboxes.filter(c => c.checkbox.checked).length;
@@ -318,6 +420,7 @@ export function buildRelOptionsPanel(st, reRender) {
     config._triCheckbox.indeterminate = checked > 0 && checked < total;
   }
 
+  /** @param {string} labelKey - Translation key for the label. @param {string} optKey - The rel_options property key. @param {Object} [triStateConfig] - Optional tri-state parent config. @returns {HTMLLabelElement} A toggle row with checkbox, label, and default tag. */
   function makeToggleRow(labelKey, optKey, triStateConfig) {
     const row = document.createElement('label');
     row.className = 'rel-options-row rel-options-toggle-row';
@@ -345,6 +448,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return row;
   }
 
+  /** @param {string} labelKey - Translation key. @param {string} optKey - The rel_options key. @param {string} [placeholder] - Input placeholder. @returns {HTMLDivElement} A text input row with label and default tag. */
   function makeTextRow(labelKey, optKey, placeholder) {
     const row = document.createElement('div');
     row.className = 'rel-options-row rel-options-text-row';
@@ -367,6 +471,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return row;
   }
 
+  /** @param {string} labelKey - Translation key. @param {string} optKey - The rel_options key. @param {Object} [opts] - Options: min, placeholder, nullable. @returns {HTMLDivElement} A number input row with label and default tag. */
   function makeNumberRow(labelKey, optKey, opts = {}) {
     const row = document.createElement('div');
     row.className = 'rel-options-row rel-options-text-row';
@@ -391,6 +496,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return row;
   }
 
+  /** @param {string} labelKey - Translation key. @param {string} optKey - The rel_options key. @param {Array<{value:string, label:string}>} options - Select options. @returns {HTMLDivElement} A select dropdown row with label and default tag. */
   function makeSelectRow(labelKey, optKey, options) {
     const row = document.createElement('div');
     row.className = 'rel-options-row rel-options-text-row';
@@ -417,6 +523,7 @@ export function buildRelOptionsPanel(st, reRender) {
     return row;
   }
 
+  /** @param {string} titleKey - Translation key for section title. @param {string} optKey - The rel_options array key. @param {string[]} allItems - All possible checklist items. @returns {HTMLDivElement} A checklist section with tri-state parent checkbox and per-item toggles. */
   function makeChecklistSection(titleKey, optKey, allItems) {
     const triStateConfig = { _triCheckbox: null, _childCheckboxes: [] };
     const sec = document.createElement('div');
@@ -680,6 +787,7 @@ export function buildRelOptionsPanel(st, reRender) {
   applyBar.appendChild(cancelBtn);
   body.appendChild(applyBar);
 
+  /** Shows or hides the apply/cancel bar based on whether any pending changes exist. */
   function updateApplyButtons() {
     applyBar.style.display = hasPending ? '' : 'none';
   }
@@ -687,6 +795,17 @@ export function buildRelOptionsPanel(st, reRender) {
   return panel;
 }
 
+/**
+ * Builds the collapsible "Relation Info" panel showing editable metadata fields:
+ * relation name, i18n title (per language), and a JSON object editor for the
+ * relation's options (excluding internal keys like 'relation.single_item_mode').
+ * Changes to the name or title are applied immediately to the state; the title
+ * is also reflected in the DOM's `.relation-title` element. An "Apply" button
+ * triggers reinitRelationFromStructure to propagate changes.
+ * @param {Object} st - The relation state object with relation.name, relation.title, etc.
+ * @param {function():void} reRender - Callback to re-render after changes are applied.
+ * @returns {HTMLDivElement} The relation info panel element.
+ */
 export function buildRelationInfoPanel(st, reRender) {
   const panel = document.createElement('div');
   panel.className = 'relation-info-panel';
@@ -710,6 +829,7 @@ export function buildRelationInfoPanel(st, reRender) {
   const rel = st.relation;
   if (!rel) return panel;
 
+  /** @param {string} label - Field label. @param {string} value - Current value. @param {function(string):void} onChange - Callback on value change. @returns {HTMLDivElement} A labeled text input row. */
   const makeField = (label, value, onChange) => {
     const row = document.createElement('div');
     row.className = 'rel-options-row rel-options-text-row';
@@ -798,6 +918,34 @@ export function buildRelationInfoPanel(st, reRender) {
   return panel;
 }
 
+/**
+ * Main entry point for rendering the structure view (column editor).
+ * Manages the full lifecycle of the structure panel: toolbar with New/Delete/Cancel
+ * buttons, conversion info banners, the relation info panel, the columns table
+ * (with drag-and-drop reordering, inline editing, and detail panel expansion),
+ * the relation options panel, and the column detail editor.
+ *
+ * Internal state management uses closure variables: structureRows (column descriptors),
+ * selectedIdx/editingIdx (which row is selected/being edited), pendingChanges (buffered
+ * edits keyed by row index), detailIdx (which row's detail panel is open), and
+ * detailSnapshot (deep copy of att state at the moment the detail panel opened, used
+ * for cancel/restore).
+ *
+ * The inner render() function rebuilds the entire panel on each call (full re-render
+ * pattern). Drag-and-drop uses HTML5 drag events to reorder columns by splicing
+ * the columns object. Row clicks toggle selection/editing; double-click opens the
+ * detail editor. Mobile layout (<=480px) collapses the table into a simplified form.
+ *
+ * Issues noted:
+ * - Full DOM rebuild on every interaction (no virtual DOM or diffing); acceptable
+ *   for the typically small number of columns but could be slow for very wide relations.
+ * - The detailSnapshot save/restore logic is duplicated across click, dblclick, and
+ *   detail-button handlers — could be refactored into a shared helper.
+ * - pendingChanges uses numeric string keys from Object.entries; parseInt conversion
+ *   is needed in consumers.
+ *
+ * @param {Object} [st=state] - The relation state object. Defaults to the global state.
+ */
 export function renderStructure(st = state) {
   const structurePanel = st.container ? st.container.querySelector('.structure-panel') : elMain('.structure-panel');
   if (!structurePanel) return;
@@ -814,6 +962,7 @@ export function renderStructure(st = state) {
   let detailIdx = null;
   let detailSnapshot = null;
 
+  /** @param {number} rowIdx - Index of the row to apply changes for. Applies that row's pending changes, clears edit state, and reinitializes the relation. */
   function applyRowChanges(rowIdx) {
     const rowChanges = pendingChanges[rowIdx];
     if (!rowChanges) { editingIdx = null; detailIdx = null; detailSnapshot = null; render(); return; }
@@ -824,6 +973,7 @@ export function renderStructure(st = state) {
     reinitRelationFromStructure(st);
   }
 
+  /** @returns {boolean} True if any row has buffered changes (kind, att, name, order, display, etc.). */
   function hasPendingChanges() {
     return Object.keys(pendingChanges).some(k => {
       const c = pendingChanges[k];
@@ -831,6 +981,7 @@ export function renderStructure(st = state) {
     });
   }
 
+  /** @returns {HTMLSpanElement} A drag-handle icon element (⠿) for drag-and-drop column reordering. */
   function buildDragHandle() {
     const handle = document.createElement('span');
     handle.className = 'structure-drag-handle';
@@ -839,12 +990,14 @@ export function renderStructure(st = state) {
     return handle;
   }
 
+  /** Full re-render of the structure panel: clears DOM, rebuilds toolbar, columns table, options panel, and detail editor. */
   function render() {
     structurePanel.innerHTML = '';
 
     const toolbar = document.createElement('div');
     toolbar.className = 'structure-toolbar';
 
+    /** Adds a new 'string' column with a unique auto-generated name, selects it for editing, and scrolls to it. */
     function addNewColumn() {
       let baseName = 'new_column';
       let name = baseName;
@@ -1421,6 +1574,51 @@ export function renderStructure(st = state) {
   render();
 }
 
+/**
+ * Renders the detailed column editor panel for a single column/attribute.
+ * Displayed below the columns table when a row's detail is expanded.
+ *
+ * The editor is organized into collapsible sections:
+ * - General: name (readonly), kind selector, display name (i18n), short name (i18n),
+ *   description (i18n), multiple, readonly, interface width, unique flags, validation
+ *   regex, in_group selector, and group-specific fields (dynamic_items preview).
+ * - Kind-specific properties: driven by KIND_FIELD_DEFS lookup table — renders
+ *   appropriate fields for number (group, min, max, step, decimal units, etc.),
+ *   range, date, pointer, select/radio (with inline options editor and external
+ *   source toggle), fid, code, and group kinds.
+ * - Visibility: toggle flags for all visible_in_* contexts.
+ * - Validation: mandatory, recommended, length min/max.
+ * - Display: prefix, suffix, label prefix/suffix, show_label, display_orientation.
+ * - Kind-specific (select/radio, range, pointer, association): additional config
+ *   including options editor with i18n support, pointer targets, allow_new/allow_new_fast
+ *   toggles, and JSON filter editor.
+ *
+ * If the column is not yet an att object, shows a "Convert to Att" button.
+ * Kind changes show a conversion info banner (lossless/lossy/impossible).
+ * Mobile layout (<=480px) renders a compact form with order, kind, display name,
+ * short name, and multiple fields above the sections.
+ *
+ * Inner helper functions:
+ * - makeSection(label, collapsed, buildBody): creates a collapsible section.
+ * - makeField(parent, label, type, value, onInput): creates a labeled form field
+ *   supporting text, number, checkbox, select, and i18n input types.
+ * - ensureChanges(): initializes pendingChanges[idx].att if needed.
+ * - normalizeOptions(opts): converts various options formats (array, object, i18n)
+ *   into a normalized [{key, items: [{key, i18n}]}] structure for the editor.
+ * - serializeOptions(entries): converts normalized entries back to the stored
+ *   {key: [{itemKey: {lang: label}}]} format.
+ * - buildOptionsEditor(entries): renders the full options editor DOM with add/remove.
+ *
+ * @param {Object} row - The structure row descriptor from buildStructureColumnRows.
+ * @param {number} idx - The row index in the structureRows array.
+ * @param {Object} st - The relation state object.
+ * @param {Array} structureRows - All structure row descriptors.
+ * @param {Object} pendingChanges - Map of row index to pending change objects.
+ * @param {function():void} reRender - Callback to trigger a full re-render.
+ * @param {function():void} onPanelSave - Callback when the panel's Save button is clicked.
+ * @param {function():void} onPanelCancel - Callback when the panel's Cancel button is clicked.
+ * @returns {HTMLDivElement} The column editor element.
+ */
 export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRender, onPanelSave, onPanelCancel) {
   const editor = document.createElement('div');
   editor.className = 'structure-att-editor';
@@ -1440,6 +1638,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     const mobileFields = document.createElement('div');
     mobileFields.className = 'structure-mobile-fields';
 
+    /** @param {string} label - Field label text. @param {HTMLElement} inputEl - The input element to display. @returns {HTMLDivElement} A compact mobile field wrapper with label and input. */
     const makeField = (label, inputEl) => {
       const wrap = document.createElement('div');
       wrap.className = 'structure-mobile-field';
@@ -1520,6 +1719,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
   }
   editor.appendChild(title);
 
+  /** @param {string} label - Section header text. @param {boolean} collapsed - Whether the section starts collapsed. @param {function(HTMLDivElement):void} buildBody - Callback to populate the section body. @returns {HTMLDivElement} A collapsible section with header toggle. */
   const makeSection = (label, collapsed, buildBody) => {
     const section = document.createElement('div');
     section.className = 'structure-section' + (collapsed ? ' collapsed' : '');
@@ -1537,6 +1737,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     return section;
   };
 
+  /** @param {HTMLElement} parent - Container to append the field to. @param {string} label - Field label text. @param {string} type - Input type: 'checkbox', 'select', 'i18n', 'number', or 'text'. @param {*} value - Current value (for select: [currentVal, options[]]). @param {function(*):void} onInput - Callback on value change. @returns {HTMLDivElement} The field wrapper element. */
   const makeField = (parent, label, type, value, onInput) => {
     const field = document.createElement('div');
     field.className = 'structure-field';
@@ -1611,6 +1812,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     return field;
   };
 
+  /** Ensures pendingChanges[idx] and pendingChanges[idx].att exist, initializing them as empty objects if absent. */
   const ensureChanges = () => {
     if (!pendingChanges[idx]) pendingChanges[idx] = {};
     if (!pendingChanges[idx].att) pendingChanges[idx].att = {};
@@ -1954,6 +2156,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           const currentOptions = currentAtt?.options || {};
           const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
 
+          /** @param {Object|Array} opts - Options in any supported format (array of strings, array of {key,label}, or {key: value} object). @returns {Array<{key:string, items:Array<{key:string, i18n:Object}>}>} Normalized options structure for the editor. */
           function normalizeOptions(opts) {
             const defLang = window.currentLang || 'pt';
             if (Array.isArray(opts)) {
@@ -1990,6 +2193,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             });
           }
 
+          /** @param {Array<{key:string, items:Array<{key:string, i18n:Object}>}>} optEntries - Normalized options entries. @returns {Object} Options in the stored format: {key: [{itemKey: {lang: label}}]}. */
           function serializeOptions(optEntries) {
             const result = {};
             optEntries.forEach(entry => {
@@ -2005,6 +2209,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
 
           const optEntries = normalizeOptions(currentOptions);
 
+          /** @param {Array<{key:string, items:Array<{key:string, i18n:Object}>}>} entries - Normalized options entries. @returns {HTMLDivElement} Interactive options editor DOM with add/remove entry/item controls and i18n inputs. */
           function buildOptionsEditor(entries) {
             const container = document.createElement('div');
             container.className = 'structure-options-entries';
@@ -2129,12 +2334,14 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           let editorContainer = buildOptionsEditor(optEntries);
           inlineWrap.appendChild(editorContainer);
 
+          /** Replaces the current options editor DOM with a freshly built one reflecting the current entries state. */
           function rebuildEditor() {
             const newEditor = buildOptionsEditor(optEntries);
             editorContainer.replaceWith(newEditor);
             editorContainer = newEditor;
           }
 
+          /** Serializes the current options entries and writes them to pendingChanges[idx].att.options. */
           function commitOptions() {
             ensureChanges();
             pendingChanges[idx].att.options = serializeOptions(optEntries);
@@ -2300,6 +2507,26 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
   return editor;
 }
 
+/**
+ * Applies a single column's pending changes to the relation state.
+ * Handles the following change types in order:
+ * 1. Kind change: converts all item values via convertValueForKindChange and updates
+ *    the column definition (att object's attribute_kind or simple type string).
+ * 2. Convert to att: wraps a simple column type into a full att object with DEFAULT_ATT.
+ * 3. Att property changes: merges pending att properties into the existing att object.
+ * 4. Display name / short name changes: updates att.name and att.short_name.
+ * 5. Multiple flag change: sets att.multiple (promotes to att object if needed).
+ * 6. Column rename: rebuilds the columns object with the new key, preserving order,
+ *    and renames the key in all item rows.
+ *
+ * Note: Column rename does not update references from other columns (e.g., in_group,
+ * pointer targets, association counterparts) — those must be updated separately.
+ *
+ * @param {number} idx - The row index (used for context, not directly for column lookup).
+ * @param {Object} row - The structure row descriptor (provides row.name, row.originalKind).
+ * @param {Object} st - The relation state object to mutate.
+ * @param {Object} changes - The pending changes object for this row.
+ */
 export function applySingleStructureChange(idx, row, st, changes) {
   if (!changes) return;
 
@@ -2366,6 +2593,21 @@ export function applySingleStructureChange(idx, row, st, changes) {
   }
 }
 
+/**
+ * Applies all pending structure changes across all columns.
+ * First applies per-column changes (kind, att, name, display name, etc.) via
+ * applySingleStructureChange for each entry in pendingChanges. Then processes
+ * column reordering: collects all rows with newOrder values, sorts them by
+ * target index, and splices columns into their new positions. Finally re-resolves
+ * column metadata (names, types, atts) and rebuilds column dependencies.
+ *
+ * Order changes are applied after all other changes to ensure renamed columns
+ * are in place before reordering.
+ *
+ * @param {Object} st - The relation state object to mutate.
+ * @param {Array} structureRows - The current structure row descriptors.
+ * @param {Object} pendingChanges - Map of row index (string) to change objects.
+ */
 export function applyAllStructureChanges(st, structureRows, pendingChanges) {
   for (const [idxStr, changes] of Object.entries(pendingChanges)) {
     const idx = parseInt(idxStr);
@@ -2408,6 +2650,14 @@ export function applyAllStructureChanges(st, structureRows, pendingChanges) {
   buildColumnDependencies(st);
 }
 
+/**
+ * Initializes the diagram/clustering view within the analysis panel.
+ * Renders the clustering diagram via renderDiagram, sets up click handlers
+ * via setupDiagramClickHandler, and wires up the "Run Clustering" and
+ * "Add Clusters as Column" buttons with fresh event listeners (using
+ * cloneNode to remove any previously attached handlers).
+ * @param {Object} [st=state] - The relation state object. Defaults to the global state.
+ */
 export function initDiagramView(st = state) {
   renderDiagram(st);
   setupDiagramClickHandler(st);

@@ -1,14 +1,71 @@
+/**
+ * @module core/rbac
+ * @description Role-Based Access Control (RBAC) module providing:
+ * - Admin UI dialogs (permission matrix, effective permissions, role hierarchy, SoD panels)
+ * - Permission resolution with role inheritance (deny-takes-precedence model)
+ * - Enforcement functions that hide/disable UI elements based on permissions
+ * - Separation of Duty (SoD) conflict detection
+ *
+ * Architecture: RBAC data is stored as three relation entities (roles, actors, permissions)
+ * discovered by convention name. Column indices are resolved dynamically via Object.keys.
+ * Permission checks traverse role hierarchy (child→parent) and apply deny-overrides logic.
+ *
+ * Security concerns:
+ * - Client-side only enforcement — UI hiding is not a security boundary; server-side checks required
+ * - `checkPermission` returns `true` when no RBAC data configured or user has no roles — open by default
+ * - `getUserRoles` falls back to hardcoded 'DuarteGouveia' if no currentUser — test artifact, should be removed
+ * - Role hierarchy traversal uses visited set for cycle protection but no depth limit
+ * - Permission cache (`window._rbacCache`) is never auto-invalidated on data changes
+ * - Column index resolution via `Object.keys` depends on insertion order stability
+ * - `innerHTML` used in panel rendering — XSS risk if role/permission data contains HTML
+ * - SoD check is one-directional: only checks `mutually_exclusive_with` from role A→B, not B→A
+ * - `rbacEnforceColumnVisibility` sets `_rbac_hidden` flag but doesn't verify it's respected downstream
+ */
+
 let _allEntities = null;
 let _getAttFn = null;
 
+/**
+ * @function _setRbacDeps
+ * @description Injects external dependencies into the RBAC module using the dependency injection pattern.
+ * Called once during initialization to provide access to allEntities (for RBAC data discovery)
+ * and getAttFn (for column attribute access during enforcement).
+ * @param {Object} deps - Dependencies object
+ * @param {Object} [deps.allEntities] - Map of all loaded entity relations (used by getRbacData)
+ * @param {Function} [deps.getAttFn] - Function to get attribute config by (state, colIdx)
+ */
 export function _setRbacDeps(deps) {
   if (deps.allEntities) _allEntities = deps.allEntities;
   if (deps.getAttFn) _getAttFn = deps.getAttFn;
 }
 
+/**
+ * @function t
+ * @description Local translation helper. Delegates to window.t if available, otherwise returns the key as-is.
+ * @param {string} key - Translation key
+ * @returns {string} Translated string or the key itself
+ */
 function t(key) { return window.t ? window.t(key) : key; }
+
+/**
+ * @function tf
+ * @description Local formatted translation helper. Delegates to window.tf if available, otherwise returns the key.
+ * Used for translations with variable interpolation (e.g., SoD violation messages).
+ * @param {string} key - Translation key
+ * @param {Object} vars - Variables to interpolate into the translation
+ * @returns {string} Translated and formatted string or the key itself
+ */
 function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
 
+/**
+ * @function showRbacAdminDialog
+ * @description Opens a modal dialog with four tabbed panels for RBAC administration:
+ * Permission Matrix, Effective Permissions, Role Hierarchy, and Separation of Duty.
+ * Creates a full-screen overlay with a dialog container, tab bar, and panel content.
+ * Pattern: imperative DOM construction with inline styles for overlay/dialog positioning.
+ * Note: Overlay click-to-close is registered twice (lines 29 and 76) — harmless but redundant.
+ * Security: innerHTML not used for user data in this function, but delegated panels do use it.
+ */
 export function showRbacAdminDialog() {
   var rbac = getRbacData();
   var overlay = document.createElement('div');
@@ -77,6 +134,22 @@ export function showRbacAdminDialog() {
   document.body.appendChild(overlay);
 }
 
+/**
+ * @function buildPermissionMatrixPanel
+ * @description Builds the Permission Matrix panel showing a cross-tab table of roles × (resource:action).
+ * For each cell, calls `checkPermissionForRole` which resolves permissions through the role hierarchy.
+ * Uses deny-takes-precedence logic: if any matching rule is 'deny', result is false immediately;
+ * if any is 'allow', result is true; otherwise defaults to false (closed by default in this panel,
+ * unlike `checkPermission` which defaults to open).
+ *
+ * Pattern: Builds HTML table with innerHTML for headers, DOM elements for body cells.
+ * Security concern: Role names and resource identifiers are injected via innerHTML without escaping — XSS risk.
+ * Bug: The inner `checkPermissionForRole` function defaults to `false` when no matching permission found,
+ * but the exported `checkPermission` defaults to `true` — inconsistent default behavior.
+ *
+ * @param {Object|null} rbac - RBAC data object with roles, actors, permissions relations
+ * @returns {HTMLDivElement} Panel element containing the permission matrix table
+ */
 export function buildPermissionMatrixPanel(rbac) {
   var panel = document.createElement('div');
   panel.className = 'rbac-panel rbac-matrix-panel';
@@ -120,6 +193,17 @@ export function buildPermissionMatrixPanel(rbac) {
   thead += '</tr>';
   table.innerHTML = thead;
 
+  /**
+   * @function checkPermissionForRole
+   * @description Checks if a specific role (including inherited roles) has permission for a resource+action.
+   * Uses deny-overrides: any deny → false, any allow → true, no match → false.
+   * Note: This differs from the exported `checkPermission` which defaults to `true` on no match.
+   * @param {string} roleName - Role name to check
+   * @param {string} resType - Resource type
+   * @param {string} resId - Resource identifier
+   * @param {string} action - Action to check
+   * @returns {boolean} Whether the role is allowed the action
+   */
   function checkPermissionForRole(roleName, resType, resId, action) {
     var allRoles = new Set();
     getRoleHierarchy(roleName, rbac).forEach(function(r) { allRoles.add(r); });
@@ -168,6 +252,20 @@ export function buildPermissionMatrixPanel(rbac) {
   return panel;
 }
 
+/**
+ * @function buildEffectivePermissionsPanel
+ * @description Builds the Effective Permissions panel showing resolved permissions for a specific user.
+ * Provides a username input field and a check button that triggers `renderEffective()`.
+ * Resolves all roles (including inherited) and aggregates permissions with deny-overrides.
+ *
+ * Pattern: Interactive panel with event-driven re-rendering on button click.
+ * Bug: Default username fallback is hardcoded to 'DuarteGouveia' — should use empty string or prompt.
+ * Security concern: Username input is not sanitized before display, though textContent is used safely here.
+ * The result table uses innerHTML — role/resource names could contain HTML if data is malicious.
+ *
+ * @param {Object|null} rbac - RBAC data object
+ * @returns {HTMLDivElement} Panel element with username input and permissions table
+ */
 export function buildEffectivePermissionsPanel(rbac) {
   var panel = document.createElement('div');
   panel.className = 'rbac-panel rbac-effective-panel';
@@ -197,6 +295,12 @@ export function buildEffectivePermissionsPanel(rbac) {
   resultDiv.className = 'rbac-effective-result';
   panel.appendChild(resultDiv);
 
+  /**
+   * @function renderEffective
+   * @description Renders the effective permissions table for the currently entered username.
+   * Resolves user roles, expands hierarchy, and aggregates all matching permissions.
+   * Uses innerHTML to build the result table — XSS risk with unsanitized role/resource data.
+   */
   function renderEffective() {
     var username = input.value.trim();
     var roles = getUserRoles(username);
@@ -222,6 +326,20 @@ export function buildEffectivePermissionsPanel(rbac) {
   return panel;
 }
 
+/**
+ * @function buildRoleHierarchyPanel
+ * @description Builds the Role Hierarchy panel showing a tree visualization of role inheritance.
+ * Roles with no parent are rendered as root nodes; children are nested recursively.
+ * Roles are sorted by priority (descending) at each level.
+ *
+ * Pattern: Recursive tree builder using HTML string concatenation.
+ * Security concern: Role names injected via innerHTML without escaping — XSS risk.
+ * Possible bug: `buildTreeHtml` uses `depth` for margin-left indentation but also nests <ul> elements,
+ * resulting in double indentation (CSS list indent + explicit margin).
+ *
+ * @param {Object|null} rbac - RBAC data object
+ * @returns {HTMLDivElement} Panel element with role hierarchy tree
+ */
 export function buildRoleHierarchyPanel(rbac) {
   var panel = document.createElement('div');
   panel.className = 'rbac-panel rbac-hierarchy-panel';
@@ -244,6 +362,13 @@ export function buildRoleHierarchyPanel(rbac) {
     };
   });
 
+  /**
+   * @function buildTreeHtml
+   * @description Recursively builds nested HTML list for role hierarchy tree.
+   * @param {string} parentId - Parent role name to find children for
+   * @param {number} depth - Current nesting depth (used for margin indentation)
+   * @returns {string} HTML string with nested <ul>/<li> elements
+   */
   function buildTreeHtml(parentId, depth) {
     var children = roles.filter(function(r) { return r.parent === parentId; });
     if (children.length === 0) return '';
@@ -278,6 +403,21 @@ export function buildRoleHierarchyPanel(rbac) {
   return panel;
 }
 
+/**
+ * @function buildSoDPanel
+ * @description Builds the Separation of Duty panel showing SoD constraints and active violations.
+ * Displays a table of mutually exclusive roles and max member limits, then checks all actors
+ * for SoD violations using `checkSoDConflicts`.
+ *
+ * Pattern: HTML string concatenation for table rendering, then innerHTML assignment.
+ * Security concern: Actor names, usernames, and role names injected via innerHTML — XSS risk.
+ * Bug: SoD check is one-directional — only checks `mutually_exclusive_with` from the row's role,
+ * not the reverse direction. If Role A excludes Role B but Role B doesn't exclude Role A,
+ * the conflict may only be detected when checking users with Role A first in their role list.
+ *
+ * @param {Object|null} rbac - RBAC data object
+ * @returns {HTMLDivElement} Panel element with SoD constraints and violations
+ */
 export function buildSoDPanel(rbac) {
   var panel = document.createElement('div');
   panel.className = 'rbac-panel rbac-sod-panel';
@@ -358,6 +498,18 @@ export function buildSoDPanel(rbac) {
   return panel;
 }
 
+/**
+ * @function rbacEnforceMenuVisibility
+ * @description Hides menu items that require roles the current user does not have.
+ * Scans for elements with `data-required-roles` attribute (comma-separated role names)
+ * and hides those where the user has none of the required roles.
+ *
+ * Pattern: DOM query + attribute-driven visibility enforcement.
+ * Security: Client-side only — hidden elements can be revealed via DevTools.
+ * Note: Returns silently if no container, no RBAC data, or no current user.
+ *
+ * @param {HTMLElement|null} menuContainer - Container element to scan for role-restricted items
+ */
 export function rbacEnforceMenuVisibility(menuContainer) {
   if (!menuContainer) return;
   var rbac = getRbacData();
@@ -374,6 +526,18 @@ export function rbacEnforceMenuVisibility(menuContainer) {
   });
 }
 
+/**
+ * @function rbacEnforceRelationActions
+ * @description Hides/disables create, update, and delete action buttons based on RBAC permissions.
+ * Checks permissions for the current user against the relation's entity name.
+ *
+ * Pattern: Selector-based DOM enforcement with `checkPermission` calls.
+ * Security: Client-side only — buttons are hidden but not removed. Server must enforce independently.
+ * Note: Only checks 'create', 'update', 'delete' — does not check 'read', 'execute', or 'admin'.
+ * Bug: Uses CSS selectors that may not match all action buttons if custom button classes are used.
+ *
+ * @param {Object} st - Relation state object with container and relation.name
+ */
 export function rbacEnforceRelationActions(st) {
   if (!st || !st.container) return;
   const username = window.currentUser || '';
@@ -397,6 +561,20 @@ export function rbacEnforceRelationActions(st) {
   });
 }
 
+/**
+ * @function rbacEnforceColumnVisibility
+ * @description Marks columns as RBAC-hidden by setting `_rbac_hidden = true` on their attribute config.
+ * Iterates all columns and checks read permission for each column scoped to the entity.
+ *
+ * Pattern: Flag-based enforcement — sets a flag that downstream renderers should check.
+ * Security: Only sets a flag; relies on renderers to respect `_rbac_hidden`. If renderers don't check
+ * this flag, columns will still be visible.
+ * Note: Does not clear previously set `_rbac_hidden` flags — could leave stale hidden flags after
+ * permission changes.
+ *
+ * @param {Object} st - Relation state object with columnNames and relation.name
+ * @param {Function} [getAttFn] - Optional function to get attribute config, falls back to injected _getAttFn
+ */
 export function rbacEnforceColumnVisibility(st, getAttFn) {
   if (!st) return;
   const getAttFunc = getAttFn || _getAttFn;
@@ -415,6 +593,16 @@ export function rbacEnforceColumnVisibility(st, getAttFn) {
   });
 }
 
+/**
+ * @function rbacEnforceViewTabs
+ * @description Hides view tabs that the current user doesn't have read permission for.
+ * Queries `.view-tab` elements within the state's container and checks view-level permissions.
+ *
+ * Pattern: DOM query + permission-based visibility.
+ * Note: Uses `tab.dataset.view` to identify the view name. If the attribute is missing, the tab is skipped.
+ *
+ * @param {Object} st - Relation state object with container and relation.name
+ */
 export function rbacEnforceViewTabs(st) {
   if (!st || !st.container) return;
   const username = window.currentUser || '';
@@ -430,6 +618,19 @@ export function rbacEnforceViewTabs(st) {
   });
 }
 
+/**
+ * @function applyRbacEnforcement
+ * @description Orchestrates all RBAC enforcement: relation actions, column visibility, and view tabs.
+ * Silently returns if no RBAC data is configured (no roles/actors/permissions entities found).
+ * Wraps all enforcement in try-catch with silent error swallowing.
+ *
+ * Pattern: Facade function aggregating multiple enforcement checks.
+ * Issue: Empty catch block silently swallows errors — makes debugging RBAC issues difficult.
+ * Consider logging errors or at least logging to console in development mode.
+ *
+ * @param {Object} st - Relation state object
+ * @param {Function} [getAttFn] - Optional attribute getter function
+ */
 export function applyRbacEnforcement(st, getAttFn) {
   try {
     const rbac = getRbacData();
@@ -441,6 +642,21 @@ export function applyRbacEnforcement(st, getAttFn) {
   }
 }
 
+/**
+ * @function getRbacData
+ * @description Discovers and returns RBAC data by scanning all loaded entities for relations
+ * named 'roles'/'role', 'actors'/'actor', 'permissions'/'permission' (case-insensitive).
+ * Caches the result in `window._rbacCache` for subsequent calls.
+ *
+ * Pattern: Convention-over-configuration discovery with global caching.
+ * Issue: Cache is never auto-invalidated when entities are added/removed/renamed.
+ * Must call `invalidateRbacCache()` manually after entity changes.
+ * Issue: Name matching is loose — 'role' matches both singular and plural conventions,
+ * but could false-match entities named 'roleplay' or 'actor_schedule'.
+ * Note: Returns null if any of the three required entities is missing.
+ *
+ * @returns {Object|null} Object with { roles, actors, permissions } relation references, or null
+ */
 export function getRbacData() {
   if (window._rbacCache) return window._rbacCache;
   const allEntities = _allEntities || {};
@@ -457,16 +673,47 @@ export function getRbacData() {
   return window._rbacCache;
 }
 
+/**
+ * @function invalidateRbacCache
+ * @description Clears the cached RBAC data, forcing re-discovery on next `getRbacData()` call.
+ * Should be called after entity data changes that affect roles, actors, or permissions.
+ */
 export function invalidateRbacCache() {
   window._rbacCache = null;
 }
 
+/**
+ * @function rbacColIndex
+ * @description Finds the column index for a given column name in a relation's columns object.
+ * Uses `Object.keys` to get ordered column names and returns the indexOf match.
+ *
+ * Note: Relies on `Object.keys` insertion order, which is guaranteed in modern JS engines
+ * but the relation's columns object must have been constructed with consistent ordering.
+ *
+ * @param {Object} rel - Relation object with a `.columns` property
+ * @param {string} colName - Column name to find
+ * @returns {number} Column index (0-based), or -1 if not found
+ */
 export function rbacColIndex(rel, colName) {
   if (!rel || !rel.columns) return -1;
   var colKeys = Object.keys(rel.columns);
   return colKeys.indexOf(colName);
 }
 
+/**
+ * @function getUserRoles
+ * @description Resolves all roles assigned to a user by scanning the actors relation.
+ * Matches actors by username (supports both array and string comparison).
+ * Collects roles from matching actor rows (supports both array and single string role values).
+ *
+ * Bug: Falls back to hardcoded 'DuarteGouveia' when no username provided and no currentUser set.
+ * This is likely a development artifact and should be removed or replaced with empty string.
+ * Issue: Tries multiple column names for roles ('roles', 'actor_role', 'role') — fragile convention.
+ * Note: Does not deduplicate roles if a user appears in multiple actor rows.
+ *
+ * @param {string} [username] - Username to look up, defaults to window.currentUser or 'DuarteGouveia'
+ * @returns {string[]} Array of role names assigned to the user
+ */
 export function getUserRoles(username) {
   const rbac = getRbacData();
   if (!rbac) return [];
@@ -489,6 +736,23 @@ export function getUserRoles(username) {
   return roleNames;
 }
 
+/**
+ * @function getRoleHierarchy
+ * @description Traverses the role inheritance chain from a given role up to the root.
+ * Returns an array starting with the given role and including all ancestor roles.
+ * Uses a visited set to prevent infinite loops from circular parent references.
+ *
+ * Pattern: Iterative parent traversal with cycle detection.
+ * Note: Tries column names 'name'/'role_name' and 'parent_role'/'parent' for flexibility.
+ * Issue: No depth limit — deeply nested hierarchies could cause performance issues (though
+ * cycle detection prevents infinite loops).
+ * Issue: i18n-aware name comparison (object values) means the same role could resolve differently
+ * depending on `window.currentLang`, potentially causing hierarchy breaks across languages.
+ *
+ * @param {string} roleName - Starting role name
+ * @param {Object} [rbac] - RBAC data object, fetched via getRbacData() if not provided
+ * @returns {string[]} Array of role names from the given role up through its ancestors
+ */
 export function getRoleHierarchy(roleName, rbac) {
   rbac = rbac || getRbacData();
   if (!rbac) return [roleName];
@@ -517,6 +781,28 @@ export function getRoleHierarchy(roleName, rbac) {
   return hierarchy;
 }
 
+/**
+ * @function checkPermission
+ * @description Checks whether a user has permission for a specific resource type, resource ID, and action.
+ * Resolves all user roles (including inherited), then scans permission rules with deny-overrides logic:
+ * - Wildcards ('*') match any resource type, resource ID, or action
+ * - Any 'deny' match → immediately returns false
+ * - Any 'allow' match → sets allowed flag
+ * - No matching rules → returns true (open by default)
+ *
+ * Security concerns:
+ * - Returns `true` when no RBAC data is configured — open by default (fail-open, not fail-closed)
+ * - Returns `true` when user has no roles — users without role assignments get full access
+ * - Inconsistent with `checkPermissionForRole` in buildPermissionMatrixPanel which defaults to false
+ * - Permission order matters for deny detection but permissions are processed sequentially, not priority-sorted
+ * - i18n-aware role comparison could cause permission bypass if language settings differ
+ *
+ * @param {string} resourceType - Type of resource (e.g., 'relation', 'column', 'view')
+ * @param {string} resourceId - Resource identifier (e.g., entity name, 'entity.column')
+ * @param {string} action - Action to check (e.g., 'create', 'read', 'update', 'delete')
+ * @param {string} username - Username to check permissions for
+ * @returns {boolean} Whether the action is permitted
+ */
 export function checkPermission(resourceType, resourceId, action, username) {
   const rbac = getRbacData();
   if (!rbac) return true;
@@ -551,6 +837,20 @@ export function checkPermission(resourceType, resourceId, action, username) {
   return allowed !== null ? allowed : true;
 }
 
+/**
+ * @function getEffectivePermissions
+ * @description Computes the complete effective permissions map for a user across all defined permission rules.
+ * Returns an object keyed by "resourceType::resourceId::action" with values 'allow' or 'deny'.
+ * Uses deny-overrides: once a key is set to 'deny', it cannot be overridden back to 'allow'.
+ *
+ * Pattern: Aggregation scan with deny-takes-precedence merging.
+ * Note: Returns `{ all: 'allow' }` sentinel when no RBAC data — special case callers must handle.
+ * Issue: Does not expand wildcards — a permission with resource_type='*' creates a key like '*::entity::read'
+ * rather than expanding to all concrete resource types.
+ *
+ * @param {string} username - Username to compute effective permissions for
+ * @returns {Object} Map of "resourceType::resourceId::action" → 'allow'|'deny', or { all: 'allow' }
+ */
 export function getEffectivePermissions(username) {
   const rbac = getRbacData();
   if (!rbac) return { all: 'allow' };
@@ -577,6 +877,23 @@ export function getEffectivePermissions(username) {
   return effective;
 }
 
+/**
+ * @function checkSoDConflicts
+ * @description Detects Separation of Duty conflicts for a user by checking if any of their assigned
+ * roles are marked as mutually exclusive with each other. Returns pairs of conflicting roles.
+ *
+ * Pattern: Pairwise comparison of user roles against exclusion constraints.
+ * Bug: One-directional check — only looks at `mutually_exclusive_with` from role at index i,
+ * checking against roles at indices j > i. If Role B excludes Role A but Role A doesn't exclude
+ * Role B, the conflict is only detected if Role B appears first in the userRoles array.
+ * Bug: Uses column name 'name' for lookup but roles relation may use 'role_name' — inconsistent
+ * with `getRoleHierarchy` which tries both. Could fail to find the role row.
+ * Issue: `mutually_exclusive_with` can be array or string, but the `includes` check on the array
+ * doesn't handle i18n objects — if the exclusive value is an i18n object, comparison will fail.
+ *
+ * @param {string} username - Username to check for SoD conflicts
+ * @returns {Array<{role1: string, role2: string}>} Array of conflicting role pairs
+ */
 export function checkSoDConflicts(username) {
   const rbac = getRbacData();
   if (!rbac) return [];

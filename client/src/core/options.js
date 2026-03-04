@@ -1,19 +1,77 @@
+/**
+ * @module core/options
+ * @description Option source loading, resolution, and supplementary options management.
+ * Handles loading options from external entity sources, resolving i18n option labels,
+ * managing fixed/recently-used/most-used option subsets, and cache invalidation.
+ *
+ * Pattern: Uses a dependency-injection pattern via `_deps` for accessing shared functions
+ * (`isAttObject`) and global state (`all_entities`). A module-level Map is used for
+ * caching option source lookups (`_optionsSourceCache`).
+ *
+ * Inspection notes:
+ * - `loadOptionsFromSource` caches results indefinitely per session; if the source entity's
+ *   items change without calling `invalidateOptionsSourceCache`, stale data is served.
+ * - `resolveOptionsForDisplay` handles nested i18n objects and array values, but the array
+ *   branch joins items with `', '` which may not be suitable for all display contexts.
+ * - `getRecentlyUsedOptions` and `getMostUsedOptions` use threshold/minRows guards to avoid
+ *   showing supplementary sections for small option sets — good UX practice.
+ * - `updateRecentlyUsed` silently returns if no `currentUser` is set — could be surprising
+ *   in anonymous/guest scenarios.
+ * - `recalcMostUsed` iterates all rows on every call; for very large datasets this could be
+ *   a performance concern, though it's mitigated by being called only on save.
+ */
+
 let _deps = {};
 
+/**
+ * Sets the external dependencies used by this module.
+ * @param {Object} deps - Dependencies object.
+ * @param {Function} [deps.isAttObject] - Predicate to check if a column value is an attribute object.
+ * @param {Object} [deps.all_entities] - Map of all loaded entity states keyed by entity name.
+ */
 export function setOptionsDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Checks whether a column value is an attribute object (has `attribute_kind` array).
+ * Falls back to a structural check if `_deps.isAttObject` is not provided.
+ * @param {*} colValue - The column definition value to check.
+ * @returns {boolean} True if the value represents an attribute object.
+ */
 function isAttObject(colValue) {
   return _deps.isAttObject ? _deps.isAttObject(colValue) : (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind));
 }
 
+/**
+ * Returns all loaded entities from the injected dependencies.
+ * @returns {Object} Map of entity name → entity state. Empty object if not available.
+ */
 function getAllEntities() {
   return _deps.all_entities || {};
 }
 
 const _optionsSourceCache = new Map();
 
+/**
+ * Loads option key/value pairs from an external entity source.
+ * Looks up the entity specified in `att.options_source`, finds rows matching
+ * the source name, and builds an options map (key → display label) plus an
+ * optional colors map.
+ *
+ * Expected source entity structure: columns named `name`, `key`, `value`
+ * (required), plus optional `color`, `active`, `order`.
+ *
+ * Results are cached by `entity::name` key for the session lifetime.
+ *
+ * @param {Object} att - Attribute definition with `.options_source.entity` and `.options_source.name`.
+ * @returns {Object|null} `{ options: {key: label}, colors: {key: color}|null }` or null if source not found.
+ *
+ * Note: The `value` column supports i18n objects (`{pt: '...', en: '...'}`) and
+ * resolves to the current language via `window.currentLang`.
+ * Note: Cache is never auto-invalidated — callers must use `invalidateOptionsSourceCache`
+ * when source data changes.
+ */
 export function loadOptionsFromSource(att) {
   if (!att?.options_source?.entity || !att?.options_source?.name) return null;
   const { entity, name } = att.options_source;
@@ -59,6 +117,12 @@ export function loadOptionsFromSource(att) {
   return result;
 }
 
+/**
+ * Invalidates cached option source data.
+ * @param {string} [entity] - Entity name to invalidate. If both params provided, invalidates one entry.
+ * @param {string} [name] - Option source name within the entity.
+ * If either param is missing, clears the entire cache.
+ */
 export function invalidateOptionsSourceCache(entity, name) {
   if (entity && name) {
     _optionsSourceCache.delete(entity + '::' + name);
@@ -67,6 +131,12 @@ export function invalidateOptionsSourceCache(entity, name) {
   }
 }
 
+/**
+ * Returns the resolved options for an attribute, preferring external source over inline options.
+ * Resolves `options_source` first; falls back to `att.options`.
+ * @param {Object} att - Attribute definition.
+ * @returns {Object} Options map `{key: displayLabel}`. Empty object if no options.
+ */
 export function getResolvedOptions(att) {
   if (att?.options_source?.entity && att?.options_source?.name) {
     const loaded = loadOptionsFromSource(att);
@@ -75,6 +145,14 @@ export function getResolvedOptions(att) {
   return att?.options || {};
 }
 
+/**
+ * Returns display-resolved options for a column within a relation state.
+ * Checks external options_source first, then inline column options (with i18n resolution),
+ * then falls back to `st.options[colName]`.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {Object} Options map `{key: displayLabel}`.
+ */
 export function getColumnOptions(st, colName) {
   const colDef = st.relation?.columns?.[colName];
   if (isAttObject(colDef)) {
@@ -89,6 +167,20 @@ export function getColumnOptions(st, colName) {
   return st.options?.[colName] || {};
 }
 
+/**
+ * Resolves raw option values for display, handling i18n objects and array values.
+ *
+ * Supports three value formats:
+ * - Plain string/number: used as-is
+ * - i18n object `{pt: '...', en: '...'}`: resolved to current language with fallback chain
+ * - Array of objects (each with single key mapping to i18n object): joined with `', '`
+ *
+ * @param {Object} opts - Raw options map `{key: value}`.
+ * @returns {Object} Resolved options map `{key: displayString}`.
+ *
+ * Note: The array branch uses a heuristic (single-entry objects) that may not match all
+ * possible option formats. Non-matching items are stringified.
+ */
 export function resolveOptionsForDisplay(opts) {
   if (!opts || typeof opts !== 'object') return {};
   const lang = window.currentLang || 'pt';
@@ -118,6 +210,13 @@ export function resolveOptionsForDisplay(opts) {
   return resolved;
 }
 
+/**
+ * Returns the raw (unresolved) options for a column, without i18n resolution.
+ * Prefers inline column definition options over `st.options`.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {Object} Raw options map.
+ */
 export function getRawOptions(st, colName) {
   const colDef = st.relation?.columns?.[colName];
   if (isAttObject(colDef) && colDef.options && typeof colDef.options === 'object') {
@@ -126,6 +225,15 @@ export function getRawOptions(st, colName) {
   return st.options?.[colName] || {};
 }
 
+/**
+ * Returns the list of fixed (pinned) option keys for a column and current user.
+ * Fixed options are stored at `st.options[colName + '_fixed']` as `{user: [keys], all: [keys]}`.
+ * User-specific fixed keys take priority; falls back to the `'all'` key.
+ * Only returns keys that exist in the column's raw options.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {string[]} Array of valid fixed option keys.
+ */
 export function getFixedOptions(st, colName) {
   if (!st || !colName) return [];
   const fixedData = st.options?.[colName + '_fixed'];
@@ -142,6 +250,16 @@ export function getFixedOptions(st, colName) {
   return keys.filter(k => k in mainOpts);
 }
 
+/**
+ * Returns recently-used option keys for a column and current user.
+ * Stored at `st.options[colName + '_recently_used']` as `{user: [keys]}`.
+ * Returns empty if the total option count is at or below `threshold`
+ * (supplementary sections are unnecessary for small option sets).
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @param {number} [threshold=10] - Minimum option count before showing recently-used.
+ * @returns {string[]} Up to 5 recently-used option keys that exist in raw options.
+ */
 export function getRecentlyUsedOptions(st, colName, threshold) {
   if (!st || !colName) return [];
   if (threshold === undefined || threshold === null) threshold = 10;
@@ -156,6 +274,16 @@ export function getRecentlyUsedOptions(st, colName, threshold) {
   return userList.filter(k => k in mainOpts).slice(0, 5);
 }
 
+/**
+ * Returns most-used option keys for a column, based on pre-calculated frequency data.
+ * Stored at `st.options[colName + '_most_used']` as `[keys]`.
+ * Returns empty if option count ≤ `threshold` or row count < `minRows`.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @param {number} [threshold=10] - Minimum option count before showing most-used.
+ * @param {number} [minRows=20] - Minimum row count before most-used is meaningful.
+ * @returns {string[]} Up to 5 most-used option keys that exist in raw options.
+ */
 export function getMostUsedOptions(st, colName, threshold, minRows) {
   if (!st || !colName) return [];
   if (threshold === undefined || threshold === null) threshold = 10;
@@ -170,6 +298,14 @@ export function getMostUsedOptions(st, colName, threshold, minRows) {
   return mostData.filter(k => k in mainOpts).slice(0, 5);
 }
 
+/**
+ * Aggregates all supplementary option subsets (fixed, recently-used, most-used) for a
+ * select-type column. Used by the select dropdown UI to render accordion sections.
+ * Uses default thresholds: recently-used threshold=10, most-used threshold=10/minRows=20.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {Object} `{ fixed, recentlyUsed, mostUsed, mainOptions, hasAccordion }`.
+ */
 export function getSelectSupplementaryOptions(st, colName) {
   const mainOpts = getColumnOptions(st, colName);
   const fixed = getFixedOptions(st, colName);
@@ -179,6 +315,17 @@ export function getSelectSupplementaryOptions(st, colName) {
   return { fixed, recentlyUsed, mostUsed, mainOptions: mainOpts, hasAccordion };
 }
 
+/**
+ * Aggregates supplementary option subsets for association-type columns.
+ * Uses threshold=0 (always show supplementary sections regardless of option count)
+ * and minRows=0 (no minimum row requirement).
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {Object} `{ fixed, recentlyUsed, mostUsed, hasAccordion }`.
+ *
+ * Note: Unlike `getSelectSupplementaryOptions`, this does not return `mainOptions`
+ * since associations handle their option display differently.
+ */
 export function getAssociationSupplementaryOptions(st, colName) {
   const fixed = getFixedOptions(st, colName);
   const recentlyUsed = getRecentlyUsedOptions(st, colName, 0);
@@ -187,6 +334,18 @@ export function getAssociationSupplementaryOptions(st, colName) {
   return { fixed, recentlyUsed, mostUsed, hasAccordion };
 }
 
+/**
+ * Records a selected option key as recently used for the current user.
+ * Maintains a LIFO list of up to 5 entries per user per column.
+ * Removes duplicates before prepending the new key.
+ *
+ * @param {Object} st - Relation state object (mutated in place).
+ * @param {string} colName - Column name.
+ * @param {string} selectedKey - The option key that was just selected.
+ *
+ * Note: Silently returns if `window.currentUser` is falsy — recently-used tracking
+ * requires an identified user.
+ */
 export function updateRecentlyUsed(st, colName, selectedKey) {
   if (!st || !colName || selectedKey === undefined || selectedKey === null) return;
   if (!st.options) st.options = {};
@@ -204,6 +363,18 @@ export function updateRecentlyUsed(st, colName, selectedKey) {
   st.options[recentKey][user] = userList;
 }
 
+/**
+ * Recalculates the most-used option keys for a column by scanning all rows.
+ * Counts occurrences of each option key across all items and stores the top 5
+ * at `st.options[colName + '_most_used']`.
+ *
+ * @param {Object} st - Relation state object (mutated in place).
+ * @param {string} colName - Column name.
+ *
+ * Note: Iterates all rows on every call — O(n) where n = row count.
+ * Only counts values that exist as keys in the column's raw options map,
+ * so free-text values or removed option keys are excluded.
+ */
 export function recalcMostUsed(st, colName) {
   if (!st || !colName) return;
   const rows = st.relation?.items;
@@ -231,6 +402,18 @@ export function recalcMostUsed(st, colName) {
   st.options[colName + '_most_used'] = sorted;
 }
 
+/**
+ * Updates supplementary option tracking after a row is saved.
+ * For each select-type column, updates recently-used (with the saved value)
+ * and recalculates most-used frequencies.
+ *
+ * @param {Object} st - Relation state object (mutated in place).
+ * @param {Array} savedRow - The saved row data array (indexed by column position).
+ *
+ * Note: Only processes columns with `type === 'select'` and non-empty raw options.
+ * Called on every row save, triggering a full `recalcMostUsed` scan per select column —
+ * acceptable for typical dataset sizes but could be batched for bulk operations.
+ */
 export function updateSelectSupplementaryOnSave(st, savedRow) {
   if (!st || !st.columnNames || !savedRow) return;
   st.columnNames.forEach((colName, colIdx) => {
@@ -247,6 +430,14 @@ export function updateSelectSupplementaryOnSave(st, savedRow) {
   });
 }
 
+/**
+ * Recalculates most-used option frequencies for all select-type columns in the relation.
+ * Typically called once after bulk data changes (e.g., import, initial load).
+ *
+ * @param {Object} st - Relation state object (mutated in place).
+ *
+ * Note: Scans all rows once per select column — O(cols × rows).
+ */
 export function recalcMostUsedForAllSelectColumns(st) {
   if (!st || !st.columnNames) return;
   st.columnNames.forEach((colName, colIdx) => {

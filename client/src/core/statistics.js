@@ -2,10 +2,73 @@ import { computeQuartile } from './utils.js';
 
 let _deps = {};
 
+/**
+ * Injects external dependencies required by the statistics module.
+ * Uses the shared dependency-injection pattern (_deps) consistent across the codebase.
+ *
+ * @param {Object} deps - Dependencies object containing:
+ *   @param {Function} deps.getState - Returns the current relation state
+ *   @param {Function} deps.getAtt - Retrieves attribute config for a column index
+ *   @param {Function} deps.isMultiBehavior - Checks if a column uses multi-value behavior
+ *   @param {Function} deps.getMultiBaseType - Extracts the base type from a multi-type string
+ *   @param {Function} deps.isAttDateColumn - Checks if a column uses att-date (calendar-engine) dates
+ *   @param {Function} deps.getAttDateNumeric - Converts an att-date value to a numeric representation (days)
+ *   @param {Function} deps.numericToGregorianDisplay - Converts a numeric att-date value to a display string
+ *
+ * @note No validation is performed on the deps object; missing deps will cause
+ *       runtime errors when calculateStatistics accesses them.
+ */
 export function setStatisticsDeps(deps) {
   _deps = deps;
 }
 
+/**
+ * Calculates comprehensive descriptive statistics for a single column.
+ * Dispatches to type-specific logic based on the column's resolved kind/type.
+ *
+ * Supported type branches:
+ *   - Numeric (int, float, range, number): full descriptive stats including quartiles,
+ *     outlier detection (IQR method), skewness, kurtosis
+ *   - Date/datetime/time: temporal statistics with formatted output, supports both
+ *     standard JS Date and att-date (calendar-engine) representations
+ *   - Categorical (select, radio): frequency tables with cumulative distributions,
+ *     entropy, Gini-Simpson diversity, IQV, variation ratio
+ *   - String/textarea: unique value counts, top-5 frequencies, character-length statistics
+ *     with full box-plot metrics; textarea adds line-count statistics
+ *   - Boolean: true/false counts and percentages, plus full categorical metrics
+ *   - Relation (nested): row-count statistics across nested relation values
+ *
+ * @param {number} colIdx - The column index to compute statistics for
+ * @param {Object} [st] - The relation state; defaults to _deps.getState() if omitted
+ * @returns {Object} stats - Statistics object; shape varies by column type. Always includes:
+ *   @returns {number} stats.total - Total row count (or total flattened values for multi)
+ *   @returns {number} stats.nonNull - Count of non-null values
+ *   @returns {number} stats.nullCount - Count of null/undefined values
+ *   @returns {string} stats.nullPercent - Null percentage formatted to 2 decimals
+ *   @returns {boolean} stats.isMulti - Whether the column uses multi-value behavior
+ *
+ * @note EDGE CASE: When all values are null/undefined, numeric branches are skipped entirely,
+ *       returning only base stats (total, nonNull=0, nullCount=total). No min/max/mean etc.
+ * @note EDGE CASE: For a single numeric value, variance=0 and stdDev=0; skewness and kurtosis
+ *       are not computed (require n>=3 and n>=4 respectively), which is correct.
+ * @note EDGE CASE: Math.min/max(...nums) will throw RangeError for very large arrays (>~100k elements)
+ *       due to argument spread limit. Consider using a loop-based approach for production scale.
+ * @note POTENTIAL ISSUE (numeric mode): When multiple values share the max frequency, all are
+ *       returned as modes. If ALL values are unique, every value is a mode — this is technically
+ *       correct but may be surprising for consumers.
+ * @note POTENTIAL ISSUE (date branch): stats.sum for dates is a raw millisecond sum, which has
+ *       no meaningful interpretation. It's used only to derive stats.mean.
+ * @note POTENTIAL ISSUE (kurtosis): The numeric branch uses excess kurtosis (subtracts 3),
+ *       but the date and relation branches compute raw kurtosis (m4/variance^2) without
+ *       subtracting 3, creating an inconsistency across type branches.
+ * @note POTENTIAL ISSUE (textarea lineStats): Quartiles for line counts use a simple index-based
+ *       method (Math.floor(n*p)) instead of the interpolating computeQuartile() used elsewhere,
+ *       leading to slight inconsistency in quartile calculation.
+ * @note POTENTIAL ISSUE (boolean): The freq map uses string keys 'true'/'false', but the
+ *       input values are actual booleans. This works because Object keys are always strings,
+ *       but the ternary coercion (v === true ? 'true' : 'false') treats any non-true value
+ *       (including null that slipped through) as 'false'.
+ */
 export function calculateStatistics(colIdx, st) {
   if (!st) st = _deps.getState();
   const getAtt = _deps.getAtt;
