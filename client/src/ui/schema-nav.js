@@ -275,6 +275,17 @@ function buildAccordionEntries(children, deps, container, level) {
  * @param {Function} deps.loadRelation - Callback to load a selected entity as a relation
  * @param {Function} [deps.getLang] - Returns current language code for label localization
  */
+export function destroySchemaNav() {
+  if (_docClickHandler) {
+    document.removeEventListener('click', _docClickHandler);
+    _docClickHandler = null;
+  }
+  if (_docKeyHandler) {
+    document.removeEventListener('keydown', _docKeyHandler);
+    _docKeyHandler = null;
+  }
+}
+
 export function renderSchemaNav(container, deps) {
   if (!container) return;
 

@@ -15,13 +15,13 @@ Preferred communication style: Simple, everyday language.
 The application uses a vanilla HTML, JavaScript, and CSS frontend, bundled with Vite. It's a multi-page application with dedicated HTML files for each major tool. State is managed using plain JavaScript objects and render functions. The backend is a Node.js and Express.js RESTful API server, designed for future PostgreSQL integration with Drizzle ORM, currently using an in-memory storage solution.
 
 ### UI/UX and Theming
-The application supports light and dark modes (Catppuccin-inspired) with persistence via `localStorage`. It features internationalization (i18n) for six languages with a robust translation system and fallback. A UTC timezone selector is also integrated. The CSS architecture is modular, leveraging centralized design tokens for colors, typography, spacing, and other visual properties. It includes a 5-color palette system with `color-mix()` for variants and a 5-color functional role mapping. Semantic variables ensure consistency across themes.
+The application supports light and dark modes (Catppuccin-inspired) with persistence via `localStorage`. It features internationalization (i18n) for six languages with a robust translation system and fallback. A UTC timezone selector is also integrated. All user preferences (language, timezone, theme, visual style, font scale, decimal/thousands separators, color wheel) are accessible via a modal Preferences dialog (⚙️ button in the header). The CSS architecture is modular, leveraging centralized design tokens for colors, typography, spacing, and other visual properties. It includes a 5-color palette system with `color-mix()` for variants and a 5-color functional role mapping. Semantic variables ensure consistency across themes. Data Template mode uses a dedicated pink/violet/purple palette override (`[data-template-mode="active"]`) that supersedes both light and dark mode palettes.
 
 ### CSS Architecture (Refactored)
 The CSS is organized into focused, modular files imported via `client/src/css/relation.css`:
-- **tokens.css** — Design tokens (colors, spacing, typography, semantic surface variables)
+- **tokens.css** — Design tokens (colors, spacing, typography, semantic surface variables, template mode palette override)
 - **surfaces.css** — Surface/elevation definitions
-- **relation-nav.css** — Header controls, main navigation, JSON editor, view tabs, quick search
+- **relation-nav.css** — Header controls, preferences dialog, data template top bar, main navigation, JSON editor, view tabs, quick search
 - **relation-table.css** — Base table styles
 - **relation-table-core.css** — Table cells, data types (bool, file, hierarchy, audit)
 - **relation-pagination.css** — Pagination controls
@@ -69,7 +69,7 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 - **statistics.js** — Column statistics calculation engine
 - **demo.js** — Demo relation generation, per-entity demo data engine with 16 statistical distributions (uniform, normal, lognormal, exponential, Poisson, binomial, beta, gamma, Weibull, Pareto, Cauchy, chi-squared, Student's t, triangular, Zipf, polynomial), custom generator functions registry
 - **inheritance.js** — Is_a/can_be inheritance engine: chain resolution, cascade-up/down create/delete, specialize dialog, mixin support (multi-typed entities), active type badges, sectioned forms by entity
-- **templates.js** — Template mode infrastructure: enter/exit/apply template, template_items management, cross-entity template application, template-source tracking
+- **templates.js** — Data Template mode infrastructure: enter/exit/apply template, template_items management, cross-entity template application, template-source tracking, persistent top bar with template switching, pink/violet/purple palette override via `[data-template-mode]` CSS attribute
 - **filtering.js** — Filter engine, criteria matching, quick search
 - **sorting.js** — Sorting engine, value comparators, multi-column sort dialog
 
@@ -128,7 +128,7 @@ The `relation-builder.js` (~6.5K lines) is supported by extracted modules across
 ### Key Features
 -   **Relation Builder**: An advanced data table interface supporting pagination, selection, multi-column sorting, advanced filtering, conditional formatting, grouping, infinite relation nesting, and an AI assistant integration. It handles various data types (Extended Column Kinds), uniqueness constraints, derived columns, and provides multiple views (Table, Cards, Agenda, Pivot, Analysis, AI, Saved). Role-Based Access Control (RBAC) with an administrative UI is implemented for granular permissions.
 -   **Virtual Keyboard**: Provides comprehensive Unicode character input with hierarchical browsing, transliteration, autocomplete, and mobile responsiveness.
--   **Agenda Calendar**: A comprehensive calendar interface with five view modes (Year Grid, Year Rows, Month, Week, Day), supporting dual-layer day cells, drill-down navigation, and current date highlighting.
+-   **Agenda Calendar**: A comprehensive calendar interface with five view modes (Year Grid, Year Rows, Month, Week, Day), supporting dual-layer day cells, drill-down navigation, current date highlighting, and weekday-aligned Year Rows with CSS Grid columns.
 -   **Touch-Friendly Tooltip System**: A global accessibility system for touch devices, displaying custom tooltips on long-press.
 
 ## External Dependencies

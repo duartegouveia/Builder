@@ -52,37 +52,74 @@
             <h1 class="text-3xl font-bold text-foreground tracking-tight" style="margin: 0;">
               Relation Builder
             </h1>
-            <select id="lang-selector" data-testid="select-lang" class="header-control-select">
-              <option value="pt">PT 🇵🇹</option>
-              <option value="en">EN 🇬🇧</option>
-              <option value="es">ES 🇪🇸</option>
-              <option value="fr">FR 🇫🇷</option>
-              <option value="it">IT 🇮🇹</option>
-              <option value="de">DE 🇩🇪</option>
-            </select>
-            <select id="utc-selector" data-testid="select-utc" class="header-control-select" style="max-width: 220px;"></select>
-            <div class="header-field-group">
-              <span class="header-field-label">👤</span>
-              <input id="user-input" data-testid="input-current-user" type="text" placeholder="User" class="header-control-input" style="width: 120px;" />
-            </div>
-            <div class="header-field-group">
-              <label for="decimal-sep-input" class="header-field-label" data-i18n="relation.common.decimal_sep_label">Dec</label>
-              <input id="decimal-sep-input" data-testid="input-decimal-sep" type="text" maxlength="1" class="header-control-input" style="width: 32px; text-align: center;" />
-            </div>
-            <div class="header-field-group">
-              <label for="thousands-sep-input" class="header-field-label" data-i18n="relation.common.thousands_sep_label">Mil</label>
-              <input id="thousands-sep-input" data-testid="input-thousands-sep" type="text" maxlength="1" class="header-control-input" style="width: 32px; text-align: center;" />
-            </div>
+            <button id="preferences-btn" data-testid="button-preferences" class="header-control-btn" title="Preferences" style="font-size: 1.3rem;">⚙️</button>
           </div>
-          <div class="header-appearance-bar">
-            <button id="theme-toggle" data-testid="button-theme-toggle" title="Light / Dark" class="header-control-btn">☀️</button>
-            <div id="visual-theme-picker" data-testid="picker-visual-theme" style="position: relative;"></div>
-            <button id="color-wheel-toggle" data-testid="button-color-wheel" title="Color Wheel" class="header-control-btn">🎨</button>
-            <div id="visual-style-picker" data-testid="picker-visual-style" style="display: inline-flex; align-items: center;"></div>
-            <div class="header-font-scale">
-              <button id="font-decrease" data-testid="button-font-decrease" title="A−" class="header-font-btn">A−</button>
-              <span id="font-scale-display" class="header-font-display">100%</span>
-              <button id="font-increase" data-testid="button-font-increase" title="A+" class="header-font-btn">A+</button>
+
+          <div class="preferences-dialog-overlay" id="preferences-dialog-overlay" style="display: none;">
+            <div class="preferences-dialog" id="preferences-dialog" data-testid="dialog-preferences">
+              <div class="preferences-dialog-header">
+                <h2 class="preferences-dialog-title" data-i18n="relation.preferences.title">Preferences</h2>
+                <button class="preferences-dialog-close" id="preferences-dialog-close" data-testid="button-preferences-close">&times;</button>
+              </div>
+              <div class="preferences-dialog-body">
+                <div class="preferences-section">
+                  <h3 class="preferences-section-title" data-i18n="relation.preferences.section_regional">Language &amp; Regional</h3>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.language">Language</label>
+                    <select id="lang-selector" data-testid="select-lang" class="header-control-select">
+                      <option value="pt">PT 🇵🇹</option>
+                      <option value="en">EN 🇬🇧</option>
+                      <option value="es">ES 🇪🇸</option>
+                      <option value="fr">FR 🇫🇷</option>
+                      <option value="it">IT 🇮🇹</option>
+                      <option value="de">DE 🇩🇪</option>
+                    </select>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.timezone">Timezone</label>
+                    <select id="utc-selector" data-testid="select-utc" class="header-control-select" style="max-width: 220px;"></select>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.user">User</label>
+                    <input id="user-input" data-testid="input-current-user" type="text" placeholder="User" class="header-control-input" style="width: 160px;" />
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.decimal_separator">Decimal Separator</label>
+                    <input id="decimal-sep-input" data-testid="input-decimal-sep" type="text" maxlength="1" class="header-control-input" style="width: 40px; text-align: center;" />
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.thousands_separator">Thousands Separator</label>
+                    <input id="thousands-sep-input" data-testid="input-thousands-sep" type="text" maxlength="1" class="header-control-input" style="width: 40px; text-align: center;" />
+                  </div>
+                </div>
+                <div class="preferences-section">
+                  <h3 class="preferences-section-title" data-i18n="relation.preferences.section_appearance">Appearance</h3>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.theme">Theme (Light/Dark)</label>
+                    <button id="theme-toggle" data-testid="button-theme-toggle" title="Light / Dark" class="header-control-btn">☀️</button>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.visual_theme">Visual Theme</label>
+                    <div id="visual-theme-picker" data-testid="picker-visual-theme" style="position: relative;"></div>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.color_wheel">Color Wheel</label>
+                    <button id="color-wheel-toggle" data-testid="button-color-wheel" title="Color Wheel" class="header-control-btn">🎨</button>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.visual_style">Visual Style</label>
+                    <div id="visual-style-picker" data-testid="picker-visual-style" style="display: inline-flex; align-items: center;"></div>
+                  </div>
+                  <div class="preferences-field">
+                    <label class="preferences-field-label" data-i18n="relation.preferences.font_scale">Font Scale</label>
+                    <div class="header-font-scale">
+                      <button id="font-decrease" data-testid="button-font-decrease" title="A−" class="header-font-btn">A−</button>
+                      <span id="font-scale-display" class="header-font-display">100%</span>
+                      <button id="font-increase" data-testid="button-font-increase" title="A+" class="header-font-btn">A+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </header>

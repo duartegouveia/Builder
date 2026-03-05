@@ -243,6 +243,37 @@
   color: var(--slate-500);
 }
 
+/* --- Preferences Dialog --- */
+[data-theme="dark"] .preferences-dialog-overlay {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] .preferences-dialog {
+  background: var(--surface-raised, #1e1e2e);
+  border-color: var(--slate-300, #444);
+}
+
+[data-theme="dark"] .preferences-dialog-header {
+  border-bottom-color: var(--slate-300, #444);
+}
+
+[data-theme="dark"] .preferences-section-title {
+  border-bottom-color: var(--slate-300, #444);
+}
+
+[data-theme="dark"] .preferences-dialog-close:hover {
+  background: var(--slate-200, #333);
+}
+
+/* --- Template Top Bar --- */
+[data-theme="dark"] .template-top-bar {
+  background: linear-gradient(90deg, var(--palette-1, #9b59b6), var(--palette-4, #7c3aed));
+}
+
+[data-theme="dark"] .template-exit-btn {
+  background: rgba(255, 255, 255, 0.85);
+}
+
 /* --- Global button override --- */
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
 [data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {

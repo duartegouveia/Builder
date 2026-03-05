@@ -1190,3 +1190,19 @@
   --palette-4: #fb923c;
   --palette-5: #e879f9;
 }
+
+html[data-template-mode="active"] {
+  --palette-1: #9b59b6;
+  --palette-2: #8e44ad;
+  --palette-3: #e91e90;
+  --palette-4: #7c3aed;
+  --palette-5: #c2185b;
+}
+
+html[data-template-mode="active"][data-theme="dark"] {
+  --palette-1: #b07cc8;
+  --palette-2: #a95ec4;
+  --palette-3: #f06aaf;
+  --palette-4: #9b6ff5;
+  --palette-5: #e04a7e;
+}

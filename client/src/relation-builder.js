@@ -54,10 +54,10 @@ import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegati
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
-import { renderSchemaNav } from './ui/schema-nav.js';
+import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
 import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
-import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode } from './core/templates.js';
+import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
 
 /**
  * Resolves the effective column kind from a column definition value.
@@ -2230,16 +2230,7 @@ function renderTable(st = state) {
   container.innerHTML = '';
 
   if (isTemplateMode()) {
-    const banner = document.createElement('div');
-    banner.className = 'template-mode-banner';
-    banner.style.cssText = 'background:linear-gradient(90deg,#f59e0b22,#f59e0b11);border:1px solid #f59e0b55;border-radius:6px;padding:6px 14px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:13px;';
-    banner.innerHTML = '<span style="font-size:16px;">📐</span><strong>' + escapeHtml((window.tf || function(x){return x;})('relation.template.current_mode', { name: window.templateName })) + '</strong>';
-    const exitBtn = document.createElement('button');
-    exitBtn.style.cssText = 'margin-left:auto;padding:2px 10px;border-radius:4px;border:1px solid #f59e0b88;background:#f59e0b22;cursor:pointer;font-size:12px;';
-    exitBtn.textContent = (window.t || function(x){return x;})('relation.template.exit_mode');
-    exitBtn.addEventListener('click', () => { exitTemplateMode(st); renderTable(st); });
-    banner.appendChild(exitBtn);
-    container.appendChild(banner);
+    renderTemplateTopBar(st);
   }
   
   if (!st.relation || !st.relation.columns || !st.relation.items) {
@@ -5821,6 +5812,83 @@ function init() {
         renderTable(state);
       }
       window.dispatchEvent(new Event('languageChanged'));
+      var schemaNavEl = document.querySelector('[data-testid="schema-nav-menu"]');
+      if (schemaNavEl) {
+        destroySchemaNav();
+        renderSchemaNav(schemaNavEl, {
+          loadRelation: loadRelationFromEntity,
+          getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
+        });
+      }
+    });
+  }
+
+  var prefsOverlay = document.getElementById('preferences-dialog-overlay');
+  var prefsBtn = document.getElementById('preferences-btn');
+  var prefsCloseBtn = document.getElementById('preferences-dialog-close');
+  var prefsDialog = document.getElementById('preferences-dialog');
+
+  function showPreferencesDialog() {
+    if (prefsOverlay) {
+      prefsOverlay.style.display = 'flex';
+      if (window.applyTranslations) window.applyTranslations(prefsOverlay);
+    }
+  }
+
+  function hidePreferencesDialog() {
+    if (prefsOverlay) prefsOverlay.style.display = 'none';
+  }
+
+  if (prefsBtn) prefsBtn.addEventListener('click', showPreferencesDialog);
+  if (prefsCloseBtn) prefsCloseBtn.addEventListener('click', hidePreferencesDialog);
+  if (prefsOverlay) {
+    prefsOverlay.addEventListener('click', function(e) {
+      if (e.target === prefsOverlay) hidePreferencesDialog();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && prefsOverlay.style.display !== 'none') hidePreferencesDialog();
+    });
+  }
+
+  var userInput = document.getElementById('user-input');
+  if (userInput) {
+    userInput.value = window.currentUser || '';
+    userInput.addEventListener('change', function() {
+      window.currentUser = userInput.value;
+      localStorage.setItem('relation_user', userInput.value);
+    });
+  }
+
+  var decimalSepInput = document.getElementById('decimal-sep-input');
+  if (decimalSepInput) {
+    decimalSepInput.value = window.decimalSeparator || '.';
+    decimalSepInput.addEventListener('change', function() {
+      window.decimalSeparator = decimalSepInput.value || '.';
+      localStorage.setItem('relation_decimal_sep', decimalSepInput.value || '.');
+    });
+  }
+
+  var thousandsSepInput = document.getElementById('thousands-sep-input');
+  if (thousandsSepInput) {
+    thousandsSepInput.value = window.thousandsSeparator || ',';
+    thousandsSepInput.addEventListener('change', function() {
+      window.thousandsSeparator = thousandsSepInput.value || ',';
+      localStorage.setItem('relation_thousands_sep', thousandsSepInput.value || ',');
+    });
+  }
+
+  var utcSelector = document.getElementById('utc-selector');
+  if (utcSelector) {
+    UTC_OFFSETS.forEach(function(entry) {
+      var opt = document.createElement('option');
+      opt.value = entry.offset;
+      opt.textContent = entry.label + (entry.name ? ' — ' + entry.name : '');
+      if (parseFloat(entry.offset) === window.currentUserUTC) opt.selected = true;
+      utcSelector.appendChild(opt);
+    });
+    utcSelector.addEventListener('change', function() {
+      window.currentUserUTC = parseFloat(utcSelector.value);
+      localStorage.setItem('relation_utc', utcSelector.value);
     });
   }
 
@@ -5840,6 +5908,8 @@ function init() {
   const jsonToggleHeader = document.querySelector('[data-testid="json-section-toggle"]');
   const jsonSectionBody = document.querySelector('.json-section-body');
   const jsonToggleArrow = document.querySelector('.json-toggle-arrow');
+  if (jsonSectionBody) jsonSectionBody.style.display = 'none';
+  if (jsonToggleArrow) jsonToggleArrow.innerHTML = '&#9654;';
   if (jsonToggleHeader) {
     jsonToggleHeader.addEventListener('click', () => {
       const isOpen = jsonSectionBody.style.display !== 'none';
@@ -6809,6 +6879,7 @@ function init() {
       loadRelation: loadRelationFromEntity,
       getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
     });
+    schemaNavContainer.style.display = 'none';
   }
 
   const _urlParams = new URLSearchParams(window.location.search);

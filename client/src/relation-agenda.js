@@ -427,15 +427,30 @@
      */
     function renderYearRows(wrap) {
       var idx = buildDateIndex(state.dateSets);
+      var maxSlots = 37;
       var rows = el('div', 'rel-agenda-year-rows');
+
+      var headerRow = el('div', 'rel-agenda-year-rows-header');
+      headerRow.appendChild(el('span', 'rel-agenda-year-rows-header-spacer'));
+      for (var i = 0; i < maxSlots; i++) {
+        var wh = el('span', 'rel-agenda-year-rows-header-cell');
+        wh.textContent = dayOfWeek(2024, 0, i, state.locale);
+        headerRow.appendChild(wh);
+      }
+      rows.appendChild(headerRow);
+
       for (var m = 0; m < 12; m++) {
         var row = el('div', 'rel-agenda-row');
         var label = el('span', 'rel-agenda-row-label');
         label.textContent = monthName(m, state.locale, 'short');
         label.onclick = (function (mm) { return function () { state.month = mm; state.year = state.year; setView('month'); }; })(m);
         row.appendChild(label);
+        var fdow_m = firstDow(state.year, m);
+        for (var e = 0; e < fdow_m; e++) row.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty rel-agenda-row-cell'));
         var dim = daysInMonth(state.year, m);
         for (var d = 1; d <= dim; d++) row.appendChild(dayCell(state.year, m, d, idx, 'rel-agenda-row-cell'));
+        var trailing = maxSlots - fdow_m - dim;
+        for (var tr = 0; tr < trailing; tr++) row.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty rel-agenda-row-cell'));
         rows.appendChild(row);
       }
       wrap.appendChild(rows);
@@ -583,9 +598,14 @@
 
     render();
 
+    var langHandler = function () { render(); };
+    window.addEventListener('languageChanged', langHandler);
+
     return {
       /** Re-renders the agenda with current state. */
       render: render,
+      /** Removes the language change listener for cleanup. */
+      destroy: function () { window.removeEventListener('languageChanged', langHandler); },
       /**
        * Replaces the date-sets and re-renders.
        * @param {Array} ds - New array of date-set objects.

@@ -2130,7 +2130,8 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
     'Template Enter': { value: 'template-enter', icon: '📐', label: t('relation.template.enter_mode') },
     'Template Exit': { value: 'template-exit', icon: '🚪', label: t('relation.template.exit_mode') },
     'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
-    'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') }
+    'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') },
+    'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') }
   };
   
   const maxReached = st ? isCardinalityMaxReached(st) : false;
@@ -2326,6 +2327,12 @@ export function handleAlwaysVisibleAction(st, action) {
   // Template Apply
   if (action === 'template-apply') {
     showTemplateApplyDialog(st);
+    return;
+  }
+
+  if (action === 'schema-menu-toggle') {
+    var nav = document.querySelector('[data-testid="schema-nav-menu"]');
+    if (nav) nav.style.display = nav.style.display === 'none' ? '' : 'none';
     return;
   }
 

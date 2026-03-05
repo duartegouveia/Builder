@@ -315,6 +315,8 @@ export function enterTemplateMode(st, templateName) {
   }
   window.templateName = templateName;
   st.relation.items = st.relation.template_items[templateName];
+  document.documentElement.setAttribute('data-template-mode', 'active');
+  renderTemplateTopBar(st);
 }
 
 /**
@@ -331,6 +333,8 @@ export function exitTemplateMode(st) {
     st.relation.items = st.relation._baseItems;
   }
   window.templateName = '';
+  document.documentElement.removeAttribute('data-template-mode');
+  hideTemplateTopBar();
 }
 
 /**
@@ -354,8 +358,19 @@ export function syncItemsForMode(st) {
       st.relation.template_items[window.templateName] = [];
     }
     st.relation.items = st.relation.template_items[window.templateName];
-  } else if (st.relation._baseItems) {
-    st.relation.items = st.relation._baseItems;
+    if (!document.documentElement.hasAttribute('data-template-mode')) {
+      document.documentElement.setAttribute('data-template-mode', 'active');
+    }
+    var bar = document.getElementById('template-top-bar');
+    if (bar) bar.style.display = 'flex';
+  } else {
+    if (st.relation._baseItems) {
+      st.relation.items = st.relation._baseItems;
+    }
+    if (document.documentElement.hasAttribute('data-template-mode')) {
+      document.documentElement.removeAttribute('data-template-mode');
+    }
+    hideTemplateTopBar();
   }
 }
 
@@ -466,6 +481,90 @@ export function showTemplateEnterDialog(st) {
  *
  * @param {Object} st - Relation state object
  */
+export function renderTemplateTopBar(st) {
+  var bar = document.getElementById('template-top-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'template-top-bar';
+    bar.className = 'template-top-bar';
+    bar.setAttribute('data-testid', 'template-top-bar');
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  bar.innerHTML = '';
+  bar.style.display = 'flex';
+
+  var iconLabel = document.createElement('span');
+  iconLabel.className = 'template-top-bar-label';
+  iconLabel.setAttribute('data-testid', 'text-template-label');
+  iconLabel.textContent = '📐 ' + t('relation.template.data_template_label');
+  bar.appendChild(iconLabel);
+
+  var nameEl = document.createElement('strong');
+  nameEl.className = 'template-top-bar-name';
+  nameEl.setAttribute('data-testid', 'text-template-name');
+  nameEl.textContent = window.templateName || '';
+  bar.appendChild(nameEl);
+
+  var allNames = getTemplateNamesAcrossAllEntities();
+
+  if (allNames.length > 1) {
+    var switchLabel = document.createElement('span');
+    switchLabel.className = 'template-top-bar-switch-label';
+    switchLabel.textContent = t('relation.template.switch_to');
+    bar.appendChild(switchLabel);
+
+    var select = document.createElement('select');
+    select.className = 'template-top-bar-select';
+    select.setAttribute('data-testid', 'select-template-switch');
+    for (var i = 0; i < allNames.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = allNames[i];
+      opt.textContent = allNames[i];
+      if (allNames[i] === window.templateName) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener('change', function() {
+      var newName = select.value;
+      if (newName && newName !== window.templateName) {
+        exitTemplateMode(st);
+        enterTemplateMode(st, newName);
+        renderTable(st);
+      }
+    });
+    bar.appendChild(select);
+  }
+
+  var newBtn = document.createElement('button');
+  newBtn.className = 'template-new-btn';
+  newBtn.setAttribute('data-testid', 'button-template-new');
+  newBtn.textContent = '+ ' + t('relation.template.new_name');
+  newBtn.addEventListener('click', function() {
+    var newName = prompt(t('relation.template.new_name_prompt'));
+    if (newName && newName.trim()) {
+      exitTemplateMode(st);
+      enterTemplateMode(st, newName.trim());
+      renderTable(st);
+    }
+  });
+  bar.appendChild(newBtn);
+
+  var exitBtn = document.createElement('button');
+  exitBtn.className = 'template-exit-btn';
+  exitBtn.setAttribute('data-testid', 'button-template-exit');
+  exitBtn.textContent = '✕ ' + t('relation.template.exit_mode');
+  exitBtn.addEventListener('click', function() {
+    exitTemplateMode(st);
+    hideTemplateTopBar();
+    renderTable(st);
+  });
+  bar.appendChild(exitBtn);
+}
+
+export function hideTemplateTopBar() {
+  var bar = document.getElementById('template-top-bar');
+  if (bar) bar.style.display = 'none';
+}
+
 export function showTemplateApplyDialog(st) {
   const allNames = getTemplateNamesAcrossAllEntities();
   if (allNames.length === 0) {
