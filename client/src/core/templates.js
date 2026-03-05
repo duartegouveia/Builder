@@ -389,13 +389,68 @@ export function syncItemsForMode(st) {
  *
  * @param {Object} st - Relation state object
  */
+function showNewTemplateNameDialog(callback) {
+  var overlay = document.createElement('div');
+  overlay.className = 'nested-relation-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+
+  var dialog = document.createElement('div');
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:380px;max-width:500px;box-shadow:0 4px 24px rgba(0,0,0,0.2);color:var(--foreground,#333);';
+
+  var title = document.createElement('h3');
+  title.style.cssText = 'margin:0 0 16px 0;';
+  title.textContent = t('relation.template.create_new');
+  dialog.appendChild(title);
+
+  var inputLabel = document.createElement('div');
+  inputLabel.style.cssText = 'margin-bottom:6px;font-size:13px;color:var(--text-muted,#666);';
+  inputLabel.textContent = t('relation.template.new_name_prompt');
+  dialog.appendChild(inputLabel);
+
+  var nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.setAttribute('data-testid', 'input-template-new-name');
+  nameInput.placeholder = t('relation.template.template_name');
+  nameInput.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;background:var(--input-bg,#fff);color:var(--foreground,#333);';
+  dialog.appendChild(nameInput);
+
+  var btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:16px;';
+
+  var cancelBtn = document.createElement('button');
+  cancelBtn.setAttribute('data-testid', 'button-template-new-cancel');
+  cancelBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);';
+  cancelBtn.textContent = t('relation.structure.ro_cancel');
+  cancelBtn.addEventListener('click', function() { overlay.remove(); });
+
+  var confirmBtn = document.createElement('button');
+  confirmBtn.setAttribute('data-testid', 'button-template-new-confirm');
+  confirmBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:none;background:var(--color-1,#4a90d9);color:#fff;cursor:pointer;';
+  confirmBtn.textContent = t('relation.template.enter_mode');
+  confirmBtn.addEventListener('click', function() {
+    var val = nameInput.value.trim();
+    if (!val) return;
+    overlay.remove();
+    callback(val);
+  });
+
+  btnRow.appendChild(cancelBtn);
+  btnRow.appendChild(confirmBtn);
+  dialog.appendChild(btnRow);
+
+  overlay.appendChild(dialog);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  nameInput.focus();
+}
+
 export function showTemplateEnterDialog(st) {
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:380px;max-width:500px;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:380px;max-width:500px;box-shadow:0 4px 24px rgba(0,0,0,0.2);color:var(--foreground,#333);';
 
   const title = document.createElement('h3');
   title.style.cssText = 'margin:0 0 16px 0;';
@@ -406,6 +461,20 @@ export function showTemplateEnterDialog(st) {
 
   let selectedName = '';
 
+  const newLabel = document.createElement('div');
+  newLabel.style.cssText = 'margin-bottom:6px;font-size:13px;color:var(--text-muted,#666);';
+  newLabel.textContent = t('relation.template.or_create_new');
+  dialog.appendChild(newLabel);
+
+  const newInput = document.createElement('input');
+  newInput.type = 'text';
+  newInput.placeholder = t('relation.template.template_name');
+  newInput.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;margin-bottom:12px;background:var(--input-bg,#fff);color:var(--foreground,#333);';
+  newInput.addEventListener('input', () => {
+    if (newInput.value.trim()) selectedName = newInput.value.trim();
+  });
+  dialog.appendChild(newInput);
+
   if (existingNames.length > 0) {
     const selectLabel = document.createElement('div');
     selectLabel.style.cssText = 'margin-bottom:6px;font-size:13px;color:var(--text-muted,#666);';
@@ -413,7 +482,7 @@ export function showTemplateEnterDialog(st) {
     dialog.appendChild(selectLabel);
 
     const select = document.createElement('select');
-    select.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;margin-bottom:12px;';
+    select.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;margin-bottom:12px;background:var(--input-bg,#fff);color:var(--foreground,#333);';
     const emptyOpt = document.createElement('option');
     emptyOpt.value = '';
     emptyOpt.textContent = '—';
@@ -428,25 +497,11 @@ export function showTemplateEnterDialog(st) {
     dialog.appendChild(select);
   }
 
-  const newLabel = document.createElement('div');
-  newLabel.style.cssText = 'margin-bottom:6px;font-size:13px;color:var(--text-muted,#666);';
-  newLabel.textContent = t('relation.template.or_create_new');
-  dialog.appendChild(newLabel);
-
-  const newInput = document.createElement('input');
-  newInput.type = 'text';
-  newInput.placeholder = t('relation.template.template_name');
-  newInput.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
-  newInput.addEventListener('input', () => {
-    if (newInput.value.trim()) selectedName = newInput.value.trim();
-  });
-  dialog.appendChild(newInput);
-
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:16px;';
 
   const cancelBtn = document.createElement('button');
-  cancelBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;';
+  cancelBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);';
   cancelBtn.textContent = t('relation.structure.ro_cancel');
   cancelBtn.addEventListener('click', () => overlay.remove());
 
@@ -467,6 +522,7 @@ export function showTemplateEnterDialog(st) {
   overlay.appendChild(dialog);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  newInput.focus();
 }
 
 /**
@@ -539,12 +595,11 @@ export function renderTemplateTopBar(st) {
   newBtn.setAttribute('data-testid', 'button-template-new');
   newBtn.textContent = '+ ' + t('relation.template.new_name');
   newBtn.addEventListener('click', function() {
-    var newName = prompt(t('relation.template.new_name_prompt'));
-    if (newName && newName.trim()) {
+    showNewTemplateNameDialog(function(newName) {
       exitTemplateMode(st);
-      enterTemplateMode(st, newName.trim());
+      enterTemplateMode(st, newName);
       renderTable(st);
-    }
+    });
   });
   bar.appendChild(newBtn);
 

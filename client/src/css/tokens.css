@@ -311,7 +311,7 @@
   --primary-color: var(--palette-1);
   --accent: var(--slate-200);
   --accent-foreground: var(--slate-900);
-  --accent-color: var(--palette-1);
+  --accent-color: var(--palette-5);
   --destructive: var(--palette-5-dark);
   --danger: var(--palette-5-dark);
   --danger-color: var(--palette-5-dark);
@@ -319,9 +319,12 @@
   --warning: var(--palette-3);
   --success: var(--palette-2);
   --info: var(--palette-4);
-  --ring: var(--palette-1);
+  --ring: var(--palette-4);
   --input: var(--slate-200);
   --input-bg: var(--white);
+
+  --title-color: var(--palette-3);
+  --heading-color: var(--palette-3);
 
   --bg-primary: var(--palette-1);
   --bg-secondary: var(--slate-100);
