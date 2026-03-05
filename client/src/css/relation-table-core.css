@@ -67,7 +67,7 @@
 }
 
 :root:not([data-theme="dark"]) .relation-table th {
-  background: linear-gradient(135deg, var(--palette-1-tint-2) 0%, var(--palette-1-tint-1) 100%);
+  background: var(--palette-1-tint-1);
 }
 
 .relation-th-content {
@@ -243,6 +243,13 @@
   border-radius: var(--input-radius);
   background: var(--input-bg);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.relation-input[readonly],
+.relation-textarea[readonly],
+.relation-select[disabled] {
+  background: transparent;
+  border-color: transparent;
 }
 
 .relation-input:focus,

@@ -4545,7 +4545,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 /* AI Panel Inline */
 .ai-panel-inline {
   padding: var(--space-4);
-  background: linear-gradient(135deg, var(--primary-50) 0%, var(--slate-50) 100%);
+  background: var(--palette-1-tint-1);
   border-radius: var(--radius);
 }
 

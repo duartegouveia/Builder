@@ -147,6 +147,42 @@ export function hasAnyAuditColumns(st) {
  * Produces human-readable lines like "Created at 2024-01-15 10:30:00 by Admin".
  * All user-supplied values are HTML-escaped for safe rendering.
  *
+ * @param {string} dateString - UTC date string in format "YYYY-MM-DD HH:MM:SS"
+ * @returns {string} Relative time string in current language
+ */
+export function formatRelativeTime(dateString) {
+  if (!dateString) return '';
+  var d = new Date(dateString.replace(' ', 'T') + 'Z');
+  var now = Date.now();
+  var diffMs = now - d.getTime();
+  if (isNaN(diffMs)) return String(dateString);
+  var diffSec = Math.floor(diffMs / 1000);
+  var diffMin = Math.floor(diffSec / 60);
+  var diffHour = Math.floor(diffMin / 60);
+  var diffDay = Math.floor(diffHour / 24);
+  var diffMonth = Math.floor(diffDay / 30);
+  var diffYear = Math.floor(diffDay / 365);
+
+  if (diffMin < 1) return t('relation.audit.just_now');
+  if (diffMin < 60) return t('relation.audit.minutes_ago').replace('{n}', diffMin);
+  if (diffHour < 24) return t('relation.audit.hours_ago').replace('{n}', diffHour);
+  if (diffDay < 30) return t('relation.audit.days_ago').replace('{n}', diffDay);
+  if (diffMonth < 12) return t('relation.audit.months_ago').replace('{n}', diffMonth);
+  return t('relation.audit.years_ago').replace('{n}', diffYear);
+}
+
+/**
+ * @param {string} dateString - UTC date string
+ * @returns {string} HTML span with relative time and full date tooltip
+ */
+function auditTimeHtml(dateString) {
+  if (!dateString) return '';
+  var full = escapeHtml(String(dateString));
+  var relative = escapeHtml(formatRelativeTime(dateString));
+  return '<span title="' + full + '" data-full-date="' + full + '">' + relative + '</span>';
+}
+
+/**
  * @param {Array} row - Data row (array of cell values indexed by column)
  * @param {Object} auditIndices - Result from `getAuditColumnIndices()` mapping
  *   audit kinds to column indices
@@ -164,7 +200,7 @@ export function formatAuditDisplay(row, auditIndices) {
   const hasCreated = createdBy || createdWhen;
   if (hasCreated) {
     let line = t('relation.audit.created');
-    if (createdWhen) line += ' ' + t('relation.audit.at') + ' ' + escapeHtml(String(createdWhen));
+    if (createdWhen) line += ' ' + t('relation.audit.at') + ' ' + auditTimeHtml(String(createdWhen));
     if (createdBy) line += ' ' + t('relation.audit.by') + ' ' + escapeHtml(String(createdBy));
     lines.push(line);
   }
@@ -172,7 +208,7 @@ export function formatAuditDisplay(row, auditIndices) {
   const hasModified = modifiedBy || modifiedWhen;
   if (hasModified) {
     let line = t('relation.audit.last_modified');
-    if (modifiedWhen) line += ' ' + t('relation.audit.at') + ' ' + escapeHtml(String(modifiedWhen));
+    if (modifiedWhen) line += ' ' + t('relation.audit.at') + ' ' + auditTimeHtml(String(modifiedWhen));
     if (modifiedBy) line += ' ' + t('relation.audit.by') + ' ' + escapeHtml(String(modifiedBy));
     lines.push(line);
   }

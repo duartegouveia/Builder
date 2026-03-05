@@ -45,11 +45,12 @@
 }
 
 .theme-picker-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   min-width: 200px;
-  max-height: 340px;
+  max-height: 80vh;
   overflow-y: auto;
   background: var(--dialog-bg);
   border: 1px solid var(--dialog-border);

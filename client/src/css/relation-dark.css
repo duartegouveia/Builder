@@ -118,9 +118,9 @@
 }
 
 [data-theme="dark"] .fid-generate-btn {
-  background: var(--surface-raised);
-  color: var(--palette-2);
-  border: 1px solid var(--palette-2);
+  background: none;
+  color: var(--foreground);
+  border: 1px solid var(--border);
 }
 
 [data-theme="dark"] .fid-generate-btn:hover {
@@ -263,6 +263,29 @@
 
 [data-theme="dark"] .preferences-dialog-close:hover {
   background: var(--slate-200, #333);
+}
+
+[data-theme="dark"] .preferences-dialog select,
+[data-theme="dark"] .preferences-dialog input[type="text"],
+[data-theme="dark"] .preferences-dialog input[type="number"],
+[data-theme="dark"] .preferences-dialog input:not([type]) {
+  background: var(--surface-raised, #2a2a3e);
+  color: var(--foreground, #cdd6f4);
+  border-color: var(--border-subtle, #444);
+}
+
+[data-theme="dark"] .header-control-btn,
+[data-theme="dark"] .header-font-btn {
+  background: var(--surface-raised, #2a2a3e);
+  color: var(--foreground, #cdd6f4);
+  border-color: var(--border-subtle, #444);
+}
+
+[data-theme="dark"] .relation-input[readonly],
+[data-theme="dark"] .relation-textarea[readonly],
+[data-theme="dark"] .relation-select[disabled] {
+  background: transparent;
+  border-color: transparent;
 }
 
 /* --- Template Top Bar --- */

@@ -48,7 +48,7 @@ const state = {
   hierarchyCollapsed: true, // Start collapsed, show hierarchy when user clicks Browse
   compositionInput: '', // For CJK romanization input
   keyboardVisible: false, // Whether keyboard panel is visible (hidden by default)
-  keyboardPosition: 'fullscreen', // 'bottom', 'top', 'left', 'right', 'fullscreen'
+  keyboardPosition: 'right', // 'bottom', 'top', 'left', 'right', 'fullscreen'
   floatingButtonPos: { x: null, y: null }, // Custom position for floating button
   activeExternalField: null, // Reference to external input/textarea being edited
   isMultilineField: false, // true for textarea, false for input[type=text]

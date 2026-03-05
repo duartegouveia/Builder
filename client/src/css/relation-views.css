@@ -4,15 +4,8 @@
 .view-saved,
 .view-structure {
   padding: var(--space-4);
-  background: var(--palette-5-tint-1);
+  background: var(--palette-1-tint-1);
   border-radius: var(--radius);
-}
-
-:root:not([data-theme="dark"]) .view-pivot,
-:root:not([data-theme="dark"]) .view-analysis,
-:root:not([data-theme="dark"]) .view-saved,
-:root:not([data-theme="dark"]) .view-structure {
-  background: linear-gradient(135deg, var(--palette-5-tint-1) 0%, var(--slate-50) 100%);
 }
 
 .view-pivot .pivot-section-label,
@@ -954,7 +947,7 @@
 /* AI Panel Inline */
 .ai-panel-inline {
   padding: var(--space-4);
-  background: linear-gradient(135deg, var(--primary-50) 0%, var(--slate-50) 100%);
+  background: var(--palette-1-tint-1);
   border-radius: var(--radius);
 }
 

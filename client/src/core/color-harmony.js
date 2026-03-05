@@ -276,7 +276,7 @@ export const HARMONY_STRATEGIES = [
  */
 export const COLOR_ROLE_LABELS = {
   0: { pt: 'Base', en: 'Base', es: 'Base', fr: 'Base', it: 'Base', de: 'Basis' },
-  1: { pt: 'Hover', en: 'Hover', es: 'Hover', fr: 'Survol', it: 'Hover', de: 'Hover' },
+  1: { pt: 'Sobreposição', en: 'Hover', es: 'Resaltar', fr: 'Survol', it: 'Sorvolo', de: 'Hover' },
   2: { pt: 'Títulos', en: 'Titles', es: 'Títulos', fr: 'Titres', it: 'Titoli', de: 'Titel' },
   3: { pt: 'Activo', en: 'Active', es: 'Activo', fr: 'Actif', it: 'Attivo', de: 'Aktiv' },
   4: { pt: 'Acento', en: 'Accent', es: 'Acento', fr: 'Accent', it: 'Accento', de: 'Akzent' },

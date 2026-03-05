@@ -3066,6 +3066,7 @@ function attachTableEventListeners(st = state, container = null) {
   
   // Column resize handles
   tableContainer.querySelectorAll('.col-resize-handle').forEach(handle => {
+    handle.addEventListener('click', (e) => { e.stopPropagation(); });
     handle.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -5995,7 +5996,7 @@ function init() {
       "autocomplete": false,
       "save_to_database": true,
       "display_orientation": "vertical",
-      "label_field_orientation": "",
+      "label_field_orientation": "horizontal",
       "show_label": true,
       "name": "",
       "label_prefix": "",

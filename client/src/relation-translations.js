@@ -1812,6 +1812,12 @@ window.RELATION_TRANSLATIONS = {
   "relation.audit.created_when": { pt: "Data de criação", en: "Creation date", es: "Fecha de creación", fr: "Date de création", it: "Data di creazione", de: "Erstellungsdatum" },
   "relation.audit.last_modified_by": { pt: "Modificado por", en: "Modified by", es: "Modificado por", fr: "Modifié par", it: "Modificato da", de: "Geändert von" },
   "relation.audit.last_modified_when": { pt: "Data de modificação", en: "Modification date", es: "Fecha de modificación", fr: "Date de modificación", it: "Data di modifica", de: "Änderungsdatum" },
+  "relation.audit.just_now": { pt: "agora", en: "just now", es: "ahora", fr: "à l'instant", it: "adesso", de: "gerade eben" },
+  "relation.audit.minutes_ago": { pt: "há {n} minutos", en: "{n} minutes ago", es: "hace {n} minutos", fr: "il y a {n} minutes", it: "{n} minuti fa", de: "vor {n} Minuten" },
+  "relation.audit.hours_ago": { pt: "há {n} horas", en: "{n} hours ago", es: "hace {n} horas", fr: "il y a {n} heures", it: "{n} ore fa", de: "vor {n} Stunden" },
+  "relation.audit.days_ago": { pt: "há {n} dias", en: "{n} days ago", es: "hace {n} días", fr: "il y a {n} jours", it: "{n} giorni fa", de: "vor {n} Tagen" },
+  "relation.audit.months_ago": { pt: "há {n} meses", en: "{n} months ago", es: "hace {n} meses", fr: "il y a {n} mois", it: "{n} mesi fa", de: "vor {n} Monaten" },
+  "relation.audit.years_ago": { pt: "há {n} anos", en: "{n} years ago", es: "hace {n} años", fr: "il y a {n} ans", it: "{n} anni fa", de: "vor {n} Jahren" },
 
   // ─── BASIC COLUMN KINDS ──────────────────────────────────────────
   "relation.kind.id": { pt: "ID", en: "ID", es: "ID", fr: "ID", it: "ID", de: "ID" },

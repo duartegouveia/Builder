@@ -301,17 +301,17 @@
 }
 
 .fid-generate-btn {
-  background: var(--palette-2-light);
-  border: 1px solid var(--palette-2);
+  background: none;
+  border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   cursor: pointer;
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-md);
-  transition: background-color var(--transition-fast);
+  font-size: 1em;
+  transition: background-color var(--transition-normal);
 }
 
 .fid-generate-btn:hover {
-  background: var(--palette-2);
+  background: var(--hover-bg, var(--slate-200));
 }
 
 .fid-nato-tooltip {

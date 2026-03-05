@@ -92,12 +92,12 @@
   --muted: var(--slate-100);
   --muted-foreground: var(--slate-500);
   --primary: var(--palette-1);
-  --primary-hover: var(--palette-1-dark);
+  --primary-hover: var(--palette-2);
   --primary-foreground: #ffffff;
   --primary-color: var(--palette-1);
   --accent: var(--slate-100);
   --accent-foreground: var(--slate-900);
-  --accent-color: var(--palette-1);
+  --accent-color: var(--palette-5);
   --destructive: var(--palette-5-dark);
   --danger: var(--palette-5-dark);
   --danger-color: var(--palette-5-dark);
@@ -105,23 +105,26 @@
   --warning: var(--palette-3);
   --success: var(--palette-2);
   --info: var(--palette-4);
-  --ring: var(--palette-1);
+  --ring: var(--palette-4);
   --input: var(--slate-200);
   --input-bg: var(--white);
   --radius: 8px;
+
+  --title-color: var(--palette-3);
+  --heading-color: var(--palette-3);
 
   --bg-primary: var(--palette-1);
   --bg-secondary: var(--slate-100);
   --bg-surface: var(--white);
   --bg-subtle: var(--slate-50);
-  --bg-hover: var(--slate-100);
+  --bg-hover: var(--palette-2-alpha);
   --bg-input: var(--white);
   --bg-code: var(--slate-50);
   --text-primary: var(--slate-900);
   --text-secondary: var(--slate-600);
   --text-muted: var(--slate-500);
-  --row-hover: var(--slate-100);
-  --row-selected: var(--palette-1-alpha);
+  --row-hover: var(--palette-2-alpha);
+  --row-selected: var(--palette-4-alpha);
 
   --overlay-bg: rgba(0, 0, 0, 0.5);
   --overlay-bg-heavy: rgba(0, 0, 0, 0.65);

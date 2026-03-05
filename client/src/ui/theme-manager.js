@@ -54,7 +54,7 @@ export function initThemeManager() {
     const lang = window.currentLang || 'pt';
     const styleSelect = document.createElement('select');
     styleSelect.setAttribute('data-testid', 'select-visual-style');
-    styleSelect.style.cssText = 'padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); font-size: 13px; cursor: pointer;';
+    styleSelect.style.cssText = 'padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--background, #fff); color: var(--foreground, #333); font-size: 13px; cursor: pointer;';
     VISUAL_STYLES.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
@@ -626,7 +626,7 @@ export function initThemeManager() {
         const actions = document.createElement('div');
         actions.className = 'cw-actions';
         const applyLabels = { pt: 'Aplicar', en: 'Apply', es: 'Aplicar', fr: 'Appliquer', it: 'Applica', de: 'Anwenden' };
-        const resetLabels = { pt: 'Reset', en: 'Reset', es: 'Restablecer', fr: 'Réinitialiser', it: 'Ripristina', de: 'Zurücksetzen' };
+        const resetLabels = { pt: 'Fechar', en: 'Close', es: 'Cerrar', fr: 'Fermer', it: 'Chiudi', de: 'Schließen' };
 
         const resetBtn = document.createElement('button');
         resetBtn.className = 'cw-btn';

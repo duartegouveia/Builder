@@ -567,6 +567,23 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--foreground);
 }
 
+.header-control-btn,
+.header-font-btn {
+  background: transparent;
+  border: 1px solid var(--border-subtle, #ddd);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: inherit;
+  color: var(--foreground, #333);
+  transition: var(--transition-colors);
+}
+
+.header-control-btn:hover,
+.header-font-btn:hover {
+  background: var(--accent, #f0f0f0);
+}
+
 .preferences-dialog-body {
   padding: 1rem 1.25rem;
 }

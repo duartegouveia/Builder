@@ -471,6 +471,7 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
       const newFid = generateFid(st, colIdx, null);
       inp.value = newFid;
       inp.title = fidToNatoPhonetic(newFid);
+      natoTip.textContent = fidToNatoPhonetic(newFid);
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
     inputWrap.appendChild(inp);

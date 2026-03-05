@@ -503,7 +503,7 @@ export const DEFAULT_ATT = {
   autocomplete: false,
   save_to_database: true,
   display_orientation: 'vertical',
-  label_field_orientation: '',
+  label_field_orientation: 'horizontal',
   show_label: true,
   name: '',
   label_prefix: '',
