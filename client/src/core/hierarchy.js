@@ -1,4 +1,4 @@
-import { getCurrentHierarchyValue, setCurrentHierarchyValue, setCurrentPage } from './state.js';
+import { getCurrentHierarchyValue, setCurrentHierarchyValue, setCurrentPage, getCurrentView } from './state.js';
 import { logOperation } from './utils.js';
 
 let _deps = {};
@@ -11,6 +11,15 @@ let _deps = {};
  */
 export function setHierarchyDeps(deps) {
   _deps = deps;
+}
+
+function renderCurrentView(st) {
+  const view = getCurrentView(st);
+  if (view === 'cards' && _deps.renderCardsView) {
+    _deps.renderCardsView(st);
+  } else {
+    _deps.renderTable(st);
+  }
 }
 
 /**
@@ -85,7 +94,7 @@ export function navigateHierarchyUp(st) {
     const grandparentVal = getHierarchyParentId(st, parentItem);
     setCurrentHierarchyValue(st, grandparentVal);
     setCurrentPage(st, 1);
-    _deps.renderTable(st);
+    renderCurrentView(st);
   }
 }
 
@@ -111,7 +120,7 @@ export function navigateHierarchyDown(rowIdx, st) {
   
   setCurrentHierarchyValue(st, String(itemId));
   setCurrentPage(st, 1);
-  _deps.renderTable(st);
+  renderCurrentView(st);
 }
 
 /**

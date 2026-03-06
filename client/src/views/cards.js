@@ -35,7 +35,7 @@ import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSor
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
   getShowAllDescendants, setShowAllDescendants } from '../core/state.js';
-import { buildHierarchyPath, countDirectChildren, countAllDescendants } from '../core/hierarchy.js';
+import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 
@@ -241,6 +241,12 @@ export function renderCardsView(st = state) {
     return;
   }
   
+  if (_deps.applyFilters) {
+    _deps.applyFilters(st);
+  }
+  if (_deps.applySorting) {
+    _deps.applySorting(st);
+  }
   if (getSortedIndices(st).length === 0 && getFilteredIndices(st).length === 0) {
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
     setSortedIndices(st, [...getFilteredIndices(st)]);
@@ -275,6 +281,7 @@ export function renderCardsView(st = state) {
   const showHierarchy = shouldShowHierarchy(st);
   if (showHierarchy) {
     let breadcrumbHtml = '<div class="cards-breadcrumb-bar hierarchy-breadcrumb-bar" data-testid="cards-hierarchy-breadcrumb">';
+    breadcrumbHtml += '<span class="hierarchy-indicator">🌳 ' + t('relation.hierarchy.indicator_label') + '</span>';
     const hierPath = buildHierarchyPath(st);
     hierPath.forEach((segment, segIdx) => {
       if (segIdx > 0) breadcrumbHtml += '<span class="hierarchy-breadcrumb-sep"> > </span>';
@@ -517,6 +524,16 @@ export function renderCardsView(st = state) {
         });
         setHighlightedRow(st, rowIdx);
         card.classList.add('highlighted');
+      }
+    });
+    card.addEventListener('dblclick', (e) => {
+      if (e.target.closest('input, button, select, textarea, [type="checkbox"]')) return;
+      const rowIdx = parseInt(card.dataset.rowIdx);
+      if (shouldShowHierarchy(st)) {
+        navigateHierarchyDown(rowIdx, st);
+      } else if (_deps.handleRowOperation) {
+        const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
+        _deps.handleRowOperation(st, rowIdx, dblAction);
       }
     });
   });

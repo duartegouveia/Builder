@@ -1526,6 +1526,17 @@
   padding: var(--space-1) var(--space-2);
 }
 
+.hierarchy-indicator {
+  font-weight: 600;
+  color: var(--title-color);
+  margin-right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
 .hierarchy-breadcrumb-bar {
   display: flex;
   align-items: center;

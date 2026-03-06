@@ -53,6 +53,9 @@ import { parseCSV, detectCSVSeparator, parseCSVLine, parseJSONFile, parseXMLFile
 import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, initRelationFieldsInContainer, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput } from './ui/row-operations.js';
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
+import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
+import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLessonIcon, markActionCompleted } from './ui/lesson-panel.js';
+import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
 import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
@@ -423,7 +426,7 @@ function reorderRowByDragDrop(st, fromItemIdx, toItemIdx, insertBefore) {
 }
 
 
-import { PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON, USERS_JSON, AUDITLOG_JSON, COMPANY_TYPES_JSON, ALL_STOCKS_JSON, DISTRIBUTOR_JSON, ADMIN_DATA_MANAGEMENT_JSON, USER_PREFERENCES_JSON, TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON, MENUS_JSON, ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORT_JSON, STOCK_WAREHOUSE_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, PRODUCT_CATALOG_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, ALL_PRICELISTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_SPECIES_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON, ALL_COMPANIES_JSON, ENTITIES_AS_JSON } from './entities_as_json.js';
+import { PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON, USERS_JSON, AUDITLOG_JSON, COMPANY_TYPES_JSON, ALL_STOCKS_JSON, DISTRIBUTOR_JSON, ADMIN_DATA_MANAGEMENT_JSON, USER_PREFERENCES_JSON, TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON, MENUS_JSON, ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORT_JSON, STOCK_WAREHOUSE_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, PRODUCT_CATALOG_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, ALL_PRICELISTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_SPECIES_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON, ALL_COMPANIES_JSON, INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON, INTERFACE_CLASS_ACTION_USER_JSON, INTERFACE_CLASS_USER_JSON, FEEDBACK_JSON, ENTITIES_AS_JSON } from './entities_as_json.js';
 
 /**
  * Builds a dependency map from source column names to arrays of dependent lookup column indices.
@@ -1208,7 +1211,10 @@ setCardsDeps({
   showNestedRelationDialog: showNestedRelationDialog,
   closeAllMenus: closeAllMenus,
   showGenericDialog: showGenericDialog,
-  renderQrToCanvas: renderQrToCanvas
+  renderQrToCanvas: renderQrToCanvas,
+  applyFilters: applyFilters,
+  applySorting: applySorting,
+  handleRowOperation: handleRowOperation
 });
 
 setSavedDeps({
@@ -2403,6 +2409,10 @@ function renderTable(st = state) {
   const breadcrumbContainer = document.createElement('div');
   breadcrumbContainer.className = 'hierarchy-breadcrumb-bar';
   breadcrumbContainer.dataset.testid = 'hierarchy-breadcrumb';
+  const hierIndicator = document.createElement('span');
+  hierIndicator.className = 'hierarchy-indicator';
+  hierIndicator.textContent = '🌳 ' + t('relation.hierarchy.indicator_label');
+  breadcrumbContainer.appendChild(hierIndicator);
   const hierPath = buildHierarchyPath(st);
   hierPath.forEach((segment, segIdx) => {
     if (segIdx > 0) {
@@ -3287,6 +3297,7 @@ setColumnMenuDeps({
 
 setHierarchyDeps({
   renderTable: function(st) { return renderTable(st); },
+  renderCardsView: function(st) { return renderCardsView(st); },
   closeAllMenus: function() { return closeAllMenus(); },
   insertColumnAfterInVisible: function(st, src, newCol) { return insertColumnAfterInVisible(st, src, newCol); }
 });
@@ -3588,6 +3599,16 @@ function renderViewTabs() {
           handleAlwaysVisibleAction(state, action);
         }
       });
+    }
+
+    if (shouldShowLessonIcon()) {
+      const hintBtn = document.createElement('button');
+      hintBtn.className = 'lesson-hint-icon';
+      hintBtn.setAttribute('data-testid', 'button-lesson-hint');
+      hintBtn.title = t('relation.lessons.lessons');
+      hintBtn.textContent = '🎓';
+      hintBtn.addEventListener('click', () => showLessonPanel(state));
+      selectWrapper.appendChild(hintBtn);
     }
   }
 
@@ -4974,7 +4995,49 @@ setAdvancedSearchDeps({
   exitTemplateMode: exitTemplateMode,
   generateDemoDataForEntity: generateDemoDataForEntity,
   getColumnGenerationInfo: getColumnGenerationInfo,
-  resolveColumnKind: resolveColumnKind
+  resolveColumnKind: resolveColumnKind,
+  showFeedbackDialog: showFeedbackDialog,
+  showLessonPanel: showLessonPanel
+});
+
+setFeedbackDeps({
+  saveFeedback: function(item) {
+    const entity = all_entities['feedback'];
+    if (entity) {
+      const items = entity.items || (entity.relation && entity.relation.items);
+      if (items) {
+        const cols = Object.keys(FEEDBACK_JSON.columns);
+        const row = cols.map(c => {
+          if (c === 'ID') return String(-(items.length + 1));
+          if (c === 'Username') return item.username || '';
+          if (c === 'DateTime') return item.dateTime || new Date().toISOString();
+          if (c === 'Content') return item.content || '';
+          if (c === 'Type') return item.type || '';
+          if (c === 'Context') return item.context || '';
+          return '';
+        });
+        items.push(row);
+      }
+    }
+  },
+  showToast: showToast
+});
+
+setLessonPanelDeps({
+  all_entities: all_entities,
+  showFeedbackDialog: showFeedbackDialog,
+  enterDemoMode: enterDemoMode
+});
+
+setDemoModeDeps({
+  markActionCompleted: markActionCompleted,
+  refreshLessonPanel: function(st) {
+    const panel = document.querySelector('.lesson-panel');
+    if (panel) {
+      closeLessonPanel();
+      showLessonPanel(st);
+    }
+  }
 });
 
 /**
@@ -6924,7 +6987,13 @@ function init() {
     ['superadmin-roles', ROLES_JSON],
     ['superadmin-actors', ACTORS_JSON],
     ['superadmin-permissions', PERMISSIONS_JSON],
-    ['superadmin-menus', MENUS_JSON]
+    ['superadmin-menus', MENUS_JSON],
+    ['superadmin-lessons-group', INTERFACE_CLASS_JSON],
+    ['superadmin-interface-class', INTERFACE_CLASS_JSON],
+    ['superadmin-interface-class-action', INTERFACE_CLASS_ACTION_JSON],
+    ['superadmin-interface-class-action-user', INTERFACE_CLASS_ACTION_USER_JSON],
+    ['superadmin-interface-class-user', INTERFACE_CLASS_USER_JSON],
+    ['superadmin-feedback', FEEDBACK_JSON]
   ];
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
@@ -6941,7 +7010,10 @@ function init() {
     ALL_COMPANIES_JSON,
     TEXT_OPTIONS_JSON, COLOR_OPTIONS_JSON,
     MENUS_JSON,
-    ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON
+    ROLES_JSON, ACTORS_JSON, PERMISSIONS_JSON,
+    INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON,
+    INTERFACE_CLASS_ACTION_USER_JSON, INTERFACE_CLASS_USER_JSON,
+    FEEDBACK_JSON
   ];
   ALL_ENTITY_JSONS.forEach(json => {
     if (json && json.name) {

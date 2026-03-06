@@ -368,6 +368,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── HIERARCHY ────────────────────────────────────────────
   "relation.hierarchy.root": { pt: "Raiz", en: "Root", es: "Raíz", fr: "Racine", it: "Radice", de: "Wurzel" },
+  "relation.hierarchy.indicator_label": { pt: "Hierarquia:", en: "Hierarchy:", es: "Jerarquía:", fr: "Hiérarchie:", it: "Gerarchia:", de: "Hierarchie:" },
   "relation.hierarchy.show_all_descendants": { pt: "Mostrar todos os descendentes", en: "Show all descendants", es: "Mostrar todos los descendientes", fr: "Afficher tous les descendants", it: "Mostra tutti i discendenti", de: "Alle Nachkommen anzeigen" },
   "relation.hierarchy.nav_title": { pt: "Navegação Hierárquica", en: "Hierarchy Navigation", es: "Navegación Jerárquica", fr: "Navigation Hiérarchique", it: "Navigazione Gerarchica", de: "Hierarchie-Navigation" },
   "relation.hierarchy.what_is": { pt: "O que é uma hierarquia?", en: "What is a hierarchy?", es: "¿Qué es una jerarquía?", fr: "Qu'est-ce qu'une hiérarchie ?", it: "Cos'è una gerarchia?", de: "Was ist eine Hierarchie?" },
@@ -2304,6 +2305,68 @@ window.RELATION_TRANSLATIONS = {
   "relation.preferences.color_wheel": { pt: "Roda de Cores e Tipos de Letra", en: "Color Wheel & Fonts", es: "Rueda de Colores y Fuentes", fr: "Roue des Couleurs et Polices", it: "Ruota dei Colori e Caratteri", de: "Farbrad & Schriftarten" },
   "relation.preferences.section_regional": { pt: "Idioma e Regional", en: "Language & Regional", es: "Idioma y Regional", fr: "Langue et Régional", it: "Lingua e Regionale", de: "Sprache & Regional" },
   "relation.preferences.section_appearance": { pt: "Aparência", en: "Appearance", es: "Apariencia", fr: "Apparence", it: "Aspetto", de: "Erscheinungsbild" },
+
+  // ─── LESSON LEVELS ────────────────────────────────────────
+  "relation.lessons.initiation": { pt: "Aulas de Iniciação", en: "Initiation Lessons", es: "Lecciones de Iniciación", fr: "Leçons d'Initiation", it: "Lezioni di Iniziazione", de: "Einführungslektionen" },
+  "relation.lessons.intermediate": { pt: "Aulas Intermédias", en: "Intermediate Lessons", es: "Lecciones Intermedias", fr: "Leçons Intermédiaires", it: "Lezioni Intermedie", de: "Mittelstufe Lektionen" },
+  "relation.lessons.advanced": { pt: "Aulas Avançadas", en: "Advanced Lessons", es: "Lecciones Avanzadas", fr: "Leçons Avancées", it: "Lezioni Avanzate", de: "Fortgeschrittene Lektionen" },
+
+  // ─── LESSON PANEL UI ──────────────────────────────────────
+  "relation.lessons.panel_title": { pt: "Painel de Aulas", en: "Lessons Panel", es: "Panel de Lecciones", fr: "Panneau des Leçons", it: "Pannello Lezioni", de: "Lektionen-Panel" },
+  "relation.lessons.points_display": { pt: "Pontos: {current}/{next}", en: "Points: {current}/{next}", es: "Puntos: {current}/{next}", fr: "Points: {current}/{next}", it: "Punti: {current}/{next}", de: "Punkte: {current}/{next}" },
+  "relation.lessons.show_me": { pt: "Mostra-me", en: "Show me", es: "Muéstrame", fr: "Montre-moi", it: "Mostrami", de: "Zeig mir" },
+  "relation.lessons.restart_lesson": { pt: "Reiniciar aula", en: "Restart lesson", es: "Reiniciar lección", fr: "Redémarrer la leçon", it: "Riavvia lezione", de: "Lektion neu starten" },
+  "relation.lessons.previous_lesson": { pt: "Aula anterior", en: "Previous lesson", es: "Lección anterior", fr: "Leçon précédente", it: "Lezione precedente", de: "Vorherige Lektion" },
+  "relation.lessons.next_lesson": { pt: "Próxima aula", en: "Next lesson", es: "Siguiente lección", fr: "Leçon suivante", it: "Lezione successiva", de: "Nächste Lektion" },
+  "relation.lessons.completed": { pt: "Concluída", en: "Completed", es: "Completada", fr: "Terminée", it: "Completata", de: "Abgeschlossen" },
+  "relation.lessons.started": { pt: "Iniciada", en: "Started", es: "Iniciada", fr: "Commencée", it: "Iniziata", de: "Gestartet" },
+  "relation.lessons.not_started": { pt: "Por iniciar", en: "Not started", es: "Sin iniciar", fr: "Non commencée", it: "Non iniziata", de: "Nicht gestartet" },
+  "relation.lessons.points": { pt: "{points} pontos", en: "{points} points", es: "{points} puntos", fr: "{points} points", it: "{points} punti", de: "{points} Punkte" },
+  "relation.lessons.descendants": { pt: "descendentes", en: "descendants", es: "descendientes", fr: "descendants", it: "discendenti", de: "Nachkommen" },
+  "relation.lessons.lessons": { pt: "Aulas", en: "Lessons", es: "Lecciones", fr: "Leçons", it: "Lezioni", de: "Lektionen" },
+
+  // ─── FEEDBACK DIALOG ──────────────────────────────────────
+  "relation.lessons.give_feedback": { pt: "Dar Feedback", en: "Give Feedback", es: "Dar Feedback", fr: "Donner un Feedback", it: "Dai Feedback", de: "Feedback geben" },
+  "relation.feedback.type": { pt: "Tipo", en: "Type", es: "Tipo", fr: "Type", it: "Tipo", de: "Typ" },
+  "relation.feedback.content": { pt: "Conteúdo", en: "Content", es: "Contenido", fr: "Contenu", it: "Contenuto", de: "Inhalt" },
+  "relation.feedback.submit": { pt: "Enviar", en: "Submit", es: "Enviar", fr: "Envoyer", it: "Invia", de: "Absenden" },
+  "relation.feedback.cancel": { pt: "Cancelar", en: "Cancel", es: "Cancelar", fr: "Annuler", it: "Annulla", de: "Abbrechen" },
+
+  // ─── FEEDBACK TYPES ───────────────────────────────────────
+  "relation.feedback.type_error": { pt: "Erro", en: "Error", es: "Error", fr: "Erreur", it: "Errore", de: "Fehler" },
+  "relation.feedback.type_display_issue": { pt: "Falha de Apresentação", en: "Display Issue", es: "Problema de Visualización", fr: "Problème d'Affichage", it: "Problema di Visualizzazione", de: "Anzeigeproblem" },
+  "relation.feedback.type_malfunction": { pt: "Falha de Funcionamento", en: "Malfunction", es: "Mal Funcionamiento", fr: "Dysfonctionnement", it: "Malfunzionamento", de: "Fehlfunktion" },
+  "relation.feedback.type_improvement": { pt: "Sugestão de Melhoria", en: "Improvement Suggestion", es: "Sugerencia de Mejora", fr: "Suggestion d'Amélioration", it: "Suggerimento di Miglioramento", de: "Verbesserungsvorschlag" },
+  "relation.feedback.type_praise": { pt: "Elogio", en: "Praise", es: "Elogio", fr: "Éloge", it: "Elogio", de: "Lob" },
+
+  // ─── DEMO MODE ────────────────────────────────────────────
+  "relation.demo.in_progress": { pt: "Demonstração em curso...", en: "Demo in progress...", es: "Demostración en curso...", fr: "Démonstration en cours...", it: "Dimostrazione in corso...", de: "Demo läuft..." },
+  "relation.demo.repeat": { pt: "Repetir", en: "Repeat", es: "Repetir", fr: "Répéter", it: "Ripeti", de: "Wiederholen" },
+  "relation.demo.your_turn": { pt: "Agora é a tua vez", en: "Now it's your turn", es: "Ahora es tu turno", fr: "Maintenant c'est ton tour", it: "Ora tocca a te", de: "Jetzt bist du dran" },
+
+  // ─── SCORING & LEVELS ─────────────────────────────────────
+  "relation.lessons.current_level": { pt: "Nível atual", en: "Current level", es: "Nivel actual", fr: "Niveau actuel", it: "Livello attuale", de: "Aktuelles Level" },
+  "relation.lessons.next_level": { pt: "Próximo nível", en: "Next level", es: "Siguiente nivel", fr: "Niveau suivant", it: "Livello successivo", de: "Nächstes Level" },
+  "relation.lessons.points_to_next": { pt: "pontos para o próximo nível", en: "points to next level", es: "puntos para el siguiente nivel", fr: "points pour le niveau suivant", it: "punti per il livello successivo", de: "Punkte bis zum nächsten Level" },
+
+  // ─── COLUMN LABELS (Entity Fields) ────────────────────────
+  "relation.entity.topic": { pt: "Tópico", en: "Topic", es: "Tema", fr: "Sujet", it: "Argomento", de: "Thema" },
+  "relation.entity.level": { pt: "Nível", en: "Level", es: "Nivel", fr: "Niveau", it: "Livello", de: "Stufe" },
+  "relation.entity.order": { pt: "Ordem", en: "Order", es: "Orden", fr: "Ordre", it: "Ordine", de: "Reihenfolge" },
+  "relation.entity.points_label": { pt: "Pontos", en: "Points", es: "Puntos", fr: "Points", it: "Punti", de: "Punkte" },
+  "relation.entity.summary": { pt: "Resumo", en: "Summary", es: "Resumen", fr: "Résumé", it: "Sommario", de: "Zusammenfassung" },
+  "relation.entity.class": { pt: "Aula", en: "Class", es: "Clase", fr: "Cours", it: "Classe", de: "Klasse" },
+  "relation.entity.context": { pt: "Contexto", en: "Context", es: "Contexto", fr: "Contexte", it: "Contesto", de: "Kontext" },
+  "relation.entity.setup_code": { pt: "Código de Preparação", en: "SetupCode", es: "Código de Preparación", fr: "Code de Préparation", it: "Codice di Preparazione", de: "Vorbereitungscode" },
+  "relation.entity.demo_code": { pt: "Código de Demonstração", en: "DemoCode", es: "Código de Demostración", fr: "Code de Démonstration", it: "Codice di Dimostrazione", de: "Democode" },
+  "relation.entity.teardown_code": { pt: "Código de Finalização", en: "TeardownCode", es: "Código de Finalización", fr: "Code de Nettoyage", it: "Codice di Smontaggio", de: "Bereinigungscode" },
+  "relation.entity.username": { pt: "Utilizador", en: "Username", es: "Usuario", fr: "Utilisateur", it: "Utente", de: "Benutzername" },
+  "relation.entity.action": { pt: "Ação", en: "Action", es: "Acción", fr: "Action", it: "Azione", de: "Aktion" },
+  "relation.entity.start_date": { pt: "Data de Início", en: "StartDate", es: "Fecha de Inicio", fr: "Date de Début", it: "Data di Inizio", de: "Startdatum" },
+  "relation.entity.completed_label": { pt: "Concluído", en: "Completed", es: "Completado", fr: "Terminé", it: "Completato", de: "Abgeschlossen" },
+  "relation.entity.completed_date": { pt: "Data de Conclusão", en: "CompletedDate", es: "Fecha de Conclusión", fr: "Date de Fin", it: "Data di Completamento", de: "Abschlussdatum" },
+  "relation.entity.content": { pt: "Conteúdo", en: "Content", es: "Contenido", fr: "Contenu", it: "Contenuto", de: "Inhalt" },
+  "relation.entity.type": { pt: "Tipo", en: "Type", es: "Tipo", fr: "Type", it: "Tipo", de: "Typ" },
 };
 
 /**

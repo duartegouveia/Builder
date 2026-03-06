@@ -2132,7 +2132,9 @@ function getOperationsMap() {
     'Template Exit': { value: 'template-exit', icon: '🚪', label: t('relation.template.exit_mode') },
     'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
     'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') },
-    'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') }
+    'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') },
+    'Give Feedback': { value: 'give-feedback', icon: '💬', label: t('relation.feedback.give_feedback') },
+    'Lessons': { value: 'open-lessons', icon: '🎓', label: t('relation.lessons.lessons') }
   };
 }
 
@@ -2375,6 +2377,20 @@ export function handleAlwaysVisibleAction(st, action) {
   // Generate Demo Data
   if (action === 'generate-demo-data') {
     showDemoDataDialog(st);
+    return;
+  }
+
+  if (action === 'give-feedback') {
+    if (_deps.showFeedbackDialog) {
+      _deps.showFeedbackDialog(null, st);
+    }
+    return;
+  }
+
+  if (action === 'open-lessons') {
+    if (_deps.showLessonPanel) {
+      _deps.showLessonPanel(st);
+    }
     return;
   }
 

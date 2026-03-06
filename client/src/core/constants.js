@@ -1068,7 +1068,7 @@ export const DEFAULT_REL_OPTIONS = {
   label_field_top_down: true,
   OnDoubleClickAction: 'view',
   general_view_options: ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
-  general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Enter', 'Template Exit', 'Template Apply'],
+  general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Enter', 'Template Exit', 'Template Apply', 'Give Feedback', 'Lessons'],
   general_superadmin_options: ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'],
   general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
   general_multi_options: ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'],

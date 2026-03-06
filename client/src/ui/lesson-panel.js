@@ -1,0 +1,557 @@
+import { getCurrentView } from '../core/state.js';
+
+let _deps = {};
+let _panelOpen = false;
+let _currentLessonId = null;
+let _currentActionIdx = 0;
+
+export function setLessonPanelDeps(deps) {
+  _deps = deps;
+}
+
+function t(k) { return (window.t || function(x) { return x; })(k); }
+function tf(k, vals) {
+  let s = t(k);
+  if (vals) Object.keys(vals).forEach(key => { s = s.replace('{' + key + '}', vals[key]); });
+  return s;
+}
+
+function getInterfaceClassEntity() {
+  if (_deps.all_entities) {
+    if (_deps.all_entities['interface_class']) return _deps.all_entities['interface_class'];
+    if (Array.isArray(_deps.all_entities)) return _deps.all_entities.find(e => e.name === 'interface_class');
+  }
+  return null;
+}
+
+function getActionEntity() {
+  if (_deps.all_entities) {
+    if (_deps.all_entities['interface_class_action']) return _deps.all_entities['interface_class_action'];
+    if (Array.isArray(_deps.all_entities)) return _deps.all_entities.find(e => e.name === 'interface_class_action');
+  }
+  return null;
+}
+
+function getActionUserEntity() {
+  if (_deps.all_entities) {
+    if (_deps.all_entities['interface_class_action_user']) return _deps.all_entities['interface_class_action_user'];
+    if (Array.isArray(_deps.all_entities)) return _deps.all_entities.find(e => e.name === 'interface_class_action_user');
+  }
+  return null;
+}
+
+function getClassUserEntity() {
+  if (_deps.all_entities) {
+    if (_deps.all_entities['interface_class_user']) return _deps.all_entities['interface_class_user'];
+    if (Array.isArray(_deps.all_entities)) return _deps.all_entities.find(e => e.name === 'interface_class_user');
+  }
+  return null;
+}
+
+function getUsername() {
+  return localStorage.getItem('feedback_username') || localStorage.getItem('lesson_username') || '';
+}
+
+function getInterfaceScore() {
+  const stored = localStorage.getItem('interface_score');
+  return stored ? parseInt(stored, 10) : 0;
+}
+
+function setInterfaceScore(score) {
+  localStorage.setItem('interface_score', String(score));
+}
+
+function getLevelForScore(score) {
+  if (score >= 1000) return 10;
+  if (score >= 500) return 5;
+  return 0;
+}
+
+function getLevelName(level) {
+  if (level >= 10) return t('relation.lessons.advanced');
+  if (level >= 5) return t('relation.lessons.intermediate');
+  return t('relation.lessons.initiation');
+}
+
+function getNextLevelThreshold(score) {
+  if (score < 500) return 500;
+  if (score < 1000) return 1000;
+  return 1000;
+}
+
+function getLessons() {
+  const entity = getInterfaceClassEntity();
+  if (!entity || !entity.items) return [];
+  return entity.items;
+}
+
+function getLessonColumns() {
+  const entity = getInterfaceClassEntity();
+  if (!entity) return {};
+  const cols = {};
+  entity.atts.forEach((att, idx) => {
+    const name = typeof att === 'string' ? att : (att.name || Object.keys(att)[0]);
+    cols[name] = idx;
+  });
+  return cols;
+}
+
+function getActions() {
+  const entity = getActionEntity();
+  if (!entity || !entity.items) return [];
+  return entity.items;
+}
+
+function getActionColumns() {
+  const entity = getActionEntity();
+  if (!entity) return {};
+  const cols = {};
+  entity.atts.forEach((att, idx) => {
+    const name = typeof att === 'string' ? att : (att.name || Object.keys(att)[0]);
+    cols[name] = idx;
+  });
+  return cols;
+}
+
+function getI18nValue(val) {
+  if (!val || typeof val !== 'object') return String(val || '');
+  const lang = localStorage.getItem('preferredLanguage') || 'en';
+  return val[lang] || val['en'] || val['pt'] || Object.values(val)[0] || '';
+}
+
+function getCompletedActions() {
+  const stored = localStorage.getItem('lesson_completed_actions');
+  return stored ? JSON.parse(stored) : {};
+}
+
+export function markActionCompleted(actionId) {
+  const completed = getCompletedActions();
+  if (!completed[actionId]) {
+    completed[actionId] = new Date().toISOString();
+    localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
+  }
+}
+
+function getCompletedLessons() {
+  const stored = localStorage.getItem('lesson_completed_lessons');
+  return stored ? JSON.parse(stored) : {};
+}
+
+function markLessonCompleted(lessonId, points) {
+  const completed = getCompletedLessons();
+  if (!completed[lessonId]) {
+    completed[lessonId] = { date: new Date().toISOString(), points: points };
+    const score = getInterfaceScore();
+    setInterfaceScore(score + points);
+    localStorage.setItem('lesson_completed_lessons', JSON.stringify(completed));
+  }
+}
+
+function getLessonStatus(lessonId) {
+  const completedLessons = getCompletedLessons();
+  if (completedLessons[lessonId]) return 'completed';
+
+  const completedActions = getCompletedActions();
+  const actionEntity = getActionEntity();
+  if (!actionEntity || !actionEntity.items) return 'not_started';
+
+  const actionCols = getActionColumns();
+  const classIdx = actionCols['Class'];
+  const idIdx = actionCols['ID'];
+
+  const lessonActions = actionEntity.items.filter(a => {
+    const classVal = a[classIdx];
+    if (!classVal) return false;
+    if (typeof classVal === 'object' && classVal.items) {
+      return classVal.items.some(ref => String(ref[2]) === String(lessonId));
+    }
+    return String(classVal) === String(lessonId);
+  });
+
+  if (lessonActions.length === 0) return 'not_started';
+  const hasAnyCompleted = lessonActions.some(a => completedActions[a[idIdx]]);
+  return hasAnyCompleted ? 'started' : 'not_started';
+}
+
+function getActionsForLesson(lessonId) {
+  const actionEntity = getActionEntity();
+  if (!actionEntity || !actionEntity.items) return [];
+
+  const actionCols = getActionColumns();
+  const classIdx = actionCols['Class'];
+  const orderIdx = actionCols['Order'];
+
+  return actionEntity.items.filter(a => {
+    const classVal = a[classIdx];
+    if (!classVal) return false;
+    if (typeof classVal === 'object' && classVal.items) {
+      return classVal.items.some(ref => String(ref[2]) === String(lessonId));
+    }
+    return String(classVal) === String(lessonId);
+  }).sort((a, b) => (a[orderIdx] || 0) - (b[orderIdx] || 0));
+}
+
+function buildLessonTree() {
+  const lessons = getLessons();
+  if (!lessons.length) return [];
+  const cols = getLessonColumns();
+  const idIdx = cols['ID'];
+  const topicIdx = cols['Topic'];
+  const levelIdx = cols['Level'];
+  const parentIdx = cols['parent'];
+  const orderIdx = cols['Order'];
+  const pointsIdx = cols['Points'];
+  const summaryIdx = cols['Summary'];
+
+  const nodes = lessons.map(item => {
+    let parentId = null;
+    const parentVal = item[parentIdx];
+    if (parentVal && typeof parentVal === 'object' && parentVal.items && parentVal.items.length > 0) {
+      parentId = parentVal.items[0][2];
+    } else if (parentVal && typeof parentVal !== 'object') {
+      parentId = parentVal;
+    }
+
+    return {
+      id: item[idIdx],
+      topic: getI18nValue(item[topicIdx]),
+      level: item[levelIdx],
+      parentId: parentId,
+      order: item[orderIdx] || 0,
+      points: item[pointsIdx] || 0,
+      summary: getI18nValue(item[summaryIdx]),
+      children: []
+    };
+  });
+
+  const map = {};
+  nodes.forEach(n => { map[n.id] = n; });
+
+  const roots = [];
+  nodes.forEach(n => {
+    if (n.parentId && map[n.parentId]) {
+      map[n.parentId].children.push(n);
+    } else {
+      roots.push(n);
+    }
+  });
+
+  const sortRecursive = (arr) => {
+    arr.sort((a, b) => a.order - b.order);
+    arr.forEach(n => sortRecursive(n.children));
+  };
+  sortRecursive(roots);
+
+  return roots;
+}
+
+function getTotalPoints(node) {
+  let sum = node.points || 0;
+  (node.children || []).forEach(c => { sum += getTotalPoints(c); });
+  return sum;
+}
+
+function getLeafCount(node) {
+  if (!node.children || node.children.length === 0) return 1;
+  let count = 0;
+  node.children.forEach(c => { count += getLeafCount(c); });
+  return count;
+}
+
+function getStatusIcon(lessonId) {
+  const status = getLessonStatus(lessonId);
+  if (status === 'completed') return '✓';
+  if (status === 'started') return '◐';
+  return '○';
+}
+
+export function showLessonPanel(st) {
+  if (_panelOpen) {
+    closeLessonPanel();
+    return;
+  }
+  _panelOpen = true;
+
+  let panel = document.querySelector('.lesson-panel');
+  if (panel) panel.remove();
+
+  panel = document.createElement('div');
+  panel.className = 'lesson-panel';
+  panel.dataset.testid = 'lesson-panel';
+
+  renderPanelContent(panel, st);
+  document.body.appendChild(panel);
+}
+
+export function closeLessonPanel() {
+  _panelOpen = false;
+  _currentLessonId = null;
+  _currentActionIdx = 0;
+  const panel = document.querySelector('.lesson-panel');
+  if (panel) panel.remove();
+}
+
+export function isLessonPanelOpen() {
+  return _panelOpen;
+}
+
+function renderPanelContent(panel, st) {
+  const score = getInterfaceScore();
+  const level = getLevelForScore(score);
+  const nextThreshold = getNextLevelThreshold(score);
+  const levelName = getLevelName(level);
+  const username = getUsername();
+  const progressPercent = Math.min(100, Math.round((score / nextThreshold) * 100));
+
+  let html = '<div class="lesson-panel-header">';
+  html += '<div class="lesson-panel-title-bar">';
+  html += '<span class="lesson-panel-title">🎓 ' + t('relation.lessons.panel_title') + '</span>';
+  html += '<button class="lesson-panel-close" data-testid="lesson-panel-close">&times;</button>';
+  html += '</div>';
+
+  if (username) {
+    html += '<div class="lesson-panel-user">' + username + '</div>';
+  }
+
+  html += '<div class="lesson-panel-score">';
+  html += '<div class="lesson-panel-level">' + levelName + '</div>';
+  html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_display', { current: score, next: nextThreshold }) + '</div>';
+  html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
+  html += '</div>';
+  html += '</div>';
+
+  if (_currentLessonId) {
+    html += renderLessonDetail(st);
+  } else {
+    html += renderLessonList(level);
+  }
+
+  panel.innerHTML = html;
+  attachPanelEvents(panel, st);
+}
+
+function renderLessonList(userLevel) {
+  const tree = buildLessonTree();
+  let html = '<div class="lesson-panel-list">';
+
+  const levelGroups = [
+    { level: 0, label: t('relation.lessons.level_initiation'), maxLevel: 0 },
+    { level: 5, label: t('relation.lessons.level_intermediate'), maxLevel: 5 },
+    { level: 10, label: t('relation.lessons.level_advanced'), maxLevel: 10 }
+  ];
+
+  levelGroups.forEach(group => {
+    const groupNodes = tree.filter(n => (n.level || 0) <= group.maxLevel && (n.level || 0) > (group.maxLevel === 0 ? -1 : group.maxLevel - 5));
+    if (groupNodes.length === 0) {
+      const matchingNodes = findNodesByLevel(tree, group.maxLevel);
+      if (matchingNodes.length > 0) {
+        html += renderGroupSection(group, matchingNodes, userLevel);
+      }
+    } else {
+      html += renderGroupSection(group, groupNodes, userLevel);
+    }
+  });
+
+  html += '</div>';
+  return html;
+}
+
+function findNodesByLevel(tree, level) {
+  const result = [];
+  const walk = (nodes) => {
+    nodes.forEach(n => {
+      if ((n.level || 0) === level) result.push(n);
+      if (n.children) walk(n.children);
+    });
+  };
+  walk(tree);
+  return result;
+}
+
+function renderGroupSection(group, nodes, userLevel) {
+  const locked = userLevel < group.level;
+  let html = '<div class="lesson-group' + (locked ? ' locked' : '') + '" data-level="' + group.level + '">';
+  html += '<div class="lesson-group-header">';
+  html += '<span class="lesson-group-label">' + group.label + '</span>';
+  if (locked) html += '<span class="lesson-group-lock">🔒</span>';
+  html += '</div>';
+
+  if (!locked) {
+    html += '<div class="lesson-group-items">';
+    nodes.forEach(node => {
+      html += renderNodeItem(node, 0);
+    });
+    html += '</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function renderNodeItem(node, depth) {
+  const isLeaf = !node.children || node.children.length === 0;
+  const indent = depth * 16;
+  let html = '<div class="lesson-item' + (isLeaf ? ' leaf' : ' group-node') + '" data-lesson-id="' + node.id + '" style="padding-left:' + (8 + indent) + 'px;" data-testid="lesson-item-' + node.id + '">';
+
+  if (isLeaf) {
+    const statusIcon = getStatusIcon(node.id);
+    html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
+    html += '<span class="lesson-item-label">' + node.topic + '</span>';
+    html += '<span class="lesson-item-points">' + node.points + ' pts</span>';
+  } else {
+    const totalPts = getTotalPoints(node);
+    const leafCount = getLeafCount(node);
+    html += '<span class="lesson-group-toggle">▶</span>';
+    html += '<span class="lesson-item-label">' + node.topic + '</span>';
+    html += '<span class="lesson-item-meta">' + leafCount + ' · ' + totalPts + ' pts</span>';
+  }
+
+  html += '</div>';
+
+  if (!isLeaf) {
+    html += '<div class="lesson-children collapsed">';
+    node.children.forEach(child => {
+      html += renderNodeItem(child, depth + 1);
+    });
+    html += '</div>';
+  }
+
+  return html;
+}
+
+function renderLessonDetail(st) {
+  const lessons = getLessons();
+  const cols = getLessonColumns();
+  const idIdx = cols['ID'];
+  const topicIdx = cols['Topic'];
+  const summaryIdx = cols['Summary'];
+  const pointsIdx = cols['Points'];
+
+  const lessonItem = lessons.find(l => String(l[idIdx]) === String(_currentLessonId));
+  if (!lessonItem) return '<div class="lesson-detail-empty">Lesson not found</div>';
+
+  const topic = getI18nValue(lessonItem[topicIdx]);
+  const summary = getI18nValue(lessonItem[summaryIdx]);
+  const points = lessonItem[pointsIdx] || 0;
+
+  const actions = getActionsForLesson(_currentLessonId);
+  const completedActions = getCompletedActions();
+  const actionCols = getActionColumns();
+  const actionIdIdx = actionCols['ID'];
+  const contextIdx = actionCols['Context'];
+  const orderIdx = actionCols['Order'];
+
+  let html = '<div class="lesson-detail">';
+  html += '<div class="lesson-detail-nav">';
+  html += '<button class="lesson-back-btn" data-testid="lesson-back">◀ ' + t('relation.lessons.panel_title') + '</button>';
+  html += '</div>';
+  html += '<div class="lesson-detail-header">';
+  html += '<h4>' + topic + '</h4>';
+  html += '<span class="lesson-detail-points">' + tf('relation.lessons.points_value', { points: points }) + '</span>';
+  html += '</div>';
+
+  if (summary) {
+    html += '<div class="lesson-detail-summary">' + summary + '</div>';
+  }
+
+  if (actions.length > 0) {
+    html += '<div class="lesson-actions-list">';
+    actions.forEach((action, idx) => {
+      const actionId = action[actionIdIdx];
+      const context = getI18nValue(action[contextIdx]);
+      const isCompleted = !!completedActions[actionId];
+      const isCurrent = idx === _currentActionIdx;
+
+      html += '<div class="lesson-action-item' + (isCompleted ? ' completed' : '') + (isCurrent ? ' current' : '') + '" data-action-idx="' + idx + '" data-action-id="' + actionId + '">';
+      html += '<span class="lesson-action-num">' + (idx + 1) + '.</span>';
+      html += '<span class="lesson-action-status">' + (isCompleted ? '✓' : '○') + '</span>';
+      html += '<span class="lesson-action-context">' + context + '</span>';
+      html += '<button class="lesson-show-me-btn" data-action-idx="' + idx + '" data-testid="show-me-' + actionId + '">▶ ' + t('relation.lessons.show_me') + '</button>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  const allCompleted = actions.length > 0 && actions.every(a => completedActions[a[actionIdIdx]]);
+  if (allCompleted && !getCompletedLessons()[_currentLessonId]) {
+    markLessonCompleted(_currentLessonId, points);
+  }
+
+  html += '<div class="lesson-detail-footer">';
+  html += '<button class="lesson-restart-btn" data-testid="lesson-restart">' + t('relation.lessons.restart_lesson') + '</button>';
+  html += '<button class="lesson-feedback-btn" data-testid="lesson-feedback">💬 ' + t('relation.feedback.give_feedback') + '</button>';
+  html += '</div>';
+
+  html += '</div>';
+  return html;
+}
+
+function attachPanelEvents(panel, st) {
+  panel.querySelector('.lesson-panel-close')?.addEventListener('click', closeLessonPanel);
+
+  panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
+    item.addEventListener('click', () => {
+      _currentLessonId = item.dataset.lessonId;
+      _currentActionIdx = 0;
+      renderPanelContent(panel, st);
+    });
+  });
+
+  panel.querySelectorAll('.lesson-item.group-node').forEach(item => {
+    item.addEventListener('click', () => {
+      const children = item.nextElementSibling;
+      if (children && children.classList.contains('lesson-children')) {
+        children.classList.toggle('collapsed');
+        const toggle = item.querySelector('.lesson-group-toggle');
+        if (toggle) toggle.textContent = children.classList.contains('collapsed') ? '▶' : '▼';
+      }
+    });
+  });
+
+  panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
+    _currentLessonId = null;
+    _currentActionIdx = 0;
+    renderPanelContent(panel, st);
+  });
+
+  panel.querySelectorAll('.lesson-show-me-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const actionIdx = parseInt(btn.dataset.actionIdx);
+      _currentActionIdx = actionIdx;
+
+      const actions = getActionsForLesson(_currentLessonId);
+      if (actions[actionIdx] && _deps.enterDemoMode) {
+        const actionCols = getActionColumns();
+        _deps.enterDemoMode(actions[actionIdx], actionCols, _currentLessonId, st);
+      }
+    });
+  });
+
+  panel.querySelector('.lesson-restart-btn')?.addEventListener('click', () => {
+    const actions = getActionsForLesson(_currentLessonId);
+    const actionCols = getActionColumns();
+    const actionIdIdx = actionCols['ID'];
+    const completed = getCompletedActions();
+    actions.forEach(a => {
+      delete completed[a[actionIdIdx]];
+    });
+    localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
+    _currentActionIdx = 0;
+    renderPanelContent(panel, st);
+  });
+
+  panel.querySelector('.lesson-feedback-btn')?.addEventListener('click', () => {
+    if (_deps.showFeedbackDialog) {
+      const lessons = getLessons();
+      const cols = getLessonColumns();
+      const lessonItem = lessons.find(l => String(l[cols['ID']]) === String(_currentLessonId));
+      const topic = lessonItem ? getI18nValue(lessonItem[cols['Topic']]) : '';
+      _deps.showFeedbackDialog('Lesson: ' + topic, st);
+    }
+  });
+}
+
+export function shouldShowLessonIcon() {
+  return getInterfaceScore() < 500;
+}

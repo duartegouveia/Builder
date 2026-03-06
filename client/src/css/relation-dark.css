@@ -302,3 +302,47 @@
 [data-theme="dark"] .btn.btn-primary:hover:not(:disabled) {
   background: var(--primary-400);
 }
+
+/* --- Lesson Panel & Demo Mode --- */
+[data-theme="dark"] .lesson-panel {
+  background: var(--surface-raised, #1e1e2e);
+  border-left-color: var(--border-strong, #444);
+}
+
+[data-theme="dark"] .lesson-panel-header {
+  background: var(--surface-subtle, #181825);
+  border-bottom-color: var(--border-subtle, #444);
+}
+
+[data-theme="dark"] .lesson-group-header {
+  background: var(--surface-subtle, #181825);
+}
+
+[data-theme="dark"] .lesson-item:hover {
+  background: var(--bg-hover, #313244);
+}
+
+[data-theme="dark"] .lesson-action-item {
+  border-color: var(--border-subtle, #444);
+}
+
+[data-theme="dark"] .lesson-restart-btn,
+[data-theme="dark"] .lesson-feedback-btn {
+  background: var(--surface-base, #1e1e2e);
+  border-color: var(--border-subtle, #444);
+  color: var(--foreground, #cdd6f4);
+}
+
+[data-theme="dark"] .demo-your-turn-content {
+  background: var(--surface-raised, #1e1e2e);
+}
+
+[data-theme="dark"] .demo-repeat-btn {
+  background: var(--surface-base, #1e1e2e);
+  border-color: var(--border-subtle, #444);
+  color: var(--foreground, #cdd6f4);
+}
+
+[data-theme="dark"] .feedback-dialog {
+  background: var(--surface-raised, #1e1e2e);
+}
