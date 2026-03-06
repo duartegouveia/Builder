@@ -233,7 +233,7 @@ export function showColumnMenu(colIdx, x, y, st = state) {
               <option value="sturges">Sturges</option>
               <option value="scott">Scott</option>
             </select>
-            <button class="btn-info-small" data-action="binning-help" data-testid="button-binning-help" title="${t('relation.colmenu.learn_binning')}">?</button>
+            <button class="btn-info-small" data-action="binning-help" data-testid="button-binning-help" title="${t('relation.colmenu.learn_binning')}">ⓘ</button>
           </div>
           <div class="column-menu-item-inline">
             <button class="btn-apply-filter" data-action="apply-binning" data-testid="button-apply-binning">${t('relation.colmenu.create_bin')}</button>
