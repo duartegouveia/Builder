@@ -262,10 +262,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.colmenu.equal_width": { pt: "Largura Igual", en: "Equal Width", es: "Ancho Igual", fr: "Largeur Égale", it: "Larghezza Uguale", de: "Gleiche Breite" },
   "relation.colmenu.equal_freq": { pt: "Frequência Igual", en: "Equal Freq", es: "Frecuencia Igual", fr: "Fréquence Égale", it: "Frequenza Uguale", de: "Gleiche Häufigkeit" },
   "relation.colmenu.create_bin": { pt: "Criar Coluna _bin", en: "Create _bin Column", es: "Crear Columna _bin", fr: "Créer Colonne _bin", it: "Crea Colonna _bin", de: "_bin-Spalte erstellen" },
-  "relation.colmenu.row_number": { pt: "Número de Linha", en: "Row Number", es: "Número de Fila", fr: "Numéro de Ligne", it: "Numero Riga", de: "Zeilennummer" },
-  "relation.colmenu.rank": { pt: "Classificação", en: "Rank", es: "Rango", fr: "Rang", it: "Classifica", de: "Rang" },
-  "relation.colmenu.dense_rank": { pt: "Classificação Densa", en: "Dense Rank", es: "Rango Denso", fr: "Rang Dense", it: "Classifica Densa", de: "Dichter Rang" },
-  "relation.colmenu.create_from_colors": { pt: "Criar a partir de Cores", en: "Create from Colors", es: "Crear desde Colores", fr: "Créer à partir des Couleurs", it: "Crea da Colori", de: "Aus Farben erstellen" },
+  "relation.colmenu.row_number": { pt: "Criar Coluna com Número de Linha", en: "Create Column with Row Number", es: "Crear Columna con Número de Fila", fr: "Créer Colonne avec Numéro de Ligne", it: "Crea Colonna con Numero Riga", de: "Spalte mit Zeilennummer erstellen" },
+  "relation.colmenu.rank": { pt: "Criar Coluna com Classificação (Rank)", en: "Create Column with Rank", es: "Crear Columna con Clasificación (Rank)", fr: "Créer Colonne avec Classement (Rank)", it: "Crea Colonna con Classifica (Rank)", de: "Spalte mit Rang (Rank) erstellen" },
+  "relation.colmenu.dense_rank": { pt: "Criar Coluna com Classificação Densa (Dense Rank)", en: "Create Column with Dense Rank", es: "Crear Columna con Clasificación Densa (Dense Rank)", fr: "Créer Colonne avec Classement Dense (Dense Rank)", it: "Crea Colonna con Classifica Densa (Dense Rank)", de: "Spalte mit Dichtem Rang (Dense Rank) erstellen" },
+  "relation.colmenu.create_from_colors": { pt: "Criar Coluna a partir de Cores (Condicional > Atuais)", en: "Create Column from Colors (Conditional > Current)", es: "Crear Columna a partir de Colores (Condicional > Actuales)", fr: "Créer Colonne à partir des Couleurs (Conditionnel > Actuelles)", it: "Crea Colonna da Colori (Condizionale > Attuali)", de: "Spalte aus Farben erstellen (Bedingt > Aktuell)" },
   "relation.colmenu.group_by": { pt: "Agrupar Por", en: "Group By", es: "Agrupar Por", fr: "Grouper Par", it: "Raggruppa Per", de: "Gruppieren Nach" },
   "relation.colmenu.group_this": { pt: "Agrupar por esta coluna", en: "Group by this column", es: "Agrupar por esta columna", fr: "Grouper par cette colonne", it: "Raggruppa per questa colonna", de: "Nach dieser Spalte gruppieren" },
   "relation.colmenu.grouped": { pt: "✓ Agrupado", en: "✓ Grouped", es: "✓ Agrupado", fr: "✓ Groupé", it: "✓ Raggruppato", de: "✓ Gruppiert" },
@@ -942,7 +942,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.colmenu.column_section": { pt: "Coluna", en: "Column", es: "Columna", fr: "Colonne", it: "Colonna", de: "Spalte" },
   "relation.colmenu.relation_section": { pt: "Relação", en: "Relation", es: "Relación", fr: "Relation", it: "Relazione", de: "Relation" },
   "relation.colmenu.std_dev": { pt: "Desvio Padrão", en: "Std Dev", es: "Desviación Estándar", fr: "Écart-type", it: "Deviazione Std", de: "Standardabw." },
-  "relation.colmenu.create_from_colors": { pt: "Criar a partir de Cores", en: "Create from Colors", es: "Crear desde Colores", fr: "Créer à partir des Couleurs", it: "Crea da Colori", de: "Aus Farben erstellen" },
+  "relation.colmenu.create_from_colors": { pt: "Criar Coluna a partir de Cores (Condicional > Atuais)", en: "Create Column from Colors (Conditional > Current)", es: "Crear Columna a partir de Colores (Condicional > Actuales)", fr: "Créer Colonne à partir des Couleurs (Conditionnel > Actuelles)", it: "Crea Colonna da Colori (Condizionale > Attuali)", de: "Spalte aus Farben erstellen (Bedingt > Aktuell)" },
   "relation.binning.equal_frequency": { pt: "Frequência Igual", en: "Equal Frequency", es: "Frecuencia Igual", fr: "Fréquence Égale", it: "Frequenza Uguale", de: "Gleiche Häufigkeit" },
 
   // Pivot extras
