@@ -2301,7 +2301,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.preferences.visual_theme": { pt: "Tema Visual", en: "Visual Theme", es: "Tema Visual", fr: "Thème Visuel", it: "Tema Visivo", de: "Visuelles Thema" },
   "relation.preferences.visual_style": { pt: "Estilo Visual", en: "Visual Style", es: "Estilo Visual", fr: "Style Visuel", it: "Stile Visivo", de: "Visueller Stil" },
   "relation.preferences.font_scale": { pt: "Escala de Fonte", en: "Font Scale", es: "Escala de Fuente", fr: "Échelle de Police", it: "Scala del Carattere", de: "Schriftgröße" },
-  "relation.preferences.color_wheel": { pt: "Roda de Cores", en: "Color Wheel", es: "Rueda de Colores", fr: "Roue des Couleurs", it: "Ruota dei Colori", de: "Farbrad" },
+  "relation.preferences.color_wheel": { pt: "Roda de Cores e Tipos de Letra", en: "Color Wheel & Fonts", es: "Rueda de Colores y Fuentes", fr: "Roue des Couleurs et Polices", it: "Ruota dei Colori e Caratteri", de: "Farbrad & Schriftarten" },
   "relation.preferences.section_regional": { pt: "Idioma e Regional", en: "Language & Regional", es: "Idioma y Regional", fr: "Langue et Régional", it: "Lingua e Regionale", de: "Sprache & Regional" },
   "relation.preferences.section_appearance": { pt: "Aparência", en: "Appearance", es: "Apariencia", fr: "Apparence", it: "Aspetto", de: "Erscheinungsbild" },
 };
