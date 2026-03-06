@@ -1125,6 +1125,7 @@ export function renderStructure(st = state) {
     });
 
     structurePanel.appendChild(buildRelationInfoPanel(st, render));
+    structurePanel.appendChild(buildRelOptionsPanel(st, render));
 
     const table = document.createElement('table');
     table.className = 'structure-columns-table';
@@ -1512,8 +1513,6 @@ export function renderStructure(st = state) {
     newBtnBottom.addEventListener('click', addNewColumn);
     bottomToolbar.appendChild(newBtnBottom);
     structurePanel.appendChild(bottomToolbar);
-
-    structurePanel.appendChild(buildRelOptionsPanel(st, render));
 
     if (detailIdx !== null && detailIdx < structureRows.length) {
       const onPanelSave = () => {
