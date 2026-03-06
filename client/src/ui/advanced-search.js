@@ -2127,6 +2127,7 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
     'Output State': { value: 'output-state', icon: '📋', label: t('relation.rowops.output_state') },
     'Output State Full': { value: 'output-state-full', icon: '📋', label: t('relation.rowops.output_state_full') },
     'Relation JSON': { value: 'relation-json-toggle', icon: '{ }', label: t('relation.rowops.relation_json') },
+    'Superadmin Menu': { value: 'superadmin-menu-toggle', icon: '🛡️', label: t('relation.rowops.superadmin_menu') },
     'Template Enter': { value: 'template-enter', icon: '📐', label: t('relation.template.enter_mode') },
     'Template Exit': { value: 'template-exit', icon: '🚪', label: t('relation.template.exit_mode') },
     'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
@@ -2218,6 +2219,15 @@ export function handleAlwaysVisibleAction(st, action) {
         const container = getRelationContainer(st);
         if (container) setTimeout(() => container.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
       }
+    }
+    return;
+  }
+
+  if (action === 'superadmin-menu-toggle') {
+    const superadminNav = document.querySelector('.superadmin-nav-menu');
+    if (superadminNav) {
+      const isHidden = superadminNav.style.display === 'none';
+      superadminNav.style.display = isHidden ? 'flex' : 'none';
     }
     return;
   }

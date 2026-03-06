@@ -765,6 +765,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.rowops.output_state": { pt: "Estado da Saída", en: "Output State", es: "Estado de Salida", fr: "État de Sortie", it: "Stato Uscita", de: "Ausgabezustand" },
   "relation.rowops.output_state_full": { pt: "Estado Completo da Saída", en: "Full Output State", es: "Estado Completo de Salida", fr: "État Complet de Sortie", it: "Stato Completo Uscita", de: "Vollständiger Ausgabezustand" },
   "relation.rowops.relation_json": { pt: "Relation JSON", en: "Relation JSON", es: "Relation JSON", fr: "Relation JSON", it: "Relation JSON", de: "Relation JSON" },
+  "relation.rowops.superadmin_menu": { pt: "Menu Superadmin", en: "Superadmin Menu", es: "Menú Superadmin", fr: "Menu Superadmin", it: "Menu Superadmin", de: "Superadmin-Menü" },
   "relation.rowops.actions": { pt: "Ações...", en: "Actions...", es: "Acciones...", fr: "Actions...", it: "Azioni...", de: "Aktionen..." },
   "relation.rowops.checked_rows": { pt: "Marcados ({count} linhas)", en: "Checked ({count} rows)", es: "Marcados ({count} filas)", fr: "Cochés ({count} lignes)", it: "Selezionati ({count} righe)", de: "Markiert ({count} Zeilen)" },
   "relation.rowops.remove_checked": { pt: "Remover Marcados", en: "Remove Checked", es: "Eliminar Marcados", fr: "Supprimer Cochés", it: "Rimuovi Selezionati", de: "Markierte Entfernen" },

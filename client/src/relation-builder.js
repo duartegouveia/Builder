@@ -6825,7 +6825,14 @@ function init() {
     ['menu-menus', MENUS_JSON],
     ['menu-roles', ROLES_JSON],
     ['menu-actors', ACTORS_JSON],
-    ['menu-permissions', PERMISSIONS_JSON]
+    ['menu-permissions', PERMISSIONS_JSON],
+    ['superadmin-text-options', TEXT_OPTIONS_JSON],
+    ['superadmin-color-options', COLOR_OPTIONS_JSON],
+    ['superadmin-users', USERS_JSON],
+    ['superadmin-roles', ROLES_JSON],
+    ['superadmin-actors', ACTORS_JSON],
+    ['superadmin-permissions', PERMISSIONS_JSON],
+    ['superadmin-menus', MENUS_JSON]
   ];
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
@@ -6873,6 +6880,7 @@ function init() {
   }
 
   rbacEnforceMenuVisibility(document.querySelector('.main-nav-menu'));
+  rbacEnforceMenuVisibility(document.querySelector('.superadmin-nav-menu'));
 
   var schemaNavContainer = document.querySelector('[data-testid="schema-nav-menu"]');
   if (schemaNavContainer) {
