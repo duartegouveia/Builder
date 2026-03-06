@@ -89,10 +89,14 @@ function getLessonColumns() {
   const entity = getInterfaceClassEntity();
   if (!entity) return {};
   const cols = {};
-  entity.atts.forEach((att, idx) => {
-    const name = typeof att === 'string' ? att : (att.name || Object.keys(att)[0]);
-    cols[name] = idx;
-  });
+  if (entity.columns && typeof entity.columns === 'object' && !Array.isArray(entity.columns)) {
+    Object.keys(entity.columns).forEach((key, idx) => { cols[key] = idx; });
+  } else if (entity.atts) {
+    entity.atts.forEach((att, idx) => {
+      const name = typeof att === 'string' ? att : (att.name || Object.keys(att)[0]);
+      cols[name] = idx;
+    });
+  }
   return cols;
 }
 
@@ -106,6 +110,11 @@ function getActionColumns() {
   const entity = getActionEntity();
   if (!entity) return {};
   const cols = {};
+  if (entity.columns && typeof entity.columns === 'object' && !Array.isArray(entity.columns)) {
+    Object.keys(entity.columns).forEach((key, idx) => { cols[key] = idx; });
+    return cols;
+  }
+  if (!entity.atts) return cols;
   entity.atts.forEach((att, idx) => {
     const name = typeof att === 'string' ? att : (att.name || Object.keys(att)[0]);
     cols[name] = idx;
