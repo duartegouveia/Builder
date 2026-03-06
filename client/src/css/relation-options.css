@@ -1,12 +1,13 @@
 /* ===== Rel Options Panel ===== */
 .relation-info-panel {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--card-bg, var(--white));
 }
 .rel-options-panel {
-  margin-top: 16px;
+  margin-top: 0;
+  margin-bottom: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--card-bg, var(--white));
