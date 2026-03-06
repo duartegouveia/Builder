@@ -144,6 +144,15 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   menu.innerHTML = `
     <div class="column-menu-header">${name} (${type})</div>
     <div class="column-menu-accordion">
+      <div class="accordion-section" data-section="sort">
+        <div class="accordion-header">${t('relation.colmenu.sort')} <span class="accordion-arrow">▶</span></div>
+        <div class="accordion-content">
+          <button class="column-menu-item" data-action="sort-clear">${t('relation.colmenu.sort_clear')}</button>
+          <button class="column-menu-item" data-action="sort-asc">${t('relation.colmenu.sort_asc')}</button>
+          <button class="column-menu-item" data-action="sort-desc">${t('relation.colmenu.sort_desc')}</button>
+          <button class="column-menu-item" data-action="sort-panel">${t('relation.colmenu.sort_panel')}</button>
+        </div>
+      </div>
       <div class="accordion-section" data-section="filter">
         <div class="accordion-header">${t('relation.colmenu.filter')} <span class="accordion-arrow">▶</span></div>
         <div class="accordion-content">
@@ -326,15 +335,6 @@ export function showColumnMenu(colIdx, x, y, st = state) {
         </div>
       </div>
       ` : ''}
-      <div class="accordion-section" data-section="sort">
-        <div class="accordion-header">${t('relation.colmenu.sort')} <span class="accordion-arrow">▶</span></div>
-        <div class="accordion-content">
-          <button class="column-menu-item" data-action="sort-clear">${t('relation.colmenu.sort_clear')}</button>
-          <button class="column-menu-item" data-action="sort-asc">${t('relation.colmenu.sort_asc')}</button>
-          <button class="column-menu-item" data-action="sort-desc">${t('relation.colmenu.sort_desc')}</button>
-          <button class="column-menu-item" data-action="sort-panel">${t('relation.colmenu.sort_panel')}</button>
-        </div>
-      </div>
     </div>
   `;
   
