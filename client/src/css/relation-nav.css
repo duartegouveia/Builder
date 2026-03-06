@@ -432,7 +432,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   padding: var(--space-1) var(--space-2);
   padding-right: 24px;
   font-size: var(--text-sm);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--foreground);
