@@ -1,0 +1,162 @@
+Faz um plano.
+
+Gostaria de construir uma forma de os utilizadores aprenderem a utilizar as opções e as ações da interface passo a passo, com base em pequenas aulas guardadas em interface_class (no sentido de aula, não no sentido de classe como em programação orientada a objetos), que será o nome de uma relation a criar e colocar no menu superadmin, dentro de "Aulas" (a criar)
+
+Conheces algum pattern/best practices para este tipo de funcionalidade? Tens sugestões sobre como fazer isto?
+
+As aulas têm 3 níveis, iniciação, intermédio e avançado, que correspondem aos níveis de complexidade das opções de interface
+
+A aprendizagem consiste em fazer pequenas aulas, cada uma delas com funcionalidades específicas, e a cada aula corresponde a uma determnada pontuação.
+Uma interface_class tem um tópico (i18n), tem uma hierarchy, pelo que tem um parent e childs.
+Tem também um order.
+Tem uma lista de actions, que deverão ser todas cumpridas, para se considerar cumprida a totalidade da aula, e que serão guardadas em interface_class_action. Cada action tem um context que é uma textarea (i18n), e três funções javascript (att kind code), uma para fazer setup dos eventlisteners, uma para entrar em demo mode, exemplifcar e sair de demo mode, uma para retirar os eventlisteners específicos desta action.
+Esta relation também deve ser colocada dentro do menu superadmin "Aulas".
+
+Deve ser criada a relation interface_class_action_user, que a cada Username (string) liga as interfaces_class_action já efetuadas.
+Os atributos nesta relação são Username (string), association que liga a interface_classe_action (1:N), com atributo performed na counterpart, uma data de início, uma checkbox que indica se foi completado, e uma data em que foi completado.
+Esta relation também deve ser colocada dentro do menu superadmin "Aulas".
+
+Deve ser criada a relation interface_class_user, que a cada Username (string) liga as interfaces_class já completadas.
+Os atributos nesta relação são Username (string), association que liga a interface_classe (1:N), com atributo attendence na counterpart, uma data de início, uma checkbox que indica se foi completado, e uma data em que foi completado.
+Esta relation também deve ser colocada dentro do menu superadmin "Aulas".
+
+A aula atual deve aparecer num popup à direita, ocupando 1/5 da largura do ecrã. 
+Deve existir uma barra no topo das aulas que identifica o utilizadr (UserName), quantos pontos tem e quantos pontos faltam para o próximo nível.
+Vamos para já assumir que o número de pontos necessários é igual ao número na chave do interface level (0,5,10) vezes 100.
+A aula tem um título, com a funcionalidade a aprender.
+Tem também botões para navegar para a direita e esquerda, no sentido de passar à aula seguinte e anterior (caso existam) dentro de um mesmo nível. Para aulas que estão em sequência lógica.
+O título da aula deve ser um select, com conteúdo dinâmico. Por um lado mostra as aulas em interface_classe usando a hierarquia dessa relation.
+Os subníveis devem estar contidos dentro de accordions, e podem existir níveis dentro de níveis.
+
+Ao nível de topo existem as entradas "Aulas de Iniciação", "Aulas Intermédias", "Aulas Avançadas".
+
+A select do título da aula é dinâmica porque além de construir o conteúdo com base nos dados atualmente existentes na interface_class, combina a informação com interface_class_user, indicando que classes estão concluídas, que classes foram iniciadas e não concluídas, e que classes estão por iniciar.
+Poderão existir interface_classes listadas (poder navegar na estrutura) mas não seleccionáveis. Se um utilizador tem uma interface_level de 0 só mostra classes cujo nível seja <= 0. Se tiver nível 5, <=5.
+Nas opções da hierarquia que são nós e não folhas, mostrar total de descendentes, com a soma dos pontos das folhas que estão naquele ramo.
+Em todas as classes listadas, deve ser acrescentada a informação de quantos pontos vale cada interface_class.
+
+Em termos de conteúdos, começa por um sumário que explica o propósito da funcionalidade.
+Caso já tenha sido iniciada a aula e feitos alguns passos, deve permitir "Reiniciar a aula", apagando a informação de progresso em interface_class_action_user. Mas isso não deve afetar a pontuação já obtida, que se associa a interface_class_user.
+Depois tem uma sequência de passos, por exemplo: a) Abre o exemplo Pessoa no menu. b) Carrega em X. c) Escolhy y. 
+Para cada uma destas opções, deve ter um botão que diz "Mostra-me". Ao carregá-lo, a interface entre em modo demonstração (desativanto teclado e rato) e simulando um rato que parte do botão mostra-me, vai até ao elemento pretendido e faz a micro-operação pretendida, tornando visível o resultado da mesma. Pode ser necessário alguns segundos, para se ver o efeito da ação (5 segundos).
+Ao fim desse tempo, retoma a interface à situação anterior, e pedo ao utilizador para fazer a ação.
+O utilizador pode pedir para repetir a ação.
+
+Completando todas as ações de uma aula, o utilizador ganha os pontos de aprendizagem correspondentes a essa aula, (se ainda não os tiver ganho). Pode repetir a aula tantas vezes quantas quiser.
+
+Na vista que mostra as actions da aula, se já tiver sido iniciada e/ou concluída uma ação, mostrar com tempo relativo (por exemplo, há 3 dias).
+
+No sistema de aulas deve existir um mecanismo para reporte de erros/elogios/sugestões, que regista na nova entidade a criar "feedback", que regista o username, a datahora, o conteúdo (textarea), um select que permite reportar se é um Erro, uma Falha de Apresentação, Falha de Funcionamento, Sugestão de Melhoria, Elogio.
+Caso o início de registo de feedback aconteça no âmbito de uma aula ou de uma action de uma aula, colocar por omissão no início da text area essa referência.
+Em geral o sistema deve tentar preencher no início da text area que operação / contexto estava a ser utilizado.
+O acesso à relation de feedback também deve ser incluído no menu de superadmin.
+A chamada à dialog que permite registar um feedback deve ser acrescentar no menu "Always Visible" com o nome "Dar Feedback".
+
+Sobre as aulas propriamente ditas (conteúdo a introduzir em interface_class)
+
+Se um utilizador tem interface_score indefinido, faz update a dizer que é zero.
+Se um utilizador tem um interface score < 500, mostra o icon que permite aceder às aulas, junto ao botão + Para adicionar registo ao pé dos selects. Arranja um bom icon para apender/escola.
+O acesso às aulas (interface_classe) deve estar na select Always Visible.
+
+Aulas de Iniciação
+	Como funcionam as aulas? (1 ponto)
+	Como utilizar o menu? (1 ponto)
+	Preferências de Utilizador
+		Como aceder às preferências de utilizador? (1 ponto)
+		Preferências de Idioma e Regionais
+			Como mudar de língua/idioma? (2 pontos)
+			Como mudar o fuso horário atual? (2 pontos)
+				No conteúdo: quando é que isto é útil?
+			Como configurar números (separador decimal e de milhares)? (2 pontos)
+		Preferências de Aparência
+			Como mudar de modo (claro/escuro)? (1 ponto)
+			Como mudar de tema de cores? (2 pontos)
+			Como adaptar as cores do tema? (5 pontos)
+			Como adaptar as fontes do texto? (5 pontos)
+			Como mudar a escala das fontes de texto? (2 pontos)
+	Operações sobre a tabela (nível Iniciado)
+		Como navegar nas páginas de resultados? (1 ponto)
+		Como mudar o número de resultados por página? (1 ponto)
+		Como fazer uma pesquisa simples? (2 pontos)
+		Como ordenar por uma coluna? (5 pontos)
+		Tamanho de Coluna
+			Como ajustar o tamanho de uma coluna (5 pontos)
+			Como retomar o tamanho automático da coluna (5 pontos)
+		Operações
+			Novo
+			Novo Rápido
+			Ver
+			Editar
+			Copiar
+			Eliminar
+			Formulário Papel
+			
+		Como aceder ao menu de opções da coluna (5 pontos)
+	Vista de Cartões (5 pontos)
+	Vista de Agenda
+		Navegar na agenda (1 ponto)
+		Que datas visualizar? (5 pontos)
+		Sub-vista de Ano (Grelha) (2 pontos) 
+		Sub-vista de Ano (Linhas) (5 pontos)
+		Sub-vista de Mês (2 pontos)
+		Sub-vista de Semana (2 pontos)
+		Sub-vista de Dia (5 pontos)
+	Atalhos de Teclado e Rato (1 ponto)
+
+Aulas Intermédias
+	Ordenação com multiplas colunas com rato e teclado (10 pontos)
+	Operações sobre a tabela (nível Intermédio)
+		Menu de contexto no cabeçalho da coluna
+			Opções de Ordenação
+				Limpar ordenação (5 pontos)
+				Escolher ordenação (10 pontos)
+				Painel de Ordenação (20 pontos)
+			Opções de Filtragem
+				Apenas Nulos ou Não Nulos (5 pontos)
+				Filtrar por Valores
+				Filtrar por Critérios
+				Limpar filtro
+			Opções de Agrupar Por
+				Limpar Agrupamentos
+				Agrupar por esta coluna
+				Agrupar por TODAS as colunas
+			Opções de Agrupar em Caixotes
+				Nova coluna n caixotes com critério
+				Nova coluna Número de Linha
+				Nova coluna com Classificação (Rank)
+				Nova coluna com Classificação Densa (Dense Rank).
+			Opções de Coluna
+				...
+			Formatação Condicional
+				...
+		Aceder a estatística descritiva de uma coluna
+			Colunas de texto (10 pontos)
+			Colunas numéricas (10 pontos)
+			Colunas de data e hora (10 pontos)
+		Exportar para Ficheiro	
+	Vista Pivot
+	Vista Análise
+	Vista IA
+
+Aulas Avançadas
+	Operações sobre a tabela (nível Avançado)
+		Assinalar multiplos registos
+		Ações sobre multiplos registos
+			Inverter página (10 pontos)
+			Inverter todos (10 pontos)
+			Remover Marcados (20 pontos)
+			Remover Não Marcados (20 pontos)
+			Visualização Múltipla (50 pontos)
+			Edição Múltipla (50 pontos)
+			Cópia Múltipla (50 pontos)
+			Eliminação Múltipla (50 pontos)
+			Edição em Grupo (100 pontos)
+			Fundir (100 pontos)
+	Vista Guardadas
+	Pesquisa Avançada
+	Modo Modelo de Dados
+		Entrar em Modo Modelo de Dados
+		Aplicar Modelo de Dados
+	Importar de Ficheiro
+	Vista de Estrutura
+	
