@@ -2297,7 +2297,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.preferences.user": { pt: "Utilizador", en: "User", es: "Usuario", fr: "Utilisateur", it: "Utente", de: "Benutzer" },
   "relation.preferences.decimal_separator": { pt: "Separador Decimal", en: "Decimal Separator", es: "Separador Decimal", fr: "Séparateur Décimal", it: "Separatore Decimale", de: "Dezimaltrennzeichen" },
   "relation.preferences.thousands_separator": { pt: "Separador de Milhares", en: "Thousands Separator", es: "Separador de Miles", fr: "Séparateur de Milliers", it: "Separatore delle Migliaia", de: "Tausendertrennzeichen" },
-  "relation.preferences.theme": { pt: "Tema (Claro/Escuro)", en: "Theme (Light/Dark)", es: "Tema (Claro/Oscuro)", fr: "Thème (Clair/Sombre)", it: "Tema (Chiaro/Scuro)", de: "Thema (Hell/Dunkel)" },
+  "relation.preferences.theme": { pt: "Modo (Claro/Escuro)", en: "Mode (Light/Dark)", es: "Modo (Claro/Oscuro)", fr: "Mode (Clair/Sombre)", it: "Modalità (Chiaro/Scuro)", de: "Modus (Hell/Dunkel)" },
   "relation.preferences.visual_theme": { pt: "Tema Visual", en: "Visual Theme", es: "Tema Visual", fr: "Thème Visuel", it: "Tema Visivo", de: "Visuelles Thema" },
   "relation.preferences.visual_style": { pt: "Estilo Visual", en: "Visual Style", es: "Estilo Visual", fr: "Style Visuel", it: "Stile Visivo", de: "Visueller Stil" },
   "relation.preferences.font_scale": { pt: "Escala de Fonte", en: "Font Scale", es: "Escala de Fuente", fr: "Échelle de Police", it: "Scala del Carattere", de: "Schriftgröße" },
