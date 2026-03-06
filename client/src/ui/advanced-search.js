@@ -2106,8 +2106,8 @@ export function showAdvancedSearchPanel(st) {
  *
  * @note Operations not found in the internal map are silently filtered out.
  */
-export function buildAlwaysVisibleOptionsHtml(options, st) {
-  const alwaysVisibleOperationsMap = {
+function getOperationsMap() {
+  return {
     'View': { value: 'view-row', icon: '👁', label: t('relation.rowops.view') },
     'Edit': { value: 'edit-row', icon: '✏️', label: t('relation.rowops.edit') },
     'Copy': { value: 'copy-row', icon: '📋', label: t('relation.rowops.copy') },
@@ -2134,13 +2134,17 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
     'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') },
     'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') }
   };
+}
+
+export function buildAlwaysVisibleOptionsHtml(options, st) {
+  const opsMap = getOperationsMap();
   
   const maxReached = st ? isCardinalityMaxReached(st) : false;
   
   const itemsHtml = options
-    .filter(opt => alwaysVisibleOperationsMap[opt])
+    .filter(opt => opsMap[opt])
     .map(opt => {
-      const op = alwaysVisibleOperationsMap[opt];
+      const op = opsMap[opt];
       const disabled = maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
       return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-av-${op.value}"${disabled}>${op.icon} ${op.label}</button>`;
     })
@@ -2149,6 +2153,28 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
   return `<div class="always-visible-actions" data-testid="button-always-visible-actions">
     <button class="always-visible-trigger" data-testid="button-av-trigger">${t('relation.rowops.actions')} ▾</button>
     <div class="always-visible-menu">
+      ${itemsHtml}
+    </div>
+  </div>`;
+}
+
+export function buildSuperadminOptionsHtml(options, st) {
+  const opsMap = getOperationsMap();
+  
+  const maxReached = st ? isCardinalityMaxReached(st) : false;
+  
+  const itemsHtml = options
+    .filter(opt => opsMap[opt])
+    .map(opt => {
+      const op = opsMap[opt];
+      const disabled = maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
+      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-sa-${op.value}"${disabled}>${op.icon} ${op.label}</button>`;
+    })
+    .join('\n      ');
+  
+  return `<div class="superadmin-options-actions" data-testid="button-superadmin-options-actions">
+    <button class="superadmin-options-trigger" data-testid="button-sa-trigger">${t('relation.rowops.superadmin_options')} ▾</button>
+    <div class="superadmin-options-menu">
       ${itemsHtml}
     </div>
   </div>`;

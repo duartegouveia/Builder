@@ -37,7 +37,7 @@ import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
 import { setAIDeps, renderAiPromptsList, ensureAiHistoryRelation, renderAiHistoryRelation, addAiHistoryEntry, fetchAIModels, populateModelSelect, initAIView } from './views/ai.js';
-import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluateCriterion, evaluateGroup, executePipelineOp, executeSetOp, executeJoinOp, executeGroupByOp, executeAdvancedSearch, pipelineToPortable, pipelineFromPortable, saveAdvancedSearch, loadAdvancedSearch, deleteAdvancedSearch, showSaveSearchDialog, showAdvancedSearchPanel, buildAlwaysVisibleOptionsHtml, handleAlwaysVisibleAction, getInputTypeForColumn, criteriaToPortable, criteriaFromPortable, findSharedColumns, rowMatchesOnColumns } from './ui/advanced-search.js';
+import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluateCriterion, evaluateGroup, executePipelineOp, executeSetOp, executeJoinOp, executeGroupByOp, executeAdvancedSearch, pipelineToPortable, pipelineFromPortable, saveAdvancedSearch, loadAdvancedSearch, deleteAdvancedSearch, showSaveSearchDialog, showAdvancedSearchPanel, buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction, getInputTypeForColumn, criteriaToPortable, criteriaFromPortable, findSharedColumns, rowMatchesOnColumns } from './ui/advanced-search.js';
 import { setPivotDeps, getCategoricalOrNumericColumns, initPivotConfig, renderPivotValuesConfig, computePivotData, generatePivotTable, renderPivotChart, downloadPivotChart, getAggLabels, getAggShortLabels, CHART_COLORS } from './views/pivot.js';
 import { setMultiOpsDeps, getMultiOperationsList, buildMultiOptionsHtml, buildMultiOptionsMenuHtml, handleMultiAction, buildMultiPanelNavigationHtml, alignMultiPanelFieldHeights, renderMultiPanelContent, setupMultiPanelSyncScroll, setupMergeRadioEvents, setupMultiPanelNavEvents, findNextAvailablePos, showMultiEditDialog, showGroupEditDialog, showMergeDialog, showMultiCopyDialog, showMultiDeleteDialog } from './ui/multi-operations.js';
 import { setColumnMenuDeps, showColumnMenu, handleColumnMenuAction, showColumnsVisibilityDialog, applyPositionFilter, applyOutliersFilter, applyBinning, applyColorBinning, showBinIntervalsPopup, applyColorScale, showIconSetDialog, openFilterDialogForColumn, showFilterValuesDialog, showFilterComparisonDialog, showFilterTextCriteriaDialog, showStatisticsPanel, closeAllMenus, closeChildDialogs, hasActiveFilter, removeColumn, removeSelectedColumns, showDataBarColorDialog, showActiveFilterColorDialog, applyActiveFilterColor, toggleGroupBy, groupByAllColumns, expandRelationColumn, expandRelationColumnThis, showGroupColumnsDialog, groupColumnsIntoRelation, adjustMenuPosition, countSyllables, getColumnUniqueColors, showBinningHelpDialog, ICON_SETS } from './ui/column-menu.js';
@@ -831,6 +831,7 @@ function parseRelation(jsonStr) {
       OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,
       general_view_options: parsedRelOptions.general_view_options ?? [...DEFAULT_REL_OPTIONS.general_view_options],
       general_always_visible_options: parsedRelOptions.general_always_visible_options ?? [...DEFAULT_REL_OPTIONS.general_always_visible_options],
+      general_superadmin_options: parsedRelOptions.general_superadmin_options ?? [...DEFAULT_REL_OPTIONS.general_superadmin_options],
       general_line_options: parsedRelOptions.general_line_options ?? [...DEFAULT_REL_OPTIONS.general_line_options],
       general_multi_options: parsedRelOptions.general_multi_options ?? [...DEFAULT_REL_OPTIONS.general_multi_options],
       show_filter_comparison: parsedRelOptions.show_filter_comparison ?? DEFAULT_REL_OPTIONS.show_filter_comparison,
@@ -3589,6 +3590,49 @@ function renderViewTabs() {
       });
     }
   }
+
+  const superadminOptions = state.rel_options.general_superadmin_options || DEFAULT_REL_OPTIONS.general_superadmin_options;
+  if (showSearchAndActions && superadminOptions.length > 0) {
+    const saWrapper = document.createElement('div');
+    saWrapper.className = 'superadmin-options-wrapper';
+    saWrapper.style.cssText = searchActionsDisplay;
+    saWrapper.innerHTML = buildSuperadminOptionsHtml(superadminOptions, state);
+    tabsRight.appendChild(saWrapper);
+
+    const saTrigger = saWrapper.querySelector('.superadmin-options-trigger');
+    const saMenu = saWrapper.querySelector('.superadmin-options-menu');
+    if (saTrigger && saMenu) {
+      saTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = saMenu.classList.contains('open');
+        closeAllMenus();
+        if (!isOpen) {
+          const rect = saTrigger.getBoundingClientRect();
+          const vpW = window.innerWidth;
+          const vpH = window.innerHeight;
+          saMenu.style.position = 'fixed';
+          saMenu.style.maxWidth = (vpW - 8) + 'px';
+          saMenu.classList.add('open');
+          const menuW = saMenu.offsetWidth;
+          const menuH = saMenu.offsetHeight;
+          saMenu.style.left = Math.max(4, Math.min(rect.right - menuW, vpW - menuW - 4)) + 'px';
+          if (rect.bottom + menuH > vpH - 4) {
+            saMenu.style.top = Math.max(4, rect.top - menuH) + 'px';
+          } else {
+            saMenu.style.top = rect.bottom + 'px';
+          }
+        }
+      });
+      saMenu.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (btn && !btn.disabled) {
+          const action = btn.dataset.action;
+          saMenu.classList.remove('open');
+          handleAlwaysVisibleAction(state, action);
+        }
+      });
+    }
+  }
   
   // Add help badge (only if table view is available)
   if (hasTableView) {
@@ -3849,6 +3893,8 @@ function switchView(viewName) {
   if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? '' : 'none';
   const actionsWrapper = elMain('.always-visible-wrapper');
   if (actionsWrapper) actionsWrapper.style.display = isTableOrCards ? '' : 'none';
+  const saWrapperMain = elMain('.superadmin-options-wrapper');
+  if (saWrapperMain) saWrapperMain.style.display = isTableOrCards ? '' : 'none';
   const assocBtns = elMain('.assoc-toolbar-buttons');
   if (assocBtns) assocBtns.style.display = isTableOrCards ? '' : 'none';
   
@@ -4011,6 +4057,7 @@ function initRelationInstance(container, relationData, options = {}) {
     OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,
     general_view_options: parsedRelOptions.general_view_options ?? [...DEFAULT_REL_OPTIONS.general_view_options],
     general_always_visible_options: parsedRelOptions.general_always_visible_options ?? [...DEFAULT_REL_OPTIONS.general_always_visible_options],
+    general_superadmin_options: parsedRelOptions.general_superadmin_options ?? [...DEFAULT_REL_OPTIONS.general_superadmin_options],
     general_line_options: parsedRelOptions.general_line_options ?? [...DEFAULT_REL_OPTIONS.general_line_options],
     general_multi_options: parsedRelOptions.general_multi_options ?? [...DEFAULT_REL_OPTIONS.general_multi_options],
     show_filter_comparison: parsedRelOptions.show_filter_comparison ?? DEFAULT_REL_OPTIONS.show_filter_comparison,
@@ -4151,9 +4198,14 @@ function initRelationInstance(container, relationData, options = {}) {
   const alwaysVisibleSelectHtml = (showSearchAndActions && alwaysVisibleOptions.length > 0) 
     ? `<div class="always-visible-wrapper" style="${searchActionsDisplay}">${buildAlwaysVisibleOptionsHtml(alwaysVisibleOptions, instanceState)}</div>` 
     : '';
+
+  const saOptions = instanceState.rel_options.general_superadmin_options || DEFAULT_REL_OPTIONS.general_superadmin_options;
+  const superadminSelectHtml = (showSearchAndActions && saOptions.length > 0)
+    ? `<div class="superadmin-options-wrapper" style="${searchActionsDisplay}">${buildSuperadminOptionsHtml(saOptions, instanceState)}</div>`
+    : '';
   
   const badgeHtml = hasTableView ? `<span class="keyboard-help-badge" title="${t('relation.shortcuts.help_badge')}" data-i18n-title="relation.shortcuts.help_badge" data-testid="button-help-keyboard" style="${badgeDisplay}">ℹ</span>` : '';
-  const hasRightContent = searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || badgeHtml;
+  const hasRightContent = searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
   
   const hasViewTabs = viewOptions.length > 0;
   const viewTabsStyle = hasViewTabs || hasRightContent ? 'margin-bottom: 1rem;' : 'display: none;';
@@ -4169,7 +4221,7 @@ function initRelationInstance(container, relationData, options = {}) {
           return `<button class="view-tab${idx === 0 ? ' active' : ''}" data-view="${viewKey}" data-testid="tab-${viewKey}">${icon} <span data-i18n="${i18nKey}">${label}</span></button>`;
         }).join('')}
       </div>` : ''}
-      ${hasRightContent ? `<div class="view-tabs-right">${searchHtml}${assocButtonsHtml}${newButtonHtml}${alwaysVisibleSelectHtml}${badgeHtml}</div>` : ''}
+      ${hasRightContent ? `<div class="view-tabs-right">${searchHtml}${assocButtonsHtml}${newButtonHtml}${alwaysVisibleSelectHtml}${superadminSelectHtml}${badgeHtml}</div>` : ''}
     </div>
     
     <div class="view-table view-content">
@@ -4695,6 +4747,43 @@ function initInstanceEventListeners(st) {
     }
   }
 
+  const saContainer = container.querySelector('.superadmin-options-actions');
+  if (saContainer) {
+    const saTrigger = saContainer.querySelector('.superadmin-options-trigger');
+    const saMenu = saContainer.querySelector('.superadmin-options-menu');
+    if (saTrigger && saMenu) {
+      saTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = saMenu.classList.contains('open');
+        closeAllMenus();
+        if (!isOpen) {
+          const rect = saTrigger.getBoundingClientRect();
+          const vpW = window.innerWidth;
+          const vpH = window.innerHeight;
+          saMenu.style.position = 'fixed';
+          saMenu.style.maxWidth = (vpW - 8) + 'px';
+          saMenu.classList.add('open');
+          const menuW = saMenu.offsetWidth;
+          const menuH = saMenu.offsetHeight;
+          saMenu.style.left = Math.max(4, Math.min(rect.right - menuW, vpW - menuW - 4)) + 'px';
+          if (rect.bottom + menuH > vpH - 4) {
+            saMenu.style.top = Math.max(4, rect.top - menuH) + 'px';
+          } else {
+            saMenu.style.top = rect.bottom + 'px';
+          }
+        }
+      });
+      saMenu.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (btn && !btn.disabled) {
+          const action = btn.dataset.action;
+          saMenu.classList.remove('open');
+          handleAlwaysVisibleAction(st, action);
+        }
+      });
+    }
+  }
+
   const newQuickBtn = container.querySelector('.btn-new-quick');
   if (newQuickBtn) {
     newQuickBtn.addEventListener('click', () => {
@@ -4780,8 +4869,10 @@ function switchViewForInstance(st, view) {
   const isTableOrCards = view === 'table' || view === 'cards';
   const searchWrapper = container.querySelector('.quick-search-wrapper');
   const actionsWrapper = container.querySelector('.always-visible-wrapper');
+  const saWrapper = container.querySelector('.superadmin-options-wrapper');
   if (searchWrapper) searchWrapper.style.display = isTableOrCards ? '' : 'none';
   if (actionsWrapper) actionsWrapper.style.display = isTableOrCards ? '' : 'none';
+  if (saWrapper) saWrapper.style.display = isTableOrCards ? '' : 'none';
   const newQuickBtn = container.querySelector(".btn-new-quick");
   if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? "" : "none";
   const assocBtns = container.querySelector(".assoc-toolbar-buttons");

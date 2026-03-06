@@ -2963,7 +2963,7 @@ export function showStatisticsPanel(colIdx) {
  */
 export function closeAllMenus() {
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .nested-relation-dialog:not(.selection-dialog), .group-cols-dialog, .color-palette-dialog').forEach(el => el.remove());
-  document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
+  document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open, .superadmin-options-menu.open').forEach(el => el.classList.remove('open'));
 }
 
 /**
@@ -2974,7 +2974,7 @@ export function closeAllMenus() {
  */
 export function closeChildDialogs() {
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .group-cols-dialog, .color-palette-dialog, .named-colors-dialog, .info-badge-popup').forEach(el => el.remove());
-  document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open').forEach(el => el.classList.remove('open'));
+  document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open, .superadmin-options-menu.open').forEach(el => el.classList.remove('open'));
 }
 
 /**
