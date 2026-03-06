@@ -144,19 +144,16 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   menu.innerHTML = `
     <div class="column-menu-header">${name} (${type})</div>
     <div class="column-menu-accordion">
-      <div class="accordion-section" data-section="sort">
-        <div class="accordion-header">${t('relation.colmenu.sort')} <span class="accordion-arrow">▶</span></div>
-        <div class="accordion-content">
-          <button class="column-menu-item" data-action="sort-panel">${t('relation.colmenu.sort_panel')}</button>
-          <button class="column-menu-item" data-action="sort-asc">${t('relation.colmenu.sort_asc')}</button>
-          <button class="column-menu-item" data-action="sort-desc">${t('relation.colmenu.sort_desc')}</button>
-          <button class="column-menu-item" data-action="sort-clear">${t('relation.colmenu.sort_clear')}</button>
-        </div>
-      </div>
       <div class="accordion-section" data-section="filter">
         <div class="accordion-header">${t('relation.colmenu.filter')} <span class="accordion-arrow">▶</span></div>
         <div class="accordion-content">
+          <button class="column-menu-item" data-action="filter-clear">${t('relation.colmenu.filter_clear')}</button>
+          <button class="column-menu-item" data-action="filter-null">${t('relation.colmenu.only_null')}</button>
+          <button class="column-menu-item" data-action="filter-not-null">${t('relation.colmenu.not_null')}</button>
           <button class="column-menu-item" data-action="filter-values">${t('relation.colmenu.filter_values')}</button>
+          ${(type === 'string' || type === 'textarea') && st.rel_options.show_filter_criteria ? `
+            <button class="column-menu-item" data-action="filter-text-criteria">${t('relation.colmenu.filter_criteria')}</button>
+          ` : ''}
           ${(type === 'int' || type === 'float' || type === 'range' || type === 'number' || type === 'date' || type === 'datetime' || type === 'time') && st.rel_options.show_filter_comparison ? `
             <button class="column-menu-item" data-action="filter-comparison">${t('relation.colmenu.filter_comparison')}</button>
           ` : ''}
@@ -181,9 +178,6 @@ export function showColumnMenu(colIdx, x, y, st = state) {
               <button class="btn-apply-filter" data-action="apply-topn-pct" data-testid="button-apply-topn-pct">${t('relation.common.apply')}</button>
             </div>
           ` : ''}
-          ${(type === 'string' || type === 'textarea') && st.rel_options.show_filter_criteria ? `
-            <button class="column-menu-item" data-action="filter-text-criteria">${t('relation.colmenu.filter_criteria')}</button>
-          ` : ''}
           ${(type === 'int' || type === 'float' || type === 'range') && st.rel_options.show_filter_outliers ? `
             <div class="column-menu-item-inline outliers-row" data-testid="filter-outliers-row">
               <span class="filter-label">${t('relation.colmenu.outliers')}</span>
@@ -201,11 +195,22 @@ export function showColumnMenu(colIdx, x, y, st = state) {
               <button class="btn-apply-filter" data-action="apply-outliers" data-testid="button-apply-outliers">${t('relation.common.apply')}</button>
             </div>
           ` : ''}
-          <button class="column-menu-item" data-action="filter-null">${t('relation.colmenu.only_null')}</button>
-          <button class="column-menu-item" data-action="filter-not-null">${t('relation.colmenu.not_null')}</button>
-          <button class="column-menu-item" data-action="filter-clear">${t('relation.colmenu.filter_clear')}</button>
         </div>
       </div>
+      ${st.rel_options.show_groupby ? `
+      <div class="accordion-section" data-section="group">
+        <div class="accordion-header">${t('relation.colmenu.group_by')} <span class="accordion-arrow">▶</span></div>
+        <div class="accordion-content">
+          ${type === 'id' ? `
+          <button class="column-menu-item disabled" disabled title="${t('relation.colmenu.group_not_id')}">${t('relation.colmenu.group_this')}</button>
+          ` : `
+          <button class="column-menu-item ${isGrouped ? 'active' : ''}" data-action="toggle-group">${isGrouped ? t('relation.colmenu.grouped') : t('relation.colmenu.group_this')}</button>
+          `}
+          <button class="column-menu-item" data-action="group-all">${t('relation.colmenu.group_all')}</button>
+          <button class="column-menu-item" data-action="clear-groups">${t('relation.colmenu.clear_groups')}</button>
+        </div>
+      </div>
+      ` : ''}
       <div class="accordion-section" data-section="binning">
         <div class="accordion-header">${t('relation.colmenu.binning_header')} <span class="accordion-arrow">▶</span></div>
         <div class="accordion-content">
@@ -236,20 +241,6 @@ export function showColumnMenu(colIdx, x, y, st = state) {
           <div class="binning-note">${t('relation.colmenu.binning_note')}</div>
         </div>
       </div>
-      ${st.rel_options.show_groupby ? `
-      <div class="accordion-section" data-section="group">
-        <div class="accordion-header">${t('relation.colmenu.group_by')} <span class="accordion-arrow">▶</span></div>
-        <div class="accordion-content">
-          ${type === 'id' ? `
-          <button class="column-menu-item disabled" disabled title="${t('relation.colmenu.group_not_id')}">${t('relation.colmenu.group_this')}</button>
-          ` : `
-          <button class="column-menu-item ${isGrouped ? 'active' : ''}" data-action="toggle-group">${isGrouped ? t('relation.colmenu.grouped') : t('relation.colmenu.group_this')}</button>
-          `}
-          <button class="column-menu-item" data-action="group-all">${t('relation.colmenu.group_all')}</button>
-          <button class="column-menu-item" data-action="clear-groups">${t('relation.colmenu.clear_groups')}</button>
-        </div>
-      </div>
-      ` : ''}
       ${st.rel_options.kind_specific !== false && type === 'relation' && st.rel_options.show_cartesian_product ? `
       <div class="accordion-section" data-section="relation">
         <div class="accordion-header">${t('relation.colmenu.relation_section')} <span class="accordion-arrow">▶</span></div>
@@ -335,6 +326,15 @@ export function showColumnMenu(colIdx, x, y, st = state) {
         </div>
       </div>
       ` : ''}
+      <div class="accordion-section" data-section="sort">
+        <div class="accordion-header">${t('relation.colmenu.sort')} <span class="accordion-arrow">▶</span></div>
+        <div class="accordion-content">
+          <button class="column-menu-item" data-action="sort-clear">${t('relation.colmenu.sort_clear')}</button>
+          <button class="column-menu-item" data-action="sort-asc">${t('relation.colmenu.sort_asc')}</button>
+          <button class="column-menu-item" data-action="sort-desc">${t('relation.colmenu.sort_desc')}</button>
+          <button class="column-menu-item" data-action="sort-panel">${t('relation.colmenu.sort_panel')}</button>
+        </div>
+      </div>
     </div>
   `;
   
