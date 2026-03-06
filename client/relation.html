@@ -188,13 +188,23 @@
         </nav>
         <nav class="schema-nav-menu" data-testid="schema-nav-menu"></nav>
         <nav class="superadmin-nav-menu main-nav-menu" data-testid="superadmin-nav-menu" style="display:none;">
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-text-options">🔤 Text Options</a>
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-color-options">🎨 Color Options</a>
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-users">👤 Users</a>
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-roles">🛡️ Roles</a>
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-actors">🎭 Actors</a>
-          <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-permissions">🔑 Permissions</a>
           <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-menus">📋 Menus</a>
+          <div class="nav-item" data-testid="nav-superadmin-options">
+            <button class="nav-btn superadmin-nav-btn">⚙️ Options</button>
+            <div class="nav-dropdown">
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-text-options">🔤 Text Options</a>
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-color-options">🎨 Color Options</a>
+            </div>
+          </div>
+          <div class="nav-item" data-testid="nav-superadmin-users">
+            <a href="#" class="nav-btn superadmin-nav-btn" data-testid="superadmin-users-group">👤 Users</a>
+            <div class="nav-dropdown">
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-users">👤 Users</a>
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-actors">🎭 Actors</a>
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-roles">🛡️ Roles</a>
+              <a href="#" class="nav-dropdown-item" data-testid="superadmin-permissions">🔑 Permissions</a>
+            </div>
+          </div>
         </nav>
 
         <section class="space-y-4">

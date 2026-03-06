@@ -6919,6 +6919,7 @@ function init() {
     ['menu-permissions', PERMISSIONS_JSON],
     ['superadmin-text-options', TEXT_OPTIONS_JSON],
     ['superadmin-color-options', COLOR_OPTIONS_JSON],
+    ['superadmin-users-group', USERS_JSON],
     ['superadmin-users', USERS_JSON],
     ['superadmin-roles', ROLES_JSON],
     ['superadmin-actors', ACTORS_JSON],
