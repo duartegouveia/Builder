@@ -3521,15 +3521,13 @@ function renderViewTabs() {
   
   // Add search input (only for table/cards views)
   if (showSearchAndActions) {
-    if (shouldShowLessonIcon()) {
-      const hintBtn = document.createElement('button');
-      hintBtn.className = 'lesson-hint-icon';
-      hintBtn.setAttribute('data-testid', 'button-lesson-hint');
-      hintBtn.title = t('relation.lessons.lessons');
-      hintBtn.textContent = '🎓';
-      hintBtn.addEventListener('click', () => showLessonPanel(state));
-      tabsRight.appendChild(hintBtn);
-    }
+    const hintBtn = document.createElement('button');
+    hintBtn.className = 'lesson-hint-icon';
+    hintBtn.setAttribute('data-testid', 'button-lesson-hint');
+    hintBtn.title = t('relation.lessons.lessons');
+    hintBtn.textContent = '🎓';
+    hintBtn.addEventListener('click', () => showLessonPanel(state));
+    tabsRight.appendChild(hintBtn);
 
     const searchWrapper = document.createElement('div');
     searchWrapper.className = 'quick-search-wrapper';
