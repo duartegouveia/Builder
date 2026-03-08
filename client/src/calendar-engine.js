@@ -64,7 +64,7 @@ const CALENDAR_DEFINITIONS = {
   gregorian_swatchbeats: {
     name: 'gregorian_swatchbeats',
     title: { pt: 'Gregoriano (Swatch Beats)', en: 'Gregorian (Swatch Beats)', es: 'Gregoriano (Swatch Beats)', fr: 'Grégorien (Swatch Beats)', it: 'Gregoriano (Swatch Beats)', de: 'Gregorianisch (Swatch Beats)' },
-    active: false,
+    active: true,
     type: 'solar',
     units: ['century','decade','year','season','month','week','weekday','day','beat','centibeat'],
     exclude_units: ['century','decade','season','week','weekday'],
@@ -74,13 +74,23 @@ const CALENDAR_DEFINITIONS = {
     beat_timezone: 'UTC+1',
     months_per_year: 12,
     days_per_month: [31,28,31,30,31,30,31,31,30,31,30,31],
-    month_names: null,
-    weekday_names: null
+    month_names: {
+      pt: ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],
+      en: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+      es: ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+      fr: ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'],
+      it: ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'],
+      de: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
+    },
+    weekday_names: {
+      pt: { full: ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'], short: ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], narrow: ['D','S','T','Q','Q','S','S'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
+    }
   },
   chinese: {
     name: 'chinese',
     title: { pt: 'Chinês', en: 'Chinese', es: 'Chino', fr: 'Chinois', it: 'Cinese', de: 'Chinesisch' },
-    active: false,
+    active: true,
     type: 'lunisolar',
     units: ['cycle','year','month','day','timezone','hour','minute','second','millisecond'],
     exclude_units: [],
@@ -110,12 +120,16 @@ const CALENDAR_DEFINITIONS = {
     month_names: {
       zh: ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],
       en: ['Month 1','Month 2','Month 3','Month 4','Month 5','Month 6','Month 7','Month 8','Month 9','Month 10','Month 11','Month 12']
+    },
+    weekday_names: {
+      zh: { full: ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'], short: ['日','一','二','三','四','五','六'], narrow: ['日','一','二','三','四','五','六'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   japanese: {
     name: 'japanese',
     title: { pt: 'Japonês', en: 'Japanese', es: 'Japonés', fr: 'Japonais', it: 'Giapponese', de: 'Japanisch' },
-    active: false,
+    active: true,
     type: 'solar',
     units: ['era','year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
     exclude_units: ['week','weekday'],
@@ -131,7 +145,10 @@ const CALENDAR_DEFINITIONS = {
       { name: 'Heisei', kanji: '平成', start: { year: 1989, month: 1, day: 8 } },
       { name: 'Reiwa', kanji: '令和', start: { year: 2019, month: 5, day: 1 } }
     ],
-    month_names: null,
+    month_names: {
+      ja: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+      en: ['January','February','March','April','May','June','July','August','September','October','November','December']
+    },
     weekday_names: {
       ja: { full: ['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'], short: ['日','月','火','水','木','金','土'], narrow: ['日','月','火','水','木','金','土'] },
       en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
@@ -140,7 +157,7 @@ const CALENDAR_DEFINITIONS = {
   hijri: {
     name: 'hijri',
     title: { pt: 'Islâmico (Hijri)', en: 'Islamic (Hijri)', es: 'Islámico (Hijri)', fr: 'Islamique (Hijri)', it: 'Islamico (Hijri)', de: 'Islamisch (Hijri)' },
-    active: false,
+    active: true,
     type: 'lunar',
     units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
     exclude_units: ['week','weekday'],
@@ -166,7 +183,7 @@ const CALENDAR_DEFINITIONS = {
   rumi: {
     name: 'rumi',
     title: { pt: 'Rumi (Otomano)', en: 'Rumi (Ottoman)', es: 'Rumi (Otomano)', fr: 'Roumi (Ottoman)', it: 'Rumi (Ottomano)', de: 'Rumi (Osmanisch)' },
-    active: false,
+    active: true,
     type: 'solar',
     units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
     exclude_units: ['week','weekday'],
@@ -179,12 +196,16 @@ const CALENDAR_DEFINITIONS = {
     month_names: {
       tr: ['Kânûn-ı Sânî','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Teşrîn-i Evvel','Teşrîn-i Sânî','Kânûn-ı Evvel'],
       en: ['Kanun-i Sani','Shubat','Mart','Nisan','Mayis','Haziran','Temmuz','Agustos','Eylul','Teshrin-i Evvel','Teshrin-i Sani','Kanun-i Evvel']
+    },
+    weekday_names: {
+      tr: { full: ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'], short: ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'], narrow: ['P','P','S','Ç','P','C','C'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   french_republican: {
     name: 'french_republican',
     title: { pt: 'Republicano Francês', en: 'French Republican', es: 'Republicano Francés', fr: 'Républicain Français', it: 'Repubblicano Francese', de: 'Französisch Republikanisch' },
-    active: false,
+    active: true,
     type: 'solar',
     units: ['year','month','decade_week','decade_day','day','timezone','decimal_hour','decimal_minute','decimal_second','millisecond'],
     exclude_units: ['decade_week','decade_day'],
@@ -192,16 +213,16 @@ const CALENDAR_DEFINITIONS = {
     max_unit: 'year',
     decimal_time: true,
     decade_week: true,
-    months_per_year: 12,
+    months_per_year: 13,
     days_per_month: [30,30,30,30,30,30,30,30,30,30,30,30],
     complementary_days: { normal: 5, leap: 6 },
     month_names: {
-      fr: ['Vendémiaire','Brumaire','Frimaire','Nivôse','Pluviôse','Ventôse','Germinal','Floréal','Prairial','Messidor','Thermidor','Fructidor'],
-      pt: ['Vindimário','Brumário','Frimário','Nivoso','Pluvioso','Ventoso','Germinal','Floreal','Pradial','Messidor','Termidor','Frutidor'],
-      en: ['Vendémiaire','Brumaire','Frimaire','Nivôse','Pluviôse','Ventôse','Germinal','Floréal','Prairial','Messidor','Thermidor','Fructidor'],
-      es: ['Vendimiario','Brumario','Frimario','Nivoso','Pluvioso','Ventoso','Germinal','Floreal','Pradial','Mesidor','Termidor','Fructidor'],
-      it: ['Vendemmiaio','Brumaio','Frimaio','Nevoso','Piovoso','Ventoso','Germinale','Fiorile','Pratile','Messidoro','Termidoro','Fruttidoro'],
-      de: ['Weinlesemonat','Nebelmonat','Reifmonat','Schneemonat','Regenmonat','Windmonat','Keimmonat','Blütenmonat','Wiesenmonat','Erntemonat','Hitzemonat','Fruchtmonat']
+      fr: ['Vendémiaire','Brumaire','Frimaire','Nivôse','Pluviôse','Ventôse','Germinal','Floréal','Prairial','Messidor','Thermidor','Fructidor','Sansculottides'],
+      pt: ['Vindimário','Brumário','Frimário','Nivoso','Pluvioso','Ventoso','Germinal','Floreal','Pradial','Messidor','Termidor','Frutidor','Sanculotidas'],
+      en: ['Vendémiaire','Brumaire','Frimaire','Nivôse','Pluviôse','Ventôse','Germinal','Floréal','Prairial','Messidor','Thermidor','Fructidor','Sansculottides'],
+      es: ['Vendimiario','Brumario','Frimario','Nivoso','Pluvioso','Ventoso','Germinal','Floreal','Pradial','Mesidor','Termidor','Fructidor','Sanculótidas'],
+      it: ['Vendemmiaio','Brumaio','Frimaio','Nevoso','Piovoso','Ventoso','Germinale','Fiorile','Pratile','Messidoro','Termidoro','Fruttidoro','Sanculottidi'],
+      de: ['Weinlesemonat','Nebelmonat','Reifmonat','Schneemonat','Regenmonat','Windmonat','Keimmonat','Blütenmonat','Wiesenmonat','Erntemonat','Hitzemonat','Fruchtmonat','Sansculottiden']
     },
     decade_day_names: {
       fr: ['Primidi','Duodi','Tridi','Quartidi','Quintidi','Sextidi','Septidi','Octidi','Nonidi','Décadi'],
@@ -214,6 +235,10 @@ const CALENDAR_DEFINITIONS = {
       es: ['Fiesta de la Virtud','Fiesta del Genio','Fiesta del Trabajo','Fiesta de la Opinión','Fiesta de las Recompensas','Fiesta de la Revolución'],
       it: ['Festa della Virtù','Festa del Genio','Festa del Lavoro','Festa dell\'Opinione','Festa delle Ricompense','Festa della Rivoluzione'],
       de: ['Fest der Tugend','Fest des Genies','Fest der Arbeit','Fest der Meinung','Fest der Belohnungen','Fest der Revolution']
+    },
+    weekday_names: {
+      fr: { full: ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], short: ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'], narrow: ['D','L','M','M','J','V','S'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   persian: {

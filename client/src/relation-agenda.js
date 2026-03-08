@@ -57,8 +57,13 @@
       case 'french_republican':
         if (month <= 12) return 30;
         return calEngine.isFrenchRepublicanLeapYear(year) ? 6 : 5;
+      case 'japanese':
+      case 'chinese':
+      case 'rumi':
+      case 'gregorian_swatchbeats':
+        return calEngine.gregorianDaysInMonth(year, month);
       default:
-        if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
+        if (cal === 'gregorian') {
           return calEngine.gregorianDaysInMonth(year, month);
         }
         var dpm = def.days_per_month;
@@ -144,20 +149,46 @@
   function gregorianToCal(cal, gYear, gMonth, gDay) {
     if (!calEngine || cal === 'gregorian') return { year: gYear, month: gMonth, day: gDay };
     var jdn = calEngine.gregorianToJDN(gYear, gMonth, gDay);
-    return calEngine.jdnToCalendar(cal, jdn);
+    var result = calEngine.jdnToCalendar(cal, jdn);
+    if (cal === 'japanese') {
+      result.eraYear = result.year;
+      result.year = gYear;
+    }
+    return result;
   }
 
   function calAddDays(cal, year, month, day, numDays) {
     if (!calEngine) return { year: year, month: month, day: day };
     var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
     jdn += numDays;
-    return calEngine.jdnToCalendar(cal, jdn);
+    var result = calEngine.jdnToCalendar(cal, jdn);
+    if (cal === 'japanese') {
+      var g = calEngine.jdnToGregorian(jdn);
+      result.eraYear = result.year;
+      result.year = g.year;
+    }
+    return result;
   }
 
   function isTodayInCal(cal, y, m, d) {
     if (cal === 'gregorian') return y === TODAY_YEAR && m === TODAY_MONTH && d === TODAY_DAY;
     var todayCal = gregorianToCal(cal, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
     return todayCal.year === y && todayCal.month === m && todayCal.day === d;
+  }
+
+  function getJapaneseEraLabel(gYear, gMonth, gDay) {
+    if (!calEngine || !calEngine.CALENDAR_DEFINITIONS.japanese) return '';
+    var eras = calEngine.CALENDAR_DEFINITIONS.japanese.eras;
+    var m = gMonth || 1;
+    var d = gDay || 1;
+    for (var i = eras.length - 1; i >= 0; i--) {
+      var s = eras[i].start;
+      if (gYear > s.year || (gYear === s.year && (m > s.month || (m === s.month && d >= s.day)))) {
+        var ey = gYear - s.year + 1;
+        return eras[i].kanji + ey + ' (' + gYear + ')';
+      }
+    }
+    return String(gYear);
   }
 
   function getActiveCalendars() {
@@ -318,13 +349,14 @@
       var title = el('span', 'rel-agenda-title');
       var cal = state.calendarType;
       var lang = state.locale;
+      var displayYear = (cal === 'japanese') ? getJapaneseEraLabel(state.year, state.month, state.day) : state.year;
       switch (state.viewMode) {
-        case 'year_grid': case 'year_rows': title.textContent = state.year; break;
+        case 'year_grid': case 'year_rows': title.textContent = displayYear; break;
         case 'month':
-          title.textContent = getCalMonthName(cal, state.month, lang) + ' ' + state.year;
+          title.textContent = getCalMonthName(cal, state.month, lang) + ' ' + displayYear;
           break;
         case 'week': case 'day':
-          title.textContent = state.day + ' ' + getCalMonthName(cal, state.month, lang, 'short') + ' ' + state.year;
+          title.textContent = state.day + ' ' + getCalMonthName(cal, state.month, lang, 'short') + ' ' + displayYear;
           break;
       }
       nav.appendChild(btnPrev);
