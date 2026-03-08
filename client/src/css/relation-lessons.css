@@ -257,6 +257,11 @@
   opacity: 0.7;
 }
 
+.lesson-action-item.locked {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .lesson-action-num {
   flex-shrink: 0;
   font-weight: 600;

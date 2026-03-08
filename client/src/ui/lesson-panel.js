@@ -470,19 +470,35 @@ function renderLessonDetail(st) {
     html += '<div class="lesson-detail-summary">' + summary + '</div>';
   }
 
+  let hasAnyCompleted = false;
   if (actions.length > 0) {
     html += '<div class="lesson-actions-list">';
+    let firstIncompleteFound = false;
     actions.forEach((action, idx) => {
       const actionId = action[actionIdIdx];
       const context = getI18nValue(action[contextIdx]);
       const isCompleted = !!completedActions[actionId];
-      const isCurrent = idx === _currentActionIdx;
+      if (isCompleted) hasAnyCompleted = true;
+      const isCurrent = !firstIncompleteFound && !isCompleted;
+      const isLocked = !isCompleted && !isCurrent;
+      if (isCurrent) {
+        firstIncompleteFound = true;
+        _currentActionIdx = idx;
+      }
 
-      html += '<div class="lesson-action-item' + (isCompleted ? ' completed' : '') + (isCurrent ? ' current' : '') + '" data-action-idx="' + idx + '" data-action-id="' + actionId + '">';
+      html += '<div class="lesson-action-item' + (isCompleted ? ' completed' : '') + (isCurrent ? ' current' : '') + (isLocked ? ' locked' : '') + '" data-action-idx="' + idx + '" data-action-id="' + actionId + '">';
       html += '<span class="lesson-action-num">' + (idx + 1) + '.</span>';
-      html += '<span class="lesson-action-status">' + (isCompleted ? '✓' : '○') + '</span>';
+      if (isCompleted) {
+        html += '<span class="lesson-action-status">✓</span>';
+      } else if (isLocked) {
+        html += '<span class="lesson-action-status">🔒</span>';
+      } else {
+        html += '<span class="lesson-action-status">○</span>';
+      }
       html += '<span class="lesson-action-context">' + context + '</span>';
-      html += '<button class="lesson-show-me-btn" data-action-idx="' + idx + '" data-testid="show-me-' + actionId + '">▶ ' + t('relation.lessons.show_me') + '</button>';
+      if (isCurrent) {
+        html += '<button class="lesson-show-me-btn" data-action-idx="' + idx + '" data-testid="show-me-' + actionId + '">▶ ' + t('relation.lessons.show_me') + '</button>';
+      }
       html += '</div>';
     });
     html += '</div>';
@@ -494,7 +510,9 @@ function renderLessonDetail(st) {
   }
 
   html += '<div class="lesson-detail-footer">';
-  html += '<button class="lesson-restart-btn" data-testid="lesson-restart">' + t('relation.lessons.restart_lesson') + '</button>';
+  if (hasAnyCompleted) {
+    html += '<button class="lesson-restart-btn" data-testid="lesson-restart">' + t('relation.lessons.restart_lesson') + '</button>';
+  }
   html += '<button class="lesson-feedback-btn" data-testid="lesson-feedback">💬 ' + t('relation.feedback.give_feedback') + '</button>';
   html += '</div>';
 
