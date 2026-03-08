@@ -58,7 +58,7 @@ import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLesson
 import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
-import { ALL_SCHEMA_ENTITIES } from './schema/schema-registry.js';
+let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
 
@@ -5975,7 +5975,7 @@ function init() {
       }
       window.dispatchEvent(new Event('languageChanged'));
       var schemaNavEl = document.querySelector('[data-testid="schema-nav-menu"]');
-      if (schemaNavEl) {
+      if (schemaNavEl && schemaNavEl._lazyInitDone) {
         destroySchemaNav();
         renderSchemaNav(schemaNavEl, {
           loadRelation: loadRelationFromEntity,
@@ -7028,12 +7028,6 @@ function init() {
     }
   });
 
-  ALL_SCHEMA_ENTITIES.forEach(function(entity) {
-    if (entity && entity.name && !all_entities[entity.name]) {
-      all_entities[entity.name] = entity;
-    }
-  });
-
   menuMapping.forEach(([testId, jsonData]) => {
     const menuItem = document.querySelector('[data-testid="' + testId + '"]');
     menuItem?.addEventListener('click', (e) => {
@@ -7055,11 +7049,30 @@ function init() {
 
   var schemaNavContainer = document.querySelector('[data-testid="schema-nav-menu"]');
   if (schemaNavContainer) {
-    renderSchemaNav(schemaNavContainer, {
-      loadRelation: loadRelationFromEntity,
-      getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
-    });
     schemaNavContainer.style.display = 'none';
+    schemaNavContainer._lazyInitDone = false;
+    schemaNavContainer._lazyInitPromise = null;
+    schemaNavContainer._lazyInit = function() {
+      if (schemaNavContainer._lazyInitDone) return Promise.resolve();
+      if (schemaNavContainer._lazyInitPromise) return schemaNavContainer._lazyInitPromise;
+      schemaNavContainer._lazyInitPromise = import('./schema/schema-registry.js').then(function(mod) {
+        mod.ALL_SCHEMA_ENTITIES.forEach(function(entity) {
+          if (entity && entity.name && !all_entities[entity.name]) {
+            all_entities[entity.name] = entity;
+          }
+        });
+        return renderSchemaNav(schemaNavContainer, {
+          loadRelation: loadRelationFromEntity,
+          getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
+        });
+      }).then(function() {
+        schemaNavContainer._lazyInitDone = true;
+      }).catch(function(err) {
+        console.error('[schema-nav] Lazy init failed:', err);
+        schemaNavContainer._lazyInitPromise = null;
+      });
+      return schemaNavContainer._lazyInitPromise;
+    };
   }
 
   const _urlParams = new URLSearchParams(window.location.search);
@@ -7087,6 +7100,9 @@ function init() {
       }
     }
   }
+
+  const _loadingEl = document.getElementById('relation-loading-indicator');
+  if (_loadingEl) _loadingEl.remove();
   
   btnParse?.addEventListener('click', () => {
     const val = textarea.value.trim();

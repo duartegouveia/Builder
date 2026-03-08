@@ -2370,7 +2370,14 @@ export function handleAlwaysVisibleAction(st, action) {
 
   if (action === 'schema-menu-toggle') {
     var nav = document.querySelector('[data-testid="schema-nav-menu"]');
-    if (nav) nav.style.display = nav.style.display === 'none' ? '' : 'none';
+    if (nav) {
+      if (nav._lazyInit && !nav._lazyInitDone) {
+        nav.style.display = '';
+        nav._lazyInit();
+      } else {
+        nav.style.display = nav.style.display === 'none' ? '' : 'none';
+      }
+    }
     return;
   }
 

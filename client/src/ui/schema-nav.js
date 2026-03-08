@@ -27,7 +27,22 @@
  *   cause infinite recursion
  */
 
-import { SCHEMA_HIERARCHY, getSchemaEntity } from '../schema/schema-registry.js';
+let SCHEMA_HIERARCHY = null;
+let getSchemaEntity = null;
+let _schemaLoadPromise = null;
+
+async function ensureSchemaLoaded() {
+  if (SCHEMA_HIERARCHY) return;
+  if (_schemaLoadPromise) return _schemaLoadPromise;
+  _schemaLoadPromise = import('../schema/schema-registry.js').then(function(mod) {
+    SCHEMA_HIERARCHY = mod.SCHEMA_HIERARCHY;
+    getSchemaEntity = mod.getSchemaEntity;
+  }).catch(function(err) {
+    _schemaLoadPromise = null;
+    throw err;
+  });
+  return _schemaLoadPromise;
+}
 
 /** @const {string[]} META_ONLY_KEYS - Column names considered meta/structural, not real data columns */
 var META_ONLY_KEYS = ['id', 'is_a', 'can_be'];
@@ -286,8 +301,9 @@ export function destroySchemaNav() {
   }
 }
 
-export function renderSchemaNav(container, deps) {
+export async function renderSchemaNav(container, deps) {
   if (!container) return;
+  await ensureSchemaLoaded();
 
   if (_docClickHandler) {
     document.removeEventListener('click', _docClickHandler);

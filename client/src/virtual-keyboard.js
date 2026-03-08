@@ -33,7 +33,7 @@
  * 12. `isDigit()` only matches ASCII digits, not digits from other scripts
  */
 import { unicodeBlocks, pageHierarchy, transliterations, accentedVariants, keyboardLayouts, keyboardRows, getBlockCharacters, getTransliteration } from './unicode-data.js';
-import { dictionaries } from './dictionaries.js';
+let dictionaries = null;
 
 const state = {
   currentBlock: 'Basic Latin',
@@ -259,6 +259,7 @@ function init() {
   var isStandalone = window.location.pathname.indexOf('keyboard') !== -1;
   if (isStandalone) {
     state.keyboardVisible = true;
+    ensureDictionaries();
   }
   renderKeyboard();
   attachEventListeners();
@@ -1711,8 +1712,22 @@ function getLastWord(text, cursorPos) {
  * @param {number} [maxCount=5] - Maximum number of suggestions to return
  * @returns {string[]} Array of matching dictionary words
  */
+let _dictLoadPromise = null;
+function ensureDictionaries() {
+  if (dictionaries) return Promise.resolve();
+  if (_dictLoadPromise) return _dictLoadPromise;
+  _dictLoadPromise = import('./dictionaries.js').then(function(mod) {
+    dictionaries = mod.dictionaries;
+  }).catch(function(err) {
+    console.error('[virtual-keyboard] Failed to load dictionaries:', err);
+    _dictLoadPromise = null;
+  });
+  return _dictLoadPromise;
+}
+
 function getSuggestions(prefix, maxCount = 5) {
   if (!prefix || prefix.length < 1) return [];
+  if (!dictionaries) return [];
   
   const dict = dictionaries[state.dictionaryLanguage];
   if (!dict) return [];
@@ -1956,6 +1971,7 @@ function toggleKeyboard() {
  */
 function setKeyboardVisible(visible) {
   state.keyboardVisible = visible;
+  if (visible) ensureDictionaries();
   const panel = document.getElementById('keyboard-panel');
   const toggleBtn = document.getElementById('keyboard-toggle-btn');
   
