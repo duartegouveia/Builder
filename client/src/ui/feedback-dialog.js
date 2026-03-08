@@ -31,13 +31,13 @@ export function showFeedbackDialog(context, st) {
     '<option value="' + ft.value + '">' + ft.label + '</option>'
   ).join('');
 
-  const storedUsername = localStorage.getItem('feedback_username') || '';
+  const username = window.currentUser || '';
 
   dialog.innerHTML =
     '<h3 style="margin:0 0 16px 0;color:var(--title-color);">💬 ' + t('relation.feedback.give_feedback') + '</h3>' +
     '<div style="margin-bottom:12px;">' +
       '<label style="display:block;margin-bottom:4px;font-weight:600;font-size:0.85rem;">' + t('relation.entity.username') + '</label>' +
-      '<input type="text" class="feedback-username" value="' + (storedUsername) + '" style="width:100%;padding:6px 10px;border:1px solid var(--border-subtle);border-radius:4px;font-size:0.9rem;background:var(--surface-base);color:var(--foreground);" data-testid="feedback-username">' +
+      '<span class="feedback-username" style="display:block;padding:6px 10px;font-size:0.9rem;color:var(--foreground);" data-testid="feedback-username">' + username + '</span>' +
     '</div>' +
     '<div style="margin-bottom:12px;">' +
       '<label style="display:block;margin-bottom:4px;font-weight:600;font-size:0.85rem;">' + t('relation.feedback.type') + '</label>' +
@@ -64,17 +64,12 @@ export function showFeedbackDialog(context, st) {
   });
 
   dialog.querySelector('.feedback-submit').addEventListener('click', () => {
-    const username = dialog.querySelector('.feedback-username').value.trim();
     const type = dialog.querySelector('.feedback-type').value;
     const content = dialog.querySelector('.feedback-content').value.trim();
 
     if (!content) {
       dialog.querySelector('.feedback-content').style.borderColor = 'red';
       return;
-    }
-
-    if (username) {
-      localStorage.setItem('feedback_username', username);
     }
 
     const feedbackItem = {
