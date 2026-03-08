@@ -32,7 +32,7 @@
 .lesson-panel-title {
   font-weight: 700;
   font-size: 1.1rem;
-  color: var(--ring, #8b5cf6);
+  color: var(--foreground, #1e293b);
 }
 
 .lesson-panel-close {
@@ -72,6 +72,12 @@
   color: var(--text-muted, #64748b);
 }
 
+.lesson-panel-remaining {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-muted, #64748b);
+  margin-top: 2px;
+}
+
 .lesson-panel-progress-bar {
   height: 6px;
   background: var(--surface-inset, #e2e8f0);
@@ -109,22 +115,6 @@
   font-size: 0.8rem;
 }
 
-.lesson-group-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  background: var(--surface-subtle, #f1f5f9);
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: var(--text-sm, 0.875rem);
-  color: var(--heading-color, #334155);
-  margin-bottom: 4px;
-}
-
-.lesson-group-lock {
-  font-size: 0.8rem;
-}
 
 .lesson-group-items {
   padding-left: 4px;

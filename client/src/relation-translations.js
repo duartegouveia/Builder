@@ -2320,6 +2320,9 @@ window.RELATION_TRANSLATIONS = {
   // ─── LESSON PANEL UI ──────────────────────────────────────
   "relation.lessons.panel_title": { pt: "Painel de Aulas", en: "Lessons Panel", es: "Panel de Lecciones", fr: "Panneau des Leçons", it: "Pannello Lezioni", de: "Lektionen-Panel" },
   "relation.lessons.points_display": { pt: "Pontos: {current}. Faltam {remaining} para o próximo nível.", en: "Points: {current}. {remaining} to next level.", es: "Puntos: {current}. Faltan {remaining} para el siguiente nivel.", fr: "Points: {current}. {remaining} pour le niveau suivant.", it: "Punti: {current}. Mancano {remaining} al prossimo livello.", de: "Punkte: {current}. {remaining} bis zum nächsten Level." },
+  "relation.lessons.points_current": { pt: "Pontos: {current}", en: "Points: {current}", es: "Puntos: {current}", fr: "Points: {current}", it: "Punti: {current}", de: "Punkte: {current}" },
+  "relation.lessons.points_remaining": { pt: "Faltam {remaining} para o próximo nível.", en: "{remaining} to next level.", es: "Faltan {remaining} para el siguiente nivel.", fr: "{remaining} pour le niveau suivant.", it: "Mancano {remaining} al prossimo livello.", de: "{remaining} bis zum nächsten Level." },
+  "relation.lessons.points_unit": { pt: "pontos", en: "points", es: "puntos", fr: "points", it: "punti", de: "Punkte" },
   "relation.lessons.show_me": { pt: "Mostra-me", en: "Show me", es: "Muéstrame", fr: "Montre-moi", it: "Mostrami", de: "Zeig mir" },
   "relation.lessons.restart_lesson": { pt: "Reiniciar aula", en: "Restart lesson", es: "Reiniciar lección", fr: "Redémarrer la leçon", it: "Riavvia lezione", de: "Lektion neu starten" },
   "relation.lessons.previous_lesson": { pt: "Aula anterior", en: "Previous lesson", es: "Lección anterior", fr: "Leçon précédente", it: "Lezione precedente", de: "Vorherige Lektion" },

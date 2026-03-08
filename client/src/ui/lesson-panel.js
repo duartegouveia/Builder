@@ -124,7 +124,7 @@ function getActionColumns() {
 
 function getI18nValue(val) {
   if (!val || typeof val !== 'object') return String(val || '');
-  const lang = localStorage.getItem('preferredLanguage') || 'en';
+  const lang = window.currentLang || 'pt';
   return val[lang] || val['en'] || val['pt'] || Object.values(val)[0] || '';
 }
 
@@ -324,10 +324,12 @@ function renderPanelContent(panel, st) {
 
   html += '<div class="lesson-panel-score">';
   const remaining = nextThreshold - score;
-  const pointsText = remaining > 0
-    ? tf('relation.lessons.points_display', { current: score, remaining: remaining })
-    : tf('relation.lessons.max_level_reached', { current: score });
-  html += '<div class="lesson-panel-points">' + pointsText + ' (' + levelName + ')</div>';
+  if (remaining > 0) {
+    html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_current', { current: score }) + '</div>';
+    html += '<div class="lesson-panel-remaining">' + tf('relation.lessons.points_remaining', { remaining: remaining }) + ' (' + levelName + ')</div>';
+  } else {
+    html += '<div class="lesson-panel-points">' + tf('relation.lessons.max_level_reached', { current: score }) + ' (' + levelName + ')</div>';
+  }
   html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
   html += '</div>';
   html += '</div>';
@@ -384,9 +386,6 @@ function findNodesByLevel(tree, level) {
 function renderGroupSection(group, nodes, userLevel) {
   const locked = userLevel < group.level;
   let html = '<div class="lesson-group' + (locked ? ' locked' : '') + '" data-level="' + group.level + '">';
-  html += '<div class="lesson-group-header">';
-  html += '<span class="lesson-group-label">' + group.label + '</span>';
-  html += '</div>';
 
   html += '<div class="lesson-group-items">';
   nodes.forEach(node => {
@@ -413,14 +412,14 @@ function renderNodeItem(node, depth, locked) {
       const statusIcon = getStatusIcon(node.id);
       html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
       html += '<span class="lesson-item-label">' + node.topic + '</span>';
-      html += '<span class="lesson-item-points">' + node.points + ' pts</span>';
+      html += '<span class="lesson-item-points">' + node.points + ' ' + t('relation.lessons.points_unit') + '</span>';
     }
   } else {
     const totalPts = getTotalPoints(node);
     const leafCount = getLeafCount(node);
     html += '<span class="lesson-group-toggle">▶</span>';
     html += '<span class="lesson-item-label">' + node.topic + '</span>';
-    html += '<span class="lesson-item-meta">#' + leafCount + ' · ' + totalPts + ' pts</span>';
+    html += '<span class="lesson-item-meta">#' + leafCount + ' · ' + totalPts + ' ' + t('relation.lessons.points_unit') + '</span>';
   }
 
   html += '</div>';
