@@ -49,7 +49,7 @@ function getClassUserEntity() {
 }
 
 function getUsername() {
-  return localStorage.getItem('feedback_username') || localStorage.getItem('lesson_username') || '';
+  return window.currentUser || '';
 }
 
 function getInterfaceScore() {
@@ -63,14 +63,14 @@ function setInterfaceScore(score) {
 
 function getLevelForScore(score) {
   if (score >= 1000) return 10;
-  if (score >= 500) return 5;
+  if (score >= 500) return 1;
   return 0;
 }
 
 function getLevelName(level) {
-  if (level >= 10) return t('relation.lessons.advanced');
-  if (level >= 5) return t('relation.lessons.intermediate');
-  return t('relation.lessons.initiation');
+  if (level >= 10) return t('relation.lessons.level_advanced');
+  if (level >= 1) return t('relation.lessons.level_intermediate');
+  return t('relation.lessons.level_initiation');
 }
 
 function getNextLevelThreshold(score) {
@@ -323,8 +323,11 @@ function renderPanelContent(panel, st) {
   }
 
   html += '<div class="lesson-panel-score">';
-  html += '<div class="lesson-panel-level">' + levelName + '</div>';
-  html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_display', { current: score, next: nextThreshold }) + '</div>';
+  const remaining = nextThreshold - score;
+  const pointsText = remaining > 0
+    ? tf('relation.lessons.points_display', { current: score, remaining: remaining })
+    : tf('relation.lessons.max_level_reached', { current: score });
+  html += '<div class="lesson-panel-points">' + pointsText + ' (' + levelName + ')</div>';
   html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
   html += '</div>';
   html += '</div>';
@@ -345,12 +348,13 @@ function renderLessonList(userLevel) {
 
   const levelGroups = [
     { level: 0, label: t('relation.lessons.level_initiation'), maxLevel: 0 },
-    { level: 5, label: t('relation.lessons.level_intermediate'), maxLevel: 5 },
+    { level: 1, label: t('relation.lessons.level_intermediate'), maxLevel: 1 },
     { level: 10, label: t('relation.lessons.level_advanced'), maxLevel: 10 }
   ];
 
   levelGroups.forEach(group => {
-    const groupNodes = tree.filter(n => (n.level || 0) <= group.maxLevel && (n.level || 0) > (group.maxLevel === 0 ? -1 : group.maxLevel - 5));
+    const prevMax = group.maxLevel === 0 ? -1 : (group.maxLevel === 1 ? 0 : 1);
+    const groupNodes = tree.filter(n => (n.level || 0) <= group.maxLevel && (n.level || 0) > prevMax);
     if (groupNodes.length === 0) {
       const matchingNodes = findNodesByLevel(tree, group.maxLevel);
       if (matchingNodes.length > 0) {
@@ -382,37 +386,41 @@ function renderGroupSection(group, nodes, userLevel) {
   let html = '<div class="lesson-group' + (locked ? ' locked' : '') + '" data-level="' + group.level + '">';
   html += '<div class="lesson-group-header">';
   html += '<span class="lesson-group-label">' + group.label + '</span>';
-  if (locked) html += '<span class="lesson-group-lock">🔒</span>';
   html += '</div>';
 
-  if (!locked) {
-    html += '<div class="lesson-group-items">';
-    nodes.forEach(node => {
-      html += renderNodeItem(node, 0);
-    });
-    html += '</div>';
-  }
+  html += '<div class="lesson-group-items">';
+  nodes.forEach(node => {
+    html += renderNodeItem(node, 0, locked);
+  });
+  html += '</div>';
 
   html += '</div>';
   return html;
 }
 
-function renderNodeItem(node, depth) {
+function renderNodeItem(node, depth, locked) {
   const isLeaf = !node.children || node.children.length === 0;
   const indent = depth * 16;
-  let html = '<div class="lesson-item' + (isLeaf ? ' leaf' : ' group-node') + '" data-lesson-id="' + node.id + '" style="padding-left:' + (8 + indent) + 'px;" data-testid="lesson-item-' + node.id + '">';
+  let classes = 'lesson-item' + (isLeaf ? ' leaf' : ' group-node');
+  if (locked && isLeaf) classes += ' locked';
+  let html = '<div class="' + classes + '" data-lesson-id="' + node.id + '" style="padding-left:' + (8 + indent) + 'px;" data-testid="lesson-item-' + node.id + '">';
 
   if (isLeaf) {
-    const statusIcon = getStatusIcon(node.id);
-    html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
-    html += '<span class="lesson-item-label">' + node.topic + '</span>';
-    html += '<span class="lesson-item-points">' + node.points + ' pts</span>';
+    if (locked) {
+      html += '<span class="lesson-item-label">' + node.topic + '</span>';
+      html += '<span class="lesson-item-lock">🔒</span>';
+    } else {
+      const statusIcon = getStatusIcon(node.id);
+      html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
+      html += '<span class="lesson-item-label">' + node.topic + '</span>';
+      html += '<span class="lesson-item-points">' + node.points + ' pts</span>';
+    }
   } else {
     const totalPts = getTotalPoints(node);
     const leafCount = getLeafCount(node);
     html += '<span class="lesson-group-toggle">▶</span>';
     html += '<span class="lesson-item-label">' + node.topic + '</span>';
-    html += '<span class="lesson-item-meta">' + leafCount + ' · ' + totalPts + ' pts</span>';
+    html += '<span class="lesson-item-meta">#' + leafCount + ' · ' + totalPts + ' pts</span>';
   }
 
   html += '</div>';
@@ -420,7 +428,7 @@ function renderNodeItem(node, depth) {
   if (!isLeaf) {
     html += '<div class="lesson-children collapsed">';
     node.children.forEach(child => {
-      html += renderNodeItem(child, depth + 1);
+      html += renderNodeItem(child, depth + 1, locked);
     });
     html += '</div>';
   }
@@ -562,5 +570,5 @@ function attachPanelEvents(panel, st) {
 }
 
 export function shouldShowLessonIcon() {
-  return getInterfaceScore() < 500;
+  return getInterfaceScore() < 100;
 }

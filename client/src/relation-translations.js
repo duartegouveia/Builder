@@ -2310,10 +2310,16 @@ window.RELATION_TRANSLATIONS = {
   "relation.lessons.initiation": { pt: "Aulas de Iniciação", en: "Initiation Lessons", es: "Lecciones de Iniciación", fr: "Leçons d'Initiation", it: "Lezioni di Iniziazione", de: "Einführungslektionen" },
   "relation.lessons.intermediate": { pt: "Aulas Intermédias", en: "Intermediate Lessons", es: "Lecciones Intermedias", fr: "Leçons Intermédiaires", it: "Lezioni Intermedie", de: "Mittelstufe Lektionen" },
   "relation.lessons.advanced": { pt: "Aulas Avançadas", en: "Advanced Lessons", es: "Lecciones Avanzadas", fr: "Leçons Avancées", it: "Lezioni Avanzate", de: "Fortgeschrittene Lektionen" },
+  "relation.lessons.level_initiation": { pt: "Aulas de Iniciação", en: "Initiation Lessons", es: "Lecciones de Iniciación", fr: "Leçons d'Initiation", it: "Lezioni di Iniziazione", de: "Einführungslektionen" },
+  "relation.lessons.level_intermediate": { pt: "Aulas Intermédias", en: "Intermediate Lessons", es: "Lecciones Intermedias", fr: "Leçons Intermédiaires", it: "Lezioni Intermedie", de: "Mittelstufe Lektionen" },
+  "relation.lessons.level_advanced": { pt: "Aulas Avançadas", en: "Advanced Lessons", es: "Lecciones Avanzadas", fr: "Leçons Avancées", it: "Lezioni Avanzate", de: "Fortgeschrittene Lektionen" },
+  "relation.feedback.give_feedback": { pt: "Dar Feedback", en: "Give Feedback", es: "Dar Feedback", fr: "Donner un Feedback", it: "Dai Feedback", de: "Feedback geben" },
+  "relation.lessons.points_value": { pt: "{points} pontos", en: "{points} points", es: "{points} puntos", fr: "{points} points", it: "{points} punti", de: "{points} Punkte" },
+  "relation.lessons.max_level_reached": { pt: "Pontos: {current}. Nível máximo atingido!", en: "Points: {current}. Maximum level reached!", es: "Puntos: {current}. ¡Nivel máximo alcanzado!", fr: "Points: {current}. Niveau maximum atteint !", it: "Punti: {current}. Livello massimo raggiunto!", de: "Punkte: {current}. Höchststufe erreicht!" },
 
   // ─── LESSON PANEL UI ──────────────────────────────────────
   "relation.lessons.panel_title": { pt: "Painel de Aulas", en: "Lessons Panel", es: "Panel de Lecciones", fr: "Panneau des Leçons", it: "Pannello Lezioni", de: "Lektionen-Panel" },
-  "relation.lessons.points_display": { pt: "Pontos: {current}/{next}", en: "Points: {current}/{next}", es: "Puntos: {current}/{next}", fr: "Points: {current}/{next}", it: "Punti: {current}/{next}", de: "Punkte: {current}/{next}" },
+  "relation.lessons.points_display": { pt: "Pontos: {current}. Faltam {remaining} para o próximo nível.", en: "Points: {current}. {remaining} to next level.", es: "Puntos: {current}. Faltan {remaining} para el siguiente nivel.", fr: "Points: {current}. {remaining} pour le niveau suivant.", it: "Punti: {current}. Mancano {remaining} al prossimo livello.", de: "Punkte: {current}. {remaining} bis zum nächsten Level." },
   "relation.lessons.show_me": { pt: "Mostra-me", en: "Show me", es: "Muéstrame", fr: "Montre-moi", it: "Mostrami", de: "Zeig mir" },
   "relation.lessons.restart_lesson": { pt: "Reiniciar aula", en: "Restart lesson", es: "Reiniciar lección", fr: "Redémarrer la leçon", it: "Riavvia lezione", de: "Lektion neu starten" },
   "relation.lessons.previous_lesson": { pt: "Aula anterior", en: "Previous lesson", es: "Lección anterior", fr: "Leçon précédente", it: "Lezione precedente", de: "Vorherige Lektion" },

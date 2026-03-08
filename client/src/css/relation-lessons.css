@@ -32,7 +32,7 @@
 .lesson-panel-title {
   font-weight: 700;
   font-size: 1.1rem;
-  color: var(--title-color, #1e293b);
+  color: var(--ring, #8b5cf6);
 }
 
 .lesson-panel-close {
@@ -97,7 +97,16 @@
 }
 
 .lesson-group.locked {
-  opacity: 0.5;
+}
+
+.lesson-item.locked {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.lesson-item-lock {
+  margin-left: auto;
+  font-size: 0.8rem;
 }
 
 .lesson-group-header {
@@ -215,7 +224,7 @@
 .lesson-detail-header h4 {
   margin: 0 0 4px 0;
   font-size: 1rem;
-  color: var(--title-color, #1e293b);
+  color: var(--ring, #8b5cf6);
 }
 
 .lesson-detail-points {
@@ -377,7 +386,7 @@
 .demo-your-turn-content p {
   font-size: 1.1rem;
   font-weight: 600;
-  color: var(--title-color, #1e293b);
+  color: var(--ring, #8b5cf6);
   margin: 0 0 16px 0;
 }
 
