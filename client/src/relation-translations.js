@@ -2074,6 +2074,8 @@ window.RELATION_TRANSLATIONS = {
   "relation.agenda.drill_down": { pt: "Ver registos", en: "View records", es: "Ver registros", fr: "Voir les enregistrements", it: "Vedi record", de: "Datensätze anzeigen" },
   "relation.agenda.apply_filter": { pt: "Aplicar filtro à Tabela", en: "Apply filter to Table", es: "Aplicar filtro a la Tabla", fr: "Appliquer le filtre au Tableau", it: "Applica filtro alla Tabella", de: "Filter auf Tabelle anwenden" },
   "relation.agenda.calendar": { pt: "Calendário", en: "Calendar", es: "Calendario", fr: "Calendrier", it: "Calendario", de: "Kalender" },
+  "relation.agenda.calendar_type": { pt: "Tipo de calendário", en: "Calendar type", es: "Tipo de calendario", fr: "Type de calendrier", it: "Tipo di calendario", de: "Kalendertyp" },
+  "relation.agenda.loading_calendar": { pt: "A carregar calendário...", en: "Loading calendar...", es: "Cargando calendario...", fr: "Chargement du calendrier...", it: "Caricamento calendario...", de: "Kalender wird geladen..." },
   "relation.agenda.gregorian": { pt: "Gregoriano", en: "Gregorian", es: "Gregoriano", fr: "Grégorien", it: "Gregoriano", de: "Gregorianisch" },
   "relation.agenda.mode.year_grid": { pt: "Ano (Grelha)", en: "Year (Grid)", es: "Año (Cuadrícula)", fr: "Année (Grille)", it: "Anno (Griglia)", de: "Jahr (Raster)" },
   "relation.agenda.mode.year_rows": { pt: "Ano (Linhas)", en: "Year (Rows)", es: "Año (Filas)", fr: "Année (Lignes)", it: "Anno (Righe)", de: "Jahr (Zeilen)" },

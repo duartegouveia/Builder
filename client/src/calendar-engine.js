@@ -215,6 +215,129 @@ const CALENDAR_DEFINITIONS = {
       it: ['Festa della Virtù','Festa del Genio','Festa del Lavoro','Festa dell\'Opinione','Festa delle Ricompense','Festa della Rivoluzione'],
       de: ['Fest der Tugend','Fest des Genies','Fest der Arbeit','Fest der Meinung','Fest der Belohnungen','Fest der Revolution']
     }
+  },
+  persian: {
+    name: 'persian',
+    title: { pt: 'Persa (Jalali)', en: 'Persian (Jalali)', es: 'Persa (Jalali)', fr: 'Perse (Jalali)', it: 'Persiano (Jalali)', de: 'Persisch (Jalali)' },
+    active: true,
+    type: 'solar',
+    units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
+    exclude_units: ['week','weekday'],
+    min_unit: 'day',
+    max_unit: 'year',
+    months_per_year: 12,
+    days_per_month: [31,31,31,31,31,31,30,30,30,30,30,29],
+    month_names: {
+      fa: ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],
+      pt: ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'],
+      en: ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'],
+      es: ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'],
+      fr: ['Farvardin','Ordibehecht','Khordad','Tir','Mordad','Chahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'],
+      it: ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'],
+      de: ['Farwardin','Ordibehescht','Chordad','Tir','Mordad','Schahriwar','Mehr','Aban','Asar','Dey','Bahman','Esfand']
+    },
+    weekday_names: {
+      fa: ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'],
+      en: ['Yekshanbe','Doshanbe','Seshanbe','Chaharshanbe','Panjshanbe','Jom\'e','Shanbe']
+    }
+  },
+  hebrew: {
+    name: 'hebrew',
+    title: { pt: 'Hebraico', en: 'Hebrew', es: 'Hebreo', fr: 'Hébraïque', it: 'Ebraico', de: 'Hebräisch' },
+    active: true,
+    type: 'lunisolar',
+    units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
+    exclude_units: ['week','weekday'],
+    min_unit: 'day',
+    max_unit: 'year',
+    months_per_year: 13,
+    days_per_month: [30,29,30,29,30,29,30,29,30,29,30,29,29],
+    month_names: {
+      he: ['תשרי','חשוון','כסלו','טבת','שבט','אדר א\'','אדר','ניסן','אייר','סיוון','תמוז','אב','אלול'],
+      pt: ['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar I','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'],
+      en: ['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar I','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'],
+      es: ['Tishrei','Jeshván','Kislev','Tevet','Shevat','Adar I','Adar','Nisán','Iyar','Siván','Tamuz','Av','Elul'],
+      fr: ['Tichri','Hechvan','Kislev','Tévet','Chevat','Adar I','Adar','Nissan','Iyar','Sivan','Tammouz','Av','Eloul'],
+      it: ['Tishri','Cheshvan','Kislev','Tevet','Shevat','Adar I','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'],
+      de: ['Tischri','Cheschwan','Kislew','Tevet','Schwat','Adar I','Adar','Nisan','Ijjar','Siwan','Tammus','Aw','Elul']
+    },
+    weekday_names: {
+      he: ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'],
+      en: ['Yom Rishon','Yom Sheni','Yom Shlishi','Yom Revi\'i','Yom Chamishi','Yom Shishi','Shabbat']
+    }
+  },
+  hindu: {
+    name: 'hindu',
+    title: { pt: 'Hindu (Saka)', en: 'Hindu (Saka)', es: 'Hindú (Saka)', fr: 'Hindou (Saka)', it: 'Indù (Saka)', de: 'Hindu (Saka)' },
+    active: true,
+    type: 'solar',
+    units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
+    exclude_units: ['week','weekday'],
+    min_unit: 'day',
+    max_unit: 'year',
+    months_per_year: 12,
+    days_per_month: [30,31,31,31,31,31,30,30,30,30,30,30],
+    month_names: {
+      hi: ['चैत्र','वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन'],
+      pt: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+      en: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+      es: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+      fr: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+      it: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+      de: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna']
+    },
+    weekday_names: {
+      hi: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],
+      en: ['Ravivaar','Somvaar','Mangalvaar','Budhvaar','Guruvaar','Shukravaar','Shanivaar']
+    }
+  },
+  ethiopian: {
+    name: 'ethiopian',
+    title: { pt: 'Etíope', en: 'Ethiopian', es: 'Etíope', fr: 'Éthiopien', it: 'Etiope', de: 'Äthiopisch' },
+    active: true,
+    type: 'solar',
+    units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
+    exclude_units: ['week','weekday'],
+    min_unit: 'day',
+    max_unit: 'year',
+    months_per_year: 13,
+    days_per_month: [30,30,30,30,30,30,30,30,30,30,30,30,5],
+    month_names: {
+      am: ['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜን'],
+      pt: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'],
+      en: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'],
+      es: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'],
+      fr: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'],
+      it: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume'],
+      de: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume']
+    },
+    weekday_names: {
+      am: ['እሑድ','ሰኞ','ማክሰኞ','ረቡዕ','ሐሙስ','ዓርብ','ቅዳሜ'],
+      en: ['Ehud','Segno','Maksegno','Rob','Hamus','Arb','Kidame']
+    }
+  },
+  coptic: {
+    name: 'coptic',
+    title: { pt: 'Copta', en: 'Coptic', es: 'Copto', fr: 'Copte', it: 'Copto', de: 'Koptisch' },
+    active: true,
+    type: 'solar',
+    units: ['year','month','week','weekday','day','timezone','hour','minute','second','millisecond'],
+    exclude_units: ['week','weekday'],
+    min_unit: 'day',
+    max_unit: 'year',
+    months_per_year: 13,
+    days_per_month: [30,30,30,30,30,30,30,30,30,30,30,30,5],
+    month_names: {
+      pt: ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'],
+      en: ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'],
+      es: ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'],
+      fr: ['Thout','Paopi','Hathor','Koiak','Tobi','Mechir','Paremhat','Parmouti','Pachons','Paoni','Epip','Mésori','Nasie'],
+      it: ['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'],
+      de: ['Thout','Paopi','Hathor','Koiak','Tobi','Meschir','Paremhat','Parmouti','Paschons','Paoni','Epip','Mesori','Nasie']
+    },
+    weekday_names: {
+      en: ['Tkyriake','Pesnau','Pshoment','Peftoou','Ptiou','Psoou','Psabbaton']
+    }
   }
 };
 
@@ -643,17 +766,214 @@ function jdnToJapanese(jdn) {
   return { era: info.era.name, kanji: info.era.kanji, year: info.eraYear, month: g.month, day: g.day };
 }
 
-/**
- * Converts a date from one calendar system to another.
- * Pattern: Hub-and-spoke via Julian Day Number (JDN) as the universal intermediary.
- * All calendars convert to/from JDN, enabling O(n) converters instead of O(n²) pairs.
- * @param {string} fromCalendar - Source calendar name (e.g. 'gregorian', 'hijri').
- * @param {string} toCalendar - Target calendar name.
- * @param {object} dateComponents - Date components in the source calendar's format.
- * @returns {object} Date components in the target calendar's format.
- * @edge-case Time components (hours, minutes, etc.) are NOT preserved across conversion —
- *   only the date (JDN integer) is converted. Callers must handle time separately.
- */
+function isPersianLeapYear(year) {
+  return (persianToJDN(year + 1, 1, 1) - persianToJDN(year, 1, 1)) === 366;
+}
+
+function persianDaysInMonth(year, month) {
+  if (month <= 6) return 31;
+  if (month <= 11) return 30;
+  return isPersianLeapYear(year) ? 30 : 29;
+}
+
+const PERSIAN_EPOCH_JDN = 1948321;
+
+function persianToJDN(year, month, day) {
+  var epbase = year - (year >= 0 ? 474 : 473);
+  var epyear = 474 + (epbase % 2820 + 2820) % 2820;
+  return day +
+    (month <= 7 ? (month - 1) * 31 : (month - 1) * 30 + 6) +
+    Math.floor((epyear * 682 - 110) / 2816) +
+    (epyear - 1) * 365 +
+    Math.floor(epbase / 2820) * 1029983 +
+    PERSIAN_EPOCH_JDN - 1;
+}
+
+function jdnToPersian(jdn) {
+  var g = jdnToGregorian(jdn);
+  var pYear = g.year - 621;
+  var jdn1 = persianToJDN(pYear, 1, 1);
+  if (jdn < jdn1) {
+    pYear--;
+    jdn1 = persianToJDN(pYear, 1, 1);
+  }
+  var yday = jdn - jdn1 + 1;
+  var month, day;
+  if (yday <= 186) {
+    month = Math.ceil(yday / 31);
+    day = yday - (month - 1) * 31;
+  } else {
+    var rem = yday - 186;
+    month = Math.ceil(rem / 30) + 6;
+    day = rem - (month - 7) * 30;
+  }
+  return { year: pYear, month: month, day: day };
+}
+
+function isHebrewLeapYear(year) {
+  return ((7 * year + 1) % 19) < 7;
+}
+
+function hebrewMonthsInYear(year) {
+  return 13;
+}
+
+function hebrewValidMonths(year) {
+  var result = [];
+  for (var m = 1; m <= 13; m++) {
+    if (hebrewDaysInMonth(year, m) > 0) result.push(m);
+  }
+  return result;
+}
+
+function hebrewElapsedDays(year) {
+  var monthsElapsed = Math.floor((235 * year - 234) / 19);
+  var partsElapsed = 12084 + 13753 * monthsElapsed;
+  var day = 29 * monthsElapsed + Math.floor(partsElapsed / 25920);
+  if (3 * (day + 1) % 7 < 3) day++;
+  return day;
+}
+
+function hebrewNewYearDelay(year) {
+  var ny0 = hebrewElapsedDays(year - 1);
+  var ny1 = hebrewElapsedDays(year);
+  var ny2 = hebrewElapsedDays(year + 1);
+  if (ny2 - ny1 === 356) return 2;
+  if (ny1 - ny0 === 382) return 1;
+  return 0;
+}
+
+function hebrewYearDays(year) {
+  return hebrewElapsedDays(year + 1) - hebrewElapsedDays(year);
+}
+
+function hebrewDaysInMonth(year, month) {
+  var yd = hebrewYearDays(year);
+  if (month === 2) return (yd % 10 === 5) ? 30 : 29;
+  if (month === 3) return (yd % 10 < 5) ? 29 : 30;
+  if (month === 6 && !isHebrewLeapYear(year)) return 0;
+  if (month === 8 || month === 10 || month === 12 || month === 4) return 29;
+  if (month === 13) return 29;
+  return 30;
+}
+
+const HEBREW_EPOCH = 347997;
+
+function hebrewToJDN(year, month, day) {
+  var jdn = HEBREW_EPOCH + hebrewElapsedDays(year) + hebrewNewYearDelay(year) + day - 1;
+  for (var m = 1; m < month; m++) {
+    jdn += hebrewDaysInMonth(year, m);
+  }
+  return jdn;
+}
+
+function jdnToHebrew(jdn) {
+  var approx = Math.floor((jdn - HEBREW_EPOCH) * 98496 / 35975351) + 1;
+  var year = approx - 1;
+  while (hebrewToJDN(year + 1, 1, 1) <= jdn) year++;
+  var month = 1;
+  while (jdn > hebrewToJDN(year, month, hebrewDaysInMonth(year, month))) {
+    if (hebrewDaysInMonth(year, month) === 0) { month++; continue; }
+    month++;
+  }
+  var day = jdn - hebrewToJDN(year, month, 1) + 1;
+  return { year: year, month: month, day: day };
+}
+
+function isHinduLeapYear(sakaYear) {
+  var gYear = sakaYear + 78;
+  return (gYear % 4 === 0 && gYear % 100 !== 0) || (gYear % 400 === 0);
+}
+
+function hinduDaysInMonth(sakaYear, month) {
+  if (month === 1) return isHinduLeapYear(sakaYear) ? 31 : 30;
+  if (month >= 2 && month <= 6) return 31;
+  return 30;
+}
+
+const SAKA_EPOCH_JDN = 1749995;
+
+function hinduToJDN(year, month, day) {
+  var gYear = year + 78;
+  var leap = isHinduLeapYear(year);
+  var jdn = gregorianToJDN(gYear, 3, leap ? 21 : 22);
+  for (var m = 1; m < month; m++) {
+    jdn += hinduDaysInMonth(year, m);
+  }
+  jdn += day - 1;
+  return jdn;
+}
+
+function jdnToHindu(jdn) {
+  var g = jdnToGregorian(jdn);
+  var sakaYear = g.year - 78;
+  var startJDN = hinduToJDN(sakaYear, 1, 1);
+  if (jdn < startJDN) {
+    sakaYear--;
+    startJDN = hinduToJDN(sakaYear, 1, 1);
+  }
+  var remaining = jdn - startJDN;
+  var month = 1;
+  while (month <= 12) {
+    var dim = hinduDaysInMonth(sakaYear, month);
+    if (remaining < dim) break;
+    remaining -= dim;
+    month++;
+  }
+  if (month > 12) { month = 12; remaining = jdn - hinduToJDN(sakaYear, 12, 1); }
+  return { year: sakaYear, month: month, day: remaining + 1 };
+}
+
+function isEthiopianLeapYear(year) {
+  return year % 4 === 3;
+}
+
+function ethiopianDaysInMonth(year, month) {
+  if (month <= 12) return 30;
+  return isEthiopianLeapYear(year) ? 6 : 5;
+}
+
+const ETHIOPIAN_EPOCH_JDN = 1724221;
+
+function ethiopianToJDN(year, month, day) {
+  return ETHIOPIAN_EPOCH_JDN + 365 * (year - 1) + Math.floor(year / 4) + 30 * (month - 1) + day - 1;
+}
+
+function jdnToEthiopian(jdn) {
+  var approxYear = Math.floor(4 * (jdn - ETHIOPIAN_EPOCH_JDN) / 1461) + 1;
+  while (ethiopianToJDN(approxYear + 1, 1, 1) <= jdn) approxYear++;
+  var yday = jdn - ethiopianToJDN(approxYear, 1, 1);
+  var month = Math.floor(yday / 30) + 1;
+  var day = yday - (month - 1) * 30 + 1;
+  if (month > 13) { month = 13; day = yday - 360 + 1; }
+  return { year: approxYear, month: month, day: day };
+}
+
+function isCopticLeapYear(year) {
+  return year % 4 === 3;
+}
+
+function copticDaysInMonth(year, month) {
+  if (month <= 12) return 30;
+  return isCopticLeapYear(year) ? 6 : 5;
+}
+
+const COPTIC_EPOCH_JDN = 1825030;
+
+function copticToJDN(year, month, day) {
+  return COPTIC_EPOCH_JDN + 365 * (year - 1) + Math.floor(year / 4) + 30 * (month - 1) + day - 1;
+}
+
+function jdnToCoptic(jdn) {
+  var approxYear = Math.floor(4 * (jdn - COPTIC_EPOCH_JDN) / 1461) + 1;
+  while (copticToJDN(approxYear + 1, 1, 1) <= jdn) approxYear++;
+  var yday = jdn - copticToJDN(approxYear, 1, 1);
+  var month = Math.floor(yday / 30) + 1;
+  var day = yday - (month - 1) * 30 + 1;
+  if (month > 13) { month = 13; day = yday - 360 + 1; }
+  return { year: approxYear, month: month, day: day };
+}
+
 function convertBetweenCalendars(fromCalendar, toCalendar, dateComponents) {
   const jdn = calendarToJDN(fromCalendar, dateComponents);
   return jdnToCalendar(toCalendar, jdn);
@@ -681,18 +1001,21 @@ function calendarToJDN(calendarName, components) {
       return chineseApproxToJDN(components.year, components.month, components.day);
     case 'japanese':
       return japaneseToJDN(components.era, components.year, components.month, components.day);
+    case 'persian':
+      return persianToJDN(components.year, components.month, components.day);
+    case 'hebrew':
+      return hebrewToJDN(components.year, components.month, components.day);
+    case 'hindu':
+      return hinduToJDN(components.year, components.month, components.day);
+    case 'ethiopian':
+      return ethiopianToJDN(components.year, components.month, components.day);
+    case 'coptic':
+      return copticToJDN(components.year, components.month, components.day);
     default:
       return gregorianToJDN(components.year, components.month, components.day);
   }
 }
 
-/**
- * Dispatches a JDN to the appropriate calendar-specific conversion function.
- * @param {string} calendarName - The target calendar system name.
- * @param {number} jdn - The Julian Day Number.
- * @returns {object} Date components in the target calendar's format.
- * @edge-case Falls back to Gregorian for unknown calendar names — no error thrown.
- */
 function jdnToCalendar(calendarName, jdn) {
   switch (calendarName) {
     case 'gregorian':
@@ -708,6 +1031,16 @@ function jdnToCalendar(calendarName, jdn) {
       return jdnToChineseApprox(jdn);
     case 'japanese':
       return jdnToJapanese(jdn);
+    case 'persian':
+      return jdnToPersian(jdn);
+    case 'hebrew':
+      return jdnToHebrew(jdn);
+    case 'hindu':
+      return jdnToHindu(jdn);
+    case 'ethiopian':
+      return jdnToEthiopian(jdn);
+    case 'coptic':
+      return jdnToCoptic(jdn);
     default:
       return jdnToGregorian(jdn);
   }
@@ -1369,6 +1702,46 @@ const CALENDAR_DESCRIPTIONS = {
     fr: 'Calendrier solaire avec 12 mois de 30 jours + 5-6 jours complémentaires. Semaine de 10 jours (décade). Temps décimal : 10 heures/jour, 100 minutes/heure. Année commence à l\'équinoxe d\'automne.',
     it: 'Calendario solare con 12 mesi di 30 giorni + 5-6 giorni complementari. Settimana di 10 giorni (décade). Tempo decimale. Anno inizia all\'equinozio d\'autunno.',
     de: 'Sonnenkalender mit 12 Monaten à 30 Tage + 5-6 Ergänzungstage. 10-Tage-Woche (Dekade). Dezimalzeit: 10 Stunden/Tag, 100 Minuten/Stunde. Jahr beginnt bei der Herbst-Tagundnachtgleiche.'
+  },
+  persian: {
+    pt: 'Calendário solar com 12 meses. Os primeiros 6 meses têm 31 dias, os 5 seguintes 30 dias, e o último 29 (ou 30 em ano bissexto). Ciclo de 2820 anos. Usado no Irão e Afeganistão.',
+    en: 'Solar calendar with 12 months. First 6 months have 31 days, next 5 have 30, last has 29 (30 in leap year). 2820-year cycle. Used in Iran and Afghanistan.',
+    es: 'Calendario solar con 12 meses. Los primeros 6 meses tienen 31 días, los 5 siguientes 30, y el último 29 (30 en año bisiesto). Ciclo de 2820 años.',
+    fr: 'Calendrier solaire avec 12 mois. Les 6 premiers mois ont 31 jours, les 5 suivants 30, le dernier 29 (30 en année bissextile). Cycle de 2820 ans.',
+    it: 'Calendario solare con 12 mesi. I primi 6 mesi hanno 31 giorni, i 5 successivi 30, l\'ultimo 29 (30 negli anni bisestili). Ciclo di 2820 anni.',
+    de: 'Sonnenkalender mit 12 Monaten. Die ersten 6 Monate haben 31 Tage, die nächsten 5 haben 30, der letzte 29 (30 im Schaltjahr). 2820-Jahres-Zyklus.'
+  },
+  hebrew: {
+    pt: 'Calendário lunissolar com 12 ou 13 meses. Meses de 29-30 dias baseados no ciclo lunar. Ano bissexto (13 meses) segue o ciclo metónico de 19 anos. Usado em Israel e tradições judaicas.',
+    en: 'Lunisolar calendar with 12 or 13 months. Months of 29-30 days based on lunar cycle. Leap year (13 months) follows the 19-year Metonic cycle. Used in Israel and Jewish traditions.',
+    es: 'Calendario lunisolar con 12 o 13 meses. Meses de 29-30 días basados en el ciclo lunar. Año bisiesto (13 meses) sigue el ciclo metónico de 19 años.',
+    fr: 'Calendrier luni-solaire avec 12 ou 13 mois. Mois de 29-30 jours basés sur le cycle lunaire. Année bissextile (13 mois) suit le cycle métonique de 19 ans.',
+    it: 'Calendario lunisolare con 12 o 13 mesi. Mesi di 29-30 giorni basati sul ciclo lunare. Anno bisestile (13 mesi) segue il ciclo metonico di 19 anni.',
+    de: 'Lunisolarer Kalender mit 12 oder 13 Monaten. Monate von 29-30 Tagen basierend auf dem Mondzyklus. Schaltjahr (13 Monate) folgt dem 19-jährigen Metonischen Zyklus.'
+  },
+  hindu: {
+    pt: 'Calendário Nacional Indiano (Era Saka). Calendário solar com 12 meses. Primeiro mês tem 30/31 dias, meses 2-6 têm 31 dias, meses 7-12 têm 30 dias. Usado oficialmente na Índia.',
+    en: 'Indian National Calendar (Saka Era). Solar calendar with 12 months. First month has 30/31 days, months 2-6 have 31 days, months 7-12 have 30 days. Official calendar of India.',
+    es: 'Calendario Nacional Indio (Era Saka). Calendario solar con 12 meses. Primer mes tiene 30/31 días, meses 2-6 tienen 31 días, meses 7-12 tienen 30 días.',
+    fr: 'Calendrier national indien (ère Saka). Calendrier solaire avec 12 mois. Premier mois a 30/31 jours, mois 2-6 ont 31 jours, mois 7-12 ont 30 jours.',
+    it: 'Calendario nazionale indiano (era Saka). Calendario solare con 12 mesi. Primo mese ha 30/31 giorni, mesi 2-6 hanno 31 giorni, mesi 7-12 hanno 30 giorni.',
+    de: 'Indischer Nationalkalender (Saka-Ära). Sonnenkalender mit 12 Monaten. Erster Monat hat 30/31 Tage, Monate 2-6 haben 31 Tage, Monate 7-12 haben 30 Tage.'
+  },
+  ethiopian: {
+    pt: 'Calendário solar com 13 meses: 12 meses de 30 dias + 1 mês de 5 dias (6 em ano bissexto). Anos bissextos a cada 4 anos. Desfase de ~7-8 anos em relação ao gregoriano.',
+    en: 'Solar calendar with 13 months: 12 months of 30 days + 1 month of 5 days (6 in leap year). Leap years every 4 years. ~7-8 year offset from Gregorian.',
+    es: 'Calendario solar con 13 meses: 12 meses de 30 días + 1 mes de 5 días (6 en año bisiesto). Años bisiestos cada 4 años.',
+    fr: 'Calendrier solaire avec 13 mois : 12 mois de 30 jours + 1 mois de 5 jours (6 en année bissextile). Années bissextiles tous les 4 ans.',
+    it: 'Calendario solare con 13 mesi: 12 mesi di 30 giorni + 1 mese di 5 giorni (6 negli anni bisestili). Anni bisestili ogni 4 anni.',
+    de: 'Sonnenkalender mit 13 Monaten: 12 Monate à 30 Tage + 1 Monat à 5 Tage (6 im Schaltjahr). Schaltjahre alle 4 Jahre.'
+  },
+  coptic: {
+    pt: 'Calendário solar com 13 meses: 12 meses de 30 dias + 1 mês de 5 dias (6 em ano bissexto). Baseado no antigo calendário egípcio. Usado pela Igreja Copta.',
+    en: 'Solar calendar with 13 months: 12 months of 30 days + 1 month of 5 days (6 in leap year). Based on the ancient Egyptian calendar. Used by the Coptic Church.',
+    es: 'Calendario solar con 13 meses: 12 meses de 30 días + 1 mes de 5 días (6 en año bisiesto). Basado en el antiguo calendario egipcio.',
+    fr: 'Calendrier solaire avec 13 mois : 12 mois de 30 jours + 1 mois de 5 jours (6 en année bissextile). Basé sur l\'ancien calendrier égyptien.',
+    it: 'Calendario solare con 13 mesi: 12 mesi di 30 giorni + 1 mese di 5 giorni (6 negli anni bisestili). Basato sull\'antico calendario egizio.',
+    de: 'Sonnenkalender mit 13 Monaten: 12 Monate à 30 Tage + 1 Monat à 5 Tage (6 im Schaltjahr). Basiert auf dem altägyptischen Kalender.'
   }
 };
 
@@ -1419,5 +1792,27 @@ export {
   canUseNativeDateInput,
   checkCalendarConsistency,
   formatCalendarDate,
-  getCalendarDescription
+  getCalendarDescription,
+  isPersianLeapYear,
+  persianDaysInMonth,
+  persianToJDN,
+  jdnToPersian,
+  isHebrewLeapYear,
+  hebrewMonthsInYear,
+  hebrewValidMonths,
+  hebrewDaysInMonth,
+  hebrewToJDN,
+  jdnToHebrew,
+  isHinduLeapYear,
+  hinduDaysInMonth,
+  hinduToJDN,
+  jdnToHindu,
+  isEthiopianLeapYear,
+  ethiopianDaysInMonth,
+  ethiopianToJDN,
+  jdnToEthiopian,
+  isCopticLeapYear,
+  copticDaysInMonth,
+  copticToJDN,
+  jdnToCoptic
 };

@@ -202,6 +202,11 @@
 [data-theme="dark"] .rel-agenda-cell.rel-agenda-empty {
   background: transparent;
 }
+[data-theme="dark"] .rel-agenda-cal-select {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  border-color: var(--slate-300);
+}
 
 /* --- Schema Navigation --- */
 [data-theme="dark"] .schema-nav-menu {

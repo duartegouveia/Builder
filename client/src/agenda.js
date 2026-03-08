@@ -1,62 +1,35 @@
 /**
- * @file agenda.js — Standalone agenda/calendar UI module
+ * @file agenda.js — Standalone agenda/calendar UI module with multi-calendar support
  *
  * Provides a full calendar interface with five view modes: year-grid, year-rows, month, week, and day.
+ * Supports multiple calendar systems via calendar-engine.js.
  * This is a standalone page (loaded via `client/agenda.html`) that operates independently from the
- * relation builder system. It does NOT integrate with relation data or date-kind columns.
- *
- * **Relationship with `relation-agenda.js`**:
- * - `relation-agenda.js` is the data-aware agenda component used *inside* the relation builder.
- *   It receives `dateSets` (extracted from relation columns of kind `date`/`datetime`), supports
- *   locale-aware labels via the `t()` translation function, renders colored dots for events,
- *   and exposes a programmatic API (`setDateSets`, `setViewMode`, `setDate`, `getState`).
- *   It is wrapped in an IIFE and exported via `window.createAgendaView` / `window.renderAgendaLegend`.
- * - `agenda.js` (this file) is a standalone, self-contained calendar with no data integration.
- *   It uses hardcoded English labels, has no event/dot rendering, and manages its own module-level
- *   `state` object. It renders directly into `#agenda-app` on DOMContentLoaded.
- *
- * **Potential refactoring**: Both files share significant structural overlap (day/month/year rendering,
- * navigation, toolbar). They could be consolidated into a single configurable module, with
- * `relation-agenda.js` passing dateSets and locale, and this file using defaults. This would
- * eliminate ~400 lines of duplicated logic.
- *
- * **Issues found**:
- * 1. `getWeekOfYear` uses a simplified calculation (millisecond diff / 7-day span) that does not
- *    conform to ISO 8601 week numbering. Weeks can be off by one depending on the year's start day.
- * 2. `getWeekStart` calculates the start of a week by offsetting from Jan 1, which can produce
- *    incorrect dates for weeks at year boundaries (e.g., week 0 in a year starting on Saturday
- *    yields Dec 25 of the prior year).
- * 3. The `state` object is module-level mutable state with no encapsulation — any external script
- *    sharing the same scope could accidentally modify it.
- * 4. `makeDayCell` creates a background div (`agenda-day-bg`) that is visually styled via CSS but
- *    never receives any content — this is intentional (hover/today highlight surface).
- * 5. No accessibility attributes (aria-label, role) on interactive elements.
- * 6. `render()` uses `innerHTML = ''` to clear the container, which destroys all event listeners
- *    each time — acceptable for a full re-render pattern but inefficient for large DOMs.
+ * relation builder system.
  */
 
-/** @constant {string[]} Short weekday names (English, Sunday-first) */
-const WEEKDAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var calEngine = null;
+var engineReady = false;
+var enginePromise = null;
 
-/** @constant {string[]} Minimal single-letter weekday abbreviations (Sunday-first) */
-const WEEKDAY_NAMES_MIN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+function ensureEngine() {
+  if (engineReady) return Promise.resolve();
+  if (enginePromise) return enginePromise;
+  enginePromise = import('./calendar-engine.js').then(function (mod) {
+    calEngine = mod;
+    engineReady = true;
+  }).catch(function (err) {
+    console.error('[agenda] Failed to load calendar-engine:', err);
+    enginePromise = null;
+  });
+  return enginePromise;
+}
 
-/** @constant {string[]} Full month names (English) */
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+var TODAY_G = new Date();
+TODAY_G.setHours(0, 0, 0, 0);
+var TODAY_YEAR = TODAY_G.getFullYear();
+var TODAY_MONTH = TODAY_G.getMonth() + 1;
+var TODAY_DAY = TODAY_G.getDate();
 
-/** @constant {string[]} Short month names (English) */
-const MONTH_NAMES_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-];
-
-/**
- * @constant {Array<{id: string, label: string}>} Available view modes with display labels.
- * Maps internal view IDs to human-readable names for the tab bar.
- */
 const VIEWS = [
   { id: 'year-grid', label: 'Year' },
   { id: 'year-rows', label: 'Year Rows' },
@@ -65,102 +38,148 @@ const VIEWS = [
   { id: 'day', label: 'Day' }
 ];
 
-/**
- * Module-level mutable state for the standalone agenda.
- * Tracks the current view mode, focused date components, and a Date object for navigation.
- * @type {{view: string, year: number, month: number, week: number, day: number, focusDate: Date}}
- */
 let state = {
   view: 'year-grid',
+  calendarType: localStorage.getItem('agenda_calendar_type') || 'gregorian',
   year: new Date().getFullYear(),
-  month: new Date().getMonth(),
-  week: getWeekOfYear(new Date()),
+  month: new Date().getMonth() + 1,
   day: new Date().getDate(),
-  focusDate: new Date()
+  week: 0
 };
 
-/**
- * Calculates the week number of the year for a given date.
- * Uses a simplified millisecond-based calculation from January 1st.
- *
- * **Issue**: This does not follow ISO 8601 week numbering. The result can be off by one
- * because it doesn't account for the first Thursday rule or year-boundary weeks.
- *
- * @param {Date} d - The date to compute the week number for
- * @returns {number} Zero-based week number (0 = first week of the year)
- */
-function getWeekOfYear(d) {
-  const start = new Date(d.getFullYear(), 0, 1);
-  const diff = d - start;
-  return Math.floor(diff / (7 * 24 * 60 * 60 * 1000));
+function getCalDaysInMonth(cal, year, month) {
+  if (!calEngine) return 30;
+  var def = calEngine.CALENDAR_DEFINITIONS[cal];
+  if (!def) return 30;
+  switch (cal) {
+    case 'persian': return calEngine.persianDaysInMonth(year, month);
+    case 'hebrew': return calEngine.hebrewDaysInMonth(year, month);
+    case 'hindu': return calEngine.hinduDaysInMonth(year, month);
+    case 'ethiopian': return calEngine.ethiopianDaysInMonth(year, month);
+    case 'coptic': return calEngine.copticDaysInMonth(year, month);
+    case 'hijri': return calEngine.hijriDaysInMonth(year, month);
+    case 'french_republican':
+      if (month <= 12) return 30;
+      return calEngine.isFrenchRepublicanLeapYear(year) ? 6 : 5;
+    default:
+      if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
+        return calEngine.gregorianDaysInMonth(year, month);
+      }
+      var dpm = def.days_per_month;
+      if (dpm && dpm[month - 1] !== undefined) return dpm[month - 1];
+      return 30;
+  }
 }
 
-/**
- * Computes the start date (Sunday) of a given week number within a year.
- * Offsets from January 1st by the day-of-week of Jan 1 to align to Sunday,
- * then advances by `weekNum` weeks.
- *
- * **Issue**: For years where Jan 1 is not a Sunday, week 0 can produce a date
- * in the previous year (e.g., if Jan 1 is Saturday, week 0 starts Dec 26).
- *
- * @param {number} year - The target year
- * @param {number} weekNum - Zero-based week number
- * @returns {Date} The Sunday that starts the specified week
- */
-function getWeekStart(year, weekNum) {
-  const jan1 = new Date(year, 0, 1);
-  const jan1Day = jan1.getDay();
-  const offset = -jan1Day;
-  const weekStart = new Date(year, 0, 1 + offset + weekNum * 7);
-  return weekStart;
+function getCalMonthsInYear(cal, year) {
+  if (!calEngine) return 12;
+  if (cal === 'hebrew') return calEngine.hebrewMonthsInYear(year);
+  var def = calEngine.CALENDAR_DEFINITIONS[cal];
+  return (def && def.months_per_year) ? def.months_per_year : 12;
 }
 
-/**
- * Returns the number of days in a given month.
- * Uses the "day 0 of next month" trick to get the last day of the target month.
- *
- * @param {number} year - Full year (e.g. 2024)
- * @param {number} month - Zero-based month (0 = January, 11 = December)
- * @returns {number} Number of days in the month (28-31)
- */
-function daysInMonth(year, month) {
-  return new Date(year, month + 1, 0).getDate();
+function getCalFirstDow(cal, year, month) {
+  if (!calEngine) return 0;
+  var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: 1 });
+  return calEngine.weekdayFromJDN(jdn);
 }
 
-/**
- * Checks whether a given date is today (matches year, month, and day of current date).
- *
- * @param {Date} date - The date to check
- * @returns {boolean} True if the date matches today's date
- */
-function isToday(date) {
-  const t = new Date();
-  return date.getFullYear() === t.getFullYear() &&
-    date.getMonth() === t.getMonth() &&
-    date.getDate() === t.getDate();
+function getCalMonthName(cal, month, lang, fmt) {
+  if (!calEngine) return 'Month ' + month;
+  var def = calEngine.CALENDAR_DEFINITIONS[cal];
+  if (!def || !def.month_names) {
+    if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
+      try {
+        var d = new Date(2020, month - 1, 1);
+        return new Intl.DateTimeFormat(lang, { month: fmt || 'long' }).format(d);
+      } catch (_) {}
+    }
+    return 'Month ' + month;
+  }
+  var names = def.month_names[lang] || def.month_names.en || def.month_names.pt || def.month_names[Object.keys(def.month_names)[0]];
+  if (!names) return 'Month ' + month;
+  return names[month - 1] || ('Month ' + month);
 }
 
-/**
- * Checks whether a day-of-week index represents a weekend day.
- *
- * @param {number} dayOfWeek - Day of week (0 = Sunday, 6 = Saturday)
- * @returns {boolean} True if Sunday (0) or Saturday (6)
- */
+function getCalWeekdayName(cal, dowIndex, lang, fmt) {
+  if (cal === 'gregorian' || cal === 'gregorian_swatchbeats' || !calEngine) {
+    try {
+      var d = new Date(2024, 0, dowIndex);
+      return new Intl.DateTimeFormat(lang, { weekday: fmt || 'short' }).format(d);
+    } catch (_) {
+      return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dowIndex % 7];
+    }
+  }
+  var def = calEngine.CALENDAR_DEFINITIONS[cal];
+  if (def && def.weekday_names) {
+    var names = def.weekday_names[lang] || def.weekday_names.en || def.weekday_names[Object.keys(def.weekday_names)[0]];
+    if (names && names[dowIndex] !== undefined) {
+      var name = names[dowIndex];
+      if (fmt === 'short' && name.length > 3) return name.substring(0, 3);
+      if (fmt === 'min' && name.length > 1) return name.substring(0, 1);
+      return name;
+    }
+  }
+  try {
+    var d2 = new Date(2024, 0, dowIndex);
+    return new Intl.DateTimeFormat(lang, { weekday: fmt || 'short' }).format(d2);
+  } catch (_) {
+    return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dowIndex % 7];
+  }
+}
+
+function gregorianToCal(cal, gY, gM, gD) {
+  if (!calEngine || cal === 'gregorian') return { year: gY, month: gM, day: gD };
+  var jdn = calEngine.gregorianToJDN(gY, gM, gD);
+  return calEngine.jdnToCalendar(cal, jdn);
+}
+
+function calToGregorian(cal, y, m, d) {
+  if (!calEngine || cal === 'gregorian') return { year: y, month: m, day: d };
+  var jdn = calEngine.calendarToJDN(cal, { year: y, month: m, day: d });
+  return calEngine.jdnToGregorian(jdn);
+}
+
+function calAddDays(cal, year, month, day, numDays) {
+  if (!calEngine) return { year: year, month: month, day: day };
+  var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
+  jdn += numDays;
+  return calEngine.jdnToCalendar(cal, jdn);
+}
+
+function isTodayInCal(cal, y, m, d) {
+  if (cal === 'gregorian') return y === TODAY_YEAR && m === TODAY_MONTH && d === TODAY_DAY;
+  var todayCal = gregorianToCal(cal, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+  return todayCal.year === y && todayCal.month === m && todayCal.day === d;
+}
+
+function getActiveCalendars() {
+  if (!calEngine) return [{ key: 'gregorian', title: 'Gregorian' }];
+  var defs = calEngine.CALENDAR_DEFINITIONS;
+  var result = [];
+  var keys = Object.keys(defs);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var dd = defs[k];
+    if (dd.active !== false) {
+      var title = (dd.title && dd.title.en) ? dd.title.en : k;
+      result.push({ key: k, title: title });
+    }
+  }
+  return result;
+}
+
 function isWeekend(dayOfWeek) {
   return dayOfWeek === 0 || dayOfWeek === 6;
 }
 
-/**
- * Creates a DOM element for a single day cell.
- * Each cell contains a background div (for hover/today styling) and a day number span.
- * Optionally attaches a click handler.
- *
- * @param {Date} date - The date this cell represents
- * @param {string} classes - CSS class string for the cell container
- * @param {Function|null} onClick - Optional click handler receiving the date
- * @returns {HTMLDivElement} The constructed day cell element
- */
-function makeDayCell(date, classes, onClick) {
+function getDow(cal, y, m, d) {
+  if (!calEngine) return 0;
+  var jdn = calEngine.calendarToJDN(cal, { year: y, month: m, day: d });
+  return calEngine.weekdayFromJDN(jdn);
+}
+
+function makeDayCell(dayNum, classes, onClick) {
   const cell = document.createElement('div');
   cell.className = classes;
 
@@ -170,25 +189,29 @@ function makeDayCell(date, classes, onClick) {
 
   const num = document.createElement('span');
   num.className = 'agenda-day-num';
-  num.textContent = date.getDate();
+  num.textContent = dayNum;
   cell.appendChild(num);
 
   if (onClick) {
-    cell.addEventListener('click', () => onClick(date));
+    cell.addEventListener('click', onClick);
   }
 
   return cell;
 }
 
-/**
- * Renders the top toolbar containing navigation buttons (Today, Prev, Next),
- * an editable title area (year/month/day depending on view), and view mode tabs.
- *
- * Pattern: Imperative DOM construction — creates elements, attaches event listeners,
- * and appends to the container in a single pass.
- *
- * @param {HTMLElement} container - Parent element to append the toolbar into
- */
+function switchCalendar(newCal) {
+  var oldCal = state.calendarType;
+  if (newCal === oldCal) return;
+  var gDate = calToGregorian(oldCal, state.year, state.month, state.day);
+  state.calendarType = newCal;
+  localStorage.setItem('agenda_calendar_type', newCal);
+  var newDate = gregorianToCal(newCal, gDate.year, gDate.month, gDate.day);
+  state.year = newDate.year;
+  state.month = newDate.month;
+  state.day = newDate.day;
+  render();
+}
+
 function renderToolbar(container) {
   const toolbar = document.createElement('div');
   toolbar.className = 'agenda-toolbar';
@@ -202,6 +225,22 @@ function renderToolbar(container) {
   todayBtn.setAttribute('data-testid', 'btn-today');
   todayBtn.addEventListener('click', goToday);
   leftGroup.appendChild(todayBtn);
+
+  const calSelect = document.createElement('select');
+  calSelect.className = 'agenda-cal-select';
+  calSelect.setAttribute('data-testid', 'agenda-calendar-select');
+  var calendars = getActiveCalendars();
+  for (var ci = 0; ci < calendars.length; ci++) {
+    var opt = document.createElement('option');
+    opt.value = calendars[ci].key;
+    opt.textContent = calendars[ci].title;
+    if (calendars[ci].key === state.calendarType) opt.selected = true;
+    calSelect.appendChild(opt);
+  }
+  calSelect.addEventListener('change', function () {
+    switchCalendar(calSelect.value);
+  });
+  leftGroup.appendChild(calSelect);
 
   const centerGroup = document.createElement('div');
   centerGroup.className = 'agenda-toolbar-center';
@@ -249,30 +288,21 @@ function renderToolbar(container) {
   container.appendChild(toolbar);
 }
 
-/**
- * Creates an inline-editable year display. Clicking the year text replaces it with a
- * number input. On blur or Enter, the year is committed and the view re-renders.
- *
- * Pattern: Progressive enhancement — static text transforms into editable input on interaction.
- *
- * @param {HTMLElement} container - Parent element to append the editable year span into
- */
 function makeEditableYear(container) {
   const span = document.createElement('span');
   span.className = 'agenda-editable';
-  span.textContent = state.focusDate.getFullYear();
+  span.textContent = state.year;
   span.setAttribute('data-testid', 'edit-year');
   span.addEventListener('click', () => {
     const input = document.createElement('input');
     input.type = 'number';
     input.className = 'agenda-editable-input agenda-editable-input-year';
-    input.value = state.focusDate.getFullYear();
+    input.value = state.year;
     input.min = 1;
     input.max = 9999;
     const commit = () => {
       const v = parseInt(input.value);
       if (!isNaN(v) && v >= 1 && v <= 9999) {
-        state.focusDate.setFullYear(v);
         state.year = v;
       }
       render();
@@ -286,34 +316,28 @@ function makeEditableYear(container) {
   container.appendChild(span);
 }
 
-/**
- * Creates an inline-editable month display. Clicking the month name replaces it with a
- * select dropdown of all 12 months. On change or blur, the month is committed and re-rendered.
- *
- * Pattern: Progressive enhancement — static text transforms into a select on interaction.
- *
- * @param {HTMLElement} container - Parent element to append the editable month span into
- */
 function makeEditableMonth(container) {
+  const cal = state.calendarType;
+  const numMonths = getCalMonthsInYear(cal, state.year);
   const span = document.createElement('span');
   span.className = 'agenda-editable';
-  span.textContent = MONTH_NAMES[state.focusDate.getMonth()];
+  span.textContent = getCalMonthName(cal, state.month, 'en');
   span.setAttribute('data-testid', 'edit-month');
   span.addEventListener('click', () => {
     const select = document.createElement('select');
     select.className = 'agenda-editable-input agenda-editable-input-month';
-    MONTH_NAMES.forEach((name, i) => {
+    for (let i = 1; i <= numMonths; i++) {
       const opt = document.createElement('option');
       opt.value = i;
-      opt.textContent = name;
-      if (i === state.focusDate.getMonth()) opt.selected = true;
+      opt.textContent = getCalMonthName(cal, i, 'en');
+      if (i === state.month) opt.selected = true;
       select.appendChild(opt);
-    });
+    }
     const commit = () => {
       const v = parseInt(select.value);
-      state.focusDate.setMonth(v);
       state.month = v;
-      state.day = state.focusDate.getDate();
+      var dim = getCalDaysInMonth(cal, state.year, state.month);
+      if (state.day > dim) state.day = dim;
       render();
     };
     select.addEventListener('change', commit);
@@ -324,32 +348,23 @@ function makeEditableMonth(container) {
   container.appendChild(span);
 }
 
-/**
- * Creates an inline-editable day-of-month display. Clicking the day number replaces it
- * with a number input bounded by valid days for the current month. On blur or Enter,
- * the day is committed and re-rendered.
- *
- * Pattern: Progressive enhancement — static text transforms into editable input on interaction.
- *
- * @param {HTMLElement} container - Parent element to append the editable day span into
- */
 function makeEditableDay(container) {
+  const cal = state.calendarType;
+  const maxDay = getCalDaysInMonth(cal, state.year, state.month);
   const span = document.createElement('span');
   span.className = 'agenda-editable';
-  span.textContent = state.focusDate.getDate();
+  span.textContent = state.day;
   span.setAttribute('data-testid', 'edit-day');
   span.addEventListener('click', () => {
     const input = document.createElement('input');
     input.type = 'number';
     input.className = 'agenda-editable-input agenda-editable-input-day';
-    input.value = state.focusDate.getDate();
+    input.value = state.day;
     input.min = 1;
-    input.max = daysInMonth(state.focusDate.getFullYear(), state.focusDate.getMonth());
+    input.max = maxDay;
     const commit = () => {
       const v = parseInt(input.value);
-      const max = daysInMonth(state.focusDate.getFullYear(), state.focusDate.getMonth());
-      if (!isNaN(v) && v >= 1 && v <= max) {
-        state.focusDate.setDate(v);
+      if (!isNaN(v) && v >= 1 && v <= maxDay) {
         state.day = v;
       }
       render();
@@ -363,12 +378,6 @@ function makeEditableDay(container) {
   container.appendChild(span);
 }
 
-/**
- * Appends a separator span (e.g., a space character) between editable title components.
- *
- * @param {HTMLElement} container - Parent element to append the separator into
- * @param {string} text - Separator text content (typically a space)
- */
 function addSeparator(container, text) {
   const sep = document.createElement('span');
   sep.className = 'agenda-title-sep';
@@ -376,17 +385,9 @@ function addSeparator(container, text) {
   container.appendChild(sep);
 }
 
-/**
- * Builds the editable title area based on the current view mode.
- * - Year views: editable year only
- * - Month view: editable month + space + editable year
- * - Week view: static date range text + editable year
- * - Day view: editable day + space + editable month + space + editable year
- *
- * @param {HTMLElement} container - The title label element to populate
- */
 function buildTitleEditable(container) {
   const { view } = state;
+  const cal = state.calendarType;
   if (view === 'year-grid' || view === 'year-rows') {
     makeEditableYear(container);
   } else if (view === 'month') {
@@ -394,13 +395,15 @@ function buildTitleEditable(container) {
     addSeparator(container, ' ');
     makeEditableYear(container);
   } else if (view === 'week') {
-    const y = state.focusDate.getFullYear();
-    const ws = getWeekStart(y, state.week);
-    const we = new Date(ws);
-    we.setDate(we.getDate() + 6);
-    const fmt = (d) => d.getDate() + ' ' + MONTH_NAMES_SHORT[d.getMonth()];
+    var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
+    var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+    var startJdn = jdn - dow;
+    var endJdn = startJdn + 6;
+    var startDate = calEngine ? calEngine.jdnToCalendar(cal, startJdn) : { year: state.year, month: state.month, day: state.day };
+    var endDate = calEngine ? calEngine.jdnToCalendar(cal, endJdn) : { year: state.year, month: state.month, day: state.day };
+    var fmt = function(dt) { return dt.day + ' ' + getCalMonthName(cal, dt.month, 'en', 'short'); };
     const rangeSpan = document.createElement('span');
-    rangeSpan.textContent = fmt(ws) + ' – ' + fmt(we) + ' ';
+    rangeSpan.textContent = fmt(startDate) + ' – ' + fmt(endDate) + ' ';
     container.appendChild(rangeSpan);
     makeEditableYear(container);
   } else if (view === 'day') {
@@ -412,61 +415,54 @@ function buildTitleEditable(container) {
   }
 }
 
-/**
- * Navigates the calendar forward or backward by one unit based on the current view mode.
- * - Year views: ±1 year
- * - Month view: ±1 month
- * - Week view: ±7 days
- * - Day view: ±1 day
- * After navigation, syncs all state components (year, month, day, week) and re-renders.
- *
- * @param {number} dir - Direction: +1 for forward, -1 for backward
- */
 function navigate(dir) {
-  const { view, focusDate } = state;
+  const { view } = state;
+  const cal = state.calendarType;
   if (view === 'year-grid' || view === 'year-rows') {
-    focusDate.setFullYear(focusDate.getFullYear() + dir);
+    state.year += dir;
   } else if (view === 'month') {
-    focusDate.setMonth(focusDate.getMonth() + dir);
+    state.month += dir;
+    var maxM = getCalMonthsInYear(cal, state.year);
+    if (state.month < 1) {
+      state.year--;
+      state.month = getCalMonthsInYear(cal, state.year);
+    } else if (state.month > maxM) {
+      state.month = 1;
+      state.year++;
+    }
+    while (getCalDaysInMonth(cal, state.year, state.month) === 0) {
+      state.month += dir;
+      maxM = getCalMonthsInYear(cal, state.year);
+      if (state.month < 1) { state.year--; state.month = getCalMonthsInYear(cal, state.year); }
+      else if (state.month > maxM) { state.month = 1; state.year++; }
+    }
   } else if (view === 'week') {
-    focusDate.setDate(focusDate.getDate() + dir * 7);
-    state.week = getWeekOfYear(focusDate);
+    var r = calAddDays(cal, state.year, state.month, state.day, dir * 7);
+    state.year = r.year;
+    state.month = r.month;
+    state.day = r.day;
   } else if (view === 'day') {
-    focusDate.setDate(focusDate.getDate() + dir);
+    var r2 = calAddDays(cal, state.year, state.month, state.day, dir);
+    state.year = r2.year;
+    state.month = r2.month;
+    state.day = r2.day;
   }
-  state.year = focusDate.getFullYear();
-  state.month = focusDate.getMonth();
-  state.day = focusDate.getDate();
   render();
 }
 
-/**
- * Resets the calendar to today's date across all state components and re-renders.
- */
 function goToday() {
-  const now = new Date();
-  state.focusDate = now;
-  state.year = now.getFullYear();
-  state.month = now.getMonth();
-  state.day = now.getDate();
-  state.week = getWeekOfYear(now);
+  const cal = state.calendarType;
+  var tc = gregorianToCal(cal, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+  state.year = tc.year;
+  state.month = tc.month;
+  state.day = tc.day;
   render();
 }
 
-/**
- * Drills down from the current view to a more detailed view for the clicked date.
- * - From year views → month view
- * - From month view → day view
- * Updates all state components to the selected date and re-renders.
- *
- * @param {Date} date - The date that was clicked to drill into
- */
-function drillDown(date) {
-  state.focusDate = new Date(date);
-  state.year = date.getFullYear();
-  state.month = date.getMonth();
-  state.day = date.getDate();
-  state.week = getWeekOfYear(date);
+function drillDown(cal, y, m, d) {
+  state.year = y;
+  state.month = m;
+  state.day = d;
 
   if (state.view === 'year-grid' || state.view === 'year-rows') {
     state.view = 'month';
@@ -476,15 +472,7 @@ function drillDown(date) {
   render();
 }
 
-/**
- * Drills directly to the month view for a specific year and month.
- * Sets day to 1 (first of month) and switches to month view.
- *
- * @param {number} year - Target year
- * @param {number} month - Target month (0-based)
- */
 function drillToMonth(year, month) {
-  state.focusDate = new Date(year, month, 1);
   state.year = year;
   state.month = month;
   state.day = 1;
@@ -492,57 +480,46 @@ function drillToMonth(year, month) {
   render();
 }
 
-/**
- * Drills directly to the day view for a specific date.
- *
- * @param {Date} date - Target date to display in day view
- */
-function drillToDay(date) {
-  state.focusDate = new Date(date);
-  state.year = date.getFullYear();
-  state.month = date.getMonth();
-  state.day = date.getDate();
+function drillToDay(cal, y, m, d) {
+  state.year = y;
+  state.month = m;
+  state.day = d;
   state.view = 'day';
   render();
 }
 
-/**
- * Renders the year-grid view: a 12-block grid, one mini-calendar per month.
- * Each month block shows abbreviated weekday headers and day cells.
- * Day cells are clickable (drill down), highlighted for today, and styled for weekends.
- * Empty cells pad the start and end of each month to align with the weekday grid.
- *
- * @param {HTMLElement} container - Parent element to append the year grid into
- */
 function renderYearGrid(container) {
+  const cal = state.calendarType;
   const grid = document.createElement('div');
   grid.className = 'agenda-year-grid';
 
-  for (let m = 0; m < 12; m++) {
+  const numMonths = getCalMonthsInYear(cal, state.year);
+
+  for (let m = 1; m <= numMonths; m++) {
     const block = document.createElement('div');
     block.className = 'agenda-month-block';
 
     const title = document.createElement('div');
     title.className = 'agenda-month-block-title';
-    title.textContent = MONTH_NAMES_SHORT[m];
-    title.addEventListener('click', () => drillToMonth(state.year, m));
+    title.textContent = getCalMonthName(cal, m, 'en', 'short');
+    title.addEventListener('click', ((mm) => () => drillToMonth(state.year, mm))(m));
     block.appendChild(title);
 
     const weekdays = document.createElement('div');
     weekdays.className = 'agenda-mini-weekdays';
-    WEEKDAY_NAMES_MIN.forEach(d => {
-      const wd = document.createElement('div');
-      wd.className = 'agenda-mini-weekday';
-      wd.textContent = d;
-      weekdays.appendChild(wd);
-    });
+    for (let wd = 0; wd < 7; wd++) {
+      const wdEl = document.createElement('div');
+      wdEl.className = 'agenda-mini-weekday';
+      wdEl.textContent = getCalWeekdayName(cal, wd, 'en', 'min');
+      weekdays.appendChild(wdEl);
+    }
     block.appendChild(weekdays);
 
     const daysContainer = document.createElement('div');
     daysContainer.className = 'agenda-mini-days';
 
-    const firstDay = new Date(state.year, m, 1).getDay();
-    const totalDays = daysInMonth(state.year, m);
+    const firstDay = getCalFirstDow(cal, state.year, m);
+    const totalDays = getCalDaysInMonth(cal, state.year, m);
 
     for (let i = 0; i < firstDay; i++) {
       const cell = document.createElement('div');
@@ -551,12 +528,11 @@ function renderYearGrid(container) {
     }
 
     for (let d = 1; d <= totalDays; d++) {
-      const date = new Date(state.year, m, d);
-      const dow = date.getDay();
+      const dow = getDow(cal, state.year, m, d);
       let cls = 'agenda-mini-day';
-      if (isToday(date)) cls += ' today';
+      if (isTodayInCal(cal, state.year, m, d)) cls += ' today';
       if (isWeekend(dow)) cls += ' weekend';
-      const cell = makeDayCell(date, cls, () => drillDown(date));
+      const cell = makeDayCell(d, cls, ((mm, dd) => () => drillDown(cal, state.year, mm, dd))(m, d));
       daysContainer.appendChild(cell);
     }
 
@@ -575,25 +551,17 @@ function renderYearGrid(container) {
   container.appendChild(grid);
 }
 
-/**
- * Renders the year-rows view: each month as a horizontal row of day cells.
- * A header row shows repeating weekday labels across the maximum column span.
- * Each month row is offset by its first day-of-week to align days to weekday columns.
- * Slots beyond the month's filled weeks render as empty cells.
- *
- * Uses CSS Grid with dynamic `gridTemplateColumns` based on the maximum slot count
- * across all 12 months, plus a fixed-width label column.
- *
- * @param {HTMLElement} container - Parent element to append the year rows layout into
- */
 function renderYearRows(container) {
+  const cal = state.calendarType;
   const wrapper = document.createElement('div');
   wrapper.className = 'agenda-year-rows';
 
+  const numMonths = getCalMonthsInYear(cal, state.year);
+
   let maxSlot = 0;
-  for (let m = 0; m < 12; m++) {
-    const firstDow = new Date(state.year, m, 1).getDay();
-    const total = daysInMonth(state.year, m);
+  for (let m = 1; m <= numMonths; m++) {
+    const firstDow = getCalFirstDow(cal, state.year, m);
+    const total = getCalDaysInMonth(cal, state.year, m);
     const lastSlot = firstDow + total - 1;
     if (lastSlot > maxSlot) maxSlot = lastSlot;
   }
@@ -611,34 +579,34 @@ function renderYearRows(container) {
   cornerCell.textContent = '';
   header.appendChild(cornerCell);
   for (let w = 0; w < fullWeeks; w++) {
-    WEEKDAY_NAMES_MIN.forEach((name, i) => {
+    for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
       cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
-      cell.textContent = name;
+      cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
       header.appendChild(cell);
-    });
+    }
   }
   for (let i = 0; i < extraDays; i++) {
     const cell = document.createElement('div');
     cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
-    cell.textContent = WEEKDAY_NAMES_MIN[i];
+    cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
     header.appendChild(cell);
   }
   wrapper.appendChild(header);
 
-  for (let m = 0; m < 12; m++) {
+  for (let m = 1; m <= numMonths; m++) {
     const row = document.createElement('div');
     row.className = 'agenda-year-row';
     row.style.gridTemplateColumns = colTemplate;
 
     const label = document.createElement('div');
     label.className = 'agenda-year-row-label';
-    label.textContent = MONTH_NAMES_SHORT[m];
-    label.addEventListener('click', () => drillToMonth(state.year, m));
+    label.textContent = getCalMonthName(cal, m, 'en', 'short');
+    label.addEventListener('click', ((mm) => () => drillToMonth(state.year, mm))(m));
     row.appendChild(label);
 
-    const firstDow = new Date(state.year, m, 1).getDay();
-    const totalDays = daysInMonth(state.year, m);
+    const firstDow = getCalFirstDow(cal, state.year, m);
+    const totalDays = getCalDaysInMonth(cal, state.year, m);
     const monthWeeks = Math.ceil((firstDow + totalDays) / 7);
     const monthCols = monthWeeks * 7;
 
@@ -649,10 +617,9 @@ function renderYearRows(container) {
         empty.className = 'agenda-year-row-cell empty';
         row.appendChild(empty);
       } else {
-        const date = new Date(state.year, m, dayNum);
-        const dow = date.getDay();
+        const dow = getDow(cal, state.year, m, dayNum);
         let cls = 'agenda-year-row-cell';
-        if (isToday(date)) cls += ' today';
+        if (isTodayInCal(cal, state.year, m, dayNum)) cls += ' today';
         if (isWeekend(dow)) cls += ' weekend';
 
         const cell = document.createElement('div');
@@ -667,7 +634,7 @@ function renderYearRows(container) {
         num.textContent = dayNum;
         cell.appendChild(num);
 
-        cell.addEventListener('click', () => drillDown(date));
+        cell.addEventListener('click', ((mm, dd) => () => drillDown(cal, state.year, mm, dd))(m, dayNum));
         row.appendChild(cell);
       }
     }
@@ -678,32 +645,25 @@ function renderYearRows(container) {
   container.appendChild(wrapper);
 }
 
-/**
- * Renders the month view: a 7-column grid with weekday headers and day cells.
- * Shows leading days from the previous month and trailing days from the next month
- * (styled as `other-month`) to fill complete weeks. Each day cell is clickable
- * to drill into the day view.
- *
- * @param {HTMLElement} container - Parent element to append the month grid into
- */
 function renderMonth(container) {
+  const cal = state.calendarType;
   const grid = document.createElement('div');
   grid.className = 'agenda-month-grid';
 
-  WEEKDAY_NAMES_SHORT.forEach(d => {
+  for (let wd = 0; wd < 7; wd++) {
     const header = document.createElement('div');
     header.className = 'agenda-month-weekday-header';
-    header.textContent = d;
+    header.textContent = getCalWeekdayName(cal, wd, 'en', 'short');
     grid.appendChild(header);
-  });
+  }
 
-  const year = state.focusDate.getFullYear();
-  const month = state.focusDate.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const totalDays = daysInMonth(year, month);
+  const year = state.year;
+  const month = state.month;
+  const firstDay = getCalFirstDow(cal, year, month);
+  const totalDays = getCalDaysInMonth(cal, year, month);
 
   for (let i = 0; i < firstDay; i++) {
-    const d = new Date(year, month, -(firstDay - i - 1));
+    var prevDate = calAddDays(cal, year, month, 1, -(firstDay - i));
     const cell = document.createElement('div');
     cell.className = 'agenda-month-cell other-month';
     const bg = document.createElement('div');
@@ -711,17 +671,16 @@ function renderMonth(container) {
     cell.appendChild(bg);
     const num = document.createElement('div');
     num.className = 'agenda-day-num';
-    num.textContent = d.getDate();
+    num.textContent = prevDate.day;
     cell.appendChild(num);
-    cell.addEventListener('click', () => drillToDay(d));
+    cell.addEventListener('click', ((pd) => () => drillToDay(cal, pd.year, pd.month, pd.day))(prevDate));
     grid.appendChild(cell);
   }
 
   for (let d = 1; d <= totalDays; d++) {
-    const date = new Date(year, month, d);
-    const dow = date.getDay();
+    const dow = getDow(cal, year, month, d);
     let cls = 'agenda-month-cell';
-    if (isToday(date)) cls += ' today';
+    if (isTodayInCal(cal, year, month, d)) cls += ' today';
     if (isWeekend(dow)) cls += ' weekend';
 
     const cell = document.createElement('div');
@@ -733,14 +692,14 @@ function renderMonth(container) {
     num.className = 'agenda-day-num';
     num.textContent = d;
     cell.appendChild(num);
-    cell.addEventListener('click', () => drillToDay(date));
+    cell.addEventListener('click', ((dd) => () => drillToDay(cal, year, month, dd))(d));
     grid.appendChild(cell);
   }
 
   const totalCells = firstDay + totalDays;
   const remaining = (7 - (totalCells % 7)) % 7;
   for (let i = 1; i <= remaining; i++) {
-    const d = new Date(year, month + 1, i);
+    var nextDate = calAddDays(cal, year, month, totalDays, i);
     const cell = document.createElement('div');
     cell.className = 'agenda-month-cell other-month';
     const bg = document.createElement('div');
@@ -748,28 +707,23 @@ function renderMonth(container) {
     cell.appendChild(bg);
     const num = document.createElement('div');
     num.className = 'agenda-day-num';
-    num.textContent = d.getDate();
+    num.textContent = nextDate.day;
     cell.appendChild(num);
-    cell.addEventListener('click', () => drillToDay(d));
+    cell.addEventListener('click', ((nd) => () => drillToDay(cal, nd.year, nd.month, nd.day))(nextDate));
     grid.appendChild(cell);
   }
 
   container.appendChild(grid);
 }
 
-/**
- * Renders the week view: a time-grid with 7 day columns and 24 hour rows.
- * The header row shows weekday abbreviations with date numbers; the body contains
- * hourly cells. Today's column is highlighted with `today-col` class.
- * Uses `getWeekStart` to determine the Sunday of the displayed week.
- *
- * @param {HTMLElement} container - Parent element to append the week grid into
- */
 function renderWeek(container) {
+  const cal = state.calendarType;
   const grid = document.createElement('div');
   grid.className = 'agenda-week-grid';
 
-  const ws = getWeekStart(state.focusDate.getFullYear(), state.week);
+  var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
+  var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+  var startJdn = jdn - dow;
 
   const corner = document.createElement('div');
   corner.className = 'agenda-week-header-corner';
@@ -777,14 +731,14 @@ function renderWeek(container) {
 
   const weekDates = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(ws);
-    d.setDate(ws.getDate() + i);
-    weekDates.push(d);
+    var dayJdn = startJdn + i;
+    var dd = calEngine ? calEngine.jdnToCalendar(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
+    weekDates.push(dd);
 
     const header = document.createElement('div');
-    header.className = 'agenda-week-header-cell' + (isToday(d) ? ' today' : '');
-    header.textContent = WEEKDAY_NAMES_SHORT[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
-    header.addEventListener('click', () => drillToDay(d));
+    header.className = 'agenda-week-header-cell' + (isTodayInCal(cal, dd.year, dd.month, dd.day) ? ' today' : '');
+    header.textContent = getCalWeekdayName(cal, i, 'en', 'short') + ' ' + dd.day + '/' + dd.month;
+    header.addEventListener('click', ((d) => () => drillToDay(cal, d.year, d.month, d.day))(dd));
     grid.appendChild(header);
   }
 
@@ -796,7 +750,7 @@ function renderWeek(container) {
 
     for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
-      cell.className = 'agenda-week-hour-cell' + (isToday(weekDates[i]) ? ' today-col' : '');
+      cell.className = 'agenda-week-hour-cell' + (isTodayInCal(cal, weekDates[i].year, weekDates[i].month, weekDates[i].day) ? ' today-col' : '');
       const bg = document.createElement('div');
       bg.className = 'agenda-day-bg';
       cell.appendChild(bg);
@@ -807,19 +761,15 @@ function renderWeek(container) {
   container.appendChild(grid);
 }
 
-/**
- * Renders the day view: a single-column time grid with 24 hourly slots.
- * Displays a header with the full date string (weekday, day, month, year)
- * and 24 hour rows with time labels and empty cells.
- *
- * @param {HTMLElement} container - Parent element to append the day grid into
- */
 function renderDay(container) {
+  const cal = state.calendarType;
   const grid = document.createElement('div');
   grid.className = 'agenda-day-grid';
 
-  const d = state.focusDate;
-  const headerText = WEEKDAY_NAMES_SHORT[d.getDay()] + ', ' + d.getDate() + ' ' + MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
+  var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
+  var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+
+  const headerText = getCalWeekdayName(cal, dow, 'en', 'short') + ', ' + state.day + ' ' + getCalMonthName(cal, state.month, 'en') + ' ' + state.year;
 
   const header = document.createElement('div');
   header.className = 'agenda-day-header';
@@ -843,13 +793,6 @@ function renderDay(container) {
   container.appendChild(grid);
 }
 
-/**
- * Main render function. Clears the `#agenda-app` container and re-renders
- * the toolbar and the active view (year-grid, year-rows, month, week, or day).
- *
- * Called on every state change (navigation, view switch, date edit).
- * Uses `innerHTML = ''` to clear — all prior DOM and event listeners are discarded.
- */
 function render() {
   const app = document.getElementById('agenda-app');
   if (!app) return;
@@ -876,4 +819,15 @@ function render() {
   app.appendChild(body);
 }
 
-document.addEventListener('DOMContentLoaded', render);
+document.addEventListener('DOMContentLoaded', function () {
+  ensureEngine().then(function () {
+    var cal = state.calendarType;
+    if (cal !== 'gregorian' && engineReady) {
+      var tc = gregorianToCal(cal, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+      state.year = tc.year;
+      state.month = tc.month;
+      state.day = tc.day;
+    }
+    render();
+  });
+});
