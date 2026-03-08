@@ -180,8 +180,13 @@
   font-size: 9px;
   text-align: center;
   color: var(--muted-foreground, #888);
-  padding: 2px 0;
+  padding: 0;
   font-weight: 500;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 .agenda-mini-days {
@@ -201,6 +206,8 @@
   cursor: pointer;
   color: var(--foreground, #222);
   transition: background 0.1s;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .agenda-mini-day:hover {
@@ -247,13 +254,23 @@
   display: grid;
   gap: 1px;
   padding: 0 0 4px 0;
+  align-items: center;
 }
 
 .agenda-year-rows-header-cell {
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 600;
   text-align: center;
   color: var(--muted-foreground, #888);
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agenda-year-rows-header-cell.weekend {
@@ -275,6 +292,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 
 .agenda-year-row-label:hover {
@@ -294,6 +312,7 @@
   color: var(--foreground, #222);
   transition: background 0.1s;
   border: 1px solid transparent;
+  box-sizing: border-box;
 }
 
 .agenda-year-row-cell:hover {
@@ -317,6 +336,7 @@
 
 .agenda-year-row-cell.empty {
   cursor: default;
+  min-height: 22px;
 }
 
 /* ===== Month View ===== */
@@ -341,6 +361,7 @@
   padding: 4px;
   cursor: pointer;
   transition: background 0.1s;
+  box-sizing: border-box;
 }
 
 .agenda-month-cell:hover {
@@ -403,10 +424,26 @@
   font-size: 12px;
   font-weight: 600;
   text-align: center;
-  padding: 8px 4px;
+  padding: 4px 2px;
   color: var(--muted-foreground, #888);
   border-bottom: 1px solid var(--border, #e0e0e0);
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.agenda-week-header-wday {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.agenda-week-header-daynum {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground, #222);
 }
 
 .agenda-week-header-cell:hover {
@@ -544,6 +581,11 @@
 
   .agenda-year-row-cell {
     font-size: 8px;
+    min-height: 18px;
+  }
+
+  .agenda-year-rows-header-cell {
+    font-size: 7px;
     min-height: 18px;
   }
 }
@@ -772,4 +814,12 @@
 
 [data-theme="dark"] .agenda-mini-weekday {
   color: #6c7086;
+}
+
+[data-theme="dark"] .agenda-week-header-daynum {
+  color: #cdd6f4;
+}
+
+[data-theme="dark"] .agenda-week-header-cell.today .agenda-week-header-daynum {
+  color: #89b4fa;
 }

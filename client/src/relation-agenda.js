@@ -157,6 +157,17 @@
     return result;
   }
 
+  function jdnToCalSafe(cal, jdn) {
+    if (!calEngine) return { year: 0, month: 1, day: 1 };
+    var result = calEngine.jdnToCalendar(cal, jdn);
+    if (cal === 'japanese') {
+      var g = calEngine.jdnToGregorian(jdn);
+      result.eraYear = result.year;
+      result.year = g.year;
+    }
+    return result;
+  }
+
   function calAddDays(cal, year, month, day, numDays) {
     if (!calEngine) return { year: year, month: month, day: day };
     var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
@@ -334,6 +345,126 @@
       notify(); render();
     }
 
+    function makeRelEditableYear(container, cal, lang) {
+      var span = el('span', 'rel-agenda-editable', { 'data-testid': 'rel-agenda-edit-year' });
+      span.textContent = (cal === 'japanese') ? getJapaneseEraLabel(state.year, state.month, state.day) : state.year;
+      span.onclick = function () {
+        var input = el('input', 'rel-agenda-editable-input rel-agenda-editable-input-year', { type: 'number', min: '1', max: '9999' });
+        input.value = state.year;
+        var committed = false;
+        var commit = function () {
+          if (committed) return;
+          committed = true;
+          var v = parseInt(input.value);
+          if (!isNaN(v) && v >= 1 && v <= 9999) {
+            state.year = v;
+            var numMonths = getCalMonthsInYear(cal, state.year);
+            if (state.month > numMonths) state.month = numMonths;
+            var dim = getCalDaysInMonth(cal, state.year, state.month);
+            if (state.day > dim) state.day = Math.max(1, dim);
+          }
+          notify(); render();
+        };
+        input.onblur = commit;
+        input.onkeydown = function (e) { if (e.key === 'Enter') input.blur(); };
+        span.replaceWith(input);
+        input.focus();
+        input.select();
+      };
+      container.appendChild(span);
+    }
+
+    function makeRelEditableMonth(container, cal, lang) {
+      var numMonths = getCalMonthsInYear(cal, state.year);
+      var span = el('span', 'rel-agenda-editable', { 'data-testid': 'rel-agenda-edit-month' });
+      span.textContent = getCalMonthName(cal, state.month, lang);
+      span.onclick = function () {
+        var select = el('select', 'rel-agenda-editable-input rel-agenda-editable-input-month');
+        for (var i = 1; i <= numMonths; i++) {
+          var opt = el('option', '', { value: String(i) });
+          opt.textContent = getCalMonthName(cal, i, lang);
+          if (i === state.month) opt.selected = true;
+          select.appendChild(opt);
+        }
+        var committed = false;
+        var commit = function () {
+          if (committed) return;
+          committed = true;
+          var v = parseInt(select.value);
+          state.month = v;
+          var dim = getCalDaysInMonth(cal, state.year, state.month);
+          if (state.day > dim) state.day = dim;
+          notify(); render();
+        };
+        select.onchange = commit;
+        select.onblur = function () { if (!committed) render(); };
+        span.replaceWith(select);
+        select.focus();
+      };
+      container.appendChild(span);
+    }
+
+    function makeRelEditableDay(container, cal, lang) {
+      var maxDay = getCalDaysInMonth(cal, state.year, state.month);
+      var span = el('span', 'rel-agenda-editable', { 'data-testid': 'rel-agenda-edit-day' });
+      span.textContent = state.day;
+      span.onclick = function () {
+        var input = el('input', 'rel-agenda-editable-input rel-agenda-editable-input-day', { type: 'number', min: '1', max: String(maxDay) });
+        input.value = state.day;
+        var committed = false;
+        var commit = function () {
+          if (committed) return;
+          committed = true;
+          var v = parseInt(input.value);
+          if (!isNaN(v) && v >= 1 && v <= maxDay) {
+            state.day = v;
+          }
+          notify(); render();
+        };
+        input.onblur = commit;
+        input.onkeydown = function (e) { if (e.key === 'Enter') input.blur(); };
+        span.replaceWith(input);
+        input.focus();
+        input.select();
+      };
+      container.appendChild(span);
+    }
+
+    function addRelSeparator(container, text) {
+      var sep = el('span', 'rel-agenda-title-sep');
+      sep.textContent = text;
+      container.appendChild(sep);
+    }
+
+    function buildRelTitleEditable(container, cal, lang) {
+      var vm = state.viewMode;
+      if (vm === 'year_grid' || vm === 'year_rows') {
+        makeRelEditableYear(container, cal, lang);
+      } else if (vm === 'month') {
+        makeRelEditableMonth(container, cal, lang);
+        addRelSeparator(container, ' ');
+        makeRelEditableYear(container, cal, lang);
+      } else if (vm === 'week') {
+        var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
+        var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+        var startJdn = jdn - dow;
+        var endJdn = startJdn + 6;
+        var startDate = calEngine ? jdnToCalSafe(cal, startJdn) : { year: state.year, month: state.month, day: state.day };
+        var endDate = calEngine ? jdnToCalSafe(cal, endJdn) : { year: state.year, month: state.month, day: state.day };
+        var fmtD = function(dt) { return dt.day + ' ' + getCalMonthName(cal, dt.month, lang, 'short'); };
+        var rangeSpan = el('span', 'rel-agenda-title-range');
+        rangeSpan.textContent = fmtD(startDate) + ' – ' + fmtD(endDate) + ' ';
+        container.appendChild(rangeSpan);
+        makeRelEditableYear(container, cal, lang);
+      } else if (vm === 'day') {
+        makeRelEditableDay(container, cal, lang);
+        addRelSeparator(container, ' ');
+        makeRelEditableMonth(container, cal, lang);
+        addRelSeparator(container, ' ');
+        makeRelEditableYear(container, cal, lang);
+      }
+    }
+
     function renderNav(wrap) {
       var nav = el('div', 'rel-agenda-nav');
       var btnPrev = el('button', 'rel-agenda-nav-btn', { 'data-testid': 'agenda-prev' });
@@ -346,19 +477,10 @@
       btnToday.textContent = t('relation.agenda.today') !== 'relation.agenda.today' ? t('relation.agenda.today') : 'Today';
       btnToday.onclick = goToday;
 
-      var title = el('span', 'rel-agenda-title');
+      var title = el('div', 'rel-agenda-title');
       var cal = state.calendarType;
       var lang = state.locale;
-      var displayYear = (cal === 'japanese') ? getJapaneseEraLabel(state.year, state.month, state.day) : state.year;
-      switch (state.viewMode) {
-        case 'year_grid': case 'year_rows': title.textContent = displayYear; break;
-        case 'month':
-          title.textContent = getCalMonthName(cal, state.month, lang) + ' ' + displayYear;
-          break;
-        case 'week': case 'day':
-          title.textContent = state.day + ' ' + getCalMonthName(cal, state.month, lang, 'short') + ' ' + displayYear;
-          break;
-      }
+      buildRelTitleEditable(title, cal, lang);
       nav.appendChild(btnPrev);
       nav.appendChild(btnToday);
       nav.appendChild(title);
@@ -542,10 +664,15 @@
       var days = [];
       for (var i = 0; i < 7; i++) {
         var dayJdn = startJdn + i;
-        var dd = calEngine ? calEngine.jdnToCalendar(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
+        var dd = calEngine ? jdnToCalSafe(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
         days.push(dd);
         var th = el('div', 'rel-agenda-week-day-header');
-        th.textContent = getCalWeekdayName(cal, i, state.locale, 'short') + ' ' + dd.day;
+        var wdName = el('div', 'rel-agenda-week-header-wday');
+        wdName.textContent = getCalWeekdayName(cal, i, state.locale, 'short');
+        var wdNum = el('div', 'rel-agenda-week-header-daynum');
+        wdNum.textContent = dd.day + '/' + dd.month;
+        th.appendChild(wdName);
+        th.appendChild(wdNum);
         if (isTodayInCal(cal, dd.year, dd.month, dd.day)) th.classList.add('rel-agenda-today');
         headerRow.appendChild(th);
       }

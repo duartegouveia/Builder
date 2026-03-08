@@ -720,7 +720,7 @@ function jdnToFrenchRepublican(jdn) {
  *   leap months that cannot be accurately mapped with this simple offset approach.
  */
 function chineseApproxToJDN(year, month, day) {
-  const gYear = year + 2697;
+  const gYear = year - 2697;
   return gregorianToJDN(gYear, Math.min(month, 12), Math.min(day, 28));
 }
 
@@ -735,7 +735,7 @@ function chineseApproxToJDN(year, month, day) {
  */
 function jdnToChineseApprox(jdn) {
   const g = jdnToGregorian(jdn);
-  return { year: g.year - 2697, month: g.month, day: g.day, leap_month: false };
+  return { year: g.year + 2697, month: g.month, day: g.day, leap_month: false };
 }
 
 /**

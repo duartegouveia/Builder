@@ -161,6 +161,17 @@ function calToGregorian(cal, y, m, d) {
   return calEngine.jdnToGregorian(jdn);
 }
 
+function jdnToCalSafe(cal, jdn) {
+  if (!calEngine) return { year: 0, month: 1, day: 1 };
+  var result = calEngine.jdnToCalendar(cal, jdn);
+  if (cal === 'japanese') {
+    var g = calEngine.jdnToGregorian(jdn);
+    result.eraYear = result.year;
+    result.year = g.year;
+  }
+  return result;
+}
+
 function calAddDays(cal, year, month, day, numDays) {
   if (!calEngine) return { year: year, month: month, day: day };
   var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
@@ -441,8 +452,8 @@ function buildTitleEditable(container) {
     var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
     var startJdn = jdn - dow;
     var endJdn = startJdn + 6;
-    var startDate = calEngine ? calEngine.jdnToCalendar(cal, startJdn) : { year: state.year, month: state.month, day: state.day };
-    var endDate = calEngine ? calEngine.jdnToCalendar(cal, endJdn) : { year: state.year, month: state.month, day: state.day };
+    var startDate = calEngine ? jdnToCalSafe(cal, startJdn) : { year: state.year, month: state.month, day: state.day };
+    var endDate = calEngine ? jdnToCalSafe(cal, endJdn) : { year: state.year, month: state.month, day: state.day };
     var fmt = function(dt) { return dt.day + ' ' + getCalMonthName(cal, dt.month, 'en', 'short'); };
     const rangeSpan = document.createElement('span');
     rangeSpan.textContent = fmt(startDate) + ' – ' + fmt(endDate) + ' ';
@@ -770,12 +781,19 @@ function renderWeek(container) {
   const weekDates = [];
   for (let i = 0; i < 7; i++) {
     var dayJdn = startJdn + i;
-    var dd = calEngine ? calEngine.jdnToCalendar(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
+    var dd = calEngine ? jdnToCalSafe(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
     weekDates.push(dd);
 
     const header = document.createElement('div');
     header.className = 'agenda-week-header-cell' + (isTodayInCal(cal, dd.year, dd.month, dd.day) ? ' today' : '');
-    header.textContent = getCalWeekdayName(cal, i, 'en', 'short') + ' ' + dd.day + '/' + dd.month;
+    var wdName = document.createElement('div');
+    wdName.className = 'agenda-week-header-wday';
+    wdName.textContent = getCalWeekdayName(cal, i, 'en', 'short');
+    var wdNum = document.createElement('div');
+    wdNum.className = 'agenda-week-header-daynum';
+    wdNum.textContent = dd.day + '/' + dd.month;
+    header.appendChild(wdName);
+    header.appendChild(wdNum);
     header.addEventListener('click', ((d) => () => drillToDay(cal, d.year, d.month, d.day))(dd));
     grid.appendChild(header);
   }
