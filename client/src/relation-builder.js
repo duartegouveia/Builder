@@ -2660,7 +2660,7 @@ function renderTable(st = state) {
       if (canDragDrop) {
         const handle = document.createElement('span');
         handle.className = 'drag-handle';
-        handle.title = 'Drag to reorder';
+        handle.title = t('relation.structure.drag_to_reorder');
         handle.textContent = '☰';
         handle.draggable = true;
         handle.addEventListener('dragstart', (e) => {
@@ -2679,13 +2679,14 @@ function renderTable(st = state) {
       const opsBtn = document.createElement('button');
       opsBtn.className = 'btn-row-ops';
       opsBtn.dataset.row = rowIdx;
-      opsBtn.title = 'Row operations';
+      opsBtn.title = t('relation.rowops.row_operations');
+      opsBtn.dataset.tooltipSkip = '1';
       opsBtn.textContent = '⋮';
       opsTd.appendChild(opsBtn);
     } else if (canDragDrop) {
       const handle = document.createElement('span');
       handle.className = 'drag-handle';
-      handle.title = 'Drag to reorder';
+      handle.title = t('relation.structure.drag_to_reorder');
       handle.textContent = '☰';
       handle.draggable = true;
       handle.addEventListener('dragstart', (e) => {
@@ -3536,7 +3537,7 @@ function renderViewTabs() {
     searchWrapper.style.cssText = searchActionsDisplay;
     searchWrapper.innerHTML = `
       <input type="text" class="quick-search-input" placeholder="${t('relation.common.search')}" data-i18n-placeholder="relation.common.search" data-testid="input-quick-search">
-      <button class="quick-search-clear" title="Clear search" data-testid="button-clear-search">✕</button>
+      <button class="quick-search-clear" title="${t('relation.common.clear_search')}" data-testid="button-clear-search">✕</button>
     `;
     tabsRight.appendChild(searchWrapper);
     
@@ -4198,7 +4199,7 @@ function initRelationInstance(container, relationData, options = {}) {
   const forceSearch = !!parentAssociation;
   const searchHtml = (showSearchAndActions || forceSearch) ? `<div class="quick-search-wrapper" style="${searchActionsDisplay}">
     <input type="text" class="quick-search-input" placeholder="${t('relation.common.search')}" data-i18n-placeholder="relation.common.search" data-testid="input-quick-search">
-    <button class="quick-search-clear" title="Clear search" data-testid="button-clear-search">✕</button>
+    <button class="quick-search-clear" title="${t('relation.common.clear_search')}" data-testid="button-clear-search">✕</button>
   </div>` : '';
   
   // Build association add buttons HTML
