@@ -780,10 +780,17 @@ function renderWeek(container) {
     grid.appendChild(header);
   }
 
-  for (let h = 0; h < 24; h++) {
+  var isSwatch = (cal === 'gregorian_swatchbeats');
+  var timeSlots = isSwatch ? [] : [];
+  if (isSwatch) {
+    for (let b = 0; b < 1000; b += 42) timeSlots.push('@' + String(b).padStart(3, '0'));
+  } else {
+    for (let h = 0; h < 24; h++) timeSlots.push(String(h).padStart(2, '0') + ':00');
+  }
+  for (let s = 0; s < timeSlots.length; s++) {
     const hourLabel = document.createElement('div');
     hourLabel.className = 'agenda-week-hour-label';
-    hourLabel.textContent = String(h).padStart(2, '0') + ':00';
+    hourLabel.textContent = timeSlots[s];
     grid.appendChild(hourLabel);
 
     for (let i = 0; i < 7; i++) {
@@ -814,10 +821,17 @@ function renderDay(container) {
   header.textContent = headerText;
   grid.appendChild(header);
 
-  for (let h = 0; h < 24; h++) {
+  var dayIsSwatch = (cal === 'gregorian_swatchbeats');
+  var daySlots = [];
+  if (dayIsSwatch) {
+    for (let b = 0; b < 1000; b += 42) daySlots.push('@' + String(b).padStart(3, '0'));
+  } else {
+    for (let h = 0; h < 24; h++) daySlots.push(String(h).padStart(2, '0') + ':00');
+  }
+  for (let s = 0; s < daySlots.length; s++) {
     const hourLabel = document.createElement('div');
     hourLabel.className = 'agenda-day-hour-label';
-    hourLabel.textContent = String(h).padStart(2, '0') + ':00';
+    hourLabel.textContent = daySlots[s];
     grid.appendChild(hourLabel);
 
     const cell = document.createElement('div');

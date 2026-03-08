@@ -523,6 +523,10 @@
 
     function hourLabels() {
       var arr = [];
+      if (state.calendarType === 'gregorian_swatchbeats') {
+        for (var b = 0; b < 1000; b += 42) arr.push('@' + String(b).padStart(3, '0'));
+        return arr;
+      }
       for (var h = 0; h < 24; h++) arr.push(pad(h) + ':00');
       return arr;
     }
