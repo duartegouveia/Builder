@@ -15,7 +15,7 @@ export function showFeedbackDialog(context, st) {
 
   const dialog = document.createElement('div');
   dialog.className = 'feedback-dialog';
-  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:24px;min-width:420px;max-width:560px;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:24px;width:90vw;max-width:560px;box-shadow:0 4px 24px rgba(0,0,0,0.2);box-sizing:border-box;';
 
   const autoContext = context || detectContext(st);
 
