@@ -7481,6 +7481,15 @@ function setupResizeHandle() {
   
   document.addEventListener('touchend', endResize);
 
+  document.addEventListener('click', (e) => {
+    const openMenus = document.querySelectorAll('.always-visible-menu.open, .superadmin-options-menu.open, .checked-actions-menu.open, .row-ops-menu, .column-menu');
+    if (openMenus.length === 0) return;
+    const clickedInsideMenu = e.target.closest('.always-visible-menu, .always-visible-trigger, .superadmin-options-menu, .superadmin-options-trigger, .checked-actions-menu, .checked-actions-trigger, .row-ops-menu, .column-menu');
+    if (!clickedInsideMenu) {
+      closeAllMenus();
+    }
+  });
+
 }
 
 if (document.readyState === 'loading') {
