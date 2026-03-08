@@ -586,7 +586,7 @@ export function showGroupEditDialog(st) {
 
   const footerHtml = `
     <button class="btn btn-primary ge-save-all">${t('relation.multiops.save_to_all')}</button>
-    <span class="info-badge ge-info-badge" title="Info">ℹ</span>
+    <span class="info-badge ge-info-badge" title="${t('relation.common.info')}">ℹ</span>
     <div class="info-popup ge-info-popup hidden">
       <p><strong>${t('relation.multiops.group_edit_title')}</strong></p>
       <p>${t('relation.multiops.group_edit_desc')}</p>
@@ -739,7 +739,7 @@ export function showMergeDialog(st) {
   const footerHtml = `
     <select class="mp-panel-count">${panelCountOptions}</select>
     <button class="btn btn-primary merge-execute">${t('relation.multiops.merge_execute')}</button>
-    <span class="info-badge merge-info-badge" title="Info">ℹ</span>
+    <span class="info-badge merge-info-badge" title="${t('relation.common.info')}">ℹ</span>
     <div class="info-popup merge-info-popup hidden">
       <p><strong>${t('relation.multiops.merge_title')}</strong></p>
       <p>${t('relation.multiops.merge_desc_1')}</p>

@@ -466,6 +466,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.assoc.select_target": { pt: "Selecionar entidade destino", en: "Select target entity", es: "Seleccionar entidad destino", fr: "Sélectionner l'entité cible", it: "Seleziona entità destinazione", de: "Zielentität auswählen" },
   "relation.assoc.remove_pointer": { pt: "Remover ponteiro", en: "Remove pointer", es: "Eliminar puntero", fr: "Retirer le pointeur", it: "Rimuovi puntatore", de: "Zeiger entfernen" },
   "relation.assoc.remove_association": { pt: "Remover associação", en: "Remove association", es: "Eliminar asociación", fr: "Retirer l'association", it: "Rimuovi associazione", de: "Verknüpfung entfernen" },
+  "relation.assoc.add_one": { pt: "Associar Um", en: "Associate One", es: "Asociar Uno", fr: "Associer Un", it: "Associa Uno", de: "Eins verknüpfen" },
+  "relation.assoc.add_one_title": { pt: "Associar um registo", en: "Associate one record", es: "Asociar un registro", fr: "Associer un enregistrement", it: "Associa un record", de: "Einen Datensatz verknüpfen" },
+  "relation.assoc.add_many": { pt: "Associar Vários", en: "Associate Many", es: "Asociar Varios", fr: "Associer Plusieurs", it: "Associa Diversi", de: "Mehrere verknüpfen" },
+  "relation.assoc.add_many_title": { pt: "Associar vários registos", en: "Associate multiple records", es: "Asociar varios registros", fr: "Associer plusieurs enregistrements", it: "Associa più record", de: "Mehrere Datensätze verknüpfen" },
   "relation.assoc.select_from": { pt: "Selecionar de {name} ({count} registos)", en: "Select from {name} ({count} records)", es: "Seleccionar de {name} ({count} registros)", fr: "Sélectionner dans {name} ({count} enregistrements)", it: "Seleziona da {name} ({count} record)", de: "Auswählen aus {name} ({count} Datensätze)" },
 
   // ─── SAVED VIEWS ──────────────────────────────────────────
@@ -787,6 +791,11 @@ window.RELATION_TRANSLATIONS = {
   "relation.common.font_decrease": { pt: "Diminuir letra", en: "Decrease font", es: "Reducir letra", fr: "Réduire police", it: "Riduci carattere", de: "Schrift verkleinern" },
   "relation.common.font_increase": { pt: "Aumentar letra", en: "Increase font", es: "Aumentar letra", fr: "Agrandir police", it: "Ingrandisci carattere", de: "Schrift vergrößern" },
   "relation.common.clear_search": { pt: "Limpar pesquisa", en: "Clear search", es: "Limpiar búsqueda", fr: "Effacer la recherche", it: "Cancella ricerca", de: "Suche löschen" },
+  "relation.common.click_for_info": { pt: "Clique para informação", en: "Click for info", es: "Haga clic para información", fr: "Cliquer pour info", it: "Clicca per info", de: "Klicken für Info" },
+  "relation.common.remove_grouping": { pt: "Remover este agrupamento", en: "Remove this grouping", es: "Eliminar esta agrupación", fr: "Supprimer ce regroupement", it: "Rimuovi questo raggruppamento", de: "Diese Gruppierung entfernen" },
+  "relation.common.white_background": { pt: "Fundo branco", en: "White background", es: "Fondo blanco", fr: "Fond blanc", it: "Sfondo bianco", de: "Weißer Hintergrund" },
+  "relation.common.black_background": { pt: "Fundo preto", en: "Black background", es: "Fondo negro", fr: "Fond noir", it: "Sfondo nero", de: "Schwarzer Hintergrund" },
+  "relation.common.download_png": { pt: "Descarregar PNG", en: "Download PNG", es: "Descargar PNG", fr: "Télécharger PNG", it: "Scarica PNG", de: "PNG herunterladen" },
   "relation.common.not": { pt: "NOT", en: "NOT", es: "NOT", fr: "NOT", it: "NOT", de: "NOT" },
   "relation.common.yes": { pt: "Sim", en: "Yes", es: "Sí", fr: "Oui", it: "Sì", de: "Ja" },
   "relation.common.no": { pt: "Não", en: "No", es: "No", fr: "Non", it: "No", de: "Nein" },

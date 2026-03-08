@@ -84,12 +84,8 @@
   function findTitled(target) {
     var el = target;
     while (el && el !== document.body && el !== document.documentElement) {
-      if ((el.getAttribute && el.getAttribute('title')) || el._savedTitle) {
-        if (el.dataset && el.dataset.tooltipSkip) {
-          return null;
-        }
-        return el;
-      }
+      if (el.getAttribute && el.getAttribute('title')) return el;
+      if (el._savedTitle) return el;
       el = el.parentElement;
     }
     return null;

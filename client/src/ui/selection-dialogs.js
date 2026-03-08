@@ -167,7 +167,7 @@ export function selectionSearchHtml() {
   return `<div class="selection-search-bar">
     <div class="quick-search-wrapper">
       <input type="text" class="selection-search-input quick-search-input" placeholder="${t('relation.common.search')}" data-i18n-placeholder="relation.common.search" data-testid="input-selection-search">
-      <button class="selection-search-clear quick-search-clear" title="Clear search" data-testid="button-clear-selection-search">✕</button>
+      <button class="selection-search-clear quick-search-clear" title="${t('relation.common.clear_search')}" data-testid="button-clear-selection-search">✕</button>
     </div>
   </div>`;
 }

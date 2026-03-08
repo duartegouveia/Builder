@@ -1901,7 +1901,7 @@ export function showIconSetDialog(colIdx, st = state) {
     dialog.innerHTML = `
       <div class="dialog-header">
         <span class="dialog-title">Icon Set — ${st.columnNames[colIdx]}</span>
-        <button class="dialog-close" title="Fechar">✕</button>
+        <button class="dialog-close" title="${t('relation.common.close')}">✕</button>
       </div>
       <div class="dialog-body" style="overflow-y:auto;">
         <div class="icon-set-selector">

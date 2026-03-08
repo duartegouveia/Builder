@@ -2321,7 +2321,7 @@ function renderTable(st = state) {
     const sortIndicator = getSortIndicator(idx, st);
     const filterActive = getFilters(st)[idx] ? ' filter-active' : '';
     const colSelected = getSelectedColumns(st).has(idx) ? ' col-selected' : '';
-    const filterIcon = getFilters(st)[idx] ? `<span class="filter-icon" data-col="${idx}" title="Filter active">⧩</span>` : '';
+    const filterIcon = getFilters(st)[idx] ? `<span class="filter-icon" data-col="${idx}" title="${t('relation.filter.active')}">⧩</span>` : '';
     const showColumnKind = st.rel_options.show_column_kind !== false;
     
     // Check for color scale legend
@@ -2343,7 +2343,7 @@ function renderTable(st = state) {
     
     // Check for bin info badge
     const binConfig = getBinningConfig(st, idx);
-    const binInfoBadge = binConfig ? `<span class="bin-info-badge" data-col="${idx}" title="View bin intervals">ⓘ</span>` : '';
+    const binInfoBadge = binConfig ? `<span class="bin-info-badge" data-col="${idx}" title="${t('relation.hierarchy.bin_intervals')}">ⓘ</span>` : '';
     
     let displayType = att ? (att._active_kind || att.attribute_kind[0]) : type;
     if (type === 'lookup' && isLookupAtt(att)) {
@@ -2680,7 +2680,6 @@ function renderTable(st = state) {
       opsBtn.className = 'btn-row-ops';
       opsBtn.dataset.row = rowIdx;
       opsBtn.title = t('relation.rowops.row_operations');
-      opsBtn.dataset.tooltipSkip = '1';
       opsBtn.textContent = '⋮';
       opsTd.appendChild(opsBtn);
     } else if (canDragDrop) {
@@ -2819,7 +2818,7 @@ function renderTable(st = state) {
     const isHiddenId = type === 'id' && !st.rel_options.show_id;
     const isHiddenAtt = colAtt && colAtt.visible === false;
     td.className = 'relation-td-stats' + (isHiddenId || isHiddenAtt ? ' hidden' : '');
-    td.innerHTML = `<button class="btn-stats" data-col="${colIdx}" title="Statistics">Σ</button>`;
+    td.innerHTML = `<button class="btn-stats" data-col="${colIdx}" title="${t('relation.stats.title')}">Σ</button>`;
     footerRow.appendChild(td);
   });
   
@@ -3821,7 +3820,7 @@ function renderGroupByPanel(st = state) {
             return `<option value="${val}"${selected}>${escapeHtml(label)} #${itemCount}</option>`;
           }).join('')}
         </select>
-        <button class="btn-remove-group" data-col="${colIdx}" title="Remove this grouping">✕</button>
+        <button class="btn-remove-group" data-col="${colIdx}" title="${t('relation.common.remove_grouping')}">✕</button>
       </div>
     `;
   });
@@ -4206,8 +4205,8 @@ function initRelationInstance(container, relationData, options = {}) {
   let assocButtonsHtml = '';
   if (parentAssociation) {
     assocButtonsHtml = `<div class="assoc-toolbar-buttons" style="${searchActionsDisplay}">
-      <button class="btn btn-sm assoc-add-one-btn" title="Associar um registo" data-testid="button-assoc-add-one">Associar Um</button>
-      <button class="btn btn-sm assoc-add-many-btn" title="Associar vários registos" data-testid="button-assoc-add-many">Associar Vários</button>
+      <button class="btn btn-sm assoc-add-one-btn" title="${t('relation.assoc.add_one_title')}" data-testid="button-assoc-add-one">${t('relation.assoc.add_one')}</button>
+      <button class="btn btn-sm assoc-add-many-btn" title="${t('relation.assoc.add_many_title')}" data-testid="button-assoc-add-many">${t('relation.assoc.add_many')}</button>
     </div>`;
   }
   
@@ -7485,7 +7484,7 @@ function setupResizeHandle() {
   document.addEventListener('click', (e) => {
     const openMenus = document.querySelectorAll('.always-visible-menu.open, .superadmin-options-menu.open, .checked-actions-menu.open, .row-ops-menu, .column-menu');
     if (openMenus.length === 0) return;
-    const clickedInsideMenu = e.target.closest('.always-visible-menu, .always-visible-trigger, .superadmin-options-menu, .superadmin-options-trigger, .checked-actions-menu, .checked-actions-trigger, .row-ops-menu, .column-menu');
+    const clickedInsideMenu = e.target.closest('.always-visible-menu, .always-visible-trigger, .superadmin-options-menu, .superadmin-options-trigger, .checked-actions-menu, .checked-actions-trigger, .row-ops-menu, .btn-row-ops, .column-menu');
     if (!clickedInsideMenu) {
       closeAllMenus();
     }

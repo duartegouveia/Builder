@@ -655,7 +655,7 @@ export function generateBoxPlotSVG(stats) {
     if (violinPath) {
       violinCheckbox = `<div class="violin-toggle-row">
         <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>${t('relation.stats.violin_plot')}</label>
-        <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="Click for info">i</span>
+        <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="${t('relation.common.click_for_info')}">i</span>
       </div>`;
     }
     
@@ -966,7 +966,7 @@ export function generateDateTimeBoxPlotSVG(stats, type) {
     if (violinPath) {
       violinCheckbox = `<div class="violin-toggle-row">
         <label class="violin-toggle-label"><input type="checkbox" checked data-violin-toggle="${uid}" class="violin-checkbox" data-testid="checkbox-violin-toggle"/>${t('relation.stats.violin_plot')}</label>
-        <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="Click for info">i</span>
+        <span class="info-badge violin-info-badge" data-info-text="${t('relation.stats.violin_info')}" title="${t('relation.common.click_for_info')}">i</span>
       </div>`;
     }
     
