@@ -53,12 +53,12 @@ const CALENDAR_DEFINITIONS = {
       de: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
     },
     weekday_names: {
-      pt: ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'],
-      en: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
-      es: ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],
-      fr: ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],
-      it: ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'],
-      de: ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag']
+      pt: { full: ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'], short: ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], narrow: ['D','S','T','Q','Q','S','S'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] },
+      es: { full: ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], short: ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], narrow: ['D','L','M','X','J','V','S'] },
+      fr: { full: ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], short: ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'], narrow: ['D','L','M','M','J','V','S'] },
+      it: { full: ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'], short: ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'], narrow: ['D','L','M','M','G','V','S'] },
+      de: { full: ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'], short: ['So','Mo','Di','Mi','Do','Fr','Sa'], narrow: ['S','M','D','M','D','F','S'] }
     }
   },
   gregorian_swatchbeats: {
@@ -133,8 +133,8 @@ const CALENDAR_DEFINITIONS = {
     ],
     month_names: null,
     weekday_names: {
-      ja: ['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'],
-      en: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+      ja: { full: ['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'], short: ['日','月','火','水','木','金','土'], narrow: ['日','月','火','水','木','金','土'] },
+      en: { full: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   hijri: {
@@ -159,8 +159,8 @@ const CALENDAR_DEFINITIONS = {
       de: ['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Dschumada al-Ula','Dschumada al-Thani','Radschab','Scha\'ban','Ramadan','Schawwal','Dhu l-Qa\'da','Dhu l-Hiddscha']
     },
     weekday_names: {
-      ar: ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
-      en: ['al-Ahad','al-Ithnayn','ath-Thulatha','al-Arba\'a','al-Khamis','al-Jum\'a','as-Sabt']
+      ar: { full: ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], short: ['أحد','اثن','ثلا','أرب','خمس','جمع','سبت'], narrow: ['ح','ن','ث','ر','خ','ج','س'] },
+      en: { full: ['al-Ahad','al-Ithnayn','ath-Thulatha','al-Arba\'a','al-Khamis','al-Jum\'a','as-Sabt'], short: ['Ahd','Ith','Thu','Arb','Kha','Jum','Sab'], narrow: ['A','I','T','A','K','J','S'] }
     }
   },
   rumi: {
@@ -237,8 +237,8 @@ const CALENDAR_DEFINITIONS = {
       de: ['Farwardin','Ordibehescht','Chordad','Tir','Mordad','Schahriwar','Mehr','Aban','Asar','Dey','Bahman','Esfand']
     },
     weekday_names: {
-      fa: ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'],
-      en: ['Yekshanbe','Doshanbe','Seshanbe','Chaharshanbe','Panjshanbe','Jom\'e','Shanbe']
+      fa: { full: ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'], short: ['۱ش','۲ش','۳ش','۴ش','۵ش','جم','شن'], narrow: ['ی','د','س','چ','پ','ج','ش'] },
+      en: { full: ['Yekshanbe','Doshanbe','Seshanbe','Chaharshanbe','Panjshanbe','Jom\'e','Shanbe'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   hebrew: {
@@ -262,8 +262,8 @@ const CALENDAR_DEFINITIONS = {
       de: ['Tischri','Cheschwan','Kislew','Tevet','Schwat','Adar I','Adar','Nisan','Ijjar','Siwan','Tammus','Aw','Elul']
     },
     weekday_names: {
-      he: ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'],
-      en: ['Yom Rishon','Yom Sheni','Yom Shlishi','Yom Revi\'i','Yom Chamishi','Yom Shishi','Shabbat']
+      he: { full: ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'], short: ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'], narrow: ['א','ב','ג','ד','ה','ו','ש'] },
+      en: { full: ['Yom Rishon','Yom Sheni','Yom Shlishi','Yom Revi\'i','Yom Chamishi','Yom Shishi','Shabbat'], short: ['Sun','Mon','Tue','Wed','Thu','Fri','Shb'], narrow: ['S','M','T','W','T','F','S'] }
     }
   },
   hindu: {
@@ -287,8 +287,8 @@ const CALENDAR_DEFINITIONS = {
       de: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashvina','Kartika','Margashirsha','Pausha','Magha','Phalguna']
     },
     weekday_names: {
-      hi: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],
-      en: ['Ravivaar','Somvaar','Mangalvaar','Budhvaar','Guruvaar','Shukravaar','Shanivaar']
+      hi: { full: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'], short: ['रवि','सोम','मंग','बुध','गुरु','शुक्र','शनि'], narrow: ['र','सो','मं','बु','गु','शु','श'] },
+      en: { full: ['Ravivaar','Somvaar','Mangalvaar','Budhvaar','Guruvaar','Shukravaar','Shanivaar'], short: ['Rav','Som','Man','Bud','Gur','Shu','Sha'], narrow: ['R','S','M','B','G','S','S'] }
     }
   },
   ethiopian: {
@@ -312,8 +312,8 @@ const CALENDAR_DEFINITIONS = {
       de: ['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene','Hamle','Nehase','Pagume']
     },
     weekday_names: {
-      am: ['እሑድ','ሰኞ','ማክሰኞ','ረቡዕ','ሐሙስ','ዓርብ','ቅዳሜ'],
-      en: ['Ehud','Segno','Maksegno','Rob','Hamus','Arb','Kidame']
+      am: { full: ['እሑድ','ሰኞ','ማክሰኞ','ረቡዕ','ሐሙስ','ዓርብ','ቅዳሜ'], short: ['እሑ','ሰኞ','ማክ','ረቡ','ሐሙ','ዓር','ቅዳ'], narrow: ['እ','ሰ','ማ','ረ','ሐ','ዓ','ቅ'] },
+      en: { full: ['Ehud','Segno','Maksegno','Rob','Hamus','Arb','Kidame'], short: ['Ehu','Seg','Mak','Rob','Ham','Arb','Kid'], narrow: ['E','S','M','R','H','A','K'] }
     }
   },
   coptic: {
@@ -336,7 +336,7 @@ const CALENDAR_DEFINITIONS = {
       de: ['Thout','Paopi','Hathor','Koiak','Tobi','Meschir','Paremhat','Parmouti','Paschons','Paoni','Epip','Mesori','Nasie']
     },
     weekday_names: {
-      en: ['Tkyriake','Pesnau','Pshoment','Peftoou','Ptiou','Psoou','Psabbaton']
+      en: { full: ['Tkyriake','Pesnau','Pshoment','Peftoou','Ptiou','Psoou','Psabbaton'], short: ['Tky','Pes','Psh','Pef','Pti','Pso','Psa'], narrow: ['T','P','P','P','P','P','P'] }
     }
   }
 };

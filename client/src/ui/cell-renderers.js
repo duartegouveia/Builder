@@ -725,8 +725,9 @@ export function buildCalendarPanel(calendarId, minUnit, maxUnit, components, edi
       const jdn = calendarToJDN(calendarId, currentComponents);
       if (jdn !== null) {
         const wd = weekdayFromJDN(jdn);
-        const wdNames = calDef.weekday_names && calDef.weekday_names[lang] ? calDef.weekday_names[lang] : (calDef.weekday_names && calDef.weekday_names['en'] ? calDef.weekday_names['en'] : null);
-        wdSpan.textContent = wdNames ? (wdNames[wd] || String(wd)) : '';
+        var wdNamesRaw = calDef.weekday_names && calDef.weekday_names[lang] ? calDef.weekday_names[lang] : (calDef.weekday_names && calDef.weekday_names['en'] ? calDef.weekday_names['en'] : null);
+        var wdArr = wdNamesRaw ? (typeof wdNamesRaw === 'object' && !Array.isArray(wdNamesRaw) ? (wdNamesRaw.short || wdNamesRaw.full) : wdNamesRaw) : null;
+        wdSpan.textContent = wdArr ? (wdArr[wd] || String(wd)) : '';
       } else {
         wdSpan.textContent = '';
       }

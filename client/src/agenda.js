@@ -102,7 +102,16 @@ function getCalMonthName(cal, month, lang, fmt) {
 }
 
 function getCalWeekdayName(cal, dowIndex, lang, fmt) {
+  if (fmt === 'min') fmt = 'narrow';
   if (cal === 'gregorian' || cal === 'gregorian_swatchbeats' || !calEngine) {
+    var def0 = calEngine && calEngine.CALENDAR_DEFINITIONS[cal];
+    if (def0 && def0.weekday_names) {
+      var lnames = def0.weekday_names[lang] || def0.weekday_names.en || def0.weekday_names[Object.keys(def0.weekday_names)[0]];
+      if (lnames) {
+        var arr = (typeof lnames === 'object' && !Array.isArray(lnames)) ? (lnames[fmt] || lnames.short || lnames.full) : lnames;
+        if (arr && arr[dowIndex] !== undefined) return arr[dowIndex];
+      }
+    }
     try {
       var d = new Date(2024, 0, dowIndex);
       return new Intl.DateTimeFormat(lang, { weekday: fmt || 'short' }).format(d);
@@ -113,11 +122,13 @@ function getCalWeekdayName(cal, dowIndex, lang, fmt) {
   var def = calEngine.CALENDAR_DEFINITIONS[cal];
   if (def && def.weekday_names) {
     var names = def.weekday_names[lang] || def.weekday_names.en || def.weekday_names[Object.keys(def.weekday_names)[0]];
-    if (names && names[dowIndex] !== undefined) {
-      var name = names[dowIndex];
-      if (fmt === 'short' && name.length > 3) return name.substring(0, 3);
-      if (fmt === 'min' && name.length > 1) return name.substring(0, 1);
-      return name;
+    if (names) {
+      if (typeof names === 'object' && !Array.isArray(names)) {
+        var arr2 = names[fmt] || names.short || names.full;
+        if (arr2 && arr2[dowIndex] !== undefined) return arr2[dowIndex];
+      } else if (names[dowIndex] !== undefined) {
+        return names[dowIndex];
+      }
     }
   }
   try {
@@ -505,18 +516,14 @@ function renderYearGrid(container) {
     title.addEventListener('click', ((mm) => () => drillToMonth(state.year, mm))(m));
     block.appendChild(title);
 
-    const weekdays = document.createElement('div');
-    weekdays.className = 'agenda-mini-weekdays';
+    const daysContainer = document.createElement('div');
+    daysContainer.className = 'agenda-mini-days';
     for (let wd = 0; wd < 7; wd++) {
       const wdEl = document.createElement('div');
       wdEl.className = 'agenda-mini-weekday';
-      wdEl.textContent = getCalWeekdayName(cal, wd, 'en', 'min');
-      weekdays.appendChild(wdEl);
+      wdEl.textContent = getCalWeekdayName(cal, wd, 'en', 'narrow');
+      daysContainer.appendChild(wdEl);
     }
-    block.appendChild(weekdays);
-
-    const daysContainer = document.createElement('div');
-    daysContainer.className = 'agenda-mini-days';
 
     const firstDay = getCalFirstDow(cal, state.year, m);
     const totalDays = getCalDaysInMonth(cal, state.year, m);

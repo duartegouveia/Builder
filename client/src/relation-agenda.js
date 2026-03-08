@@ -98,7 +98,16 @@
   }
 
   function getCalWeekdayName(cal, dowIndex, lang, fmt) {
+    if (fmt === 'min') fmt = 'narrow';
     if (cal === 'gregorian' || cal === 'gregorian_swatchbeats' || !calEngine) {
+      var def0 = calEngine && calEngine.CALENDAR_DEFINITIONS[cal];
+      if (def0 && def0.weekday_names) {
+        var lnames = def0.weekday_names[lang] || def0.weekday_names.en || def0.weekday_names[Object.keys(def0.weekday_names)[0]];
+        if (lnames) {
+          var arr = (typeof lnames === 'object' && !Array.isArray(lnames)) ? (lnames[fmt] || lnames.short || lnames.full) : lnames;
+          if (arr && arr[dowIndex] !== undefined) return arr[dowIndex];
+        }
+      }
       try {
         var d = new Date(2024, 0, dowIndex);
         return new Intl.DateTimeFormat(lang, { weekday: fmt || 'short' }).format(d);
@@ -109,10 +118,13 @@
     var def = calEngine.CALENDAR_DEFINITIONS[cal];
     if (def && def.weekday_names) {
       var names = def.weekday_names[lang] || def.weekday_names.en || def.weekday_names[Object.keys(def.weekday_names)[0]];
-      if (names && names[dowIndex] !== undefined) {
-        var name = names[dowIndex];
-        if (fmt === 'short' && name.length > 3) return name.substring(0, 3);
-        return name;
+      if (names) {
+        if (typeof names === 'object' && !Array.isArray(names)) {
+          var arr2 = names[fmt] || names.short || names.full;
+          if (arr2 && arr2[dowIndex] !== undefined) return arr2[dowIndex];
+        } else if (names[dowIndex] !== undefined) {
+          return names[dowIndex];
+        }
       }
     }
     try {
@@ -405,11 +417,18 @@
       hdr.textContent = getCalMonthName(cal, m, state.locale, 'short');
       hdr.onclick = function () { state.month = m; state.year = y; setView('month'); };
       box.appendChild(hdr);
-      weekdayHeaders(box, state.locale);
       var grid = el('div', 'rel-agenda-mini-grid');
+      for (var w = 0; w < 7; w++) {
+        var wh = el('span', 'rel-agenda-mini-wday');
+        wh.textContent = getCalWeekdayName(cal, w, state.locale, 'narrow');
+        grid.appendChild(wh);
+      }
       var fdow = getCalFirstDow(cal, y, m);
       for (var i = 0; i < fdow; i++) grid.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty'));
       for (var d = 1; d <= dim; d++) grid.appendChild(dayCell(y, m, d, idx, 'rel-agenda-mini-cell'));
+      var totalCells = fdow + dim;
+      var trailing = (7 - totalCells % 7) % 7;
+      for (var t = 0; t < trailing; t++) grid.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty'));
       box.appendChild(grid);
       parent.appendChild(box);
     }
@@ -464,6 +483,9 @@
       var dim = getCalDaysInMonth(cal, state.year, state.month);
       for (var i = 0; i < fdow; i++) grid.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty'));
       for (var d = 1; d <= dim; d++) grid.appendChild(dayCell(state.year, state.month, d, idx, ''));
+      var totalCells = fdow + dim;
+      var trailing = (7 - totalCells % 7) % 7;
+      for (var t = 0; t < trailing; t++) grid.appendChild(el('div', 'rel-agenda-cell rel-agenda-empty'));
       wrap.appendChild(grid);
     }
 
