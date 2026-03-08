@@ -524,6 +524,19 @@ function attachPanelEvents(panel, st) {
     });
   });
 
+  const userLevel = getLevelForScore(getInterfaceScore());
+  const activeGroup = panel.querySelector('.lesson-group[data-level="' + userLevel + '"]');
+  if (activeGroup) {
+    activeGroup.querySelectorAll(':scope > .lesson-group-items > .lesson-item.group-node').forEach(item => {
+      const children = item.nextElementSibling;
+      if (children && children.classList.contains('lesson-children') && children.classList.contains('collapsed')) {
+        children.classList.remove('collapsed');
+        const toggle = item.querySelector('.lesson-group-toggle');
+        if (toggle) toggle.textContent = '▼';
+      }
+    });
+  }
+
   panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
     _currentLessonId = null;
     _currentActionIdx = 0;
