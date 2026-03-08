@@ -3521,13 +3521,15 @@ function renderViewTabs() {
   
   // Add search input (only for table/cards views)
   if (showSearchAndActions) {
-    const hintBtn = document.createElement('button');
-    hintBtn.className = 'lesson-hint-icon';
-    hintBtn.setAttribute('data-testid', 'button-lesson-hint');
-    hintBtn.title = t('relation.lessons.lessons');
-    hintBtn.textContent = '🎓';
-    hintBtn.addEventListener('click', () => showLessonPanel(state));
-    tabsRight.appendChild(hintBtn);
+    if (shouldShowLessonIcon()) {
+      const hintBtn = document.createElement('button');
+      hintBtn.className = 'lesson-hint-icon';
+      hintBtn.setAttribute('data-testid', 'button-lesson-hint');
+      hintBtn.title = t('relation.lessons.lessons');
+      hintBtn.textContent = '🎓';
+      hintBtn.addEventListener('click', () => showLessonPanel(state));
+      tabsRight.appendChild(hintBtn);
+    }
 
     const searchWrapper = document.createElement('div');
     searchWrapper.className = 'quick-search-wrapper';
@@ -4225,7 +4227,8 @@ function initRelationInstance(container, relationData, options = {}) {
     : '';
   
   const badgeHtml = hasTableView ? `<span class="keyboard-help-badge" title="${t('relation.shortcuts.help_badge')}" data-i18n-title="relation.shortcuts.help_badge" data-testid="button-help-keyboard" style="${badgeDisplay}">ℹ</span>` : '';
-  const hasRightContent = searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
+  const lessonHintHtml = shouldShowLessonIcon() ? `<button class="lesson-hint-icon" data-testid="button-lesson-hint" title="${t('relation.lessons.lessons')}">🎓</button>` : '';
+  const hasRightContent = lessonHintHtml || searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
   
   const hasViewTabs = viewOptions.length > 0;
   const viewTabsStyle = hasViewTabs || hasRightContent ? 'margin-bottom: 1rem;' : 'display: none;';
@@ -4241,7 +4244,7 @@ function initRelationInstance(container, relationData, options = {}) {
           return `<button class="view-tab${idx === 0 ? ' active' : ''}" data-view="${viewKey}" data-testid="tab-${viewKey}">${icon} <span data-i18n="${i18nKey}">${label}</span></button>`;
         }).join('')}
       </div>` : ''}
-      ${hasRightContent ? `<div class="view-tabs-right">${searchHtml}${assocButtonsHtml}${newButtonHtml}${alwaysVisibleSelectHtml}${superadminSelectHtml}${badgeHtml}</div>` : ''}
+      ${hasRightContent ? `<div class="view-tabs-right">${lessonHintHtml}${searchHtml}${assocButtonsHtml}${newButtonHtml}${alwaysVisibleSelectHtml}${superadminSelectHtml}${badgeHtml}</div>` : ''}
     </div>
     
     <div class="view-table view-content">
@@ -4727,6 +4730,11 @@ function initInstanceEventListeners(st) {
   if (badge) {
     badge.addEventListener('mouseenter', showKeyboardHelpTooltip);
     badge.addEventListener('mouseleave', hideKeyboardHelpTooltip);
+  }
+
+  const lessonHintBtn = container.querySelector('.lesson-hint-icon');
+  if (lessonHintBtn) {
+    lessonHintBtn.addEventListener('click', () => showLessonPanel(st));
   }
   
   // Always-visible options menu event listener
