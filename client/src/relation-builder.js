@@ -2090,7 +2090,7 @@ function renderPagination(st = state) {
         <button class="btn-page btn-prev" ${!hasResults || currentPage === 1 ? 'disabled' : ''}>⟨</button>
         <span class="page-indicator">
           <input type="number" class="page-input" value="${currentPage}" min="${hasResults ? 1 : 0}" max="${totalPages}" ${!hasResults ? 'disabled' : ''} />
-          <span data-i18n="relation.pagination.of">${t('relation.pagination.of')} ${totalPages}</span>
+          <span data-i18n="relation.pagination.of">${t('relation.pagination.of')}\u00A0${totalPages}</span>
         </span>
         <button class="btn-page btn-next" ${!hasResults || currentPage >= totalPages ? 'disabled' : ''}>⟩</button>
         <button class="btn-page btn-last" ${!hasResults || currentPage >= totalPages ? 'disabled' : ''}>⟩⟩</button>
@@ -5280,7 +5280,7 @@ function renderPaginationWithState(st, paginationDiv) {
     </select>
     <button class="btn btn-sm page-btn" data-action="first" ${!hasResults || currentPage === 1 ? 'disabled' : ''}>«</button>
     <button class="btn btn-sm page-btn" data-action="prev" ${!hasResults || currentPage === 1 ? 'disabled' : ''}>‹</button>
-    <span class="page-info" data-i18n="relation.pagination.page">${t('relation.pagination.page')} ${currentPage} ${t('relation.pagination.of')} ${totalPages}</span>
+    <span class="page-info" data-i18n="relation.pagination.page">${t('relation.pagination.page')}\u00A0${currentPage}\u00A0${t('relation.pagination.of')}\u00A0${totalPages}</span>
     <button class="btn btn-sm page-btn" data-action="next" ${!hasResults || currentPage >= totalPages ? 'disabled' : ''}>›</button>
     <button class="btn btn-sm page-btn" data-action="last" ${!hasResults || currentPage >= totalPages ? 'disabled' : ''}>»</button>
   `;
