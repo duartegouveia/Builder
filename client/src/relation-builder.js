@@ -54,7 +54,7 @@ import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegati
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
-import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLessonIcon, markActionCompleted } from './ui/lesson-panel.js';
+import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLessonIcon, markActionCompleted, completeActionFlow } from './ui/lesson-panel.js';
 import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
@@ -5033,11 +5033,17 @@ setFeedbackDeps({
 setLessonPanelDeps({
   all_entities: all_entities,
   showFeedbackDialog: showFeedbackDialog,
-  enterDemoMode: enterDemoMode
+  enterDemoMode: enterDemoMode,
+  showToast: showToast,
+  showLessonPanel: function(st) { showLessonPanel(st); }
 });
 
 setDemoModeDeps({
   markActionCompleted: markActionCompleted,
+  showToast: showToast,
+  showLessonPanel: function(st) { showLessonPanel(st); },
+  closeLessonPanel: closeLessonPanel,
+  completeActionFlow: function(actionId, lessonId, st) { completeActionFlow(actionId, lessonId, st || state); },
   refreshLessonPanel: function(st) {
     const panel = document.querySelector('.lesson-panel');
     if (panel) {
@@ -5046,6 +5052,8 @@ setDemoModeDeps({
     }
   }
 });
+
+window.__relationState = state;
 
 /**
  * Wrapper for renderCardsView with state parameter.

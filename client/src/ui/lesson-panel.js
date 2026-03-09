@@ -602,3 +602,104 @@ function attachPanelEvents(panel, st) {
 export function shouldShowLessonIcon() {
   return getInterfaceScore() < 100;
 }
+
+export function completeActionFlow(actionId, lessonId, st) {
+  var teardownFn = window['__teardown_' + actionId];
+  if (typeof teardownFn === 'function') teardownFn();
+
+  markActionCompleted(actionId);
+
+  var actionUserEntity = getActionUserEntity();
+  if (actionUserEntity) {
+    var items = actionUserEntity.items || [];
+    var now = new Date().toISOString();
+    var username = getUsername();
+    var newId = String(-(items.length + 1));
+    var actionRef = {
+      pot: 'relation', guid: '', name: '',
+      columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+      rel_options: { editable: false },
+      items: [['-1', 'interface_class_action', String(actionId)]]
+    };
+    items.push([newId, username, actionRef, now, true, now]);
+    actionUserEntity.items = items;
+  }
+
+  var classUserEntity = getClassUserEntity();
+  if (classUserEntity) {
+    var cuItems = classUserEntity.items || [];
+    var cuUsername = getUsername();
+    var cuNow = new Date().toISOString();
+    var existing = cuItems.find(function(row) {
+      var uname = row[1];
+      var classVal = row[2];
+      if (uname !== cuUsername) return false;
+      if (classVal && typeof classVal === 'object' && classVal.items) {
+        return classVal.items.some(function(ref) { return String(ref[2]) === String(lessonId); });
+      }
+      return false;
+    });
+    if (!existing) {
+      var cuNewId = String(-(cuItems.length + 1));
+      var classRef = {
+        pot: 'relation', guid: '', name: '',
+        columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+        rel_options: { editable: false },
+        items: [['-1', 'interface_class', String(lessonId)]]
+      };
+      cuItems.push([cuNewId, cuUsername, classRef, cuNow, false, '']);
+      classUserEntity.items = cuItems;
+    }
+  }
+
+  var actions = getActionsForLesson(lessonId);
+  var completedActions = getCompletedActions();
+  var actionCols = getActionColumns();
+  var actionIdIdx = actionCols['ID'];
+  var allDone = actions.length > 0 && actions.every(function(a) { return !!completedActions[a[actionIdIdx]]; });
+
+  if (allDone) {
+    var lessons = getLessons();
+    var lessonCols = getLessonColumns();
+    var pointsIdx = lessonCols['Points'];
+    var lessonItem = lessons.find(function(l) { return String(l[lessonCols['ID']]) === String(lessonId); });
+    var pts = lessonItem ? (lessonItem[pointsIdx] || 0) : 0;
+
+    if (!getCompletedLessons()[lessonId]) {
+      markLessonCompleted(lessonId, pts);
+
+      if (classUserEntity) {
+        var cuItems2 = classUserEntity.items || [];
+        var cuUser = getUsername();
+        var cuRow = cuItems2.find(function(row) {
+          var classVal = row[2];
+          if (row[1] !== cuUser) return false;
+          if (classVal && typeof classVal === 'object' && classVal.items) {
+            return classVal.items.some(function(ref) { return String(ref[2]) === String(lessonId); });
+          }
+          return false;
+        });
+        if (cuRow) {
+          cuRow[4] = true;
+          cuRow[5] = new Date().toISOString();
+        }
+      }
+
+      if (_deps.showToast) {
+        _deps.showToast(tf('relation.lessons.points_credited', { points: pts }), 'success', 4000);
+      }
+    }
+  }
+
+  _currentLessonId = String(lessonId);
+  _currentActionIdx = 0;
+  var panel = document.querySelector('.lesson-panel');
+  if (panel) {
+    closeLessonPanel();
+  }
+  if (_deps.showLessonPanel) {
+    _deps.showLessonPanel(st);
+  } else {
+    showLessonPanel(st);
+  }
+}

@@ -2334,6 +2334,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.lessons.points_current": { pt: "Pontos: {current}", en: "Points: {current}", es: "Puntos: {current}", fr: "Points: {current}", it: "Punti: {current}", de: "Punkte: {current}" },
   "relation.lessons.points_remaining": { pt: "Faltam {remaining} para o próximo nível.", en: "{remaining} to next level.", es: "Faltan {remaining} para el siguiente nivel.", fr: "{remaining} pour le niveau suivant.", it: "Mancano {remaining} al prossimo livello.", de: "{remaining} bis zum nächsten Level." },
   "relation.lessons.points_unit": { pt: "pontos", en: "points", es: "puntos", fr: "points", it: "punti", de: "Punkte" },
+  "relation.lessons.points_credited": { pt: "+{points} pontos creditados!", en: "+{points} points credited!", es: "+{points} puntos acreditados!", fr: "+{points} points crédités !", it: "+{points} punti accreditati!", de: "+{points} Punkte gutgeschrieben!" },
   "relation.lessons.show_me": { pt: "Mostra-me", en: "Show me", es: "Muéstrame", fr: "Montre-moi", it: "Mostrami", de: "Zeig mir" },
   "relation.lessons.restart_lesson": { pt: "Reiniciar aula", en: "Restart lesson", es: "Reiniciar lección", fr: "Redémarrer la leçon", it: "Riavvia lezione", de: "Lektion neu starten" },
   "relation.lessons.previous_lesson": { pt: "Aula anterior", en: "Previous lesson", es: "Lección anterior", fr: "Leçon précédente", it: "Lezione precedente", de: "Vorherige Lektion" },
