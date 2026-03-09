@@ -354,7 +354,6 @@
   transition: opacity 0.3s;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
 }
 
 .demo-your-turn {

@@ -180,7 +180,7 @@ async function animateCursorFromTo(cursor, overlay, startX, startY, endX, endY, 
   cursor.style.transition = 'none';
   cursor.style.left = startX + 'px';
   cursor.style.top = startY + 'px';
-  cursor.style.transform = 'translate(-50%, -50%)';
+  cursor.style.transform = 'none';
   cursor.style.opacity = '1';
 
   await wait(100);
@@ -194,9 +194,9 @@ async function animateCursorFromTo(cursor, overlay, startX, startY, endX, endY, 
 
 async function simulateClickEffect(cursor) {
   cursor.style.transition = 'transform 0.15s ease-out';
-  cursor.style.transform = 'translate(-50%, -50%) scale(1.5)';
+  cursor.style.transform = 'scale(1.5)';
   await wait(150);
-  cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+  cursor.style.transform = 'none';
   await wait(150);
 }
 

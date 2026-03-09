@@ -691,12 +691,12 @@ export function completeActionFlow(actionId, lessonId, st) {
     }
   }
 
-  _currentLessonId = String(lessonId);
-  _currentActionIdx = 0;
   var panel = document.querySelector('.lesson-panel');
   if (panel) {
     closeLessonPanel();
   }
+  _currentLessonId = String(lessonId);
+  _currentActionIdx = 0;
   if (_deps.showLessonPanel) {
     _deps.showLessonPanel(st);
   } else {
