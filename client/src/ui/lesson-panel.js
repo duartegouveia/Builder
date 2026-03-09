@@ -4,9 +4,20 @@ let _deps = {};
 let _panelOpen = false;
 let _currentLessonId = null;
 let _currentActionIdx = 0;
+let _activeSetupActionId = null;
 
 export function setLessonPanelDeps(deps) {
   _deps = deps;
+}
+
+function teardownActiveAction() {
+  if (_activeSetupActionId !== null) {
+    var fn = window['__teardown_' + _activeSetupActionId];
+    if (typeof fn === 'function') {
+      try { fn(); } catch (e) { console.error('Teardown error for action', _activeSetupActionId, e); }
+    }
+    _activeSetupActionId = null;
+  }
 }
 
 function t(k) { return (window.t || function(x) { return x; })(k); }
@@ -293,6 +304,7 @@ export function showLessonPanel(st) {
 }
 
 export function closeLessonPanel() {
+  teardownActiveAction();
   _panelOpen = false;
   _currentLessonId = null;
   _currentActionIdx = 0;
@@ -525,6 +537,7 @@ function attachPanelEvents(panel, st) {
 
   panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
     item.addEventListener('click', () => {
+      teardownActiveAction();
       _currentLessonId = item.dataset.lessonId;
       _currentActionIdx = 0;
       renderPanelContent(panel, st);
@@ -556,6 +569,7 @@ function attachPanelEvents(panel, st) {
   }
 
   panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
+    teardownActiveAction();
     _currentLessonId = null;
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
@@ -570,12 +584,41 @@ function attachPanelEvents(panel, st) {
       const actions = getActionsForLesson(_currentLessonId);
       if (actions[actionIdx] && _deps.enterDemoMode) {
         const actionCols = getActionColumns();
+        teardownActiveAction();
         _deps.enterDemoMode(actions[actionIdx], actionCols, _currentLessonId, st);
       }
     });
   });
 
+  if (_currentLessonId) {
+    teardownActiveAction();
+    const actions = getActionsForLesson(_currentLessonId);
+    const completedActions = getCompletedActions();
+    const actionCols = getActionColumns();
+    const actionIdIdx = actionCols['ID'];
+    const setupCodeIdx = actionCols['SetupCode'];
+    for (let i = 0; i < actions.length; i++) {
+      const actionId = actions[i][actionIdIdx];
+      if (!completedActions[actionId]) {
+        const setupCode = actions[i][setupCodeIdx] || '';
+        if (setupCode) {
+          try {
+            const fn = new Function('st', 'document', 'window', 'return (async () => {\n' + setupCode + '\n})()');
+            fn(st, document, window).catch(function(err) {
+              console.error('SetupCode async error for action', actionId, err);
+            });
+            _activeSetupActionId = actionId;
+          } catch (err) {
+            console.error('SetupCode auto-run error:', err);
+          }
+        }
+        break;
+      }
+    }
+  }
+
   panel.querySelector('.lesson-restart-btn')?.addEventListener('click', () => {
+    teardownActiveAction();
     const actions = getActionsForLesson(_currentLessonId);
     const actionCols = getActionColumns();
     const actionIdIdx = actionCols['ID'];
