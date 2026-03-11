@@ -41,7 +41,18 @@
 }
 
 .cdm-nav-menu .rel-menu-submenu {
-  background: var(--bg-primary, var(--white));
+  background: var(--card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 0.3rem 0;
+  margin-top: 0.15rem;
+}
+
+.cdm-nav-menu .rel-menu-item {
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  padding: 0.3rem 0.75rem;
 }
 
 .cdm-nav-menu .rel-menu-item:hover,
