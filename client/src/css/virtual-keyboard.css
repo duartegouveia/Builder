@@ -900,7 +900,7 @@
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: white;
+  background: var(--bg-input, var(--white));
   cursor: pointer;
   transition: all 0.15s ease;
 }

@@ -598,7 +598,7 @@
 
 /* Paper Form Styles */
 .paper-form-content {
-  background: white;
+  background: var(--white);
   font-family: var(--font-sans);
 }
 
@@ -654,7 +654,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  background: white;
+  background: var(--bg-input, var(--white));
 }
 
 .row-operation-content .relation-input:focus,

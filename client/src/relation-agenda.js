@@ -556,7 +556,7 @@
       var row = el('div', 'rel-agenda-weekdays');
       for (var i = 0; i < 7; i++) {
         var h = el('span', 'rel-agenda-wday');
-        h.textContent = getCalWeekdayName(state.calendarType, i, locale, 'short');
+        h.textContent = getCalWeekdayName(state.calendarType, i, locale, 'narrow');
         row.appendChild(h);
       }
       wrap.appendChild(row);
@@ -605,7 +605,7 @@
       headerRow.appendChild(el('span', 'rel-agenda-year-rows-header-spacer'));
       for (var i = 0; i < maxSlots; i++) {
         var wh = el('span', 'rel-agenda-year-rows-header-cell');
-        wh.textContent = getCalWeekdayName(cal, i % 7, state.locale, 'short');
+        wh.textContent = getCalWeekdayName(cal, i % 7, state.locale, 'narrow');
         headerRow.appendChild(wh);
       }
       rows.appendChild(headerRow);
