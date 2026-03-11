@@ -13,3 +13,39 @@
 .cdm-nav-menu .rel-menu-bar {
   width: 100%;
 }
+
+.cdm-nav-menu .rel-menu-horizontal {
+  background: transparent;
+  border-bottom: none;
+  padding: 0;
+}
+
+.cdm-nav-menu .rel-menu-top-item {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--foreground);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.75rem;
+}
+
+.cdm-nav-menu .rel-menu-top-item:hover,
+.cdm-nav-menu .rel-menu-top-item:focus {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.cdm-nav-menu .rel-menu-top-item.submenu-open {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.cdm-nav-menu .rel-menu-submenu {
+  background: var(--bg-primary, var(--white));
+}
+
+.cdm-nav-menu .rel-menu-item:hover,
+.cdm-nav-menu .rel-menu-item:focus {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
