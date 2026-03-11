@@ -750,7 +750,7 @@ export function buildRelOptionsPanel(st, reRender) {
   const allAlwaysVisible = ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Enter', 'Template Exit', 'Template Apply', 'Give Feedback', 'Lessons'];
   body.appendChild(makeChecklistSection('relation.structure.ro_always_visible', 'general_always_visible_options', allAlwaysVisible));
 
-  const allSuperadminOptions = ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'];
+  const allSuperadminOptions = ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'CDM Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'];
   body.appendChild(makeChecklistSection('relation.structure.ro_superadmin_options', 'general_superadmin_options', allSuperadminOptions));
 
   const allLineActions = ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'];

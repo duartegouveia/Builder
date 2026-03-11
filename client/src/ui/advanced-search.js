@@ -2133,6 +2133,7 @@ function getOperationsMap() {
     'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
     'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') },
     'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') },
+    'CDM Menu': { value: 'cdm-menu-toggle', icon: '📦', label: t('relation.cdm.menu_cdm') },
     'Give Feedback': { value: 'give-feedback', icon: '💬', label: t('relation.feedback.give_feedback') },
     'Lessons': { value: 'open-lessons', icon: '🎓', label: t('relation.lessons.lessons') }
   };
@@ -2378,6 +2379,11 @@ export function handleAlwaysVisibleAction(st, action) {
         nav.style.display = nav.style.display === 'none' ? '' : 'none';
       }
     }
+    return;
+  }
+
+  if (action === 'cdm-menu-toggle') {
+    if (_deps.toggleCdmMenu) _deps.toggleCdmMenu();
     return;
   }
 
