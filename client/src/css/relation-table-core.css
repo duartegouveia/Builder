@@ -66,10 +66,6 @@
   z-index: 10;
 }
 
-:root:not([data-theme="dark"]) .relation-table th {
-  background: var(--palette-1-tint-1);
-}
-
 .relation-th-content {
   display: flex;
   flex-direction: column;

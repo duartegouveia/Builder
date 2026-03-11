@@ -27,10 +27,6 @@
   color: var(--palette-3-shade-2);
 }
 
-:root:not([data-theme="dark"]) .stats-panel-header {
-  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
-}
-
 .stats-panel-content {
   padding: var(--space-3);
   overflow-y: auto;

@@ -22,10 +22,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-:root:not([data-theme="dark"]) .column-menu-header {
-  background: linear-gradient(135deg, var(--palette-3-tint-2) 0%, var(--palette-3-tint-1) 100%);
-}
-
 .column-menu-accordion {
   display: flex;
   flex-direction: column;

@@ -5,29 +5,24 @@
    light mode only via :root:not([data-theme="dark"]) in component files.
    This file provides dark mode specific backgrounds, text and border tweaks. */
 
-/* --- Headers: subtle slate gradient + colored border accent --- */
+/* --- Headers: flat background + colored border accent --- */
 [data-theme="dark"] .relation-table th {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
 [data-theme="dark"] .nested-relation-table th {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   border-bottom: 2px solid var(--palette-1);
 }
 
 [data-theme="dark"] .column-menu-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
 [data-theme="dark"] .stats-panel-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
 }
 
 [data-theme="dark"] .ai-panel-header {
-  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
   color: var(--palette-3);
   border-bottom-color: var(--slate-300);
 }

@@ -76,7 +76,7 @@
   .rel-agenda-year-grid { grid-template-columns: repeat(2, 1fr); }
   .rel-agenda-modes { flex-wrap: wrap; }
 }
-.agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border, #ccc); background: #fff; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border, #ccc); background: var(--bg-input, var(--white)); border-radius: 4px; cursor: pointer; font-size: 14px; }
 @media (max-width: 480px) {
   .rel-agenda-year-grid { grid-template-columns: 1fr; }
   .rel-agenda-nav { gap: var(--space-1); }
