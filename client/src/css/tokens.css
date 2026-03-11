@@ -408,6 +408,8 @@
 }
 
 [data-visual-theme="warm"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #451a03;
   --primary-100: #78350f;
   --primary-200: #92400e;
@@ -435,6 +437,8 @@
 }
 
 [data-visual-theme="cool"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #1e1b4b;
   --primary-100: #312e81;
   --primary-200: #3730a3;
@@ -525,6 +529,8 @@
 }
 
 [data-visual-theme="ocean"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #082f49;
   --primary-100: #0c4a6e;
   --primary-200: #075985;
@@ -552,6 +558,8 @@
 }
 
 [data-visual-theme="forest"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #052e16;
   --primary-100: #14532d;
   --primary-200: #166534;
@@ -579,6 +587,8 @@
 }
 
 [data-visual-theme="rose"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #4c0519;
   --primary-100: #881337;
   --primary-200: #9f1239;
@@ -606,6 +616,8 @@
 }
 
 [data-visual-theme="violet"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #2e1065;
   --primary-100: #4c1d95;
   --primary-200: #5b21b6;
@@ -658,6 +670,8 @@
 }
 
 [data-visual-theme="spring"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #022c22;
   --primary-100: #064e3b;
   --primary-200: #065f46;
@@ -687,6 +701,8 @@
 }
 
 [data-visual-theme="summer"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #431407;
   --primary-100: #7c2d12;
   --primary-200: #9a3412;
@@ -716,6 +732,8 @@
 }
 
 [data-visual-theme="autumn"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #3b1a04;
   --primary-100: #5c2a0e;
   --primary-200: #78350f;
@@ -747,6 +765,8 @@
 }
 
 [data-visual-theme="winter"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #083344;
   --primary-100: #164e63;
   --primary-200: #155e75;
@@ -818,6 +838,8 @@
 }
 
 [data-visual-theme="retro"][data-theme="dark"] {
+  --slate-50: #11111b;
+  --slate-100: #181825;
   --primary-50: #3b2a06;
   --primary-100: #5c3310;
   --primary-200: #713f12;
