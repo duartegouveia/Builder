@@ -1,9 +1,9 @@
 /* ===== AGENDA VIEW ===== */
 .rel-agenda-container { width: 100%; padding: var(--space-2); }
 .rel-agenda-nav { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; flex-wrap: wrap; }
-.rel-agenda-nav-btn { padding: 4px 10px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-base); }
+.rel-agenda-nav-btn { padding: 4px 10px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); color: var(--foreground); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-base); }
 .rel-agenda-nav-btn:hover { background: var(--bg-hover, var(--slate-200)); }
-.rel-agenda-title { font-weight: var(--font-semibold); font-size: var(--text-md); min-width: 140px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 0; }
+.rel-agenda-title { font-weight: var(--font-semibold); font-size: var(--text-md); min-width: 140px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 0; color: var(--foreground); }
 .rel-agenda-editable { cursor: pointer; border-bottom: 1px dashed var(--text-secondary, #aaa); padding: 0 2px; border-radius: 2px; transition: background 0.15s, color 0.15s; }
 .rel-agenda-editable:hover { background: var(--bg-hover, var(--slate-200)); color: var(--accent-color, var(--primary-400)); }
 .rel-agenda-title-sep { white-space: pre; }
@@ -12,15 +12,15 @@
 .rel-agenda-editable-input-year { width: 70px; }
 .rel-agenda-editable-input-day { width: 45px; }
 .rel-agenda-editable-input-month { width: auto; min-width: 100px; }
-.rel-agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-sm); }
+.rel-agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); color: var(--foreground); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-sm); }
 .rel-agenda-modes { display: flex; gap: var(--space-1); margin-left: auto; }
-.rel-agenda-mode-btn { padding: 4px 10px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-sm); text-transform: capitalize; }
+.rel-agenda-mode-btn { padding: 4px 10px; border: 1px solid var(--border); background: var(--bg-secondary, var(--slate-100)); color: var(--foreground); border-radius: var(--radius-xs); cursor: pointer; font-size: var(--text-sm); text-transform: capitalize; }
 .rel-agenda-mode-btn:hover { background: var(--bg-hover, var(--slate-200)); }
 .rel-agenda-mode-btn.active { background: var(--accent-color, var(--primary-400)); color: var(--white); border-color: var(--accent-color, var(--primary-400)); }
 .rel-agenda-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
 .rel-agenda-wday { text-align: center; font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-secondary, var(--slate-500)); padding: 2px 0; }
 .rel-agenda-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
-.rel-agenda-cell { min-height: 32px; border: 1px solid var(--border); padding: var(--space-1); position: relative; cursor: pointer; font-size: var(--text-xs); background: var(--bg-surface, var(--white)); display: flex; flex-direction: column; align-items: center; }
+.rel-agenda-cell { min-height: 32px; border: 1px solid var(--border); padding: var(--space-1); position: relative; cursor: pointer; font-size: var(--text-xs); background: var(--bg-surface, var(--white)); color: var(--foreground); display: flex; flex-direction: column; align-items: center; }
 .rel-agenda-cell:hover { background: var(--bg-hover, var(--primary-50)); }
 .rel-agenda-cell.rel-agenda-today { border-color: var(--accent-color, var(--primary-400)); background: var(--primary-alpha); font-weight: 700; }
 .rel-agenda-cell.rel-agenda-sunday { color: var(--error-500); }
@@ -34,7 +34,7 @@
 .rel-agenda-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .rel-agenda-year-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: var(--space-2) 0; }
 .rel-agenda-mini-month { border: 1px solid var(--border); border-radius: var(--radius-xs); padding: var(--space-1); }
-.rel-agenda-mini-title { font-weight: var(--font-semibold); font-size: var(--text-sm); text-align: center; padding: var(--space-1) 0; cursor: pointer; }
+.rel-agenda-mini-title { font-weight: var(--font-semibold); font-size: var(--text-sm); text-align: center; padding: var(--space-1) 0; cursor: pointer; color: var(--foreground); }
 .rel-agenda-mini-title:hover { color: var(--accent-color, var(--primary-400)); }
 .rel-agenda-mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
 .rel-agenda-mini-wday { text-align: center; font-size: 9px; font-weight: var(--font-semibold); color: var(--text-secondary, var(--slate-500)); padding: 0; line-height: 1; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; }
@@ -45,7 +45,7 @@
 .rel-agenda-year-rows-header-spacer { min-width: 70px; }
 .rel-agenda-year-rows-header-cell { text-align: center; font-size: 8px; font-weight: var(--font-semibold); color: var(--text-secondary, var(--slate-500)); padding: 1px 0; min-height: 22px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rel-agenda-row { display: grid; grid-template-columns: 70px repeat(37, 1fr); gap: 1px; align-items: center; }
-.rel-agenda-row-label { min-width: 70px; font-weight: var(--font-semibold); font-size: var(--text-sm); cursor: pointer; }
+.rel-agenda-row-label { min-width: 70px; font-weight: var(--font-semibold); font-size: var(--text-sm); cursor: pointer; color: var(--foreground); }
 .rel-agenda-row-label:hover { color: var(--accent-color, var(--primary-400)); }
 .rel-agenda-row-cell { min-height: 22px; min-width: 22px; font-size: var(--text-2xs); padding: 1px; box-sizing: border-box; }
 .rel-agenda-row-cell .rel-agenda-day-num { font-size: var(--text-2xs); }
@@ -76,7 +76,7 @@
   .rel-agenda-year-grid { grid-template-columns: repeat(2, 1fr); }
   .rel-agenda-modes { flex-wrap: wrap; }
 }
-.agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border, #ccc); background: var(--bg-input, var(--white)); border-radius: 4px; cursor: pointer; font-size: 14px; }
+.agenda-cal-select { padding: 4px 8px; border: 1px solid var(--border, #ccc); background: var(--bg-input, var(--white)); color: var(--foreground); border-radius: 4px; cursor: pointer; font-size: 14px; }
 @media (max-width: 480px) {
   .rel-agenda-year-grid { grid-template-columns: 1fr; }
   .rel-agenda-nav { gap: var(--space-1); }
