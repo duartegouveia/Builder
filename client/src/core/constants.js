@@ -114,6 +114,7 @@ export const ALL_FILES_JS = [
   'ui/schema-nav.js',
   'ui/cdm-menu.js',
   'cdm/cdm-entities.js',
+  'cdm/cdm-i18n.js',
   'agenda.js',
   'code-editor.js',
   'experiment-calc.js',

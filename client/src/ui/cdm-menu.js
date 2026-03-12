@@ -1,4 +1,5 @@
 import { CDM_ENTITY_REGISTRY } from '../cdm/cdm-entities.js';
+import { CDM_I18N } from '../cdm/cdm-i18n.js';
 
 var _initialized = false;
 
@@ -7,6 +8,43 @@ export function toggleCdmMenu() {
   if (!nav) return;
   var isHidden = nav.style.display === 'none' || nav.style.display === '';
   nav.style.display = isHidden ? 'flex' : 'none';
+}
+
+function applyCdmI18n(entityJson, entityKey) {
+  var i18n = CDM_I18N[entityKey];
+  if (!i18n) return entityJson;
+
+  var enriched = JSON.parse(JSON.stringify(entityJson));
+
+  if (i18n.title) {
+    enriched.title = i18n.title;
+  }
+  if (i18n.desc) {
+    enriched._i18n_desc = i18n.desc;
+  }
+
+  var columns = enriched.columns;
+  if (!columns) return enriched;
+
+  for (var colName in columns) {
+    var attrI18n = i18n.attrs && i18n.attrs[colName];
+    if (!attrI18n) continue;
+
+    var colDef = columns[colName];
+
+    if (typeof colDef === 'string') {
+      columns[colName] = {
+        attribute_kind: [colDef],
+        name: attrI18n.display || colName,
+        description: attrI18n.desc || ''
+      };
+    } else if (typeof colDef === 'object') {
+      if (attrI18n.display) colDef.name = attrI18n.display;
+      if (attrI18n.desc) colDef.description = attrI18n.desc;
+    }
+  }
+
+  return enriched;
 }
 
 export function initCdmMenu(loadRelationFn) {
@@ -80,7 +118,8 @@ export function initCdmMenu(loadRelationFn) {
           var entityKey = menuMapping[i][1];
           var entityJson = CDM_ENTITY_REGISTRY[entityKey];
           if (entityJson && loadRelationFn) {
-            loadRelationFn(entityJson);
+            var enriched = applyCdmI18n(entityJson, entityKey);
+            loadRelationFn(enriched);
           }
           break;
         }
