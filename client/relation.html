@@ -198,9 +198,58 @@
               <span class="rel-menu-label" data-i18n="relation.cdm.core">Core</span>
               <span class="rel-menu-arrow">▾</span>
               <ul class="rel-menu-submenu">
-                <li class="rel-menu-item" data-testid="cdm-account">
-                  <span class="rel-menu-label" data-i18n="relation.cdm.account">Conta</span>
-                </li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.people">Pessoas</span></li>
+                <li class="rel-menu-item" data-testid="cdm-account"><span class="rel-menu-label" data-i18n="relation.cdm.account">Conta</span></li>
+                <li class="rel-menu-item" data-testid="cdm-contact"><span class="rel-menu-label" data-i18n="relation.cdm.contact">Contacto</span></li>
+                <li class="rel-menu-item" data-testid="cdm-user"><span class="rel-menu-label" data-i18n="relation.cdm.user">Utilizador</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.activities">Atividades</span></li>
+                <li class="rel-menu-item" data-testid="cdm-activity"><span class="rel-menu-label" data-i18n="relation.cdm.activity">Atividade</span></li>
+                <li class="rel-menu-item" data-testid="cdm-appointment"><span class="rel-menu-label" data-i18n="relation.cdm.appointment">Compromisso</span></li>
+                <li class="rel-menu-item" data-testid="cdm-email"><span class="rel-menu-label" data-i18n="relation.cdm.email">Email</span></li>
+                <li class="rel-menu-item" data-testid="cdm-fax"><span class="rel-menu-label" data-i18n="relation.cdm.fax">Fax</span></li>
+                <li class="rel-menu-item" data-testid="cdm-letter"><span class="rel-menu-label" data-i18n="relation.cdm.letter">Carta</span></li>
+                <li class="rel-menu-item" data-testid="cdm-phone_call"><span class="rel-menu-label" data-i18n="relation.cdm.phone_call">Chamada</span></li>
+                <li class="rel-menu-item" data-testid="cdm-recurring_appointment"><span class="rel-menu-label" data-i18n="relation.cdm.recurring_appointment">Compromisso Recorrente</span></li>
+                <li class="rel-menu-item" data-testid="cdm-social_activity"><span class="rel-menu-label" data-i18n="relation.cdm.social_activity">Atividade Social</span></li>
+                <li class="rel-menu-item" data-testid="cdm-task"><span class="rel-menu-label" data-i18n="relation.cdm.task">Tarefa</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.organization">Organização</span></li>
+                <li class="rel-menu-item" data-testid="cdm-business_unit"><span class="rel-menu-label" data-i18n="relation.cdm.business_unit">Unidade de Negócio</span></li>
+                <li class="rel-menu-item" data-testid="cdm-organization"><span class="rel-menu-label" data-i18n="relation.cdm.organization">Organização</span></li>
+                <li class="rel-menu-item" data-testid="cdm-team"><span class="rel-menu-label" data-i18n="relation.cdm.team">Equipa</span></li>
+                <li class="rel-menu-item" data-testid="cdm-team_membership"><span class="rel-menu-label" data-i18n="relation.cdm.team_membership">Membro de Equipa</span></li>
+                <li class="rel-menu-item" data-testid="cdm-territory"><span class="rel-menu-label" data-i18n="relation.cdm.territory">Território</span></li>
+                <li class="rel-menu-item" data-testid="cdm-position"><span class="rel-menu-label" data-i18n="relation.cdm.position">Posição</span></li>
+                <li class="rel-menu-item" data-testid="cdm-owner"><span class="rel-menu-label" data-i18n="relation.cdm.owner">Proprietário</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.knowledge">Conhecimento</span></li>
+                <li class="rel-menu-item" data-testid="cdm-knowledge_article"><span class="rel-menu-label" data-i18n="relation.cdm.knowledge_article">Artigo de Conhecimento</span></li>
+                <li class="rel-menu-item" data-testid="cdm-knowledge_article_category"><span class="rel-menu-label" data-i18n="relation.cdm.knowledge_article_category">Categoria de Artigo</span></li>
+                <li class="rel-menu-item" data-testid="cdm-knowledge_article_views"><span class="rel-menu-label" data-i18n="relation.cdm.knowledge_article_views">Visualizações</span></li>
+                <li class="rel-menu-item" data-testid="cdm-knowledge_base_record"><span class="rel-menu-label" data-i18n="relation.cdm.knowledge_base_record">Registo Base</span></li>
+                <li class="rel-menu-item" data-testid="cdm-article"><span class="rel-menu-label" data-i18n="relation.cdm.article">Artigo</span></li>
+                <li class="rel-menu-item" data-testid="cdm-article_comment"><span class="rel-menu-label" data-i18n="relation.cdm.article_comment">Comentário</span></li>
+                <li class="rel-menu-item" data-testid="cdm-article_template"><span class="rel-menu-label" data-i18n="relation.cdm.article_template">Modelo de Artigo</span></li>
+                <li class="rel-menu-item" data-testid="cdm-note"><span class="rel-menu-label" data-i18n="relation.cdm.note">Nota</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.service">Serviço</span></li>
+                <li class="rel-menu-item" data-testid="cdm-queue"><span class="rel-menu-label" data-i18n="relation.cdm.queue">Fila</span></li>
+                <li class="rel-menu-item" data-testid="cdm-queue_item"><span class="rel-menu-label" data-i18n="relation.cdm.queue_item">Item da Fila</span></li>
+                <li class="rel-menu-item" data-testid="cdm-sla"><span class="rel-menu-label" data-i18n="relation.cdm.sla">SLA</span></li>
+                <li class="rel-menu-item" data-testid="cdm-sla_item"><span class="rel-menu-label" data-i18n="relation.cdm.sla_item">Item de SLA</span></li>
+                <li class="rel-menu-item" data-testid="cdm-sla_kpi_instance"><span class="rel-menu-label" data-i18n="relation.cdm.sla_kpi_instance">KPI de SLA</span></li>
+                <li class="rel-menu-item" data-testid="cdm-feedback"><span class="rel-menu-label" data-i18n="relation.cdm.feedback">Feedback</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.relationships">Relações</span></li>
+                <li class="rel-menu-item" data-testid="cdm-connection"><span class="rel-menu-label" data-i18n="relation.cdm.connection">Conexão</span></li>
+                <li class="rel-menu-item" data-testid="cdm-connection_role"><span class="rel-menu-label" data-i18n="relation.cdm.connection_role">Papel de Conexão</span></li>
+                <li class="rel-menu-item" data-testid="cdm-customer_relationship"><span class="rel-menu-label" data-i18n="relation.cdm.customer_relationship">Relação com Cliente</span></li>
+                <li class="rel-menu-item" data-testid="cdm-activity_party"><span class="rel-menu-label" data-i18n="relation.cdm.activity_party">Parte da Atividade</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.goals">Objetivos</span></li>
+                <li class="rel-menu-item" data-testid="cdm-goal"><span class="rel-menu-label" data-i18n="relation.cdm.goal">Objetivo</span></li>
+                <li class="rel-menu-item" data-testid="cdm-goal_metric"><span class="rel-menu-label" data-i18n="relation.cdm.goal_metric">Métrica</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.social">Social</span></li>
+                <li class="rel-menu-item" data-testid="cdm-social_profile"><span class="rel-menu-label" data-i18n="relation.cdm.social_profile">Perfil Social</span></li>
+                <li class="rel-menu-separator"><span data-i18n="relation.cdm.group.system">Sistema</span></li>
+                <li class="rel-menu-item" data-testid="cdm-currency"><span class="rel-menu-label" data-i18n="relation.cdm.currency">Moeda</span></li>
+                <li class="rel-menu-item" data-testid="cdm-address"><span class="rel-menu-label" data-i18n="relation.cdm.address">Endereço</span></li>
+                <li class="rel-menu-item" data-testid="cdm-email_signature"><span class="rel-menu-label" data-i18n="relation.cdm.email_signature">Assinatura de Email</span></li>
               </ul>
             </div>
           </div>

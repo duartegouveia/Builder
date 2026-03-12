@@ -113,6 +113,7 @@ export const ALL_FILES_JS = [
   'core/templates.js',
   'ui/schema-nav.js',
   'ui/cdm-menu.js',
+  'cdm/cdm-entities.js',
   'agenda.js',
   'code-editor.js',
   'experiment-calc.js',

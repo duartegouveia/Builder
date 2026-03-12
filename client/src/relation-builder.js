@@ -59,6 +59,7 @@ import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js'
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
 import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
+import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, showTemplateEnterDialog, showTemplateApplyDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
@@ -7085,7 +7086,12 @@ function init() {
     };
   }
 
-  initCdmMenu();
+  ALL_CDM_ENTITIES.forEach(function(entity) {
+    if (entity && entity.name && !all_entities[entity.name]) {
+      all_entities[entity.name] = entity;
+    }
+  });
+  initCdmMenu(loadRelationFromEntity);
 
   const _urlParams = new URLSearchParams(window.location.search);
   const _openTabToken = _urlParams.get('open_tab_token');
