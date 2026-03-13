@@ -530,8 +530,21 @@
       var cell = el('div', 'rel-agenda-cell' + (extraCls ? ' ' + extraCls : ''));
       var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: y, month: m, day: d }) : 0;
       var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
-      if (dow === 0) cell.classList.add('rel-agenda-sunday');
-      if (dow === 6) cell.classList.add('rel-agenda-saturday');
+      var calDef = calEngine ? calEngine.CALENDAR_DEFINITIONS[cal] : null;
+      if (calDef && calDef.rest_decade_day) {
+        if (m === 13) {
+          cell.classList.add('rel-agenda-holiday');
+        } else {
+          var dayInDecade = ((d - 1) % 10) + 1;
+          if (dayInDecade === calDef.rest_decade_day) cell.classList.add('rel-agenda-rest-primary');
+        }
+      } else if (calDef && calDef.rest_days) {
+        if (calDef.rest_days[0] !== undefined && dow === calDef.rest_days[0]) cell.classList.add('rel-agenda-rest-primary');
+        if (calDef.rest_days[1] !== undefined && dow === calDef.rest_days[1]) cell.classList.add('rel-agenda-rest-secondary');
+      } else {
+        if (dow === 0) cell.classList.add('rel-agenda-rest-primary');
+        if (dow === 6) cell.classList.add('rel-agenda-rest-secondary');
+      }
       if (isTodayInCal(cal, y, m, d)) cell.classList.add('rel-agenda-today');
       var num = el('span', 'rel-agenda-day-num');
       num.textContent = d;
@@ -646,10 +659,21 @@
     function hourLabels() {
       var arr = [];
       if (state.calendarType === 'gregorian_swatchbeats') {
-        for (var b = 0; b < 1000; b += 42) arr.push('@' + String(b).padStart(3, '0'));
+        for (var h = 0; h < 24; h++) {
+          var beat = Math.round(h * 1000 / 24);
+          var beatStr = '@' + String(beat).padStart(3, '0');
+          var localTime = '';
+          if (calEngine) {
+            var utc = calEngine.swatchBeatsToTime(beat);
+            var userOffset = window.currentUserUTC || 0;
+            var local = calEngine.applyTimezoneOffset(utc.hours, utc.minutes, 0, userOffset);
+            localTime = pad(local.hours) + ':' + pad(local.minutes);
+          }
+          arr.push({ beat: beatStr, local: localTime });
+        }
         return arr;
       }
-      for (var h = 0; h < 24; h++) arr.push(pad(h) + ':00');
+      for (var h = 0; h < 24; h++) arr.push({ beat: pad(h) + ':00', local: '' });
       return arr;
     }
 
@@ -682,7 +706,14 @@
       hours.forEach(function (lbl) {
         var row = el('div', 'rel-agenda-week-row');
         var hlbl = el('div', 'rel-agenda-hour-label');
-        hlbl.textContent = lbl;
+        var beatSpan = el('span', 'rel-agenda-hour-beat');
+        beatSpan.textContent = lbl.beat;
+        hlbl.appendChild(beatSpan);
+        if (lbl.local) {
+          var localSpan = el('span', 'rel-agenda-hour-local');
+          localSpan.textContent = lbl.local;
+          hlbl.appendChild(localSpan);
+        }
         row.appendChild(hlbl);
         days.forEach(function (dd) {
           var cell = el('div', 'rel-agenda-week-cell');
@@ -717,7 +748,14 @@
       hours.forEach(function (lbl) {
         var row = el('div', 'rel-agenda-day-row');
         var hlbl = el('div', 'rel-agenda-hour-label');
-        hlbl.textContent = lbl;
+        var beatSpan = el('span', 'rel-agenda-hour-beat');
+        beatSpan.textContent = lbl.beat;
+        hlbl.appendChild(beatSpan);
+        if (lbl.local) {
+          var localSpan = el('span', 'rel-agenda-hour-local');
+          localSpan.textContent = lbl.local;
+          hlbl.appendChild(localSpan);
+        }
         row.appendChild(hlbl);
         var cell = el('div', 'rel-agenda-day-cell');
         row.appendChild(cell);
