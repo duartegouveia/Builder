@@ -325,12 +325,20 @@ export function renderCardsView(st = state) {
   const numCols = st.columnNames.length;
   const gridCols = Math.min(numCols, 4);
   
+  const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
   pageIndices.forEach((rowIdx, i) => {
     const row = st.relation.items[rowIdx];
     const isSelected = getSelectedRows(st).has(rowIdx);
     const isHighlighted = getHighlightedRow(st) === rowIdx;
+    let isLeaf = false;
+    if (showHierarchy && idColIdx >= 0 && row) {
+      const itemId = row[idColIdx];
+      if (itemId !== null && itemId !== undefined && countDirectChildren(st, itemId) === 0) {
+        isLeaf = true;
+      }
+    }
     
-    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + '" data-row-idx="' + rowIdx + '" style="--card-grid-cols: ' + gridCols + ';">';
+    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + (isLeaf ? ' leaf-node' : '') + '" data-row-idx="' + rowIdx + '"' + (isLeaf ? ' data-leaf="true"' : '') + ' style="--card-grid-cols: ' + gridCols + ';">';
     cardsHtml += '<div class="data-card-header">';
     cardsHtml += '<input type="checkbox" class="data-card-checkbox" ' + (isSelected ? 'checked' : '') + ' data-row-idx="' + rowIdx + '">';
     cardsHtml += '<span class="data-card-id">#' + (rowIdx + 1) + '</span>';
@@ -510,6 +518,9 @@ export function renderCardsView(st = state) {
   });
   
   cardsContent.querySelectorAll('.data-card').forEach(card => {
+    if (showHierarchy && !card.dataset.leaf) {
+      card.style.cursor = 'pointer';
+    }
     card.addEventListener('click', (e) => {
       if (e.target.closest('input, [data-type="relation"]')) return;
       
@@ -530,6 +541,7 @@ export function renderCardsView(st = state) {
       if (e.target.closest('input, button, select, textarea, [type="checkbox"]')) return;
       const rowIdx = parseInt(card.dataset.rowIdx);
       if (shouldShowHierarchy(st)) {
+        if (card.dataset.leaf) return;
         navigateHierarchyDown(rowIdx, st);
       } else if (_deps.handleRowOperation) {
         const dblAction = st.rel_options.OnDoubleClickAction || 'edit';

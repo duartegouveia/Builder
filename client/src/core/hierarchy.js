@@ -118,6 +118,8 @@ export function navigateHierarchyDown(rowIdx, st) {
   const itemId = item[idColIdx];
   if (itemId === null || itemId === undefined) return;
   
+  if (countDirectChildren(st, itemId) === 0) return;
+  
   setCurrentHierarchyValue(st, String(itemId));
   setCurrentPage(st, 1);
   renderCurrentView(st);
