@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "IopGWepHfxlTBL-D1pQTF"
+uri = "file://.local/lesson-proposal.md"
+type = "text"
+title = "Proposta de Reestruturação das Aulas (pontos atualizados)"

@@ -387,7 +387,7 @@ function findNodesByLevel(tree, level) {
   const result = [];
   const walk = (nodes) => {
     nodes.forEach(n => {
-      if ((n.level || 0) === level) result.push(n);
+      if (Number(n.level || 0) === Number(level)) result.push(n);
       if (n.children) walk(n.children);
     });
   };
@@ -418,8 +418,9 @@ function renderNodeItem(node, depth, locked) {
 
   if (isLeaf) {
     if (locked) {
-      html += '<span class="lesson-item-label">' + node.topic + '</span>';
       html += '<span class="lesson-item-lock">🔒</span>';
+      html += '<span class="lesson-item-label">' + node.topic + '</span>';
+      html += '<span class="lesson-item-points">' + node.points + ' ' + t('relation.lessons.points_unit') + '</span>';
     } else {
       const statusIcon = getStatusIcon(node.id);
       html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
@@ -454,6 +455,7 @@ function renderLessonDetail(st) {
   const topicIdx = cols['Topic'];
   const summaryIdx = cols['Summary'];
   const pointsIdx = cols['Points'];
+  const levelIdx = cols['Level'];
 
   const lessonItem = lessons.find(l => String(l[idIdx]) === String(_currentLessonId));
   if (!lessonItem) return '<div class="lesson-detail-empty">Lesson not found</div>';
@@ -461,6 +463,9 @@ function renderLessonDetail(st) {
   const topic = getI18nValue(lessonItem[topicIdx]);
   const summary = getI18nValue(lessonItem[summaryIdx]);
   const points = lessonItem[pointsIdx] || 0;
+  const lessonLevel = parseInt(lessonItem[levelIdx]) || 0;
+  const userLevel = getLevelForScore(getInterfaceScore());
+  const isLessonLocked = userLevel < lessonLevel;
 
   const actions = getActionsForLesson(_currentLessonId);
   const completedActions = getCompletedActions();
@@ -489,10 +494,10 @@ function renderLessonDetail(st) {
     actions.forEach((action, idx) => {
       const actionId = action[actionIdIdx];
       const context = getI18nValue(action[contextIdx]);
-      const isCompleted = !!completedActions[actionId];
+      const isCompleted = !isLessonLocked && !!completedActions[actionId];
       if (isCompleted) hasAnyCompleted = true;
-      const isCurrent = !firstIncompleteFound && !isCompleted;
-      const isLocked = !isCompleted && !isCurrent;
+      const isCurrent = !isLessonLocked && !firstIncompleteFound && !isCompleted;
+      const isLocked = isLessonLocked || (!isCompleted && !isCurrent);
       if (isCurrent) {
         firstIncompleteFound = true;
         _currentActionIdx = idx;

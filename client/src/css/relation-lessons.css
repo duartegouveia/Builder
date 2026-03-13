@@ -107,12 +107,14 @@
 
 .lesson-item.locked {
   opacity: 0.6;
-  pointer-events: none;
+  cursor: pointer;
 }
 
 .lesson-item-lock {
-  margin-left: auto;
+  margin-left: 0;
+  margin-right: 6px;
   font-size: 0.8rem;
+  flex-shrink: 0;
 }
 
 
