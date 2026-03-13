@@ -383,11 +383,167 @@
                 </li>
               </ul>
             </div>
-            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-hr">
+            <div class="rel-menu-top-item" data-testid="cdm-hr">
               <span class="rel-menu-label" data-i18n="relation.cdm.hr">Human Resources</span>
               <span class="rel-menu-arrow">▾</span>
-              <ul class="rel-menu-submenu">
-                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              <ul class="rel-menu-submenu cdm-submenu-large">
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.hr_hrm">HRM</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employee"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employee">Employee</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment">Employment</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment_detail">Employment Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment_employee"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment_employee">Employment Employee</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_contractor"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_contractor">Contractor</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment_contractor"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment_contractor">Employment Contractor</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment_contractor_internal"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment_contractor_internal">Employment Contractor Internal</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker">Worker</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_base"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_base">Worker Base</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_contact"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_contact">Worker Contact</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_bank_account"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_bank_account">Worker Bank Account</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_postal_address_v2"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_postal_address_v2">Worker Postal Address V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_group"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_group">Worker Group</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_summary"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_summary">Worker Summary</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_adv_holder"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_adv_holder">Worker Advance Holder</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_worker_project_role"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_worker_project_role">Worker Project Role</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job">Job</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_base"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_base">Job Base</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_detail">Job Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_type"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_type">Job Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_function"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_function">Job Function</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_responsibility"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_responsibility">Job Responsibility</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_task"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_task">Job Task</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_task_assignment"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_task_assignment">Job Task Assignment</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_template_task"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_template_task">Job Template Task</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_preferred_certificate"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_preferred_certificate">Job Preferred Certificate</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_preferred_education"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_preferred_education">Job Preferred Education</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_job_preferred_exam"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_job_preferred_exam">Job Preferred Exam</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_v2"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_v2">Position V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_base"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_base">Position Base</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_detail">Position Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_duration"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_duration">Position Duration</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_type"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_type">Position Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_hierarchy"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_hierarchy">Position Hierarchy</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_hierarchy_type"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_hierarchy_type">Position Hierarchy Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_worker_assignment"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_worker_assignment">Position Worker Assignment</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_forecast"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_forecast">Position Forecast</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_default_dimension"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_default_dimension">Position Default Dimension</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_position_union_agreement"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_position_union_agreement">Position Union Agreement</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_title"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_title">Title</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_ethnic_origin"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_ethnic_origin">Ethnic Origin</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_labor_union"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_labor_union">Labor Union</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_labor_union_agreement"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_labor_union_agreement">Labor Union Agreement</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_language_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_language_code">Language Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_personal_contact_person"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_personal_contact_person">Personal Contact Person</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_personal_contact_organization"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_personal_contact_organization">Personal Contact Organization</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_compensation_performance_plans"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_compensation_performance_plans">Compensation Performance Plans</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_compensation_performance_rating"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_compensation_performance_rating">Compensation Performance Rating</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_compensation_pay_performance_allocation"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_compensation_pay_performance_allocation">Pay Performance Allocation</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_compensation_pay_performance_allocation_line"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_compensation_pay_performance_allocation_line">Pay Performance Allocation Line</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_budget_cost_element"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_budget_cost_element">Budget Cost Element</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_total_comp_statement_header"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_total_comp_statement_header">Total Comp Statement Header</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_total_comp_statement_earning"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_total_comp_statement_earning">Total Comp Statement Earning</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_total_comp_statement_benefit"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_total_comp_statement_benefit">Total Comp Statement Benefit</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_total_comp_statement_tax"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_total_comp_statement_tax">Total Comp Statement Tax</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_sign_limit_parameters"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_sign_limit_parameters">Signing Limit Parameters</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_signing_limit_agreement"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_signing_limit_agreement">Signing Limit Agreement</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_signing_limit_revocation_reason"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_signing_limit_revocation_reason">Signing Limit Revocation Reason</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_employment_term"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_employment_term">Employment Term</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_applicant_project_role"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_applicant_project_role">Applicant Project Role</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_current_worker"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_current_worker">BI Current Worker</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_employed_applicant"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_employed_applicant">BI Employed Applicant</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_performance"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_performance">BI Performance</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_terminated_applicant"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_terminated_applicant">BI Terminated Applicant</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_terminated_worker"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_terminated_worker">BI Terminated Worker</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-hcm_bi_worker_trend"><span class="rel-menu-label" data-i18n="relation.cdm.hr.hcm_bi_worker_trend">BI Worker Trend</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-empl_posting_w"><span class="rel-menu-label" data-i18n="relation.cdm.hr.empl_posting_w">Employee Posting</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-courses_mserp"><span class="rel-menu-label" data-i18n="relation.cdm.hr.courses_mserp">Courses</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-course_participant_status"><span class="rel-menu-label" data-i18n="relation.cdm.hr.course_participant_status">Course Participant Status</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-virtual_courses_mserp"><span class="rel-menu-label" data-i18n="relation.cdm.hr.virtual_courses_mserp">Virtual Courses</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-km_answers_by_person"><span class="rel-menu-label" data-i18n="relation.cdm.hr.km_answers_by_person">Answers By Person</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_bank_account_disbursement"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_bank_account_disbursement">Bank Account Disbursement</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_cycle"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_cycle">Pay Cycle</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_period"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_period">Pay Period</span></li>
+                  </ul>
+                </li>
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.hr_payroll">Payroll</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code">Earning Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code_detail">Earning Code Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code_group"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code_group">Earning Code Group</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code_group_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code_group_code">Earning Code Group Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code_accounting_rule"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code_accounting_rule">Earning Code Accounting Rule</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_code_default_dimension"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_code_default_dimension">Earning Code Default Dimension</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_external_reporting"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_external_reporting">Earning External Reporting</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_statement_header"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_statement_header">Earning Statement Header</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_statement_line"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_statement_line">Earning Statement Line</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_statement_line_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_statement_line_inquiry">Earning Statement Line Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_earning_statement_import"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_earning_statement_import">Earning Statement Import</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_premium_earning_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_premium_earning_code">Premium Earning Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_premium_earning_code_active_interval"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_premium_earning_code_active_interval">Premium Earning Code Active Interval</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_premium_earning_policy_rule_type"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_premium_earning_policy_rule_type">Premium Earning Policy Rule Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_header"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_header">Pay Statement Header</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_earning_line"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_earning_line">Pay Statement Earning Line</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_earning_line_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_earning_line_inquiry">Pay Statement Earning Line Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_benefit_line"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_benefit_line">Pay Statement Benefit Line</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_benefit_line_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_benefit_line_inquiry">Pay Statement Benefit Line Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_pay_statement_accrual_balance"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_pay_statement_accrual_balance">Pay Statement Accrual Balance</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_ess_pay_statement"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_ess_pay_statement">ESS Pay Statement</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_ess_pay_statement_line"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_ess_pay_statement_line">ESS Pay Statement Line</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_detail">Benefit Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_accounting_rule"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_accounting_rule">Benefit Accounting Rule</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_calculation_rate_header"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_calculation_rate_header">Benefit Calculation Rate Header</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_calculation_rate_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_calculation_rate_detail">Benefit Calculation Rate Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_earning_basis"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_earning_basis">Benefit Earning Basis</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_external_reporting"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_external_reporting">Benefit External Reporting</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_plan_default_dimension"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_plan_default_dimension">Benefit Plan Default Dimension</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_benefit_tax_rule_us"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_benefit_tax_rule_us">Benefit Tax Rule US</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_code_header"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_code_header">Tax Code Header</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_code_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_code_detail">Tax Code Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_group"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_group">Tax Group</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_group_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_group_code">Tax Group Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_region"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_region">Tax Region</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_accounting_rule"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_accounting_rule">Tax Accounting Rule</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_code_default_dimension"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_code_default_dimension">Tax Code Default Dimension</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_tax_external_reporting"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_tax_external_reporting">Tax External Reporting</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_employer_tax_region"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_employer_tax_region">Employer Tax Region</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_tax_region"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_tax_region">Worker Tax Region</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_resident_tax_region"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_resident_tax_region">Worker Resident Tax Region</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_tax_code_v2"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_tax_code_v2">Worker Tax Code V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_tax_code_parameter"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_tax_code_parameter">Worker Tax Code Parameter</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_us_tax_transaction_history"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_us_tax_transaction_history">US Tax Transaction History</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_accrual_plan"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_accrual_plan">Accrual Plan</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_accrual_plan_rule"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_accrual_plan_rule">Accrual Plan Rule</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_accrual_earning_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_accrual_earning_code">Accrual Earning Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_accrual_basis_earning_code"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_accrual_basis_earning_code">Accrual Basis Earning Code</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_accrual_transactions_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_accrual_transactions_inquiry">Accrual Transactions Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_enrolled_accrual"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_enrolled_accrual">Worker Enrolled Accrual</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_enrolled_accrual_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_enrolled_accrual_inquiry">Worker Enrolled Accrual Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_accrual_adjustment"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_accrual_adjustment">Worker Accrual Adjustment</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_enrolled_benefit_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_enrolled_benefit_detail">Worker Enrolled Benefit Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_enrolled_benefit_inquiry"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_enrolled_benefit_inquiry">Worker Enrolled Benefit Inquiry</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_enrolled_benefit_limit"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_enrolled_benefit_limit">Worker Enrolled Benefit Limit</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_worker_position_earning_code_v2"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_worker_position_earning_code_v2">Worker Position Earning Code V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_position_details"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_position_details">Position Details</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_position_details_internal"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_position_details_internal">Position Details Internal</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_position_worker_default_tax_rgn"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_position_worker_default_tax_rgn">Position Worker Default Tax Region</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_positive_pay_export"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_positive_pay_export">Positive Pay Export</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_deduction_arrear"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_deduction_arrear">Deduction Arrear</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_deduction_arrear_recovery"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_deduction_arrear_recovery">Deduction Arrear Recovery</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_disposable_income"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_disposable_income">Disposable Income</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_disposable_income_benefit"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_disposable_income_benefit">Disposable Income Benefit</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_disposable_income_earning"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_disposable_income_earning">Disposable Income Earning</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_parameters"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_parameters">Parameters</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_form_w2_box_reporting_adjustment"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_form_w2_box_reporting_adjustment">Form W-2 Box Reporting Adjustment</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_retirement_benefit_plan_detail"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_retirement_benefit_plan_detail">Retirement Benefit Plan Detail</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_statutory_worker"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_statutory_worker">Statutory Worker</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_bi_worker"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_bi_worker">BI Worker</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_work_cycle"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_work_cycle">Work Cycle</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-payroll_work_period"><span class="rel-menu-label" data-i18n="relation.cdm.hr.payroll_work_period">Work Period</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-hr-state_holiday"><span class="rel-menu-label" data-i18n="relation.cdm.hr.state_holiday">State Holiday</span></li>
+                  </ul>
+                </li>
               </ul>
             </div>
             <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-professional-services">
