@@ -193,7 +193,7 @@
         </nav>
         <nav class="schema-nav-menu" data-testid="schema-nav-menu"></nav>
         <nav class="cdm-nav-menu" data-testid="cdm-nav-menu" style="display:none;">
-          <div class="rel-menu-bar rel-menu-horizontal">
+          <div class="rel-menu-bar rel-menu-horizontal cdm-menu-scrollable">
             <div class="rel-menu-top-item" data-testid="cdm-core">
               <span class="rel-menu-label" data-i18n="relation.cdm.core">Core</span>
               <span class="rel-menu-arrow">▾</span>
@@ -286,6 +286,143 @@
                     <li class="rel-menu-item" data-testid="cdm-email_signature"><span class="rel-menu-label" data-i18n="relation.cdm.email_signature">Assinatura de Email</span></li>
                   </ul>
                 </li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item" data-testid="cdm-common">
+              <span class="rel-menu-label" data-i18n="relation.cdm.common">Common</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu cdm-submenu-large">
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.common_gab">GAB</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-common-branch"><span class="rel-menu-label" data-i18n="relation.cdm.common.branch">Separate divisions</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-company_info"><span class="rel-menu-label" data-i18n="relation.cdm.common.company_info">View companies</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_address_books"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_address_books">Address books</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_external_role"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_external_role">External role</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_name_affix"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_name_affix">Name affixes</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_name_sequence"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_name_sequence">Name sequences</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_parameters"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_parameters">Global address book parameters</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_base"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_base">Global address book</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_contact"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_contact">Party contacts</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_location_postal_address_historical"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_location_postal_address_historical">Party postal address history</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_location_postal_address_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_location_postal_address_v2">Party postal address V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_relationship"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_relationship">Party relationships</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_party_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_party_v2">Global address book V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_person_base"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_person_base">Global address book</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_person"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_person">People</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_person_name_historical"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_person_name_historical">Person name history</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_person_user"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_person_user">User to person relationship</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-dir_relationship_type"><span class="rel-menu-label" data-i18n="relation.cdm.common.dir_relationship_type">Relationship types</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_address_object"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_address_object">FIAS Address Object</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_estate_status"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_estate_status">FIAS Estate Status</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_flat_type"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_flat_type">FIAS Flat Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_house"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_house">FIAS House</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_operation_statuses"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_operation_statuses">FIAS Operation Statuses</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_room"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_room">FIAS Room</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_stead"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_stead">FIAS Stead</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-fias_structure_status"><span class="rel-menu-label" data-i18n="relation.cdm.common.fias_structure_status">FIAS Structure Status</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-legal_representative_contact"><span class="rel-menu-label" data-i18n="relation.cdm.common.legal_representative_contact">Legal Representative Contact</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-legal_representative"><span class="rel-menu-label" data-i18n="relation.cdm.common.legal_representative">Legal Representative</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_city"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_city">Cities</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_country_region"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_country_region">Country/Regions</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_country_region_translation"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_country_region_translation">Country/Region Translations</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_county"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_county">Counties</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_district_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_district_v2">Districts V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_enterprise_zip_code_japan"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_enterprise_zip_code_japan">ZIP Postal Code Japan (Enterprise)</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_fias_guid_codes"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_fias_guid_codes">FIAS GUID Codes</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_format"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_format">Address Format</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_format_lines"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_format_lines">Address Format Lines</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_parameters"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_parameters">Address Parameters</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_postal_code_v3"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_postal_code_v3">Postal Codes V3</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_state"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_state">States</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_street"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_street">Streets</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_zipcode_china"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_zipcode_china">ZIP Postal Code China</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_zipcode_japan"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_zipcode_japan">ZIP Postal Code Japan</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_address_zipcode_japan_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_address_zipcode_japan_v2">ZIP Postal Code Japan V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_location_role"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_location_role">Address and Contact Information Purpose</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_postal_address_base"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_postal_address_base">Addresses</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-logistics_postal_address_electronic_contact"><span class="rel-menu-label" data-i18n="relation.cdm.common.logistics_postal_address_electronic_contact">Postal Address Electronic Contacts</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_business_unit"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_business_unit">Business Unit</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_cost_center"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_cost_center">Cost Center</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_department"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_department">Department</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_legal"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_legal">Legal Entities</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_legal_entity_contact"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_legal_entity_contact">Legal Entity Contacts</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_operating_unit_contact"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_operating_unit_contact">Operating Unit Contacts</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_operating_unit"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_operating_unit">Operating Unit</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_organization_hierarchy_published_and_draft_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_organization_hierarchy_published_and_draft_v2">Org Hierarchy V2 - Published &amp; Draft</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_organization_hierarchy_published_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_organization_hierarchy_published_v2">Org Hierarchy V2 - Published</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_organization_hierarchy_purpose"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_organization_hierarchy_purpose">Org Hierarchy Purposes</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_organization_hierarchy_type"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_organization_hierarchy_type">Org Hierarchy Type</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_organization_hierarchy_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_organization_hierarchy_v2">Org Hierarchy V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_team_member_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_team_member_v2">Team Members V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_team_type"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_team_type">Team Types</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-om_team_v2"><span class="rel-menu-label" data-i18n="relation.cdm.common.om_team_v2">Teams V2</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-system_security_user_role_organization"><span class="rel-menu-label" data-i18n="relation.cdm.common.system_security_user_role_organization">System Security User Role Organization</span></li>
+                  </ul>
+                </li>
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.common_customer">Customer</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-common-dim_attribute_cust_group"><span class="rel-menu-label" data-i18n="relation.cdm.common.dim_attribute_cust_group">Customer Groups</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-cust_table_change_proposal_field_enablement"><span class="rel-menu-label" data-i18n="relation.cdm.common.cust_table_change_proposal_field_enablement">Customer Approval Fields</span></li>
+                  </ul>
+                </li>
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.common_currency">Currency</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-common-exchange_rate_cds"><span class="rel-menu-label" data-i18n="relation.cdm.common.exchange_rate_cds">CDS Exchange Rates</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-exchange_rate_currency_pair"><span class="rel-menu-label" data-i18n="relation.cdm.common.exchange_rate_currency_pair">Exchange Rate Currency Pair</span></li>
+                    <li class="rel-menu-item" data-testid="cdm-common-exchange_rate_currency_pair_calculation_rules"><span class="rel-menu-label" data-i18n="relation.cdm.common.exchange_rate_currency_pair_calculation_rules">Exchange Rate Calculation Rules</span></li>
+                  </ul>
+                </li>
+                <li class="cdm-accordion">
+                  <div class="cdm-accordion-header" data-i18n="relation.cdm.group.common_empashared">EMPAShared</div>
+                  <ul class="cdm-accordion-body">
+                    <li class="rel-menu-item" data-testid="cdm-common-shared_category"><span class="rel-menu-label" data-i18n="relation.cdm.common.shared_category">Shared Category</span></li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-hr">
+              <span class="rel-menu-label" data-i18n="relation.cdm.hr">Human Resources</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-professional-services">
+              <span class="rel-menu-label" data-i18n="relation.cdm.professional_services">Professional Services</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-commerce">
+              <span class="rel-menu-label" data-i18n="relation.cdm.commerce">Commerce</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-supply-chain">
+              <span class="rel-menu-label" data-i18n="relation.cdm.supply_chain">Supply Chain</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-finance">
+              <span class="rel-menu-label" data-i18n="relation.cdm.finance">Finance</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
+              </ul>
+            </div>
+            <div class="rel-menu-top-item cdm-placeholder-module" data-testid="cdm-system">
+              <span class="rel-menu-label" data-i18n="relation.cdm.system_module">System</span>
+              <span class="rel-menu-arrow">▾</span>
+              <ul class="rel-menu-submenu">
+                <li class="cdm-placeholder-message"><span data-i18n="relation.cdm.placeholder">Coming soon</span></li>
               </ul>
             </div>
           </div>

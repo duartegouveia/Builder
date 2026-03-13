@@ -1,3 +1,5 @@
+import { CDM_COMMON_ENTITY_REGISTRY } from './cdm-entities-common.js';
+
 export const CDM_ACCOUNT_JSON = {
   "pot": "relation",
   "guid": "",
@@ -7864,6 +7866,7 @@ export const CDM_ENTITY_REGISTRY = {
   "team_membership": CDM_TEAM_MEMBERSHIP_JSON,
   "territory": CDM_TERRITORY_JSON,
   "user": CDM_USER_JSON,
+  ...CDM_COMMON_ENTITY_REGISTRY,
 };
 
 export const ALL_CDM_ENTITIES = [
@@ -7910,4 +7913,5 @@ export const ALL_CDM_ENTITIES = [
   CDM_TEAM_MEMBERSHIP_JSON,
   CDM_TERRITORY_JSON,
   CDM_USER_JSON,
+  ...Object.values(CDM_COMMON_ENTITY_REGISTRY),
 ];

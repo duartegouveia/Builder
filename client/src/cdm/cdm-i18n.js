@@ -1,4 +1,6 @@
-export var CDM_I18N = {
+import { CDM_COMMON_I18N } from './cdm-i18n-common.js';
+
+var _CDM_CORE_I18N = {
   "account": {
     title: {"en":"Account","pt":"Conta","es":"Cuenta","fr":"Compte","it":"Account","de":"Konto"},
     desc: {"en":"Business that represents a customer or potential customer. The company that is billed in business transactions.","pt":"Negócio que representa um cliente ou cliente potencial. A empresa que é cobrada em transações comerciais.","es":"Negocio que representa a un cliente o cliente potencial. La empresa que se factura en transacciones comerciales.","fr":"Entreprise qui représente un client ou un client potentiel. L'entreprise qui est facturée dans les transactions commerciales.","it":"Attività che rappresenta un cliente o un cliente potenziale. L'azienda che viene fatturata nelle transazioni commerciali.","de":"Geschäft, das einen Kunden oder potenziellen Kunden darstellt. Das Unternehmen, das in Geschäftstransaktionen abgerechnet wird."},
@@ -1566,3 +1568,5 @@ export var CDM_I18N = {
     }
   }
 };
+
+export var CDM_I18N = Object.assign({}, _CDM_CORE_I18N, CDM_COMMON_I18N);
