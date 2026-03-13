@@ -4,8 +4,9 @@
 .view-saved,
 .view-structure {
   padding: var(--space-4);
-  background: var(--palette-1-tint-1);
-  border-radius: var(--radius);
+  background: var(--elevation-flat-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--elevation-flat-border);
 }
 
 .view-pivot .pivot-section-label,
@@ -15,12 +16,15 @@
 .view-pivot .correlation-section-header,
 .view-analysis .correlation-section-header {
   display: block;
-  font-weight: var(--font-medium);
-  font-size: var(--text-base);
+  font-family: var(--font-display);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-md);
   color: var(--palette-3-shade-2);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  border-left: 3px solid var(--palette-3);
+  padding-left: var(--space-2);
 }
 
 /* Analysis help badge (ℹ) */
@@ -70,15 +74,16 @@
 .pivot-help-panel,
 .analysis-help-panel,
 .ai-help-panel {
-  background: var(--palette-5-tint-1);
-  border: 1px solid var(--palette-5-tint-2);
-  border-radius: var(--radius);
-  padding: var(--space-3);
+  background: var(--palette-4-alpha-5);
+  border: 1px solid var(--palette-4-tint-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
   font-size: var(--text-base);
-  line-height: 1.5;
-  color: var(--palette-5-shade-2);
+  line-height: 1.6;
+  color: var(--palette-4-shade-2);
   flex: 1;
+  border-left: 3px solid var(--palette-4);
 }
 
 .pivot-help-panel p,
@@ -181,11 +186,12 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-3);
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--elevation-raised-bg);
+  border: 1px solid var(--elevation-raised-border);
+  border-radius: var(--radius-md);
   margin-bottom: var(--space-4);
   align-items: flex-end;
+  box-shadow: var(--elevation-raised-shadow);
 }
 
 .pivot-config-row {
@@ -266,7 +272,7 @@
 
 .pivot-table .pivot-total {
   font-weight: var(--font-semibold);
-  background: var(--primary-50);
+  background: var(--palette-1-alpha-5);
 }
 
 /* Correlation View */
@@ -275,10 +281,12 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-3);
-  background: var(--slate-50);
-  border-radius: var(--radius);
+  background: var(--elevation-raised-bg);
+  border-radius: var(--radius-md);
   margin-bottom: var(--space-4);
   align-items: flex-end;
+  border: 1px solid var(--elevation-raised-border);
+  box-shadow: var(--elevation-raised-shadow);
 }
 
 .correlation-config-row {
@@ -295,13 +303,14 @@
 }
 
 .correlation-help {
-  background: var(--blue-50);
-  border: 1px solid var(--primary-200);
-  border-radius: var(--radius);
-  padding: var(--space-3);
+  background: var(--palette-4-alpha-5);
+  border: 1px solid var(--palette-4-tint-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: 1.6;
+  border-left: 3px solid var(--palette-4);
 }
 
 .correlation-help p {
@@ -472,22 +481,21 @@
   background: var(--primary-500);
 }
 
-.correlation-config {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
-}
-
 .correlation-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--background);
+  border: 1px solid var(--elevation-raised-border);
+  border-radius: var(--radius-md);
+  background: var(--elevation-raised-bg);
   width: 100%;
+  box-shadow: var(--elevation-raised-shadow);
+  transition: border-color var(--transition-fast);
+}
+
+.correlation-section:hover {
+  border-color: var(--palette-3-tint-3);
 }
 
 .correlation-section .correlation-section-header {
@@ -522,10 +530,12 @@
 }
 
 .correlation-section-header {
+  font-family: var(--font-display);
   font-weight: var(--font-semibold);
   font-size: var(--text-md);
   margin-bottom: var(--space-2);
   color: var(--foreground);
+  letter-spacing: 0.02em;
 }
 
 .correlation-section-desc {
@@ -947,8 +957,9 @@
 /* AI Panel Inline */
 .ai-panel-inline {
   padding: var(--space-4);
-  background: var(--palette-1-tint-1);
-  border-radius: var(--radius);
+  background: var(--elevation-flat-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--elevation-flat-border);
 }
 
 .ai-panel-inline .ai-input-row {
@@ -961,12 +972,15 @@
 
 .ai-section-label {
   display: block;
+  font-family: var(--font-display);
   font-weight: var(--font-semibold);
-  font-size: var(--text-base);
-  color: var(--primary-700);
-  margin-bottom: var(--space-1);
+  font-size: var(--text-md);
+  color: var(--palette-1-shade-1);
+  margin-bottom: var(--space-2);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  border-left: 3px solid var(--palette-1);
+  padding-left: var(--space-2);
 }
 
 .ai-saved-prompts-section {
@@ -997,8 +1011,8 @@
 }
 
 .ai-prompt-item:hover {
-  background: var(--primary-50);
-  border-color: var(--primary-200);
+  background: var(--palette-1-alpha-5);
+  border-color: var(--palette-1-tint-2);
 }
 
 .ai-prompt-scope-icon {

@@ -55,13 +55,23 @@
   }
 
   .view-tabs-left {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     gap: var(--space-1);
+  }
+
+  .view-tabs-left::-webkit-scrollbar {
+    display: none;
   }
 
   .view-tab {
     padding: var(--space-1) var(--space-2);
     font-size: var(--text-xs);
+    min-height: var(--touch-target-min);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .view-tabs-right {
@@ -70,6 +80,37 @@
 
   .quick-search-input {
     width: 80px;
+    min-height: var(--touch-target-min);
+  }
+
+  .cards-content {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .rel-agenda-nav-btn,
+  .rel-agenda-mode-btn {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .ai-panel button,
+  .ai-panel input,
+  .ai-panel select,
+  .ai-panel-inline button,
+  .ai-panel-inline input,
+  .ai-panel-inline select {
+    min-height: var(--touch-target-min);
+  }
+
+  .correlation-config select,
+  .correlation-config input,
+  .correlation-config button,
+  .pivot-config select,
+  .pivot-config input,
+  .pivot-config button {
+    min-height: var(--touch-target-min);
   }
 
   .column-menu {
@@ -402,11 +443,18 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    gap: var(--space-1);
+    gap: 2px;
+    padding-bottom: 2px;
   }
 
   .view-tabs-left::-webkit-scrollbar {
     display: none;
+  }
+
+  .view-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: var(--touch-target-min);
   }
 
   .relation .adv-search-criterion {

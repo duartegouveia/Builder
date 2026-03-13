@@ -55,10 +55,10 @@
   top: 100%;
   left: 0;
   min-width: 200px;
-  background: var(--card);
-  border: 1px solid var(--border-light);
+  background: var(--elevation-floating-bg);
+  border: 1px solid var(--elevation-floating-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-floating-shadow);
   z-index: 1000;
   padding: 0.25rem 0;
   padding-top: 0.5rem;
@@ -186,10 +186,10 @@
   min-width: 220px;
   max-height: 60vh;
   overflow-y: auto;
-  background: var(--card);
-  border: 1px solid var(--border-light);
+  background: var(--elevation-floating-bg);
+  border: 1px solid var(--elevation-floating-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-floating-shadow);
   z-index: 1001;
   padding: 0.3rem 0;
   margin-top: 0.15rem;
@@ -301,10 +301,10 @@
   min-width: 200px;
   max-height: 50vh;
   overflow-y: auto;
-  background: var(--card);
-  border: 1px solid var(--border-light);
+  background: var(--elevation-floating-bg);
+  border: 1px solid var(--elevation-floating-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-floating-shadow);
   z-index: 1002;
   padding: 0.3rem 0;
   display: none;
@@ -376,7 +376,7 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
   margin-bottom: var(--space-4);
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -385,7 +385,15 @@
 .view-tabs-left {
   display: flex;
   gap: var(--space-1);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+
+.view-tabs-left::-webkit-scrollbar {
+  display: none;
 }
 
 .view-tabs-right {
@@ -487,18 +495,24 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   font-weight: var(--font-medium);
   color: var(--muted-foreground);
   cursor: pointer;
-  transition: var(--transition-colors);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+  position: relative;
+  white-space: nowrap;
 }
 
 .view-tab:hover {
   background: var(--palette-2-alpha-10);
   color: var(--foreground);
+  border-radius: var(--radius-full);
+  border-bottom-color: transparent;
 }
 
 .view-tab.active {
-  background: var(--palette-4-tint-1);
-  color: var(--palette-4-shade-2);
-  border-bottom-color: var(--palette-4);
+  background: transparent;
+  color: var(--palette-1);
+  font-weight: var(--font-semibold);
+  border-bottom: 2px solid var(--palette-1);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
 .view-content {

@@ -8,6 +8,7 @@
 /* --- Headers: flat background + colored border accent --- */
 [data-theme="dark"] .relation-table th {
   border-bottom: 2px solid var(--palette-1);
+  box-shadow: var(--elevation-raised-shadow);
 }
 
 [data-theme="dark"] .nested-relation-table th {
@@ -25,6 +26,7 @@
 [data-theme="dark"] .ai-panel-header {
   color: var(--palette-3);
   border-bottom-color: var(--slate-300);
+  background: var(--surface-subtle);
 }
 
 [data-theme="dark"] .ai-panel {
@@ -32,11 +34,21 @@
   border-color: var(--slate-300);
 }
 
+[data-theme="dark"] .ai-response {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .ai-response::before {
+  background: var(--palette-4);
+}
+
 [data-theme="dark"] .view-pivot,
 [data-theme="dark"] .view-analysis,
 [data-theme="dark"] .view-saved,
 [data-theme="dark"] .view-structure {
   background: var(--surface-subtle);
+  border-color: var(--slate-300);
 }
 
 /* --- Text color overrides (palette colors on text, not bg) --- */
@@ -58,8 +70,12 @@
 }
 
 [data-theme="dark"] .view-tab.active {
-  color: var(--palette-4);
-  border-bottom-color: var(--palette-4);
+  color: var(--palette-1);
+  border-bottom-color: var(--palette-1);
+}
+
+[data-theme="dark"] .view-tab:hover {
+  background: var(--surface-raised);
 }
 
 [data-theme="dark"] .view-pivot .pivot-section-label,
@@ -69,13 +85,82 @@
 [data-theme="dark"] .view-pivot .correlation-section-header,
 [data-theme="dark"] .view-analysis .correlation-section-header {
   color: var(--palette-3);
+  border-left-color: var(--palette-3);
 }
 
 [data-theme="dark"] .pivot-help-panel,
 [data-theme="dark"] .analysis-help-panel,
 [data-theme="dark"] .ai-help-panel {
   border-color: var(--slate-300);
-  color: var(--palette-5);
+  color: var(--palette-4);
+  background: var(--surface-raised);
+  border-left-color: var(--palette-4);
+}
+
+/* --- Elevation overrides --- */
+[data-theme="dark"] .data-card {
+  background: var(--surface-subtle);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .data-card:hover {
+  border-color: var(--palette-2);
+}
+
+[data-theme="dark"] .data-card-header {
+  background: var(--surface-raised);
+  border-bottom-color: var(--slate-300);
+}
+
+[data-theme="dark"] .pivot-config {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .correlation-section {
+  background: var(--surface-subtle);
+  border-color: var(--slate-300);
+}
+
+/* --- Footer --- */
+[data-theme="dark"] .relation-footer-wrapper {
+  background: var(--surface-subtle);
+  border-top-color: var(--palette-1);
+}
+
+/* --- Agenda --- */
+[data-theme="dark"] .rel-agenda-cell {
+  background: var(--surface-subtle);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .rel-agenda-cell:hover {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .rel-agenda-cell.rel-agenda-today {
+  border-color: var(--palette-1);
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .rel-agenda-nav-btn {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .rel-agenda-mode-btn {
+  background: var(--surface-raised);
+  border-color: var(--slate-300);
+}
+
+[data-theme="dark"] .rel-agenda-mode-btn.active {
+  background: var(--palette-1);
+  border-color: var(--palette-1);
+}
+
+[data-theme="dark"] .rel-agenda-drill-table th {
+  background: var(--surface-raised);
+  border-bottom-color: var(--palette-1);
 }
 
 [data-theme="dark"] .rel-menu-horizontal,
