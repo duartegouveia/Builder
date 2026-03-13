@@ -203,6 +203,7 @@ export function initCdmMenu(loadRelationFn) {
       closeAllCdmSubmenus(nav);
       if (!isOpen) {
         topItem.classList.add('submenu-open');
+        positionCdmSubmenu(topItem);
       }
     }
   });
@@ -212,11 +213,74 @@ export function initCdmMenu(loadRelationFn) {
       closeAllCdmSubmenus(nav);
     }
   });
+
+  var repositionFrame = null;
+  function repositionOpenSubmenu() {
+    if (repositionFrame) return;
+    repositionFrame = requestAnimationFrame(function() {
+      repositionFrame = null;
+      var openItem = nav.querySelector('.rel-menu-top-item.submenu-open');
+      if (openItem) {
+        positionCdmSubmenu(openItem);
+      }
+    });
+  }
+
+  window.addEventListener('resize', repositionOpenSubmenu);
+  window.addEventListener('scroll', repositionOpenSubmenu, true);
+}
+
+function positionCdmSubmenu(topItem) {
+  var submenu = topItem.querySelector('.rel-menu-submenu');
+  if (!submenu) return;
+
+  var rect = topItem.getBoundingClientRect();
+  var viewportHeight = window.innerHeight;
+  var viewportWidth = window.innerWidth;
+
+  submenu.style.left = '';
+  submenu.style.right = '';
+  submenu.style.top = '';
+  submenu.style.bottom = '';
+  submenu.style.maxHeight = '';
+
+  var top = rect.bottom + 2;
+  var left = rect.left;
+
+  submenu.style.top = top + 'px';
+  submenu.style.left = left + 'px';
+  submenu.style.display = 'block';
+
+  var submenuRect = submenu.getBoundingClientRect();
+
+  if (submenuRect.right > viewportWidth) {
+    left = Math.max(0, viewportWidth - submenuRect.width - 8);
+    submenu.style.left = left + 'px';
+  }
+
+  if (submenuRect.bottom > viewportHeight) {
+    var maxH = viewportHeight - top - 8;
+    if (maxH < 200) {
+      submenu.style.top = '';
+      submenu.style.bottom = '8px';
+      maxH = rect.top - 16;
+    }
+    submenu.style.maxHeight = Math.max(150, maxH) + 'px';
+  }
 }
 
 function closeAllCdmSubmenus(nav) {
   var items = nav.querySelectorAll('.submenu-open');
   for (var i = 0; i < items.length; i++) {
+    var sub = items[i].querySelector('.rel-menu-submenu');
+    if (sub) {
+      sub.style.left = '';
+      sub.style.right = '';
+      sub.style.top = '';
+      sub.style.bottom = '';
+      sub.style.maxHeight = '';
+      sub.style.display = '';
+    }
     items[i].classList.remove('submenu-open');
   }
   var accordions = nav.querySelectorAll('.cdm-accordion.open');
