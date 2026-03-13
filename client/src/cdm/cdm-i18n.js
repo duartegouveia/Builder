@@ -1570,5 +1570,6 @@ var _CDM_CORE_I18N = {
 };
 
 import { CDM_HR_I18N } from './cdm-i18n-hr.js';
+import { CDM_PS_I18N } from './cdm-i18n-ps.js';
 
-export var CDM_I18N = Object.assign({}, _CDM_CORE_I18N, CDM_COMMON_I18N, CDM_HR_I18N);
+export var CDM_I18N = Object.assign({}, _CDM_CORE_I18N, CDM_COMMON_I18N, CDM_HR_I18N, CDM_PS_I18N);

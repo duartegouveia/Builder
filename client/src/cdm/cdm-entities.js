@@ -1,5 +1,6 @@
 import { CDM_COMMON_ENTITY_REGISTRY } from './cdm-entities-common.js';
 import { CDM_HR_ENTITY_REGISTRY } from './cdm-entities-hr.js';
+import { CDM_PS_ENTITY_REGISTRY } from './cdm-entities-ps.js';
 
 export const CDM_ACCOUNT_JSON = {
   "pot": "relation",
@@ -7869,6 +7870,7 @@ export const CDM_ENTITY_REGISTRY = {
   "user": CDM_USER_JSON,
   ...CDM_COMMON_ENTITY_REGISTRY,
   ...CDM_HR_ENTITY_REGISTRY,
+  ...CDM_PS_ENTITY_REGISTRY,
 };
 
 export const ALL_CDM_ENTITIES = [
@@ -7917,4 +7919,5 @@ export const ALL_CDM_ENTITIES = [
   CDM_USER_JSON,
   ...Object.values(CDM_COMMON_ENTITY_REGISTRY),
   ...Object.values(CDM_HR_ENTITY_REGISTRY),
+  ...Object.values(CDM_PS_ENTITY_REGISTRY),
 ];
