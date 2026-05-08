@@ -32,7 +32,7 @@
 .relation-footer-wrapper {
   overflow-x: hidden;
   border-top: 2px solid var(--palette-1-tint-3);
-  background: var(--elevation-flat-bg);
+  background: var(--palette-1-tint-1);
   box-shadow: var(--elevation-flat-shadow);
 }
 
@@ -41,7 +41,7 @@
 }
 
 .relation-footer-table tfoot td {
-  background: var(--elevation-flat-bg);
+  background: var(--palette-1-tint-1);
   border-top: none;
 }
 
