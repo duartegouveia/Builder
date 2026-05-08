@@ -2135,10 +2135,13 @@ function renderPagination(st = state) {
   });
   
   queryEl('.page-input')?.addEventListener('change', (e) => {
-    const page = parseInt(e.target.value);
-    if (page >= 1 && page <= getTotalPages(st)) {
+    const raw = String(e.target.value).trim();
+    const page = parseInt(raw, 10);
+    if (raw !== '' && /^\d+$/.test(raw) && Number.isInteger(page) && page >= 1 && page <= getTotalPages(st)) {
       setCurrentPage(st, page);
       renderTable(st);
+    } else {
+      e.target.value = getCurrentPage(st);
     }
   });
   
