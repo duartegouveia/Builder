@@ -222,7 +222,12 @@ function getActiveCalendars() {
   return result;
 }
 
-function isWeekend(dayOfWeek) {
+function isWeekend(dayOfWeek, cal) {
+  var calName = cal || (state && state.calendarType);
+  var def = calEngine && calName ? calEngine.CALENDAR_DEFINITIONS[calName] : null;
+  if (def && Array.isArray(def.rest_days) && def.rest_days.length > 0) {
+    return def.rest_days.indexOf(dayOfWeek) !== -1;
+  }
   return dayOfWeek === 0 || dayOfWeek === 6;
 }
 
@@ -580,7 +585,7 @@ function renderYearGrid(container) {
       const dow = getDow(cal, state.year, m, d);
       let cls = 'agenda-mini-day';
       if (isTodayInCal(cal, state.year, m, d)) cls += ' today';
-      if (isWeekend(dow)) cls += ' weekend';
+      if (isWeekend(dow, cal)) cls += ' weekend';
       const cell = makeDayCell(d, cls, ((mm, dd) => () => drillDown(cal, state.year, mm, dd))(m, d));
       daysContainer.appendChild(cell);
     }
@@ -630,14 +635,14 @@ function renderYearRows(container) {
   for (let w = 0; w < fullWeeks; w++) {
     for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
-      cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
+      cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
       cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
       header.appendChild(cell);
     }
   }
   for (let i = 0; i < extraDays; i++) {
     const cell = document.createElement('div');
-    cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i) ? ' weekend' : '');
+    cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
     cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
     header.appendChild(cell);
   }
@@ -669,7 +674,7 @@ function renderYearRows(container) {
         const dow = getDow(cal, state.year, m, dayNum);
         let cls = 'agenda-year-row-cell';
         if (isTodayInCal(cal, state.year, m, dayNum)) cls += ' today';
-        if (isWeekend(dow)) cls += ' weekend';
+        if (isWeekend(dow, cal)) cls += ' weekend';
 
         const cell = document.createElement('div');
         cell.className = cls;
@@ -730,7 +735,7 @@ function renderMonth(container) {
     const dow = getDow(cal, year, month, d);
     let cls = 'agenda-month-cell';
     if (isTodayInCal(cal, year, month, d)) cls += ' today';
-    if (isWeekend(dow)) cls += ' weekend';
+    if (isWeekend(dow, cal)) cls += ' weekend';
 
     const cell = document.createElement('div');
     cell.className = cls;
