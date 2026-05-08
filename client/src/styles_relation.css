@@ -1137,6 +1137,16 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   font-size: var(--text-base);
 }
 
+.page-size-select {
+  background: transparent;
+  color: inherit;
+}
+
+.page-input {
+  background: transparent;
+  color: inherit;
+}
+
 .pagination-nav {
   display: flex;
   align-items: center;
