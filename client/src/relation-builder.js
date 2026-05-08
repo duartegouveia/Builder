@@ -32,7 +32,7 @@ import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, cal
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
-import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn } from './core/hierarchy.js';
+import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
@@ -2603,12 +2603,26 @@ function renderTable(st = state) {
   
   // Body
   const tbody = document.createElement('tbody');
-  
+
+  // Pre-compute children-count map once when hierarchy is active so we can mark
+  // leaf rows (no drill-down) vs parent rows (drill-down) in a single O(n) pass.
+  const hierarchyActive = shouldShowHierarchy(st);
+  const childrenCountMap = hierarchyActive ? buildChildrenCountMap(st) : null;
+  st._hierarchyChildrenCountMap = childrenCountMap;
+
   pageIndices.forEach((rowIdx) => {
     const row = st.relation.items[rowIdx];
     const tr = document.createElement('tr');
     tr.dataset.rowIdx = rowIdx;
-    
+
+    if (hierarchyActive) {
+      if (isHierarchyLeaf(st, row, childrenCountMap)) {
+        tr.classList.add('hierarchy-leaf-row');
+      } else {
+        tr.classList.add('hierarchy-parent-row');
+      }
+    }
+
     if (getSelectedRows(st).has(rowIdx)) {
       tr.classList.add('row-selected');
     }

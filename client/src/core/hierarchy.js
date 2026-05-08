@@ -147,6 +147,40 @@ export function countDirectChildren(st, parentValue) {
 }
 
 /**
+ * Builds a Map<parentId, childCount> in a single pass over `st.relation.items`.
+ * Use this when you need to test "is leaf?" for many rows (e.g. one per render),
+ * to avoid the O(n²) cost of calling `countDirectChildren` per row.
+ *
+ * @param {Object} st - Relation state.
+ * @returns {Map<string, number>} Map keyed by parent ID (as string); '' is the root bucket.
+ */
+export function buildChildrenCountMap(st) {
+  const map = new Map();
+  for (const item of st.relation.items) {
+    const parentVal = getHierarchyParentId(st, item);
+    map.set(parentVal, (map.get(parentVal) || 0) + 1);
+  }
+  return map;
+}
+
+/**
+ * Returns true when the given row is a hierarchy leaf (no direct children).
+ * Looks up the row's own ID in the supplied count map.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} item - Row data array.
+ * @param {Map<string, number>} countMap - Map produced by `buildChildrenCountMap`.
+ * @returns {boolean} True when the row has zero direct children.
+ */
+export function isHierarchyLeaf(st, item, countMap) {
+  const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
+  if (idColIdx < 0) return true;
+  const itemId = item[idColIdx];
+  if (itemId === null || itemId === undefined) return true;
+  return (countMap.get(String(itemId)) || 0) === 0;
+}
+
+/**
  * Counts all descendants (children, grandchildren, etc.) of a given parent value
  * using BFS traversal with cycle detection via a visited set.
  *

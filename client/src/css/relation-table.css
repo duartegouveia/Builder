@@ -150,3 +150,9 @@ body .min-h-screen .max-w-3xl {
   flex: 1;
   min-height: 0;
 }
+
+/* Hierarchy drill-down cursor signaling: parent rows (with children) show a
+   drill-down cursor; leaf rows fall back to the default cursor since
+   double-click is a no-op for them. Applied only when shouldShowHierarchy. */
+table.relation-table tbody tr.hierarchy-parent-row { cursor: zoom-in; }
+table.relation-table tbody tr.hierarchy-leaf-row { cursor: default; }
