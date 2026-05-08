@@ -3116,8 +3116,8 @@ export function showRowPaperFormDialog(st, rowIdx) {
   const footerButtons = `<button class="btn btn-primary print-form">${t('relation.dialog.print')}</button>`;
   
   showContentBasedOnMode(st, (container) => {
-    let html = '<div class="paper-form-content" style="width: 210mm; min-height: 297mm; padding: 20mm; box-sizing: border-box; background: white;">';
-    
+    let html = '<div class="paper-form-content" style="width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; background: white; color: #000;">';
+
     const rel = st.relation || {};
     const lang = window.currentLang || 'pt';
     let relationTitle = '';
@@ -3127,35 +3127,21 @@ export function showRowPaperFormDialog(st, rowIdx) {
       relationTitle = rel.name || '';
     }
     if (relationTitle.trim()) {
-      html += `<h1 class="paper-form-title" style="text-align: center; margin-bottom: 20px; font-size: 18pt;">${escapeHtml(relationTitle)}</h1>`;
+      html += `<h1 class="paper-form-title" style="text-align: center; margin: 0 0 10mm 0; font-size: 16pt;">${escapeHtml(relationTitle)}</h1>`;
     }
-    
+
     st.columnNames.forEach((name, colIdx) => {
       const type = st.columnTypes[colIdx];
-      
-      html += `<div class="paper-form-field">`;
-      html += `<label class="paper-form-label">${escapeHtml(name)}</label>`;
-      
-      if ((type === 'select' || type === 'radio') && st.options && st.options[st.columnNames[colIdx]]) {
-        const options = st.options[st.columnNames[colIdx]];
-        html += `<div class="paper-form-radio-group">`;
-        Object.entries(options).forEach(([k, v]) => {
-          html += `<label class="paper-form-radio"><input type="radio" name="field_${colIdx}" disabled> ${escapeHtml(v)}</label>`;
-        });
-        html += `</div>`;
-      } else if (type === 'boolean') {
-        html += `<div class="paper-form-checkbox"><input type="checkbox" disabled> ${t('relation.common.yes')}</div>`;
-      } else if (type === 'textarea') {
-        html += `<div class="paper-form-textarea-placeholder"></div>`;
-      } else {
-        html += `<div class="paper-form-input-placeholder"></div>`;
-      }
-      html += `</div>`;
+      if (type === 'id') return;
+
+      const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : name;
+      const fieldHtml = buildPaperFormFieldHtml(st, colIdx, type, labelText);
+      if (fieldHtml) html += fieldHtml;
     });
-    
+
     html += '</div>';
     container.innerHTML = html;
-    
+
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
       if (footer) {
@@ -3165,17 +3151,25 @@ export function showRowPaperFormDialog(st, rowIdx) {
           printWindow.document.write(`
             <html>
             <head>
-              <title>${t('relation.dialog.form_title')}</title>
+              <title>${escapeHtml(relationTitle || t('relation.dialog.form_title'))}</title>
               <style>
-                body { font-family: Arial, sans-serif; margin: 0; padding: 20mm; }
-                .paper-form-title { text-align: center; margin-bottom: 20px; font-size: 18pt; }
-                .paper-form-field { margin-bottom: 15px; }
-                .paper-form-label { display: block; font-weight: bold; margin-bottom: 5px; }
-                .paper-form-input-placeholder { border-bottom: 1px solid #000; height: 25px; }
-                .paper-form-textarea-placeholder { border: 1px solid #000; height: 80px; }
-                .paper-form-radio-group { display: flex; gap: 20px; flex-wrap: wrap; }
-                .paper-form-radio { display: flex; align-items: center; gap: 5px; }
-                .paper-form-checkbox { display: flex; align-items: center; gap: 5px; }
+                @page { size: A4; margin: 12mm 14mm; }
+                body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; }
+                .paper-form-title { text-align: center; margin: 0 0 8mm 0; font-size: 16pt; }
+                .paper-form-field { margin-bottom: 4mm; page-break-inside: avoid; }
+                .paper-form-label { display: block; font-weight: bold; margin-bottom: 1.5mm; font-size: 10pt; }
+                .paper-form-input-placeholder { border-bottom: 1px solid #000; }
+                .paper-form-textarea-placeholder { border: 1px solid #000; }
+                .paper-form-textarea-lines { border: 1px solid #000; background-image: linear-gradient(transparent calc(8mm - 1px), #999 8mm); background-size: 100% 8mm; }
+                .paper-form-radio-group { display: flex; gap: 6mm; flex-wrap: wrap; }
+                .paper-form-radio { display: inline-flex; align-items: center; gap: 1.5mm; font-size: 10pt; }
+                .paper-form-checkbox { display: inline-flex; align-items: center; gap: 1.5mm; font-size: 10pt; }
+                .paper-form-radio input, .paper-form-checkbox input { width: 4mm; height: 4mm; }
+                .paper-form-boxes { display: flex; gap: 1mm; }
+                .paper-form-box { width: 6mm; height: 8mm; border: 1px solid #000; }
+                .paper-form-date-row { display: flex; gap: 2mm; align-items: center; font-size: 10pt; }
+                .paper-form-date-row .paper-form-boxes-group { display: flex; gap: 1mm; }
+                .paper-form-hint { font-size: 8pt; color: #555; margin-left: 2mm; font-style: italic; }
               </style>
             </head>
             <body>${printContent.innerHTML}</body>
@@ -3187,6 +3181,79 @@ export function showRowPaperFormDialog(st, rowIdx) {
       }
     }, 0);
   }, title, footerButtons, { skipFocus: true });
+}
+
+/**
+ * @function buildPaperFormFieldHtml
+ * @description Builds the HTML for a single paper-form field, including a label and a
+ * hand-fillable placeholder sized for the column's type. Heights are tuned for handwriting
+ * (taller than typical screen inputs).
+ * @param {Object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @param {string} type - Column type identifier
+ * @param {string} labelText - Translated label text
+ * @returns {string} Field HTML
+ */
+function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
+  const att = (typeof getAtt === 'function') ? getAtt(st, colIdx) : null;
+  const colName = st.columnNames[colIdx];
+  const safeLabel = escapeHtml(labelText || colName || '');
+  let inner = '';
+  let hint = '';
+
+  if ((type === 'select' || type === 'radio') && st.options && st.options[colName]) {
+    const options = st.options[colName];
+    inner = '<div class="paper-form-radio-group">';
+    Object.entries(options).forEach(([k, v]) => {
+      inner += `<label class="paper-form-radio"><input type="radio" name="field_${colIdx}" disabled> ${escapeHtml(String(v))}</label>`;
+    });
+    inner += '</div>';
+  } else if (type === 'boolean') {
+    inner = `<div class="paper-form-checkbox"><input type="checkbox" disabled> ${escapeHtml(t('relation.common.yes'))}</div>`;
+  } else if (type === 'textarea' || type === 'html') {
+    inner = '<div class="paper-form-textarea-lines" style="height: 32mm;"></div>';
+  } else if (type === 'code') {
+    inner = '<div class="paper-form-textarea-placeholder" style="height: 40mm; font-family: monospace;"></div>';
+    hint = ' (code)';
+  } else if (type === 'date') {
+    inner = '<div class="paper-form-date-row">' +
+      '<span class="paper-form-boxes-group"><span class="paper-form-box"></span><span class="paper-form-box"></span></span>' +
+      '<span>/</span>' +
+      '<span class="paper-form-boxes-group"><span class="paper-form-box"></span><span class="paper-form-box"></span></span>' +
+      '<span>/</span>' +
+      '<span class="paper-form-boxes-group"><span class="paper-form-box"></span><span class="paper-form-box"></span><span class="paper-form-box"></span><span class="paper-form-box"></span></span>' +
+      '<span class="paper-form-hint">DD / MM / AAAA</span>' +
+    '</div>';
+  } else if (type === 'int' || type === 'float' || type === 'number' || type === 'range') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm; max-width: 70mm;"></div>';
+  } else if (type === 'email' || type === 'url' || type === 'tel') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+  } else if (type === 'color') {
+    inner = '<div style="display:flex;gap:2mm;align-items:center;">' +
+      '<div class="paper-form-box" style="width:10mm;height:10mm;"></div>' +
+      '<div class="paper-form-input-placeholder" style="height:10mm;flex:1;max-width:60mm;"></div>' +
+      '</div>';
+    hint = ' (#RRGGBB)';
+  } else if (type === 'password') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm; max-width: 90mm;"></div>';
+  } else if (type === 'guid' || type === 'ulid' || type === 'fid') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+    hint = ' (' + type.toUpperCase() + ')';
+  } else if (type === 'isbn' || type === 'credit_card' || type === 'bank_account') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+  } else if (type === 'file') {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+    hint = ' (' + escapeHtml(t('relation.common.file') || 'file') + ')';
+  } else if (att && (isAssociationAtt(att) || isPointerAtt(att))) {
+    inner = '<div class="paper-form-textarea-lines" style="height: 16mm;"></div>';
+  } else {
+    inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+  }
+
+  return `<div class="paper-form-field">` +
+    `<label class="paper-form-label">${safeLabel}${hint ? `<span class="paper-form-hint">${hint}</span>` : ''}</label>` +
+    inner +
+    `</div>`;
 }
 
 /**
