@@ -1081,3 +1081,158 @@ export function computeOpValidity(log, op, as_of_atime) {
   if (!op || !op.actors_saying || op.actors_saying.length === 0) return 'valid';
   return computeDecisions(log, op.id, { as_of_atime }).validity;
 }
+
+// ─── Slice 5 — confirm/refute by believers and knowers ────────────────────
+
+/**
+ * Internal helper that records a `confirm` or `refute` op against a target
+ * subjective op. Shared implementation for `confirmOp`/`refuteOp`.
+ *
+ * Per master-plan step 5, these are autonomous social acts: an actor who
+ * appears in `parent.actors_believing` or `parent.actors_knowing` (and
+ * **not** in `parent.actors_saying`) may, à posteriori, confirm or refute
+ * any subjective op. They never affect the parent's validity or the
+ * accept/reject threshold; they merely register the actor's stance.
+ *
+ * Enforced invariants:
+ *   - parent op exists and is subjective (non-empty `actors_saying`);
+ *   - actor is a member of `parent.actors_believing` OR
+ *     `parent.actors_knowing`;
+ *   - actor is NOT a member of `parent.actors_saying` (those use
+ *     accept/reject instead);
+ *   - the new op's type differs from this actor's most recent confirm/
+ *     refute on the same parent (toggling is allowed; repeating the last
+ *     state is not). When the actor has no prior confirm/refute on the
+ *     parent, either type is allowed.
+ *
+ * `atime` is system-assigned by `createOp`; no btime is ever attached
+ * (enforced by `OP_TYPES_NEVER_BTIME`-aware `createOp`).
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {string} opType  `OP_TYPES.CONFIRM` or `OP_TYPES.REFUTE`.
+ * @returns {Object} The persisted op.
+ */
+function attestOp(log, spec, opType) {
+  if (!spec || typeof spec !== 'object') {
+    throw new Error(opType + 'Op: spec required');
+  }
+  const { parent_id, actor } = spec;
+  if (parent_id == null) throw new Error(opType + 'Op: parent_id is required');
+  if (actor == null || actor === '') {
+    throw new Error(opType + 'Op: actor is required');
+  }
+  const parent = opById(log, parent_id);
+  if (!parent) throw new Error(opType + 'Op: parent op not found');
+  const saying = Array.isArray(parent.actors_saying) ? parent.actors_saying : [];
+  if (saying.length === 0) {
+    throw new Error(opType + 'Op: parent op is not subjective (empty actors_saying)');
+  }
+  if (saying.includes(actor)) {
+    throw new Error(
+      opType + 'Op: actor is in parent.actors_saying ' +
+      '(use accept/reject, not confirm/refute)'
+    );
+  }
+  const believing = Array.isArray(parent.actors_believing) ? parent.actors_believing : [];
+  const knowing = Array.isArray(parent.actors_knowing) ? parent.actors_knowing : [];
+  if (!believing.includes(actor) && !knowing.includes(actor)) {
+    throw new Error(
+      opType + 'Op: actor must be in parent.actors_believing or parent.actors_knowing'
+    );
+  }
+  const prior = opsByParent(log, parent_id);
+  let last;
+  for (const p of prior) {
+    if ((p.op_type === OP_TYPES.CONFIRM || p.op_type === OP_TYPES.REFUTE) &&
+        p.actor === actor) {
+      last = p;
+    }
+  }
+  if (last && last.op_type === opType) {
+    throw new Error(
+      opType + 'Op: actor cannot repeat their last ' + opType + ' on this op ' +
+      '(toggling to the opposite is allowed)'
+    );
+  }
+  return createOp(log, {
+    datapot_ref: parent.datapot_ref,
+    op_type: opType,
+    parent_id,
+    actor
+  });
+}
+
+/**
+ * Records a `confirm` op by an actor who is in `parent.actors_believing`
+ * or `parent.actors_knowing` (and not in `parent.actors_saying`). Does not
+ * influence the parent op's validity, decisions, or time_blocks.
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {number} spec.parent_id  Id of the target subjective op.
+ * @param {*}      spec.actor      Actor issuing the confirmation.
+ * @returns {Object} The persisted confirm op.
+ */
+export function confirmOp(log, spec) {
+  return attestOp(log, spec, OP_TYPES.CONFIRM);
+}
+
+/**
+ * Records a `refute` op by an actor who is in `parent.actors_believing`
+ * or `parent.actors_knowing` (and not in `parent.actors_saying`). Does not
+ * influence the parent op's validity, decisions, or time_blocks.
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {number} spec.parent_id  Id of the target subjective op.
+ * @param {*}      spec.actor      Actor issuing the refutation.
+ * @returns {Object} The persisted refute op.
+ */
+export function refuteOp(log, spec) {
+  return attestOp(log, spec, OP_TYPES.REFUTE);
+}
+
+/**
+ * Returns the chronological list of `confirm`/`refute` ops attached to the
+ * given parent op id, in insertion order (= atime order, since atime is
+ * system-assigned at insert time). Useful for the UI history of autonomous
+ * attestations on a subjective op. Returns an empty array if there are none.
+ *
+ * @param {Object} log
+ * @param {number} parentId
+ * @returns {Object[]}
+ */
+export function getAttestations(log, parentId) {
+  const children = opsByParent(log, parentId);
+  const out = [];
+  for (const c of children) {
+    if (c.op_type === OP_TYPES.CONFIRM || c.op_type === OP_TYPES.REFUTE) {
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+/**
+ * Returns the most recent `confirm`/`refute` op issued by `actor` against
+ * the given parent op id, or `undefined` if the actor has not yet attested.
+ * Used to enforce the "no repeating the last state" rule and to render the
+ * actor's current stance in the UI.
+ *
+ * @param {Object} log
+ * @param {number} parentId
+ * @param {*} actor
+ * @returns {(Object|undefined)}
+ */
+export function getLatestAttestationByActor(log, parentId, actor) {
+  const children = opsByParent(log, parentId);
+  let last;
+  for (const c of children) {
+    if ((c.op_type === OP_TYPES.CONFIRM || c.op_type === OP_TYPES.REFUTE) &&
+        c.actor === actor) {
+      last = c;
+    }
+  }
+  return last;
+}
