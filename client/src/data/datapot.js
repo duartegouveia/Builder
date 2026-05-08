@@ -1,12 +1,17 @@
-// ─── Datapot — Epistemic Layer (Slice 1: in-memory op log foundation) ──────
-// First implementation slice of the DataPot epistemic layer master plan
+// ─── Datapot — Epistemic Layer (Slices 1–2) ────────────────────────────────
+// Implementation of the DataPot epistemic layer master plan
 // (.local/tasks/datapot-epistemic-foundation.md).
 //
-// This module defines the foundational in-memory data structures used by
-// every subsequent slice (set/temporal, time_blocks, subjective + accept/reject,
-// confirm/refute, belief, justified, UI panels, timeline, sync). It does NOT
-// implement any operation semantics, validation, time logic, actor logic or
-// UI — those are deferred to slices 2..11.
+// Slice 1 — in-memory op log foundation: data structures used by every
+// subsequent slice (op log per relation, indices by (record, attribute) and
+// by parent_id, negative-id allocator, common op fields with system-assigned
+// `atime`).
+//
+// Slice 2 — `set` op semantics for `datapot_objective` and/or
+// `datapot_temporal` attributes: validated `set` constructor with `value`
+// and optional `btime { since, until }` (only when temporal), plus a simple
+// `getLatest` query returning the most recent `set` value. No perspectives,
+// no time_blocks, no actor/threshold logic yet — those come in slices 3+.
 //
 // What is in scope here:
 //   * Conceptual `Datapot` ref keyed by (relation, record, attribute).
@@ -304,4 +309,194 @@ export function getOrCreateRelationLog(registry, relation) {
  */
 export function getRelationLog(registry, relation) {
   return registry.logs.get(relation);
+}
+
+// ─── Slice 2 — `set` op semantics (objective + temporal) ───────────────────
+
+/**
+ * Returns true if the given timestamp is a valid btime endpoint: either
+ * `null` (meaning -∞ / +∞) or a string parseable by `Date` to a finite
+ * instant. Numbers are intentionally rejected here: the master plan stores
+ * btime endpoints as ISO datetime strings (or `null`), mirroring `atime`.
+ *
+ * @param {*} t
+ * @returns {boolean}
+ */
+function isValidBtimeEndpoint(t) {
+  if (t === null) return true;
+  if (typeof t !== 'string' || t === '') return false;
+  const ms = Date.parse(t);
+  return Number.isFinite(ms);
+}
+
+/**
+ * Validates a `btime` payload for a `set` op on a temporal attribute.
+ * Accepted shape: `{ since: string|null, until: string|null }`. Either side
+ * may be `null` meaning unbounded (`-∞` / `+∞`). When both are non-null,
+ * `until >= since` (string comparison on ISO strings is sufficient when both
+ * are produced by `Date#toISOString`, but for safety we compare as parsed
+ * instants).
+ *
+ * @param {*} btime
+ * @returns {{ since: (string|null), until: (string|null) }}
+ * @throws {Error} on any structural or ordering violation.
+ */
+function validateBtime(btime) {
+  if (btime == null || typeof btime !== 'object' || Array.isArray(btime)) {
+    throw new Error('setOp: btime must be an object { since, until }');
+  }
+  const { since = null, until = null } = btime;
+  if (!isValidBtimeEndpoint(since)) {
+    throw new Error('setOp: btime.since must be an ISO datetime string or null');
+  }
+  if (!isValidBtimeEndpoint(until)) {
+    throw new Error('setOp: btime.until must be an ISO datetime string or null');
+  }
+  if (since !== null && until !== null) {
+    const a = Date.parse(since);
+    const b = Date.parse(until);
+    if (b < a) {
+      throw new Error('setOp: btime.until must be >= btime.since');
+    }
+  }
+  return { since, until };
+}
+
+/**
+ * Returns true if `flags` enables a `set` op under slice-2 rules. The task
+ * scopes slice 2 strictly to `datapot_objective` and `datapot_temporal`;
+ * `datapot_subjective` semantics (actors, accept/reject, threshold) land in
+ * slice 4 and must not silently accept `set` ops here.
+ *
+ * @param {Object} flags Attribute flag bag (see `client/src/core/constants.js`).
+ * @returns {boolean}
+ */
+function attributeAllowsSet(flags) {
+  if (!flags || typeof flags !== 'object') return false;
+  return flags.datapot_objective === true ||
+         flags.datapot_temporal === true;
+}
+
+/**
+ * Records a `set` op on the given (relation, record, attribute) datapot.
+ *
+ * Validation performed here:
+ *   - `datapot_ref` triple is well-formed (delegated to `createOp`).
+ *   - The attribute has at least one `datapot_*` flag enabling `set`. In
+ *     slice 2 that means `datapot_objective` or `datapot_temporal`
+ *     (`datapot_subjective` is also accepted so callers wiring slice 4 do
+ *     not have to retro-fit; subjective semantics themselves are still
+ *     deferred).
+ *   - `value` is required (may be any JS value, including `null`, but the
+ *     `value` key must be present in `spec` — distinguishing "set to null"
+ *     from "no value supplied").
+ *   - `btime` is only accepted when `datapot_temporal=true`. When supplied,
+ *     it must be `{ since, until }` with each side either an ISO datetime
+ *     string or `null`, and `until >= since` whenever both are non-null.
+ *   - `atime` is never accepted from the caller (system-assigned by
+ *     `createOp`).
+ *
+ * The created op stores `value` and (when temporal) `btime` directly on the
+ * op object, alongside the common fields. `actor` may be supplied for
+ * future slices but carries no semantics yet.
+ *
+ * @param {Object} log               Per-relation op log.
+ * @param {Object} spec
+ * @param {Object} spec.datapot_ref  `{ relation, record, attribute }`.
+ * @param {Object} spec.attributeFlags Flag bag for the attribute (must
+ *                                   contain at least one `datapot_*` flag
+ *                                   enabling `set`).
+ * @param {*}      spec.value        The value being set (required key).
+ * @param {Object} [spec.btime]      `{ since, until }`, only when temporal.
+ * @param {*}      [spec.actor=null] Actor (unused in slice 2; kept for
+ *                                   forward compatibility).
+ * @returns {Object} The persisted `set` op.
+ */
+export function setOp(log, spec) {
+  if (!spec || typeof spec !== 'object') {
+    throw new Error('setOp: spec required');
+  }
+  const { datapot_ref, attributeFlags, btime, actor = null } = spec;
+  if (!('value' in spec)) {
+    throw new Error('setOp: spec.value is required (use null to set explicitly to null)');
+  }
+  if (!attributeAllowsSet(attributeFlags)) {
+    throw new Error(
+      'setOp: attribute has no datapot_* flag enabling `set` ' +
+      '(slice 2 requires datapot_objective or datapot_temporal)'
+    );
+  }
+  const payload = { value: spec.value };
+  if (btime !== undefined) {
+    if (attributeFlags.datapot_temporal !== true) {
+      throw new Error('setOp: btime is only allowed when datapot_temporal=true');
+    }
+    payload.btime = validateBtime(btime);
+  }
+  return createOp(log, {
+    datapot_ref,
+    op_type: OP_TYPES.SET,
+    parent_id: null,
+    actor,
+    payload
+  });
+}
+
+/**
+ * Returns the latest `set` op for the given (record, attribute) within a
+ * relation log, or `undefined` if none has been recorded. "Latest" here is
+ * insertion order, which equals chronological `atime` order because every
+ * op's `atime` is system-assigned at insert time and the in-memory log is
+ * append-only.
+ *
+ * This is the slice-2 minimal `get`: it ignores perspectives (objective vs.
+ * by-actor), btime intervals, time-block construction and `as_of_atime` —
+ * those arrive in slice 3+.
+ *
+ * @param {Object} log
+ * @param {string|number} record
+ * @param {string} attribute
+ * @returns {(Object|undefined)} The latest `set` op, or `undefined`.
+ */
+export function getLatestSetOp(log, record, attribute) {
+  const bucket = log.byKey.get(datapotKey(record, attribute));
+  if (!bucket) return undefined;
+  for (let i = bucket.length - 1; i >= 0; i--) {
+    if (bucket[i].op_type === OP_TYPES.SET) return bucket[i];
+  }
+  return undefined;
+}
+
+/**
+ * Convenience query returning the latest `value` set on the given datapot,
+ * or `undefined` if no `set` op exists. Equivalent to
+ * `getLatestSetOp(log, record, attribute)?.value`, kept as a separate helper
+ * so callers do not depend on the op shape.
+ *
+ * @param {Object} log
+ * @param {string|number} record
+ * @param {string} attribute
+ * @returns {*}
+ */
+export function getLatestValue(log, record, attribute) {
+  const op = getLatestSetOp(log, record, attribute);
+  return op ? op.value : undefined;
+}
+
+/**
+ * Slice-2 `get(relation, record, attribute)` matching the master-plan
+ * signature: resolves the relation to its op log via the registry and
+ * returns the latest `set` value (no perspectives, no time_blocks yet —
+ * those land in slice 3+).
+ *
+ * @param {Object} registry  Datapot registry (see `createDatapotRegistry`).
+ * @param {string|number} relation
+ * @param {string|number} record
+ * @param {string} attribute
+ * @returns {*} Latest `set` value, or `undefined` if no log/op exists.
+ */
+export function get(registry, relation, record, attribute) {
+  const log = getRelationLog(registry, relation);
+  if (!log) return undefined;
+  return getLatestValue(log, record, attribute);
 }
