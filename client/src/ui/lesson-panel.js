@@ -285,11 +285,9 @@ function getStatusIcon(lessonId) {
   return '○';
 }
 
-export function showLessonPanel(st) {
-  if (_panelOpen) {
-    closeLessonPanel();
-    return;
-  }
+let _suppressNextToggle = false;
+
+function openPanelInternal(st) {
   _panelOpen = true;
 
   let panel = document.querySelector('.lesson-panel');
@@ -301,6 +299,44 @@ export function showLessonPanel(st) {
 
   renderPanelContent(panel, st);
   document.body.appendChild(panel);
+}
+
+export function openLessonPanelOnLesson(lessonId, st) {
+  teardownActiveAction();
+  _currentLessonId = String(lessonId);
+  _currentActionIdx = 0;
+
+  if (_panelOpen) {
+    let panel = document.querySelector('.lesson-panel');
+    if (!panel) {
+      openPanelInternal(st);
+    } else {
+      renderPanelContent(panel, st);
+    }
+  } else {
+    openPanelInternal(st);
+  }
+
+  _suppressNextToggle = true;
+  setTimeout(function() { _suppressNextToggle = false; }, 0);
+}
+
+export function showLessonPanel(st) {
+  if (_suppressNextToggle) {
+    _suppressNextToggle = false;
+    if (!_panelOpen) {
+      openPanelInternal(st);
+    } else {
+      const panel = document.querySelector('.lesson-panel');
+      if (panel) renderPanelContent(panel, st);
+    }
+    return;
+  }
+  if (_panelOpen) {
+    closeLessonPanel();
+    return;
+  }
+  openPanelInternal(st);
 }
 
 export function closeLessonPanel() {
@@ -739,15 +775,5 @@ export function completeActionFlow(actionId, lessonId, st) {
     }
   }
 
-  var panel = document.querySelector('.lesson-panel');
-  if (panel) {
-    closeLessonPanel();
-  }
-  _currentLessonId = String(lessonId);
-  _currentActionIdx = 0;
-  if (_deps.showLessonPanel) {
-    _deps.showLessonPanel(st);
-  } else {
-    showLessonPanel(st);
-  }
+  openLessonPanelOnLesson(lessonId, st);
 }
