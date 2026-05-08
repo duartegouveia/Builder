@@ -6541,7 +6541,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   padding: 2px 6px;
   border-radius: var(--radius-sm, 3px);
   border: 1px solid var(--border, var(--slate-200));
-  background: var(--white, var(--white));
+  background: transparent;
 }
 
 .hierarchy-show-all-label:hover {
