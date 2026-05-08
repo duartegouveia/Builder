@@ -1236,3 +1236,187 @@ export function getLatestAttestationByActor(log, parentId, actor) {
   }
   return last;
 }
+
+// ─── Slice 6 — `belief` ops with (truth, falsehood) ────────────────────────
+
+/**
+ * Validates a fuzzy belief endpoint (`truth` or `falsehood`). Each must be
+ * a finite number in [0, 100]; decimals are allowed. The two endpoints are
+ * independent: a belief may be partially true and partially false (the UI
+ * later derives undecidedness/contradiction from the pair).
+ *
+ * @param {*} v
+ * @param {string} field  Field name for error messages.
+ * @returns {number}
+ */
+function validateBeliefEndpoint(v, field) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    throw new Error('beliefOp: ' + field + ' must be a finite number');
+  }
+  if (v < 0 || v > 100) {
+    throw new Error('beliefOp: ' + field + ' must be in [0, 100]');
+  }
+  return v;
+}
+
+/**
+ * Records a `belief` op attaching a fuzzy `(truth, falsehood)` ∈ [0,100]²
+ * to an existing `set` op on the same datapot.
+ *
+ * Validation performed here:
+ *   - `attributeFlags.datapot_subjective_fuzzy_belief === true`. The
+ *     `datapot_subjective` flag is required as well (per the master plan,
+ *     `fuzzy_belief` requires `subjective`); enforced explicitly here.
+ *   - `parent_id` is required and must resolve to an existing `set` op
+ *     within `log` whose `datapot_ref` matches the belief's `datapot_ref`
+ *     (relation, record and attribute all equal). Belief on belief or on
+ *     justified is intentionally out of scope for slice 6 (the master plan
+ *     scopes `belief.parent_id` to `set`).
+ *   - `truth` and `falsehood` are required finite numbers in [0, 100].
+ *   - Subjective machinery (`actors_saying` / `actors_believing` /
+ *     `actors_knowing` / `approval_threshold`) is validated with the same
+ *     rules as `setOp`: when `actors_saying` is non-empty, `actor` is
+ *     required and must be a member of `actors_saying` (the registrar).
+ *   - `atime` is never accepted from the caller (system-assigned).
+ *
+ * The created op stores `truth`, `falsehood`, `actors_saying`,
+ * `actors_believing`, `actors_knowing` and `approval_threshold` on the op
+ * object alongside the common fields. The slice-4 `accept`/`reject` and
+ * `computeDecisions` machinery applies unchanged: a subjective `belief` is
+ * only `valid` once its threshold is reached, mirroring `set`.
+ *
+ * @param {Object} log               Per-relation op log.
+ * @param {Object} spec
+ * @param {Object} spec.datapot_ref  `{ relation, record, attribute }`.
+ * @param {Object} spec.attributeFlags Must have
+ *                                   `datapot_subjective_fuzzy_belief=true`
+ *                                   (and `datapot_subjective=true`).
+ * @param {number} spec.parent_id    Id of an existing `set` op for the same
+ *                                   datapot_ref.
+ * @param {*}      [spec.actor=null] Registrar; required when
+ *                                   `actors_saying` is non-empty.
+ * @param {number} spec.truth        ∈ [0, 100].
+ * @param {number} spec.falsehood    ∈ [0, 100].
+ * @param {Array}  [spec.actors_saying]
+ * @param {Array}  [spec.actors_believing]
+ * @param {Array}  [spec.actors_knowing]
+ * @param {number} [spec.approval_threshold]
+ * @returns {Object} The persisted `belief` op.
+ */
+export function beliefOp(log, spec) {
+  if (!spec || typeof spec !== 'object') {
+    throw new Error('beliefOp: spec required');
+  }
+  const {
+    datapot_ref,
+    attributeFlags,
+    parent_id,
+    actor = null,
+    truth,
+    falsehood,
+    actors_saying,
+    actors_believing,
+    actors_knowing,
+    approval_threshold
+  } = spec;
+  if (!attributeFlags || typeof attributeFlags !== 'object') {
+    throw new Error('beliefOp: attributeFlags required');
+  }
+  if (attributeFlags.datapot_subjective_fuzzy_belief !== true) {
+    throw new Error(
+      'beliefOp: requires attributeFlags.datapot_subjective_fuzzy_belief=true'
+    );
+  }
+  if (attributeFlags.datapot_subjective !== true) {
+    throw new Error(
+      'beliefOp: datapot_subjective_fuzzy_belief requires datapot_subjective=true'
+    );
+  }
+  if (parent_id == null) {
+    throw new Error('beliefOp: parent_id is required');
+  }
+  if (!('truth' in spec)) {
+    throw new Error('beliefOp: spec.truth is required');
+  }
+  if (!('falsehood' in spec)) {
+    throw new Error('beliefOp: spec.falsehood is required');
+  }
+  const parent = opById(log, parent_id);
+  if (!parent) throw new Error('beliefOp: parent op not found');
+  if (parent.op_type !== OP_TYPES.SET) {
+    throw new Error('beliefOp: parent op must be a `set` op');
+  }
+  if (
+    !datapot_ref ||
+    parent.datapot_ref.relation !== datapot_ref.relation ||
+    parent.datapot_ref.record !== datapot_ref.record ||
+    parent.datapot_ref.attribute !== datapot_ref.attribute
+  ) {
+    throw new Error('beliefOp: parent op datapot_ref must match spec.datapot_ref');
+  }
+  const payload = {
+    truth: validateBeliefEndpoint(truth, 'truth'),
+    falsehood: validateBeliefEndpoint(falsehood, 'falsehood')
+  };
+  const saying = validateActorList(actors_saying, 'actors_saying');
+  const believing = validateActorList(actors_believing, 'actors_believing');
+  const knowing = validateActorList(actors_knowing, 'actors_knowing');
+  payload.actors_saying = saying;
+  payload.actors_believing = believing;
+  payload.actors_knowing = knowing;
+  payload.approval_threshold = validateApprovalThreshold(approval_threshold);
+  if (saying.length > 0) {
+    if (actor == null || actor === '') {
+      throw new Error('beliefOp: actor is required when actors_saying is non-empty');
+    }
+    if (!saying.includes(actor)) {
+      throw new Error('beliefOp: registrar actor must be a member of actors_saying');
+    }
+  }
+  return createOp(log, {
+    datapot_ref,
+    op_type: OP_TYPES.BELIEF,
+    parent_id,
+    actor,
+    payload
+  });
+}
+
+/**
+ * Returns every `valid` belief op for a given (record, attribute) datapot,
+ * grouped by their parent `set` op id. Beliefs whose parent is not a `set`
+ * op (defensive — `beliefOp` already enforces this), or whose validity is
+ * not `valid` (slice-4 aware), are excluded.
+ *
+ * The returned object maps `parent_set_op_id` → `belief op[]`, with each
+ * belief list in insertion order (== chronological by `atime`). Use this
+ * helper from future view UIs to render the fuzzy belief annotations next
+ * to each value/time_block of an attribute.
+ *
+ * @param {Object} log
+ * @param {string|number} record
+ * @param {string} attribute
+ * @param {Object} [options]
+ * @param {string} [options.as_of_atime]  Restrict to beliefs whose `atime`
+ *                                        is `<= as_of_atime` (time-travel
+ *                                        mode, mirroring `getTimeBlocks`).
+ * @returns {Object<number, Object[]>}
+ */
+export function getValidBeliefsByParent(log, record, attribute, options) {
+  const opts = options || {};
+  const out = {};
+  const bucket = log && log.byKey ? log.byKey.get(datapotKey(record, attribute)) : null;
+  if (!bucket) return out;
+  for (const op of bucket) {
+    if (op.op_type !== OP_TYPES.BELIEF) continue;
+    if (opts.as_of_atime != null &&
+        Date.parse(op.atime) > Date.parse(opts.as_of_atime)) continue;
+    const parent = opById(log, op.parent_id);
+    if (!parent || parent.op_type !== OP_TYPES.SET) continue;
+    if (computeOpValidity(log, op, opts.as_of_atime) !== 'valid') continue;
+    let bucketOut = out[op.parent_id];
+    if (!bucketOut) { bucketOut = []; out[op.parent_id] = bucketOut; }
+    bucketOut.push(op);
+  }
+  return out;
+}
