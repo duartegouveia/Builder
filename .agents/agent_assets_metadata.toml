@@ -6,3 +6,69 @@ id = "IopGWepHfxlTBL-D1pQTF"
 uri = "file://.local/lesson-proposal.md"
 type = "text"
 title = "Proposta de Reestruturação das Aulas (pontos atualizados)"
+
+[[outputs]]
+id = "FrZXc3H0N0YccwyzGz1Ca"
+uri = "file://qa-output/text/report.md"
+type = "text"
+title = "Relatório QA — tipo text"
+
+[[outputs]]
+id = "u0OkS9VOER3tJfjxeJxZH"
+uri = "file://qa-output/text/screenshots/001-table-view-initial.jpg"
+type = "image"
+title = "01 — Vista Tabela"
+
+[[outputs]]
+id = "Bfm1ezdZKqjjRzhisvMvf"
+uri = "file://qa-output/text/screenshots/002-cards-view.jpg"
+type = "image"
+title = "02 — Vista Cartões"
+
+[[outputs]]
+id = "A_4kJJt1dGENJNFFG1ran"
+uri = "file://qa-output/text/screenshots/003-agenda-view.jpg"
+type = "image"
+title = "03 — Vista Agenda"
+
+[[outputs]]
+id = "z80M-0Vbh61UVMjRYImQe"
+uri = "file://qa-output/text/screenshots/004-pivot-view.jpg"
+type = "image"
+title = "04 — Vista Pivot"
+
+[[outputs]]
+id = "qVpxBdjW21i2yUYaArfDT"
+uri = "file://qa-output/text/screenshots/005-analysis-view.jpg"
+type = "image"
+title = "05 — Vista Análise"
+
+[[outputs]]
+id = "zmCzmL2nxLW_KUNaZHok5"
+uri = "file://qa-output/text/screenshots/006-ai-view.jpg"
+type = "image"
+title = "06 — Vista IA"
+
+[[outputs]]
+id = "6VYt3rIWCshdFRmY2HSYs"
+uri = "file://qa-output/text/screenshots/007-saved-view.jpg"
+type = "image"
+title = "07 — Vista Guardadas"
+
+[[outputs]]
+id = "iElU7SrrD9YrnoZCSo_Vq"
+uri = "file://qa-output/text/screenshots/008-structure-view.jpg"
+type = "image"
+title = "08 — Vista Estrutura"
+
+[[outputs]]
+id = "frLiGYBEZ4JXMXLiWdjqi"
+uri = "file://qa-output/text/screenshots/098-estrutura-tab-empty.jpeg"
+type = "image"
+title = "Bug — Estrutura inicialmente vazia"
+
+[[outputs]]
+id = "7YCYgIksJN25SwWse3mzi"
+uri = "file://qa-output/text/screenshots/099-runtime-error-demo-data.jpeg"
+type = "image"
+title = "Bug — Crash em Generate Demo Data"
