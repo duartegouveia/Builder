@@ -6096,7 +6096,17 @@ function init() {
   
   function loadRelationFromEntity(jsonData) {
     const name = jsonData && jsonData.name;
-    const liveData = name && all_entities[name] ? all_entities[name] : jsonData;
+    const hasLive = !!(name && all_entities[name]);
+    const liveData = hasLive ? all_entities[name] : jsonData;
+    if (liveData && typeof liveData === 'object') {
+      if (!liveData.rel_options || typeof liveData.rel_options !== 'object') {
+        liveData.rel_options = {};
+      }
+      liveData.rel_options.show_id = false;
+      if (!hasLive && liveData.ai_history && Array.isArray(liveData.ai_history.items)) {
+        liveData.ai_history.items = [];
+      }
+    }
     textarea.value = JSON.stringify(liveData, null, 2);
     if (liveData && liveData.pot === 'relation') {
       createMainRelationInstance(liveData);
