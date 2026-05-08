@@ -463,8 +463,23 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
     const btn = document.createElement('button');
     btn.className = 'relation-cell-btn';
     const count = items.length;
-    btn.innerHTML = `📋 ${count}`;
-    btn.title = tf('relation.assoc.view_nested', {count: count});
+    const labels = items.map(it => resolveAssociationFkLabel(it[1] || '', it[2] || '', config)).filter(s => s);
+    const previewMax = 3;
+    const previewLabels = labels.slice(0, previewMax);
+    const previewText = previewLabels.join(', ') + (labels.length > previewMax ? ', …' : '');
+    const countSpan = document.createElement('span');
+    countSpan.className = 'assoc-count-badge';
+    countSpan.textContent = `📋 ${count}`;
+    btn.appendChild(countSpan);
+    if (previewText) {
+      const previewSpan = document.createElement('span');
+      previewSpan.className = 'assoc-preview-labels';
+      previewSpan.textContent = ' ' + previewText;
+      btn.appendChild(previewSpan);
+    }
+    btn.title = labels.length > 0
+      ? labels.join(', ') + ' — ' + tf('relation.assoc.view_nested', {count: count})
+      : tf('relation.assoc.view_nested', {count: count});
     btn.dataset.row = rowIdx;
     btn.dataset.col = colIdx;
     wrapper.appendChild(btn);

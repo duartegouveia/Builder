@@ -6824,6 +6824,18 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 }
 .assoc-clear-btn:hover { opacity: 0.85; }
 .assoc-count { font-size: var(--text-sm); color: var(--text-secondary, var(--slate-500)); }
+.assoc-count-badge { white-space: nowrap; flex-shrink: 0; }
+.assoc-preview-labels {
+  font-size: var(--text-xs);
+  color: var(--text-secondary, var(--slate-500));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.relation-cell-btn { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden; }
 .assoc-view-btn { font-size: var(--text-xs); padding: 2px 8px; }
 .assoc-cell-summary {
   font-size: var(--text-sm);
