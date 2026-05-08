@@ -58,6 +58,24 @@ function t(key) { return window.t ? window.t(key) : key; }
 function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
 
 /**
+ * @function escapeHtml
+ * @description Escapes HTML special characters to prevent XSS when interpolating
+ * user-controlled strings (role names, resource ids, usernames, actor names) into
+ * `innerHTML` strings. Returns an empty string for null/undefined.
+ * @param {*} value - Value to escape (coerced to string)
+ * @returns {string} HTML-escaped string safe for innerHTML interpolation
+ */
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * @function showRbacAdminDialog
  * @description Opens a modal dialog with four tabbed panels for RBAC administration:
  * Permission Matrix, Effective Permissions, Role Hierarchy, and Separation of Duty.
@@ -187,7 +205,7 @@ export function buildPermissionMatrixPanel(rbac) {
   var thead = '<tr><th>' + (t('relation.rbac.role_name') || 'Role') + '</th>';
   resources.forEach(function(r) {
     actions.forEach(function(a) {
-      thead += '<th class="rbac-matrix-header"><span class="rbac-res">' + r + '</span><br><span class="rbac-act">' + a + '</span></th>';
+      thead += '<th class="rbac-matrix-header"><span class="rbac-res">' + escapeHtml(r) + '</span><br><span class="rbac-act">' + escapeHtml(a) + '</span></th>';
     });
   });
   thead += '</tr>';
@@ -231,7 +249,7 @@ export function buildPermissionMatrixPanel(rbac) {
   var tbody = document.createElement('tbody');
   roleNames.forEach(function(roleName) {
     var tr = document.createElement('tr');
-    tr.innerHTML = '<td class="rbac-role-cell">' + roleName + '</td>';
+    tr.innerHTML = '<td class="rbac-role-cell">' + escapeHtml(roleName) + '</td>';
     resources.forEach(function(res) {
       actions.forEach(function(act) {
         var parts = res.split(':');
@@ -305,8 +323,8 @@ export function buildEffectivePermissionsPanel(rbac) {
     var username = input.value.trim();
     var roles = getUserRoles(username);
     var effective = getEffectivePermissions(username);
-    var html = '<h4>' + username + '</h4>';
-    html += '<p><strong>' + (t('relation.rbac.actor_role') || 'Roles') + ':</strong> ' + (roles.length > 0 ? roles.join(', ') : '<em>none</em>') + '</p>';
+    var html = '<h4>' + escapeHtml(username) + '</h4>';
+    html += '<p><strong>' + (t('relation.rbac.actor_role') || 'Roles') + ':</strong> ' + (roles.length > 0 ? roles.map(escapeHtml).join(', ') : '<em>none</em>') + '</p>';
     var keys = Object.keys(effective);
     if (keys.length === 1 && keys[0] === 'all') {
       html += '<p>' + (t('relation.rbac.not_configured') || 'All actions allowed') + '</p>';
@@ -315,7 +333,7 @@ export function buildEffectivePermissionsPanel(rbac) {
       keys.forEach(function(k) {
         var parts = k.split('::');
         var cls = effective[k] === 'deny' ? 'deny' : 'allow';
-        html += '<tr class="' + cls + '"><td>' + parts[0] + ':' + parts[1] + '</td><td>' + parts[2] + '</td><td>' + effective[k] + '</td></tr>';
+        html += '<tr class="' + cls + '"><td>' + escapeHtml(parts[0]) + ':' + escapeHtml(parts[1]) + '</td><td>' + escapeHtml(parts[2]) + '</td><td>' + escapeHtml(effective[k]) + '</td></tr>';
       });
       html += '</table>';
     }
@@ -377,8 +395,8 @@ export function buildRoleHierarchyPanel(rbac) {
     children.forEach(function(child) {
       html += '<li class="rbac-tree-node">';
       html += '<span class="rbac-tree-role" style="margin-left:' + (depth * 16) + 'px">';
-      html += '📋 <strong>' + child.name + '</strong>';
-      html += ' <small>(P:' + child.priority + ')</small>';
+      html += '📋 <strong>' + escapeHtml(child.name) + '</strong>';
+      html += ' <small>(P:' + escapeHtml(child.priority) + ')</small>';
       html += '</span>';
       html += buildTreeHtml(child.name, depth + 1);
       html += '</li>';
@@ -393,8 +411,8 @@ export function buildRoleHierarchyPanel(rbac) {
   html += '<ul class="rbac-tree-level">';
   rootRoles.forEach(function(root) {
     html += '<li class="rbac-tree-node">';
-    html += '<span class="rbac-tree-role">🏛️ <strong>' + root.name + '</strong>';
-    html += ' <small>(P:' + root.priority + ')</small></span>';
+    html += '<span class="rbac-tree-role">🏛️ <strong>' + escapeHtml(root.name) + '</strong>';
+    html += ' <small>(P:' + escapeHtml(root.priority) + ')</small></span>';
     html += buildTreeHtml(root.name, 1);
     html += '</li>';
   });
@@ -454,10 +472,10 @@ export function buildSoDPanel(rbac) {
     html += '<table class="rbac-sod-table"><tr><th>Role</th><th>Constraint</th></tr>';
     sodPairs.forEach(function(s) {
       if (s.exclusive) {
-        html += '<tr><td>' + s.role + '</td><td>Mutually exclusive with: <strong>' + s.exclusive + '</strong></td></tr>';
+        html += '<tr><td>' + escapeHtml(s.role) + '</td><td>Mutually exclusive with: <strong>' + escapeHtml(s.exclusive) + '</strong></td></tr>';
       }
       if (s.maxMembers) {
-        html += '<tr><td>' + s.role + '</td><td>Max members: <strong>' + s.maxMembers + '</strong></td></tr>';
+        html += '<tr><td>' + escapeHtml(s.role) + '</td><td>Max members: <strong>' + escapeHtml(s.maxMembers) + '</strong></td></tr>';
       }
     });
     html += '</table>';
@@ -485,8 +503,8 @@ export function buildSoDPanel(rbac) {
     html += '<div class="rbac-sod-violations">';
     violations.forEach(function(v) {
       html += '<div class="rbac-sod-warning">';
-      html += '<strong>' + v.actor + '</strong> (' + v.username + '): ';
-      html += tf('relation.rbac.sod_violation', { roleA: v.role1, roleB: v.role2 });
+      html += '<strong>' + escapeHtml(v.actor) + '</strong> (' + escapeHtml(v.username) + '): ';
+      html += escapeHtml(tf('relation.rbac.sod_violation', { roleA: v.role1, roleB: v.role2 }));
       html += '</div>';
     });
     html += '</div>';
