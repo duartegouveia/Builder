@@ -30,7 +30,7 @@ The JavaScript architecture is highly modular, with core modules for constants, 
 -   **Sincronizar (Sync)**: A header button (next to the preferences gear) opens an accordion panel listing every pending record-level operation (create/update/delete) and DataPot op (`set`, `belief`, `justified`, `accept`, `reject`, `confirm`, `refute`) per relation. A badge shows the total pending count. Per-relation and global "Sincronizar" actions POST batched ops to an isolated `/api/sync` server module (`server/sync/`) that mirrors the DataPot op-log shape in memory. Pending state is computed by diffing each open relation against the last successful-sync snapshot persisted in `localStorage` (`relbuilder_sync_v1`).
 
 ## Pendências (Sync)
-- Integrar a lógica do DataPot dentro das próprias Relations.
+- Integrar a lógica do DataPot dentro das próprias Relations. Plano de desenho aprovado em `docs/relations-set-only-datapot-plan.md` (Relations como DataPots `set`-only, sem `btime` nem subjectividade). Implementação dividida em tasks T-A…T-G.
 
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.
