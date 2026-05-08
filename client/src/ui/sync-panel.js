@@ -193,8 +193,9 @@ function buildAccItemHtml(entry) {
 
   const errBlock = error ? `<div class="sync-error" data-testid="sync-error-${escapeHtml(relName)}">${escapeHtml(error)}</div>` : '';
 
+  const openClass = _openSections.has(relName) ? ' open' : '';
   return `
-    <div class="sync-acc-item" data-rel="${escapeHtml(relName)}" data-testid="sync-acc-${escapeHtml(relName)}">
+    <div class="sync-acc-item${openClass}" data-rel="${escapeHtml(relName)}" data-testid="sync-acc-${escapeHtml(relName)}">
       <div class="sync-acc-head">
         <span class="sync-acc-title"><span class="sync-acc-toggle"></span> ${escapeHtml(relName)}</span>
         <span class="sync-acc-counts">${pills.join('')}</span>
@@ -207,8 +208,14 @@ function buildAccItemHtml(entry) {
     </div>`;
 }
 
+const _openSections = new Set();
+
 function buildPanelHtml() {
   const all = computeAllPending().filter(e => e.total > 0);
+  const liveNames = new Set(all.map(e => e.relName));
+  for (const n of Array.from(_openSections)) {
+    if (!liveNames.has(n)) _openSections.delete(n);
+  }
   const total = all.reduce((s, e) => s + e.total, 0);
   const pendencias = `
     <div class="sync-pendencias">
@@ -248,7 +255,13 @@ function wirePanelEvents() {
   _overlayEl.querySelectorAll('.sync-acc-head').forEach(h => {
     h.addEventListener('click', (e) => {
       if (e.target.closest('.sync-rel-btn')) return;
-      h.parentElement.classList.toggle('open');
+      const item = h.parentElement;
+      const relName = item.dataset.rel;
+      const nowOpen = item.classList.toggle('open');
+      if (relName) {
+        if (nowOpen) _openSections.add(relName);
+        else _openSections.delete(relName);
+      }
     });
   });
   const closeBtn = _overlayEl.querySelector('#sync-close-btn');
@@ -287,6 +300,7 @@ function closePanel() {
     _overlayEl.remove();
     _overlayEl = null;
   }
+  _openSections.clear();
   document.removeEventListener('keydown', escClose);
 }
 
