@@ -673,11 +673,11 @@
 }
 
 .relation-table tbody .relation-td-select input[type="checkbox"] {
-  margin-top: 10px;
+  margin-top: 7px;
 }
 
 .relation-table tbody .relation-td-ops .btn-row-ops {
-  margin-top: 4px;
+  margin-top: 1px;
 }
 
 .relation-table tbody td .relation-input,
