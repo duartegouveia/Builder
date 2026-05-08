@@ -2070,6 +2070,16 @@ export function showAdvancedSearchPanel(st) {
       modeSpan.className = 'saved-mode';
       modeSpan.textContent = s.mode;
 
+      item.appendChild(nameSpan);
+      item.appendChild(modeSpan);
+
+      if (s.scope === 'everyone' && s.createdBy) {
+        const bySpan = document.createElement('span');
+        bySpan.className = 'saved-by';
+        bySpan.textContent = tf('relation.saved.saved_by', {user: s.createdBy});
+        item.appendChild(bySpan);
+      }
+
       const loadBtn = document.createElement('button');
       loadBtn.textContent = t('relation.advsearch.load');
       loadBtn.setAttribute('data-testid', 'adv-load-search-' + s.name);
@@ -2100,8 +2110,6 @@ export function showAdvancedSearchPanel(st) {
         showToast(tf('relation.toast.search_deleted', {name: s.name}), 'info');
       });
 
-      item.appendChild(nameSpan);
-      item.appendChild(modeSpan);
       item.appendChild(loadBtn);
       item.appendChild(delBtn);
       list.appendChild(item);
