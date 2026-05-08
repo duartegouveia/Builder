@@ -44,6 +44,53 @@ function elMain(selector, st = state) {
 }
 
 /**
+ * Builds the localStorage key used to persist the Saved tab filter
+ * choices (scope + kind radios) per user and per relation.
+ */
+function savedFiltersStorageKey(st) {
+  const user = window.currentUser || '';
+  const relName = (st && st.relation && st.relation.name) || '';
+  return `relation:savedFilters:${user}:${relName}`;
+}
+
+/**
+ * Reads the persisted Saved tab filter selection from localStorage.
+ * Returns an object `{ scope, kind }` with valid values, or null if
+ * none stored / unreadable.
+ */
+function loadSavedFilters(st) {
+  try {
+    const raw = localStorage.getItem(savedFiltersStorageKey(st));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const scope = (parsed && (parsed.scope === 'you' || parsed.scope === 'everyone')) ? parsed.scope : null;
+    const kind = (parsed && (parsed.kind === 'all' || parsed.kind === 'views' || parsed.kind === 'searches')) ? parsed.kind : null;
+    if (!scope && !kind) return null;
+    return { scope, kind };
+  } catch (_e) {
+    return null;
+  }
+}
+
+/**
+ * Persists the current Saved tab filter selection (scope + kind) to
+ * localStorage so it can be restored next time the panel opens.
+ */
+function persistSavedFilters(st, panel) {
+  try {
+    const scopeRadio = panel.querySelector('.saved-scope-radio:checked');
+    const kindRadio = panel.querySelector('.saved-kind-radio:checked');
+    const data = {
+      scope: scopeRadio ? scopeRadio.value : 'you',
+      kind: kindRadio ? kindRadio.value : 'all'
+    };
+    localStorage.setItem(savedFiltersStorageKey(st), JSON.stringify(data));
+  } catch (_e) {
+    /* ignore quota / access errors */
+  }
+}
+
+/**
  * Initializes the Saved Views panel: binds event listeners for checkboxes, name input,
  * save button, and scope radio filters.
  *
@@ -149,19 +196,38 @@ export function initSavedView(st = state) {
       const savedScope = (scope === 'you') ? 'you' : 'everyone';
       const matchingRadio = panel.querySelector(`.saved-scope-radio[value="${savedScope}"]`);
       if (matchingRadio) matchingRadio.checked = true;
+      persistSavedFilters(st, panel);
       renderSavedViewsList(st);
       updateSaveBtnState();
       if (_deps.showToast) _deps.showToast(t('relation.toast.view_saved'), 'success');
     });
   }
 
+  const stored = loadSavedFilters(st);
+  if (stored) {
+    if (stored.scope) {
+      const sr = panel.querySelector(`.saved-scope-radio[value="${stored.scope}"]`);
+      if (sr) sr.checked = true;
+    }
+    if (stored.kind) {
+      const kr = panel.querySelector(`.saved-kind-radio[value="${stored.kind}"]`);
+      if (kr) kr.checked = true;
+    }
+  }
+
   renderSavedViewsList(st);
 
   panel.querySelectorAll('.saved-scope-radio').forEach(radio => {
-    radio.addEventListener('change', () => renderSavedViewsList(st));
+    radio.addEventListener('change', () => {
+      persistSavedFilters(st, panel);
+      renderSavedViewsList(st);
+    });
   });
   panel.querySelectorAll('.saved-kind-radio').forEach(radio => {
-    radio.addEventListener('change', () => renderSavedViewsList(st));
+    radio.addEventListener('change', () => {
+      persistSavedFilters(st, panel);
+      renderSavedViewsList(st);
+    });
   });
 }
 
