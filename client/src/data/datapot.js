@@ -374,7 +374,8 @@ function validateBtime(btime) {
 function attributeAllowsSet(flags) {
   if (!flags || typeof flags !== 'object') return false;
   return flags.datapot_objective === true ||
-         flags.datapot_temporal === true;
+         flags.datapot_temporal === true ||
+         flags.datapot_subjective === true;
 }
 
 /**
@@ -416,14 +417,23 @@ export function setOp(log, spec) {
   if (!spec || typeof spec !== 'object') {
     throw new Error('setOp: spec required');
   }
-  const { datapot_ref, attributeFlags, btime, actor = null } = spec;
+  const {
+    datapot_ref,
+    attributeFlags,
+    btime,
+    actor = null,
+    actors_saying,
+    actors_believing,
+    actors_knowing,
+    approval_threshold
+  } = spec;
   if (!('value' in spec)) {
     throw new Error('setOp: spec.value is required (use null to set explicitly to null)');
   }
   if (!attributeAllowsSet(attributeFlags)) {
     throw new Error(
       'setOp: attribute has no datapot_* flag enabling `set` ' +
-      '(slice 2 requires datapot_objective or datapot_temporal)'
+      '(requires datapot_objective, datapot_temporal or datapot_subjective)'
     );
   }
   const payload = { value: spec.value };
@@ -432,6 +442,38 @@ export function setOp(log, spec) {
       throw new Error('setOp: btime is only allowed when datapot_temporal=true');
     }
     payload.btime = validateBtime(btime);
+  }
+  const isSubjective = attributeFlags.datapot_subjective === true;
+  const subjectiveFields = {
+    actors_saying,
+    actors_believing,
+    actors_knowing,
+    approval_threshold
+  };
+  if (!isSubjective) {
+    for (const k of Object.keys(subjectiveFields)) {
+      if (subjectiveFields[k] !== undefined) {
+        throw new Error(
+          'setOp: ' + k + ' is only allowed when datapot_subjective=true'
+        );
+      }
+    }
+  } else {
+    const saying = validateActorList(actors_saying, 'actors_saying');
+    const believing = validateActorList(actors_believing, 'actors_believing');
+    const knowing = validateActorList(actors_knowing, 'actors_knowing');
+    payload.actors_saying = saying;
+    payload.actors_believing = believing;
+    payload.actors_knowing = knowing;
+    payload.approval_threshold = validateApprovalThreshold(approval_threshold);
+    if (saying.length > 0) {
+      if (actor == null || actor === '') {
+        throw new Error('setOp: actor is required when actors_saying is non-empty');
+      }
+      if (!saying.includes(actor)) {
+        throw new Error('setOp: registrar actor must be a member of actors_saying');
+      }
+    }
   }
   return createOp(log, {
     datapot_ref,
@@ -468,6 +510,27 @@ export function getLatestSetOp(log, record, attribute) {
 }
 
 /**
+ * Returns the latest `set` op whose validity is `valid` (slice-4 aware).
+ * Ops with empty `actors_saying` are objective and always valid; subjective
+ * ops are only considered when `computeDecisions(...).validity === 'valid'`.
+ *
+ * @param {Object} log
+ * @param {string|number} record
+ * @param {string} attribute
+ * @returns {(Object|undefined)}
+ */
+export function getLatestValidSetOp(log, record, attribute) {
+  const bucket = log.byKey.get(datapotKey(record, attribute));
+  if (!bucket) return undefined;
+  for (let i = bucket.length - 1; i >= 0; i--) {
+    const op = bucket[i];
+    if (op.op_type !== OP_TYPES.SET) continue;
+    if (computeOpValidity(log, op) === 'valid') return op;
+  }
+  return undefined;
+}
+
+/**
  * Convenience query returning the latest `value` set on the given datapot,
  * or `undefined` if no `set` op exists. Equivalent to
  * `getLatestSetOp(log, record, attribute)?.value`, kept as a separate helper
@@ -495,10 +558,47 @@ export function getLatestValue(log, record, attribute) {
  * @param {string} attribute
  * @returns {*} Latest `set` value, or `undefined` if no log/op exists.
  */
-export function get(registry, relation, record, attribute) {
+export function get(registry, relation, record, attribute, options) {
   const log = getRelationLog(registry, relation);
   if (!log) return undefined;
-  return getLatestValue(log, record, attribute);
+  const opts = options || {};
+  const perspective = opts.perspective || 'combined';
+  const bucket = log.byKey.get(datapotKey(record, attribute));
+  if (!bucket) return perspective === 'by_actor_believing' ? {} : undefined;
+  if (perspective === 'by_actor_believing') {
+    const actors = new Set();
+    for (const op of bucket) {
+      if (op.op_type !== OP_TYPES.SET) continue;
+      if (Array.isArray(op.actors_believing)) {
+        for (const a of op.actors_believing) actors.add(a);
+      }
+    }
+    const out = {};
+    for (const a of actors) {
+      let latest;
+      for (let i = bucket.length - 1; i >= 0; i--) {
+        const op = bucket[i];
+        if (op.op_type !== OP_TYPES.SET) continue;
+        if (computeOpValidity(log, op) !== 'valid') continue;
+        const isObjective = !op.actors_saying || op.actors_saying.length === 0;
+        const inLayer = Array.isArray(op.actors_believing) && op.actors_believing.includes(a);
+        if (!isObjective && !inLayer) continue;
+        latest = op; break;
+      }
+      out[a] = latest ? latest.value : undefined;
+    }
+    return out;
+  }
+  for (let i = bucket.length - 1; i >= 0; i--) {
+    const op = bucket[i];
+    if (op.op_type !== OP_TYPES.SET) continue;
+    if (computeOpValidity(log, op) !== 'valid') continue;
+    if (perspective === 'objective') {
+      if (op.actors_saying && op.actors_saying.length > 0) continue;
+    }
+    return op.value;
+  }
+  return undefined;
 }
 
 // ─── Slice 3 — time_block algorithm in `get` ───────────────────────────────
@@ -707,6 +807,7 @@ function atimeInRange(atimeStr, range) {
  */
 export function getTimeBlocks(log, record, attribute, options) {
   const opts = options || {};
+  const perspective = opts.perspective || 'combined';
   const bucket = log && log.byKey ? log.byKey.get(datapotKey(record, attribute)) : null;
   let setOps = [];
   if (bucket) {
@@ -716,6 +817,7 @@ export function getTimeBlocks(log, record, attribute, options) {
         if (Date.parse(op.atime) > Date.parse(opts.as_of_atime)) continue;
       }
       if (opts.atimeRange && !atimeInRange(op.atime, opts.atimeRange)) continue;
+      if (computeOpValidity(log, op, opts.as_of_atime) !== 'valid') continue;
       setOps.push(op);
     }
     setOps.sort((a, b) => {
@@ -728,20 +830,254 @@ export function getTimeBlocks(log, record, attribute, options) {
       return b.id - a.id;
     });
   }
-  let blocks = [{
-    since: null,
-    until: null,
-    value: undefined,
-    source_set_ids: []
-  }];
-  for (const op of setOps) {
-    const bt = op.btime;
-    const since = bt && 'since' in bt ? bt.since : null;
-    const until = bt && 'until' in bt ? bt.until : null;
-    blocks = overlayBlocks(blocks, since, until, op.value, op.id);
+  const isObjective = (op) => !op.actors_saying || op.actors_saying.length === 0;
+  const buildLayer = (filterFn) => {
+    let blocks = [{ since: null, until: null, value: undefined, source_set_ids: [] }];
+    for (const op of setOps) {
+      if (!filterFn(op)) continue;
+      const bt = op.btime;
+      const since = bt && 'since' in bt ? bt.since : null;
+      const until = bt && 'until' in bt ? bt.until : null;
+      blocks = overlayBlocks(blocks, since, until, op.value, op.id);
+    }
+    if (opts.btimeRange) blocks = clipBlocksToBtimeRange(blocks, opts.btimeRange);
+    return blocks;
+  };
+  if (perspective === 'objective') {
+    return buildLayer(isObjective);
   }
-  if (opts.btimeRange) {
-    blocks = clipBlocksToBtimeRange(blocks, opts.btimeRange);
+  if (perspective === 'by_actor_believing') {
+    const actors = new Set();
+    for (const op of setOps) {
+      if (Array.isArray(op.actors_believing)) {
+        for (const a of op.actors_believing) actors.add(a);
+      }
+    }
+    const layers = {};
+    for (const a of actors) {
+      layers[a] = buildLayer((op) => isObjective(op) ||
+        (Array.isArray(op.actors_believing) && op.actors_believing.includes(a)));
+    }
+    return { objective: buildLayer(isObjective), layers };
   }
-  return blocks;
+  return buildLayer(() => true);
+}
+
+// ─── Slice 4 — subjective actors, accept/reject, threshold ─────────────────
+
+/**
+ * Validates a list of actor identifiers for an op payload. Accepts an
+ * `undefined`/`null` list (treated as empty), a real array of non-empty
+ * primitives, and rejects duplicates. Returns a fresh array.
+ *
+ * @param {*} list
+ * @param {string} field   Name of the field, used in error messages.
+ * @returns {Array}
+ */
+function validateActorList(list, field) {
+  if (list == null) return [];
+  if (!Array.isArray(list)) {
+    throw new Error('setOp: ' + field + ' must be an array');
+  }
+  const out = [];
+  const seen = new Set();
+  for (const a of list) {
+    if (a == null || a === '') {
+      throw new Error('setOp: ' + field + ' contains an empty actor');
+    }
+    if (typeof a === 'object') {
+      throw new Error('setOp: ' + field + ' actors must be primitives (string/number)');
+    }
+    if (seen.has(a)) {
+      throw new Error('setOp: ' + field + ' contains duplicate actor "' + String(a) + '"');
+    }
+    seen.add(a);
+    out.push(a);
+  }
+  return out;
+}
+
+/**
+ * Validates the per-attribute `approval_threshold`. Accepts `undefined`
+ * (defaults to 100) and any finite number in `[0, 100]` (decimals allowed).
+ *
+ * @param {*} t
+ * @returns {number}
+ */
+function validateApprovalThreshold(t) {
+  if (t === undefined) return 100;
+  if (typeof t !== 'number' || !Number.isFinite(t)) {
+    throw new Error('setOp: approval_threshold must be a finite number');
+  }
+  if (t < 0 || t > 100) {
+    throw new Error('setOp: approval_threshold must be in [0, 100]');
+  }
+  return t;
+}
+
+/**
+ * Internal helper that records an `accept` or `reject` op against a target
+ * subjective op. Shared implementation for `acceptOp`/`rejectOp`. Enforces:
+ *   - the parent op exists and has a non-empty `actors_saying`;
+ *   - the deciding `actor` is a member of `actors_saying`;
+ *   - the deciding `actor` is not the registrar (parent.actor) — the
+ *     registrar is implicitly accepted;
+ *   - the deciding `actor` has not already issued an `accept`/`reject` on
+ *     this parent (one decision per actor per target).
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {string} opType  `OP_TYPES.ACCEPT` or `OP_TYPES.REJECT`.
+ * @returns {Object} The persisted op.
+ */
+function decideOp(log, spec, opType) {
+  if (!spec || typeof spec !== 'object') {
+    throw new Error(opType + 'Op: spec required');
+  }
+  const { parent_id, actor } = spec;
+  if (parent_id == null) throw new Error(opType + 'Op: parent_id is required');
+  if (actor == null || actor === '') {
+    throw new Error(opType + 'Op: actor is required');
+  }
+  const parent = opById(log, parent_id);
+  if (!parent) throw new Error(opType + 'Op: parent op not found');
+  const saying = Array.isArray(parent.actors_saying) ? parent.actors_saying : [];
+  if (saying.length === 0) {
+    throw new Error(opType + 'Op: parent op has no actors_saying (not a social op)');
+  }
+  if (!saying.includes(actor)) {
+    throw new Error(opType + 'Op: actor must be a member of parent.actors_saying');
+  }
+  if (parent.actor === actor) {
+    throw new Error(opType + 'Op: registrar cannot accept/reject their own op');
+  }
+  const prior = opsByParent(log, parent_id);
+  for (const p of prior) {
+    if ((p.op_type === OP_TYPES.ACCEPT || p.op_type === OP_TYPES.REJECT) &&
+        p.actor === actor) {
+      throw new Error(opType + 'Op: actor has already decided on this op');
+    }
+  }
+  return createOp(log, {
+    datapot_ref: parent.datapot_ref,
+    op_type: opType,
+    parent_id,
+    actor
+  });
+}
+
+/**
+ * Records an `accept` op by an `actor_saying` of the parent subjective op.
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {number} spec.parent_id  Id of the target subjective op.
+ * @param {*}      spec.actor      Actor issuing the acceptance.
+ * @returns {Object} The persisted accept op.
+ */
+export function acceptOp(log, spec) {
+  return decideOp(log, spec, OP_TYPES.ACCEPT);
+}
+
+/**
+ * Records a `reject` op by an `actor_saying` of the parent subjective op.
+ *
+ * @param {Object} log
+ * @param {Object} spec
+ * @param {number} spec.parent_id
+ * @param {*}      spec.actor
+ * @returns {Object} The persisted reject op.
+ */
+export function rejectOp(log, spec) {
+  return decideOp(log, spec, OP_TYPES.REJECT);
+}
+
+/**
+ * Derives the per-actor decisions and the validity verdict for a subjective
+ * op. The registrar (parent.actor) is implicitly `accepted`; every other
+ * actor in `actors_saying` starts as `pending` and is updated by their
+ * first `accept`/`reject` op against this parent. Validity is:
+ *
+ *   - `valid`   — `(accepted / total) * 100 >= approval_threshold`.
+ *   - `invalid` — even counting every still-pending actor as accepted, the
+ *                 ratio cannot reach the threshold.
+ *   - `pending` — otherwise.
+ *
+ * For ops with empty `actors_saying` (objective), validity is `valid` and
+ * `decisions` is `{}`.
+ *
+ * @param {Object} log
+ * @param {number} targetOpId
+ * @param {Object} [options]
+ * @param {string} [options.as_of_atime]  Ignore decisions issued strictly
+ *                                        after this instant (used by the
+ *                                        time-travel mode).
+ * @returns {{ decisions: Object, validity: ('valid'|'invalid'|'pending'),
+ *             accepted:number, rejected:number, pending:number,
+ *             total:number, threshold:number }}
+ */
+export function computeDecisions(log, targetOpId, options) {
+  const op = opById(log, targetOpId);
+  if (!op) throw new Error('computeDecisions: unknown op id ' + targetOpId);
+  const opts = options || {};
+  const saying = Array.isArray(op.actors_saying) ? op.actors_saying : [];
+  const threshold = (typeof op.approval_threshold === 'number')
+    ? op.approval_threshold : 100;
+  if (saying.length === 0) {
+    return {
+      decisions: {},
+      validity: 'valid',
+      accepted: 0, rejected: 0, pending: 0, total: 0,
+      threshold
+    };
+  }
+  const decisions = {};
+  for (const a of saying) decisions[a] = 'pending';
+  if (op.actor != null && saying.includes(op.actor)) {
+    decisions[op.actor] = 'accepted';
+  }
+  const children = opsByParent(log, targetOpId);
+  const ordered = children.slice().sort((a, b) => {
+    const da = Date.parse(a.atime);
+    const db = Date.parse(b.atime);
+    if (da !== db) return da - db;
+    return b.id - a.id;
+  });
+  for (const c of ordered) {
+    if (c.op_type !== OP_TYPES.ACCEPT && c.op_type !== OP_TYPES.REJECT) continue;
+    if (opts.as_of_atime != null &&
+        Date.parse(c.atime) > Date.parse(opts.as_of_atime)) continue;
+    if (c.actor == null || !(c.actor in decisions)) continue;
+    if (decisions[c.actor] !== 'pending') continue;
+    decisions[c.actor] = c.op_type === OP_TYPES.ACCEPT ? 'accepted' : 'rejected';
+  }
+  let accepted = 0, rejected = 0;
+  for (const a of saying) {
+    if (decisions[a] === 'accepted') accepted++;
+    else if (decisions[a] === 'rejected') rejected++;
+  }
+  const total = saying.length;
+  const pending = total - accepted - rejected;
+  const ratio = (accepted / total) * 100;
+  const maxRatio = ((accepted + pending) / total) * 100;
+  let validity;
+  if (ratio >= threshold) validity = 'valid';
+  else if (maxRatio < threshold) validity = 'invalid';
+  else validity = 'pending';
+  return { decisions, validity, accepted, rejected, pending, total, threshold };
+}
+
+/**
+ * Convenience wrapper returning just the validity verdict for an op object.
+ * Objective ops (empty/missing `actors_saying`) are always `valid` without
+ * touching the decisions machinery.
+ *
+ * @param {Object} log
+ * @param {Object} op
+ * @param {string} [as_of_atime]
+ * @returns {('valid'|'invalid'|'pending')}
+ */
+export function computeOpValidity(log, op, as_of_atime) {
+  if (!op || !op.actors_saying || op.actors_saying.length === 0) return 'valid';
+  return computeDecisions(log, op.id, { as_of_atime }).validity;
 }
