@@ -287,7 +287,25 @@ function getStatusIcon(lessonId) {
 
 let _suppressNextToggle = false;
 
+function migrateOrphanAction2() {
+  try {
+    if (localStorage.getItem('lesson_v2_migrated')) return;
+    var actionsRaw = localStorage.getItem('lesson_completed_actions');
+    var lessonsRaw = localStorage.getItem('lesson_completed_lessons');
+    var actions = actionsRaw ? JSON.parse(actionsRaw) : {};
+    var lessons = lessonsRaw ? JSON.parse(lessonsRaw) : {};
+    if (actions['-2'] && !lessons['2']) {
+      delete actions['-2'];
+      localStorage.setItem('lesson_completed_actions', JSON.stringify(actions));
+    }
+    localStorage.setItem('lesson_v2_migrated', '1');
+  } catch (e) {
+    console.error('lesson v2 migration error', e);
+  }
+}
+
 function openPanelInternal(st) {
+  migrateOrphanAction2();
   _panelOpen = true;
 
   let panel = document.querySelector('.lesson-panel');
