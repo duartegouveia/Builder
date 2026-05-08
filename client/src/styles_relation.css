@@ -1133,7 +1133,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--white);
+  background: transparent;
   font-size: var(--text-base);
 }
 
@@ -1178,6 +1178,7 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   text-align: center;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  background: transparent;
   font-size: var(--text-base);
 }
 
@@ -4887,6 +4888,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  background: transparent;
   font-size: var(--text-sm);
 }
 

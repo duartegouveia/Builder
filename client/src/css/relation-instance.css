@@ -116,6 +116,7 @@
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  background: transparent;
   font-size: var(--text-sm);
 }
 
