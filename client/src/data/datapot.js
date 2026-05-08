@@ -1420,3 +1420,209 @@ export function getValidBeliefsByParent(log, record, attribute, options) {
   }
   return out;
 }
+
+// ─── Slice 7 — `justified` ops (free-text justification tree) ──────────────
+
+/**
+ * Op types that may legitimately serve as a `parent_id` for a `justified`
+ * op. Per master-plan step 7 the justification tree sits on top of `set`,
+ * `belief` and other `justified` ops on the same datapot_ref.
+ */
+const JUSTIFIED_PARENT_TYPES = Object.freeze(new Set([
+  OP_TYPES.SET,
+  OP_TYPES.BELIEF,
+  OP_TYPES.JUSTIFIED
+]));
+
+/**
+ * Returns true when `attributeFlags` enables `justified` ops. The master
+ * plan unifies the legacy `datapot_subjective_justified_fuzzy_belief` flag
+ * into the same behaviour as `datapot_subjective_justified` (it merely
+ * widens the allowed parent type), so either flag opens the gate. Both
+ * require `datapot_subjective=true` (enforced by the caller).
+ *
+ * @param {Object} flags
+ * @returns {boolean}
+ */
+function attributeAllowsJustified(flags) {
+  if (!flags || typeof flags !== 'object') return false;
+  return flags.datapot_subjective_justified === true ||
+         flags.datapot_subjective_justified_fuzzy_belief === true;
+}
+
+/**
+ * Records a `justified` op attaching a free-text justification to an
+ * existing `set`, `belief` or `justified` op on the same datapot_ref. The
+ * resulting structure is a forum-like tree: every `justified` points at
+ * exactly one parent, and any number of `justified` children may attach to
+ * a given parent op.
+ *
+ * Validation performed here:
+ *   - `attributeFlags.datapot_subjective_justified === true` OR the legacy
+ *     `attributeFlags.datapot_subjective_justified_fuzzy_belief === true`
+ *     (collapsed into the same op type per the master plan).
+ *   - `attributeFlags.datapot_subjective === true` is required as well
+ *     (justified ops carry actor machinery and may be subject to accept/
+ *     reject just like `set`/`belief`).
+ *   - `parent_id` is required and must resolve to an existing op of type
+ *     `set`, `belief` or `justified` whose `datapot_ref` matches the
+ *     justification's `datapot_ref` (relation, record and attribute all
+ *     equal).
+ *   - `text` is required and must be a non-empty string (whitespace-only
+ *     is rejected).
+ *   - Subjective machinery (`actors_saying` / `actors_believing` /
+ *     `actors_knowing` / `approval_threshold`) is validated with the same
+ *     rules as `setOp`/`beliefOp`: when `actors_saying` is non-empty,
+ *     `actor` is required and must be a member of `actors_saying` (the
+ *     registrar). An empty `actors_saying` records an objective
+ *     justification that is always `valid`.
+ *   - `atime` is never accepted from the caller (system-assigned).
+ *
+ * The slice-4 `accept`/`reject` and `computeDecisions` machinery applies
+ * unchanged: a subjective `justified` is only `valid` once its threshold
+ * is reached. Slice-5 `confirm`/`refute` autonomous attestations also
+ * apply unchanged (they target any subjective op).
+ *
+ * @param {Object} log               Per-relation op log.
+ * @param {Object} spec
+ * @param {Object} spec.datapot_ref  `{ relation, record, attribute }`.
+ * @param {Object} spec.attributeFlags Must enable justified (see above)
+ *                                   and have `datapot_subjective=true`.
+ * @param {number} spec.parent_id    Id of an existing `set`/`belief`/
+ *                                   `justified` op for the same
+ *                                   datapot_ref.
+ * @param {string} spec.text         Non-empty free-text justification.
+ * @param {*}      [spec.actor=null] Registrar; required when
+ *                                   `actors_saying` is non-empty.
+ * @param {Array}  [spec.actors_saying]
+ * @param {Array}  [spec.actors_believing]
+ * @param {Array}  [spec.actors_knowing]
+ * @param {number} [spec.approval_threshold]
+ * @returns {Object} The persisted `justified` op.
+ */
+export function justifiedOp(log, spec) {
+  if (!spec || typeof spec !== 'object') {
+    throw new Error('justifiedOp: spec required');
+  }
+  const {
+    datapot_ref,
+    attributeFlags,
+    parent_id,
+    actor = null,
+    text,
+    actors_saying,
+    actors_believing,
+    actors_knowing,
+    approval_threshold
+  } = spec;
+  if (!attributeFlags || typeof attributeFlags !== 'object') {
+    throw new Error('justifiedOp: attributeFlags required');
+  }
+  if (!attributeAllowsJustified(attributeFlags)) {
+    throw new Error(
+      'justifiedOp: requires attributeFlags.datapot_subjective_justified=true ' +
+      '(or legacy datapot_subjective_justified_fuzzy_belief=true)'
+    );
+  }
+  if (attributeFlags.datapot_subjective !== true) {
+    throw new Error(
+      'justifiedOp: datapot_subjective_justified requires datapot_subjective=true'
+    );
+  }
+  if (parent_id == null) {
+    throw new Error('justifiedOp: parent_id is required');
+  }
+  if (typeof text !== 'string' || text.trim() === '') {
+    throw new Error('justifiedOp: spec.text must be a non-empty string');
+  }
+  const parent = opById(log, parent_id);
+  if (!parent) throw new Error('justifiedOp: parent op not found');
+  if (!JUSTIFIED_PARENT_TYPES.has(parent.op_type)) {
+    throw new Error(
+      'justifiedOp: parent op must be a `set`, `belief` or `justified` op'
+    );
+  }
+  if (
+    !datapot_ref ||
+    parent.datapot_ref.relation !== datapot_ref.relation ||
+    parent.datapot_ref.record !== datapot_ref.record ||
+    parent.datapot_ref.attribute !== datapot_ref.attribute
+  ) {
+    throw new Error('justifiedOp: parent op datapot_ref must match spec.datapot_ref');
+  }
+  const payload = { text };
+  const saying = validateActorList(actors_saying, 'actors_saying');
+  const believing = validateActorList(actors_believing, 'actors_believing');
+  const knowing = validateActorList(actors_knowing, 'actors_knowing');
+  payload.actors_saying = saying;
+  payload.actors_believing = believing;
+  payload.actors_knowing = knowing;
+  payload.approval_threshold = validateApprovalThreshold(approval_threshold);
+  if (saying.length > 0) {
+    if (actor == null || actor === '') {
+      throw new Error('justifiedOp: actor is required when actors_saying is non-empty');
+    }
+    if (!saying.includes(actor)) {
+      throw new Error('justifiedOp: registrar actor must be a member of actors_saying');
+    }
+  }
+  return createOp(log, {
+    datapot_ref,
+    op_type: OP_TYPES.JUSTIFIED,
+    parent_id,
+    actor,
+    payload
+  });
+}
+
+/**
+ * Returns the recursive subtree of `valid` `justified` ops anchored at the
+ * given target op id. The target itself may be any persisted op (typically
+ * `set`, `belief` or `justified`) and is **not** included in the result —
+ * only its justification descendants are returned.
+ *
+ * Each entry in the returned array has the shape:
+ *   `{ op, depth, children }`
+ * where `op` is the `justified` op object, `depth` is its distance from the
+ * target (1 for direct children of the target, 2 for grandchildren, ...),
+ * and `children` is a recursive array of the same shape for that op's own
+ * `justified` descendants. Children of every node are returned in
+ * insertion order (== chronological by `atime`).
+ *
+ * Only `justified` children whose validity is `valid` (slice-4 aware,
+ * objective justifications always count as valid) are included. Beliefs,
+ * accept/reject, confirm/refute, and other op types are skipped — those
+ * are surfaced by separate slice-5/6 helpers.
+ *
+ * Intended consumers are the slice-8/9 view UIs that render the
+ * forum-style justification tree next to a value, belief or another
+ * justification.
+ *
+ * @param {Object} log
+ * @param {number} targetOpId          Id of the op whose justification
+ *                                     subtree should be returned.
+ * @param {Object} [options]
+ * @param {string} [options.as_of_atime]  Restrict to justifications whose
+ *                                     `atime` is `<= as_of_atime`
+ *                                     (time-travel mode, mirroring
+ *                                     `getTimeBlocks`/`getValidBeliefsByParent`).
+ * @returns {Array<{ op:Object, depth:number, children:Array }>}
+ */
+export function getJustificationSubtree(log, targetOpId, options) {
+  const opts = options || {};
+  const target = opById(log, targetOpId);
+  if (!target) return [];
+  const visit = (parentId, depth) => {
+    const out = [];
+    const children = opsByParent(log, parentId);
+    for (const c of children) {
+      if (c.op_type !== OP_TYPES.JUSTIFIED) continue;
+      if (opts.as_of_atime != null &&
+          Date.parse(c.atime) > Date.parse(opts.as_of_atime)) continue;
+      if (computeOpValidity(log, c, opts.as_of_atime) !== 'valid') continue;
+      out.push({ op: c, depth, children: visit(c.id, depth + 1) });
+    }
+    return out;
+  };
+  return visit(targetOpId, 1);
+}
