@@ -500,3 +500,248 @@ export function get(registry, relation, record, attribute) {
   if (!log) return undefined;
   return getLatestValue(log, record, attribute);
 }
+
+// ─── Slice 3 — time_block algorithm in `get` ───────────────────────────────
+
+/**
+ * Converts a btime endpoint (ISO string or `null`) into a numeric instant
+ * for ordering. `null` becomes `-Infinity` when used as a `since` endpoint
+ * and `+Infinity` when used as an `until` endpoint, mirroring the
+ * master-plan semantics where `null` denotes an unbounded side.
+ *
+ * @param {(string|null)} t
+ * @param {boolean} isSince  true when interpreting `t` as a `since`,
+ *                           false for `until`.
+ * @returns {number}
+ */
+function endpointToNum(t, isSince) {
+  if (t === null || t === undefined) return isSince ? -Infinity : Infinity;
+  return Date.parse(t);
+}
+
+/**
+ * Returns true when two consecutive blocks should be merged into one: same
+ * value (by `Object.is`) and identical `source_set_ids` (same length and
+ * same ids in the same order). Used to coalesce contiguous blocks that an
+ * overlay split across pre-existing boundaries.
+ *
+ * @param {Object} a
+ * @param {Object} b
+ * @returns {boolean}
+ */
+function blocksMergeable(a, b) {
+  if (!Object.is(a.value, b.value)) return false;
+  if (a.source_set_ids.length !== b.source_set_ids.length) return false;
+  for (let i = 0; i < a.source_set_ids.length; i++) {
+    if (a.source_set_ids[i] !== b.source_set_ids[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * Coalesces adjacent mergeable blocks in-place-style (returns a new array).
+ * Two blocks are adjacent when `a.until === b.since` (both as ISO strings or
+ * both `null` would be impossible here since the seam is always a finite
+ * endpoint introduced by an overlay).
+ *
+ * @param {Object[]} blocks
+ * @returns {Object[]}
+ */
+function coalesceBlocks(blocks) {
+  if (blocks.length < 2) return blocks;
+  const out = [blocks[0]];
+  for (let i = 1; i < blocks.length; i++) {
+    const prev = out[out.length - 1];
+    const cur = blocks[i];
+    if (prev.until === cur.since && blocksMergeable(prev, cur)) {
+      out[out.length - 1] = {
+        since: prev.since,
+        until: cur.until,
+        value: prev.value,
+        source_set_ids: prev.source_set_ids.slice()
+      };
+    } else {
+      out.push(cur);
+    }
+  }
+  return out;
+}
+
+/**
+ * Overlays `value` on every block (or fragment of a block) intersecting
+ * `[opSinceStr, opUntilStr)` and rewrites their `source_set_ids` to
+ * `[opId]`. Blocks (or fragments) outside the interval are preserved with
+ * their previous value and source ids. Original endpoint strings are kept
+ * verbatim wherever possible so the output is stable for the UI.
+ *
+ * Empty intervals (where `opSince >= opUntil`) are no-ops.
+ *
+ * @param {Object[]} blocks      Current block list (immutable; new array returned).
+ * @param {(string|null)} opSinceStr
+ * @param {(string|null)} opUntilStr
+ * @param {*} value
+ * @param {number} opId
+ * @returns {Object[]} New block list after overlay, coalesced.
+ */
+function overlayBlocks(blocks, opSinceStr, opUntilStr, value, opId) {
+  const opSinceN = endpointToNum(opSinceStr, true);
+  const opUntilN = endpointToNum(opUntilStr, false);
+  if (opSinceN >= opUntilN) return blocks;
+  const out = [];
+  for (const b of blocks) {
+    const bSinceN = endpointToNum(b.since, true);
+    const bUntilN = endpointToNum(b.until, false);
+    if (bUntilN <= opSinceN || bSinceN >= opUntilN) {
+      out.push(b);
+      continue;
+    }
+    if (bSinceN < opSinceN) {
+      out.push({
+        since: b.since,
+        until: opSinceStr,
+        value: b.value,
+        source_set_ids: b.source_set_ids.slice()
+      });
+    }
+    const newSince = bSinceN >= opSinceN ? b.since : opSinceStr;
+    const newUntil = bUntilN <= opUntilN ? b.until : opUntilStr;
+    out.push({
+      since: newSince,
+      until: newUntil,
+      value,
+      source_set_ids: [opId]
+    });
+    if (bUntilN > opUntilN) {
+      out.push({
+        since: opUntilStr,
+        until: b.until,
+        value: b.value,
+        source_set_ids: b.source_set_ids.slice()
+      });
+    }
+  }
+  return coalesceBlocks(out);
+}
+
+/**
+ * Clips every block in `blocks` to the half-open interval
+ * `[rangeSince, rangeUntil)`. Blocks fully outside the range are dropped;
+ * blocks straddling a boundary have that side rewritten to the range
+ * endpoint. Used for the `btimeRange` post-filter on `getTimeBlocks`.
+ *
+ * @param {Object[]} blocks
+ * @param {{ since: (string|null), until: (string|null) }} range
+ * @returns {Object[]}
+ */
+function clipBlocksToBtimeRange(blocks, range) {
+  const rSince = range.since === undefined ? null : range.since;
+  const rUntil = range.until === undefined ? null : range.until;
+  const rSinceN = endpointToNum(rSince, true);
+  const rUntilN = endpointToNum(rUntil, false);
+  if (rSinceN >= rUntilN) return [];
+  const out = [];
+  for (const b of blocks) {
+    const bSinceN = endpointToNum(b.since, true);
+    const bUntilN = endpointToNum(b.until, false);
+    if (bUntilN <= rSinceN || bSinceN >= rUntilN) continue;
+    const newSince = bSinceN < rSinceN ? rSince : b.since;
+    const newUntil = bUntilN > rUntilN ? rUntil : b.until;
+    out.push({
+      since: newSince,
+      until: newUntil,
+      value: b.value,
+      source_set_ids: b.source_set_ids.slice()
+    });
+  }
+  return out;
+}
+
+/**
+ * Returns true if `atimeStr` falls within `[range.since, range.until)`.
+ * Either side of the range may be `null`/`undefined` to denote unbounded.
+ *
+ * @param {string} atimeStr
+ * @param {{ since?: (string|null), until?: (string|null) }} range
+ * @returns {boolean}
+ */
+function atimeInRange(atimeStr, range) {
+  const t = Date.parse(atimeStr);
+  if (range.since != null) {
+    if (!(t >= Date.parse(range.since))) return false;
+  }
+  if (range.until != null) {
+    if (!(t < Date.parse(range.until))) return false;
+  }
+  return true;
+}
+
+/**
+ * Builds the temporal `time_block` list for a given (record, attribute)
+ * datapot. Implements the slice-3 algorithm:
+ *
+ *   1. Collect every `set` op for (record, attribute) and sort by `atime`
+ *      ascending (insertion order already matches, but we sort defensively).
+ *   2. Drop ops with `atime > as_of_atime` when the option is set ("time
+ *      travel": reconstruct the timeline as it was visible at that instant).
+ *   3. Drop ops whose `atime` falls outside `options.atimeRange` when set.
+ *   4. Initialise blocks with a single `(-∞, +∞) → undefined` block carrying
+ *      `source_set_ids = []`.
+ *   5. For each surviving op in atime order, overlay its `value` on the
+ *      block list within `[btime.since, btime.until)`. Ops without a
+ *      `btime` (objective-only attributes) overlay the entire `(-∞, +∞)`
+ *      range.
+ *   6. If `options.btimeRange` is set, clip the resulting block list to it.
+ *
+ * Slice 3 still ignores perspectives / actor logic — every `set` op is
+ * treated as valid. Those filters arrive in slice 4+.
+ *
+ * @param {Object} log
+ * @param {string|number} record
+ * @param {string} attribute
+ * @param {Object} [options]
+ * @param {{ since?:(string|null), until?:(string|null) }} [options.atimeRange]
+ * @param {{ since?:(string|null), until?:(string|null) }} [options.btimeRange]
+ * @param {string} [options.as_of_atime]  ISO instant; ops with strictly
+ *                                        greater `atime` are discarded.
+ * @returns {{ since:(string|null), until:(string|null), value:*, source_set_ids:number[] }[]}
+ */
+export function getTimeBlocks(log, record, attribute, options) {
+  const opts = options || {};
+  const bucket = log && log.byKey ? log.byKey.get(datapotKey(record, attribute)) : null;
+  let setOps = [];
+  if (bucket) {
+    for (const op of bucket) {
+      if (op.op_type !== OP_TYPES.SET) continue;
+      if (opts.as_of_atime != null) {
+        if (Date.parse(op.atime) > Date.parse(opts.as_of_atime)) continue;
+      }
+      if (opts.atimeRange && !atimeInRange(op.atime, opts.atimeRange)) continue;
+      setOps.push(op);
+    }
+    setOps.sort((a, b) => {
+      const da = Date.parse(a.atime);
+      const db = Date.parse(b.atime);
+      if (da !== db) return da - db;
+      // Tiebreaker: preserve insertion order. The negative-id allocator
+      // emits decreasing ids (-1, -2, -3, ...), so the earliest insertion
+      // has the largest id — sort by id descending.
+      return b.id - a.id;
+    });
+  }
+  let blocks = [{
+    since: null,
+    until: null,
+    value: undefined,
+    source_set_ids: []
+  }];
+  for (const op of setOps) {
+    const bt = op.btime;
+    const since = bt && 'since' in bt ? bt.since : null;
+    const until = bt && 'until' in bt ? bt.until : null;
+    blocks = overlayBlocks(blocks, since, until, op.value, op.id);
+  }
+  if (opts.btimeRange) {
+    blocks = clipBlocksToBtimeRange(blocks, opts.btimeRange);
+  }
+  return blocks;
+}
