@@ -160,6 +160,9 @@ export function initSavedView(st = state) {
   panel.querySelectorAll('.saved-scope-radio').forEach(radio => {
     radio.addEventListener('change', () => renderSavedViewsList(st));
   });
+  panel.querySelectorAll('.saved-kind-radio').forEach(radio => {
+    radio.addEventListener('change', () => renderSavedViewsList(st));
+  });
 }
 
 /**
@@ -429,6 +432,8 @@ export function renderSavedViewsList(st) {
   const savedPanel = container.closest('.saved-panel');
   const scopeRadio = savedPanel ? savedPanel.querySelector('.saved-scope-radio:checked') : null;
   const scopeFilter = scopeRadio ? scopeRadio.value : 'everyone';
+  const kindRadio = savedPanel ? savedPanel.querySelector('.saved-kind-radio:checked') : null;
+  const kindFilter = kindRadio ? kindRadio.value : 'all';
   const currentUser = window.currentUser || '';
   let saved;
   if (scopeFilter === 'you') {
@@ -456,7 +461,13 @@ export function renderSavedViewsList(st) {
     _raw: s
   }));
   saved = saved.map(e => ({ ...e, kind: 'view' })).concat(visibleSearches);
-  
+
+  if (kindFilter === 'views') {
+    saved = saved.filter(e => e.kind !== 'search');
+  } else if (kindFilter === 'searches') {
+    saved = saved.filter(e => e.kind === 'search');
+  }
+
   if (saved.length === 0) {
     container.innerHTML = '<p class="saved-empty-msg">' + t('relation.saved.no_saved_views') + '</p>';
     return;

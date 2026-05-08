@@ -4637,6 +4637,19 @@ function initRelationInstance(container, relationData, options = {}) {
             <input type="radio" name="saved-scope-filter-${instanceState.uid}" value="everyone" class="saved-scope-radio" data-testid="radio-saved-everyone">
             <span data-i18n="relation.saved.scope_everyone_label">${t('relation.saved.scope_everyone_label')}</span>
           </label>
+          <span style="width:1px;height:14px;background:var(--border);margin:0 4px;"></span>
+          <label class="radio-scope-label" style="font-size:11px;display:flex;align-items:center;gap:3px;cursor:pointer;">
+            <input type="radio" name="saved-kind-filter-${instanceState.uid}" value="all" class="saved-kind-radio" checked data-testid="radio-saved-kind-all">
+            <span data-i18n="relation.saved.kind_filter_all">${t('relation.saved.kind_filter_all')}</span>
+          </label>
+          <label class="radio-scope-label" style="font-size:11px;display:flex;align-items:center;gap:3px;cursor:pointer;">
+            <input type="radio" name="saved-kind-filter-${instanceState.uid}" value="views" class="saved-kind-radio" data-testid="radio-saved-kind-views">
+            <span data-i18n="relation.saved.kind_filter_views">${t('relation.saved.kind_filter_views')}</span>
+          </label>
+          <label class="radio-scope-label" style="font-size:11px;display:flex;align-items:center;gap:3px;cursor:pointer;">
+            <input type="radio" name="saved-kind-filter-${instanceState.uid}" value="searches" class="saved-kind-radio" data-testid="radio-saved-kind-searches">
+            <span data-i18n="relation.saved.kind_filter_searches">${t('relation.saved.kind_filter_searches')}</span>
+          </label>
         </div>
         <div class="saved-views-list"></div>
         <div class="saved-form">

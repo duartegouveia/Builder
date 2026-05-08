@@ -1322,6 +1322,9 @@ window.RELATION_TRANSLATIONS = {
   "relation.saved.delete_btn": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },
   "relation.saved.view_exists_confirm": { pt: "A vista \"{name}\" já existe. Substituir?", en: "View \"{name}\" already exists. Replace?", es: "La vista \"{name}\" ya existe. ¿Reemplazar?", fr: "La vue \"{name}\" existe déjà. Remplacer ?", it: "La vista \"{name}\" esiste già. Sostituire?", de: "Die Ansicht \"{name}\" existiert bereits. Ersetzen?" },
   "relation.saved.no_saved_views": { pt: "Sem configurações guardadas.", en: "No saved configurations.", es: "Sin configuraciones guardadas.", fr: "Aucune configuration enregistrée.", it: "Nessuna configurazione salvata.", de: "Keine gespeicherten Konfigurationen." },
+  "relation.saved.kind_filter_all": { pt: "Tudo", en: "All", es: "Todo", fr: "Tout", it: "Tutto", de: "Alle" },
+  "relation.saved.kind_filter_views": { pt: "Vistas", en: "Views", es: "Vistas", fr: "Vues", it: "Viste", de: "Ansichten" },
+  "relation.saved.kind_filter_searches": { pt: "Pesquisas", en: "Searches", es: "Búsquedas", fr: "Recherches", it: "Ricerche", de: "Suchen" },
 
   // ─── CARDS VIEW ────────────────────────────────────────────
   "relation.cards.no_data": { pt: "Não existem dados para mostrar na vista de cards.", en: "No data available to display in the cards view.", es: "No hay datos para mostrar en la vista de tarjetas.", fr: "Aucune donnée à afficher dans la vue cartes.", it: "Nessun dato disponibile da mostrare nella vista schede.", de: "Keine Daten zum Anzeigen in der Kartenansicht verfügbar." },
