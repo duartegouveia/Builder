@@ -3117,9 +3117,16 @@ export function showRowPaperFormDialog(st, rowIdx) {
   showContentBasedOnMode(st, (container) => {
     let html = '<div class="paper-form-content" style="width: 210mm; min-height: 297mm; padding: 20mm; box-sizing: border-box; background: white;">';
     
-    const relationName = st.relation.name || '';
-    if (relationName.trim()) {
-      html += `<h1 class="paper-form-title" style="text-align: center; margin-bottom: 20px; font-size: 18pt;">${escapeHtml(relationName)}</h1>`;
+    const rel = st.relation || {};
+    const lang = window.currentLang || 'pt';
+    let relationTitle = '';
+    if (rel.title && typeof rel.title === 'object') {
+      relationTitle = rel.title[lang] || rel.title.en || rel.title.pt || rel.name || '';
+    } else {
+      relationTitle = rel.name || '';
+    }
+    if (relationTitle.trim()) {
+      html += `<h1 class="paper-form-title" style="text-align: center; margin-bottom: 20px; font-size: 18pt;">${escapeHtml(relationTitle)}</h1>`;
     }
     
     st.columnNames.forEach((name, colIdx) => {
