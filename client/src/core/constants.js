@@ -1125,7 +1125,7 @@ export const DEFAULT_REL_OPTIONS = {
  */
 export const DEFAULT_UI_STATE = {
   currentView: 'table',
-  pageSize: 5,
+  pageSize: 10,
   currentPage: 1,
   manualResizeHeight: null,
   cardsPageSize: 12,
