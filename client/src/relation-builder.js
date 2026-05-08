@@ -576,12 +576,12 @@ function insertColumnAfterInVisible(st, sourceColName, newColName) {
 function getVisibleColumnIndices(st) {
   const cv = getColumnsVisible(st);
   if (!cv || Object.keys(cv).length === 0) {
-    return st.columnNames.map((_, idx) => idx);
+    return st.columnNames.map((_, idx) => idx).filter(idx => isColumnVisible(st, idx));
   }
   const indices = [];
   for (const colName of Object.keys(cv)) {
     const idx = st.columnNames.indexOf(colName);
-    if (idx !== -1) indices.push(idx);
+    if (idx !== -1 && isColumnVisible(st, idx)) indices.push(idx);
   }
   return indices;
 }
@@ -606,6 +606,8 @@ function getColumnWidth(st, colIdx) {
  * @returns {boolean} True if the column should be displayed
  */
 function isColumnVisible(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (att && att.visible_in_list === false) return false;
   const cv = getColumnsVisible(st);
   if (!cv || Object.keys(cv).length === 0) return true;
   return st.columnNames[colIdx] in cv;
@@ -916,7 +918,7 @@ function getVisibleColumns(st = state) {
   const keepVisible = getUiState(st).groupAllKeepVisible;
   return st.columnNames
     .map((name, idx) => ({ name, type: st.columnTypes[idx], idx }))
-    .filter((_, idx) => keepVisible || !getGroupByColumns(st).includes(idx));
+    .filter(({ idx }) => isColumnVisible(st, idx) && (keepVisible || !getGroupByColumns(st).includes(idx)));
 }
 
 /**

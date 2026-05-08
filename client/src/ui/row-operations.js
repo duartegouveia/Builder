@@ -438,6 +438,7 @@ export function isAttVisibleInOperation(st, colIdx, mode) {
   if (att.visible === false) return false;
   const modeMap = {
     'view': 'visible_in_view',
+    'list': 'visible_in_list',
     'edit': 'visible_in_edit',
     'new': 'visible_in_new',
     'new-fast': 'visible_in_new',
