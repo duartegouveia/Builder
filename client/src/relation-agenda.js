@@ -618,7 +618,10 @@
       headerRow.appendChild(el('span', 'rel-agenda-year-rows-header-spacer'));
       for (var i = 0; i < maxSlots; i++) {
         var wh = el('span', 'rel-agenda-year-rows-header-cell');
-        wh.textContent = getCalWeekdayName(cal, i % 7, state.locale, 'narrow');
+        var wname = getCalWeekdayName(cal, i % 7, state.locale, 'narrow') || '';
+        var wchar = wname ? wname.charAt(0) : '';
+        try { wchar = wchar.toLocaleUpperCase(state.locale); } catch (_) { wchar = wchar.toUpperCase(); }
+        wh.textContent = wchar;
         headerRow.appendChild(wh);
       }
       rows.appendChild(headerRow);
