@@ -757,3 +757,39 @@ tr.drag-over-bottom {
   border-color: var(--border-subtle, var(--neutral-150));
 }
 
+
+/* DataPot epistemic panel (slice 8) */
+.datapot-shared-panel {
+  border: 1px solid var(--border-subtle, var(--neutral-150));
+  border-radius: 6px;
+  margin: 0 0 12px 0;
+  background: var(--surface-base, var(--white));
+}
+.datapot-shared-panel-header { padding: 6px 10px; }
+.datapot-shared-toggle {
+  background: transparent; border: none; cursor: pointer;
+  font: inherit; color: inherit; padding: 4px 0;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.datapot-shared-toggle:hover { text-decoration: underline; }
+.datapot-shared-panel-body { padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.datapot-section { border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 4px; padding: 6px 10px; margin: 0; }
+.datapot-section legend { padding: 0 4px; font-weight: 600; font-size: 0.85em; }
+.datapot-btime-mode { display: flex; gap: 12px; margin-bottom: 6px; }
+.datapot-btime-fields { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.datapot-btime-fields label { display: inline-flex; align-items: center; gap: 4px; }
+.datapot-actors-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 10px; }
+.datapot-actors-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85em; }
+.datapot-actors-grid input { padding: 3px 6px; font: inherit; }
+.datapot-att-details {
+  margin-top: 4px; padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle, var(--neutral-150));
+}
+.datapot-att-toggle {
+  background: transparent; border: none; cursor: pointer;
+  font: inherit; font-size: 0.8em; color: var(--text-muted, var(--neutral-500));
+  padding: 2px 0;
+}
+.datapot-att-toggle:hover { text-decoration: underline; }
+.datapot-att-body { padding: 6px 4px 2px; display: flex; flex-direction: column; gap: 6px; }
+.datapot-att-hint { font-size: 0.8em; color: var(--text-muted, var(--neutral-500)); font-style: italic; }

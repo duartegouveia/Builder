@@ -13,6 +13,62 @@ import { generateFid, fidToNatoPhonetic } from '../kinds/fid.js';
 import { parseCreditCardValue, CARD_NETWORK_SYMBOLS } from '../kinds/credit-card.js';
 import { parseBankAccountValue, getIBANCountry, formatIBAN, COUNTRY_FLAGS } from '../kinds/bank-account.js';
 import { formatISBN, validateISBN } from '../kinds/isbn.js';
+import {
+  collectDatapotAttributes,
+  buildDatapotPanelHtml,
+  buildDatapotCaretHtml,
+  initDatapotPanel,
+  collectDatapotState,
+  recordDatapotSets
+} from './datapot-panel.js';
+
+/**
+ * Injects the shared DataPot panel + per-attribute carets into a freshly
+ * rendered new/edit form container. Returns the list of datapot-active
+ * attributes so the save handler can later pair the carets with `setOp`.
+ *
+ * Idempotent: bails out early if the panel was already injected (the
+ * `datapot-shared-panel` element acts as the marker).
+ *
+ * @param {HTMLElement} container Form container.
+ * @param {Object}      st        Relation state.
+ * @returns {Array} Output of `collectDatapotAttributes`.
+ */
+function injectDatapotUi(container, st) {
+  if (!container) return [];
+  if (container.querySelector('.datapot-shared-panel')) {
+    return collectDatapotAttributes(st);
+  }
+  const attrs = collectDatapotAttributes(st);
+  if (!attrs || attrs.length === 0) return attrs;
+
+  const panelHtml = buildDatapotPanelHtml(attrs);
+  if (panelHtml) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = panelHtml;
+    const panelEl = wrap.firstElementChild;
+    if (panelEl) container.insertBefore(panelEl, container.firstChild);
+  }
+
+  for (const a of attrs) {
+    if (!a.showDetails) continue;
+    const caretHtml = buildDatapotCaretHtml(a.att, a.colIdx);
+    if (!caretHtml) continue;
+    const target = container.querySelector(
+      `[data-col="${a.colIdx}"], [data-lookup-col="${a.colIdx}"]`
+    );
+    const fieldRoot = target ? target.closest('.row-field') : null;
+    const host = fieldRoot || target;
+    if (!host) continue;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = caretHtml;
+    const caretEl = tmp.firstElementChild;
+    if (caretEl) host.appendChild(caretEl);
+  }
+
+  initDatapotPanel(container);
+  return attrs;
+}
 
 /**
  * @module row-operations
@@ -2856,7 +2912,8 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     initRelationFieldsInContainer(container, st, defaultRow, 'edit');
     initFileFieldsInContainer(container, st, defaultRow, 'edit');
     initLookupDependencyListeners(container, st, defaultRow);
-    
+    const _datapotAttrs = injectDatapotUi(container, st);
+
     /** @function clearForm @description Resets all form inputs to their default/empty values. Handles each type specifically: associations get empty relation, pointers get empty pointer, multi-value editors get empty arrays, i18n/object editors get empty objects, boolean unchecks, selects reset to index 0, radios uncheck all, and text inputs clear. */
     const clearForm = () => {
       st.columnNames.forEach((name, colIdx) => {
@@ -3021,6 +3078,10 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = () => {
       const newRow = collectFormData();
+      let _datapotState = null;
+      if (_datapotAttrs && _datapotAttrs.length > 0) {
+        try { _datapotState = collectDatapotState(container, _datapotAttrs); } catch (_) { _datapotState = null; }
+      }
       st.columnNames.forEach(function(cName, ci) {
         var cAtt = getAtt(st, ci);
         if (cAtt && isMultiKind(cAtt)) {
@@ -3059,6 +3120,13 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
       });
       updateSelectSupplementaryOnSave(st, newRow);
+      if (_datapotAttrs && _datapotAttrs.length > 0 && _datapotState) {
+        const idColIdx = st.columnTypes.findIndex(tt => tt === 'id');
+        const recordId = idColIdx !== -1 ? newRow[idColIdx] : newRowIdx;
+        recordDatapotSets(st, recordId, newRow, _datapotAttrs, _datapotState, (err) => {
+          showToast('DataPot: ' + err.message, 'warning');
+        });
+      }
       renderTable(st);
       updateJsonOutput(st);
     };
@@ -3333,7 +3401,8 @@ export function showRowEditDialog(st, rowIdx) {
     initRelationFieldsInContainer(container, st, row, 'edit');
     initFileFieldsInContainer(container, st, row, 'edit');
     initLookupDependencyListeners(container, st, row);
-    
+    const _datapotAttrs = injectDatapotUi(container, st);
+
     const idColIdx = st.columnTypes.findIndex(t => t === 'id');
     const rowId = idColIdx !== -1 ? row[idColIdx] : null;
     
@@ -3457,6 +3526,15 @@ export function showRowEditDialog(st, rowIdx) {
             logOperation(st, logEntry);
           }
           updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
+          if (_datapotAttrs && _datapotAttrs.length > 0) {
+            try {
+              const dpState = collectDatapotState(container, _datapotAttrs);
+              const recId = idColIdx !== -1 ? st.relation.items[targetRowIdx][idColIdx] : targetRowIdx;
+              recordDatapotSets(st, recId, st.relation.items[targetRowIdx], _datapotAttrs, dpState, (err) => {
+                showToast('DataPot: ' + err.message, 'warning');
+              });
+            } catch (_) { /* swallow — record save already succeeded */ }
+          }
           renderTable(st);
           outputRelationState(st);
           closeRowOperationPanel(st);
