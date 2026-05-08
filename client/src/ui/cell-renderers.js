@@ -405,7 +405,8 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
   const att = getAtt(st, colIdx);
   const config = getAssociationConfig(att);
   const maxOne = config && config.cardinality_max === 1;
-  const items = value?.items || [];
+  const sourceItems = value?._sourceAssocRelation?.items;
+  const items = (Array.isArray(sourceItems) ? sourceItems : value?.items) || [];
   const actualRow = rowRef || st.relation.items[rowIdx];
 
   const rebuildCell = () => {
@@ -1467,6 +1468,14 @@ export function syncCounterpartAssociation(counterpartName, counterpartRowId, my
     targetAssoc.items = targetAssoc.items.filter(r =>
       !(String(r[1]) === myEntityName && String(r[2]) === String(myRowId))
     );
+  }
+
+  if (relationInstances && typeof relationInstances.forEach === 'function') {
+    relationInstances.forEach(inst => {
+      if (inst && inst.relation && inst.relation.name === counterpartName && inst.relation.items === counterpartItems) {
+        renderTable(inst);
+      }
+    });
   }
 }
 

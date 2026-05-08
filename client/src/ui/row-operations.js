@@ -3412,8 +3412,12 @@ export function showRowEditDialog(st, rowIdx) {
 export function showNestedRelationDialog(rowIdx, colIdx, st = state) {
   closeAllMenus();
   
-  const nestedRelation = st.relation.items[rowIdx][colIdx];
+  let nestedRelation = st.relation.items[rowIdx][colIdx];
   if (!nestedRelation || !nestedRelation.columns) return;
+  if (nestedRelation._sourceAssocRelation && nestedRelation._sourceAssocRelation.columns) {
+    nestedRelation = nestedRelation._sourceAssocRelation;
+    st.relation.items[rowIdx][colIdx] = nestedRelation;
+  }
   
   if (!nestedRelation.rel_options) {
     nestedRelation.rel_options = { ...DEFAULT_REL_OPTIONS };
