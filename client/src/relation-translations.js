@@ -1316,6 +1316,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.saved.select_at_least_one": { pt: "Selecione pelo menos uma opção (Formato, Registos ou Log).", en: "Select at least one option (Format, Records or Log).", es: "Seleccione al menos una opción (Formato, Registros o Log).", fr: "Sélectionnez au moins une option (Format, Enregistrements ou Journal).", it: "Seleziona almeno un'opzione (Formato, Record o Log).", de: "Wählen Sie mindestens eine Option (Format, Datensätze oder Protokoll)." },
   "relation.saved.scope_you_label": { pt: "Para Ti", en: "For You", es: "Para Ti", fr: "Pour Toi", it: "Per Te", de: "Für Dich" },
   "relation.saved.scope_everyone_label": { pt: "Para Todos", en: "For Everyone", es: "Para Todos", fr: "Pour Tous", it: "Per Tutti", de: "Für Alle" },
+  "relation.saved.saved_by": { pt: "guardado por {user}", en: "saved by {user}", es: "guardado por {user}", fr: "enregistré par {user}", it: "salvato da {user}", de: "gespeichert von {user}" },
   "relation.saved.dblclick_restore_label": { pt: "Duplo-clique para restaurar", en: "Double-click to restore", es: "Doble clic para restaurar", fr: "Double-cliquez pour restaurer", it: "Doppio clic per ripristinare", de: "Doppelklick zum Wiederherstellen" },
   "relation.saved.restore_btn": { pt: "Restaurar", en: "Restore", es: "Restaurar", fr: "Restaurer", it: "Ripristina", de: "Wiederherstellen" },
   "relation.saved.delete_btn": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },

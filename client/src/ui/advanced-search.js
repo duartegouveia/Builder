@@ -914,10 +914,13 @@ export function saveAdvancedSearch(st, name, pipeline, mode, scope = 'you') {
     mode,
     scope: scope === 'everyone' ? 'everyone' : 'you',
     user: scope === 'everyone' ? '' : currentUser,
+    createdBy: currentUser,
     datetime: new Date().toISOString()
   };
   const existing = st.rel_options.savedSearches.findIndex(s => s.name === name && (s.scope || 'you') === entry.scope && (entry.scope === 'everyone' || (s.user || '') === entry.user));
   if (existing >= 0) {
+    const prev = st.rel_options.savedSearches[existing];
+    if (prev && prev.createdBy) entry.createdBy = prev.createdBy;
     st.rel_options.savedSearches[existing] = entry;
   } else {
     st.rel_options.savedSearches.push(entry);

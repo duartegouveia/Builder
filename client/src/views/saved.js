@@ -112,12 +112,22 @@ export function initSavedView(st = state) {
         if (_deps.showToast) _deps.showToast(t('relation.saved.select_at_least_one'), 'warning');
         return;
       }
-      const exists = st.relation.saved.find(s => s.name === name);
+      const scope = scopeSelect.value;
+      const currentUser = window.currentUser || '';
+      const matchesIdentity = (s) => {
+        if (s.name !== name) return false;
+        const sScope = s.scope || 'you';
+        if (sScope !== scope) return false;
+        if (sScope === 'everyone') return true;
+        return (s.user || '') === currentUser;
+      };
+      const exists = st.relation.saved.find(matchesIdentity);
+      let priorCreatedBy = '';
       if (exists) {
         if (!confirm(tf('relation.saved.view_exists_confirm', {name: name}))) return;
-        st.relation.saved = st.relation.saved.filter(s => s.name !== name);
+        priorCreatedBy = exists.createdBy || '';
+        st.relation.saved = st.relation.saved.filter(s => !matchesIdentity(s));
       }
-      const scope = scopeSelect.value;
       const includes = { format: includeFormat, records: includeRecords, log: includeLog };
       const snapshot = createSavedSnapshotMulti(st, includes);
       const type = includeFormat && includeRecords && includeLog ? 'all' :
@@ -130,9 +140,10 @@ export function initSavedView(st = state) {
         type,
         includes,
         scope,
+        createdBy: priorCreatedBy || currentUser,
         data: JSON.stringify(snapshot)
       };
-      if (scope === 'you') entry.user = window.currentUser || '';
+      if (scope === 'you') entry.user = currentUser;
       st.relation.saved.push(entry);
       nameInput.value = '';
       const savedScope = (scope === 'you') ? 'you' : 'everyone';
@@ -343,8 +354,18 @@ export function restoreSavedSnapshot(st, savedEntry) {
  * @param {string} name - The exact name of the saved view to delete (case-sensitive).
  * @returns {void}
  */
-export function deleteSavedView(st, name) {
-  st.relation.saved = st.relation.saved.filter(s => s.name !== name);
+export function deleteSavedView(st, name, scope, user) {
+  if (scope === undefined) {
+    st.relation.saved = st.relation.saved.filter(s => s.name !== name);
+  } else {
+    st.relation.saved = st.relation.saved.filter(s => {
+      if (s.name !== name) return true;
+      const sScope = s.scope || 'you';
+      if (sScope !== scope) return true;
+      if (sScope === 'everyone') return false;
+      return (s.user || '') !== (user || '');
+    });
+  }
   renderSavedViewsList(st);
 }
 
@@ -431,6 +452,7 @@ export function renderSavedViewsList(st) {
     datetime: s.datetime || new Date().toISOString(),
     scope: s.scope || 'you',
     user: s.user || '',
+    createdBy: s.createdBy || s.user || '',
     _raw: s
   }));
   saved = saved.map(e => ({ ...e, kind: 'view' })).concat(visibleSearches);
@@ -528,6 +550,7 @@ export function renderSavedViewsList(st) {
               ${searchIcon} ${searchLabel}${extra}
               &middot; ${scopeLabels[entry.scope] || entry.scope}
               &middot; ${dateStr} ${timeStr}
+              ${entry.scope === 'everyone' && entry.createdBy ? '&middot; ' + tf('relation.saved.saved_by', {user: entry.createdBy}) : ''}
             </span>
           </div>
           <div class="saved-item-actions">
@@ -567,6 +590,7 @@ export function renderSavedViewsList(st) {
             ${getIncludesIcon(entry)} ${getIncludesLabel(entry)}${extraMeta}
             &middot; ${scopeLabels[entry.scope] || entry.scope}
             &middot; ${dateStr} ${timeStr}
+            ${entry.scope === 'everyone' && entry.createdBy ? '&middot; ' + tf('relation.saved.saved_by', {user: entry.createdBy}) : ''}
           </span>
         </div>
         <div class="saved-item-actions">
@@ -624,7 +648,7 @@ export function renderSavedViewsList(st) {
         }
         return;
       }
-      deleteSavedView(st, entry.name);
+      deleteSavedView(st, entry.name, entry.scope, entry.user);
       if (_deps.showToast) _deps.showToast(t('relation.toast.view_deleted'), 'success');
     });
   });
