@@ -108,12 +108,13 @@ function getCalMonthName(cal, month, lang, fmt) {
 
 function getCalWeekdayName(cal, dowIndex, lang, fmt) {
   if (fmt === 'min') fmt = 'narrow';
+  var defFmt = (fmt === 'long') ? 'full' : fmt;
   if (cal === 'gregorian' || cal === 'gregorian_swatchbeats' || !calEngine) {
     var def0 = calEngine && calEngine.CALENDAR_DEFINITIONS[cal];
     if (def0 && def0.weekday_names) {
       var lnames = def0.weekday_names[lang] || def0.weekday_names.en || def0.weekday_names[Object.keys(def0.weekday_names)[0]];
       if (lnames) {
-        var arr = (typeof lnames === 'object' && !Array.isArray(lnames)) ? (lnames[fmt] || lnames.short || lnames.full) : lnames;
+        var arr = (typeof lnames === 'object' && !Array.isArray(lnames)) ? (lnames[defFmt] || lnames[fmt] || lnames.short || lnames.full) : lnames;
         if (arr && arr[dowIndex] !== undefined) return arr[dowIndex];
       }
     }
@@ -129,7 +130,7 @@ function getCalWeekdayName(cal, dowIndex, lang, fmt) {
     var names = def.weekday_names[lang] || def.weekday_names.en || def.weekday_names[Object.keys(def.weekday_names)[0]];
     if (names) {
       if (typeof names === 'object' && !Array.isArray(names)) {
-        var arr2 = names[fmt] || names.short || names.full;
+        var arr2 = names[defFmt] || names[fmt] || names.short || names.full;
         if (arr2 && arr2[dowIndex] !== undefined) return arr2[dowIndex];
       } else if (names[dowIndex] !== undefined) {
         return names[dowIndex];
@@ -632,11 +633,19 @@ function renderYearRows(container) {
   cornerCell.className = 'agenda-year-rows-header-cell';
   cornerCell.textContent = '';
   header.appendChild(cornerCell);
+  let tipLang = 'en';
+  try {
+    if (typeof window !== 'undefined' && window.currentLang) tipLang = window.currentLang;
+    else if (typeof localStorage !== 'undefined') {
+      tipLang = localStorage.getItem('relation_lang') || localStorage.getItem('app_lang') || localStorage.getItem('lang') || 'en';
+    }
+  } catch (_) {}
   for (let w = 0; w < fullWeeks; w++) {
     for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
       cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
       cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
+      cell.title = getCalWeekdayName(cal, i, tipLang, 'long');
       header.appendChild(cell);
     }
   }
@@ -644,6 +653,7 @@ function renderYearRows(container) {
     const cell = document.createElement('div');
     cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
     cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
+    cell.title = getCalWeekdayName(cal, i, tipLang, 'long');
     header.appendChild(cell);
   }
   wrapper.appendChild(header);
