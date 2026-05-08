@@ -905,16 +905,41 @@ export function pipelineFromPortable(pipeline, st) {
  * @param {Array} pipeline - Internal pipeline to save.
  * @param {string} mode - 'subtractive' or 'additive'.
  */
-export function saveAdvancedSearch(st, name, pipeline, mode) {
+export function saveAdvancedSearch(st, name, pipeline, mode, scope = 'you') {
   if (!st.rel_options.savedSearches) st.rel_options.savedSearches = [];
-  const existing = st.rel_options.savedSearches.findIndex(s => s.name === name);
-  const entry = { name, pipeline: pipelineToPortable(pipeline, st), mode };
+  const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+  const entry = {
+    name,
+    pipeline: pipelineToPortable(pipeline, st),
+    mode,
+    scope: scope === 'everyone' ? 'everyone' : 'you',
+    user: scope === 'everyone' ? '' : currentUser,
+    datetime: new Date().toISOString()
+  };
+  const existing = st.rel_options.savedSearches.findIndex(s => s.name === name && (s.scope || 'you') === entry.scope && (entry.scope === 'everyone' || (s.user || '') === entry.user));
   if (existing >= 0) {
     st.rel_options.savedSearches[existing] = entry;
   } else {
     st.rel_options.savedSearches.push(entry);
   }
   updateJsonOutput(st);
+}
+
+/**
+ * Returns saved searches visible to the current user, respecting scope.
+ * Includes: scope === 'everyone' OR (scope === 'you' AND user === window.currentUser).
+ * Legacy entries without a scope field are treated as user-private for the current user
+ * to maintain backward compatibility.
+ */
+export function listVisibleSavedSearches(st) {
+  const all = (st.rel_options && st.rel_options.savedSearches) || [];
+  const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+  return all.filter(s => {
+    const scope = s.scope || 'you';
+    if (scope === 'everyone') return true;
+    if (!s.scope && !s.user) return true;
+    return (s.user || '') === currentUser;
+  });
 }
 
 /**
@@ -925,11 +950,24 @@ export function saveAdvancedSearch(st, name, pipeline, mode) {
  * @param {string} name - Name of the saved search to load.
  * @returns {{ pipeline: Array, mode: string }|null} Loaded search or null if not found.
  */
-export function loadAdvancedSearch(st, name) {
+export function loadAdvancedSearch(st, name, scope, user) {
   if (!st.rel_options.savedSearches) return null;
-  const entry = st.rel_options.savedSearches.find(s => s.name === name);
+  const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+  const entry = st.rel_options.savedSearches.find(s => {
+    if (s.name !== name) return false;
+    const sScope = s.scope || 'you';
+    if (scope !== undefined && sScope !== scope) return false;
+    if (sScope === 'everyone') return scope === undefined || scope === 'everyone';
+    const sUser = s.user || '';
+    const wantUser = user !== undefined ? user : currentUser;
+    return sUser === wantUser;
+  });
   if (!entry) return null;
-  return { pipeline: pipelineFromPortable(entry.pipeline, st), mode: entry.mode };
+  const pipeline = pipelineFromPortable(entry.pipeline, st);
+  const mode = entry.mode;
+  const uiState = getUiState(st);
+  uiState.advancedSearch = { mode, pipeline: pipelineToPortable(pipeline, st) };
+  return { pipeline, mode };
 }
 
 /**
@@ -938,10 +976,94 @@ export function loadAdvancedSearch(st, name) {
  * @param {Object} st - Relation state (mutated: savedSearches array filtered).
  * @param {string} name - Name of the saved search to delete.
  */
-export function deleteAdvancedSearch(st, name) {
+export function deleteAdvancedSearch(st, name, scope, user) {
   if (!st.rel_options.savedSearches) return;
-  st.rel_options.savedSearches = st.rel_options.savedSearches.filter(s => s.name !== name);
+  const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+  st.rel_options.savedSearches = st.rel_options.savedSearches.filter(s => {
+    if (s.name !== name) return true;
+    const sScope = s.scope || 'you';
+    if (scope !== undefined && sScope !== scope) return true;
+    if (sScope === 'everyone') {
+      if (scope === undefined || scope === 'everyone') return false;
+      return true;
+    }
+    const sUser = s.user || '';
+    const wantUser = user !== undefined ? user : currentUser;
+    return sUser !== wantUser;
+  });
   updateJsonOutput(st);
+}
+
+/**
+ * Displays a small modal popup with a title and help description text.
+ * Used by the (i) help icons in the advanced search UI.
+ *
+ * @param {string} titleText - Already-translated header title.
+ * @param {string} descText - Already-translated description body (may include line breaks via \n).
+ */
+export function showHelpPopup(titleText, descText) {
+  const overlay = document.createElement('div');
+  overlay.className = 'nested-relation-overlay adv-help-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10001;display:flex;align-items:center;justify-content:center;';
+
+  const dialog = document.createElement('div');
+  dialog.style.cssText = 'background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:8px;padding:16px 20px;min-width:320px;max-width:520px;box-shadow:0 4px 16px rgba(0,0,0,0.15);';
+
+  const title = document.createElement('div');
+  title.style.cssText = 'font-size:14px;font-weight:600;color:var(--foreground);margin-bottom:10px;';
+  title.textContent = titleText;
+
+  const body = document.createElement('div');
+  body.style.cssText = 'font-size:12px;color:var(--foreground);white-space:pre-wrap;line-height:1.5;';
+  body.textContent = descText;
+
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:14px;';
+  const okBtn = document.createElement('button');
+  okBtn.className = 'adv-btn adv-btn-primary';
+  okBtn.textContent = t('relation.common.close') || 'OK';
+  okBtn.setAttribute('data-testid', 'adv-help-close');
+  const escHandler = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  const close = () => {
+    document.removeEventListener('keydown', escHandler);
+    overlay.remove();
+  };
+  okBtn.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', escHandler);
+  btnRow.appendChild(okBtn);
+
+  dialog.appendChild(title);
+  dialog.appendChild(body);
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+}
+
+/**
+ * Builds a small (i) help icon button that opens a help popup with a
+ * translated title and description when clicked.
+ * @param {string} titleKey - i18n key for the popup title.
+ * @param {string} descKey - i18n key for the popup description.
+ * @param {string} [testid] - Optional data-testid suffix.
+ * @returns {HTMLButtonElement} The icon button.
+ */
+function buildHelpIcon(titleKey, descKey, testid) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'adv-help-icon';
+  btn.textContent = 'ⓘ';
+  btn.title = t('relation.advsearch.help_btn_title');
+  btn.setAttribute('aria-label', t('relation.advsearch.help_btn_title'));
+  btn.style.cssText = 'background:transparent;border:none;color:var(--primary,#3b82f6);cursor:pointer;font-size:14px;padding:0 4px;line-height:1;';
+  if (testid) btn.setAttribute('data-testid', 'adv-help-' + testid);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showHelpPopup(t(titleKey), t(descKey));
+  });
+  return btn;
 }
 
 /**
@@ -956,7 +1078,11 @@ export function deleteAdvancedSearch(st, name) {
  *   case-insensitive comparison).
  * @param {Function} onSave - Callback invoked with the chosen name string on successful save.
  */
-export function showSaveSearchDialog(existingNames, onSave) {
+export function showSaveSearchDialog(existingNames, onSave, defaultScope = 'you') {
+  const getNamesForScope = (scope) => {
+    if (typeof existingNames === 'function') return existingNames(scope) || [];
+    return existingNames || [];
+  };
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
   overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10000;display:flex;align-items:center;justify-content:center;';
@@ -980,6 +1106,23 @@ export function showSaveSearchDialog(existingNames, onSave) {
 
   const error = document.createElement('div');
   error.style.cssText = 'font-size:11px;color:#e53e3e;margin-top:4px;min-height:16px;';
+
+  const scopeLabel = document.createElement('label');
+  scopeLabel.style.cssText = 'font-size:12px;color:var(--muted-foreground,#888);display:block;margin-top:8px;margin-bottom:4px;';
+  scopeLabel.textContent = t('relation.advsearch.scope_label');
+
+  const scopeSelect = document.createElement('select');
+  scopeSelect.style.cssText = 'width:100%;box-sizing:border-box;padding:6px 8px;font-size:13px;border:1px solid var(--border,#ddd);border-radius:4px;background:var(--card,#fff);color:var(--foreground);font-family:inherit;';
+  scopeSelect.setAttribute('data-testid', 'save-search-scope-select');
+  const optYou = document.createElement('option');
+  optYou.value = 'you';
+  optYou.textContent = t('relation.saved.scope_you');
+  const optEveryone = document.createElement('option');
+  optEveryone.value = 'everyone';
+  optEveryone.textContent = t('relation.saved.scope_everyone');
+  scopeSelect.appendChild(optYou);
+  scopeSelect.appendChild(optEveryone);
+  scopeSelect.value = defaultScope === 'everyone' ? 'everyone' : 'you';
 
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px;';
@@ -1007,13 +1150,13 @@ export function showSaveSearchDialog(existingNames, onSave) {
       input.focus();
       return;
     }
-    if (existingNames.some(n => n.toLowerCase() === name.toLowerCase())) {
+    if (getNamesForScope(scopeSelect.value).some(n => n.toLowerCase() === name.toLowerCase())) {
       error.textContent = t('relation.advsearch.name_exists');
       input.focus();
       return;
     }
     close();
-    onSave(name);
+    onSave(name, scopeSelect.value);
   });
 
   input.addEventListener('keydown', (e) => {
@@ -1027,6 +1170,8 @@ export function showSaveSearchDialog(existingNames, onSave) {
   dialog.appendChild(label);
   dialog.appendChild(input);
   dialog.appendChild(error);
+  dialog.appendChild(scopeLabel);
+  dialog.appendChild(scopeSelect);
   btnRow.appendChild(cancelBtn);
   btnRow.appendChild(saveBtn);
   dialog.appendChild(btnRow);
@@ -1113,6 +1258,8 @@ export function showAdvancedSearchPanel(st) {
     label.className = 'group-label';
     label.textContent = tf('relation.advsearch.filter_group', {}) + ' ' + (gIdx + 1);
 
+    const helpIcon = buildHelpIcon('relation.advsearch.help_filter_title', 'relation.advsearch.help_filter_desc', 'filter-' + gIdx);
+
     const logicBtn = document.createElement('button');
     logicBtn.className = 'logic-btn ' + (group.logic === 'and' ? 'logic-and' : 'logic-or');
     logicBtn.textContent = group.logic.toUpperCase();
@@ -1134,6 +1281,7 @@ export function showAdvancedSearchPanel(st) {
     });
 
     header.appendChild(label);
+    header.appendChild(helpIcon);
     header.appendChild(logicBtn);
     header.appendChild(removeGroupBtn);
     groupEl.appendChild(header);
@@ -1219,11 +1367,13 @@ export function showAdvancedSearchPanel(st) {
     const label = document.createElement('span');
     label.className = 'group-label';
     label.textContent = t('relation.advsearch.set_operation');
+    const helpIcon = buildHelpIcon('relation.advsearch.help_set_title', 'relation.advsearch.help_set_desc', 'set-' + gIdx);
     const removeBtn = document.createElement('button');
     removeBtn.className = 'btn-remove-group';
     removeBtn.textContent = '✕';
     removeBtn.addEventListener('click', () => { pipeline.splice(gIdx, 1); persistState(); rebuildPipeline(body); });
     header.appendChild(label);
+    header.appendChild(helpIcon);
     header.appendChild(removeBtn);
     card.appendChild(header);
 
@@ -1303,11 +1453,13 @@ export function showAdvancedSearchPanel(st) {
     const label = document.createElement('span');
     label.className = 'group-label';
     label.textContent = t('relation.advsearch.join');
+    const helpIcon = buildHelpIcon('relation.advsearch.help_join_title', 'relation.advsearch.help_join_desc', 'join-' + gIdx);
     const removeBtn = document.createElement('button');
     removeBtn.className = 'btn-remove-group';
     removeBtn.textContent = '✕';
     removeBtn.addEventListener('click', () => { pipeline.splice(gIdx, 1); persistState(); rebuildPipeline(body); });
     header.appendChild(label);
+    header.appendChild(helpIcon);
     header.appendChild(removeBtn);
     card.appendChild(header);
 
@@ -1526,11 +1678,13 @@ export function showAdvancedSearchPanel(st) {
     const label = document.createElement('span');
     label.className = 'group-label';
     label.textContent = t('relation.advsearch.group_by');
+    const helpIcon = buildHelpIcon('relation.advsearch.help_groupby_title', 'relation.advsearch.help_groupby_desc', 'groupby-' + gIdx);
     const removeBtn = document.createElement('button');
     removeBtn.className = 'btn-remove-group';
     removeBtn.textContent = '✕';
     removeBtn.addEventListener('click', () => { pipeline.splice(gIdx, 1); persistState(); rebuildPipeline(body); });
     header.appendChild(label);
+    header.appendChild(helpIcon);
     header.appendChild(removeBtn);
     card.appendChild(header);
 
@@ -1806,12 +1960,90 @@ export function showAdvancedSearchPanel(st) {
    *
    * @param {HTMLElement} body - Panel body containing `.adv-search-saved`.
    */
+  /**
+   * Renders a compact preview table of the result rows in the embedded results
+   * area below the action buttons. Shows a limited number of rows with a "more"
+   * indicator if truncated.
+   * @param {HTMLElement} body - Panel body containing `.adv-search-results`.
+   * @param {number[]} resultIndices - Result row indices into st.relation.items.
+   */
+  function renderResultsPreview(body, resultIndices) {
+    const section = body.querySelector('.adv-search-results');
+    if (!section) return;
+    section.innerHTML = '';
+    section.style.display = 'block';
+
+    const header = document.createElement('div');
+    header.style.cssText = 'font-size:12px;font-weight:600;color:var(--foreground);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;';
+    const headerLeft = document.createElement('span');
+    headerLeft.textContent = tf('relation.advsearch.results_title', {count: resultIndices.length, total: st.relation.items.length});
+    const closePreview = document.createElement('button');
+    closePreview.className = 'adv-btn';
+    closePreview.style.cssText = 'font-size:11px;padding:2px 8px;';
+    closePreview.textContent = '✕';
+    closePreview.title = t('relation.common.close') || '';
+    closePreview.addEventListener('click', () => { section.style.display = 'none'; section.innerHTML = ''; });
+    header.appendChild(headerLeft);
+    header.appendChild(closePreview);
+    section.appendChild(header);
+
+    if (!resultIndices || resultIndices.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'font-size:12px;color:var(--muted-foreground,#888);padding:8px;text-align:center;';
+      empty.textContent = t('relation.advsearch.results_empty');
+      section.appendChild(empty);
+      return;
+    }
+
+    const PREVIEW_MAX = 25;
+    const tableWrap = document.createElement('div');
+    tableWrap.style.cssText = 'max-height:280px;overflow:auto;border:1px solid var(--border,#eee);border-radius:4px;';
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:12px;';
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    st.columnNames.forEach((name, i) => {
+      const th = document.createElement('th');
+      th.style.cssText = 'text-align:left;padding:4px 6px;border-bottom:1px solid var(--border,#ddd);background:var(--muted,#f5f5f5);position:sticky;top:0;';
+      th.textContent = getAttDisplayName(st, i) || name;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const shown = resultIndices.slice(0, PREVIEW_MAX);
+    shown.forEach(rIdx => {
+      const row = st.relation.items[rIdx];
+      if (!row) return;
+      const tr = document.createElement('tr');
+      st.columnNames.forEach((_, cIdx) => {
+        const td = document.createElement('td');
+        td.style.cssText = 'padding:4px 6px;border-bottom:1px solid var(--border,#eee);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        const v = row[cIdx];
+        td.textContent = v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    section.appendChild(tableWrap);
+
+    if (resultIndices.length > PREVIEW_MAX) {
+      const more = document.createElement('div');
+      more.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);text-align:center;padding-top:6px;';
+      more.textContent = tf('relation.advsearch.results_more', {shown: PREVIEW_MAX, total: resultIndices.length});
+      section.appendChild(more);
+    }
+  }
+
   function rebuildSavedSection(body) {
     const savedSection = body.querySelector('.adv-search-saved');
     if (!savedSection) return;
     savedSection.innerHTML = '';
 
-    const searches = st.rel_options.savedSearches || [];
+    const searches = listVisibleSavedSearches(st);
     if (searches.length === 0) return;
 
     const header = document.createElement('div');
@@ -1839,7 +2071,7 @@ export function showAdvancedSearchPanel(st) {
       loadBtn.textContent = t('relation.advsearch.load');
       loadBtn.setAttribute('data-testid', 'adv-load-search-' + s.name);
       loadBtn.addEventListener('click', () => {
-        const loaded = loadAdvancedSearch(st, s.name);
+        const loaded = loadAdvancedSearch(st, s.name, s.scope || 'you', s.user || '');
         if (loaded) {
           mode = loaded.mode;
           pipeline = loaded.pipeline;
@@ -1860,7 +2092,7 @@ export function showAdvancedSearchPanel(st) {
       delBtn.textContent = t('relation.advsearch.delete_btn');
       delBtn.setAttribute('data-testid', 'adv-delete-search-' + s.name);
       delBtn.addEventListener('click', () => {
-        deleteAdvancedSearch(st, s.name);
+        deleteAdvancedSearch(st, s.name, s.scope || 'you', s.user || '');
         rebuildSavedSection(body);
         showToast(tf('relation.toast.search_deleted', {name: s.name}), 'info');
       });
@@ -1878,6 +2110,13 @@ export function showAdvancedSearchPanel(st) {
   const closeHandler = showContentBasedOnMode(st, (body) => {
     const panel = document.createElement('div');
     panel.className = 'adv-search-panel';
+
+    const panelHelpRow = document.createElement('div');
+    panelHelpRow.className = 'adv-search-panel-help';
+    panelHelpRow.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px;';
+    const panelHelp = buildHelpIcon('relation.advsearch.help_panel_title', 'relation.advsearch.help_panel_desc', 'panel');
+    panelHelpRow.appendChild(panelHelp);
+    panel.appendChild(panelHelpRow);
 
     const modeToggle = document.createElement('div');
     modeToggle.className = 'adv-search-mode-toggle';
@@ -1938,8 +2177,8 @@ export function showAdvancedSearchPanel(st) {
 
     const menuItems = [
       { label: t('relation.advsearch.add_filter_group'), type: 'filter', testid: 'adv-add-group' },
-      { label: t('relation.advsearch.set_operation'), type: 'set', testid: 'adv-add-set' },
       { label: t('relation.advsearch.join'), type: 'join', testid: 'adv-add-join' },
+      { label: t('relation.advsearch.set_operation'), type: 'set', testid: 'adv-add-set' },
       { label: t('relation.advsearch.group_by'), type: 'groupby', testid: 'adv-add-groupby' }
     ];
 
@@ -1982,14 +2221,12 @@ export function showAdvancedSearchPanel(st) {
     const executeBtn = document.createElement('button');
     executeBtn.className = 'adv-btn adv-btn-primary';
     executeBtn.textContent = t('relation.advsearch.execute');
+    executeBtn.title = t('relation.advsearch.execute_tooltip');
     executeBtn.setAttribute('data-testid', 'adv-execute');
     executeBtn.addEventListener('click', () => {
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
       const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
-      setFilteredIndices(st, resultIndices);
-      applySorting(st);
-      if (tableWrapper) tableWrapper.style.display = '';
-      renderTable(st);
+      renderResultsPreview(body, resultIndices);
       updateJsonOutput(st);
       showToast(tf('relation.toast.search_results', {matched: resultIndices.length, total: st.relation.items.length}), 'info');
     });
@@ -2024,9 +2261,20 @@ export function showAdvancedSearchPanel(st) {
     saveBtn.textContent = t('relation.advsearch.save_search');
     saveBtn.setAttribute('data-testid', 'adv-save');
     saveBtn.addEventListener('click', () => {
-      const existingNames = (st.rel_options.savedSearches || []).map(s => s.name);
-      showSaveSearchDialog(existingNames, (chosenName) => {
-        saveAdvancedSearch(st, chosenName, pipeline, mode);
+      const all = (st.rel_options.savedSearches || []);
+      const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+      const namesByScope = (chosenScope) => {
+        const targetScope = chosenScope === 'everyone' ? 'everyone' : 'you';
+        return all.filter(s => {
+          const sc = s.scope || 'you';
+          if (sc !== targetScope) return false;
+          if (targetScope === 'everyone') return true;
+          if (!s.scope && !s.user) return true;
+          return (s.user || '') === currentUser;
+        }).map(s => s.name);
+      };
+      showSaveSearchDialog(namesByScope, (chosenName, chosenScope) => {
+        saveAdvancedSearch(st, chosenName, pipeline, mode, chosenScope);
         rebuildSavedSection(body);
         showToast(tf('relation.toast.search_saved', {name: chosenName}), 'info');
       });
@@ -2035,11 +2283,13 @@ export function showAdvancedSearchPanel(st) {
     const applyBtn = document.createElement('button');
     applyBtn.className = 'adv-btn adv-btn-primary';
     applyBtn.textContent = t('relation.advsearch.apply');
+    applyBtn.title = t('relation.advsearch.apply_tooltip');
     applyBtn.setAttribute('data-testid', 'adv-apply');
     applyBtn.addEventListener('click', () => {
       persistState();
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
       const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
+      renderResultsPreview(body, resultIndices);
       setFilteredIndices(st, resultIndices);
       applySorting(st);
       if (tableWrapper) tableWrapper.style.display = '';
@@ -2049,13 +2299,19 @@ export function showAdvancedSearchPanel(st) {
       showToast(tf('relation.toast.search_applied', {matched: resultIndices.length, total: st.relation.items.length}), 'info');
     });
 
-    actions.appendChild(applyBtn);
     actions.appendChild(addOpWrapper);
     actions.appendChild(executeBtn);
+    actions.appendChild(applyBtn);
     actions.appendChild(clearBtn);
     actions.appendChild(resetBtn);
     actions.appendChild(saveBtn);
     panel.appendChild(actions);
+
+    const resultsSection = document.createElement('div');
+    resultsSection.className = 'adv-search-results';
+    resultsSection.setAttribute('data-testid', 'adv-results-container');
+    resultsSection.style.cssText = 'margin-top:12px;border:1px solid var(--border,#ddd);border-radius:6px;padding:8px;display:none;background:var(--card,#fff);';
+    panel.appendChild(resultsSection);
 
     const savedSection = document.createElement('div');
     savedSection.className = 'adv-search-saved';
@@ -2064,7 +2320,7 @@ export function showAdvancedSearchPanel(st) {
     body.appendChild(panel);
     rebuildPipeline(body);
 
-  }, 'Advanced Search', '');
+  }, t('relation.rowops.advanced_search'), '');
 
   /** Restores table wrapper visibility after the advanced search panel is closed. */
   function restoreTable() {

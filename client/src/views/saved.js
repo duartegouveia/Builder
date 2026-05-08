@@ -403,7 +403,8 @@ export function renderSavedViewsList(st) {
   if (!container) return;
 
   const allSaved = st.relation.saved || [];
-  
+  const allSearches = (st.rel_options && st.rel_options.savedSearches) || [];
+
   const savedPanel = container.closest('.saved-panel');
   const scopeRadio = savedPanel ? savedPanel.querySelector('.saved-scope-radio:checked') : null;
   const scopeFilter = scopeRadio ? scopeRadio.value : 'everyone';
@@ -414,6 +415,25 @@ export function renderSavedViewsList(st) {
   } else {
     saved = allSaved.filter(s => s.scope === 'everyone');
   }
+
+  const visibleSearches = allSearches.filter(s => {
+    const sc = s.scope || 'you';
+    if (scopeFilter === 'you') {
+      if (sc !== 'you') return false;
+      if (!s.scope && !s.user) return true;
+      return (s.user || '') === currentUser;
+    }
+    return sc === 'everyone';
+  }).map((s, idx) => ({
+    kind: 'search',
+    searchIdx: idx,
+    name: s.name,
+    datetime: s.datetime || new Date().toISOString(),
+    scope: s.scope || 'you',
+    user: s.user || '',
+    _raw: s
+  }));
+  saved = saved.map(e => ({ ...e, kind: 'view' })).concat(visibleSearches);
   
   if (saved.length === 0) {
     container.innerHTML = '<p class="saved-empty-msg">' + t('relation.saved.no_saved_views') + '</p>';
@@ -489,11 +509,38 @@ export function renderSavedViewsList(st) {
     return typeIcons[entry.type] || '';
   }
 
+  const searchIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+
   let html = '<div class="saved-items">';
   saved.forEach((entry, idx) => {
     const d = new Date(entry.datetime);
     const dateStr = d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const timeStr = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+    if (entry.kind === 'search') {
+      const searchLabel = t('relation.saved.type_search');
+      const opCount = (entry._raw.pipeline || []).length;
+      const extra = opCount > 0 ? ' ' + tf('relation.saved.ops_count', {count: opCount}) : '';
+      html += `
+        <div class="saved-item" data-saved-idx="${idx}" title="${t('relation.saved.dblclick_restore_label')}">
+          <div class="saved-item-info">
+            <span class="saved-item-name">${entry.name}</span>
+            <span class="saved-item-meta">
+              ${searchIcon} ${searchLabel}${extra}
+              &middot; ${scopeLabels[entry.scope] || entry.scope}
+              &middot; ${dateStr} ${timeStr}
+            </span>
+          </div>
+          <div class="saved-item-actions">
+            <button class="btn-restore-saved" data-saved-idx="${idx}" title="${t('relation.saved.restore_btn')}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+            <button class="btn-delete-saved" data-saved-idx="${idx}" title="${t('relation.saved.delete_btn')}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>`;
+      return;
+    }
     let extraMeta = '';
     const inc = entry.includes || {};
     const hasLog = inc.log || entry.type === 'log' || entry.type === 'all';
@@ -535,37 +582,50 @@ export function renderSavedViewsList(st) {
   html += '</div>';
   container.innerHTML = html;
 
-  container.querySelectorAll('.saved-item').forEach(item => {
-    item.addEventListener('dblclick', () => {
-      const idx = parseInt(item.dataset.savedIdx);
-      if (idx >= 0 && idx < saved.length) {
-        restoreSavedSnapshot(st, saved[idx]);
-        if (_deps.showToast) _deps.showToast(t('relation.toast.view_restored'), 'success');
+  function handleRestore(idx) {
+    if (idx < 0 || idx >= saved.length) return;
+    const entry = saved[idx];
+    if (entry.kind === 'search') {
+      if (_deps.loadAdvancedSearch && _deps.showAdvancedSearchPanel) {
+        const loaded = _deps.loadAdvancedSearch(st, entry.name, entry.scope, entry.user);
+        if (!loaded) {
+          if (_deps.showToast) _deps.showToast(tf('relation.toast.search_load_failed', {name: entry.name}), 'error');
+          return;
+        }
+        _deps.showAdvancedSearchPanel(st);
+        if (_deps.showToast) _deps.showToast(tf('relation.toast.search_loaded', {name: entry.name}), 'success');
       }
-    });
+      return;
+    }
+    restoreSavedSnapshot(st, entry);
+    if (_deps.showToast) _deps.showToast(t('relation.toast.view_restored'), 'success');
+  }
+
+  container.querySelectorAll('.saved-item').forEach(item => {
+    item.addEventListener('dblclick', () => handleRestore(parseInt(item.dataset.savedIdx)));
   });
 
   container.querySelectorAll('.btn-restore-saved').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(btn.dataset.savedIdx);
-      if (idx >= 0 && idx < saved.length) {
-        restoreSavedSnapshot(st, saved[idx]);
-        if (_deps.showToast) _deps.showToast(t('relation.toast.view_restored'), 'success');
-      }
-    });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); handleRestore(parseInt(btn.dataset.savedIdx)); });
   });
 
   container.querySelectorAll('.btn-delete-saved').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx = parseInt(btn.dataset.savedIdx);
-      if (idx >= 0 && idx < saved.length) {
-        if (confirm(tf('relation.confirm.delete_view', {name: saved[idx].name}))) {
-          deleteSavedView(st, saved[idx].name);
-          if (_deps.showToast) _deps.showToast(t('relation.toast.view_deleted'), 'success');
+      if (idx < 0 || idx >= saved.length) return;
+      const entry = saved[idx];
+      if (!confirm(tf('relation.confirm.delete_view', {name: entry.name}))) return;
+      if (entry.kind === 'search') {
+        if (_deps.deleteAdvancedSearch) {
+          _deps.deleteAdvancedSearch(st, entry.name, entry.scope, entry.user);
+          renderSavedViewsList(st);
+          if (_deps.showToast) _deps.showToast(tf('relation.toast.search_deleted', {name: entry.name}), 'success');
         }
+        return;
       }
+      deleteSavedView(st, entry.name);
+      if (_deps.showToast) _deps.showToast(t('relation.toast.view_deleted'), 'success');
     });
   });
 }

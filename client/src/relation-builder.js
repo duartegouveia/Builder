@@ -1229,7 +1229,10 @@ setSavedDeps({
   applyFilters: applyFilters,
   applySorting: applySorting,
   switchView: switchView,
-  switchViewForInstance: switchViewForInstance
+  switchViewForInstance: switchViewForInstance,
+  loadAdvancedSearch: loadAdvancedSearch,
+  deleteAdvancedSearch: deleteAdvancedSearch,
+  showAdvancedSearchPanel: showAdvancedSearchPanel
 });
 
 setOptionsDeps({
