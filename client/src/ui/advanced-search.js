@@ -2528,6 +2528,12 @@ export function handleAlwaysVisibleAction(st, action) {
     return;
   }
 
+  // Paper Form action (always-visible level) — opens blank form regardless of records
+  if (action === 'paper-form-row') {
+    handleRowOperation(st, rowIdx, 'paper-form-row');
+    return;
+  }
+
   // Print action (always-visible level)
   if (action === 'print-row') {
     if (st.relation.items.length > 0) {
