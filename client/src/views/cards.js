@@ -533,9 +533,27 @@ export function renderCardsView(st = state) {
     if (showHierarchy && !card.dataset.leaf) {
       card.style.cursor = 'pointer';
     }
+    const handleDoubleActivation = (e) => {
+      if (e.target.closest('input, button, select, textarea, [type="checkbox"]')) return false;
+      const rowIdx = parseInt(card.dataset.rowIdx);
+      if (shouldShowHierarchy(st)) {
+        if (card.dataset.leaf) return false;
+        navigateHierarchyDown(rowIdx, st);
+        return true;
+      } else if (_deps.handleRowOperation) {
+        const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
+        _deps.handleRowOperation(st, rowIdx, dblAction);
+        return true;
+      }
+      return false;
+    };
     card.addEventListener('click', (e) => {
       if (e.target.closest('input, [data-type="relation"]')) return;
-      
+
+      if (e.detail >= 2) {
+        if (handleDoubleActivation(e)) return;
+      }
+
       const rowIdx = parseInt(card.dataset.rowIdx);
       const currentHighlight = getHighlightedRow(st);
       if (currentHighlight === rowIdx) {
@@ -550,15 +568,7 @@ export function renderCardsView(st = state) {
       }
     });
     card.addEventListener('dblclick', (e) => {
-      if (e.target.closest('input, button, select, textarea, [type="checkbox"]')) return;
-      const rowIdx = parseInt(card.dataset.rowIdx);
-      if (shouldShowHierarchy(st)) {
-        if (card.dataset.leaf) return;
-        navigateHierarchyDown(rowIdx, st);
-      } else if (_deps.handleRowOperation) {
-        const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
-        _deps.handleRowOperation(st, rowIdx, dblAction);
-      }
+      handleDoubleActivation(e);
     });
   });
   
