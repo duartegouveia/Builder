@@ -189,6 +189,19 @@
   box-sizing: border-box;
 }
 
+.agenda-mini-weekday.weekend {
+  color: var(--destructive, #dc2626);
+}
+
+.agenda-mini-weekday.weekend-primary {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-mini-weekday.weekend-secondary {
+  color: var(--palette-3, var(--warning, #f59e0b));
+}
+
 .agenda-mini-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -228,7 +241,18 @@
   color: var(--destructive, #dc2626);
 }
 
-.agenda-mini-day.today.weekend {
+.agenda-mini-day.weekend-primary {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-mini-day.weekend-secondary {
+  color: var(--palette-3, var(--warning, #f59e0b));
+}
+
+.agenda-mini-day.today.weekend,
+.agenda-mini-day.today.weekend-primary,
+.agenda-mini-day.today.weekend-secondary {
   color: var(--primary-foreground, #fff);
 }
 
@@ -275,6 +299,15 @@
 
 .agenda-year-rows-header-cell.weekend {
   color: var(--destructive, #dc2626);
+}
+
+.agenda-year-rows-header-cell.weekend-primary {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-year-rows-header-cell.weekend-secondary {
+  color: var(--palette-3, var(--warning, #f59e0b));
 }
 
 .agenda-year-row {
@@ -330,7 +363,18 @@
   color: var(--destructive, #dc2626);
 }
 
-.agenda-year-row-cell.today.weekend {
+.agenda-year-row-cell.weekend-primary {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-year-row-cell.weekend-secondary {
+  color: var(--palette-3, var(--warning, #f59e0b));
+}
+
+.agenda-year-row-cell.today.weekend,
+.agenda-year-row-cell.today.weekend-primary,
+.agenda-year-row-cell.today.weekend-secondary {
   color: var(--primary-foreground, #fff);
 }
 
@@ -352,6 +396,19 @@
   padding: 8px 4px;
   color: var(--muted-foreground, #888);
   border-bottom: 1px solid var(--border, #e0e0e0);
+}
+
+.agenda-month-weekday-header.weekend {
+  color: var(--destructive, #dc2626);
+}
+
+.agenda-month-weekday-header.weekend-primary {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-month-weekday-header.weekend-secondary {
+  color: var(--palette-3, var(--warning, #f59e0b));
 }
 
 .agenda-month-cell {
@@ -396,7 +453,18 @@
   color: var(--destructive, #dc2626);
 }
 
-.agenda-month-cell.today.weekend .agenda-day-num {
+.agenda-month-cell.weekend-primary .agenda-day-num {
+  color: var(--error-500, var(--destructive, #dc2626));
+  font-weight: 700;
+}
+
+.agenda-month-cell.weekend-secondary .agenda-day-num {
+  color: var(--palette-3, var(--warning, #f59e0b));
+}
+
+.agenda-month-cell.today.weekend .agenda-day-num,
+.agenda-month-cell.today.weekend-primary .agenda-day-num,
+.agenda-month-cell.today.weekend-secondary .agenda-day-num {
   color: var(--primary-foreground, #fff);
 }
 
@@ -680,7 +748,18 @@
   color: #f38ba8;
 }
 
-[data-theme="dark"] .agenda-mini-day.today.weekend {
+[data-theme="dark"] .agenda-mini-day.weekend-primary {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-mini-day.weekend-secondary {
+  color: #fab387;
+}
+
+[data-theme="dark"] .agenda-mini-day.today.weekend,
+[data-theme="dark"] .agenda-mini-day.today.weekend-primary,
+[data-theme="dark"] .agenda-mini-day.today.weekend-secondary {
   color: #1e1e2e;
 }
 
@@ -690,6 +769,15 @@
 
 [data-theme="dark"] .agenda-year-rows-header-cell.weekend {
   color: #f38ba8;
+}
+
+[data-theme="dark"] .agenda-year-rows-header-cell.weekend-primary {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-year-rows-header-cell.weekend-secondary {
+  color: #fab387;
 }
 
 [data-theme="dark"] .agenda-year-row-label {
@@ -713,7 +801,18 @@
   color: #f38ba8;
 }
 
-[data-theme="dark"] .agenda-year-row-cell.today.weekend {
+[data-theme="dark"] .agenda-year-row-cell.weekend-primary {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-year-row-cell.weekend-secondary {
+  color: #fab387;
+}
+
+[data-theme="dark"] .agenda-year-row-cell.today.weekend,
+[data-theme="dark"] .agenda-year-row-cell.today.weekend-primary,
+[data-theme="dark"] .agenda-year-row-cell.today.weekend-secondary {
   color: #1e1e2e;
 }
 
@@ -725,6 +824,19 @@
 [data-theme="dark"] .agenda-month-weekday-header {
   color: #6c7086;
   border-color: #313244;
+}
+
+[data-theme="dark"] .agenda-month-weekday-header.weekend {
+  color: #f38ba8;
+}
+
+[data-theme="dark"] .agenda-month-weekday-header.weekend-primary {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-month-weekday-header.weekend-secondary {
+  color: #fab387;
 }
 
 [data-theme="dark"] .agenda-month-cell {
@@ -760,7 +872,18 @@
   color: #f38ba8;
 }
 
-[data-theme="dark"] .agenda-month-cell.today.weekend .agenda-day-num {
+[data-theme="dark"] .agenda-month-cell.weekend-primary .agenda-day-num {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-month-cell.weekend-secondary .agenda-day-num {
+  color: #fab387;
+}
+
+[data-theme="dark"] .agenda-month-cell.today.weekend .agenda-day-num,
+[data-theme="dark"] .agenda-month-cell.today.weekend-primary .agenda-day-num,
+[data-theme="dark"] .agenda-month-cell.today.weekend-secondary .agenda-day-num {
   color: #1e1e2e;
 }
 
@@ -814,6 +937,19 @@
 
 [data-theme="dark"] .agenda-mini-weekday {
   color: #6c7086;
+}
+
+[data-theme="dark"] .agenda-mini-weekday.weekend {
+  color: #f38ba8;
+}
+
+[data-theme="dark"] .agenda-mini-weekday.weekend-primary {
+  color: #f38ba8;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .agenda-mini-weekday.weekend-secondary {
+  color: #fab387;
 }
 
 [data-theme="dark"] .agenda-week-header-daynum {

@@ -242,6 +242,28 @@ function isWeekend(dayOfWeek, cal) {
   return dayOfWeek === 0 || dayOfWeek === 6;
 }
 
+// Returns extra class names ('' / ' weekend' / ' weekend weekend-primary' /
+// ' weekend weekend-secondary'). Gregorian-style Sat/Sun calendars keep the
+// uniform 'weekend' look; non-default rest_days (e.g. Hebrew, Islamic) get
+// distinct primary/secondary modifiers consistent with relation-agenda.js.
+function weekendClass(dayOfWeek, cal) {
+  var calName = cal || (state && state.calendarType);
+  var def = calEngine && calName ? calEngine.CALENDAR_DEFINITIONS[calName] : null;
+  var rd = def && Array.isArray(def.rest_days) ? def.rest_days : null;
+  if (!rd || rd.length === 0) {
+    return (dayOfWeek === 0 || dayOfWeek === 6) ? ' weekend' : '';
+  }
+  var isDefaultSatSun = rd.length === 2
+    && ((rd[0] === 0 && rd[1] === 6) || (rd[0] === 6 && rd[1] === 0));
+  if (rd[0] === dayOfWeek) {
+    return isDefaultSatSun ? ' weekend' : ' weekend weekend-primary';
+  }
+  if (rd.length > 1 && rd[1] === dayOfWeek) {
+    return isDefaultSatSun ? ' weekend' : ' weekend weekend-secondary';
+  }
+  return rd.indexOf(dayOfWeek) !== -1 ? ' weekend' : '';
+}
+
 function getDow(cal, y, m, d) {
   if (!calEngine) return 0;
   var jdn = calEngine.calendarToJDN(cal, { year: y, month: m, day: d });
@@ -581,7 +603,7 @@ function renderYearGrid(container) {
     daysContainer.className = 'agenda-mini-days';
     for (let wd = 0; wd < 7; wd++) {
       const wdEl = document.createElement('div');
-      wdEl.className = 'agenda-mini-weekday';
+      wdEl.className = 'agenda-mini-weekday' + weekendClass(wd, cal);
       wdEl.textContent = getCalWeekdayName(cal, wd, lang, 'narrow');
       daysContainer.appendChild(wdEl);
     }
@@ -599,7 +621,7 @@ function renderYearGrid(container) {
       const dow = getDow(cal, state.year, m, d);
       let cls = 'agenda-mini-day';
       if (isTodayInCal(cal, state.year, m, d)) cls += ' today';
-      if (isWeekend(dow, cal)) cls += ' weekend';
+      cls += weekendClass(dow, cal);
       const cell = makeDayCell(d, cls, ((mm, dd) => () => drillDown(cal, state.year, mm, dd))(m, d));
       daysContainer.appendChild(cell);
     }
@@ -650,7 +672,7 @@ function renderYearRows(container) {
   for (let w = 0; w < fullWeeks; w++) {
     for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
-      cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
+      cell.className = 'agenda-year-rows-header-cell' + weekendClass(i, cal);
       cell.textContent = getCalWeekdayName(cal, i, lang, 'min');
       cell.title = getCalWeekdayName(cal, i, lang, 'long');
       header.appendChild(cell);
@@ -658,7 +680,7 @@ function renderYearRows(container) {
   }
   for (let i = 0; i < extraDays; i++) {
     const cell = document.createElement('div');
-    cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
+    cell.className = 'agenda-year-rows-header-cell' + weekendClass(i, cal);
     cell.textContent = getCalWeekdayName(cal, i, lang, 'min');
     cell.title = getCalWeekdayName(cal, i, lang, 'long');
     header.appendChild(cell);
@@ -691,7 +713,7 @@ function renderYearRows(container) {
         const dow = getDow(cal, state.year, m, dayNum);
         let cls = 'agenda-year-row-cell';
         if (isTodayInCal(cal, state.year, m, dayNum)) cls += ' today';
-        if (isWeekend(dow, cal)) cls += ' weekend';
+        cls += weekendClass(dow, cal);
 
         const cell = document.createElement('div');
         cell.className = cls;
@@ -724,7 +746,7 @@ function renderMonth(container) {
 
   for (let wd = 0; wd < 7; wd++) {
     const header = document.createElement('div');
-    header.className = 'agenda-month-weekday-header';
+    header.className = 'agenda-month-weekday-header' + weekendClass(wd, cal);
     header.textContent = getCalWeekdayName(cal, wd, lang, 'short');
     grid.appendChild(header);
   }
@@ -753,7 +775,7 @@ function renderMonth(container) {
     const dow = getDow(cal, year, month, d);
     let cls = 'agenda-month-cell';
     if (isTodayInCal(cal, year, month, d)) cls += ' today';
-    if (isWeekend(dow, cal)) cls += ' weekend';
+    cls += weekendClass(dow, cal);
 
     const cell = document.createElement('div');
     cell.className = cls;
