@@ -208,7 +208,15 @@ function getAllEntities() {
 export function resolveAssociationFkLabel(counterpartName, fkId, config) {
   const counterparts = config && config.counterparts ? config.counterparts : [];
   const singleCounterpart = counterparts.length === 1;
-  const displayAtts = singleCounterpart && typeof counterparts[0] === 'object' && Array.isArray(counterparts[0].counterpart_display_atts) ? counterparts[0].counterpart_display_atts : [];
+  let displayAtts = [];
+  if (singleCounterpart && typeof counterparts[0] === 'object' && Array.isArray(counterparts[0].counterpart_display_atts)) {
+    displayAtts = counterparts[0].counterpart_display_atts;
+  } else if (!singleCounterpart && counterpartName) {
+    const matched = counterparts.find(cp => typeof cp === 'object' && cp.counterpart_entity === counterpartName);
+    if (matched && Array.isArray(matched.counterpart_display_atts)) {
+      displayAtts = matched.counterpart_display_atts;
+    }
+  }
   if (displayAtts.length > 0 && counterpartName && fkId) {
     const cpJson = getAllEntities()[counterpartName];
     if (cpJson && cpJson.columns && cpJson.items) {

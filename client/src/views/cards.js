@@ -38,6 +38,8 @@ import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSor
 import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
+import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
+import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
 
 /** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
 let _deps = {};
@@ -368,7 +370,17 @@ export function renderCardsView(st = state) {
           const colOptions = getColumnOptions(st, colName);
           tooltipValue = (colOptions && colOptions[value] !== undefined) ? colOptions[value] : String(value);
         } else if (type === 'relation') {
-          tooltipValue = (value?.items?.length || 0) + ' rows';
+          if (isAssociationAtt(colAtt)) {
+            const items = value?.items || [];
+            if (items.length === 0) {
+              tooltipValue = '—';
+            } else {
+              const cfg = getAssociationConfig(colAtt);
+              tooltipValue = items.map(r => resolveAssociationFkLabel(r[1] || '', r[2] || '', cfg)).join(', ');
+            }
+          } else {
+            tooltipValue = (value?.items?.length || 0) + ' rows';
+          }
         } else {
           tooltipValue = String(value);
         }

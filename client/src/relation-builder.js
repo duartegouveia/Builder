@@ -952,12 +952,15 @@ function formatCellValue(value, type, colName, st) {
       if (isAssociationAtt(att)) {
         const items = value?.items || [];
         if (items.length === 0) return '<span class="assoc-cell-empty">—</span>';
+        const cfg = getAssociationConfig(att);
         const labels = items.map(row => {
           const entity = row[1] || '';
           const fk = row[2] || '';
-          return `${entity}#${fk}`;
+          return resolveAssociationFkLabel(entity, fk, cfg);
         });
-        return `<span class="assoc-cell-summary" title="${escapeHtml(labels.join(', '))}">${labels.length === 1 ? labels[0] : labels.length + ' links'}</span>`;
+        const tooltip = labels.join(', ');
+        const display = labels.length === 1 ? labels[0] : labels.join(' · ');
+        return `<span class="assoc-cell-summary" title="${escapeHtml(tooltip)}">${escapeHtml(display)}</span>`;
       }
     }
     const count = value?.items?.length || 0;
