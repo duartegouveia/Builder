@@ -2248,17 +2248,8 @@ export function showAdvancedSearchPanel(st) {
     clearBtn.setAttribute('data-testid', 'adv-clear');
     clearBtn.addEventListener('click', () => {
       pipeline = [];
-      persistState();
-      rebuildPipeline(body);
-    });
-
-    const resetBtn = document.createElement('button');
-    resetBtn.className = 'adv-btn';
-    resetBtn.textContent = t('relation.advsearch.reset_filters');
-    resetBtn.setAttribute('data-testid', 'adv-reset');
-    resetBtn.addEventListener('click', () => {
-      pipeline = [];
       getUiState(st).advancedSearch = null;
+      rebuildPipeline(body);
       applyFilters(st);
       applySorting(st);
       if (tableWrapper) tableWrapper.style.display = '';
@@ -2314,7 +2305,6 @@ export function showAdvancedSearchPanel(st) {
     actions.appendChild(executeBtn);
     actions.appendChild(applyBtn);
     actions.appendChild(clearBtn);
-    actions.appendChild(resetBtn);
     actions.appendChild(saveBtn);
     panel.appendChild(actions);
 
