@@ -47,6 +47,16 @@ let state = {
   week: 0
 };
 
+function getActiveLang() {
+  try {
+    if (typeof window !== 'undefined' && window.currentLang) return window.currentLang;
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem('relation_lang') || localStorage.getItem('app_lang') || localStorage.getItem('lang') || 'en';
+    }
+  } catch (_) {}
+  return 'en';
+}
+
 function getCalDaysInMonth(cal, year, month) {
   if (!calEngine) return 30;
   var def = calEngine.CALENDAR_DEFINITIONS[cal];
@@ -377,10 +387,11 @@ function makeEditableYear(container) {
 
 function makeEditableMonth(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const numMonths = getCalMonthsInYear(cal, state.year);
   const span = document.createElement('span');
   span.className = 'agenda-editable';
-  span.textContent = getCalMonthName(cal, state.month, 'en');
+  span.textContent = getCalMonthName(cal, state.month, lang);
   span.setAttribute('data-testid', 'edit-month');
   span.addEventListener('click', () => {
     const select = document.createElement('select');
@@ -388,7 +399,7 @@ function makeEditableMonth(container) {
     for (let i = 1; i <= numMonths; i++) {
       const opt = document.createElement('option');
       opt.value = i;
-      opt.textContent = getCalMonthName(cal, i, 'en');
+      opt.textContent = getCalMonthName(cal, i, lang);
       if (i === state.month) opt.selected = true;
       select.appendChild(opt);
     }
@@ -454,13 +465,14 @@ function buildTitleEditable(container) {
     addSeparator(container, ' ');
     makeEditableYear(container);
   } else if (view === 'week') {
+    var lang = getActiveLang();
     var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
     var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
     var startJdn = jdn - dow;
     var endJdn = startJdn + 6;
     var startDate = calEngine ? jdnToCalSafe(cal, startJdn) : { year: state.year, month: state.month, day: state.day };
     var endDate = calEngine ? jdnToCalSafe(cal, endJdn) : { year: state.year, month: state.month, day: state.day };
-    var fmt = function(dt) { return dt.day + ' ' + getCalMonthName(cal, dt.month, 'en', 'short'); };
+    var fmt = function(dt) { return dt.day + ' ' + getCalMonthName(cal, dt.month, lang, 'short'); };
     const rangeSpan = document.createElement('span');
     rangeSpan.textContent = fmt(startDate) + ' – ' + fmt(endDate) + ' ';
     container.appendChild(rangeSpan);
@@ -549,6 +561,7 @@ function drillToDay(cal, y, m, d) {
 
 function renderYearGrid(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const grid = document.createElement('div');
   grid.className = 'agenda-year-grid';
 
@@ -560,7 +573,7 @@ function renderYearGrid(container) {
 
     const title = document.createElement('div');
     title.className = 'agenda-month-block-title';
-    title.textContent = getCalMonthName(cal, m, 'en', 'short');
+    title.textContent = getCalMonthName(cal, m, lang, 'short');
     title.addEventListener('click', ((mm) => () => drillToMonth(state.year, mm))(m));
     block.appendChild(title);
 
@@ -569,7 +582,7 @@ function renderYearGrid(container) {
     for (let wd = 0; wd < 7; wd++) {
       const wdEl = document.createElement('div');
       wdEl.className = 'agenda-mini-weekday';
-      wdEl.textContent = getCalWeekdayName(cal, wd, 'en', 'narrow');
+      wdEl.textContent = getCalWeekdayName(cal, wd, lang, 'narrow');
       daysContainer.appendChild(wdEl);
     }
 
@@ -608,6 +621,7 @@ function renderYearGrid(container) {
 
 function renderYearRows(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const wrapper = document.createElement('div');
   wrapper.className = 'agenda-year-rows';
 
@@ -633,27 +647,20 @@ function renderYearRows(container) {
   cornerCell.className = 'agenda-year-rows-header-cell';
   cornerCell.textContent = '';
   header.appendChild(cornerCell);
-  let tipLang = 'en';
-  try {
-    if (typeof window !== 'undefined' && window.currentLang) tipLang = window.currentLang;
-    else if (typeof localStorage !== 'undefined') {
-      tipLang = localStorage.getItem('relation_lang') || localStorage.getItem('app_lang') || localStorage.getItem('lang') || 'en';
-    }
-  } catch (_) {}
   for (let w = 0; w < fullWeeks; w++) {
     for (let i = 0; i < 7; i++) {
       const cell = document.createElement('div');
       cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
-      cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
-      cell.title = getCalWeekdayName(cal, i, tipLang, 'long');
+      cell.textContent = getCalWeekdayName(cal, i, lang, 'min');
+      cell.title = getCalWeekdayName(cal, i, lang, 'long');
       header.appendChild(cell);
     }
   }
   for (let i = 0; i < extraDays; i++) {
     const cell = document.createElement('div');
     cell.className = 'agenda-year-rows-header-cell' + (isWeekend(i, cal) ? ' weekend' : '');
-    cell.textContent = getCalWeekdayName(cal, i, 'en', 'min');
-    cell.title = getCalWeekdayName(cal, i, tipLang, 'long');
+    cell.textContent = getCalWeekdayName(cal, i, lang, 'min');
+    cell.title = getCalWeekdayName(cal, i, lang, 'long');
     header.appendChild(cell);
   }
   wrapper.appendChild(header);
@@ -665,7 +672,7 @@ function renderYearRows(container) {
 
     const label = document.createElement('div');
     label.className = 'agenda-year-row-label';
-    label.textContent = getCalMonthName(cal, m, 'en', 'short');
+    label.textContent = getCalMonthName(cal, m, lang, 'short');
     label.addEventListener('click', ((mm) => () => drillToMonth(state.year, mm))(m));
     row.appendChild(label);
 
@@ -711,13 +718,14 @@ function renderYearRows(container) {
 
 function renderMonth(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const grid = document.createElement('div');
   grid.className = 'agenda-month-grid';
 
   for (let wd = 0; wd < 7; wd++) {
     const header = document.createElement('div');
     header.className = 'agenda-month-weekday-header';
-    header.textContent = getCalWeekdayName(cal, wd, 'en', 'short');
+    header.textContent = getCalWeekdayName(cal, wd, lang, 'short');
     grid.appendChild(header);
   }
 
@@ -782,6 +790,7 @@ function renderMonth(container) {
 
 function renderWeek(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const grid = document.createElement('div');
   grid.className = 'agenda-week-grid';
 
@@ -803,7 +812,7 @@ function renderWeek(container) {
     header.className = 'agenda-week-header-cell' + (isTodayInCal(cal, dd.year, dd.month, dd.day) ? ' today' : '');
     var wdName = document.createElement('div');
     wdName.className = 'agenda-week-header-wday';
-    wdName.textContent = getCalWeekdayName(cal, i, 'en', 'short');
+    wdName.textContent = getCalWeekdayName(cal, i, lang, 'short');
     var wdNum = document.createElement('div');
     wdNum.className = 'agenda-week-header-daynum';
     wdNum.textContent = dd.day + '/' + dd.month;
@@ -841,13 +850,14 @@ function renderWeek(container) {
 
 function renderDay(container) {
   const cal = state.calendarType;
+  const lang = getActiveLang();
   const grid = document.createElement('div');
   grid.className = 'agenda-day-grid';
 
   var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
   var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
 
-  const headerText = getCalWeekdayName(cal, dow, 'en', 'short') + ', ' + state.day + ' ' + getCalMonthName(cal, state.month, 'en') + ' ' + state.year;
+  const headerText = getCalWeekdayName(cal, dow, lang, 'short') + ', ' + state.day + ' ' + getCalMonthName(cal, state.month, lang) + ' ' + state.year;
 
   const header = document.createElement('div');
   header.className = 'agenda-day-header';
