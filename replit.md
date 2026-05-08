@@ -27,6 +27,10 @@ The JavaScript architecture is highly modular, with core modules for constants, 
 -   **Agenda Calendar**: A comprehensive calendar interface with five view modes (year-grid, year-rows, month, week, day), dual-layer day cells, drill-down navigation, current date highlighting, and multi-calendar support for 12 calendar systems.
 -   **CDM Menu**: A horizontal menu bar providing access to 43 Microsoft CDM applicationCommon entities, each represented as a loadable Relation Builder relation with fully typed and i18n-enabled columns.
 -   **Touch-Friendly Tooltip System**: Global accessibility for touch devices, displaying custom tooltips on long-press.
+-   **Sincronizar (Sync)**: A header button (next to the preferences gear) opens an accordion panel listing every pending record-level operation (create/update/delete) and DataPot op (`set`, `belief`, `justified`, `accept`, `reject`, `confirm`, `refute`) per relation. A badge shows the total pending count. Per-relation and global "Sincronizar" actions POST batched ops to an isolated `/api/sync` server module (`server/sync/`) that mirrors the DataPot op-log shape in memory. Pending state is computed by diffing each open relation against the last successful-sync snapshot persisted in `localStorage` (`relbuilder_sync_v1`).
+
+## Pendências (Sync)
+- Integrar a lógica do DataPot dentro das próprias Relations.
 
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.

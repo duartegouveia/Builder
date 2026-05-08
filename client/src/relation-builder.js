@@ -59,6 +59,7 @@ import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLesson
 import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
+import { initSyncPanel } from './ui/sync-panel.js';
 import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
@@ -6034,6 +6035,8 @@ function init() {
       }
     });
   }
+
+  try { initSyncPanel(); } catch (e) { console.error('[sync-panel] init failed', e); }
 
   var prefsOverlay = document.getElementById('preferences-dialog-overlay');
   var prefsBtn = document.getElementById('preferences-btn');

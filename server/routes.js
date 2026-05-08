@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import fs from "fs";
 import path from "path";
 import { AI_CONFIG } from "./ai-config.js";
+import { createSyncRouter } from "./sync/router.js";
 
 const clients = {};
 for (const [providerKey, providerCfg] of Object.entries(AI_CONFIG.providers)) {
@@ -46,6 +47,8 @@ function isReasoningModel(modelId) {
 }
 
 export async function registerRoutes(httpServer, app) {
+
+  app.use("/api/sync", createSyncRouter());
 
   app.get("/api/docs", (req, res) => {
     const docsDir = path.join(process.cwd(), "docs");

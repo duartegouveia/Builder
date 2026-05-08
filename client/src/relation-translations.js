@@ -2743,6 +2743,20 @@ window.RELATION_TRANSLATIONS = {
   "keyboard.char_selected": { pt: "Caractere selecionado na saída", en: "Character selected in output", es: "Carácter seleccionado en la salida", fr: "Caractère sélectionné dans la sortie", it: "Carattere selezionato nell'output", de: "Zeichen in der Ausgabe ausgewählt" },
   "keyboard.click_to_insert": { pt: "Clique para inserir", en: "Click to insert", es: "Haga clic para insertar", fr: "Cliquez pour insérer", it: "Clicca per inserire", de: "Zum Einfügen klicken" },
 
+  // ─── SYNC (Sincronizar) ─────────────────────────────────
+  "relation.sync.button_title": { pt: "Sincronizar", en: "Synchronize", es: "Sincronizar", fr: "Synchroniser", it: "Sincronizza", de: "Synchronisieren" },
+  "relation.sync.dialog_title": { pt: "Sincronizar Operações Pendentes", en: "Synchronize Pending Operations", es: "Sincronizar Operaciones Pendientes", fr: "Synchroniser les Opérations en Attente", it: "Sincronizza Operazioni in Sospeso", de: "Ausstehende Operationen synchronisieren" },
+  "relation.sync.sync_all": { pt: "Sincronizar tudo", en: "Sync all", es: "Sincronizar todo", fr: "Tout synchroniser", it: "Sincronizza tutto", de: "Alles synchronisieren" },
+  "relation.sync.sync_this": { pt: "Sincronizar esta relation", en: "Sync this relation", es: "Sincronizar esta relación", fr: "Synchroniser cette relation", it: "Sincronizza questa relazione", de: "Diese Relation synchronisieren" },
+  "relation.sync.empty": { pt: "Sem operações pendentes para sincronizar.", en: "No pending operations to synchronize.", es: "Sin operaciones pendientes para sincronizar.", fr: "Aucune opération en attente à synchroniser.", it: "Nessuna operazione in sospeso da sincronizzare.", de: "Keine ausstehenden Operationen zur Synchronisation." },
+  "relation.sync.no_pending_for_relation": { pt: "Sem operações pendentes nesta relation.", en: "No pending operations for this relation.", es: "Sin operaciones pendientes para esta relación.", fr: "Aucune opération en attente pour cette relation.", it: "Nessuna operazione in sospeso per questa relazione.", de: "Keine ausstehenden Operationen für diese Relation." },
+  "relation.sync.records_created": { pt: "Registos criados", en: "Records created", es: "Registros creados", fr: "Enregistrements créés", it: "Record creati", de: "Erstellte Datensätze" },
+  "relation.sync.records_updated": { pt: "Registos atualizados", en: "Records updated", es: "Registros actualizados", fr: "Enregistrements mis à jour", it: "Record aggiornati", de: "Aktualisierte Datensätze" },
+  "relation.sync.records_deleted": { pt: "Registos eliminados", en: "Records deleted", es: "Registros eliminados", fr: "Enregistrements supprimés", it: "Record eliminati", de: "Gelöschte Datensätze" },
+  "relation.sync.datapot_op": { pt: "Operação DataPot", en: "DataPot op", es: "Operación DataPot", fr: "Opération DataPot", it: "Operazione DataPot", de: "DataPot-Operation" },
+  "relation.sync.pendencias_title": { pt: "Pendências", en: "Pending follow-ups", es: "Pendientes", fr: "Travaux à venir", it: "In sospeso", de: "Offene Punkte" },
+  "relation.sync.pendencia_datapot": { pt: "Integrar a lógica do DataPot dentro das próprias Relations.", en: "Integrate the DataPot logic inside Relations themselves.", es: "Integrar la lógica de DataPot dentro de las propias Relations.", fr: "Intégrer la logique DataPot à l'intérieur des Relations elles-mêmes.", it: "Integrare la logica del DataPot all'interno delle Relations stesse.", de: "Die DataPot-Logik in die Relations selbst integrieren." },
+
   // ─── PREFERENCES DIALOG ─────────────────────────────────
   "relation.preferences.title": { pt: "Preferências", en: "Preferences", es: "Preferencias", fr: "Préférences", it: "Preferenze", de: "Einstellungen" },
   "relation.preferences.language": { pt: "Idioma", en: "Language", es: "Idioma", fr: "Langue", it: "Lingua", de: "Sprache" },
