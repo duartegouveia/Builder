@@ -1860,7 +1860,7 @@ function wrapWithAttProps(wrapper, st, colIdx) {
   if (!att) return wrapper;
   const prefix = getI18nText(att.prefix);
   const suffix = getI18nText(att.suffix);
-  if (!prefix && !suffix && !att.description) return wrapper;
+  if (!prefix && !suffix) return wrapper;
   const outer = document.createElement('div');
   const orientation = att.display_orientation || 'vertical';
   outer.className = 'att-cell-wrapper' + (orientation === 'vertical' ? ' att-orientation-vertical' : '');
@@ -1876,12 +1876,6 @@ function wrapWithAttProps(wrapper, st, colIdx) {
     suf.className = 'att-suffix';
     suf.textContent = suffix;
     outer.appendChild(suf);
-  }
-  if (att.show_description !== false && att.description) {
-    const desc = document.createElement('div');
-    desc.className = 'att-description';
-    desc.textContent = getI18nText(att.description);
-    outer.appendChild(desc);
   }
   return outer;
 }
@@ -2372,9 +2366,11 @@ function renderTable(st = state) {
     const labelSuffix = att ? getI18nText(att.label_suffix) : '';
     const showLabel = att ? att.show_label !== false : true;
     const headerName = showLabel ? `${labelPrefix}${name}${labelSuffix}` : '';
+    const attDescription = att && att.show_description !== false && att.description ? getI18nText(att.description) : '';
+    const colNameTitleAttr = attDescription ? ` title="${attDescription.replace(/"/g, '&quot;')}"` : '';
     th.innerHTML = `
       <div class="relation-th-content${filterActive}${colSelected}">
-        <span class="relation-col-name">${headerName}${binInfoBadge}${sortIndicator}${filterIcon}</span>
+        <span class="relation-col-name"${colNameTitleAttr}>${headerName}${binInfoBadge}${sortIndicator}${filterIcon}</span>
         ${showColumnKind ? `<span class="relation-col-type">${translateKind(displayType).toUpperCase()}</span>` : ''}
         ${colorScaleLegend}
       </div>

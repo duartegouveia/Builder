@@ -266,8 +266,8 @@ export function renderCardsView(st = state) {
   }
   
   const containerWidth = wrapper.offsetWidth || 900;
-  const cardMinWidth = 200;
-  const cardsPerRow = Math.max(2, Math.floor(containerWidth / cardMinWidth));
+  const cardMinWidth = 320;
+  const cardsPerRow = Math.max(1, Math.floor(containerWidth / cardMinWidth));
   
   const pageSizeOptions = [3, 6, 9, 12].map(rows => rows * cardsPerRow);
   setCardsPageSize(st, pageSizeOptions.find(s => s >= getCardsPageSize(st)) || pageSizeOptions[0]);

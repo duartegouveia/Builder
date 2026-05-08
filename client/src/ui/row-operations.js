@@ -613,6 +613,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
       if (useTopDown) {
         html += `<div class="row-field row-field-${resolvedType} row-field-top-down${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
         if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
+        html += `<div class="row-field-input-row">`;
         if (lookupEffectiveMode === 'view') {
           html += prefixHtml;
           html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
@@ -622,12 +623,14 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
           html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
           if (suffixHtml) html += suffixHtml;
         }
+        html += `</div>`;
         html += descriptionHtml;
         html += `</div>`;
       } else {
         html += `<div class="row-field row-field-${resolvedType} row-field-horizontal${attClasses}${widthClass}" data-lookup-col="${colIdx}">`;
         if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
         html += `<div class="row-field-value-wrapper">`;
+        html += `<div class="row-field-input-row">`;
         if (lookupEffectiveMode === 'view') {
           html += prefixHtml;
           html += `<span class="row-field-value row-field-value-${resolvedType}">${formatValueForViewDisplay(resolvedValue, resolvedType, st, colIdx)}</span>`;
@@ -637,6 +640,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
           html += createEditInputHtml(resolvedType, resolvedValue, colIdx, st);
           if (suffixHtml) html += suffixHtml;
         }
+        html += `</div>`;
         html += descriptionHtml;
         html += `</div>`;
         html += `</div>`;
@@ -667,6 +671,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
     if (useTopDown) {
       html += `<div class="row-field row-field-${type} row-field-top-down${attClasses}${widthClass}">`;
       if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
+      html += `<div class="row-field-input-row">`;
       if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
         html += prefixHtml;
         html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
@@ -676,12 +681,14 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
         html += createEditInputHtml(type, value, colIdx, st);
         if (suffixHtml) html += suffixHtml;
       }
+      html += `</div>`;
       html += descriptionHtml;
       html += `</div>`;
     } else {
       html += `<div class="row-field row-field-${type} row-field-horizontal${attClasses}${widthClass}">`;
       if (showLabel) html += `<div class="row-field-label-wrapper"><label class="row-field-label">${fullLabelHtml}</label></div>`;
       html += `<div class="row-field-value-wrapper">`;
+      html += `<div class="row-field-input-row">`;
       if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
         html += prefixHtml;
         html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
@@ -691,6 +698,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
         html += createEditInputHtml(type, value, colIdx, st);
         if (suffixHtml) html += suffixHtml;
       }
+      html += `</div>`;
       html += descriptionHtml;
       html += `</div>`;
       html += `</div>`;

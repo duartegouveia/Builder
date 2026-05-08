@@ -676,7 +676,7 @@ export function getColumnGenerationInfo(st) {
     const colName = colNames[i];
     const colDef = st.relation.columns[colName];
     const kind = resolveColumnKind(colDef);
-    const att = getAtt ? getAtt(st, i) : {};
+    const att = (getAtt ? getAtt(st, i) : null) || {};
 
     if (att.demo_data_skip) {
       skip.push({ name: colName, kind, reason: 'flag' });
@@ -746,7 +746,7 @@ export function generateDemoDataForEntity(st, count) {
       const colName = colNames[i];
       const colDef = colDefs[i];
       const kind = resolveColumnKind(colDef);
-      const att = getAtt ? getAtt(st, i) : {};
+      const att = (getAtt ? getAtt(st, i) : null) || {};
 
       if (att.demo_data_skip) {
         row[i] = null;

@@ -482,6 +482,22 @@
   min-width: 0;
 }
 
+.row-field-input-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.row-field-input-row > .relation-input,
+.row-field-input-row > input,
+.row-field-input-row > textarea,
+.row-field-input-row > select {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Top-down layout (default) */
 .row-field-top-down {
   display: flex;
