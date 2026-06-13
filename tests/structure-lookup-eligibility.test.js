@@ -436,6 +436,37 @@ test('flags a filter whose column is no longer on the resolved target entity', (
   } finally { restore(); }
 });
 
+test('the dead-column warning offers a one-click remove action that drops the rule', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(SUPPLIER_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'city', op: 'eq', value: 'Lisbon' }, { column: 'ghost_col', op: 'eq', value: 'x' }] },
+        { path: 'supplier.city', st: SUPPLIER_ST }
+      );
+      let rows = filterRows(ed.parent);
+      assert.equal(rows.length, 2, 'both filters render to start');
+      const deadRow = rows[1];
+      const warn = queryAll(deadRow, '.structure-lookup-filter-warn')[0];
+      assert.ok(warn, 'a warning element is appended for the dead column');
+      const fix = queryAll(warn, '.structure-lookup-filter-warn-fix')[0];
+      assert.ok(fix, 'the warning offers a one-click remove action');
+
+      fix._fire('click');
+
+      // The dead rule is dropped, persisted, and the editor re-renders.
+      const persisted = ed.last().target_filters;
+      assert.equal(persisted.length, 1, 'only the live filter survives after the fix');
+      assert.equal(persisted[0].column, 'city', 'the live filter is the one kept');
+
+      rows = filterRows(ed.parent);
+      assert.equal(rows.length, 1, 'the editor re-renders with a single row');
+      assert.equal(queryAll(ed.parent, '.structure-lookup-filter-warn').length, 0,
+        'the warning clears after the dead rule is removed');
+    });
+  } finally { restore(); }
+});
+
 test('does NOT flag a filter whose column is still present on the target entity', () => {
   const restore = installDom();
   try {

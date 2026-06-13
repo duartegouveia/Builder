@@ -485,7 +485,19 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         rowEl.className += ' structure-lookup-filter-row-missing';
         const warn = document.createElement('div');
         warn.className = 'structure-lookup-filter-warn';
-        warn.textContent = tf('relation.structure.lookup_filter_column_missing', { col: f.column });
+        const warnMsg = document.createElement('span');
+        warnMsg.className = 'structure-lookup-filter-warn-msg';
+        warnMsg.textContent = tf('relation.structure.lookup_filter_column_missing', { col: f.column });
+        warn.appendChild(warnMsg);
+        // One-click cleanup: drop this dead rule and re-render so the warning
+        // clears. Re-pointing to a valid column is still possible via the column
+        // dropdown above (which lists the live target columns).
+        const fix = document.createElement('button');
+        fix.type = 'button';
+        fix.className = 'structure-lookup-filter-warn-fix';
+        fix.textContent = t('relation.structure.lookup_filter_remove_dead');
+        fix.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
+        warn.appendChild(fix);
         rowEl.appendChild(warn);
       }
 
