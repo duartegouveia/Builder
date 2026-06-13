@@ -1144,7 +1144,12 @@ export function showImportDialog(st) {
       }
     });
 
-    if (failures.length === 0) {
+    // Show the editable review whenever a row needs fixing OR a row passed but
+    // carries warnings (suspicious-but-allowed values), so the user can review
+    // and optionally correct the flagged cells before committing. A clean batch
+    // with neither failures nor warnings commits immediately.
+    const hasWarnings = prepared.some(p => p && p.warned);
+    if (failures.length === 0 && !hasWarnings) {
       finalizeImport(flow, prepared, 0);
     } else {
       showImportReview(flow, prepared, failures);
@@ -1395,12 +1400,44 @@ export function showImportDialog(st) {
       renderReview();
     }
 
+    // Builds the inline "warnings" section: ready rows that passed validation but
+    // carry warnings (suspicious-but-allowed values). Each warned row is listed
+    // with a per-row warning count badge and, per warning, the offending field
+    // name and message. These rows stay committable — warnings never block.
+    function warnedRowsHtml() {
+      const warned = readyRows.filter(r => r && r.warned && Array.isArray(r.warnings) && r.warnings.length > 0);
+      if (warned.length === 0) return '';
+      const items = warned.map(r => {
+        const fieldsHtml = r.warnings.map((w, wi) => {
+          const label = w && w.field ? escapeAttr(columnDisplayName(st, w.field)) : '';
+          const labelHtml = label ? `<span class="import-warned-field-label">${label}</span>` : '';
+          const msg = escapeAttr(w && w.message ? w.message : '');
+          return `<li class="import-warned-field" data-testid="text-import-warning-${r.index}-${wi}">${labelHtml}<span class="import-warned-field-msg">${msg}</span></li>`;
+        }).join('');
+        return `
+          <li class="import-warned-row" data-testid="row-import-warning-${r.index}">
+            <div class="import-results-rowhead">
+              <span class="import-results-rownum import-warned-rownum">${tf('relation.import.join_row_label', { n: r.index })}</span>
+              <span class="import-warned-badge" data-testid="badge-import-warning-${r.index}">${tf('relation.integrity.warning_count', { count: r.warnings.length })}</span>
+            </div>
+            <ul class="import-warned-fields">${fieldsHtml}</ul>
+          </li>`;
+      }).join('');
+      return `
+        <div class="import-warned-section">
+          <label class="import-label">${t('relation.import.review_warnings_title')}</label>
+          <ul class="import-warned-list" data-testid="list-import-warnings">${items}</ul>
+        </div>`;
+    }
+
     function renderReview() {
-      // Everything is valid now — show a ready-to-confirm state.
+      // Everything is valid now — show a ready-to-confirm state. Rows that passed
+      // but carry warnings are still flagged inline so the user can review them.
       if (currentFailures.length === 0) {
         body.innerHTML = `
           <div class="import-step import-step-results">
             <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.review_all_ready', { ok: readyRows.length })}</p>
+            ${warnedRowsHtml()}
           </div>
         `;
         if (footer) {
@@ -1466,6 +1503,7 @@ export function showImportDialog(st) {
           <p class="import-results-hint">${t('relation.import.review_hint')}</p>
           <label class="import-label">${t('relation.import.join_failed_rows_title')}</label>
           <ul class="import-results-list" data-testid="list-import-failures">${rowsHtml}</ul>
+          ${warnedRowsHtml()}
         </div>
       `;
 
