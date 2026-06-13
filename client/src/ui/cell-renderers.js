@@ -125,7 +125,7 @@ function getAllDescendantValues(st, parentValue) {
  * @param {Array} row - The row data array whose parent is being set.
  * @returns {Set<string>|null} Ids to exclude from the picker, or null if not applicable.
  */
-function getHierarchyParentExcludeIds(st, colIdx, row) {
+export function getHierarchyParentExcludeIds(st, colIdx, row) {
   const hierarchyColumn = st && st.rel_options && st.rel_options.hierarchy_column;
   if (!hierarchyColumn) return null;
   if (!st.columnNames || st.columnNames[colIdx] !== hierarchyColumn) return null;
