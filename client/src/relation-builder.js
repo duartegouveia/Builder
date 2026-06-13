@@ -3294,7 +3294,7 @@ function renderViewTabs() {
   }
   
   // Add always-visible options select (only for table/cards views)
-  const alwaysVisibleOptions = state.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
+  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(state.rel_options);
   if (showSearchAndActions && alwaysVisibleOptions.length > 0) {
     const selectWrapper = document.createElement('div');
     selectWrapper.className = 'always-visible-wrapper';
@@ -3615,6 +3615,31 @@ function renderGroupByPanel(st = state) {
 }
 
 /**
+ * Template operations that should become discoverable when the relation's
+ * `show_templates` flag is enabled, without the user having to add them to the
+ * per-relation always-visible options checklist.
+ */
+const TEMPLATE_ALWAYS_VISIBLE_OPS = ['Template Manage', 'Template Enter', 'Template Exit', 'Template Apply'];
+
+/**
+ * Resolves the effective list of always-visible action options for a relation.
+ * Starts from the configured `general_always_visible_options` (or the default)
+ * and, when `show_templates` is enabled, appends any missing template operations
+ * so template management is reachable straight from the actions menu.
+ * @param {object} relOptions - The relation's rel_options object
+ * @returns {string[]} The effective always-visible option keys
+ */
+function getEffectiveAlwaysVisibleOptions(relOptions) {
+  const base = (relOptions && relOptions.general_always_visible_options) || DEFAULT_REL_OPTIONS.general_always_visible_options;
+  if (!relOptions || !relOptions.show_templates) return base;
+  const result = [...base];
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    if (!result.includes(op)) result.push(op);
+  }
+  return result;
+}
+
+/**
  * Switches the active view (table/cards/pivot/analysis/ai/saved/structure/agenda) for the global state.
  * Updates tab active states, toggles view content visibility, and shows/hides search/action bars.
  * Triggers view-specific rendering (e.g., renderCardsView, initPivotConfig, renderAnalysis).
@@ -3870,7 +3895,7 @@ function initRelationInstance(container, relationData, options = {}) {
   const badgeDisplay = initialView === 'table' ? '' : 'display: none;';
   
   // Build always-visible options select and search input
-  const alwaysVisibleOptions = instanceState.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
+  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(instanceState.rel_options);
   const hasCardsView = viewOptions.some(v => v.toLowerCase() === 'cards');
   const showSearchAndActions = hasTableView || hasCardsView;
   const searchActionsDisplay = (initialView === 'table' || initialView === 'cards') ? '' : 'display: none;';

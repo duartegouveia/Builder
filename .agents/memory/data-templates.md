@@ -21,12 +21,18 @@ When a template is applied into real `items`, each template row must be:
 - `group` columns left untouched (layout containers, no own data).
 
 ## UI discoverability + gating
-**Why this matters:** `rel_options.show_templates` is only a *default flag* — it does NOT actually
-gate the menu. The real gate is the `general_always_visible_options` checklist (per relation,
-configured in the Structure view). A template action only appears in the "Ações" menu if its label
-is in that list. So adding a new template action requires: (1) entry in `getOperationsMap()` in
-`ui/advanced-search.js`, (2) a handler branch there, (3) adding the label to `allAlwaysVisible` in
-`views/structure.js` so users can enable it.
+The "Ações" menu is built from the `general_always_visible_options` checklist (per relation,
+configured in the Structure view); an action only appears if its label is in that list. Adding a new
+action requires: (1) entry in `getOperationsMap()` in `ui/advanced-search.js`, (2) a handler branch
+there, (3) adding the label to `allAlwaysVisible` in `views/structure.js` so users can enable it.
+
+**show_templates is now wired (no longer a no-op):** `getEffectiveAlwaysVisibleOptions(relOptions)`
+in `relation-builder.js` appends the four template ops (`Template Manage/Enter/Exit/Apply`, listed in
+`TEMPLATE_ALWAYS_VISIBLE_OPS`) onto the configured list whenever `rel_options.show_templates` is true.
+Both actions-menu render paths call it. It is purely additive (never removes ops the user explicitly
+checked), so toggling "Ativar Templates" in Structure surfaces the full template toolset without
+editing the checklist. The Structure toggle applies via `reinitRelationFromStructure`, so the menu
+rebuilds immediately.
 
 ## Persistence (localStorage)
 Relations themselves are NOT persisted (in-memory only, rebuilt from demo/CDM/schema JSON on
