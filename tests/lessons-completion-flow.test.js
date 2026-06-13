@@ -21,6 +21,7 @@ const {
   markLessonCompleted,
   mergeServerProgressIntoCache,
   getLessonStatus,
+  resetMyProgress,
   setLessonPanelDeps
 } = await import('../client/src/ui/lesson-panel.js');
 
@@ -322,4 +323,110 @@ test('completeActionFlow: tolerates absent audit-trail entities (history is opti
   completeActionFlow('A1', 'L1', {});
   completeActionFlow('A2', 'L1', {});
   assert.equal(score(), 50, 'lesson still credited without the audit entities');
+});
+
+/* ---------------------------------------------------------------------------
+ * resetMyProgress + undo — "start over" snapshot/restore wiring
+ *
+ * resetMyProgress blanks the local cache and POSTs /api/progress/_reset, but
+ * first captures a pre-reset snapshot (score, completedActions, completedLessons)
+ * and hands it to an "Undo" toast action. Invoking that action must re-push the
+ * captured snapshot to the server (POST /api/progress) and restore local cache.
+ * These tests exercise the client wiring the server-contract tests don't cover.
+ * ------------------------------------------------------------------------- */
+
+/* Records each fetch (url + parsed JSON body) and the toasts the panel shows,
+ * wiring a capturing showToast into the panel deps so a test can grab the undo
+ * action handed to the reset toast. Re-installs the fetch double per call so its
+ * recorded `calls` start empty. */
+function setupReset() {
+  const fetchCalls = [];
+  globalThis.fetch = function(url, opts) {
+    let body;
+    try { body = opts && opts.body ? JSON.parse(opts.body) : undefined; } catch (_) { body = opts && opts.body; }
+    fetchCalls.push({ url, method: opts && opts.method, body });
+    return Promise.resolve({ ok: false, json() { return Promise.resolve(null); } });
+  };
+
+  const toasts = [];
+  setLessonPanelDeps({
+    all_entities: lastEntities,
+    showToast(message, kind, duration, opts) { toasts.push({ message, kind, duration, opts }); }
+  });
+
+  return { fetchCalls, toasts };
+}
+
+/* Seeds a finished lesson + a stray completed action so the snapshot has all
+ * three fields populated (score, completedActions, completedLessons). */
+function seedProgress() {
+  globalThis.localStorage.setItem('interface_score', '80');
+  globalThis.localStorage.setItem('lesson_completed_actions', JSON.stringify({ A1: 'ts-A1', A2: 'ts-A2' }));
+  globalThis.localStorage.setItem('lesson_completed_lessons', JSON.stringify({ L1: { date: 'done', points: 50 } }));
+}
+
+test('resetMyProgress: blanks the local cache and asks the server to reset', () => {
+  freshEnv();
+  seedProgress();
+  const { fetchCalls, toasts } = setupReset();
+
+  resetMyProgress(null, {});
+
+  // Local cache is wiped immediately so the UI reflects the reset.
+  assert.equal(score(), 0, 'score cleared locally');
+  assert.deepEqual(completedActions(), {}, 'completed actions cleared locally');
+  assert.deepEqual(completedLessons(), {}, 'completed lessons cleared locally');
+
+  // The durable server record is reset for this user.
+  const resetCall = fetchCalls.find(c => c.url === '/api/progress/_reset');
+  assert.ok(resetCall, 'a reset request is issued to the server');
+  assert.equal(resetCall.method, 'POST', 'reset uses POST');
+  assert.equal(resetCall.body.username, 'tester', 'reset targets the current user');
+
+  // An undo affordance is offered with an action callback.
+  const resetToast = toasts.find(tst => tst.opts && typeof tst.opts.onAction === 'function');
+  assert.ok(resetToast, 'a toast with an undo action is shown');
+});
+
+test('resetMyProgress: snapshot captures the full pre-reset progress for undo', () => {
+  freshEnv();
+  seedProgress();
+  const { toasts } = setupReset();
+
+  resetMyProgress(null, {});
+  assert.equal(score(), 0, 'cache wiped by the reset');
+
+  // Corrupt the cache so a restore can only succeed from the captured snapshot,
+  // not from anything left behind in localStorage.
+  globalThis.localStorage.setItem('interface_score', '5');
+  globalThis.localStorage.setItem('lesson_completed_actions', JSON.stringify({ Z9: 'junk' }));
+  globalThis.localStorage.setItem('lesson_completed_lessons', JSON.stringify({ Z9: { date: 'junk', points: 1 } }));
+
+  // Fire the captured undo action: it restores from the pre-reset snapshot.
+  const undo = toasts.find(tst => tst.opts && typeof tst.opts.onAction === 'function').opts.onAction;
+  undo();
+
+  assert.equal(score(), 80, 'snapshot restored the original score');
+  assert.deepEqual(completedActions(), { A1: 'ts-A1', A2: 'ts-A2' }, 'snapshot restored every completed action');
+  assert.deepEqual(completedLessons(), { L1: { date: 'done', points: 50 } }, 'snapshot restored every completed lesson');
+});
+
+test('resetMyProgress: undo re-pushes the captured snapshot to the server', () => {
+  freshEnv();
+  seedProgress();
+  const { fetchCalls, toasts } = setupReset();
+
+  resetMyProgress(null, {});
+
+  const undo = toasts.find(tst => tst.opts && typeof tst.opts.onAction === 'function').opts.onAction;
+  undo();
+
+  // The union-merge save path rebuilds the wiped server record from the snapshot.
+  const saveCall = fetchCalls.filter(c => c.url === '/api/progress').pop();
+  assert.ok(saveCall, 'a progress save is issued on undo');
+  assert.equal(saveCall.method, 'POST', 'save uses POST');
+  assert.equal(saveCall.body.username, 'tester', 'save targets the current user');
+  assert.equal(saveCall.body.score, 80, 'pushed score matches the snapshot');
+  assert.deepEqual(saveCall.body.completedActions, { A1: 'ts-A1', A2: 'ts-A2' }, 'pushed actions match the snapshot');
+  assert.deepEqual(saveCall.body.completedLessons, { L1: { date: 'done', points: 50 } }, 'pushed lessons match the snapshot');
 });
