@@ -131,6 +131,65 @@ export function getKnownRelOptionsKeys() {
 export const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
 
 /**
+ * Detects a circular IS-A inheritance chain starting from the given relation.
+ *
+ * The runtime engine (core/inheritance.js) protects itself with a visited-set
+ * guard so a circular configuration (A is_a B, B is_a A) terminates instead of
+ * looping forever — but that means such a loop is silently truncated mid-walk
+ * and never surfaced. The save-time guard (`wouldCreateIsACycle`) blocks *new*
+ * loops, but configs saved/imported before that guard, or edited directly in
+ * JSON, can still contain one. This walker lets the integrity check flag them.
+ *
+ * Resolution mirrors `getIsAChain`: the `is_a_parent` rel_option takes priority,
+ * otherwise the parent is read from the `is_a` column's `default_value` (or a
+ * bare string column definition). It reads from the already-resolved
+ * `allEntities` map so it works in both the browser and the server validation
+ * harness without wiring the inheritance module's dependency injection.
+ *
+ * @param {Object} relation - The relation being checked (its own parent is read directly).
+ * @param {string} relationName - The name of `relation`.
+ * @param {Object<string,Object>} allEntities - Map of entity name → entity entry.
+ * @returns {string[]|null} The loop path (e.g. `['A','B','A']`) when a cycle of
+ *   two or more distinct entities is found, otherwise null. A direct self-parent
+ *   (`A is_a A`) returns null because it is reported separately as an error.
+ */
+export function detectIsACycle(relation, relationName, allEntities) {
+  if (!relation || !relationName || !allEntities) return null;
+  const getParent = (rel) => {
+    const ro = (rel && rel.rel_options && typeof rel.rel_options === 'object') ? rel.rel_options : null;
+    if (!ro || !ro.show_is_a) return null;
+    if (ro.is_a_parent && typeof ro.is_a_parent === 'string' && ro.is_a_parent !== '') return ro.is_a_parent;
+    const isACol = ro.is_a_column || 'is_a';
+    const colDef = rel.columns ? rel.columns[isACol] : null;
+    if (colDef && typeof colDef === 'object' && !Array.isArray(colDef) && colDef.default_value) return colDef.default_value;
+    if (typeof colDef === 'string' && colDef !== '') return colDef;
+    return null;
+  };
+  const getRel = (name) => {
+    const entry = allEntities[name];
+    if (!entry) return null;
+    return entry.relation || entry;
+  };
+  const path = [relationName];
+  const visited = new Set([relationName]);
+  let currentRel = relation;
+  while (currentRel) {
+    const parent = getParent(currentRel);
+    if (!parent) return null;
+    path.push(parent);
+    if (visited.has(parent)) {
+      // A loop only counts here when it spans two or more distinct entities.
+      // A direct self-parent (A → A, path length 2) is reported as an error
+      // elsewhere, so don't double-report it as a cycle warning.
+      return path.length > 2 ? path : null;
+    }
+    visited.add(parent);
+    currentRel = getRel(parent);
+  }
+  return null;
+}
+
+/**
  * Performs a comprehensive structural integrity check on a relation definition.
  * Validates the following aspects in order:
  *
@@ -453,6 +512,14 @@ export function checkRelationIntegrity(relation, path = 'root') {
     const ro = (relation.rel_options && typeof relation.rel_options === 'object') ? relation.rel_options : {};
     const showIsA = ro.show_is_a !== undefined ? ro.show_is_a : defaultRo.show_is_a;
     if (showIsA) {
+      // Surface pre-existing inheritance loops (A is_a B, B is_a A) that the
+      // save-time guard didn't block — the runtime silently truncates them.
+      if (relationName && relationName !== '(sem nome)') {
+        const cyclePath = detectIsACycle(relation, relationName, all_entities);
+        if (cyclePath) {
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_cycle', { path: cyclePath.join(' \u2192 ') }) });
+        }
+      }
       const isAColName = ro.is_a_column || defaultRo.is_a_column || 'is_a';
       const canBeColName = ro.can_be_column || defaultRo.can_be_column || 'can_be';
       // The parent entity can be configured either via rel_options.is_a_parent
