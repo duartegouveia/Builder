@@ -43,3 +43,4 @@
 - [DataPot i18n coverage test](datapot-i18n-coverage-test.md) — concatenated relation.datapot.* keys scan as the bare prefix; register them in the test's DYNAMIC_KEY_FAMILIES or it fails MISSING KEY.
 - [Import-retry editor read-back](import-retry-editors.md) — captureEdits reads `.import-retry-input` `.value`; searchable assoc picker keeps id on a hidden carrier + visible search input, wired post-render by idempotent wireRetryAssocPickers.
 - [Imported association resolution](imported-association-resolution.md) — import converts picked counterpart id→assoc object via buildImportedAssociation; convert AFTER validation + id assignment (sync needs row id); dual path.
+- [Conditional/SetValue editor empty rows](conditional-editor-empty-rows.md) — condition/action/rule editors render no editable rows for empty arrays (only an "add" button); DOM tests must seed a row or click add first.

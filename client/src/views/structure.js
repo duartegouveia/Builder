@@ -486,6 +486,103 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
 }
 
 /**
+ * Builds the rule-card layer of the SetValue rules editor: a stack of rule
+ * cards (each with its own AND/OR condition lists plus an action list) and a
+ * "+ Add rule" button. Adding appends a new empty rule card, the per-card "✕"
+ * deletes that rule, and every edit re-persists the whole rule list via
+ * `onChange`. The persisted value is the rule array when non-empty, or
+ * `undefined` when the list is empty (so an emptied SetValue config clears the
+ * attribute rather than leaving a stale empty array).
+ *
+ * Each rule reads back as `{ conditions_and, conditions_or, actions }`; the
+ * condition lists and action list are themselves built by
+ * `buildConditionListEditorImpl` / `buildActionListEditorImpl`, wired with the
+ * column metadata passed in `ctx`.
+ *
+ * Extracted to module scope (from the structure editor closure) so the
+ * add/delete/persist behavior of the rule list can be exercised in DOM-level
+ * tests without standing up the full structure editor; the editor closure
+ * passes its `allColumnNames` / `getValueOptionsForColumn` via `ctx`.
+ *
+ * @param {HTMLElement} parent - Container to append to.
+ * @param {Array} rules - Initial rule list (each {conditions_and, conditions_or, actions}).
+ * @param {function((Array|undefined)):void} onChange - Called with the rule array (or undefined when empty) on every edit.
+ * @param {{allColumnNames: string[], getValueOptionsForColumn: function(string):(Array<{value:string,label:string}>|null)}} ctx - Column metadata accessors from the editor scope.
+ */
+export function buildSetValueRulesEditorImpl(parent, rules, onChange, ctx) {
+  const { allColumnNames, getValueOptionsForColumn } = ctx;
+  const state = { rules: Array.isArray(rules) ? rules : [] };
+
+  const buildConditionListEditor = (p, conditions, oc) =>
+    buildConditionListEditorImpl(p, conditions, oc, { allColumnNames, getValueOptionsForColumn });
+
+  const commit = () => {
+    onChange(state.rules.length > 0 ? state.rules : undefined);
+  };
+
+  const rulesWrap = document.createElement('div');
+  parent.appendChild(rulesWrap);
+
+  const renderRules = () => {
+    rulesWrap.innerHTML = '';
+    state.rules.forEach((rule, ri) => {
+      const card = document.createElement('div');
+      card.className = 'conditional-rule-card';
+      card.style.cssText = 'border:1px solid var(--border,#ccc);border-radius:4px;padding:6px;margin-bottom:8px;';
+
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
+      const hLabel = document.createElement('span');
+      hLabel.style.cssText = 'font-size:11px;font-weight:600;';
+      hLabel.textContent = (t('relation.conditional.rule') || 'Rule') + ' ' + (ri + 1);
+      const delRule = document.createElement('button');
+      delRule.type = 'button';
+      delRule.className = 'conditional-rule-del';
+      delRule.textContent = '✕';
+      delRule.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+      delRule.addEventListener('click', () => { state.rules.splice(ri, 1); commit(); renderRules(); });
+      header.appendChild(hLabel);
+      header.appendChild(delRule);
+      card.appendChild(header);
+
+      const andLabel = document.createElement('div');
+      andLabel.style.cssText = 'font-size:11px;margin:4px 0 2px;';
+      andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND)';
+      card.appendChild(andLabel);
+      buildConditionListEditor(card, rule.conditions_and, (arr) => { rule.conditions_and = arr; commit(); });
+
+      const orLabel = document.createElement('div');
+      orLabel.style.cssText = 'font-size:11px;margin:6px 0 2px;';
+      orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR)';
+      card.appendChild(orLabel);
+      buildConditionListEditor(card, rule.conditions_or, (arr) => { rule.conditions_or = arr; commit(); });
+
+      const actLabel = document.createElement('div');
+      actLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
+      actLabel.textContent = t('relation.conditional.actions') || 'Actions';
+      card.appendChild(actLabel);
+
+      buildActionListEditorImpl(card, rule.actions, (arr) => { rule.actions = arr; commit(); }, { allColumnNames, getValueOptionsForColumn });
+
+      rulesWrap.appendChild(card);
+    });
+  };
+  renderRules();
+
+  const addRuleBtn = document.createElement('button');
+  addRuleBtn.type = 'button';
+  addRuleBtn.className = 'conditional-add-rule';
+  addRuleBtn.textContent = '+ ' + (t('relation.conditional.add_rule') || 'Add rule');
+  addRuleBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;';
+  addRuleBtn.addEventListener('click', () => {
+    state.rules.push({ conditions_and: [], conditions_or: [], actions: [] });
+    commit();
+    renderRules();
+  });
+  parent.appendChild(addRuleBtn);
+}
+
+/**
  * Resolves the column names of a lookup's immediate (first-hop) target entity,
  * i.e. the counterpart of the association named by the lookup path's first segment.
  * These are the columns that `att.lookup.eligibility.target_filters` operate on.
@@ -5190,70 +5287,10 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         conditions_or: Array.isArray(r.conditions_or) ? r.conditions_or.slice() : [],
         actions: Array.isArray(r.actions) ? r.actions.slice() : []
       })) : [];
-      const state = { rules: rulesInit };
-
-      const commit = () => {
+      buildSetValueRulesEditorImpl(body, rulesInit, (val) => {
         ensureChanges();
-        pendingChanges[idx].att.setvalue = state.rules.length > 0 ? state.rules : undefined;
-      };
-
-      const rulesWrap = document.createElement('div');
-      body.appendChild(rulesWrap);
-
-      const renderRules = () => {
-        rulesWrap.innerHTML = '';
-        state.rules.forEach((rule, ri) => {
-          const card = document.createElement('div');
-          card.style.cssText = 'border:1px solid var(--border,#ccc);border-radius:4px;padding:6px;margin-bottom:8px;';
-
-          const header = document.createElement('div');
-          header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
-          const hLabel = document.createElement('span');
-          hLabel.style.cssText = 'font-size:11px;font-weight:600;';
-          hLabel.textContent = (t('relation.conditional.rule') || 'Rule') + ' ' + (ri + 1);
-          const delRule = document.createElement('button');
-          delRule.type = 'button';
-          delRule.textContent = '✕';
-          delRule.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
-          delRule.addEventListener('click', () => { state.rules.splice(ri, 1); commit(); renderRules(); });
-          header.appendChild(hLabel);
-          header.appendChild(delRule);
-          card.appendChild(header);
-
-          const andLabel = document.createElement('div');
-          andLabel.style.cssText = 'font-size:11px;margin:4px 0 2px;';
-          andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND)';
-          card.appendChild(andLabel);
-          buildConditionListEditor(card, rule.conditions_and, (arr) => { rule.conditions_and = arr; commit(); });
-
-          const orLabel = document.createElement('div');
-          orLabel.style.cssText = 'font-size:11px;margin:6px 0 2px;';
-          orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR)';
-          card.appendChild(orLabel);
-          buildConditionListEditor(card, rule.conditions_or, (arr) => { rule.conditions_or = arr; commit(); });
-
-          const actLabel = document.createElement('div');
-          actLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
-          actLabel.textContent = t('relation.conditional.actions') || 'Actions';
-          card.appendChild(actLabel);
-
-          buildActionListEditorImpl(card, rule.actions, (arr) => { rule.actions = arr; commit(); }, { allColumnNames, getValueOptionsForColumn });
-
-          rulesWrap.appendChild(card);
-        });
-      };
-      renderRules();
-
-      const addRuleBtn = document.createElement('button');
-      addRuleBtn.type = 'button';
-      addRuleBtn.textContent = '+ ' + (t('relation.conditional.add_rule') || 'Add rule');
-      addRuleBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;';
-      addRuleBtn.addEventListener('click', () => {
-        state.rules.push({ conditions_and: [], conditions_or: [], actions: [] });
-        commit();
-        renderRules();
-      });
-      body.appendChild(addRuleBtn);
+        pendingChanges[idx].att.setvalue = val;
+      }, { allColumnNames, getValueOptionsForColumn });
     }));
 
     const kindSpecificKinds = ['select', 'radio', 'range', 'pointer', 'association'];
