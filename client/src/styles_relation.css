@@ -5926,14 +5926,20 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 
 .import-results-row {
   display: flex;
-  gap: 12px;
-  align-items: baseline;
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border-color, var(--slate-700));
 }
 
 .import-results-row:last-child {
   border-bottom: none;
+}
+
+.import-results-rowhead {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
 }
 
 .import-results-rownum {
@@ -5946,6 +5952,45 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .import-results-reason {
   flex: 1 1 auto;
   color: var(--text-secondary, var(--text-muted));
+}
+
+.import-results-hint {
+  font-size: var(--text-base);
+  color: var(--text-secondary, var(--text-muted));
+  margin: 0 0 10px;
+}
+
+.import-retry-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.import-retry-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+.import-retry-field-label {
+  font-size: var(--text-sm, 0.75rem);
+  color: var(--text-secondary, var(--text-muted));
+}
+
+.import-retry-input {
+  padding: 5px 8px;
+  border: 1px solid var(--border-color, var(--slate-600));
+  border-radius: 6px;
+  background: var(--input-bg, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: var(--text-base);
+}
+
+.import-retry-input:focus {
+  outline: none;
+  border-color: var(--blue-400, var(--primary-400));
 }
 
 .import-dropzone {
