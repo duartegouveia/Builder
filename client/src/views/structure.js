@@ -1823,8 +1823,10 @@ export function renderStructure(st = state) {
  *
  * If the column is not yet an att object, shows a "Convert to Att" button.
  * Kind changes show a conversion info banner (lossless/lossy/impossible).
- * Mobile layout (<=480px) renders a compact form with order, kind, display name,
- * short name, and multiple fields above the sections.
+ * Mobile layout (<=480px) renders only a compact order field above the sections
+ * (the inline-table order input is hidden on phones); all other fields, including
+ * kind, display name, short name, and multiple, come from the shared General and
+ * capability sections, which are made responsive via CSS.
  *
  * Inner helper functions:
  * - makeSection(label, collapsed, buildBody): creates a collapsible section.
@@ -1867,7 +1869,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     mobileFields.className = 'structure-mobile-fields';
 
     /** @param {string} label - Field label text. @param {HTMLElement} inputEl - The input element to display. @returns {HTMLDivElement} A compact mobile field wrapper with label and input. */
-    const makeField = (label, inputEl) => {
+    const makeMobileField = (label, inputEl) => {
       const wrap = document.createElement('div');
       wrap.className = 'structure-mobile-field';
       const lbl = document.createElement('label');
@@ -1886,48 +1888,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       if (!pendingChanges[idx]) pendingChanges[idx] = {};
       pendingChanges[idx].newOrder = parseInt(orderInput.value) || 0;
     });
-    mobileFields.appendChild(makeField(t('relation.structure.th_order') || '#', orderInput));
-
-    const kindSel = buildKindSelect(currentKind, (val) => {
-      if (!pendingChanges[idx]) pendingChanges[idx] = {};
-      pendingChanges[idx].kind = val;
-      reRender();
-    });
-    mobileFields.appendChild(makeField(t('relation.structure.th_kind'), kindSel));
-
-    const dispInput = document.createElement('input');
-    dispInput.type = 'text';
-    dispInput.value = changes.newDisplayName !== undefined ? changes.newDisplayName : row.displayName;
-    dispInput.placeholder = row.name;
-    dispInput.addEventListener('input', () => {
-      if (!pendingChanges[idx]) pendingChanges[idx] = {};
-      pendingChanges[idx].newDisplayName = dispInput.value;
-    });
-    mobileFields.appendChild(makeField(t('relation.structure.th_display_name'), dispInput));
-
-    const shortInput = document.createElement('input');
-    shortInput.type = 'text';
-    shortInput.value = changes.newShortName !== undefined ? changes.newShortName : row.shortName;
-    shortInput.addEventListener('input', () => {
-      if (!pendingChanges[idx]) pendingChanges[idx] = {};
-      pendingChanges[idx].newShortName = shortInput.value;
-    });
-    mobileFields.appendChild(makeField(t('relation.structure.th_short_name'), shortInput));
-
-    const multiWrap = document.createElement('div');
-    multiWrap.className = 'structure-mobile-field';
-    const multiLabel = document.createElement('label');
-    multiLabel.textContent = t('relation.structure.th_multiple');
-    const multiCheck = document.createElement('input');
-    multiCheck.type = 'checkbox';
-    multiCheck.checked = changes.newMultiple !== undefined ? changes.newMultiple : (row.att?.multiple || false);
-    multiCheck.addEventListener('change', () => {
-      if (!pendingChanges[idx]) pendingChanges[idx] = {};
-      pendingChanges[idx].newMultiple = multiCheck.checked;
-    });
-    multiWrap.appendChild(multiLabel);
-    multiWrap.appendChild(multiCheck);
-    mobileFields.appendChild(multiWrap);
+    mobileFields.appendChild(makeMobileField(t('relation.structure.th_order') || '#', orderInput));
 
     editor.appendChild(mobileFields);
   }
