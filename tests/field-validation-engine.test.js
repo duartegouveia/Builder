@@ -418,3 +418,187 @@ test('evaluateSingleColumn returns [] for an out-of-range column index', () => {
   const st = makeState(columns);
   assert.deepEqual(evaluateSingleColumn(st, [''], 5, optsFor(columns)), []);
 });
+
+/* ================================================================== *
+ * Built-in kind/format checks (evaluateBuiltinField)
+ *
+ * Beyond the configurable rule library above, the engine runs format
+ * checks for specialized data kinds at save time — GUID, ULID, ISBN,
+ * bank account (IBAN/BIC), credit-card expiry and number group/bounds
+ * parsing — each tagged with a severity. These exercise that path via
+ * evaluateRow(), asserting both the outcome and its blocking/non-blocking
+ * severity. The single helper passes a column `type` so the kind-specific
+ * branch fires; kind checks only run when the value is truthy.
+ * ================================================================== */
+
+/* ---- GUID --------------------------------------------------------- */
+
+test('guid: a well-formed UUID passes (no error)', () => {
+  const { summary } = evalSingle(null, '550e8400-e29b-41d4-a716-446655440000', { type: 'guid' });
+  assert.equal(summary.hasErrors, false);
+});
+
+test('guid: a malformed value is a blocking error', () => {
+  const { summary } = evalSingle(null, 'not-a-valid-guid', { type: 'guid' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+  assert.equal(summary.errors[0].field, 'field');
+});
+
+test('guid: an empty value is skipped (presence is enforced separately)', () => {
+  const { summary } = evalSingle(null, '', { type: 'guid' });
+  assert.equal(summary.hasErrors, false);
+});
+
+/* ---- ULID --------------------------------------------------------- */
+
+test('ulid: a valid 26-char Crockford Base32 ULID passes', () => {
+  const { summary } = evalSingle(null, '01ARZ3NDEKTSV4RRFFQ69G5FAV', { type: 'ulid' });
+  assert.equal(summary.hasErrors, false);
+});
+
+test('ulid: a malformed value is a blocking error', () => {
+  const { summary } = evalSingle(null, 'not-a-valid-ulid', { type: 'ulid' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+/* ---- ISBN --------------------------------------------------------- */
+
+test('isbn: a valid ISBN-13 checksum passes', () => {
+  const { summary } = evalSingle(null, '9780306406157', { type: 'isbn' });
+  assert.equal(summary.hasErrors, false);
+});
+
+test('isbn: a bad checksum is a blocking error', () => {
+  const { summary } = evalSingle(null, '9780306406158', { type: 'isbn' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+/* ---- Bank account (IBAN / BIC) ------------------------------------ */
+
+test('bank_account: a valid IBAN with no BIC passes', () => {
+  const { summary } = evalSingle(null, { iban: 'GB82WEST12345698765432' }, { type: 'bank_account' });
+  assert.equal(summary.hasErrors, false);
+});
+
+test('bank_account: an invalid IBAN is a blocking error', () => {
+  const { summary } = evalSingle(null, { iban: 'GB82WEST12345698765431' }, { type: 'bank_account' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+test('bank_account: an invalid BIC/SWIFT is a blocking error', () => {
+  const { summary } = evalSingle(
+    null,
+    { iban: 'GB82WEST12345698765432', bic_swift: 'INVALID' },
+    { type: 'bank_account' }
+  );
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+/* ---- Credit card expiry ------------------------------------------- */
+
+test('credit_card: an expired card warns but does NOT block save', () => {
+  const { summary } = evalSingle(
+    null,
+    { last4: '1234', expiry_month: 1, expiry_year: 2000 },
+    { type: 'credit_card' }
+  );
+  assert.equal(summary.hasErrors, false);
+  assert.equal(summary.warnings.length, 1);
+});
+
+test('credit_card: a card expiring far in the future is clean', () => {
+  const { summary } = evalSingle(
+    null,
+    { last4: '1234', expiry_month: 12, expiry_year: 2099 },
+    { type: 'credit_card' }
+  );
+  assert.equal(summary.hasErrors, false);
+  assert.equal(summary.warnings.length, 0);
+});
+
+test('credit_card: incomplete card data (no expiry) yields no expiry check', () => {
+  const { summary } = evalSingle(null, { last4: '1234' }, { type: 'credit_card' });
+  assert.equal(summary.hasErrors, false);
+  assert.equal(summary.warnings.length, 0);
+});
+
+/* ---- Number group / bounds parsing -------------------------------- */
+
+test('number: an unparseable value is a blocking error', () => {
+  const { summary } = evalSingle(null, 'not-a-number', { type: 'number' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+test('number: a value above the configured max is a blocking error', () => {
+  const { summary } = evalSingle({ number: { min: 0, max: 10 } }, '50', { type: 'number' });
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+test('number: a value below the configured min is a blocking error', () => {
+  const { summary } = evalSingle({ number: { min: 10 } }, '5', { type: 'number' });
+  assert.equal(summary.hasErrors, true);
+});
+
+test('number: a value within bounds passes', () => {
+  const { summary } = evalSingle({ number: { min: 0, max: 100 } }, '50', { type: 'number' });
+  assert.equal(summary.hasErrors, false);
+});
+
+/* ================================================================== *
+ * Built-in attribute-level checks: length_min / length_max
+ * (distinct from the configurable `length` rule above — these live
+ *  directly on the attribute and are enforced in evaluateBuiltinField)
+ * ================================================================== */
+
+test('length_min attribute: a too-short value is a blocking error', () => {
+  const { summary } = evalSingle({ length_min: 3 }, 'ab');
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+test('length_max attribute: a too-long value is a blocking error', () => {
+  const { summary } = evalSingle({ length_max: 3 }, 'abcd');
+  assert.equal(summary.hasErrors, true);
+});
+
+test('length_min/length_max attribute: a value within bounds passes', () => {
+  const { summary } = evalSingle({ length_min: 2, length_max: 5 }, 'abc');
+  assert.equal(summary.hasErrors, false);
+});
+
+/* ================================================================== *
+ * Built-in attribute-level check: unique_in_relation
+ * ================================================================== */
+
+test('unique_in_relation: a duplicate of an existing row value is a blocking error', () => {
+  const columns = [{ name: 'code', type: 'text', att: { unique_in_relation: true } }];
+  const st = makeState(columns);
+  st.relation.items = [['A001'], ['A002']];
+  const summary = evaluateRow(st, ['A001'], optsFor(columns));
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors[0].field, 'code');
+});
+
+test('unique_in_relation: a fresh value passes', () => {
+  const columns = [{ name: 'code', type: 'text', att: { unique_in_relation: true } }];
+  const st = makeState(columns);
+  st.relation.items = [['A001'], ['A002']];
+  const summary = evaluateRow(st, ['A003'], optsFor(columns));
+  assert.equal(summary.hasErrors, false);
+});
+
+test('unique_in_relation: the edited row is excluded via excludeRowIdx', () => {
+  const columns = [{ name: 'code', type: 'text', att: { unique_in_relation: true } }];
+  const st = makeState(columns);
+  st.relation.items = [['A001'], ['A002']];
+  // Re-saving row 0 with its own value must not collide with itself.
+  const summary = evaluateRow(st, ['A001'], optsFor(columns, { excludeRowIdx: 0 }));
+  assert.equal(summary.hasErrors, false);
+});
