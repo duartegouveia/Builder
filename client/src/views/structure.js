@@ -128,6 +128,114 @@ export function getAttKindFromType(type) {
   return type;
 }
 
+/** Container kinds that can hold grouped member fields. */
+const CONTAINER_KINDS = ['group', 'tabsheet', 'accordion'];
+
+/**
+ * Returns the active container kind ('group' | 'tabsheet' | 'accordion') for a
+ * column by name, or null if the column is not a container.
+ * @param {Object} st - The relation state object.
+ * @param {string} name - The column name.
+ * @returns {string|null} The container kind, or null.
+ */
+export function getColContainerKind(st, name) {
+  const idx = st.columnNames ? st.columnNames.indexOf(name) : -1;
+  if (idx < 0) return null;
+  const ca = st.columnAtts ? st.columnAtts[idx] : null;
+  if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return null;
+  const ak = ca._active_kind || ca.attribute_kind[0];
+  return CONTAINER_KINDS.indexOf(ak) !== -1 ? ak : null;
+}
+
+/**
+ * Reads the current `in_group` membership reference of a column by name.
+ * Plain (non-att) columns are always top-level and return an empty string.
+ * @param {Object} st - The relation state object.
+ * @param {string} name - The column name.
+ * @returns {string} The container column name, or '' if top-level.
+ */
+export function getColInGroup(st, name) {
+  const cur = st.relation ? st.relation.columns[name] : null;
+  return (cur && typeof cur === 'object' && typeof cur.in_group === 'string') ? cur.in_group : '';
+}
+
+/**
+ * Determines whether assigning `fromName.in_group = newInGroup` would create a
+ * membership cycle (i.e. placing a container inside itself or one of its own
+ * descendants). Walks the in_group chain upward from `newInGroup`.
+ * @param {Object} st - The relation state object.
+ * @param {string} fromName - The column being assigned.
+ * @param {string} newInGroup - The proposed container name.
+ * @returns {boolean} True if the assignment would form a cycle.
+ */
+export function wouldCreateInGroupCycle(st, fromName, newInGroup) {
+  let cur = newInGroup;
+  const seen = {};
+  while (cur && !seen[cur]) {
+    if (cur === fromName) return true;
+    seen[cur] = true;
+    cur = getColInGroup(st, cur);
+  }
+  return false;
+}
+
+/**
+ * Sets a column's `in_group` membership. If the column is a plain (non-att)
+ * type and a non-empty group is requested, it is first promoted to an att object
+ * (preserving its kind) so the `in_group` property can be stored.
+ * @param {Object} st - The relation state object (mutated).
+ * @param {string} name - The column name.
+ * @param {string} inGroup - Target container name, or '' to make it top-level.
+ * @returns {boolean} True if the membership value changed.
+ */
+export function setColInGroup(st, name, inGroup) {
+  inGroup = inGroup || '';
+  let cur = st.relation.columns[name];
+  if (!isAttObject(cur)) {
+    if (!inGroup) return false;
+    const idx = st.columnNames.indexOf(name);
+    const kindType = (idx >= 0 && st.columnTypes[idx]) || 'string';
+    cur = { ...DEFAULT_ATT, attribute_kind: [getAttKindFromType(kindType)] };
+    st.relation.columns[name] = cur;
+  }
+  if ((cur.in_group || '') === inGroup) return false;
+  cur.in_group = inGroup;
+  return true;
+}
+
+/**
+ * Reorders `st.relation.columns` to match the provided ordered list of names,
+ * preserving each column's definition.
+ * @param {Object} st - The relation state object (mutated).
+ * @param {string[]} orderedNames - The desired column order.
+ */
+export function rebuildColumnsOrder(st, orderedNames) {
+  const newColumns = {};
+  orderedNames.forEach(n => {
+    if (n in st.relation.columns) newColumns[n] = st.relation.columns[n];
+  });
+  st.relation.columns = newColumns;
+}
+
+/**
+ * Returns the name of the last column (in current column order) that is a member
+ * of the given container, excluding a specified column. Falls back to the
+ * container name itself when it has no other members.
+ * @param {Object} st - The relation state object.
+ * @param {string} containerName - The container column name.
+ * @param {string} excludeName - A column to ignore (e.g. the one being moved).
+ * @returns {string} The name to insert a new member after.
+ */
+export function lastMemberOf(st, containerName, excludeName) {
+  const colNames = Object.keys(st.relation.columns);
+  let last = containerName;
+  colNames.forEach(n => {
+    if (n === excludeName) return;
+    if (getColInGroup(st, n) === containerName) last = n;
+  });
+  return last;
+}
+
 /**
  * Builds an array of row descriptor objects for the structure view table.
  * Each row captures column metadata: order index, internal name, resolved kind,
@@ -1199,16 +1307,21 @@ export function renderStructure(st = state) {
         e.dataTransfer.setData('text/plain', String(idx));
         tr.classList.add('dragging');
       });
-      tr.addEventListener('dragend', () => tr.classList.remove('dragging'));
+      tr.addEventListener('dragend', () => { tr.classList.remove('dragging'); tr.classList.remove('drag-into'); });
       tr.addEventListener('dragover', (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-        tr.classList.add('drag-over');
+        if (getColContainerKind(st, row.name)) {
+          tr.classList.add('drag-into');
+        } else {
+          tr.classList.add('drag-over');
+        }
       });
-      tr.addEventListener('dragleave', () => tr.classList.remove('drag-over'));
+      tr.addEventListener('dragleave', () => { tr.classList.remove('drag-over'); tr.classList.remove('drag-into'); });
       tr.addEventListener('drop', (e) => {
         e.preventDefault();
         tr.classList.remove('drag-over');
+        tr.classList.remove('drag-into');
         const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
         const toIdx = idx;
         if (fromIdx === toIdx || isNaN(fromIdx)) return;
@@ -1216,22 +1329,47 @@ export function renderStructure(st = state) {
         const toRow = structureRows[toIdx];
         if (!fromRow || !toRow) return;
         const fromName = fromRow.name;
-        const colNames = Object.keys(st.relation.columns);
-        const fromColIdx = colNames.indexOf(fromName);
-        const toColIdx = colNames.indexOf(toRow.name);
-        if (fromColIdx === -1 || toColIdx === -1) return;
-        const reordered = [...colNames];
-        reordered.splice(fromColIdx, 1);
-        const insertAt = reordered.indexOf(toRow.name);
-        reordered.splice(insertAt >= 0 ? insertAt : toColIdx, 0, fromName);
-        const newColumns = {};
-        reordered.forEach(name => { newColumns[name] = st.relation.columns[name]; });
-        st.relation.columns = newColumns;
+        const toName = toRow.name;
+
+        const targetContainerKind = getColContainerKind(st, toName);
+        let newInGroup;
+        let dropIntoContainer;
+        if (targetContainerKind) {
+          newInGroup = toName;
+          dropIntoContainer = true;
+        } else {
+          newInGroup = getColInGroup(st, toName);
+          dropIntoContainer = false;
+        }
+
+        if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
+          showToast(t('relation.toast.cannot_nest_self'), 'error');
+          return;
+        }
+
+        const prevInGroup = getColInGroup(st, fromName);
+        const membershipChanged = setColInGroup(st, fromName, newInGroup);
+
+        const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
+        let insertAt;
+        if (dropIntoContainer) {
+          const anchor = lastMemberOf(st, toName, fromName);
+          const anchorPos = reordered.indexOf(anchor);
+          insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
+        } else {
+          const toPos = reordered.indexOf(toName);
+          insertAt = toPos >= 0 ? toPos : reordered.length;
+        }
+        if (insertAt < 0) insertAt = reordered.length;
+        reordered.splice(insertAt, 0, fromName);
+        rebuildColumnsOrder(st, reordered);
+
         const resolved = resolveAttColumns(st.relation.columns);
         st.columnNames = resolved.names;
         st.columnTypes = resolved.types;
         st.columnAtts = resolved.atts;
         buildColumnDependencies(st);
+        resolveGroupDynamicItems(st);
         structureRows = buildStructureColumnRows(st);
         pendingChanges = {};
         selectedIdx = null;
@@ -1240,7 +1378,13 @@ export function renderStructure(st = state) {
         render();
         renderTable(st);
         updateJsonOutput(st);
-        showToast(t('relation.toast.columns_reordered'), 'success');
+        if (membershipChanged && newInGroup) {
+          showToast(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), 'success');
+        } else if (membershipChanged && !newInGroup && prevInGroup) {
+          showToast(tf('relation.toast.field_unassigned', { col: fromName }), 'success');
+        } else {
+          showToast(t('relation.toast.columns_reordered'), 'success');
+        }
       });
 
       const isMobileStructure = window.innerWidth <= 480;
@@ -1412,7 +1556,33 @@ export function renderStructure(st = state) {
         tr.appendChild(tdOrder2);
         const tdName2 = document.createElement('td');
         tdName2.className = 'struct-col-name';
-        tdName2.innerHTML = '<strong>' + escapeHtml(changes.newName || row.name) + '</strong>';
+        const rowInGroup = getColInGroup(st, row.name);
+        const rowContainerKind = getColContainerKind(st, row.name);
+        let depth = 0;
+        let walk = rowInGroup;
+        const seenDepth = {};
+        while (walk && !seenDepth[walk]) { seenDepth[walk] = true; depth++; walk = getColInGroup(st, walk); }
+        if (depth > 0) {
+          const indent = document.createElement('span');
+          indent.className = 'structure-member-indent';
+          indent.style.paddingLeft = (depth * 16) + 'px';
+          indent.setAttribute('aria-hidden', 'true');
+          indent.textContent = '↳ ';
+          tdName2.appendChild(indent);
+        }
+        if (rowContainerKind) tr.classList.add('structure-container-row');
+        const nameStrong = document.createElement('strong');
+        nameStrong.textContent = changes.newName || row.name;
+        tdName2.appendChild(nameStrong);
+        if (rowInGroup) {
+          const mb = document.createElement('span');
+          mb.className = 'structure-badge structure-badge-member';
+          mb.textContent = tf('relation.structure.member_badge', { group: rowInGroup });
+          tdName2.appendChild(mb);
+        }
+        if (rowContainerKind) {
+          tr.title = t('relation.structure.drop_into_container');
+        }
         if (isVirtualRelation(st.relation) && st.relation._virtual && Array.isArray(st.relation._virtual.colProv)) {
           const cp = st.relation._virtual.colProv[idx];
           if (cp) {
