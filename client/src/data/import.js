@@ -448,22 +448,22 @@ export function showImportDialog(st) {
    *
    * Note: The "... e mais N registos" message is hardcoded in Portuguese rather than
    * using the translation system.
-   * Note: Cell values are inserted via string interpolation without HTML escaping,
-   * which could be a XSS vector if importing untrusted HTML files.
+   * Note: Header and cell values are HTML-escaped via `escapeAttr` before insertion
+   * so that markup/script in an untrusted imported file is shown as raw text, never executed.
    */
   function showPreview(table) {
     stepPreview.style.display = '';
     let html = '<table class="import-preview-table"><thead><tr>';
-    table.headers.forEach(h => { html += `<th>${h}</th>`; });
+    table.headers.forEach(h => { html += `<th>${escapeAttr(h)}</th>`; });
     html += '</tr></thead><tbody>';
     const previewRows = table.rows.slice(0, 10);
     previewRows.forEach(row => {
       html += '<tr>';
-      row.forEach(cell => { html += `<td>${cell == null ? '' : cell}</td>`; });
+      row.forEach(cell => { html += `<td>${escapeAttr(cell)}</td>`; });
       html += '</tr>';
     });
     if (table.rows.length > 10) {
-      html += `<tr><td colspan="${table.headers.length}" style="text-align:center;font-style:italic">... e mais ${table.rows.length - 10} registos</td></tr>`;
+      html += `<tr><td colspan="${escapeAttr(table.headers.length)}" style="text-align:center;font-style:italic">... e mais ${escapeAttr(table.rows.length - 10)} registos</td></tr>`;
     }
     html += '</tbody></table>';
     previewWrap.innerHTML = html;
