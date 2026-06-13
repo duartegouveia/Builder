@@ -1,0 +1,153 @@
+/**
+ * @file core/attribute-display.js — Attribute naming & i18n display helpers
+ *
+ * Cohesive group of read-only helpers for resolving the human-facing
+ * display text of a relation's columns and values: localized column
+ * titles, short/full names, generic i18n-object resolution, kind label
+ * translation, and named-color lookup. Extracted from the Relation
+ * Builder God object.
+ *
+ * These functions depend only on:
+ * - `getAtt` (column-introspection)
+ * - `NAMED_COLORS_RELATION` (constants)
+ * - the global `window.t` translation function and `window.currentLang`
+ *
+ * so they need no dependency injection.
+ */
+
+import { getAtt } from './column-introspection.js';
+import { NAMED_COLORS_RELATION } from './constants.js';
+
+/** Translation shim resolving against the global i18n table. */
+function t(k) { return (window.t || function (x) { return x; })(k); }
+
+/**
+ * Gets the internationalized title for a column, trying att.name then att.short_name with
+ * language fallback (current → en → pt). Falls back to the raw column name.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The localized column title
+ */
+export function getAttI18nTitle(st, colIdx) {
+  const lang = window.currentLang || 'pt';
+  const att = getAtt(st, colIdx);
+  if (att) {
+    const name = att.name;
+    if (name && typeof name === 'object') {
+      return name[lang] || name.en || name.pt || st.columnNames[colIdx];
+    }
+    if (name && typeof name === 'string') return name;
+    const shortName = att.short_name;
+    if (shortName && typeof shortName === 'object') {
+      return shortName[lang] || shortName.en || shortName.pt || st.columnNames[colIdx];
+    }
+    if (shortName && typeof shortName === 'string') return shortName;
+  }
+  return st.columnNames[colIdx];
+}
+
+/**
+ * Gets the display name for a column, preferring short_name over name.
+ * Uses getI18nText for localization resolution.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The display name
+ */
+export function getAttDisplayName(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (att) {
+    const shortName = att.short_name;
+    if (shortName) {
+      const resolved = getI18nText(shortName);
+      if (resolved) return resolved;
+    }
+    const name = att.name;
+    if (name) {
+      const resolved = getI18nText(name);
+      if (resolved) return resolved;
+    }
+  }
+  return st.columnNames[colIdx];
+}
+
+/**
+ * Gets the full (non-abbreviated) name for a column, using att.name only.
+ * Falls back to raw column name from st.columnNames.
+ * @param {object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {string} The full column name
+ */
+export function getAttFullName(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (att && att.name) {
+    const resolved = getI18nText(att.name);
+    if (resolved) return resolved;
+  }
+  return st.columnNames[colIdx];
+}
+
+/**
+ * Resolves an internationalized text value. Supports strings, i18n objects ({pt:'...', en:'...'}),
+ * and falls back to first value or String coercion.
+ * @param {string|object|*} value - The text or i18n object
+ * @param {string} [lang] - Language code override; defaults to window.currentLang or 'pt'
+ * @returns {string} The resolved text
+ */
+export function getI18nText(value, lang) {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object') {
+    const l = lang || window.currentLang || 'pt';
+    return value[l] || value.en || value.pt || Object.values(value)[0] || '';
+  }
+  return String(value);
+}
+
+/**
+ * Translates a column kind into a human-readable label using the i18n system.
+ * Handles 'lookup:target' compound kinds by translating both parts.
+ * @param {string} kind - The kind string (e.g., 'string', 'lookup:product')
+ * @returns {string} Translated label or the original kind if no translation found
+ */
+export function translateKind(kind) {
+  if (!kind) return '';
+  var baseKind = kind;
+  if (kind.indexOf('lookup:') === 0) {
+    var lookupTarget = kind.substring(7);
+    var translatedTarget = t('relation.kind.' + lookupTarget) || lookupTarget;
+    var translatedLookup = t('relation.kind.lookup') || 'Lookup';
+    return translatedLookup + ':' + translatedTarget;
+  }
+  if (kind.indexOf('derived:') === 0) {
+    var derivedTarget = kind.substring(8);
+    var translatedDerivedTarget = t('relation.kind.' + derivedTarget) || derivedTarget;
+    var translatedDerived = t('relation.kind.derived') || 'Derived';
+    return translatedDerived + ':' + translatedDerivedTarget;
+  }
+  return t('relation.kind.' + baseKind) || kind;
+}
+
+/**
+ * Looks up a human-readable color name from a hex value using the NAMED_COLORS_RELATION.
+ * Performs case-insensitive hex comparison and resolves i18n color names.
+ * @param {string} hex - Hex color string (e.g., '#FF0000')
+ * @returns {string|null} Localized color name or null if not found
+ */
+export function getNamedColorName(hex) {
+  if (!hex) return null;
+  const h = hex.toUpperCase();
+  const colNames = Object.keys(NAMED_COLORS_RELATION.columns);
+  const hexIdx = colNames.indexOf('hex');
+  const nameIdx = colNames.indexOf('name');
+  for (let i = 0; i < NAMED_COLORS_RELATION.items.length; i++) {
+    if (NAMED_COLORS_RELATION.items[i][hexIdx].toUpperCase() === h) {
+      const nameVal = NAMED_COLORS_RELATION.items[i][nameIdx];
+      if (nameVal && typeof nameVal === 'object') {
+        const lang = window.currentLang || 'pt';
+        return nameVal[lang] || nameVal.en || nameVal.pt || null;
+      }
+      return String(nameVal || '');
+    }
+  }
+  return null;
+}

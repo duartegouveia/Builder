@@ -71,6 +71,9 @@ let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
 import { resolveColumnKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
+import { getAttI18nTitle, getAttDisplayName, getAttFullName, getI18nText, translateKind, getNamedColorName } from './core/attribute-display.js';
+import { showConfirmDialog, showToast, showGenericDialog, renderQrToCanvas, generateQrMatrix } from './ui/dialogs.js';
+import { setAgendaDeps, extractAgendaDates, renderAgendaView } from './views/agenda.js';
 
 /**
  * Wraps the imported menu-engine renderer, injecting local dependencies (RBAC, toast, translations, entities).
@@ -101,61 +104,6 @@ function executeMenuAction(menuItem, onAction) {
   });
 }
 
-/**
- * Extracts date/datetime column values from a relation state for agenda/calendar display.
- * Iterates all columns, finds date/datetime kinds, and collects date strings per column.
- * Supports multiple date formats: numeric JDN objects, ISO strings, raw numbers, and Date instances.
- * @param {object} st - Relation state with columnTypes, columnNames, and relation.items
- * @returns {Array<{name:string, color:string, dates:Array<{date:string, rowId:number}>, visible:boolean, colIdx:number}>}
- *   Array of date sets, one per date/datetime column, each with extracted dates and a cycling color
- * @issue Uses a fixed 8-color palette that may not be sufficient for relations with many date columns
- * @issue Does not handle timezone offsets for string-based date parsing
- */
-function extractAgendaDates(st) {
-  const items = st?.relation?.items || st?.data;
-  if (!items || !st.columnTypes) return [];
-  const dateSets = [];
-  const colors = ['#4a9eff', '#e53935', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#d81b60', '#5c6bc0'];
-  let colorIdx = 0;
-  for (let c = 0; c < st.columnTypes.length; c++) {
-    const rawKind = st.columnTypes[c];
-    const kind = resolveColumnKind(rawKind);
-    if (kind !== 'date' && kind !== 'datetime') continue;
-    const name = getAttI18nTitle(st, c) || st.columnNames[c] || 'Date ' + c;
-    const dates = [];
-    for (let r = 0; r < items.length; r++) {
-      const val = items[r][c];
-      if (!val) continue;
-      let dateStr = null;
-      if (typeof val === 'object' && val.numeric !== undefined) {
-        const jdn = Math.round(val.numeric);
-        const greg = jdnToGregorian(jdn);
-        if (greg) {
-          dateStr = greg.year + '-' + String(greg.month).padStart(2, '0') + '-' + String(greg.day).padStart(2, '0');
-        }
-      } else if (typeof val === 'string') {
-        const d = new Date(val);
-        if (!isNaN(d.getTime())) {
-          dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        }
-      } else if (typeof val === 'number') {
-        const jdn = Math.round(val);
-        const greg = jdnToGregorian(jdn);
-        if (greg) {
-          dateStr = greg.year + '-' + String(greg.month).padStart(2, '0') + '-' + String(greg.day).padStart(2, '0');
-        }
-      } else if (val instanceof Date) {
-        dateStr = val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
-      }
-      if (dateStr) {
-        dates.push({ date: dateStr, rowId: r });
-      }
-    }
-    dateSets.push({ name: name, color: colors[colorIdx % colors.length], dates: dates, visible: true, colIdx: c });
-    colorIdx++;
-  }
-  return dateSets;
-}
 
 /**
  * Renders a unified derived cell (lookup OR generic derived) into a td/th element.
@@ -187,112 +135,6 @@ function appendDerivedCellInput(cellEl, st, rowIdx, colIdx, applyCond) {
   return true;
 }
 
-/**
- * Gets the internationalized title for a column, trying att.name then att.short_name with
- * language fallback (current → en → pt). Falls back to the raw column name.
- * @param {object} st - Relation state
- * @param {number} colIdx - Column index
- * @returns {string} The localized column title
- */
-function getAttI18nTitle(st, colIdx) {
-  const lang = window.currentLang || 'pt';
-  const att = getAtt(st, colIdx);
-  if (att) {
-    const name = att.name;
-    if (name && typeof name === 'object') {
-      return name[lang] || name.en || name.pt || st.columnNames[colIdx];
-    }
-    if (name && typeof name === 'string') return name;
-    const shortName = att.short_name;
-    if (shortName && typeof shortName === 'object') {
-      return shortName[lang] || shortName.en || shortName.pt || st.columnNames[colIdx];
-    }
-    if (shortName && typeof shortName === 'string') return shortName;
-  }
-  return st.columnNames[colIdx];
-}
-
-/**
- * Gets the display name for a column, preferring short_name over name.
- * Uses getI18nText for localization resolution.
- * @param {object} st - Relation state
- * @param {number} colIdx - Column index
- * @returns {string} The display name
- */
-function getAttDisplayName(st, colIdx) {
-  const att = getAtt(st, colIdx);
-  if (att) {
-    const shortName = att.short_name;
-    if (shortName) {
-      const resolved = getI18nText(shortName);
-      if (resolved) return resolved;
-    }
-    const name = att.name;
-    if (name) {
-      const resolved = getI18nText(name);
-      if (resolved) return resolved;
-    }
-  }
-  return st.columnNames[colIdx];
-}
-
-/**
- * Gets the full (non-abbreviated) name for a column, using att.name only.
- * Falls back to raw column name from st.columnNames.
- * @param {object} st - Relation state
- * @param {number} colIdx - Column index
- * @returns {string} The full column name
- */
-function getAttFullName(st, colIdx) {
-  const att = getAtt(st, colIdx);
-  if (att && att.name) {
-    const resolved = getI18nText(att.name);
-    if (resolved) return resolved;
-  }
-  return st.columnNames[colIdx];
-}
-
-
-/**
- * Resolves an internationalized text value. Supports strings, i18n objects ({pt:'...', en:'...'}),
- * and falls back to first value or String coercion.
- * @param {string|object|*} value - The text or i18n object
- * @param {string} [lang] - Language code override; defaults to window.currentLang or 'pt'
- * @returns {string} The resolved text
- */
-function getI18nText(value, lang) {
-  if (!value) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
-    const l = lang || window.currentLang || 'pt';
-    return value[l] || value.en || value.pt || Object.values(value)[0] || '';
-  }
-  return String(value);
-}
-
-/**
- * Translates a column kind into a human-readable label using the i18n system.
- * Handles 'lookup:target' compound kinds by translating both parts.
- * @param {string} kind - The kind string (e.g., 'string', 'lookup:product')
- * @returns {string} Translated label or the original kind if no translation found
- */
-function translateKind(kind) {
-  if (!kind) return '';
-  var baseKind = kind;
-  if (kind.indexOf('lookup:') === 0) {
-    var lookupTarget = kind.substring(7);
-    var translatedTarget = t('relation.kind.' + lookupTarget) || lookupTarget;
-    var translatedLookup = t('relation.kind.lookup') || 'Lookup';
-    return translatedLookup + ':' + translatedTarget;
-  }
-  if (kind.indexOf('derived:') === 0) {
-    var derivedTarget = kind.substring(8);
-    var translatedDerivedTarget = t('relation.kind.' + derivedTarget) || derivedTarget;
-    var translatedDerived = t('relation.kind.derived') || 'Derived';
-    return translatedDerived + ':' + translatedDerivedTarget;
-  }
-  return t('relation.kind.' + baseKind) || kind;
-}
 
 /**
  * Decomposes a columns definition object into parallel arrays of names, types, and attribute configs.
@@ -326,30 +168,6 @@ function resolveAttColumns(columns) {
   return { names, types, atts };
 }
 
-/**
- * Looks up a human-readable color name from a hex value using the NAMED_COLORS_RELATION.
- * Performs case-insensitive hex comparison and resolves i18n color names.
- * @param {string} hex - Hex color string (e.g., '#FF0000')
- * @returns {string|null} Localized color name or null if not found
- */
-function getNamedColorName(hex) {
-  if (!hex) return null;
-  const h = hex.toUpperCase();
-  const colNames = Object.keys(NAMED_COLORS_RELATION.columns);
-  const hexIdx = colNames.indexOf('hex');
-  const nameIdx = colNames.indexOf('name');
-  for (let i = 0; i < NAMED_COLORS_RELATION.items.length; i++) {
-    if (NAMED_COLORS_RELATION.items[i][hexIdx].toUpperCase() === h) {
-      const nameVal = NAMED_COLORS_RELATION.items[i][nameIdx];
-      if (nameVal && typeof nameVal === 'object') {
-        const lang = window.currentLang || 'pt';
-        return nameVal[lang] || nameVal.en || nameVal.pt || null;
-      }
-      return String(nameVal || '');
-    }
-  }
-  return null;
-}
 
 /**
  * Reorders a row via drag-and-drop by moving it to a new position and recalculating order column values.
@@ -1194,6 +1012,11 @@ setTemplateDeps({
   renderTable: renderTable
 });
 
+setAgendaDeps({
+  elMain: elMain,
+  numericToGregorianDisplay: numericToGregorianDisplay
+});
+
 setCardsDeps({
   t: function(k) { return (window.t || function(x) { return x; })(k); },
   el: el,
@@ -1478,179 +1301,6 @@ function convertValue(val, targetKind) {
 }
 
 
-/**
- * Displays a modal confirmation dialog with Confirm/Cancel buttons.
- * Creates an overlay with programmatic DOM construction. Auto-focuses the confirm button.
- * @param {string} message - The confirmation message text
- * @param {Function} onConfirm - Callback invoked when user clicks confirm
- * @param {object} [options] - Dialog options
- * @param {string} [options.confirmText='Confirmar'] - Confirm button label
- * @param {string} [options.cancelText='Cancelar'] - Cancel button label
- * @param {string} [options.type='danger'] - Button style type (maps to btn-{type} CSS class)
- */
-function showConfirmDialog(message, onConfirm, options = {}) {
-  const { confirmText = 'Confirmar', cancelText = 'Cancelar', type = 'danger' } = options;
-  const overlay = document.createElement('div');
-  overlay.className = 'confirm-dialog-overlay';
-  const dialog = document.createElement('div');
-  dialog.className = 'confirm-dialog';
-  const msg = document.createElement('p');
-  msg.className = 'confirm-dialog-message';
-  msg.textContent = message;
-  dialog.appendChild(msg);
-  const btnRow = document.createElement('div');
-  btnRow.className = 'confirm-dialog-buttons';
-  const cancelBtn = document.createElement('button');
-  cancelBtn.className = 'btn btn-outline';
-  cancelBtn.textContent = cancelText;
-  cancelBtn.addEventListener('click', () => overlay.remove());
-  const confirmBtn = document.createElement('button');
-  confirmBtn.className = `btn btn-${type}`;
-  confirmBtn.textContent = confirmText;
-  confirmBtn.addEventListener('click', () => { overlay.remove(); onConfirm(); });
-  btnRow.appendChild(cancelBtn);
-  btnRow.appendChild(confirmBtn);
-  dialog.appendChild(btnRow);
-  overlay.appendChild(dialog);
-  document.body.appendChild(overlay);
-  confirmBtn.focus();
-}
-
-/**
- * Shows a temporary toast notification message. Creates a toast container if needed.
- * Toasts auto-dismiss after duration and can be manually closed via the ✕ button.
- * @param {string} message - Toast message text
- * @param {string} [type='info'] - Toast type ('info', 'success', 'error', 'warning')
- * @param {number} [duration=3000] - Auto-dismiss duration in milliseconds
- */
-function showToast(message, type = 'info', duration = 3000) {
-  let container = document.querySelector('.toast-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.className = 'toast-container';
-    document.body.appendChild(container);
-  }
-
-  const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-
-  const msgSpan = document.createElement('span');
-  msgSpan.textContent = message;
-  toast.appendChild(msgSpan);
-
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'toast-close';
-  closeBtn.textContent = '\u2715';
-  closeBtn.addEventListener('click', () => removeToast(toast));
-  toast.appendChild(closeBtn);
-
-  container.appendChild(toast);
-
-  const timer = setTimeout(() => removeToast(toast), duration);
-
-  function removeToast(el) {
-    clearTimeout(timer);
-    el.classList.add('toast-fade-out');
-    el.addEventListener('animationend', () => el.remove());
-  }
-}
-
-/**
- * Shows a generic modal dialog with a title and HTML content.
- * Supports close via button click or clicking outside the dialog.
- * @param {string} title - Dialog title (rendered as HTML inside an h3)
- * @param {string} contentHtml - HTML content for the dialog body
- */
-function showGenericDialog(title, contentHtml) {
-  const overlay = document.createElement('div');
-  overlay.className = 'generic-dialog-overlay';
-  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;';
-  const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--card-bg,#fff);border-radius:8px;padding:20px;max-width:500px;width:90%;max-height:80vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
-  dialog.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;">' + title + '</h3><button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text);">✕</button></div><div>' + contentHtml + '</div>';
-  dialog.querySelector('button').addEventListener('click', () => overlay.remove());
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
-  overlay.appendChild(dialog);
-  document.body.appendChild(overlay);
-}
-
-/**
- * Renders a QR code matrix onto an HTML canvas element.
- * Uses generateQrMatrix for matrix generation, then draws filled rectangles for dark modules.
- * @param {HTMLCanvasElement} canvas - Target canvas element
- * @param {string} data - Data to encode in the QR code
- * @param {number} size - Canvas size in pixels (square)
- */
-function renderQrToCanvas(canvas, data, size) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const modules = generateQrMatrix(data);
-  const cellSize = size / modules.length;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#000000';
-  for (let r = 0; r < modules.length; r++) {
-    for (let c = 0; c < modules[r].length; c++) {
-      if (modules[r][c]) {
-        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
-      }
-    }
-  }
-}
-
-/**
- * Generates a simplified QR-like matrix from input data.
- * Places finder patterns at corners and fills data bits in a zigzag pattern.
- * Matrix size scales from 21 to 41 based on data length.
- * @param {*} data - Data to encode (converted to string)
- * @returns {boolean[][]} 2D boolean matrix where true = dark module
- * @note This is a simplified QR implementation — not standards-compliant
- */
-function generateQrMatrix(data) {
-  const str = String(data);
-  const size = Math.max(21, Math.min(21 + Math.ceil(str.length / 10) * 4, 41));
-  const matrix = Array.from({ length: size }, () => Array(size).fill(false));
-  function setFinderPattern(row, col) {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isEdge = r === 0 || r === 6 || c === 0 || c === 6;
-        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        if (row + r < size && col + c < size) {
-          matrix[row + r][col + c] = isEdge || isInner;
-        }
-      }
-    }
-  }
-  setFinderPattern(0, 0);
-  setFinderPattern(0, size - 7);
-  setFinderPattern(size - 7, 0);
-  let bitIdx = 0;
-  const bits = [];
-  for (let i = 0; i < str.length; i++) {
-    const code = str.charCodeAt(i);
-    for (let b = 7; b >= 0; b--) bits.push((code >> b) & 1);
-  }
-  for (let c = size - 1; c >= 1; c -= 2) {
-    if (c === 6) c = 5;
-    for (let r = 0; r < size; r++) {
-      for (let dc = 0; dc < 2; dc++) {
-        const col = c - dc;
-        if (col < 0 || col >= size) continue;
-        if (matrix[r][col]) continue;
-        if (r < 9 && col < 9) continue;
-        if (r < 9 && col >= size - 8) continue;
-        if (r >= size - 8 && col < 9) continue;
-        if (bitIdx < bits.length) {
-          matrix[r][col] = bits[bitIdx] === 1;
-          bitIdx++;
-        } else {
-          matrix[r][col] = (r + col) % 2 === 0;
-        }
-      }
-    }
-  }
-  return matrix;
-}
 
 /**
  * Updates the JSON textarea element with the current relation state serialized as pretty JSON.
@@ -3987,74 +3637,6 @@ function switchView(viewName) {
   }
 }
 
-/**
- * Renders the agenda/calendar view by extracting date columns and delegating to
- * window.createAgendaView. Creates a calendar, legend, and drill-down area for day clicks.
- * Falls back to a "not loaded" message if the agenda module isn't available.
- * @param {object} st - Relation state (defaults to global state if null)
- */
-function renderAgendaView(st) {
-  if (!st) st = state;
-  const container = st.container ? st.container.querySelector('.view-agenda') : elMain('.view-agenda');
-  if (!container) return;
-  container.innerHTML = '';
-  const dateSets = extractAgendaDates(st);
-  if (typeof window.createAgendaView === 'function') {
-    const calendarContainer = document.createElement('div');
-    calendarContainer.className = 'rel-agenda-calendar-wrap';
-    container.appendChild(calendarContainer);
-    const legendContainer = document.createElement('div');
-    legendContainer.className = 'rel-agenda-legend-wrap';
-    container.appendChild(legendContainer);
-    const drillArea = document.createElement('div');
-    drillArea.className = 'rel-agenda-drill-area';
-    container.appendChild(drillArea);
-    const agendaConfig = (st.rel_options && st.rel_options.agenda_config) || {};
-    const view = window.createAgendaView(calendarContainer, {
-      viewMode: agendaConfig.viewMode || 'month',
-      year: new Date().getFullYear(),
-      month: new Date().getMonth(),
-      day: new Date().getDate(),
-      dateSets: dateSets,
-      locale: window.currentLang || 'en',
-      t: window.t || function(k) { return k; },
-      onDayClick: function(key, entries) {
-        drillArea.innerHTML = '';
-        if (!entries || !entries.length) return;
-        let tableHtml = '<h4>' + escapeHtml(key) + '</h4><table class="rel-agenda-drill-table"><thead><tr>';
-        const visibleCols = st.columnNames.slice(0, Math.min(st.columnNames.length, 6));
-        visibleCols.forEach(c => { tableHtml += '<th>' + escapeHtml(c) + '</th>'; });
-        tableHtml += '</tr></thead><tbody>';
-        const matchingRows = new Set();
-        entries.forEach(e => { if (e.rowId !== undefined) matchingRows.add(e.rowId); });
-        const items = st.relation?.items || [];
-        matchingRows.forEach(rowIdx => {
-          const row = items[rowIdx];
-          if (!row) return;
-          tableHtml += '<tr>';
-          visibleCols.forEach((_, ci) => {
-            let cellVal = row[ci];
-            if (cellVal && typeof cellVal === 'object' && cellVal.numeric !== undefined) {
-              cellVal = numericToGregorianDisplay(cellVal.numeric);
-            }
-            tableHtml += '<td>' + escapeHtml(cellVal != null ? String(cellVal) : '') + '</td>';
-          });
-          tableHtml += '</tr>';
-        });
-        tableHtml += '</tbody></table>';
-        drillArea.innerHTML = tableHtml;
-      }
-    });
-    if (typeof window.renderAgendaLegend === 'function') {
-      window.renderAgendaLegend(legendContainer, dateSets, function(idx, visible) {
-        dateSets[idx].visible = visible;
-        if (view && view.setDateSets) view.setDateSets(dateSets);
-      });
-    }
-  } else {
-    container.innerHTML = '<p style="padding:16px;">Agenda module not loaded.</p>';
-  }
-}
 
 /**
  * Initializes a new relation instance inside a DOM container. This is the main entry point
