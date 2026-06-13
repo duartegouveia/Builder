@@ -319,6 +319,32 @@ export function collectFailureMessages(failure, reasonText) {
 }
 
 /**
+ * Wraps a dry-run failure's granular `errors` (the per-field `{field, message}`
+ * list `prepareRow` returns for validation failures) so the review can flag EVERY
+ * offending field at once while keeping the surfaced wording user-friendly: each
+ * raw validation message is re-phrased through the flow's translated `reasonText`
+ * (so "name is required" reads the same way as the single-line reason did),
+ * rather than leaking the raw validator string into the UI.
+ *
+ * Returns `undefined` when there is no per-field list (e.g. conversion failures,
+ * which only carry an offending `column`); the caller then keeps the existing
+ * single-column behavior via {@link collectFailureMessages}.
+ *
+ * @param {{reason?:string, errors?:Array<{field?:string, message?:string}>}} res
+ * @param {Function} reasonText - `(failure) => string` friendly, translated reason.
+ * @returns {Array<{field:*, message:string}>|undefined}
+ */
+function friendlyFieldErrors(res, reasonText) {
+  if (!res || !Array.isArray(res.errors) || res.errors.length === 0) return undefined;
+  return res.errors.map((e) => ({
+    field: e && e.field,
+    message: typeof reasonText === 'function'
+      ? reasonText({ reason: res.reason, detail: (e && e.message) || '', column: e && e.field })
+      : ((e && e.message) || ''),
+  }));
+}
+
+/**
  * Escapes a value for safe insertion into an HTML attribute (double-quoted).
  * @param {*} s
  * @returns {string}
@@ -1168,7 +1194,7 @@ export function showImportDialog(st) {
       if (res.ok) {
         prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings });
       } else {
-        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, column: res.column, srcRow: srcRow.slice() });
+        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, column: res.column, errors: friendlyFieldErrors(res, flow.reasonText), srcRow: srcRow.slice() });
       }
     });
 
@@ -1425,6 +1451,7 @@ export function showImportDialog(st) {
           f.reason = res.reason;
           f.detail = res.detail;
           f.column = res.column;
+          f.errors = friendlyFieldErrors(res, reasonText);
           remaining.push(f);
         }
       });
