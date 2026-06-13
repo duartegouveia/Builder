@@ -468,6 +468,36 @@ function evaluateColumn(st, row, colIdx, ctxBase) {
 }
 
 /**
+ * Evaluates a single column in isolation (its configurable `att.validations`
+ * rules plus the built-in checks), for live per-field validation. Unlike
+ * {@link evaluateRow} it does NOT run row-level candidate-key checks and does
+ * not iterate every column, so it stays responsive on blur/change.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} row - The row data array (used for cross-field rule context).
+ * @param {number} colIdx - Column to evaluate.
+ * @param {Object} [opts]
+ * @param {number} [opts.excludeRowIdx] - Row index to exclude for uniqueness checks.
+ * @param {Function} [opts.getAtt] - `(st, colIdx) => att`.
+ * @param {Function} [opts.getLabel] - `(st, colIdx) => string` display label.
+ * @param {boolean} [opts.applyCorrections=false] - Whether to write corrected values back.
+ * @returns {Array} Array of result descriptors for this column.
+ */
+export function evaluateSingleColumn(st, row, colIdx, opts) {
+  opts = opts || {};
+  if (!st || !Array.isArray(st.columnNames) || colIdx < 0 || colIdx >= st.columnNames.length) {
+    return [];
+  }
+  const ctxBase = {
+    excludeRowIdx: opts.excludeRowIdx,
+    getAtt: opts.getAtt || (() => null),
+    getLabel: opts.getLabel || ((s, c) => (s && s.columnNames ? s.columnNames[c] : '')),
+    applyCorrections: opts.applyCorrections === true,
+  };
+  return evaluateColumn(st, row, colIdx, ctxBase);
+}
+
+/**
  * Aggregates results into severity buckets.
  * @param {Array} results
  * @returns {{results:Array, corrections:Array, warnings:Array, errors:Array, hasErrors:boolean}}

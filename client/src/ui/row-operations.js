@@ -8,7 +8,7 @@ import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation,
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
-import { evaluateRow } from '../core/field-validation.js';
+import { evaluateRow, evaluateSingleColumn, SEVERITY } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
 import { generateGuid } from '../kinds/guid.js';
 import { generateUlid, ulidTimestamp } from '../kinds/ulid.js';
@@ -284,6 +284,175 @@ function attachInlineValidationClearing(container) {
   container.addEventListener('change', clearField, true);
 }
 
+/** Column types whose value cannot be read from a single `[data-col]` input,
+ *  so live per-field validation reuses the base-row value for them instead. */
+const _LIVE_VALIDATION_SKIP_TYPES = new Set([
+  'id', 'relation', 'file', 'i18n', 'object', 'bundle',
+  'credit_card', 'bank_account', 'regular_expression', 'code', 'lookup',
+]);
+
+/**
+ * @function readLiveFieldValue
+ * @description Reads the current value of a single editable field from the DOM
+ * for live validation. Mirrors the simple-type branches of `collectFormData`.
+ * Returns `undefined` when the field input is not present.
+ */
+function readLiveFieldValue(container, st, colIdx) {
+  const type = st.columnTypes ? st.columnTypes[colIdx] : null;
+  if (type === 'isbn') {
+    const el = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
+    return el ? (el.value.replace(/[-\s]/g, '') || null) : undefined;
+  }
+  if (type === 'guid') {
+    const el = container.querySelector(`.guid-input-wrapper input[data-col="${colIdx}"]`);
+    return el ? el.value : undefined;
+  }
+  if (type === 'ulid') {
+    const el = container.querySelector(`.ulid-input-wrapper input[data-col="${colIdx}"]`);
+    return el ? el.value : undefined;
+  }
+  if (type === 'fid') {
+    const el = container.querySelector(`.fid-input-wrapper input[data-col="${colIdx}"]`);
+    return el ? el.value : undefined;
+  }
+  if (type === 'range') {
+    const el = container.querySelector(`.range-number[data-col="${colIdx}"]`);
+    return el && el.value !== '' ? parseFloat(el.value) : null;
+  }
+  const input = container.querySelector(`[data-col="${colIdx}"]`);
+  if (!input) return undefined;
+  if (type === 'boolean') return input.checked;
+  if (type === 'radio') {
+    const checked = input.querySelector('input[type="radio"]:checked');
+    return checked ? checked.value : null;
+  }
+  if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+    const numCfg = getNumberConfig(getAtt(st, colIdx));
+    return input.value === '' ? null : parseNumberInput(input.value, numCfg);
+  }
+  if (type === 'int') return input.value === '' ? null : parseInt(input.value);
+  if (type === 'float') return input.value === '' ? null : parseFloat(input.value);
+  return input.value;
+}
+
+/**
+ * @function buildLiveRow
+ * @description Builds a row snapshot from the current form values for the
+ * simple, readable column types, falling back to `baseRow` for complex types.
+ * Used so live per-field validation has correct cross-field context.
+ */
+function buildLiveRow(container, st, baseRow) {
+  const row = Array.isArray(baseRow) ? baseRow.slice() : [];
+  if (!st || !Array.isArray(st.columnNames)) return row;
+  st.columnNames.forEach((name, colIdx) => {
+    const type = st.columnTypes ? st.columnTypes[colIdx] : null;
+    if (_LIVE_VALIDATION_SKIP_TYPES.has(type)) return;
+    const att = getAtt(st, colIdx);
+    if (isMultiBehavior(type, att)) return;
+    const v = readLiveFieldValue(container, st, colIdx);
+    if (v !== undefined) row[colIdx] = v;
+  });
+  return row;
+}
+
+/**
+ * @function renderFieldValidation
+ * @description Renders (or clears) the inline validation message for a single
+ * field element from a list of result descriptors. Shared by the save-time
+ * full render and live per-field re-validation.
+ */
+function renderFieldValidation(field, results) {
+  if (!field) return;
+  const existing = field.querySelector(':scope > .row-field-validation');
+  if (existing) existing.remove();
+  field.classList.remove(
+    'row-field-has-validation',
+    'row-field-validation-error',
+    'row-field-validation-warning',
+    'row-field-validation-correction'
+  );
+  const list = (results || []).filter((r) => r && r.message);
+  if (list.length === 0) return;
+  let topRank = 0;
+  let topSeverity = 'correction';
+  const block = document.createElement('div');
+  block.className = 'row-field-validation';
+  list.forEach((r) => {
+    const sev = r.severity || 'error';
+    const rank = _INLINE_SEVERITY_RANK[sev] || 0;
+    if (rank > topRank) { topRank = rank; topSeverity = sev; }
+    const item = document.createElement('div');
+    item.className = 'row-field-validation-item row-field-validation-item-' + sev;
+    const icon = document.createElement('span');
+    icon.className = 'row-field-validation-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = _INLINE_SEVERITY_ICON[sev] || _INLINE_SEVERITY_ICON.error;
+    const msg = document.createElement('span');
+    msg.className = 'row-field-validation-message';
+    msg.textContent = r.message || '';
+    item.appendChild(icon);
+    item.appendChild(msg);
+    block.appendChild(item);
+  });
+  field.appendChild(block);
+  field.classList.add('row-field-has-validation', 'row-field-validation-' + topSeverity);
+}
+
+/**
+ * @function revalidateSingleField
+ * @description Re-runs a single column's own validations against the current
+ * form values and updates that field's inline message. Correction-only hints
+ * are suppressed live (they apply silently on save); warnings and errors show.
+ */
+function revalidateSingleField(container, ctx, colIdx) {
+  if (!container || !ctx || !ctx.st) return;
+  const field = container.querySelector(`[data-field-col="${colIdx}"]`);
+  if (!field) return;
+  const baseRow = (ctx.getBaseRow ? ctx.getBaseRow() : null) || [];
+  const row = buildLiveRow(container, ctx.st, baseRow);
+  const results = evaluateSingleColumn(ctx.st, row, colIdx, {
+    excludeRowIdx: ctx.excludeRowIdx,
+    getAtt: (s, c) => getAtt(s, c),
+    getLabel: (s, c) => getAttDisplayName(s, c),
+    applyCorrections: false,
+  }).filter((r) => r && r.severity !== SEVERITY.CORRECTION);
+  renderFieldValidation(field, results);
+}
+
+/**
+ * @function attachLiveFieldValidation
+ * @description Binds (once per container) delegated listeners that re-run a
+ * field's own validations as the user edits it: debounced on `input`, immediate
+ * on `change`/`blur`. Only the edited column is evaluated (never the full row),
+ * keeping typing responsive. Save-time validation remains the final gate.
+ */
+function attachLiveFieldValidation(container, ctx) {
+  if (!container || container._liveFieldValidationBound) return;
+  container._liveFieldValidationBound = true;
+  const timers = new Map();
+  const run = (e, immediate) => {
+    const target = e.target;
+    if (!target || !target.closest) return;
+    const field = target.closest('[data-field-col]');
+    if (!field) return;
+    const colIdx = parseInt(field.getAttribute('data-field-col'), 10);
+    if (isNaN(colIdx)) return;
+    const prev = timers.get(colIdx);
+    if (prev) { clearTimeout(prev); timers.delete(colIdx); }
+    if (immediate) {
+      revalidateSingleField(container, ctx, colIdx);
+    } else {
+      timers.set(colIdx, setTimeout(() => {
+        timers.delete(colIdx);
+        revalidateSingleField(container, ctx, colIdx);
+      }, 300));
+    }
+  };
+  container.addEventListener('input', (e) => run(e, false), true);
+  container.addEventListener('change', (e) => run(e, true), true);
+  container.addEventListener('blur', (e) => run(e, true), true);
+}
+
 /**
  * @function renderInlineValidations
  * @description Renders validation results as inline messages next to each
@@ -304,29 +473,7 @@ function renderInlineValidations(container, vr) {
   byCol.forEach((results, colIdx) => {
     const field = container.querySelector(`[data-field-col="${colIdx}"]`);
     if (!field) return;
-    let topRank = 0;
-    let topSeverity = 'correction';
-    const block = document.createElement('div');
-    block.className = 'row-field-validation';
-    results.forEach((r) => {
-      const sev = r.severity || 'error';
-      const rank = _INLINE_SEVERITY_RANK[sev] || 0;
-      if (rank > topRank) { topRank = rank; topSeverity = sev; }
-      const item = document.createElement('div');
-      item.className = 'row-field-validation-item row-field-validation-item-' + sev;
-      const icon = document.createElement('span');
-      icon.className = 'row-field-validation-icon';
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = _INLINE_SEVERITY_ICON[sev] || _INLINE_SEVERITY_ICON.error;
-      const msg = document.createElement('span');
-      msg.className = 'row-field-validation-message';
-      msg.textContent = r.message || '';
-      item.appendChild(icon);
-      item.appendChild(msg);
-      block.appendChild(item);
-    });
-    field.appendChild(block);
-    field.classList.add('row-field-has-validation', 'row-field-validation-' + topSeverity);
+    renderFieldValidation(field, results);
   });
   attachInlineValidationClearing(container);
 }
@@ -3829,6 +3976,11 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     initLookupDependencyListeners(container, st, defaultRow);
     initConditionalRules(container, st, defaultRow);
     const _datapotAttrs = injectDatapotUi(container, st);
+    attachLiveFieldValidation(container, {
+      st,
+      excludeRowIdx: -1,
+      getBaseRow: () => defaultRow,
+    });
 
     // Virtual (editable join) relation: let the user pick create-new vs use-existing per source segment.
     let _virtualChoicePanel = null;
@@ -4798,6 +4950,11 @@ export function showRowEditDialog(st, rowIdx) {
     initLookupDependencyListeners(container, st, row);
     initConditionalRules(container, st, row);
     const _datapotAttrs = injectDatapotUi(container, st);
+    attachLiveFieldValidation(container, {
+      st,
+      excludeRowIdx: rowIdx,
+      getBaseRow: () => (st.relation.items[rowIdx] || []),
+    });
 
     let _isaPanel = null;
     if (st.rel_options && st.rel_options.show_is_a && _deps.buildIsAEditPanel) {

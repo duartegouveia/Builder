@@ -26,3 +26,12 @@ existed in the schema but were unconsumed (visual/HTML-attr only).
 
 **Gotcha:** the schema property is misspelled **`recomended`** (one "m"), not
 `recommended`. `mandatory` empty → error; `recomended` empty → warning.
+
+**Live per-field validation:** the new/edit dialogs re-run a single field's own
+rules on blur/change (debounced ~300ms on input) via `evaluateSingleColumn`
+(field-validation.js) — column-only, never the whole row, to stay responsive.
+Cross-field context comes from `buildLiveRow`, which re-reads simple inputs from
+the DOM and falls back to the base row for complex types (relation/file/i18n/
+object/bundle/credit_card/bank_account/regex/code/lookup). CORRECTION-severity
+results are suppressed live (they auto-apply only on save). Save remains the
+final gate; row-level candidate-key checks run only at save.
