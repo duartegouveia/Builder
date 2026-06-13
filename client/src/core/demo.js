@@ -1824,16 +1824,35 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
   const myEntityName = st.relation.name || null;
   const myIdIdx = getEntityIdColumnIndex(st.relation);
 
+  // Top-level demo rows are unsaved/local records, so they get negative ids
+  // (the same convention as `getNextNegativeId` for manually added rows). This
+  // makes the Sincronizar diff surface them as pending CREATE ops instead of
+  // folding them into the baseline as already-server data. `negIdCounter` is
+  // seeded below the smallest existing id so generated ids never collide with
+  // existing rows (positive or negative). `idCounter` stays positive and is
+  // reserved for nested member ids inside bundle/nested-relation cells.
+  let negIdCounter = 0;
+
   const existingItems = st.relation.items || [];
   for (const row of existingItems) {
     if (myIdIdx !== -1) {
       const id = parseInt(row[myIdIdx]);
-      if (!isNaN(id) && id >= idCounter.value) idCounter.value = id + 1;
+      if (!isNaN(id)) {
+        if (id >= idCounter.value) idCounter.value = id + 1;
+        if (id <= negIdCounter) negIdCounter = id - 1;
+      }
     }
   }
 
   for (let r = 0; r < count; r++) {
     const row = new Array(colNames.length).fill(null);
+
+    // Assign the negative local id up front so association/bundle columns can
+    // mirror the correct owning-row id into their reciprocal links regardless
+    // of column order.
+    if (myIdIdx >= 0) {
+      row[myIdIdx] = --negIdCounter;
+    }
 
     for (let i = 0; i < colNames.length; i++) {
       const colName = colNames[i];
@@ -1841,6 +1860,12 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
       const kind = resolveColumnKind(colDef);
       const att = (getAtt ? getAtt(st, i) : null) || {};
       const cfg = cfgMap[colName] || {};
+
+      // The id column is pre-assigned above with a negative local id; never
+      // overwrite it with the positive auto-increment generator.
+      if (i === myIdIdx) {
+        continue;
+      }
 
       if (att.demo_data_skip || cfg.skip) {
         row[i] = null;

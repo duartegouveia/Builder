@@ -23,10 +23,11 @@
  *  - the server ingests the target update and acknowledges it, persisting the
  *    reciprocal link consistently (and idempotently on retry).
  *
- * Note: demo rows are assigned positive ids, so the freshly generated source row
- * is treated by the diff as already-server data rather than a local create — the
- * task scope is specifically the EXISTING target records picking up the mirrored
- * reciprocal link, which is what these assertions target.
+ * Note: demo rows are assigned NEGATIVE (local/unsaved) ids — the same
+ * convention as manually added rows — so the freshly generated source row is
+ * surfaced by the diff as a pending CREATE (with its forward link) and is pushed
+ * to the server module on sync, while the EXISTING target records still pick up
+ * the mirrored reciprocal link as a pending UPDATE. Both sides are asserted here.
  */
 
 import test from 'node:test';
@@ -198,6 +199,74 @@ test('mirrored reciprocal demo link surfaces as a pending UPDATE on the target',
   assert.equal(fwd.items[0][fIdx.entity], 'Project', 'forward link points at Project');
   assert.equal(String(fwd.items[0][fIdx.foreignKey]), '1',
     'forward link targets the existing Project #1');
+
+  // Source side: the generated Person row is a local/unsaved record (negative
+  // id) and surfaces as a pending CREATE carrying its forward link.
+  assert.ok(Number(personRowId) < 0, 'generated source row has a negative local id');
+  const personPending = recomputeRelation(personState);
+  const creates = personPending.queue.filter((op) => op.kind === 'create');
+  assert.equal(creates.length, 1, 'one pending create on the source relation');
+  assert.equal(String(creates[0].localId), personRowId,
+    'create localId is the generated row id');
+  const createFwd = creates[0].record.projects;
+  assert.ok(createFwd && createFwd.pot === 'relation',
+    'create payload carries the forward association');
+  const cIdx = getAssociationColumnIndices(createFwd);
+  assert.equal(createFwd.items[0][cIdx.entity], 'Project',
+    'create forward link points at Project');
+  assert.equal(String(createFwd.items[0][cIdx.foreignKey]), '1',
+    'create forward link targets the existing Project #1');
+});
+
+test('syncing the source relation pushes the generated row as a CREATE', async () => {
+  resetWorld();
+
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+
+  const personState = makePersonState(personAtt);
+  const projectState = makeProjectState(projectBackAtt, [1]);
+  entities = { Project: projectState.relation };
+  relationsRegistry.push(personState, projectState);
+
+  recomputeRelation(personState);
+  recomputeRelation(projectState);
+
+  const rows = generateDemoDataForEntity(personState, 1);
+  personState.relation.items = rows;
+  const personRowId = String(rows[0][0]);
+
+  // The source relation shows the generated row as a pending create.
+  const personEntry = computeAllPending().find((e) => e.relName === 'Person' && e.total > 0);
+  assert.ok(personEntry, 'source relation has pending ops after generation');
+
+  function payloadFor(entry) {
+    const records = { created: [], updated: [], deleted: [] };
+    for (const op of entry.queue) {
+      const clientOpId = buildClientOpId(entry.relName, op.localOpId);
+      if (op.kind === 'create') records.created.push({ clientOpId, localId: op.localId, record: op.record });
+      else if (op.kind === 'update') records.updated.push({ clientOpId, id: op.recordId, record: op.record });
+      else if (op.kind === 'delete') records.deleted.push({ clientOpId, id: op.recordId });
+    }
+    return { records, datapot: { all: entry.datapotOps } };
+  }
+
+  const payload = payloadFor(personEntry);
+  assert.equal(payload.records.created.length, 1, 'one create in the source payload');
+  assert.equal(String(payload.records.created[0].localId), personRowId,
+    'create localId is the generated row id');
+
+  const personAck = ingestBatch('Person', payload);
+  assert.equal(personAck.recordAcks.created.length, 1, 'Person create acknowledged');
+  assert.equal(String(personAck.recordAcks.created[0].localId), personRowId,
+    'ack echoes the generated row local id');
+  assert.equal(personAck.recordAcks.created[0].status, 'ok',
+    'generated row persisted as a new server record');
+
+  // Re-ingesting the same create is idempotent (deduped by clientOpId).
+  const replay = ingestBatch('Person', payload);
+  assert.equal(replay.recordAcks.created[0].status, 'duplicate',
+    'replayed create is deduped, not double-applied');
 });
 
 test('syncing both sides persists the reciprocal link on the server module', async () => {
