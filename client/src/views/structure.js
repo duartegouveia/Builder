@@ -3096,6 +3096,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             }
             // Edit a snapshot array of [value, label] pairs, then rebuild the
             // map so blank/duplicate values during typing don't drop entries.
+            // The label may be a per-language i18n object or a plain string.
             const arr = pairs.map(([v, l]) => [v, l]);
             const commit = () => {
               const map = {};
@@ -3103,6 +3104,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
               members[mi].options = map;
               save();
             };
+            const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
             arr.forEach((pair, oi) => {
               const row = document.createElement('div');
               row.className = 'structure-bundle-option-row';
@@ -3115,13 +3117,44 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
               valInput.addEventListener('input', () => { arr[oi][0] = valInput.value; commit(); });
               row.appendChild(valInput);
 
-              const labInput = document.createElement('input');
-              labInput.type = 'text';
-              labInput.className = 'structure-bundle-option-label';
-              labInput.placeholder = t('relation.structure.member_option_label');
-              labInput.value = pair[1];
-              labInput.addEventListener('input', () => { arr[oi][1] = labInput.value; commit(); });
-              row.appendChild(labInput);
+              // Per-language label editor: collapses to a plain string when a
+              // single language is filled, an i18n object when several are, or
+              // an empty string when none — keeping the { value: label } shape.
+              const lab = pair[1];
+              const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
+                ? lab
+                : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+              const labContainer = document.createElement('div');
+              labContainer.className = 'structure-bundle-option-label structure-i18n-container';
+              i18nLangs.forEach(lang => {
+                const langRow = document.createElement('div');
+                langRow.className = 'structure-i18n-row';
+                const langLabel = document.createElement('span');
+                langLabel.className = 'structure-i18n-lang';
+                langLabel.textContent = lang;
+                langRow.appendChild(langLabel);
+                const labInput = document.createElement('input');
+                labInput.type = 'text';
+                labInput.className = 'structure-i18n-input';
+                labInput.value = i18nObj[lang] || '';
+                labInput.placeholder = t('relation.structure.member_option_label');
+                labInput.addEventListener('input', () => {
+                  const updated = {};
+                  labContainer.querySelectorAll('.structure-i18n-row').forEach(r => {
+                    const lg = r.querySelector('.structure-i18n-lang').textContent;
+                    const v = r.querySelector('.structure-i18n-input').value;
+                    if (v) updated[lg] = v;
+                  });
+                  const keys = Object.keys(updated);
+                  if (keys.length === 0) arr[oi][1] = '';
+                  else if (keys.length === 1) arr[oi][1] = updated[keys[0]];
+                  else arr[oi][1] = updated;
+                  commit();
+                });
+                langRow.appendChild(labInput);
+                labContainer.appendChild(langRow);
+              });
+              row.appendChild(labContainer);
 
               const delOpt = document.createElement('button');
               delOpt.type = 'button';

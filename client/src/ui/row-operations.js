@@ -2572,7 +2572,11 @@ function buildBundleLeafInput(kind, val, editable, m, onChange) {
     Object.entries(opts).forEach(([k, lbl]) => {
       const o = document.createElement('option');
       o.value = k;
-      o.textContent = lbl;
+      // Labels may be a per-language i18n object or a plain string; resolve
+      // the active language, falling back to the raw value or the key.
+      o.textContent = (lbl && typeof lbl === 'object')
+        ? (getI18nText(lbl) || k)
+        : (lbl != null && lbl !== '' ? String(lbl) : k);
       if (String(val) === k) o.selected = true;
       el.appendChild(o);
     });
