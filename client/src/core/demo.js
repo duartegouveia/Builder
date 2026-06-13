@@ -14,9 +14,9 @@
  * - `cauchy` distribution can produce extreme outliers (±Infinity effectively); the NaN/Infinity
  *   guard in `generateNumberFromDistributions` handles this, but downstream consumers should
  *   still be aware of potential outlier magnitudes after clamping.
- * - `polynomial` generator normalizes output assuming the polynomial evaluates in [0, 1] range
- *   for x ∈ [0, 1], but arbitrary coefficients can produce values outside that range, leading
- *   to values outside [min, max] before clamping.
+ * - `polynomial` generator normalizes output by the polynomial's actual min/max over x ∈ [0, 1]
+ *   before mapping to [min, max], so arbitrary coefficients spread across the range instead of
+ *   clamping to a boundary.
  * - `generateDemoRelation` destructures many `_deps` functions but `isMultiType` and
  *   `getMultiBaseType` are used without null-guards; if `_deps` is incomplete, these will throw.
  * - `generateNestedRelation` always uses `DEFAULT_REL_OPTIONS` spread but ignores any
@@ -116,8 +116,9 @@ function randNormal(mean, stddev) {
  * - `cauchy`: Can produce extreme outliers; `tan(π * (r - 0.5))` approaches ±∞ as r → 0 or 1.
  *   Downstream `generateNumberFromDistributions` has NaN/Infinity guards.
  * - `pareto`: With very small alpha, values can be extremely large.
- * - `polynomial`: Assumes polynomial output maps to [min, max] linearly from a naive
- *   `(y - 0) * (hi - lo)` formula — doesn't normalize by actual polynomial range.
+ * - `polynomial`: Normalises output by the polynomial's actual min/max over x in
+ *   [0, 1] before mapping to [min, max], so values spread across the range instead
+ *   of clamping to a boundary.
  * - `zipf`: Uses inverse-CDF method; O(N) per sample. Fine for N ≤ 100 (default).
  * - All generators that use `Math.log(1 - u)` guard `u >= 1` to avoid `log(0)`.
  *
@@ -238,14 +239,33 @@ const DISTRIBUTION_GENERATORS = {
   },
   polynomial(params, min, max) {
     const coefficients = params.coefficients || [0, 1];
-    const x = Math.random();
-    let y = 0;
-    for (let i = 0; i < coefficients.length; i++) {
-      y += coefficients[i] * Math.pow(x, i);
+    const evalPoly = (x) => {
+      let y = 0;
+      for (let i = 0; i < coefficients.length; i++) {
+        y += coefficients[i] * Math.pow(x, i);
+      }
+      return y;
+    };
+    // Find the polynomial's actual output range over the sampling domain x in
+    // [0, 1] so we can normalise to [0, 1] before mapping to [min, max]. Without
+    // this, coefficient sets whose output falls outside [0, 1] get clamped to a
+    // boundary, piling samples up at the edge instead of spreading them.
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    const STEPS = 100;
+    for (let i = 0; i <= STEPS; i++) {
+      const y = evalPoly(i / STEPS);
+      if (y < yMin) yMin = y;
+      if (y > yMax) yMax = y;
     }
+    const x = Math.random();
+    const y = evalPoly(x);
+    const span = yMax - yMin;
+    // Degenerate (constant) polynomial: spread is meaningless, sit at the midpoint.
+    const normalized = span > 0 ? (y - yMin) / span : 0.5;
     const lo = min != null ? min : 0;
     const hi = max != null ? max : 100;
-    return lo + (y - 0) * (hi - lo);
+    return lo + normalized * (hi - lo);
   }
 };
 
