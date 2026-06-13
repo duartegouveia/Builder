@@ -226,3 +226,95 @@ for (const kind of ['group', 'tabsheet', 'accordion']) {
     );
   });
 }
+
+/* ------------------------------------------------------------------ *
+ * Accordion visual-collapse vs. showhide-rule coverage.
+ *
+ * An accordion can be visually *collapsed* (`accordion.collapsed: true`),
+ * which renders its body with `style="display:none;"`. This is purely a
+ * UI collapse state, NOT a showhide rule — the members are still
+ * rule-visible and must survive into the print HTML. The clone-and-strip
+ * pass only removes `.row-field-conditionally-hidden` nodes, so a
+ * collapsed-but-rule-visible accordion must still print its members.
+ *
+ * The accordion here has NO showhide rule, so its visibility is governed
+ * solely by the collapse state. We assert that whether collapsed or
+ * expanded, the member field always prints.
+ * ------------------------------------------------------------------ */
+function makeCollapsibleAccordionState(collapsed) {
+  const sectionAtt = {
+    attribute_kind: ['accordion'],
+    label: 'Section',
+    show_label: true,
+    accordion: { collapsed, dynamic_items: ['member'] },
+  };
+
+  return {
+    columnNames: ['name', 'member', 'section'],
+    columnTypes: ['string', 'string', 'accordion'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      { attribute_kind: ['string'], label: 'Member', in_group: 'section' },
+      sectionAtt,
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'People',
+      items: [['Acme', 'MEMBER-SECRET-VALUE', null]],
+    },
+  };
+}
+
+test('a collapsed accordion (no rule) still prints its hidden members', async () => {
+  // accordion.collapsed: true → body has display:none, but there is no
+  // showhide rule, so the member is rule-visible and must print.
+  const st = makeCollapsibleAccordionState(true);
+  const { printedHtml, dialog } = await runPrint(st);
+
+  assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+  assert.match(
+    printedHtml,
+    /MEMBER-SECRET-VALUE/,
+    'a member inside a collapsed-but-rule-visible accordion must still print',
+  );
+  assert.doesNotMatch(
+    printedHtml,
+    /row-field-conditionally-hidden/,
+    'no conditionally-hidden wrappers survive into the print HTML',
+  );
+
+  // Sanity: the live dialog rendered the accordion in the collapsed state
+  // (body display:none) yet was never marked conditionally hidden — proving
+  // the visual collapse is not confused with a hide rule.
+  const accordion = dialog.querySelector('.att-accordion-container.collapsed');
+  assert.ok(accordion, 'the live dialog rendered the accordion as collapsed');
+  assert.equal(
+    accordion.classList.contains('row-field-conditionally-hidden'),
+    false,
+    'a collapsed accordion is NOT tagged as conditionally hidden',
+  );
+  const body = accordion.querySelector('.att-accordion-body');
+  assert.equal(body.style.display, 'none', 'the collapsed body is visually display:none');
+});
+
+test('an expanded accordion (no rule) prints its members identically', async () => {
+  // accordion.collapsed: false → body is visible; member prints as above.
+  const st = makeCollapsibleAccordionState(false);
+  const { printedHtml, dialog } = await runPrint(st);
+
+  assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+  assert.match(
+    printedHtml,
+    /MEMBER-SECRET-VALUE/,
+    'a member inside an expanded accordion prints',
+  );
+  assert.doesNotMatch(
+    printedHtml,
+    /row-field-conditionally-hidden/,
+    'no conditionally-hidden wrappers survive into the print HTML',
+  );
+
+  const accordion = dialog.querySelector('.att-accordion-container.expanded');
+  assert.ok(accordion, 'the live dialog rendered the accordion as expanded');
+});
