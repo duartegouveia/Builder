@@ -141,3 +141,88 @@ test('the visible dialog is not mutated (clone-and-strip behavior)', async () =>
     'the secret value is still present in the live (un-stripped) dialog',
   );
 });
+
+/* ------------------------------------------------------------------ *
+ * Container (group / tabsheet / accordion) hidden-section coverage.
+ *
+ * The print flow doesn't just hide scalar fields — whole layout
+ * containers are tagged with the same `data-field-col` /
+ * `.row-field-conditionally-hidden` mechanism. When a container's
+ * showhide rule isn't met, applyConditionalVisibility marks the entire
+ * wrapper hidden, and the clone-and-strip pass must remove the section
+ * along with every member field nested inside it.
+ *
+ * The relation has a `section` container governed by a showhide rule
+ * keyed on `type` (is_show:true → visible only when type === 'advanced').
+ * The `member` field lives *inside* the container (in_group: 'section')
+ * so it is only ever rendered within the section, never top-level.
+ * ------------------------------------------------------------------ */
+function makeContainerState(kind, typeValue) {
+  const sectionAtt = {
+    attribute_kind: [kind],
+    label: 'Section',
+    show_label: true,
+    showhide: { is_show: true, conditions_and: [{ column: 'type', value: ['advanced'] }] },
+  };
+  sectionAtt[kind] = { dynamic_items: ['member'] };
+
+  return {
+    columnNames: ['name', 'member', 'section', 'type'],
+    columnTypes: ['string', 'string', kind, 'string'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      { attribute_kind: ['string'], label: 'Member', in_group: 'section' },
+      sectionAtt,
+      { attribute_kind: ['string'], label: 'Type' },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'People',
+      items: [['Acme', 'MEMBER-SECRET-VALUE', null, typeValue]],
+    },
+  };
+}
+
+for (const kind of ['group', 'tabsheet', 'accordion']) {
+  test(`a rule-hidden ${kind} container (and its members) is excluded from the print HTML`, async () => {
+    // type !== 'advanced' → the whole `section` container is hidden.
+    const st = makeContainerState(kind, 'basic');
+    const { printedHtml, dialog } = await runPrint(st);
+
+    assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+    assert.doesNotMatch(
+      printedHtml,
+      /MEMBER-SECRET-VALUE/,
+      `a member nested in a hidden ${kind} container must NOT print`,
+    );
+    assert.doesNotMatch(
+      printedHtml,
+      /row-field-conditionally-hidden/,
+      'no conditionally-hidden wrappers survive into the print HTML',
+    );
+
+    // Sanity: the live dialog DID render and hide the container, proving the
+    // section was present and explicitly stripped (not merely never rendered).
+    const hiddenWrapper = dialog.querySelector('.row-field-conditionally-hidden');
+    assert.ok(hiddenWrapper, `the live dialog marked the ${kind} container hidden`);
+    assert.match(
+      dialog.querySelector('.row-operation-content').innerHTML,
+      /MEMBER-SECRET-VALUE/,
+      'the member value is still present in the live (un-stripped) dialog',
+    );
+  });
+
+  test(`a ${kind} container whose rule is met prints with its members`, async () => {
+    // type === 'advanced' → the `section` container is visible and prints.
+    const st = makeContainerState(kind, 'advanced');
+    const { printedHtml } = await runPrint(st);
+
+    assert.match(printedHtml, /Acme/);
+    assert.match(
+      printedHtml,
+      /MEMBER-SECRET-VALUE/,
+      `a member nested in a visible ${kind} container prints`,
+    );
+  });
+}
