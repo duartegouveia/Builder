@@ -66,6 +66,11 @@ function makeCfg(expression = 'n') {
   return { mode: 'expression', expression, type: 'string' };
 }
 
+/** A working derived config: function mode, a JS body evaluated against ctx. */
+function makeFnCfg(fn = 'return ctx.record.n * 2;') {
+  return { mode: 'function', fn, type: 'string' };
+}
+
 /** Renders the preview panel into a fresh parent and returns handles to its parts. */
 function render(rowCount, cfg = makeCfg()) {
   const st = makeState(rowCount);
@@ -224,4 +229,44 @@ test('an invalid formula surfaces an error without throwing', () => {
   const r = render(3, cfg);
   assert.ok(r.out.classList.contains('structure-dv-preview-error'), 'output is flagged as an error');
   assert.equal(r.nextBtn.disabled, false, 'the selector still works while the formula is broken');
+});
+
+/* =========================================================================
+ * Function mode: a JS function body evaluated against ctx/context.
+ * ===================================================================== */
+
+test('function mode previews the computed value and steps across rows', () => {
+  const r = render(3, makeFnCfg('return ctx.record.n * 2;'));
+  assert.equal(r.out.textContent, '20', 'first row (n=10) doubles to 20 in function mode');
+  assert.equal(r.rowInput.value, '1', 'the number input is 1-based');
+  assert.equal(r.rowOf.textContent, '1 of 3');
+  assert.ok(r.out.classList.contains('structure-dv-preview-ok'), 'output is flagged ok');
+
+  typeRow(r.rowInput, 2);
+  assert.equal(r.out.textContent, '40', 'typing "2" shows the second row (n=20) doubled to 40');
+  assert.equal(r.rowOf.textContent, '2 of 3');
+
+  r.nextBtn.click();
+  assert.equal(r.out.textContent, '60', 'next advances to the third row (n=30) doubled to 60');
+  assert.equal(r.rowInput.value, '3');
+  assert.equal(r.nextBtn.disabled, true, 'next disables on the last row');
+});
+
+test('function mode re-runs against the current row using live edits to the config', () => {
+  const cfg = makeFnCfg('return ctx.record.n * 2;');
+  const r = render(3, cfg);
+  typeRow(r.rowInput, 2);
+  assert.equal(r.out.textContent, '40', 'row 2 doubled');
+
+  // Edit the SAME config object the panel holds by reference, then re-run.
+  cfg.fn = 'return ctx.record.n + 5;';
+  r.api.runPreview();
+  assert.equal(r.out.textContent, '25', 'the edited function (n + 5) re-runs against the still-selected row 2');
+  assert.equal(r.rowInput.value, '2', 'the selected row is preserved across a re-run');
+});
+
+test('an empty function body surfaces an error without throwing', () => {
+  const r = render(3, makeFnCfg(''));
+  assert.ok(r.out.classList.contains('structure-dv-preview-error'), 'an empty function body is flagged as an error');
+  assert.equal(r.nextBtn.disabled, false, 'the selector still works while the function body is empty');
 });
