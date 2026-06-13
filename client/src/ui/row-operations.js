@@ -4959,6 +4959,7 @@ export function showRowPrintDialog(st, rowIdx) {
   showContentBasedOnMode(st, (container) => {
     container.innerHTML = generateRowFormattedContent(st, row, 'view');
     initContainerInteractions(container);
+    initConditionalRules(container, st, row);
 
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
@@ -4966,6 +4967,9 @@ export function showRowPrintDialog(st, rowIdx) {
         footer.querySelector('.print-record')?.addEventListener('click', () => {
           const printContent = container.querySelector('.row-operation-content');
           if (!printContent) return;
+          // Clone so we can strip rule-hidden sections without mutating the visible dialog.
+          const printClone = printContent.cloneNode(true);
+          printClone.querySelectorAll('.row-field-conditionally-hidden').forEach((el) => el.remove());
           const relationName = st.relation.name || '';
           const printWindow = window.open('', '_blank');
           printWindow.document.write(`
@@ -4982,7 +4986,7 @@ export function showRowPrintDialog(st, rowIdx) {
             </head>
             <body>
               ${relationName ? `<h1>${escapeHtml(relationName)} - ${t('relation.dialog.record_index')}</h1>` : `<h1>${t('relation.dialog.record_index')}</h1>`}
-              ${printContent.innerHTML}
+              ${printClone.innerHTML}
             </body>
             </html>
           `);
