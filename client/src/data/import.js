@@ -1027,8 +1027,10 @@ export function showImportDialog(st) {
       const rowsHtml = currentFailures.map((f, fi) => {
         const inputs = fields.map(field => {
           const raw = field.srcIdx < f.srcRow.length ? f.srcRow[field.srcIdx] : '';
+          // Mark the offending field so the shared scroll/focus helper can jump to it.
+          const isBad = f.column && field.destCol === f.column;
           return `
-            <label class="import-retry-field">
+            <label class="import-retry-field${isBad ? ' row-field-validation-error' : ''}">
               <span class="import-retry-field-label">${escapeAttr(field.destCol)}</span>
               <input type="text" class="import-retry-input" data-field-idx="${field.srcIdx}" value="${escapeAttr(raw)}" data-testid="input-retry-${f.index}-${field.srcIdx}">
             </label>`;
@@ -1069,6 +1071,11 @@ export function showImportDialog(st) {
         const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
         if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); finalizeImport(flow, readyRows, currentFailures.length); });
       }
+
+      // Jump to the first rejected row's offending field (mirrors the save flow),
+      // scrolling it into view and focusing it so the user can fix it immediately.
+      const scrollFirstError = _rb('scrollFirstErrorIntoView');
+      if (scrollFirstError) scrollFirstError(body);
     }
 
     renderReview();
