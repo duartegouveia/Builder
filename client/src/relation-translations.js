@@ -3100,6 +3100,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.paper_form.entity": { pt: "Entidade", en: "Entity", es: "Entidad", fr: "Entité", it: "Entità", de: "Entität" },
   "relation.paper_form.no_fields": { pt: "Nenhum campo selecionado.", en: "No fields selected.", es: "Ningún campo seleccionado.", fr: "Aucun champ sélectionné.", it: "Nessun campo selezionato.", de: "Keine Felder ausgewählt." },
   "relation.paper_form.row_count": { pt: "Linhas", en: "Rows", es: "Filas", fr: "Lignes", it: "Righe", de: "Zeilen" },
+  "relation.paper_form.row_height": { pt: "Altura", en: "Height", es: "Altura", fr: "Hauteur", it: "Altezza", de: "Höhe" },
+  "relation.paper_form.row_height_small": { pt: "Baixa", en: "Small", es: "Baja", fr: "Petite", it: "Bassa", de: "Klein" },
+  "relation.paper_form.row_height_medium": { pt: "Média", en: "Medium", es: "Media", fr: "Moyenne", it: "Media", de: "Mittel" },
+  "relation.paper_form.row_height_large": { pt: "Alta", en: "Large", es: "Alta", fr: "Grande", it: "Alta", de: "Groß" },
   // ─── INTEGRITY CHECK MESSAGES (internal consistency report) ───────
   "relation.integrity.not_valid_object": { pt: "Relation não é um objecto válido.", en: "Relation is not a valid object.", es: "Relation no es un objeto válido.", fr: "Relation n'est pas un objet valide.", it: "Relation non è un oggetto valido.", de: "Relation ist kein gültiges Objekt." },
   "relation.integrity.pot_invalid": { pt: "\"pot\" deve ser \"relation\", encontrado: \"{pot}\".", en: "\"pot\" must be \"relation\", found: \"{pot}\".", es: "\"pot\" debe ser \"relation\", encontrado: \"{pot}\".", fr: "\"pot\" doit être \"relation\", trouvé : \"{pot}\".", it: "\"pot\" deve essere \"relation\", trovato: \"{pot}\".", de: "\"pot\" muss \"relation\" sein, gefunden: \"{pot}\"." },

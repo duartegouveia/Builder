@@ -4536,6 +4536,12 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     if (subMeta) {
       const rowCount = getPaperFormConfiguredRowCount(st, ci, subMeta);
       html += `<label class="paper-form-config-rows" title="${escapeHtml(t('relation.paper_form.row_count'))}">${escapeHtml(t('relation.paper_form.row_count'))} <input type="number" min="1" max="100" step="1" class="pf-rows" data-col="${ci}" data-testid="input-paper-rows-${ci}" value="${rowCount}" ${included ? '' : 'disabled'}></label>`;
+      const rowHeight = getPaperFormConfiguredRowHeight(st, ci);
+      html += `<label class="paper-form-config-height" title="${escapeHtml(t('relation.paper_form.row_height'))}">${escapeHtml(t('relation.paper_form.row_height'))} <select class="pf-row-height" data-col="${ci}" data-testid="select-paper-row-height-${ci}" ${included ? '' : 'disabled'}>`;
+      ['small', 'medium', 'large'].forEach(sz => {
+        html += `<option value="${sz}" ${rowHeight === sz ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.row_height_' + sz))}</option>`;
+      });
+      html += `</select></label>`;
     }
     html += `<button type="button" class="pf-up" data-col="${ci}" data-testid="button-paper-up-${ci}" ${(!included || isFirst) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_up'))}">▲</button>`;
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
@@ -4571,6 +4577,18 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
       st.rel_options.paper_form.row_counts[colName] = Math.min(n, 100);
     } else {
       delete st.rel_options.paper_form.row_counts[colName];
+    }
+    if (typeof outputRelationState === 'function') outputRelationState(st);
+  };
+  const persistRowHeight = (colName, value) => {
+    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+    if (!st.rel_options.paper_form.row_heights || typeof st.rel_options.paper_form.row_heights !== 'object') {
+      st.rel_options.paper_form.row_heights = {};
+    }
+    if (value && value !== PAPER_FORM_DEFAULT_ROW_HEIGHT && Object.prototype.hasOwnProperty.call(PAPER_FORM_ROW_HEIGHTS, value)) {
+      st.rel_options.paper_form.row_heights[colName] = value;
+    } else {
+      delete st.rel_options.paper_form.row_heights[colName];
     }
     if (typeof outputRelationState === 'function') outputRelationState(st);
   };
@@ -4616,6 +4634,13 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     input.addEventListener('change', () => {
       const name = st.columnNames[parseInt(input.dataset.col)];
       persistRowCount(name, input.value);
+      renderPaperFormPages(st, pagesEl, relationTitle);
+    });
+  });
+  configEl.querySelectorAll('.pf-row-height').forEach(select => {
+    select.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(select.dataset.col)];
+      persistRowHeight(name, select.value);
       renderPaperFormPages(st, pagesEl, relationTitle);
     });
   });
@@ -4769,6 +4794,32 @@ function getPaperFormConfiguredRowCount(st, colIdx, meta) {
 }
 
 /**
+ * @constant PAPER_FORM_ROW_HEIGHTS
+ * @description Maps the user-selectable sub-table row-height presets to their printed `td` height
+ * (in mm). `medium` matches the historical fixed CSS height (9mm).
+ */
+const PAPER_FORM_ROW_HEIGHTS = { small: 6, medium: 9, large: 14 };
+const PAPER_FORM_DEFAULT_ROW_HEIGHT = 'medium';
+
+/**
+ * @function getPaperFormConfiguredRowHeight
+ * @description Resolves the row-height preset (`small`/`medium`/`large`) for a sub-table field from
+ * `st.rel_options.paper_form.row_heights[columnName]`, defaulting to `medium` when unset/invalid.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @returns {string} Row-height preset key
+ */
+function getPaperFormConfiguredRowHeight(st, colIdx) {
+  const cfg = st.rel_options && st.rel_options.paper_form;
+  const colName = st.columnNames[colIdx];
+  if (cfg && cfg.row_heights && typeof cfg.row_heights === 'object') {
+    const raw = cfg.row_heights[colName];
+    if (raw && Object.prototype.hasOwnProperty.call(PAPER_FORM_ROW_HEIGHTS, raw)) return raw;
+  }
+  return PAPER_FORM_DEFAULT_ROW_HEIGHT;
+}
+
+/**
  * @function paperFormHumanize
  * @description Converts a raw attribute/identifier name into a human-friendly label for sub-table
  * headers (snake/camel case → spaced words, capitalized).
@@ -4791,16 +4842,19 @@ function paperFormHumanize(name) {
  * associations and multi-target pointers, sized for handwriting.
  * @param {string[]} headers - Column header labels
  * @param {number} rowCount - Number of blank rows
+ * @param {string} [rowHeight] - Row-height preset key (`small`/`medium`/`large`)
  * @returns {string} Sub-table HTML
  */
-function buildPaperFormSubTableHtml(headers, rowCount) {
+function buildPaperFormSubTableHtml(headers, rowCount, rowHeight) {
+  const mm = PAPER_FORM_ROW_HEIGHTS[rowHeight] || PAPER_FORM_ROW_HEIGHTS[PAPER_FORM_DEFAULT_ROW_HEIGHT];
+  const rowStyle = ` style="height:${mm}mm;"`;
   let h = '<table class="paper-form-subtable"><thead><tr>';
   h += '<th class="paper-form-subtable-num">#</th>';
   headers.forEach(hd => { h += `<th>${escapeHtml(hd)}</th>`; });
   h += '</tr></thead><tbody>';
   for (let i = 0; i < rowCount; i++) {
-    h += `<tr><td class="paper-form-subtable-num">${i + 1}</td>`;
-    headers.forEach(() => { h += '<td></td>'; });
+    h += `<tr><td class="paper-form-subtable-num"${rowStyle}>${i + 1}</td>`;
+    headers.forEach(() => { h += `<td${rowStyle}></td>`; });
     h += '</tr>';
   }
   h += '</tbody></table>';
@@ -4919,7 +4973,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }
@@ -4928,7 +4982,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }
