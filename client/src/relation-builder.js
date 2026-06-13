@@ -1316,6 +1316,11 @@ function removeSelectedRows(st = state, skipConfirm = false) {
   const removedCount = indicesToRemove.length;
   const removedIds = indicesToRemove.map(idx => getRowId(st, st.relation.items[idx]));
   const removedRecords = indicesToRemove.map(idx => buildRowRecord(st, st.relation.items[idx]));
+  // Capture removed rows with their original index (ascending) so an "Undo"
+  // can splice each one back into its original position.
+  const removedRows = [...indicesToRemove]
+    .sort((a, b) => a - b)
+    .map(idx => ({ idx, row: st.relation.items[idx] }));
   indicesToRemove.forEach(idx => {
     st.relation.items.splice(idx, 1);
   });
@@ -1325,7 +1330,28 @@ function removeSelectedRows(st = state, skipConfirm = false) {
   setCurrentPage(st, 1);
   renderTable(st);
   updateJsonOutput(st);
-  showToast(tf('relation.toast.records_deleted', {count: removedCount}), 'success');
+  showToast(tf('relation.toast.records_deleted', {count: removedCount}), 'success', 8000, {
+    actionLabel: t('relation.toast.undo'),
+    onAction: () => restoreRemovedRows(st, removedRows)
+  });
+}
+
+/**
+ * Restores rows captured before a bulk deletion, re-inserting each at its
+ * original index, then re-renders. Used by the "Undo" action on deletion toasts.
+ * @param {object} st - Relation state
+ * @param {Array<{idx:number, row:*}>} removedRows - Rows in ascending original-index order
+ */
+function restoreRemovedRows(st, removedRows) {
+  if (!removedRows || removedRows.length === 0) return;
+  removedRows.forEach(({ idx, row }) => {
+    const pos = Math.min(idx, st.relation.items.length);
+    st.relation.items.splice(pos, 0, row);
+  });
+  logOperation(st, { op: 'restore_removed', count: removedRows.length });
+  renderTable(st);
+  updateJsonOutput(st);
+  showToast(tf('relation.toast.records_restored', {count: removedRows.length}), 'success');
 }
 
 /**
@@ -1344,6 +1370,8 @@ function removeUnselectedRows(st = state) {
   const removedIds = st.relation.items
     .map((row, i) => allIndices.has(i) ? null : getRowId(st, row))
     .filter(id => id !== null);
+  // Snapshot the full ordering before wiping so an "Undo" can restore every row.
+  const previousItems = st.relation.items.slice();
   st.relation.items = selectedIndices.map(idx => st.relation.items[idx]);
   
   getSelectedRows(st).clear();
@@ -1351,7 +1379,27 @@ function removeUnselectedRows(st = state) {
   setCurrentPage(st, 1);
   renderTable(st);
   updateJsonOutput(st);
-  showToast(tf('relation.toast.records_deleted', {count: unselectedCount}), 'success');
+  showToast(tf('relation.toast.records_deleted', {count: unselectedCount}), 'success', 8000, {
+    actionLabel: t('relation.toast.undo'),
+    onAction: () => restoreItemsSnapshot(st, previousItems, unselectedCount)
+  });
+}
+
+/**
+ * Restores a full pre-deletion ordering of rows captured before a
+ * "remove unselected" wipe, then re-renders. Used by the "Undo" toast action.
+ * @param {object} st - Relation state
+ * @param {Array} previousItems - The full items array as it was before deletion
+ * @param {number} restoredCount - Number of rows that were removed (for the toast)
+ */
+function restoreItemsSnapshot(st, previousItems, restoredCount) {
+  if (!previousItems) return;
+  st.relation.items = previousItems;
+  logOperation(st, { op: 'restore_removed', count: restoredCount });
+  setCurrentPage(st, 1);
+  renderTable(st);
+  updateJsonOutput(st);
+  showToast(tf('relation.toast.records_restored', {count: restoredCount}), 'success');
 }
 
 /**
