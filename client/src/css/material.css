@@ -107,11 +107,24 @@
   transform: translateY(-2px);
 }
 
+.mat-card.is-completed {
+  border-color: var(--success-700);
+  border-left-width: 3px;
+}
+
 .mat-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+.mat-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 
 .mat-card__title {
@@ -193,6 +206,7 @@
 .mat-badge--iniciacao { background: var(--success-100); color: var(--success-700); }
 .mat-badge--intermedio { background: var(--amber-100); color: var(--amber-700); }
 .mat-badge--avancado { background: var(--primary-100); color: var(--primary-700); }
+.mat-badge--completed { background: var(--success-700); color: var(--success-100); }
 
 /* ------------------------------------------------------------- Deck viewer */
 body.mat-deck-open { overflow: hidden; }

@@ -17,6 +17,7 @@
  */
 
 import { getLang, onLangChange, L, tUI } from './i18n.js';
+import { setCompleted } from './completion.js';
 
 function el(tag, className, attrs) {
   const node = document.createElement(tag);
@@ -178,6 +179,10 @@ export function mountDeck(deck, options) {
 
     btnPrev.disabled = index === 0;
     btnNext.disabled = index === slides.length - 1 && !playing;
+
+    if (deck.id && slides.length && index === slides.length - 1) {
+      setCompleted(deck.id, true);
+    }
   }
 
   function refreshChromeLabels() {

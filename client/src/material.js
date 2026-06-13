@@ -14,6 +14,7 @@ import './css/material.css';
 import { getLang, setLang, onLangChange, L, tUI } from './material/i18n.js';
 import { mountDeck } from './material/deck-engine.js';
 import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
+import { isCompleted, toggleCompleted, onCompletionChange } from './material/completion.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
@@ -151,12 +152,17 @@ function buildDeckPreview(deck, lang) {
 
 function buildDeckCard(deck) {
   const lang = getLang();
-  const card = el('div', 'mat-card', { 'data-testid': 'deck-card-' + deck.id });
+  const done = isCompleted(deck.id);
+  const card = el('div', 'mat-card' + (done ? ' is-completed' : ''), { 'data-testid': 'deck-card-' + deck.id });
 
   const head = el('div', 'mat-card__head');
   head.append(el('h3', 'mat-card__title', { text: L(deck.title, lang) }));
-  const badge = el('span', 'mat-badge mat-badge--' + deck.level, { text: tUI('material.level.' + deck.level) });
-  head.append(badge);
+  const badges = el('div', 'mat-card__badges');
+  if (done) {
+    badges.append(el('span', 'mat-badge mat-badge--completed', { 'data-testid': 'badge-completed-' + deck.id, text: '✓ ' + tUI('material.card.completed') }));
+  }
+  badges.append(el('span', 'mat-badge mat-badge--' + deck.level, { text: tUI('material.level.' + deck.level) }));
+  head.append(badges);
   card.append(head);
 
   if (deck.subtitle) card.append(el('p', 'mat-card__subtitle', { text: L(deck.subtitle, lang) }));
@@ -185,6 +191,15 @@ function buildDeckCard(deck) {
     btnExample.addEventListener('click', () => launchExample(deck));
     actions.append(btnExample);
   }
+
+  const btnDone = el('button', 'btn btn-outline btn-sm mat-card__done', {
+    type: 'button',
+    'data-testid': 'button-toggle-done-' + deck.id,
+    text: done ? tUI('material.action.mark_undone') : tUI('material.action.mark_done'),
+  });
+  btnDone.addEventListener('click', () => toggleCompleted(deck.id));
+  actions.append(btnDone);
+
   card.append(actions);
 
   return card;
@@ -270,6 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
   onLangChange(() => {
     applyChrome();
     renderLensTabs();
+    renderHub();
+  });
+
+  onCompletionChange(() => {
     renderHub();
   });
 });
