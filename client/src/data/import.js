@@ -125,13 +125,13 @@ export function processJoinRow(st, srcRow, joinFields, matchConfig, deps) {
     newRow[f.destIdx] = val;
   });
 
-  if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+  if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
 
   // Validate (and auto-correct) before routing the row to its source relations.
   const vres = validateImportedRow(st, newRow);
   if (vres.hasErrors) {
     const first = (vres.errors[0] && vres.errors[0].message) || '';
-    return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+    return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
   }
 
   const res = createVirtualRecord(st.relation, newRow, matchConfig);
@@ -172,7 +172,7 @@ export function importRowsIntoJoin(st, table, joinFields, matchConfig, deps) {
     } else {
       if (res.errors && sampleErrors.length < 5) sampleErrors.push(...res.errors);
       // Keep the raw source row so the user can edit and retry just this row.
-      failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, srcRow: srcRow.slice() });
+      failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, column: res.column, srcRow: srcRow.slice() });
     }
   });
 
@@ -213,6 +213,21 @@ function reportImportSummary(imported, corrected, rejected, sampleErrors) {
  * Note: No guard against missing functions — callers will throw if _rb[name] is undefined.
  */
 function _rb(name) { return window._rb && window._rb[name]; }
+
+/**
+ * Returns the name of the first column an import failure can be attributed to,
+ * or '' when the failure is row-level (no single offending column). Validation
+ * results carry the offending column on `field` (the column name).
+ * @param {Array<{field?:string}>} errors - Validation error results.
+ * @returns {string}
+ */
+function firstErrorColumn(errors) {
+  if (!Array.isArray(errors)) return '';
+  for (const e of errors) {
+    if (e && e.field) return e.field;
+  }
+  return '';
+}
 
 /**
  * Escapes a value for safe insertion into an HTML attribute (double-quoted).
@@ -795,11 +810,11 @@ export function showImportDialog(st) {
           }
           newRow[f.destIdx] = val;
         });
-        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
         const vres = validateImportedRow(st, newRow);
         if (vres.hasErrors) {
           const first = (vres.errors[0] && vres.errors[0].message) || '';
-          return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+          return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
         }
         return { ok: true, corrected: vres.corrected, payload: newRow };
       },
@@ -887,7 +902,7 @@ export function showImportDialog(st) {
       if (res.ok) {
         prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected });
       } else {
-        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, srcRow: srcRow.slice() });
+        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, column: res.column, srcRow: srcRow.slice() });
       }
     });
 
@@ -973,6 +988,7 @@ export function showImportDialog(st) {
         } else {
           f.reason = res.reason;
           f.detail = res.detail;
+          f.column = res.column;
           remaining.push(f);
         }
       });
@@ -1022,6 +1038,7 @@ export function showImportDialog(st) {
             <div class="import-results-rowhead">
               <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
               <span class="import-results-reason">${reasonText(f)}</span>
+              ${f.column ? `<span class="import-results-col" data-testid="text-import-failure-col-${f.index}">${tf('relation.import.failure_column_label', { column: escapeAttr(f.column) })}</span>` : ''}
             </div>
             <div class="import-retry-fields">${inputs}</div>
           </li>`;
@@ -1071,13 +1088,14 @@ export function showImportDialog(st) {
     const columnNames = [
       t('relation.import.failures_csv_row'),
       t('relation.import.failures_csv_reason'),
+      t('relation.import.failures_csv_column'),
       ...srcHeaders,
     ];
     const items = failures.map(f => {
       // Prefer the failure's own (possibly inline-edited) source row; fall back
       // to the originally parsed row when no edited copy is available.
       const original = (Array.isArray(f.srcRow) ? f.srcRow : srcRows[f.index - 1]) || [];
-      return [f.index, reasonText(f), ...srcHeaders.map((_, i) => original[i])];
+      return [f.index, reasonText(f), f.column || '', ...srcHeaders.map((_, i) => original[i])];
     });
     const csv = exportToCSV(items, columnNames);
     const relName = (st.relation && st.relation.name) ? st.relation.name : 'import';
@@ -1165,11 +1183,11 @@ export function showImportDialog(st) {
           }
           newRow[f.destIdx] = val;
         });
-        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
         const vres = validateImportedRow(st, newRow);
         if (vres.hasErrors) {
           const first = (vres.errors[0] && vres.errors[0].message) || '';
-          return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+          return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
         }
         return { ok: true, corrected: vres.corrected, payload: newRow };
       },

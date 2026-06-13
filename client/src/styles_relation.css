@@ -5976,6 +5976,13 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--text-secondary, var(--text-muted));
 }
 
+.import-results-col {
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-primary, var(--text));
+}
+
 .import-results-hint {
   font-size: var(--text-base);
   color: var(--text-secondary, var(--text-muted));

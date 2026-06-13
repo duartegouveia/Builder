@@ -210,6 +210,8 @@ test('join import: clean row routes, correctable row is fixed, error row is reje
   // The rejected row carries the validation reason and its 1-based index.
   assert.equal(res.failures[0].reason, 'validation_error');
   assert.equal(res.failures[0].index, 3);
+  // The failure pinpoints the offending column (status was required but empty).
+  assert.equal(res.failures[0].column, 'status');
   assert.ok(res.sampleErrors.length >= 1);
 
   // The correctable row reached createVirtualRecord already fixed.
@@ -246,6 +248,7 @@ test('processJoinRow: a conversion failure rejects the row before write-back', (
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'conversion_error');
   assert.equal(res.detail, 'amount');
+  assert.equal(res.column, 'amount'); // offending column is pinpointed
   assert.equal(calls.length, 0); // never routed
 });
 
