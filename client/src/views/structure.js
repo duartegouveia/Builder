@@ -2252,6 +2252,12 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       save(); renderFilters();
     });
     filtersWrap.appendChild(addBtn);
+
+    // Returned so callers can re-resolve and re-render the target column
+    // dropdowns live (e.g. after the lookup "Path" field changes) without
+    // closing/reopening the editor. Already-selected column values survive
+    // because renderFilters keeps any current f.column in the option list.
+    return renderFilters;
   };
 
   /**
@@ -3246,6 +3252,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             pendingChanges[idx].att[kindKey] = { ...subData };
           }
         };
+        // Set by the lookup_eligibility editor; called when the lookup "Path"
+        // field changes so the target-filter column dropdowns refresh live.
+        let refreshLookupFilters = null;
         fieldDefs.forEach(def => {
           const curVal = subData[def.key];
           if (def.type === 'select') {
@@ -3270,7 +3279,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
               pendingChanges[idx].att[kindKey][def.key] = val === '' ? null : val === 'true';
             });
           } else if (def.type === 'lookup_eligibility') {
-            buildLookupEligibilityEditor(body, curVal, st, () => {
+            refreshLookupFilters = buildLookupEligibilityEditor(body, curVal, st, () => {
               const p = pendingChanges[idx]?.att?.lookup;
               return (p && typeof p.path === 'string') ? p.path : (subData.path || '');
             }, (elig) => {
@@ -3320,6 +3329,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             makeField(body, def.label, 'text', curVal != null ? String(curVal) : '', (val) => {
               ensureKindChanges();
               pendingChanges[idx].att[kindKey][def.key] = val || null;
+              if (kindKey === 'lookup' && def.key === 'path' && typeof refreshLookupFilters === 'function') {
+                refreshLookupFilters();
+              }
             });
           }
         });
