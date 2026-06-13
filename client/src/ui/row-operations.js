@@ -144,6 +144,104 @@ function showToast(msg, type) {
   if (_deps.showToast) _deps.showToast(msg, type);
 }
 
+/** Severity ranking so the field border reflects the most serious result. */
+const _INLINE_SEVERITY_RANK = { correction: 1, warning: 2, error: 3 };
+const _INLINE_SEVERITY_ICON = { correction: 'ℹ', warning: '⚠', error: '⛔' };
+
+/**
+ * @function clearInlineValidations
+ * @description Removes any inline validation messages and severity styling
+ * previously rendered into the form fields of a row-operation container.
+ * @param {HTMLElement} container - The form container.
+ */
+function clearInlineValidations(container) {
+  if (!container || !container.querySelectorAll) return;
+  container.querySelectorAll('.row-field-validation').forEach((el) => el.remove());
+  container.querySelectorAll('.row-field-has-validation').forEach((el) => {
+    el.classList.remove(
+      'row-field-has-validation',
+      'row-field-validation-error',
+      'row-field-validation-warning',
+      'row-field-validation-correction'
+    );
+  });
+}
+
+/**
+ * @function attachInlineValidationClearing
+ * @description Binds (once per container) delegated input/change listeners that
+ * clear a field's inline validation message as soon as the user edits it, so
+ * stale messages disappear when the field becomes valid again.
+ * @param {HTMLElement} container - The form container.
+ */
+function attachInlineValidationClearing(container) {
+  if (!container || container._inlineValidationClearingBound) return;
+  container._inlineValidationClearingBound = true;
+  const clearField = (e) => {
+    const target = e.target;
+    if (!target || !target.closest) return;
+    const field = target.closest('[data-field-col]');
+    if (!field || !field.classList.contains('row-field-has-validation')) return;
+    const block = field.querySelector(':scope > .row-field-validation');
+    if (block) block.remove();
+    field.classList.remove(
+      'row-field-has-validation',
+      'row-field-validation-error',
+      'row-field-validation-warning',
+      'row-field-validation-correction'
+    );
+  };
+  container.addEventListener('input', clearField, true);
+  container.addEventListener('change', clearField, true);
+}
+
+/**
+ * @function renderInlineValidations
+ * @description Renders validation results as inline messages next to each
+ * offending field (red for error, amber for warning, info for correction).
+ * Results without a column index (row-level rules) stay in the save toast only.
+ * @param {HTMLElement} container - The form container.
+ * @param {{results:Array}} vr - The summarized validation result from evaluateRow.
+ */
+function renderInlineValidations(container, vr) {
+  if (!container || !vr) return;
+  clearInlineValidations(container);
+  const byCol = new Map();
+  (vr.results || []).forEach((r) => {
+    if (r.colIdx === null || r.colIdx === undefined || r.colIdx < 0) return;
+    if (!byCol.has(r.colIdx)) byCol.set(r.colIdx, []);
+    byCol.get(r.colIdx).push(r);
+  });
+  byCol.forEach((results, colIdx) => {
+    const field = container.querySelector(`[data-field-col="${colIdx}"]`);
+    if (!field) return;
+    let topRank = 0;
+    let topSeverity = 'correction';
+    const block = document.createElement('div');
+    block.className = 'row-field-validation';
+    results.forEach((r) => {
+      const sev = r.severity || 'error';
+      const rank = _INLINE_SEVERITY_RANK[sev] || 0;
+      if (rank > topRank) { topRank = rank; topSeverity = sev; }
+      const item = document.createElement('div');
+      item.className = 'row-field-validation-item row-field-validation-item-' + sev;
+      const icon = document.createElement('span');
+      icon.className = 'row-field-validation-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = _INLINE_SEVERITY_ICON[sev] || _INLINE_SEVERITY_ICON.error;
+      const msg = document.createElement('span');
+      msg.className = 'row-field-validation-message';
+      msg.textContent = r.message || '';
+      item.appendChild(icon);
+      item.appendChild(msg);
+      block.appendChild(item);
+    });
+    field.appendChild(block);
+    field.classList.add('row-field-has-validation', 'row-field-validation-' + topSeverity);
+  });
+  attachInlineValidationClearing(container);
+}
+
 /** @function showConfirmDialog @description Shows a modal confirmation dialog with message and callback. */
 function showConfirmDialog(message, onConfirm, options) {
   if (_deps.showConfirmDialog) _deps.showConfirmDialog(message, onConfirm, options);
@@ -3676,6 +3774,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         getAtt: (s, c) => getAtt(s, c),
         getLabel: (s, c) => getAttDisplayName(s, c),
       });
+      renderInlineValidations(container, vr);
       if (vr.corrections.length > 0) {
         showToast(vr.corrections.map(r => r.message).join('\n'), 'success');
       }
@@ -4505,6 +4604,7 @@ export function showRowEditDialog(st, rowIdx) {
             getAtt: (s, c) => getAtt(s, c),
             getLabel: (s, c) => getAttDisplayName(s, c),
           });
+          renderInlineValidations(container, vr);
           if (vr.hasErrors) {
             const tgt = st.relation.items[targetRowIdx];
             for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];

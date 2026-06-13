@@ -1148,3 +1148,47 @@ tr.drag-over-bottom {
 .virtual-field-disabled {
   opacity: 0.5;
 }
+
+/* ─── Inline field validation messages (severity-styled) ───────────────── */
+.row-field-validation {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-1);
+}
+.row-field-validation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+.row-field-validation-icon {
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+.row-field-validation-message { flex: 1 1 auto; }
+
+.row-field-validation-item-error { color: var(--red-600); }
+.row-field-validation-item-warning { color: var(--amber-600); }
+.row-field-validation-item-correction { color: var(--blue-600); }
+
+/* Field outline emphasis by most-severe result on the field */
+.row-field-has-validation .row-field-input-row input,
+.row-field-has-validation .row-field-input-row textarea,
+.row-field-has-validation .row-field-input-row select,
+.row-field-has-validation > input,
+.row-field-has-validation > textarea,
+.row-field-has-validation > select {
+  border-color: currentColor;
+}
+.row-field-validation-error { --row-field-accent: var(--red-500); }
+.row-field-validation-warning { --row-field-accent: var(--amber-500); }
+.row-field-validation-correction { --row-field-accent: var(--blue-500); }
+.row-field-has-validation .row-field-input-row input,
+.row-field-has-validation .row-field-input-row textarea,
+.row-field-has-validation .row-field-input-row select {
+  border-color: var(--row-field-accent);
+  box-shadow: 0 0 0 1px var(--row-field-accent);
+}
