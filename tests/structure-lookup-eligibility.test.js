@@ -23,7 +23,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildLookupEligibilityEditor } from '../client/src/views/structure.js';
+import { buildLookupEligibilityEditor, setStructureDeps } from '../client/src/views/structure.js';
+import { isAssociationAtt, getAssociationConfig } from '../client/src/core/associations.js';
 
 /* ---------------------------------------------------------------------------
  * Minimal DOM. Models div/label/select/option/input/button with just the
@@ -387,5 +388,83 @@ test('a saved config is not mutated by the editor (edits clone before persist)',
     r.valInput._fire('input');
     assert.deepEqual(original, snapshot, 'the passed-in config object is left untouched');
     assert.equal(ed.last().target_filters[0].value, 'CHANGED');
+  } finally { restore(); }
+});
+
+/* =========================================================================
+ * Dead filter columns: a saved filter that points at a column no longer on
+ * the resolved target entity is flagged visibly (the column dropdown gains
+ * .structure-lookup-filter-col-missing and a warning row is appended).
+ * ===================================================================== */
+
+/** An association att column definition pointing at `counterpart`. */
+function assocAtt(counterpart) {
+  return { attribute_kind: ['association'], association: { cardinality_min: 0, cardinality_max: 1, counterparts: [counterpart] } };
+}
+
+/** Installs structure deps that let resolveLookupTargetColumns return real columns. */
+function withStructureDeps(all_entities, fn) {
+  setStructureDeps({ all_entities, isAssociationAtt, getAssociationConfig });
+  try { return fn(); } finally { setStructureDeps({}); }
+}
+
+/** A state whose `supplier` association resolves to a Supplier entity with id/city columns. */
+const SUPPLIER_ST = { relation: { columns: { id: 'id', supplier: assocAtt('Supplier') } } };
+const SUPPLIER_ENTITIES = { Supplier: { name: 'Supplier', columns: { id: 'id', city: 'string' } } };
+
+test('flags a filter whose column is no longer on the resolved target entity', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(SUPPLIER_ENTITIES, () => {
+      const { parent } = renderEditor(
+        { target_filters: [{ column: 'ghost_col', op: 'eq', value: 'x' }] },
+        { path: 'supplier.city', st: SUPPLIER_ST }
+      );
+      const rows = filterRows(parent);
+      assert.equal(rows.length, 1);
+      const colSel = queryAll(rows[0], '.structure-lookup-filter-col')[0];
+      assert.ok(
+        String(colSel.className).split(/\s+/).includes('structure-lookup-filter-col-missing'),
+        'the dead column dropdown is flagged'
+      );
+      const warn = queryAll(rows[0], '.structure-lookup-filter-warn')[0];
+      assert.ok(warn, 'a warning element is appended for the dead column');
+      // The dead column value still survives in the dropdown so it is not silently dropped.
+      const opt = queryAll(colSel, 'option').find(o => o.value === 'ghost_col');
+      assert.ok(opt && opt.selected, 'the stale column remains the selected option');
+    });
+  } finally { restore(); }
+});
+
+test('does NOT flag a filter whose column is still present on the target entity', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(SUPPLIER_ENTITIES, () => {
+      const { parent } = renderEditor(
+        { target_filters: [{ column: 'city', op: 'eq', value: 'Lisbon' }] },
+        { path: 'supplier.city', st: SUPPLIER_ST }
+      );
+      const colSel = queryAll(filterRows(parent)[0], '.structure-lookup-filter-col')[0];
+      assert.ok(
+        !String(colSel.className).split(/\s+/).includes('structure-lookup-filter-col-missing'),
+        'a live column is not flagged'
+      );
+      assert.equal(queryAll(filterRows(parent)[0], '.structure-lookup-filter-warn').length, 0,
+        'no warning element for a live column');
+    });
+  } finally { restore(); }
+});
+
+test('does NOT flag when target columns cannot be resolved (unknown is not dead)', () => {
+  const restore = installDom();
+  try {
+    // No deps / unresolvable path → resolveLookupTargetColumns returns [].
+    // We can't tell whether the column is dead, so we must not cry wolf.
+    const { parent } = renderEditor({ target_filters: [{ column: 'whatever', op: 'eq', value: 'x' }] });
+    const colSel = queryAll(filterRows(parent)[0], '.structure-lookup-filter-col')[0];
+    assert.ok(
+      !String(colSel.className).split(/\s+/).includes('structure-lookup-filter-col-missing'),
+      'no flag when the target column set is unknown'
+    );
   } finally { restore(); }
 });

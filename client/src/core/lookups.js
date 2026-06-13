@@ -678,7 +678,13 @@ export function validateLookupConstraints(st, row, colIdx, att) {
       for (const f of elig.target_filters) {
         if (!f || !f.column) continue;
         const ci = tgtRow.colNames.indexOf(f.column);
-        if (ci < 0) continue;
+        if (ci < 0) {
+          // The configured filter column no longer exists on the target entity
+          // (the referenced entity changed). Surface it instead of silently
+          // skipping so the dead rule does not pass unnoticed.
+          errors.push({ key: 'relation.lookup.filter_column_missing', params: { col: colName, rule: f.column } });
+          continue;
+        }
         if (!_matchFilter(tgtRow.row[ci], f.op, f.value)) {
           errors.push({ key: 'relation.lookup.ineligible_target', params: { col: colName, rule: f.column } });
         }

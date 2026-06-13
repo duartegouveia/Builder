@@ -192,6 +192,10 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
       emptOpt.value = ''; emptOpt.textContent = '—';
       colSel.appendChild(emptOpt);
       const colsForSel = targetCols.slice();
+      // A filter column that is no longer one of the resolved target columns
+      // has gone "dead" (the referenced entity changed). We still re-append it
+      // so the saved value survives editing, but we flag it visibly below.
+      const columnMissing = !!f.column && targetCols.length > 0 && targetCols.indexOf(f.column) < 0;
       if (f.column && colsForSel.indexOf(f.column) < 0) colsForSel.push(f.column);
       colsForSel.forEach(cn => {
         const o = document.createElement('option');
@@ -199,6 +203,7 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         if (cn === f.column) o.selected = true;
         colSel.appendChild(o);
       });
+      if (columnMissing) colSel.className += ' structure-lookup-filter-col-missing';
       colSel.addEventListener('change', () => { elig.target_filters[fi].column = colSel.value || ''; save(); });
       rowEl.appendChild(colSel);
 
@@ -269,6 +274,14 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
       del.textContent = '✕';
       del.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
       rowEl.appendChild(del);
+
+      if (columnMissing) {
+        rowEl.className += ' structure-lookup-filter-row-missing';
+        const warn = document.createElement('div');
+        warn.className = 'structure-lookup-filter-warn';
+        warn.textContent = tf('relation.structure.lookup_filter_column_missing', { col: f.column });
+        rowEl.appendChild(warn);
+      }
 
       listWrap.appendChild(rowEl);
     });

@@ -27,7 +27,8 @@ import assert from 'node:assert/strict';
 
 import {
   setLookupDeps,
-  resolveLookupPath
+  resolveLookupPath,
+  validateLookupConstraints
 } from '../client/src/core/lookups.js';
 
 import {
@@ -231,5 +232,64 @@ test('target row missing → lookup_resolve_target_deleted (warning)', () => {
     const r = resolveLookupPath(st, 0, 'supplier.city');
     assert.equal(r.error.code, 'lookup_resolve_target_deleted');
     assert.equal(r.error.severity, SCHEMA_SEVERITY.WARNING);
+  });
+});
+
+/* =========================================================================
+ * Eligibility target_filters: a configured filter column that no longer
+ * exists on the target entity is surfaced (not silently skipped) by
+ * validateLookupConstraints. See task #287.
+ * ===================================================================== */
+
+/** A lookup att with the given eligibility target_filters and no cycle/self checks. */
+function lookupAtt(path, target_filters) {
+  return {
+    attribute_kind: ['lookup'],
+    lookup: { path, editable: false, eligibility: { prevent_cycles: false, exclude_self: false, target_filters } }
+  };
+}
+
+test('validateLookupConstraints flags a filter column missing from the target entity', () => {
+  const all_entities = {
+    Supplier: { name: 'Supplier', columns: { id: 'id', city: 'string' }, items: [[10, 'Lisbon']] }
+  };
+  const st = {
+    relation: {
+      name: 'Order',
+      columns: {
+        id: 'id',
+        supplier: assocAtt('Supplier'),
+        supplier_city: lookupAtt('supplier.city', [{ column: 'ghost_col', op: 'eq', value: 'x' }])
+      },
+      items: [[1, assocCell('Supplier', 10), 'Lisbon']]
+    }
+  };
+  withDeps(all_entities, () => {
+    const errs = validateLookupConstraints(st, st.relation.items[0], 2, st.relation.columns.supplier_city);
+    assert.equal(errs.length, 1, 'one descriptor for the dead filter column');
+    assert.equal(errs[0].key, 'relation.lookup.filter_column_missing');
+    assert.equal(errs[0].params.rule, 'ghost_col', 'names the missing column');
+    assert.equal(errs[0].params.col, 'supplier_city', 'names the lookup column');
+  });
+});
+
+test('validateLookupConstraints does not flag a filter column that still exists', () => {
+  const all_entities = {
+    Supplier: { name: 'Supplier', columns: { id: 'id', city: 'string' }, items: [[10, 'Lisbon']] }
+  };
+  const st = {
+    relation: {
+      name: 'Order',
+      columns: {
+        id: 'id',
+        supplier: assocAtt('Supplier'),
+        supplier_city: lookupAtt('supplier.city', [{ column: 'city', op: 'eq', value: 'Lisbon' }])
+      },
+      items: [[1, assocCell('Supplier', 10), 'Lisbon']]
+    }
+  };
+  withDeps(all_entities, () => {
+    const errs = validateLookupConstraints(st, st.relation.items[0], 2, st.relation.columns.supplier_city);
+    assert.equal(errs.length, 0, 'a live, satisfied filter produces no error');
   });
 });
