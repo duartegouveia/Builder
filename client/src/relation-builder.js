@@ -678,8 +678,15 @@ function parseRelation(jsonStr) {
  * @param {object} [st=state] - Relation state
  * @pattern Uses JSON.stringify for composite key generation from multi-column grouping
  */
+function resolveGroupValue(st, rowIdx, colIdx) {
+  const r = resolveDerivedCell(st, rowIdx, colIdx);
+  if (r) return r.error ? null : r.value;
+  return st.relation.items[rowIdx][colIdx];
+}
+
 function applyGroupBy(st = state) {
-  if (getGroupByColumns(st).length === 0) {
+  const groupCols = getGroupByColumns(st);
+  if (groupCols.length === 0) {
     setGroupedData(st, null);
     return;
   }
@@ -687,12 +694,12 @@ function applyGroupBy(st = state) {
   const groups = new Map();
   
   getFilteredIndices(st).forEach(idx => {
-    const row = st.relation.items[idx];
-    const key = getGroupByColumns(st).map(colIdx => JSON.stringify(row[colIdx])).join('|');
+    const keyValues = groupCols.map(colIdx => resolveGroupValue(st, idx, colIdx));
+    const key = keyValues.map(v => JSON.stringify(v)).join('|');
     
     if (!groups.has(key)) {
       groups.set(key, {
-        keyValues: getGroupByColumns(st).map(colIdx => row[colIdx]),
+        keyValues: keyValues,
         indices: []
       });
     }
@@ -1156,6 +1163,8 @@ setPivotDeps({
   getColumnOptions: getColumnOptions,
   getSortedIndices: getSortedIndices,
   getPivotConfig: getPivotConfig,
+  isDerivedColumn: isDerivedColumn,
+  resolveDerivedCell: resolveDerivedCell,
   t: function(k) { return (window.t || function(x) { return x; })(k); }
 });
 
@@ -3530,11 +3539,16 @@ function renderGroupByPanel(st = state) {
     
     const getItemCountForValue = (value) => {
       if (!st.relation.items) return 0;
-      return st.relation.items.filter(item => {
-        const itemValue = item[colIdx];
-        if (value === null) return itemValue === null || itemValue === undefined;
-        return String(itemValue) === String(value);
-      }).length;
+      let count = 0;
+      for (let i = 0; i < st.relation.items.length; i++) {
+        const itemValue = resolveGroupValue(st, i, colIdx);
+        if (value === null) {
+          if (itemValue === null || itemValue === undefined) count++;
+        } else if (String(itemValue) === String(value)) {
+          count++;
+        }
+      }
+      return count;
     };
     
     groupHtml += `

@@ -44,6 +44,43 @@ function getColumnOptions(st, name) { return _deps.getColumnOptions(st, name); }
 function getSortedIndices(st) { return _deps.getSortedIndices(st); }
 /** @param {Object} st - Relation state. @returns {Object} Pivot configuration with `.values` array. */
 function getPivotConfig(st) { return _deps.getPivotConfig(st); }
+/** @param {Object} st - Relation state. @param {number} idx - Column index. @returns {boolean} Whether the column is a derived/lookup (calculated) column. */
+function isDerivedColumn(st, idx) { return _deps.isDerivedColumn ? _deps.isDerivedColumn(st, idx) : false; }
+
+/**
+ * Resolves a single cell's value for pivot purposes, transparently handling
+ * derived/lookup (calculated) columns. A calculated column's raw row cell is empty,
+ * so it is computed via the injected `resolveDerivedCell`; plain columns read the raw cell.
+ * @param {Object} st - Relation state.
+ * @param {number} rowIndex - Row index in st.relation.items.
+ * @param {number} colIdx - Column index.
+ * @returns {*} The resolved value (null when a derived evaluation errors).
+ */
+function pivotCellValue(st, rowIndex, colIdx) {
+  if (_deps.resolveDerivedCell) {
+    const r = _deps.resolveDerivedCell(st, rowIndex, colIdx);
+    if (r) return r.error ? null : r.value;
+  }
+  return st.relation.items[rowIndex][colIdx];
+}
+
+/**
+ * Resolves the presentation type of a derived/lookup column by evaluating its first
+ * available cell (the type is fixed per column). Used to classify calculated columns
+ * as categorical or numeric dimensions for pivot analysis.
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Column index.
+ * @returns {string|null} The resolved presentation type, or null if unavailable.
+ */
+function derivedDisplayType(st, colIdx) {
+  if (!_deps.resolveDerivedCell) return null;
+  const items = (st.relation && st.relation.items) ? st.relation.items : [];
+  for (let i = 0; i < items.length; i++) {
+    const r = _deps.resolveDerivedCell(st, i, colIdx);
+    if (r && r.type) return r.type;
+  }
+  return null;
+}
 
 /**
  * Collects all columns that can serve as categorical or numeric dimensions for pivot analysis.
@@ -59,6 +96,17 @@ export function getCategoricalOrNumericColumns(st = _deps.state) {
     const type = st.columnTypes[idx];
     const att = getAtt(st, idx);
     const attKinds = att?.attribute_kind || [];
+    if (isDerivedColumn(st, idx)) {
+      const dType = derivedDisplayType(st, idx) || 'string';
+      if (['int', 'float'].includes(dType)) {
+        cols.push({ idx, name, type: dType, derivedType: 'numeric' });
+      } else if (['id', 'boolean', 'string', 'select', 'date', 'datetime', 'time'].includes(dType)) {
+        cols.push({ idx, name, type: dType });
+      } else {
+        cols.push({ idx, name, type: 'string' });
+      }
+      return;
+    }
     if (['id', 'boolean', 'string', 'select', 'int', 'float', 'date', 'datetime', 'time'].includes(type)) {
       cols.push({ idx, name, type });
     } else if (attKinds.includes('number') || attKinds.includes('range')) {
@@ -391,9 +439,10 @@ export function computePivotData(st = _deps.state) {
   const colValues = new Set();
 
   getSortedIndices(st).forEach(i => {
-    const row = st.relation.items[i];
-    if (hasRows && row[rowIdx] !== null) rowValues.add(String(row[rowIdx]));
-    if (hasCols && row[colIdx] !== null) colValues.add(String(row[colIdx]));
+    const rowVal = hasRows ? pivotCellValue(st, i, rowIdx) : null;
+    const colVal = hasCols ? pivotCellValue(st, i, colIdx) : null;
+    if (hasRows && rowVal !== null) rowValues.add(String(rowVal));
+    if (hasCols && colVal !== null) colValues.add(String(colVal));
   });
 
   const rowValuesArr = hasRows ? Array.from(rowValues).sort() : ['Total'];
@@ -430,9 +479,10 @@ export function computePivotData(st = _deps.state) {
   colValuesArr.forEach(cv => { countColTotals[cv] = 0; });
 
   getSortedIndices(st).forEach(i => {
-    const row = st.relation.items[i];
-    const rv = hasRows ? (row[rowIdx] !== null ? String(row[rowIdx]) : null) : 'Total';
-    const cv = hasCols ? (row[colIdx] !== null ? String(row[colIdx]) : null) : 'Total';
+    const rvRaw = hasRows ? pivotCellValue(st, i, rowIdx) : null;
+    const cvRaw = hasCols ? pivotCellValue(st, i, colIdx) : null;
+    const rv = hasRows ? (rvRaw !== null ? String(rvRaw) : null) : 'Total';
+    const cv = hasCols ? (cvRaw !== null ? String(cvRaw) : null) : 'Total';
     const rvValid = hasRows ? rv !== null : true;
     const cvValid = hasCols ? cv !== null : true;
 
@@ -440,7 +490,7 @@ export function computePivotData(st = _deps.state) {
       aggregations.forEach((agg, aggIdx) => {
         if (numericAggs.includes(agg.aggregation)) {
           if (agg.column !== null) {
-            const val = parseFloat(row[agg.column]);
+            const val = parseFloat(pivotCellValue(st, i, agg.column));
             if (!isNaN(val)) {
               rawData[aggIdx][rv][cv].push(val);
               rowValuesData[aggIdx][rv].push(val);
