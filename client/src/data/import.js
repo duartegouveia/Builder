@@ -19,7 +19,13 @@ export function validateImportedRow(st, row) {
     getAtt: (s, c) => getAtt(s, c),
     getLabel: (s, c) => getAttDisplayName(s, c),
   });
-  return { hasErrors: vr.hasErrors, corrected: vr.corrections.length > 0, errors: vr.errors };
+  return {
+    hasErrors: vr.hasErrors,
+    corrected: vr.corrections.length > 0,
+    warned: vr.warnings.length > 0,
+    warnings: vr.warnings,
+    errors: vr.errors,
+  };
 }
 
 /**
@@ -36,7 +42,7 @@ export function validateImportedRow(st, row) {
  * @param {Array<{srcIdx:number, destSelect:{value:string}}>} columnMapping -
  *   Source-column → destination-column mapping (destSelect.value is the dest name).
  * @param {{convertValue?:Function}} [deps] - `convertValue(value, kind)` hook.
- * @returns {{imported:number, corrected:number, rejected:number, sampleErrors:Array}}
+ * @returns {{imported:number, corrected:number, warned:number, rejected:number, sampleErrors:Array, sampleWarnings:Array}}
  */
 export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const convertValue = deps && deps.convertValue;
@@ -54,8 +60,10 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
   let nextId = maxId + 1;
   let imported = 0;
   let corrected = 0;
+  let warned = 0;
   let rejected = 0;
   const sampleErrors = [];
+  const sampleWarnings = [];
 
   table.rows.forEach(srcRow => {
     const newRow = new Array(destCols.length).fill('');
@@ -80,6 +88,10 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
       return;
     }
     if (vres.corrected) corrected++;
+    if (vres.warned) {
+      warned++;
+      if (sampleWarnings.length < 5) sampleWarnings.push(...vres.warnings);
+    }
 
     // Assign the id only after validation passes so ids stay contiguous.
     if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
@@ -88,7 +100,7 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
     imported++;
   });
 
-  return { imported, corrected, rejected, sampleErrors };
+  return { imported, corrected, warned, rejected, sampleErrors, sampleWarnings };
 }
 
 /**
@@ -136,7 +148,7 @@ export function processJoinRow(st, srcRow, joinFields, matchConfig, deps) {
 
   const res = createVirtualRecord(st.relation, newRow, matchConfig);
   if (res && res.ok) {
-    return { ok: true, corrected: vres.corrected, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
+    return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
   }
   return { ok: false, reason: (res && res.reason) || 'unknown' };
 }
@@ -152,21 +164,27 @@ export function processJoinRow(st, srcRow, joinFields, matchConfig, deps) {
  * @param {Array} joinFields - Mapped editable destination fields for the join.
  * @param {Object} matchConfig - Per-segment match configuration.
  * @param {{convertValue?:Function, createVirtualRecord:Function}} deps
- * @returns {{imported:number, corrected:number, matched:number, updated:number, failures:Array, sampleErrors:Array}}
+ * @returns {{imported:number, corrected:number, warned:number, matched:number, updated:number, failures:Array, sampleErrors:Array, sampleWarnings:Array}}
  */
 export function importRowsIntoJoin(st, table, joinFields, matchConfig, deps) {
   let imported = 0;
   let corrected = 0;
+  let warned = 0;
   let matched = 0;
   let updated = 0;
   const failures = [];
   const sampleErrors = [];
+  const sampleWarnings = [];
 
   table.rows.forEach((srcRow, rowIdx) => {
     const res = processJoinRow(st, srcRow, joinFields, matchConfig, deps);
     if (res.ok) {
       imported++;
       if (res.corrected) corrected++;
+      if (res.warned) {
+        warned++;
+        if (res.warnings && sampleWarnings.length < 5) sampleWarnings.push(...res.warnings);
+      }
       if (res.matched) matched++;
       if (res.updated) updated++;
     } else {
@@ -176,7 +194,7 @@ export function importRowsIntoJoin(st, table, joinFields, matchConfig, deps) {
     }
   });
 
-  return { imported, corrected, matched, updated, failures, sampleErrors };
+  return { imported, corrected, warned, matched, updated, failures, sampleErrors, sampleWarnings };
 }
 
 /**
@@ -187,8 +205,10 @@ export function importRowsIntoJoin(st, table, joinFields, matchConfig, deps) {
  * @param {number} corrected - Count of accepted rows that had auto-corrections.
  * @param {number} rejected - Count of rows skipped due to validation errors.
  * @param {Array} sampleErrors - A few representative error result objects.
+ * @param {number} [warned] - Count of accepted rows that carried warnings.
+ * @param {Array} [sampleWarnings] - A few representative warning result objects.
  */
-function reportImportSummary(imported, corrected, rejected, sampleErrors) {
+function reportImportSummary(imported, corrected, rejected, sampleErrors, warned, sampleWarnings) {
   if (imported > 0) {
     _rb('showToast')(tf('relation.import.summary', { imported, corrected, rejected }),
       rejected > 0 ? 'warning' : 'success');
@@ -198,6 +218,15 @@ function reportImportSummary(imported, corrected, rejected, sampleErrors) {
   if (rejected > 0 && sampleErrors && sampleErrors.length) {
     const msgs = sampleErrors.slice(0, 5).map(r => r.message).filter(Boolean);
     if (msgs.length) _rb('showToast')(msgs.join('\n'), 'error');
+  }
+  // Warnings never block an import — surface them so the user learns about
+  // suspicious-but-allowed values they just imported.
+  if (warned > 0) {
+    _rb('showToast')(tf('relation.import.summary_warned', { warned }), 'warning');
+    if (sampleWarnings && sampleWarnings.length) {
+      const msgs = sampleWarnings.slice(0, 5).map(r => r.message).filter(Boolean);
+      if (msgs.length) _rb('showToast')(msgs.join('\n'), 'warning');
+    }
   }
 }
 
@@ -882,7 +911,7 @@ export function showImportDialog(st) {
           const first = (vres.errors[0] && vres.errors[0].message) || '';
           return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
         }
-        return { ok: true, corrected: vres.corrected, payload: newRow };
+        return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, payload: newRow };
       },
       /**
        * Commit prepared rows by creating the underlying virtual records. Rows whose
@@ -890,20 +919,25 @@ export function showImportDialog(st) {
        * be re-surfaced for review.
        */
       commit(prepared) {
-        let imported = 0, corrected = 0, matched = 0, updated = 0;
+        let imported = 0, corrected = 0, warned = 0, matched = 0, updated = 0;
         const commitFailures = [];
+        const sampleWarnings = [];
         prepared.forEach((p, i) => {
           const res = createVirtualRecord(st.relation, p.payload, matchConfig);
           if (res && res.ok) {
             imported++;
             if (p.corrected) corrected++;
+            if (p.warned) {
+              warned++;
+              if (p.warnings && sampleWarnings.length < 5) sampleWarnings.push(...p.warnings);
+            }
             if (Array.isArray(res.created) && res.created.some(c => c && c.matched)) matched++;
             if (res.updatedCount > 0) updated++;
           } else {
             commitFailures.push({ index: p.index || (i + 1), reason: (res && res.reason) || 'unknown', srcRow: Array.isArray(p.srcRow) ? p.srcRow.slice() : [] });
           }
         });
-        return { imported, corrected, matched, updated, records: [], commitFailures };
+        return { imported, corrected, warned, matched, updated, records: [], commitFailures, sampleWarnings };
       },
       /** Log the committed batch in the op-log so it mirrors `items`. */
       logImport(result, rejected) {
@@ -926,6 +960,13 @@ export function showImportDialog(st) {
         }
         if (result.corrected > 0) {
           _rb('showToast')(tf('relation.import.summary_corrected', { corrected: result.corrected }), 'info');
+        }
+        if (result.warned > 0) {
+          _rb('showToast')(tf('relation.import.summary_warned', { warned: result.warned }), 'warning');
+          if (result.sampleWarnings && result.sampleWarnings.length) {
+            const msgs = result.sampleWarnings.slice(0, 5).map(r => r.message).filter(Boolean);
+            if (msgs.length) _rb('showToast')(msgs.join('\n'), 'warning');
+          }
         }
       },
     };
@@ -966,7 +1007,7 @@ export function showImportDialog(st) {
     currentTable.rows.forEach((srcRow, rowIdx) => {
       const res = flow.prepareRow(srcRow);
       if (res.ok) {
-        prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected });
+        prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings });
       } else {
         failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, column: res.column, srcRow: srcRow.slice() });
       }
@@ -1134,7 +1175,7 @@ export function showImportDialog(st) {
         const res = flow.prepareRow(f.srcRow);
         if (res.ok) {
           fixed++;
-          readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected });
+          readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings });
         } else {
           f.reason = res.reason;
           f.detail = res.detail;
@@ -1364,7 +1405,7 @@ export function showImportDialog(st) {
           const first = (vres.errors[0] && vres.errors[0].message) || '';
           return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
         }
-        return { ok: true, corrected: vres.corrected, payload: newRow };
+        return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, payload: newRow };
       },
       /** Commit prepared rows: assign contiguous ids and append them. */
       commit(prepared) {
@@ -1375,15 +1416,21 @@ export function showImportDialog(st) {
           return isNaN(val) ? max : Math.max(max, val);
         }, 0) + 1;
         let corrected = 0;
+        let warned = 0;
         const records = [];
+        const sampleWarnings = [];
         prepared.forEach(p => {
           const newRow = p.payload;
           if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
           st.relation.items.push(newRow);
           if (p.corrected) corrected++;
+          if (p.warned) {
+            warned++;
+            if (p.warnings && sampleWarnings.length < 5) sampleWarnings.push(...p.warnings);
+          }
           if (buildRowRecord) records.push(buildRowRecord(st, newRow));
         });
-        return { imported: prepared.length, corrected, matched: 0, records, commitFailures: [] };
+        return { imported: prepared.length, corrected, warned, matched: 0, records, commitFailures: [], sampleWarnings };
       },
       /** Log the committed batch in the op-log so it mirrors `items`. */
       logImport(result, rejected) {
@@ -1393,7 +1440,7 @@ export function showImportDialog(st) {
       },
       /** Friendly summary toast(s) after the final commit. */
       reportSummary(result, rejected) {
-        reportImportSummary(result.imported, result.corrected, rejected, []);
+        reportImportSummary(result.imported, result.corrected, rejected, [], result.warned, result.sampleWarnings);
       },
     };
   }

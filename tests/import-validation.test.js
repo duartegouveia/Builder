@@ -40,6 +40,8 @@ const TRIM = { attribute_kind: ['string'], validations: [{ type: 'trim' }] };
 const UPPER = { attribute_kind: ['string'], validations: [{ type: 'uppercase' }] };
 /** mandatory string: empty value is an ERROR that blocks the row. */
 const REQUIRED = { attribute_kind: ['string'], mandatory: true };
+/** recommended string: empty value is a WARNING (suspicious but allowed). */
+const RECOMMENDED = { attribute_kind: ['string'], recomended: true };
 
 /**
  * Builds a relation state from an ordered column definition object. Derives the
@@ -89,6 +91,14 @@ test('validateImportedRow flags an error row without throwing', () => {
   assert.ok(res.errors.length >= 1);
 });
 
+test('validateImportedRow reports warnings without flagging an error', () => {
+  const st = makeState({ id: 'id', note: RECOMMENDED });
+  const res = validateImportedRow(st, ['', '']);
+  assert.equal(res.hasErrors, false);
+  assert.equal(res.warned, true);
+  assert.ok(res.warnings.length >= 1);
+});
+
 // ─── Regular import path ───────────────────────────────────────────────
 
 test('regular import: clean row imports, correctable row is fixed, error row is rejected', () => {
@@ -118,6 +128,28 @@ test('regular import: clean row imports, correctable row is fixed, error row is 
   // Correctable row was fixed in place before being stored.
   assert.equal(st.relation.items[1][1], 'Bob');
   assert.equal(st.relation.items[1][2], 'CD');
+});
+
+test('regular import: warning-bearing rows are imported and counted with a sample', () => {
+  const st = makeState({ id: 'id', name: 'string', note: RECOMMENDED });
+  const table = {
+    rows: [
+      ['Alice', 'has note'], // clean
+      ['Bob', ''],           // suspicious-but-allowed (recommended note empty)
+    ],
+  };
+
+  const summary = importRowsIntoRelation(st, table, mapping(['name', 'note']), {
+    convertValue: identity,
+  });
+
+  // Both rows are imported — warnings never block.
+  assert.equal(summary.imported, 2);
+  assert.equal(summary.rejected, 0);
+  assert.equal(summary.warned, 1);
+  assert.ok(summary.sampleWarnings.length >= 1);
+  assert.ok(summary.sampleWarnings[0].message);
+  assert.equal(st.relation.items.length, 2);
 });
 
 test('regular import: ids stay contiguous — a rejected row never burns an id', () => {
@@ -216,6 +248,42 @@ test('join import: clean row routes, correctable row is fixed, error row is reje
 
   // The correctable row reached createVirtualRecord already fixed.
   assert.deepEqual(calls[1], ['Bob', 'CD', 'active']);
+});
+
+test('join import: warning-bearing rows are routed and counted with a sample', () => {
+  const { st, joinFields } = makeJoinWorld({ name: 'string', note: RECOMMENDED });
+  const calls = [];
+  const table = {
+    rows: [
+      ['Alice', 'has note'], // clean
+      ['Bob', ''],           // suspicious-but-allowed (recommended note empty)
+    ],
+  };
+
+  const res = importRowsIntoJoin(st, table, joinFields, {}, {
+    convertValue: identity,
+    createVirtualRecord: fakeCreate(calls),
+  });
+
+  // Both rows are routed — warnings never block.
+  assert.equal(res.imported, 2);
+  assert.equal(res.failures.length, 0);
+  assert.equal(res.warned, 1);
+  assert.ok(res.sampleWarnings.length >= 1);
+  assert.ok(res.sampleWarnings[0].message);
+  assert.equal(calls.length, 2);
+});
+
+test('processJoinRow surfaces warnings on a routed row', () => {
+  const { st, joinFields } = makeJoinWorld({ name: 'string', note: RECOMMENDED });
+  const res = processJoinRow(st, ['Bob', ''], joinFields, {}, {
+    convertValue: identity,
+    createVirtualRecord: () => ({ ok: true, created: [] }),
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.warned, true);
+  assert.ok(res.warnings.length >= 1);
 });
 
 test('join import: matched records are counted', () => {
