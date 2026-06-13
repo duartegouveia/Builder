@@ -325,22 +325,33 @@ export function openDeckEditor(deck, options) {
     errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  // Snapshot of the pristine draft; used to detect unsaved changes on close.
+  let baseline = JSON.stringify(collect());
+  function isDirty() { return JSON.stringify(collect()) !== baseline; }
+  function markClean() { baseline = JSON.stringify(collect()); }
+
   function close() {
     overlay.remove();
     document.body.classList.remove('mat-ed-open');
     document.removeEventListener('keydown', onKey);
   }
-  function onKey(e) { if (e.key === 'Escape') close(); }
+  function requestClose() {
+    if (isDirty() && !window.confirm(tUI('material.editor.confirm_discard'))) return;
+    close();
+  }
+  function onKey(e) { if (e.key === 'Escape') requestClose(); }
 
   btnSave.addEventListener('click', () => {
     const res = saveCustomDeck(collect());
     if (!res.ok) { showErrors(res.errors); return; }
+    markClean();
     close();
     if (typeof options.onSaved === 'function') options.onSaved(res.deck);
   });
 
   btnExport.addEventListener('click', () => {
     const draft = collect();
+    markClean();
     const exported = Object.assign({}, draft);
     delete exported._custom;
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' });
@@ -355,7 +366,7 @@ export function openDeckEditor(deck, options) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  btnCancel.addEventListener('click', close);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  btnCancel.addEventListener('click', requestClose);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) requestClose(); });
   document.addEventListener('keydown', onKey);
 }

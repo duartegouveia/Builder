@@ -117,6 +117,7 @@ export const UI_STRINGS = {
   'material.editor.title_edit': { pt: 'Editar deck', en: 'Edit deck' },
   'material.editor.save': { pt: 'Guardar', en: 'Save' },
   'material.editor.cancel': { pt: 'Cancelar', en: 'Cancel' },
+  'material.editor.confirm_discard': { pt: 'Tem alterações por guardar. Sair sem guardar?', en: 'You have unsaved changes. Close without saving?' },
   'material.editor.edit': { pt: 'Editar', en: 'Edit' },
   'material.editor.delete': { pt: 'Eliminar', en: 'Delete' },
   'material.editor.confirm_delete': { pt: 'Eliminar este deck? Esta ação não pode ser anulada.', en: 'Delete this deck? This cannot be undone.' },
