@@ -1575,6 +1575,28 @@ export function syncCounterpartAssociation(counterpartName, counterpartRowId, my
 }
 
 /**
+ * @description Notifies live field validation and dependent-lookup refresh that a
+ * multi-value (many-cardinality) association changed. Single-cardinality cells
+ * dispatch a bubbling `assoc-changed` from `rebuildCell()`, but multi-value editing
+ * happens inside a nested relation instance whose add/remove paths never rebuild the
+ * parent cell. This mirrors that signal: it dispatches the same bubbling
+ * `assoc-changed` event (carrying the PARENT association column index) from the nested
+ * relation's container, which sits inside the parent record dialog, so the dialog's
+ * listeners re-validate and refresh dependent fields. Safe no-op outside a DOM env.
+ * @param {Object} nestedSt - Nested relation instance state (its `.container` is the dispatch target).
+ * @param {Object} pa - Parent association metadata (`_parentAssociation`) with `parentColIdx`.
+ */
+function notifyParentAssociationChanged(nestedSt, pa) {
+  try {
+    const targetEl = nestedSt && nestedSt.container;
+    if (!targetEl || typeof targetEl.dispatchEvent !== 'function') return;
+    const colIdx = pa && typeof pa.parentColIdx === 'number' ? pa.parentColIdx : -1;
+    if (colIdx < 0) return;
+    targetEl.dispatchEvent(new CustomEvent('assoc-changed', { bubbles: true, detail: { colIdx } }));
+  } catch (_) { /* CustomEvent unavailable (non-DOM env): ignore */ }
+}
+
+/**
  * @description Handles the "Add" action from the nested association relation toolbar.
  * Reads the parent association's config to determine available counterparts.
  * If there is exactly one counterpart, proceeds directly; if multiple, shows a
@@ -1783,6 +1805,7 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
           addAssociationBidirectional(parentRowIdx, parentColIdx, counterpartName, String(selectedId), counterpartAttName, parentSt, parentRow);
           syncAssociationDisplay(nestedSt);
           renderTable(nestedSt);
+          notifyParentAssociationChanged(nestedSt, pa);
         }
       }
     });
@@ -1876,6 +1899,7 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
     updateJsonOutput(parentSt);
     syncAssociationDisplay(nestedSt);
     renderTable(nestedSt);
+    notifyParentAssociationChanged(nestedSt, pa);
     if (toRemove.length > 0 && toAdd.length > 0) {
       showToast(tf('relation.toast.assoc_updated', {added: toAdd.length, removed: toRemove.length}), 'success');
     } else if (toAdd.length > 0) {
