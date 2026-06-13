@@ -2670,6 +2670,73 @@ export function renderStructure(st = state) {
 }
 
 /**
+ * Per-language label editor for a single bundle member, matching the makeField
+ * 'i18n' pattern. Reads `member.label` (a plain string, an i18n object, or
+ * absent) into one input per supported language, then on every edit re-derives
+ * the saved value from the filled inputs and writes it back onto `member`:
+ *   - no language filled  -> the `label` key is removed entirely;
+ *   - exactly one filled  -> stored as a plain string (backward compatible);
+ *   - more than one filled -> stored as an { lang: text } i18n object.
+ * A pre-existing plain-string label loads into the input for the current UI
+ * language (window.currentLang, defaulting to 'pt').
+ *
+ * Extracted to module scope (from the bundle-members editor closure) so the
+ * save/load logic can be exercised in DOM-level tests; the closure passes the
+ * member object and its `save` callback as `member` / `onChange`.
+ *
+ * @param {HTMLElement} card - The member card element to append the editor to.
+ * @param {Object} member - The bundle member descriptor whose `label` is edited.
+ * @param {function():void} onChange - Called after `member.label` is updated.
+ */
+export function buildMemberLabelEditorImpl(card, member, onChange) {
+  const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+  const lab = member.label;
+  const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
+    ? lab
+    : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+
+  const wrap = document.createElement('div');
+  wrap.className = 'structure-bundle-member-labelwrap';
+  const hint = document.createElement('div');
+  hint.className = 'structure-section-hint';
+  hint.textContent = t('relation.structure.member_label');
+  wrap.appendChild(hint);
+
+  const container = document.createElement('div');
+  container.className = 'structure-i18n-container';
+  i18nLangs.forEach(lang => {
+    const row = document.createElement('div');
+    row.className = 'structure-i18n-row';
+    const langLabel = document.createElement('span');
+    langLabel.className = 'structure-i18n-lang';
+    langLabel.textContent = lang;
+    row.appendChild(langLabel);
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'structure-i18n-input';
+    input.value = i18nObj[lang] || '';
+    input.placeholder = lang;
+    input.addEventListener('input', () => {
+      const updated = {};
+      container.querySelectorAll('.structure-i18n-row').forEach(r => {
+        const lg = r.querySelector('.structure-i18n-lang').textContent;
+        const v = r.querySelector('.structure-i18n-input').value;
+        if (v) updated[lg] = v;
+      });
+      const keys = Object.keys(updated);
+      if (keys.length === 0) delete member.label;
+      else if (keys.length === 1) member.label = updated[keys[0]];
+      else member.label = updated;
+      onChange();
+    });
+    row.appendChild(input);
+    container.appendChild(row);
+  });
+  wrap.appendChild(container);
+  card.appendChild(wrap);
+}
+
+/**
  * Renders the detailed column editor panel for a single column/attribute.
  * Displayed below the columns table when a row's detail is expanded.
  *
@@ -2903,57 +2970,6 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     wrap.appendChild(listWrap);
     parent.appendChild(wrap);
 
-    // Per-language label editor for a bundle member, matching the makeField 'i18n'
-    // pattern. Persists an i18n object when more than one language is filled, a
-    // plain string when exactly one is filled, or removes the label when empty.
-    const buildMemberLabelEditor = (card, mi) => {
-      const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
-      const lab = members[mi].label;
-      const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
-        ? lab
-        : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
-
-      const wrap = document.createElement('div');
-      wrap.className = 'structure-bundle-member-labelwrap';
-      const hint = document.createElement('div');
-      hint.className = 'structure-section-hint';
-      hint.textContent = t('relation.structure.member_label');
-      wrap.appendChild(hint);
-
-      const container = document.createElement('div');
-      container.className = 'structure-i18n-container';
-      i18nLangs.forEach(lang => {
-        const row = document.createElement('div');
-        row.className = 'structure-i18n-row';
-        const langLabel = document.createElement('span');
-        langLabel.className = 'structure-i18n-lang';
-        langLabel.textContent = lang;
-        row.appendChild(langLabel);
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'structure-i18n-input';
-        input.value = i18nObj[lang] || '';
-        input.placeholder = lang;
-        input.addEventListener('input', () => {
-          const updated = {};
-          container.querySelectorAll('.structure-i18n-row').forEach(r => {
-            const lg = r.querySelector('.structure-i18n-lang').textContent;
-            const v = r.querySelector('.structure-i18n-input').value;
-            if (v) updated[lg] = v;
-          });
-          const keys = Object.keys(updated);
-          if (keys.length === 0) delete members[mi].label;
-          else if (keys.length === 1) members[mi].label = updated[keys[0]];
-          else members[mi].label = updated;
-          save();
-        });
-        row.appendChild(input);
-        container.appendChild(row);
-      });
-      wrap.appendChild(container);
-      card.appendChild(wrap);
-    };
-
     const renderMembers = () => {
       listWrap.innerHTML = '';
       if (members.length === 0) {
@@ -3032,7 +3048,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
 
         card.appendChild(head);
 
-        buildMemberLabelEditor(card, mi);
+        buildMemberLabelEditorImpl(card, members[mi], save);
 
         const flags = document.createElement('div');
         flags.className = 'structure-bundle-member-flags';
