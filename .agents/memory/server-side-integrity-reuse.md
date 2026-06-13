@@ -24,6 +24,13 @@ lockstep.
   that references a missing entity yields a *warning* ("entidade não encontrada"), not an
   error. Endpoint must accept multi-Relation payloads (`{relations:[...]}`, bare array,
   `{relation:{}}`, or single).
+- The universe is **pre-seeded with the shipped built-in catalog** so references to
+  shared entities (CDM `ALL_CDM_ENTITIES`, demo `ENTITIES_AS_JSON`, schema.org
+  `ALL_SCHEMA_ENTITIES`) resolve without re-sending them. Built-ins are layered first,
+  then submitted Relations overwrite same-`name` entries (submitted always wins). The
+  catalog is built lazily + memoized in `server/validate/builtin-entities.js` (schema.org
+  is ~900 entities). Opt out per-request with `incluirEntidadesBuiltin:false` (alias
+  `includeBuiltins:false`); a bare-array body always merges (nowhere to put the flag).
 - Output severities: `error` => invalid; `warning`/`info` never invalidate. `valido` is
   true iff zero errors across the whole model.
 

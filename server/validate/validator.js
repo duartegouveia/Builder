@@ -8,6 +8,7 @@
  */
 
 import { configureIntegrityGlobals, checkRelationIntegrity } from './harness.js';
+import { getBuiltinEntities } from './builtin-entities.js';
 
 /**
  * Normalizes the request payload into a flat array of relation objects.
@@ -30,15 +31,37 @@ export function extractRelations(payload) {
 }
 
 /**
- * Builds the `all_entities` map keyed by relation name from the submitted set.
- * This lets the integrity engine resolve association counterparts and IS-A
- * parents that point at other relations in the same model.
+ * Reads the "merge built-in entities" preference from the payload.
  *
- * @param {Object[]} relations - The relations to index.
+ * Authors can opt out of merging the shipped catalog (CDM, demo seeds,
+ * schema.org) by sending `{ "incluirEntidadesBuiltin": false }` (or its English
+ * alias `includeBuiltins`) alongside the relations. Defaults to `true` so the
+ * common case — referencing a shared entity without re-sending it — just works.
+ * Bare-array payloads have no place for options, so they always merge built-ins.
+ *
+ * @param {*} payload - The raw request body.
+ * @returns {boolean} Whether built-in entities should be merged.
+ */
+function shouldIncludeBuiltins(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return true;
+  if (payload.incluirEntidadesBuiltin === false || payload.includeBuiltins === false) return false;
+  return true;
+}
+
+/**
+ * Builds the `all_entities` map keyed by relation name. Starts from the shipped
+ * built-in catalog (so associations / IS-A parents that point at shared CDM,
+ * demo, or schema.org entities resolve without being re-sent) and then layers
+ * the submitted relations on top. Submitted relations ALWAYS win over a built-in
+ * of the same name, so authors can override a shared entity by including their
+ * own version in the payload.
+ *
+ * @param {Object[]} relations - The submitted relations to index.
+ * @param {boolean} [includeBuiltins=true] - Merge the built-in catalog first.
  * @returns {Object<string, Object>} Map of relation name → relation.
  */
-function buildEntitiesMap(relations) {
-  const map = {};
+function buildEntitiesMap(relations, includeBuiltins = true) {
+  const map = includeBuiltins ? { ...getBuiltinEntities() } : {};
   for (const rel of relations) {
     if (rel && typeof rel === 'object' && typeof rel.name === 'string' && rel.name) {
       map[rel.name] = rel;
@@ -74,7 +97,7 @@ export function validateModel(payload) {
     };
   }
 
-  const entities = buildEntitiesMap(relations);
+  const entities = buildEntitiesMap(relations, shouldIncludeBuiltins(payload));
   configureIntegrityGlobals(entities);
 
   const mapEntry = (e) => ({ caminho: e.path, mensagem: e.msg });

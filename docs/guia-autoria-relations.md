@@ -885,12 +885,31 @@ Exemplo de resposta (resumida):
 }
 ```
 
-> **Importante — envie o modelo inteiro de uma vez.** As associações só podem ser
-> verificadas até ao fim (incluindo o "regresso" bidirecional e a entidade-pai da herança)
-> se **todas as Relations envolvidas** forem enviadas no mesmo pedido. O validador constrói
-> o universo de entidades a partir do que recebe, usando o `name` de cada Relation como
-> chave. Se referenciar uma Relation que **não** incluiu, obtém um **aviso** "entidade não
+> **Envie as Relations que você criou — as entidades partilhadas já são conhecidas.**
+> O validador constrói o universo de entidades começando pelo **catálogo de entidades
+> incorporadas** que a aplicação já traz (entidades CDM applicationCommon como `account`
+> ou `contact`, entidades de demonstração como `product`, e as entidades schema.org como
+> `Person`) e só depois sobrepõe as Relations que você enviou. Assim, se uma associação
+> ou herança apontar para uma dessas entidades partilhadas, ela é **reconhecida** (sem o
+> antigo aviso "entidade não encontrada") e a bidirecionalidade continua a ser verificada
+> contra ela — **sem precisar de a reenviar**.
+>
+> **As suas Relations têm sempre prioridade.** Se enviar uma Relation com o mesmo `name`
+> de uma entidade incorporada, é a sua versão que é usada na validação (pode assim
+> redefinir/estender uma entidade partilhada).
+>
+> **Continue a enviar o modelo inteiro de uma vez** para as suas próprias Relations: as
+> associações entre Relations que você criou (incluindo o "regresso" bidirecional) só
+> podem ser verificadas até ao fim se **todas** forem enviadas no mesmo pedido. Se
+> referenciar uma Relation **sua** que não incluiu, obtém um **aviso** "entidade não
 > encontrada" (não um erro).
+>
+> **Para desativar a fusão do catálogo incorporado**, junte `"incluirEntidadesBuiltin":
+> false` (ou o alias em inglês `"includeBuiltins": false`) ao corpo do pedido — por
+> exemplo `{ "incluirEntidadesBuiltin": false, "relations": [ ... ] }`. Nesse modo, só as
+> Relations enviadas contam como universo e referências a entidades incorporadas voltam a
+> gerar o aviso "entidade não encontrada". (Um corpo em array simples não tem onde colocar
+> esta opção, por isso funde sempre o catálogo.)
 
 ---
 
