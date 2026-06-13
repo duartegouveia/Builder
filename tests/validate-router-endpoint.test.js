@@ -10,7 +10,11 @@
  *  - POSTing that very example back to /api/validate reports valido: true
  *    (the shipped example must always pass its own validator);
  *  - the empty-payload branch returns valido: false with a `mensagem`;
- *  - a malformed-JSON body is rejected (error path) without crashing the server.
+ *  - a malformed-JSON body is rejected (error path) without crashing the server;
+ *  - GET /exemplo returns 404 with { erro } when the example file is absent
+ *    (injected via a non-existent examplePath);
+ *  - POST / returns 500 with { valido:false, erro, detalhe } when the underlying
+ *    validateModel throws (injected via a throwing validate dependency).
  *
  * A real Express app (mirroring server/index.ts's json middleware) is mounted on
  * an ephemeral port and driven with the global fetch, so the actual route
@@ -29,10 +33,10 @@ import { createValidateRouter } from '../server/validate/router.js';
 const EXAMPLE_PATH = path.join(process.cwd(), 'docs', 'exemplo-modelo-completo.json');
 
 /** Starts a throwaway server with the validate router mounted at /api/validate. */
-function startServer() {
+function startServer(deps) {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
-  app.use('/api/validate', createValidateRouter());
+  app.use('/api/validate', createValidateRouter(deps));
   const server = createServer(app);
   return new Promise((resolve) => {
     server.listen(0, () => {
@@ -138,6 +142,46 @@ test('POST with a malformed JSON body is rejected without crashing', async () =>
     // The server stays up and still serves subsequent valid requests.
     const ok = await fetch(`${base}/api/validate/exemplo`);
     assert.equal(ok.status, 200);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('GET /api/validate/exemplo returns 404 with { erro } when the example file is missing', async () => {
+  const missingPath = path.join(process.cwd(), 'docs', `__no-such-exemplo-${Date.now()}.json`);
+  assert.equal(fs.existsSync(missingPath), false, 'the injected path must not exist');
+
+  const { server, base } = await startServer({ examplePath: missingPath });
+  try {
+    const res = await fetch(`${base}/api/validate/exemplo`);
+    assert.equal(res.status, 404);
+
+    const result = await res.json();
+    assert.ok(typeof result.erro === 'string' && result.erro.length > 0,
+      'missing example should report an `erro` message');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('POST /api/validate returns 500 with { valido:false, erro, detalhe } when validateModel throws', async () => {
+  const boom = 'validateModel exploded on purpose';
+  const { server, base } = await startServer({
+    validate: () => { throw new Error(boom); },
+  });
+  try {
+    const res = await fetch(`${base}/api/validate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ relations: [] }),
+    });
+    assert.equal(res.status, 500);
+
+    const result = await res.json();
+    assert.equal(result.valido, false);
+    assert.ok(typeof result.erro === 'string' && result.erro.length > 0,
+      'a crash should report a top-level `erro` message');
+    assert.equal(result.detalhe, boom, 'the thrown message should surface as `detalhe`');
   } finally {
     await stopServer(server);
   }

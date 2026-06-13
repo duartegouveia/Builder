@@ -18,14 +18,27 @@ import { validateModel } from './validator.js';
 
 /**
  * Builds the validation router.
+ *
+ * Accepts optional dependency overrides so the error branches can be exercised
+ * in tests without touching the filesystem or the real validator. In production
+ * the defaults are used, preserving the original behavior.
+ *
+ * @param {Object} [deps] - Optional overrides.
+ * @param {(payload:*)=>Object} [deps.validate] - Model validator (defaults to {@link validateModel}).
+ * @param {string} [deps.examplePath] - Path to the bundled example JSON.
  * @returns {import('express').Router}
  */
-export function createValidateRouter() {
+export function createValidateRouter(deps = {}) {
+  const validate = typeof deps.validate === 'function' ? deps.validate : validateModel;
+  const examplePath = typeof deps.examplePath === 'string'
+    ? deps.examplePath
+    : path.join(process.cwd(), 'docs', 'exemplo-modelo-completo.json');
+
   const router = Router();
 
   router.post('/', (req, res) => {
     try {
-      const result = validateModel(req.body);
+      const result = validate(req.body);
       res.json(result);
     } catch (err) {
       res.status(500).json({
@@ -38,11 +51,10 @@ export function createValidateRouter() {
 
   router.get('/exemplo', (req, res) => {
     try {
-      const filePath = path.join(process.cwd(), 'docs', 'exemplo-modelo-completo.json');
-      if (!fs.existsSync(filePath)) {
+      if (!fs.existsSync(examplePath)) {
         return res.status(404).json({ erro: 'Exemplo não encontrado.' });
       }
-      const raw = fs.readFileSync(filePath, 'utf8');
+      const raw = fs.readFileSync(examplePath, 'utf8');
       res.type('application/json').send(raw);
     } catch (err) {
       res.status(500).json({
