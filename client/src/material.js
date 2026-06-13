@@ -21,6 +21,31 @@ import { saveCustomDeck, deleteCustomDeck, onCustomDecksChange } from './materia
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
 
+const FILTERS = ['all', 'todo', 'done'];
+const FILTER_STORAGE_KEY = 'relbuilder_material_filter_v1';
+
+function loadFilter() {
+  try {
+    const v = localStorage.getItem(FILTER_STORAGE_KEY);
+    return FILTERS.indexOf(v) >= 0 ? v : 'all';
+  } catch (_) {
+    return 'all';
+  }
+}
+
+function saveFilter(value) {
+  try { localStorage.setItem(FILTER_STORAGE_KEY, value); } catch (_) { /* ignore */ }
+}
+
+let activeFilter = loadFilter();
+
+/** Filters a list of decks according to the active completion filter. */
+function applyFilter(decks) {
+  if (activeFilter === 'todo') return decks.filter((d) => !isCompleted(d.id));
+  if (activeFilter === 'done') return decks.filter((d) => isCompleted(d.id));
+  return decks;
+}
+
 function el(tag, className, attrs) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -290,7 +315,11 @@ function renderHub() {
     return;
   }
 
+  let rendered = 0;
   groups.forEach((group) => {
+    const visibleDecks = applyFilter(group.decks);
+    if (!visibleDecks.length) return;
+    rendered += 1;
     const section = el('section', 'mat-group', { 'data-testid': 'group-' + group.key });
     const titleRow = el('div', 'mat-group__head');
     titleRow.append(el('h2', 'mat-group__title', { text: groupLabel(group.label) }));
@@ -300,10 +329,40 @@ function renderHub() {
     titleRow.append(chip);
     section.append(titleRow);
     const cards = el('div', 'mat-card-grid');
-    group.decks.forEach((deck) => cards.append(buildDeckCard(deck)));
+    visibleDecks.forEach((deck) => cards.append(buildDeckCard(deck)));
     section.append(cards);
     grid.append(section);
   });
+
+  if (!rendered) {
+    grid.append(el('p', 'mat-empty', { text: tUI('material.empty.filter') }));
+  }
+}
+
+function renderFilter() {
+  const host = document.getElementById('material-filter');
+  if (!host) return;
+  host.innerHTML = '';
+  host.append(el('span', 'mat-filter__label', { text: tUI('material.filter.label') + ':' }));
+  const group = el('div', 'mat-filter__group', { role: 'group', 'aria-label': tUI('material.filter.label') });
+  FILTERS.forEach((filter) => {
+    const active = filter === activeFilter;
+    const btn = el('button', 'mat-filter__btn' + (active ? ' is-active' : ''), {
+      type: 'button',
+      'data-testid': 'filter-' + filter,
+      'aria-pressed': active ? 'true' : 'false',
+      text: tUI('material.filter.' + filter),
+    });
+    btn.addEventListener('click', () => {
+      if (activeFilter === filter) return;
+      activeFilter = filter;
+      saveFilter(filter);
+      renderFilter();
+      renderHub();
+    });
+    group.append(btn);
+  });
+  host.append(group);
 }
 
 function renderLensTabs() {
@@ -412,6 +471,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyChrome();
   renderAuthorTools();
   renderLensTabs();
+  renderFilter();
   renderHeaderProgress();
   renderHub();
 
@@ -419,11 +479,13 @@ document.addEventListener('DOMContentLoaded', () => {
     applyChrome();
     renderAuthorTools();
     renderLensTabs();
+    renderFilter();
     renderHeaderProgress();
     renderHub();
   });
 
   onCompletionChange(() => {
+    renderFilter();
     renderHeaderProgress();
     renderHub();
   });

@@ -67,6 +67,49 @@
   border-bottom-color: var(--primary);
 }
 
+/* ----------------------------------------------------------------- Filter */
+.mat-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.mat-filter__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+}
+
+.mat-filter__group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full, 999px);
+  overflow: hidden;
+  background: var(--surface-muted, var(--surface));
+}
+
+.mat-filter__btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition-colors);
+  white-space: nowrap;
+}
+
+.mat-filter__btn:hover { color: var(--text-primary); }
+
+.mat-filter__btn.is-active {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+}
+
 /* --------------------------------------------------------------- Progress */
 .material-header__progress {
   margin-top: var(--space-2);
