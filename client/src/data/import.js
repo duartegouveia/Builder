@@ -13,13 +13,170 @@ import { getAttDisplayName } from '../core/attribute-display.js';
  * @param {Array} row - The imported row array (mutated when corrections apply).
  * @returns {{hasErrors:boolean, corrected:boolean, errors:Array}}
  */
-function validateImportedRow(st, row) {
+export function validateImportedRow(st, row) {
   const vr = evaluateRow(st, row, {
     excludeRowIdx: -1,
     getAtt: (s, c) => getAtt(s, c),
     getLabel: (s, c) => getAttDisplayName(s, c),
   });
   return { hasErrors: vr.hasErrors, corrected: vr.corrections.length > 0, errors: vr.errors };
+}
+
+/**
+ * Imports parsed rows into a regular (non-virtual) relation.
+ *
+ * For each source row it maps source columns to destination columns, converts
+ * the values, runs the severity-based field validation (auto-applying
+ * corrections in place and rejecting rows that have errors), and appends each
+ * accepted row to `st.relation.items` with a contiguous id. Pure and
+ * dependency-injected so it can be unit-tested without a DOM.
+ *
+ * @param {Object} st - Relation state (mutated: accepted rows are pushed).
+ * @param {{rows:Array<Array>}} table - Parsed table whose `rows` are imported.
+ * @param {Array<{srcIdx:number, destSelect:{value:string}}>} columnMapping -
+ *   Source-column → destination-column mapping (destSelect.value is the dest name).
+ * @param {{convertValue?:Function}} [deps] - `convertValue(value, kind)` hook.
+ * @returns {{imported:number, corrected:number, rejected:number, sampleErrors:Array}}
+ */
+export function importRowsIntoRelation(st, table, columnMapping, deps) {
+  const convertValue = deps && deps.convertValue;
+  const destCols = Object.keys(st.relation.columns);
+  const destKinds = Object.values(st.relation.columns);
+  const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
+
+  const maxId = st.relation.items.reduce((max, row) => {
+    if (idColIdx >= 0) {
+      const val = parseInt(row[idColIdx]);
+      return isNaN(val) ? max : Math.max(max, val);
+    }
+    return max;
+  }, 0);
+  let nextId = maxId + 1;
+  let imported = 0;
+  let corrected = 0;
+  let rejected = 0;
+  const sampleErrors = [];
+
+  table.rows.forEach(srcRow => {
+    const newRow = new Array(destCols.length).fill('');
+
+    columnMapping.forEach(({ srcIdx, destSelect }) => {
+      const destCol = destSelect.value;
+      if (!destCol) return;
+      const destIdx = destCols.indexOf(destCol);
+      if (destIdx < 0 || destKinds[destIdx] === 'id') return;
+
+      let val = srcIdx < srcRow.length ? srcRow[srcIdx] : '';
+      if (convertValue) val = convertValue(val, destKinds[destIdx]);
+      newRow[destIdx] = val;
+    });
+
+    // Run the same severity-based validation as the manual save flows.
+    // Corrections are applied in place; rows with errors are skipped.
+    const vres = validateImportedRow(st, newRow);
+    if (vres.hasErrors) {
+      rejected++;
+      if (sampleErrors.length < 5) sampleErrors.push(...vres.errors);
+      return;
+    }
+    if (vres.corrected) corrected++;
+
+    // Assign the id only after validation passes so ids stay contiguous.
+    if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
+
+    st.relation.items.push(newRow);
+    imported++;
+  });
+
+  return { imported, corrected, rejected, sampleErrors };
+}
+
+/**
+ * Converts, validates and routes a single source row into a join's source
+ * relations. No mutation happens on failure (conversion/validation/write-back),
+ * so a failed row can be safely edited and reprocessed. Pure and
+ * dependency-injected so it can be unit-tested without a DOM.
+ *
+ * @param {Object} st - Relation state (st.relation is the virtual relation).
+ * @param {Array} srcRow - Raw source values aligned to the parsed table headers.
+ * @param {Array<{srcIdx:number, destCol:string, destIdx:number, kind:string}>} joinFields -
+ *   Mapped, editable destination fields for the join import.
+ * @param {Object} matchConfig - Per-segment match configuration.
+ * @param {{convertValue?:Function, createVirtualRecord:Function}} deps
+ * @returns {{ok:boolean, reason?:string, detail?:string, errors?:Array, corrected?:boolean, matched?:boolean}}
+ */
+export function processJoinRow(st, srcRow, joinFields, matchConfig, deps) {
+  const convertValue = deps && deps.convertValue;
+  const createVirtualRecord = deps && deps.createVirtualRecord;
+  const destColCount = Object.keys(st.relation.columns).length;
+  const newRow = new Array(destColCount).fill(null);
+  let conversionError = null;
+
+  joinFields.forEach(f => {
+    let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
+    if (convertValue) {
+      try {
+        val = convertValue(val, f.kind);
+      } catch (e) {
+        if (!conversionError) conversionError = f.destCol;
+        return;
+      }
+    }
+    newRow[f.destIdx] = val;
+  });
+
+  if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+
+  // Validate (and auto-correct) before routing the row to its source relations.
+  const vres = validateImportedRow(st, newRow);
+  if (vres.hasErrors) {
+    const first = (vres.errors[0] && vres.errors[0].message) || '';
+    return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+  }
+
+  const res = createVirtualRecord(st.relation, newRow, matchConfig);
+  if (res && res.ok) {
+    return { ok: true, corrected: vres.corrected, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
+  }
+  return { ok: false, reason: (res && res.reason) || 'unknown' };
+}
+
+/**
+ * Imports parsed rows into a virtual (join) relation by routing each row to its
+ * source relations via {@link processJoinRow}. Returns the success/correction/
+ * match counts plus the per-row failures (each keeping its raw source row) so
+ * callers can report results and offer a per-row retry. Pure and DI.
+ *
+ * @param {Object} st - Relation state (st.relation is the virtual relation).
+ * @param {{rows:Array<Array>}} table - Parsed table whose `rows` are imported.
+ * @param {Array} joinFields - Mapped editable destination fields for the join.
+ * @param {Object} matchConfig - Per-segment match configuration.
+ * @param {{convertValue?:Function, createVirtualRecord:Function}} deps
+ * @returns {{imported:number, corrected:number, matched:number, updated:number, failures:Array, sampleErrors:Array}}
+ */
+export function importRowsIntoJoin(st, table, joinFields, matchConfig, deps) {
+  let imported = 0;
+  let corrected = 0;
+  let matched = 0;
+  let updated = 0;
+  const failures = [];
+  const sampleErrors = [];
+
+  table.rows.forEach((srcRow, rowIdx) => {
+    const res = processJoinRow(st, srcRow, joinFields, matchConfig, deps);
+    if (res.ok) {
+      imported++;
+      if (res.corrected) corrected++;
+      if (res.matched) matched++;
+      if (res.updated) updated++;
+    } else {
+      if (res.errors && sampleErrors.length < 5) sampleErrors.push(...res.errors);
+      // Keep the raw source row so the user can edit and retry just this row.
+      failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, srcRow: srcRow.slice() });
+    }
+  });
+
+  return { imported, corrected, matched, updated, failures, sampleErrors };
 }
 
 /**
@@ -584,48 +741,9 @@ export function showImportDialog(st) {
     return { destCols, fields };
   }
 
-  /**
-   * Converts, validates and routes a single source row into the join's source
-   * relations. No mutation happens on failure (conversion/validation/write-back),
-   * so a failed row can be safely edited and reprocessed.
-   * @param {Array} srcRow - Raw source values aligned to the parsed table headers.
-   * @param {Object} matchConfig - Per-segment match configuration.
-   * @returns {{ok:boolean, reason?:string, detail?:string, errors?:Array, corrected?:boolean, matched?:boolean}}
-   */
-  function processJoinRow(srcRow, matchConfig) {
-    const destColCount = Object.keys(st.relation.columns).length;
-    const createVirtualRecord = _rb('createVirtualRecord');
-    const convertValue = _rb('convertValue');
-    const newRow = new Array(destColCount).fill(null);
-    let conversionError = null;
-
-    joinFields.forEach(f => {
-      let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
-      if (convertValue) {
-        try {
-          val = convertValue(val, f.kind);
-        } catch (e) {
-          if (!conversionError) conversionError = f.destCol;
-          return;
-        }
-      }
-      newRow[f.destIdx] = val;
-    });
-
-    if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
-
-    // Validate (and auto-correct) before routing the row to its source relations.
-    const vres = validateImportedRow(st, newRow);
-    if (vres.hasErrors) {
-      const first = (vres.errors[0] && vres.errors[0].message) || '';
-      return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
-    }
-
-    const res = createVirtualRecord(st.relation, newRow, matchConfig);
-    if (res && res.ok) {
-      return { ok: true, corrected: vres.corrected, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
-    }
-    return { ok: false, reason: (res && res.reason) || 'unknown' };
+  /** Resolves the write-back dependencies for the join import functions. */
+  function joinDeps() {
+    return { convertValue: _rb('convertValue'), createVirtualRecord: _rb('createVirtualRecord') };
   }
 
   function importIntoJoin() {
@@ -651,30 +769,13 @@ export function showImportDialog(st) {
     // Snapshot the per-segment match configuration (segmentId → source-column idx).
     joinMatchConfig = { ...matchBySegment };
 
-    let ok = 0;
-    let correctedCount = 0;
-    let matchedRecords = 0;
-    let updatedRecords = 0;
-    const failures = [];
-    const sampleErrors = [];
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
 
-    currentTable.rows.forEach((srcRow, rowIdx) => {
-      const res = processJoinRow(srcRow, joinMatchConfig);
-      if (res.ok) {
-        ok++;
-        if (res.corrected) correctedCount++;
-        if (res.matched) matchedRecords++;
-        if (res.updated) updatedRecords++;
-      } else {
-        if (res.errors && sampleErrors.length < 5) sampleErrors.push(...res.errors);
-        // Keep the raw source row so the user can edit and retry just this row.
-        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, srcRow: srcRow.slice() });
-      }
-    });
+    const { imported: ok, corrected: correctedCount, matched: matchedRecords, updated: updatedRecords, failures, sampleErrors } =
+      importRowsIntoJoin(st, currentTable, joinFields, joinMatchConfig, joinDeps());
 
     const failed = failures.length;
     const rejectedCount = failures.filter(f => f.reason === 'validation_error').length;
@@ -767,7 +868,7 @@ export function showImportDialog(st) {
       let succeeded = 0;
       const remaining = [];
       currentFailures.forEach(f => {
-        const res = processJoinRow(f.srcRow, joinMatchConfig);
+        const res = processJoinRow(st, f.srcRow, joinFields, joinMatchConfig, joinDeps());
         if (res.ok) {
           succeeded++;
           totalOk++;
@@ -886,54 +987,8 @@ export function showImportDialog(st) {
       return;
     }
 
-    const destCols = Object.keys(st.relation.columns);
-    const destKinds = Object.values(st.relation.columns);
-    let newItemsCount = 0;
-
-    const maxId = st.relation.items.reduce((max, row) => {
-      const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
-      if (idColIdx >= 0) {
-        const val = parseInt(row[idColIdx]);
-        return isNaN(val) ? max : Math.max(max, val);
-      }
-      return max;
-    }, 0);
-    let nextId = maxId + 1;
-    let correctedCount = 0;
-    let rejectedCount = 0;
-    const sampleErrors = [];
-
-    currentTable.rows.forEach(srcRow => {
-      const newRow = new Array(destCols.length).fill('');
-      const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
-
-      columnMapping.forEach(({ srcIdx, destSelect }) => {
-        const destCol = destSelect.value;
-        if (!destCol) return;
-        const destIdx = destCols.indexOf(destCol);
-        if (destIdx < 0 || destKinds[destIdx] === 'id') return;
-
-        let val = srcIdx < srcRow.length ? srcRow[srcIdx] : '';
-        val = _rb('convertValue')(val, destKinds[destIdx]);
-        newRow[destIdx] = val;
-      });
-
-      // Run the same severity-based validation as the manual save flows.
-      // Corrections are applied in place; rows with errors are skipped.
-      const vres = validateImportedRow(st, newRow);
-      if (vres.hasErrors) {
-        rejectedCount++;
-        if (sampleErrors.length < 5) sampleErrors.push(...vres.errors);
-        return;
-      }
-      if (vres.corrected) correctedCount++;
-
-      // Assign the id only after validation passes so ids stay contiguous.
-      if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
-
-      st.relation.items.push(newRow);
-      newItemsCount++;
-    });
+    const { imported: newItemsCount, corrected: correctedCount, rejected: rejectedCount, sampleErrors } =
+      importRowsIntoRelation(st, currentTable, columnMapping, { convertValue: _rb('convertValue') });
 
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
