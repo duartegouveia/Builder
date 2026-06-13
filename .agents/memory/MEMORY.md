@@ -32,3 +32,4 @@
 - [Deck card preview testing](deck-card-preview-testing.md) — material.js isn't node-importable (CSS imports); preview/thumbnail builders extracted to material/deck-card.js so they're unit-testable; mounted decks must be destroyed (exit button) to clear the engine's 1s timer or the test process hangs.
 - [Decks store needs Postgres](decks-store-postgres.md) — material-decks-server tests 500 with "relation decks does not exist" until `npm run db:push`; deck store moved from in-memory to Drizzle/Postgres.
 - [escapeHtml vs fake-dom](escapehtml-fake-dom.md) — escapeHtml round-trips textContent→innerHTML through a DOM node; fake-dom doesn't reflect it (returns ''), so extracted render modules must inject escapeHtml as a dep.
+- [Derived section inline-validation testing](derived-section-testing.md) — buildDerivedSectionImpl ctx-extraction for jsdom tests; empty formula stays silent inline (only save-time rejects).
