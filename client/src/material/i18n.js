@@ -76,6 +76,7 @@ export const UI_STRINGS = {
   'material.level.avancado': { pt: 'Avançado', en: 'Advanced' },
   'material.card.minutes': { pt: 'min', en: 'min' },
   'material.card.slides': { pt: 'slides', en: 'slides' },
+  'material.card.preview': { pt: 'Primeiro slide', en: 'First slide' },
   'material.action.present': { pt: 'Apresentar', en: 'Present' },
   'material.action.handout': { pt: 'Folha de apoio', en: 'Handout' },
   'material.action.example': { pt: 'Abrir exemplo', en: 'Open example' },

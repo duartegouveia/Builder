@@ -112,6 +112,43 @@ function openHandout(deck) {
 
 /* ---------------------------------------------------------------- Deck card */
 
+/**
+ * Extracts a short, plain-text "hook" from the first slide so presenters can peek at
+ * what a deck opens with before entering full presentation mode.
+ * @param {object} slide - The first slide of a deck.
+ * @param {string} lang
+ * @returns {string} A single-line hook, or '' if none can be derived.
+ */
+function firstSlideHook(slide, lang) {
+  if (!slide) return '';
+  if (slide.subtitle) return L(slide.subtitle, lang);
+  const body = slide.body;
+  if (Array.isArray(body) && body.length) return L(body[0], lang);
+  if (body) return L(body, lang);
+  return '';
+}
+
+/**
+ * Builds a compact first-slide preview block for a deck card.
+ * @param {object} deck
+ * @param {string} lang
+ * @returns {HTMLElement|null}
+ */
+function buildDeckPreview(deck, lang) {
+  const slides = Array.isArray(deck.slides) ? deck.slides : [];
+  const first = slides[0];
+  if (!first) return null;
+
+  const preview = el('div', 'mat-card__preview', { 'data-testid': 'deck-preview-' + deck.id });
+  preview.append(el('span', 'mat-card__preview-label', { text: tUI('material.card.preview') }));
+  preview.append(el('p', 'mat-card__preview-title', { text: L(first.title, lang) }));
+
+  const hook = firstSlideHook(first, lang);
+  if (hook) preview.append(el('p', 'mat-card__preview-hook', { text: hook }));
+
+  return preview;
+}
+
 function buildDeckCard(deck) {
   const lang = getLang();
   const card = el('div', 'mat-card', { 'data-testid': 'deck-card-' + deck.id });
@@ -129,6 +166,9 @@ function buildDeckCard(deck) {
   metaRow.append(el('span', 'mat-dot-sep', { text: '·' }));
   metaRow.append(el('span', null, { text: (deck.slides ? deck.slides.length : 0) + ' ' + tUI('material.card.slides') }));
   card.append(metaRow);
+
+  const preview = buildDeckPreview(deck, lang);
+  if (preview) card.append(preview);
 
   const actions = el('div', 'mat-card__actions');
   const btnPresent = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-present-' + deck.id, text: tUI('material.action.present') });
