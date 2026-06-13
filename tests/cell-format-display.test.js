@@ -24,6 +24,7 @@ globalThis.t = (k) => k;
 globalThis.tf = (k) => k;
 
 const { formatCellValue } = await import('../client/src/core/cell-format.js');
+const { state } = await import('../client/src/core/state.js');
 
 /* ------------------------------- empties --------------------------------- */
 
@@ -89,10 +90,93 @@ test('formatCellValue: short textarea is shown without an ellipsis', () => {
 
 /* ----------------------------- select / radio ---------------------------- */
 
+// The select/radio branch resolves the saved key against the column's options
+// via getColumnOptions(state, ...), reading the imported `state` singleton (not
+// the `st` argument). These tests seed `state.options` so the labeled-option
+// branch (the common real case) is exercised, not just the raw-key fallback.
+
 test('formatCellValue: select with no matching option falls back to the raw key', () => {
   const out = formatCellValue('UNKNOWN', 'select', 'noSuchCol', null);
   assert.ok(out.includes('select-display-key'));
   assert.ok(out.includes('UNKNOWN'));
+});
+
+test('formatCellValue: select resolves a saved key to its option label', () => {
+  state.options = { status: { open: 'Open', closed: 'Closed' } };
+  try {
+    const out = formatCellValue('open', 'select', 'status', null);
+    assert.ok(out.includes('select-display'), 'uses the select-display span');
+    assert.ok(!out.includes('select-display-key'), 'not the raw-key fallback');
+    assert.ok(out.includes('Open'), 'shows the option label');
+    assert.ok(!out.includes('>open<'), 'does not show the raw key as the label');
+  } finally {
+    state.options = {};
+  }
+});
+
+test('formatCellValue: radio resolves a saved key to its option label with the radio span', () => {
+  state.options = { priority: { hi: 'High', lo: 'Low' } };
+  try {
+    const out = formatCellValue('hi', 'radio', 'priority', null);
+    assert.ok(out.includes('radio-display'), 'uses the radio-display span');
+    assert.ok(!out.includes('select-display-key'), 'not the raw-key fallback');
+    assert.ok(out.includes('High'), 'shows the option label, not the key');
+  } finally {
+    state.options = {};
+  }
+});
+
+test('formatCellValue: select still falls back to the raw key when that key is absent from the options', () => {
+  state.options = { status: { open: 'Open' } };
+  try {
+    const out = formatCellValue('archived', 'select', 'status', null);
+    assert.ok(out.includes('select-display-key'), 'unknown key uses the fallback span');
+    assert.ok(out.includes('archived'), 'shows the unresolved raw key');
+  } finally {
+    state.options = {};
+  }
+});
+
+test('formatCellValue: multi-value select renders each saved key as its label, joined with <br>', () => {
+  state.options = { tags: { a: 'Alpha', b: 'Beta', c: 'Gamma' } };
+  try {
+    const out = formatCellValue(['a', 'c'], 'multi_select', 'tags', null);
+    assert.equal(out, '<span class="select-display">Alpha</span><br><span class="select-display">Gamma</span>');
+  } finally {
+    state.options = {};
+  }
+});
+
+test('formatCellValue: a single multi-value select value still resolves to its label', () => {
+  state.options = { tags: { a: 'Alpha', b: 'Beta' } };
+  try {
+    const out = formatCellValue('b', 'multi_select', 'tags', null);
+    assert.ok(out.includes('select-display'));
+    assert.ok(out.includes('Beta'));
+    assert.ok(!out.includes('select-display-key'));
+  } finally {
+    state.options = {};
+  }
+});
+
+test('formatCellValue: inline att options on the relation are i18n-resolved to the current language', () => {
+  const prevLang = global.window.currentLang;
+  global.window.currentLang = 'pt';
+  state.relation = {
+    columns: {
+      kind: { attribute_kind: ['select'], options: { x: { pt: 'Caixa', en: 'Box' } } }
+    }
+  };
+  try {
+    const out = formatCellValue('x', 'select', 'kind', null);
+    assert.ok(out.includes('select-display'));
+    assert.ok(out.includes('Caixa'), 'resolves the pt label');
+    assert.ok(!out.includes('Box'), 'does not leak the other-language label');
+    assert.ok(!out.includes('select-display-key'), 'not the raw-key fallback');
+  } finally {
+    state.relation = null;
+    global.window.currentLang = prevLang;
+  }
 });
 
 /* ------------------------------- password -------------------------------- */
