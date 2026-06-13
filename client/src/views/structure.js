@@ -684,6 +684,297 @@ export function lastMemberOf(st, containerName, excludeName) {
  * @param {Object} st - The relation state object containing columnNames, relation.columns, columnTypes, etc.
  * @returns {Array<Object>} Array of row descriptor objects, one per column.
  */
+/**
+ * Guided editor for a bundle attribute's `members` list. Renders one card per
+ * member (name, kind, label, flags) and, for `select` members, a {value: label}
+ * options editor. Persists a deep clone of the normalized members through `persist`.
+ * Module-level (no outer captures) so it is reusable and unit-testable.
+ */
+export function buildBundleMembersEditor(parent, curVal, persist) {
+    const LEAF_KINDS = ['string', 'textarea', 'int', 'float', 'number', 'boolean', 'date', 'datetime', 'time', 'select', 'color', 'email', 'url', 'tel'];
+
+    // Non-destructive normalization (see normalizeBundleMember): preserves any
+    // member properties not surfaced by this form (e.g. select `options`).
+    const members = Array.isArray(curVal) ? curVal.map(normalizeBundleMember) : [];
+
+    const save = () => persist(JSON.parse(JSON.stringify(members)));
+
+    const wrap = document.createElement('div');
+    wrap.className = 'structure-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = t('relation.structure.bundle_members');
+    wrap.appendChild(lbl);
+    const listWrap = document.createElement('div');
+    listWrap.className = 'structure-bundle-member-list';
+    wrap.appendChild(listWrap);
+    parent.appendChild(wrap);
+
+    const renderMembers = () => {
+      listWrap.innerHTML = '';
+      if (members.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'structure-fv-empty';
+        empty.textContent = t('relation.structure.no_members');
+        listWrap.appendChild(empty);
+      }
+      members.forEach((m, mi) => {
+        const card = document.createElement('div');
+        card.className = 'structure-bundle-member';
+
+        const head = document.createElement('div');
+        head.className = 'structure-bundle-member-head';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'structure-bundle-member-name';
+        nameInput.placeholder = t('relation.structure.member_name');
+        nameInput.value = m.name || '';
+        nameInput.addEventListener('input', () => { members[mi].name = nameInput.value; save(); });
+        head.appendChild(nameInput);
+
+        const isBundle = m.attribute_kind === 'bundle';
+        const kindSel = document.createElement('select');
+        kindSel.className = 'structure-bundle-member-kind';
+        kindSel.title = t('relation.structure.member_kind');
+        kindSel.disabled = isBundle;
+        LEAF_KINDS.forEach(k => {
+          const o = document.createElement('option');
+          o.value = k; o.textContent = translateKind(k);
+          if (!isBundle && k === m.attribute_kind) o.selected = true;
+          kindSel.appendChild(o);
+        });
+        kindSel.addEventListener('change', () => {
+          members[mi].attribute_kind = kindSel.value;
+          if (kindSel.value !== 'select') delete members[mi].options;
+          save();
+          renderMembers();
+        });
+        head.appendChild(kindSel);
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'structure-fv-del';
+        upBtn.textContent = '↑';
+        upBtn.title = t('relation.structure.member_up');
+        upBtn.disabled = mi === 0;
+        upBtn.addEventListener('click', () => {
+          if (mi === 0) return;
+          const tmp = members[mi - 1]; members[mi - 1] = members[mi]; members[mi] = tmp;
+          save(); renderMembers();
+        });
+        head.appendChild(upBtn);
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'structure-fv-del';
+        downBtn.textContent = '↓';
+        downBtn.title = t('relation.structure.member_down');
+        downBtn.disabled = mi === members.length - 1;
+        downBtn.addEventListener('click', () => {
+          if (mi === members.length - 1) return;
+          const tmp = members[mi + 1]; members[mi + 1] = members[mi]; members[mi] = tmp;
+          save(); renderMembers();
+        });
+        head.appendChild(downBtn);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'structure-fv-del';
+        del.textContent = '✕';
+        del.title = t('relation.structure.member_remove');
+        del.addEventListener('click', () => { members.splice(mi, 1); save(); renderMembers(); });
+        head.appendChild(del);
+
+        card.appendChild(head);
+
+        buildMemberLabelEditorImpl(card, members[mi], save);
+
+        const flags = document.createElement('div');
+        flags.className = 'structure-bundle-member-flags';
+
+        const omitLabel = document.createElement('label');
+        omitLabel.className = 'structure-bundle-member-flag';
+        const omitCb = document.createElement('input');
+        omitCb.type = 'checkbox';
+        omitCb.checked = m.omit_label_in_composite === true;
+        omitCb.addEventListener('change', () => {
+          if (omitCb.checked) members[mi].omit_label_in_composite = true;
+          else delete members[mi].omit_label_in_composite;
+          save();
+        });
+        omitLabel.appendChild(omitCb);
+        omitLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_omit_label')));
+        flags.appendChild(omitLabel);
+
+        const nestLabel = document.createElement('label');
+        nestLabel.className = 'structure-bundle-member-flag';
+        const nestCb = document.createElement('input');
+        nestCb.type = 'checkbox';
+        nestCb.checked = isBundle;
+        nestCb.addEventListener('change', () => {
+          if (nestCb.checked) {
+            members[mi].attribute_kind = 'bundle';
+            if (!Array.isArray(members[mi].members)) members[mi].members = [];
+          } else {
+            members[mi].attribute_kind = 'string';
+            delete members[mi].members;
+          }
+          save(); renderMembers();
+        });
+        nestLabel.appendChild(nestCb);
+        nestLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_nested_bundle')));
+        flags.appendChild(nestLabel);
+
+        card.appendChild(flags);
+
+        if (!isBundle && m.attribute_kind === 'select') {
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'structure-bundle-member-options';
+          const optsLbl = document.createElement('div');
+          optsLbl.className = 'structure-section-hint';
+          optsLbl.textContent = t('relation.structure.member_options');
+          optsWrap.appendChild(optsLbl);
+
+          const optsList = document.createElement('div');
+          optsList.className = 'structure-bundle-option-list';
+          optsWrap.appendChild(optsList);
+
+          const renderOptions = () => {
+            optsList.innerHTML = '';
+            const pairs = (members[mi].options && typeof members[mi].options === 'object')
+              ? Object.entries(members[mi].options) : [];
+            if (pairs.length === 0) {
+              const empty = document.createElement('div');
+              empty.className = 'structure-fv-empty';
+              empty.textContent = t('relation.structure.no_options');
+              optsList.appendChild(empty);
+            }
+            // Edit a snapshot array of [value, label] pairs, then rebuild the
+            // map so blank/duplicate values during typing don't drop entries.
+            // The label may be a per-language i18n object or a plain string.
+            const arr = pairs.map(([v, l]) => [v, l]);
+            const commit = () => {
+              const map = {};
+              arr.forEach(([v, l]) => { if (v !== '') map[v] = l; });
+              members[mi].options = map;
+              save();
+            };
+            const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+            arr.forEach((pair, oi) => {
+              const row = document.createElement('div');
+              row.className = 'structure-bundle-option-row';
+
+              const valInput = document.createElement('input');
+              valInput.type = 'text';
+              valInput.className = 'structure-bundle-option-value';
+              valInput.placeholder = t('relation.structure.member_option_value');
+              valInput.value = pair[0];
+              valInput.addEventListener('input', () => { arr[oi][0] = valInput.value; commit(); });
+              row.appendChild(valInput);
+
+              // Per-language label editor: collapses to a plain string when a
+              // single language is filled, an i18n object when several are, or
+              // an empty string when none — keeping the { value: label } shape.
+              const lab = pair[1];
+              const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
+                ? lab
+                : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+              const labContainer = document.createElement('div');
+              labContainer.className = 'structure-bundle-option-label structure-i18n-container';
+              i18nLangs.forEach(lang => {
+                const langRow = document.createElement('div');
+                langRow.className = 'structure-i18n-row';
+                const langLabel = document.createElement('span');
+                langLabel.className = 'structure-i18n-lang';
+                langLabel.textContent = lang;
+                langRow.appendChild(langLabel);
+                const labInput = document.createElement('input');
+                labInput.type = 'text';
+                labInput.className = 'structure-i18n-input';
+                labInput.value = i18nObj[lang] || '';
+                labInput.placeholder = t('relation.structure.member_option_label');
+                labInput.addEventListener('input', () => {
+                  const updated = {};
+                  labContainer.querySelectorAll('.structure-i18n-row').forEach(r => {
+                    const lg = r.querySelector('.structure-i18n-lang').textContent;
+                    const v = r.querySelector('.structure-i18n-input').value;
+                    if (v) updated[lg] = v;
+                  });
+                  const keys = Object.keys(updated);
+                  if (keys.length === 0) arr[oi][1] = '';
+                  else if (keys.length === 1) arr[oi][1] = updated[keys[0]];
+                  else arr[oi][1] = updated;
+                  commit();
+                });
+                langRow.appendChild(labInput);
+                labContainer.appendChild(langRow);
+              });
+              row.appendChild(labContainer);
+
+              const delOpt = document.createElement('button');
+              delOpt.type = 'button';
+              delOpt.className = 'structure-fv-del';
+              delOpt.textContent = '✕';
+              delOpt.title = t('relation.structure.member_option_remove');
+              delOpt.addEventListener('click', () => { arr.splice(oi, 1); commit(); renderOptions(); });
+              row.appendChild(delOpt);
+
+              optsList.appendChild(row);
+            });
+          };
+          renderOptions();
+
+          const addOpt = document.createElement('button');
+          addOpt.type = 'button';
+          addOpt.className = 'structure-fv-add';
+          addOpt.textContent = t('relation.structure.member_option_add');
+          addOpt.addEventListener('click', () => {
+            if (!members[mi].options || typeof members[mi].options !== 'object') members[mi].options = {};
+            // Stage a blank key so the new row renders; commit() ignores empty values until filled.
+            const map = { ...members[mi].options };
+            let key = '';
+            while (key in map) key += ' ';
+            map[key] = '';
+            members[mi].options = map;
+            save();
+            renderOptions();
+          });
+          optsWrap.appendChild(addOpt);
+
+          card.appendChild(optsWrap);
+        }
+
+        if (isBundle) {
+          const subWrap = document.createElement('div');
+          subWrap.className = 'structure-bundle-member-sub';
+          const subLbl = document.createElement('div');
+          subLbl.className = 'structure-section-hint';
+          subLbl.textContent = t('relation.structure.member_sub');
+          subWrap.appendChild(subLbl);
+          buildBundleMembersEditor(subWrap, members[mi].members || [], (sub) => {
+            members[mi].members = sub;
+            save();
+          });
+          card.appendChild(subWrap);
+        }
+
+        listWrap.appendChild(card);
+      });
+    };
+
+    renderMembers();
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'structure-fv-add';
+    addBtn.textContent = t('relation.structure.member_add');
+    addBtn.addEventListener('click', () => {
+      members.push({ name: '', attribute_kind: 'string' });
+      save(); renderMembers();
+    });
+    wrap.appendChild(addBtn);
+}
+
 export function buildStructureColumnRows(st) {
   const rows = [];
   if (!st.columnNames || !st.relation?.columns) return rows;
@@ -2951,290 +3242,6 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
    * @param {Array} curVal - Current member descriptor list (att.bundle.members)
    * @param {function(Array):void} persist - Persists the new members array
    */
-  const buildBundleMembersEditor = (parent, curVal, persist) => {
-    const LEAF_KINDS = ['string', 'textarea', 'int', 'float', 'number', 'boolean', 'date', 'datetime', 'time', 'select', 'color', 'email', 'url', 'tel'];
-
-    // Non-destructive normalization (see normalizeBundleMember): preserves any
-    // member properties not surfaced by this form (e.g. select `options`).
-    const members = Array.isArray(curVal) ? curVal.map(normalizeBundleMember) : [];
-
-    const save = () => persist(JSON.parse(JSON.stringify(members)));
-
-    const wrap = document.createElement('div');
-    wrap.className = 'structure-field';
-    const lbl = document.createElement('label');
-    lbl.textContent = t('relation.structure.bundle_members');
-    wrap.appendChild(lbl);
-    const listWrap = document.createElement('div');
-    listWrap.className = 'structure-bundle-member-list';
-    wrap.appendChild(listWrap);
-    parent.appendChild(wrap);
-
-    const renderMembers = () => {
-      listWrap.innerHTML = '';
-      if (members.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'structure-fv-empty';
-        empty.textContent = t('relation.structure.no_members');
-        listWrap.appendChild(empty);
-      }
-      members.forEach((m, mi) => {
-        const card = document.createElement('div');
-        card.className = 'structure-bundle-member';
-
-        const head = document.createElement('div');
-        head.className = 'structure-bundle-member-head';
-
-        const nameInput = document.createElement('input');
-        nameInput.type = 'text';
-        nameInput.className = 'structure-bundle-member-name';
-        nameInput.placeholder = t('relation.structure.member_name');
-        nameInput.value = m.name || '';
-        nameInput.addEventListener('input', () => { members[mi].name = nameInput.value; save(); });
-        head.appendChild(nameInput);
-
-        const isBundle = m.attribute_kind === 'bundle';
-        const kindSel = document.createElement('select');
-        kindSel.className = 'structure-bundle-member-kind';
-        kindSel.title = t('relation.structure.member_kind');
-        kindSel.disabled = isBundle;
-        LEAF_KINDS.forEach(k => {
-          const o = document.createElement('option');
-          o.value = k; o.textContent = translateKind(k);
-          if (!isBundle && k === m.attribute_kind) o.selected = true;
-          kindSel.appendChild(o);
-        });
-        kindSel.addEventListener('change', () => {
-          members[mi].attribute_kind = kindSel.value;
-          if (kindSel.value !== 'select') delete members[mi].options;
-          save();
-          renderMembers();
-        });
-        head.appendChild(kindSel);
-
-        const upBtn = document.createElement('button');
-        upBtn.type = 'button';
-        upBtn.className = 'structure-fv-del';
-        upBtn.textContent = '↑';
-        upBtn.title = t('relation.structure.member_up');
-        upBtn.disabled = mi === 0;
-        upBtn.addEventListener('click', () => {
-          if (mi === 0) return;
-          const tmp = members[mi - 1]; members[mi - 1] = members[mi]; members[mi] = tmp;
-          save(); renderMembers();
-        });
-        head.appendChild(upBtn);
-
-        const downBtn = document.createElement('button');
-        downBtn.type = 'button';
-        downBtn.className = 'structure-fv-del';
-        downBtn.textContent = '↓';
-        downBtn.title = t('relation.structure.member_down');
-        downBtn.disabled = mi === members.length - 1;
-        downBtn.addEventListener('click', () => {
-          if (mi === members.length - 1) return;
-          const tmp = members[mi + 1]; members[mi + 1] = members[mi]; members[mi] = tmp;
-          save(); renderMembers();
-        });
-        head.appendChild(downBtn);
-
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'structure-fv-del';
-        del.textContent = '✕';
-        del.title = t('relation.structure.member_remove');
-        del.addEventListener('click', () => { members.splice(mi, 1); save(); renderMembers(); });
-        head.appendChild(del);
-
-        card.appendChild(head);
-
-        buildMemberLabelEditorImpl(card, members[mi], save);
-
-        const flags = document.createElement('div');
-        flags.className = 'structure-bundle-member-flags';
-
-        const omitLabel = document.createElement('label');
-        omitLabel.className = 'structure-bundle-member-flag';
-        const omitCb = document.createElement('input');
-        omitCb.type = 'checkbox';
-        omitCb.checked = m.omit_label_in_composite === true;
-        omitCb.addEventListener('change', () => {
-          if (omitCb.checked) members[mi].omit_label_in_composite = true;
-          else delete members[mi].omit_label_in_composite;
-          save();
-        });
-        omitLabel.appendChild(omitCb);
-        omitLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_omit_label')));
-        flags.appendChild(omitLabel);
-
-        const nestLabel = document.createElement('label');
-        nestLabel.className = 'structure-bundle-member-flag';
-        const nestCb = document.createElement('input');
-        nestCb.type = 'checkbox';
-        nestCb.checked = isBundle;
-        nestCb.addEventListener('change', () => {
-          if (nestCb.checked) {
-            members[mi].attribute_kind = 'bundle';
-            if (!Array.isArray(members[mi].members)) members[mi].members = [];
-          } else {
-            members[mi].attribute_kind = 'string';
-            delete members[mi].members;
-          }
-          save(); renderMembers();
-        });
-        nestLabel.appendChild(nestCb);
-        nestLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_nested_bundle')));
-        flags.appendChild(nestLabel);
-
-        card.appendChild(flags);
-
-        if (!isBundle && m.attribute_kind === 'select') {
-          const optsWrap = document.createElement('div');
-          optsWrap.className = 'structure-bundle-member-options';
-          const optsLbl = document.createElement('div');
-          optsLbl.className = 'structure-section-hint';
-          optsLbl.textContent = t('relation.structure.member_options');
-          optsWrap.appendChild(optsLbl);
-
-          const optsList = document.createElement('div');
-          optsList.className = 'structure-bundle-option-list';
-          optsWrap.appendChild(optsList);
-
-          const renderOptions = () => {
-            optsList.innerHTML = '';
-            const pairs = (members[mi].options && typeof members[mi].options === 'object')
-              ? Object.entries(members[mi].options) : [];
-            if (pairs.length === 0) {
-              const empty = document.createElement('div');
-              empty.className = 'structure-fv-empty';
-              empty.textContent = t('relation.structure.no_options');
-              optsList.appendChild(empty);
-            }
-            // Edit a snapshot array of [value, label] pairs, then rebuild the
-            // map so blank/duplicate values during typing don't drop entries.
-            // The label may be a per-language i18n object or a plain string.
-            const arr = pairs.map(([v, l]) => [v, l]);
-            const commit = () => {
-              const map = {};
-              arr.forEach(([v, l]) => { if (v !== '') map[v] = l; });
-              members[mi].options = map;
-              save();
-            };
-            const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
-            arr.forEach((pair, oi) => {
-              const row = document.createElement('div');
-              row.className = 'structure-bundle-option-row';
-
-              const valInput = document.createElement('input');
-              valInput.type = 'text';
-              valInput.className = 'structure-bundle-option-value';
-              valInput.placeholder = t('relation.structure.member_option_value');
-              valInput.value = pair[0];
-              valInput.addEventListener('input', () => { arr[oi][0] = valInput.value; commit(); });
-              row.appendChild(valInput);
-
-              // Per-language label editor: collapses to a plain string when a
-              // single language is filled, an i18n object when several are, or
-              // an empty string when none — keeping the { value: label } shape.
-              const lab = pair[1];
-              const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
-                ? lab
-                : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
-              const labContainer = document.createElement('div');
-              labContainer.className = 'structure-bundle-option-label structure-i18n-container';
-              i18nLangs.forEach(lang => {
-                const langRow = document.createElement('div');
-                langRow.className = 'structure-i18n-row';
-                const langLabel = document.createElement('span');
-                langLabel.className = 'structure-i18n-lang';
-                langLabel.textContent = lang;
-                langRow.appendChild(langLabel);
-                const labInput = document.createElement('input');
-                labInput.type = 'text';
-                labInput.className = 'structure-i18n-input';
-                labInput.value = i18nObj[lang] || '';
-                labInput.placeholder = t('relation.structure.member_option_label');
-                labInput.addEventListener('input', () => {
-                  const updated = {};
-                  labContainer.querySelectorAll('.structure-i18n-row').forEach(r => {
-                    const lg = r.querySelector('.structure-i18n-lang').textContent;
-                    const v = r.querySelector('.structure-i18n-input').value;
-                    if (v) updated[lg] = v;
-                  });
-                  const keys = Object.keys(updated);
-                  if (keys.length === 0) arr[oi][1] = '';
-                  else if (keys.length === 1) arr[oi][1] = updated[keys[0]];
-                  else arr[oi][1] = updated;
-                  commit();
-                });
-                langRow.appendChild(labInput);
-                labContainer.appendChild(langRow);
-              });
-              row.appendChild(labContainer);
-
-              const delOpt = document.createElement('button');
-              delOpt.type = 'button';
-              delOpt.className = 'structure-fv-del';
-              delOpt.textContent = '✕';
-              delOpt.title = t('relation.structure.member_option_remove');
-              delOpt.addEventListener('click', () => { arr.splice(oi, 1); commit(); renderOptions(); });
-              row.appendChild(delOpt);
-
-              optsList.appendChild(row);
-            });
-          };
-          renderOptions();
-
-          const addOpt = document.createElement('button');
-          addOpt.type = 'button';
-          addOpt.className = 'structure-fv-add';
-          addOpt.textContent = t('relation.structure.member_option_add');
-          addOpt.addEventListener('click', () => {
-            if (!members[mi].options || typeof members[mi].options !== 'object') members[mi].options = {};
-            // Stage a blank key so the new row renders; commit() ignores empty values until filled.
-            const map = { ...members[mi].options };
-            let key = '';
-            while (key in map) key += ' ';
-            map[key] = '';
-            members[mi].options = map;
-            save();
-            renderOptions();
-          });
-          optsWrap.appendChild(addOpt);
-
-          card.appendChild(optsWrap);
-        }
-
-        if (isBundle) {
-          const subWrap = document.createElement('div');
-          subWrap.className = 'structure-bundle-member-sub';
-          const subLbl = document.createElement('div');
-          subLbl.className = 'structure-section-hint';
-          subLbl.textContent = t('relation.structure.member_sub');
-          subWrap.appendChild(subLbl);
-          buildBundleMembersEditor(subWrap, members[mi].members || [], (sub) => {
-            members[mi].members = sub;
-            save();
-          });
-          card.appendChild(subWrap);
-        }
-
-        listWrap.appendChild(card);
-      });
-    };
-
-    renderMembers();
-
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'structure-fv-add';
-    addBtn.textContent = t('relation.structure.member_add');
-    addBtn.addEventListener('click', () => {
-      members.push({ name: '', attribute_kind: 'string' });
-      save(); renderMembers();
-    });
-    wrap.appendChild(addBtn);
-  };
 
   /**
    * Builds the "Field Validations" section exposing the att.validations[] rule

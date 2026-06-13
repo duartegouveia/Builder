@@ -2525,7 +2525,7 @@ function renderBundleView(value, members, orientation) {
  * @description Builds a single leaf input element for a bundle member based on its kind.
  * @returns {HTMLElement}
  */
-function buildBundleLeafInput(kind, val, editable, m, onChange) {
+export function buildBundleLeafInput(kind, val, editable, m, onChange) {
   let el;
   if (kind === 'boolean') {
     el = document.createElement('input');
