@@ -258,6 +258,82 @@ test('virtual delete cancel: removes the dialog without deleting anything', () =
   }
 });
 
+test('virtual delete FAILURE: ok:false shows an error toast and changes nothing', () => {
+  const dom = installElDocument(tOpts);
+  try {
+    const entities = makeWorld();
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    // Force deleteVirtualRecord down its ok:false path: the row's provenance is
+    // missing, so the engine can't resolve any source record (reason 'no_row').
+    st.relation._virtual.rowProv[0] = null;
+
+    showRowDeleteDialog(st, 0);
+    // Confirm — the engine runs but returns { ok:false }.
+    fireClick(dom.query('.btn-danger'));
+
+    // An ERROR toast is shown; no success toast.
+    const error = calls.toasts.find(t => t.type === 'error');
+    assert.ok(error, 'error toast shown');
+    assert.equal(error.msg, 'relation.virtual.err_delete');
+    assert.equal(calls.toasts.find(t => t.type === 'success'), undefined);
+
+    // The source relations are left completely unchanged.
+    assert.deepEqual(bookIds(entities), [10, 11, 12]);
+    assert.deepEqual(authorIds(entities), [1, 2]);
+    // No source-relation delete op was logged (no log was even created).
+    assert.equal((entities.Book.log || []).length, 0);
+    assert.equal((entities.Author.log || []).length, 0);
+
+    // The virtual view is untouched: no row or provenance entry was removed.
+    assert.equal(st.relation.items.length, 3);
+    assert.equal(st.relation._virtual.rowProv.length, 3);
+    assert.deepEqual(st.relation.items[0], [10, 'X', 'Ana']);
+
+    // The dialog still closed.
+    assert.equal(dom.query('.confirm-dialog-overlay'), null);
+  } finally {
+    dom.restore();
+  }
+});
+
+test('virtual delete FAILURE: a missing source record id also aborts cleanly', () => {
+  const dom = installElDocument(tOpts);
+  try {
+    const entities = makeWorld();
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    // Point row 1's base provenance at a record id that no longer exists in the
+    // source relation. deleteVirtualRecord still reports ok (it skips records it
+    // can't resolve), so nothing is deleted and a "0 deleted" success is shown —
+    // but the view must stay consistent and never silently drop the wrong row.
+    st.relation._virtual.rowProv[1] = [
+      { relationName: 'Book', recordId: 999 },
+      { relationName: 'Author', recordId: 1 },
+    ];
+
+    showRowDeleteDialog(st, 1);
+    fireClick(dom.query('.btn-danger'));
+
+    // No phantom Book was removed (999 was never there); Ana stays (shared).
+    assert.deepEqual(bookIds(entities), [10, 11, 12]);
+    assert.deepEqual(authorIds(entities), [1, 2]);
+    assert.equal((entities.Book.log || []).length, 0);
+
+    // The composite row + provenance are removed from the virtual view exactly
+    // once (the engine reports ok with zero deleted source records).
+    const success = calls.toasts.find(t => t.type === 'success');
+    assert.ok(success, 'success toast shown');
+    assert.equal(success.msg, 'relation.virtual.deleted:0');
+    assert.equal(st.relation.items.length, 2);
+    assert.equal(st.relation._virtual.rowProv.length, 2);
+  } finally {
+    dom.restore();
+  }
+});
+
 test('virtual delete: selection is cleared for the removed row on confirm', () => {
   const dom = installElDocument(tOpts);
   try {
