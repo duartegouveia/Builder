@@ -69,13 +69,57 @@ async function mountPage(fetchImpl) {
     return Promise.resolve(fetchImpl(String(url), opts));
   };
 
+  // --- Report-action plumbing the module touches but jsdom/node don't provide. ---
+  // navigator.clipboard.writeText → capture every copied string.
+  const clipboardWrites = [];
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: (text) => {
+        clipboardWrites.push(String(text));
+        return Promise.resolve();
+      },
+    },
+  });
+
+  // URL.createObjectURL/revokeObjectURL + anchor.click → capture downloaded blobs.
+  // validate.js reads `URL`/`Blob` as globals, so stub them on globalThis.
+  const urlToBlob = new Map();
+  const downloads = [];
+  let urlCounter = 0;
+  const prevCreate = globalThis.URL.createObjectURL;
+  const prevRevoke = globalThis.URL.revokeObjectURL;
+  globalThis.URL.createObjectURL = (blob) => {
+    const url = `blob:mock/${++urlCounter}`;
+    urlToBlob.set(url, blob);
+    return url;
+  };
+  globalThis.URL.revokeObjectURL = (url) => urlToBlob.delete(url);
+
+  const origAnchorClick = window.HTMLAnchorElement.prototype.click;
+  window.HTMLAnchorElement.prototype.click = function click() {
+    if (this.download) {
+      downloads.push({ filename: this.download, blob: urlToBlob.get(this.href) });
+      return undefined;
+    }
+    return origAnchorClick.apply(this, arguments);
+  };
+
   await import(`../client/src/validate.js?case=${++importCounter}`);
 
   return {
     document: window.document,
+    window,
     dom,
     fetchCalls,
+    clipboardWrites,
+    downloads,
     restore() {
+      window.HTMLAnchorElement.prototype.click = origAnchorClick;
+      if (prevCreate) globalThis.URL.createObjectURL = prevCreate;
+      else delete globalThis.URL.createObjectURL;
+      if (prevRevoke) globalThis.URL.revokeObjectURL = prevRevoke;
+      else delete globalThis.URL.revokeObjectURL;
       globalThis.window = prev.window;
       globalThis.document = prev.document;
       globalThis.navigator = prev.navigator;
@@ -85,6 +129,14 @@ async function mountPage(fetchImpl) {
       globalThis.URL = prev.URL;
     },
   };
+}
+
+/** Renders a result via the validate button so the report toolbar is on screen. */
+async function renderReport(page) {
+  const { document } = page;
+  document.querySelector('#json-input').value = '{"relation":{}}';
+  document.querySelector('#btn-validate').click();
+  await flush();
 }
 
 /** A fake successful JSON response. */
@@ -372,6 +424,199 @@ test('"Limpar" wipes the textarea, results and any input error', async () => {
     assert.equal(document.querySelector('#json-input').value, '');
     assert.equal(document.querySelector('#results').innerHTML, '');
     assert.equal(document.querySelector('#input-error').hidden, true);
+  } finally {
+    page.restore();
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Report toolbar — copy text / copy JSON / download .txt / .json     */
+/* ------------------------------------------------------------------ */
+
+/** A result with one issue per severity, used to drive the report builders. */
+const REPORT_RESULT = {
+  valido: false,
+  resumo: { relacoes: 1, erros: 1, avisos: 1, informacoes: 1 },
+  relacoes: [{
+    nome: 'Conta',
+    valido: false,
+    erros: [{ mensagem: 'Atributo obrigatório em falta', caminho: 'Conta.email' }],
+    avisos: [{ mensagem: 'Nome pouco descritivo' }],
+    informacoes: [{ mensagem: 'Sugestão de índice', caminho: 'Conta.id' }],
+  }],
+};
+
+test('"Copiar texto" writes the plain-text report to the clipboard and shows feedback', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    await renderReport(page);
+
+    document.querySelector('[data-testid="button-copy-text"]').click();
+    await flush();
+
+    assert.equal(page.clipboardWrites.length, 1, 'exactly one clipboard write');
+    const text = page.clipboardWrites[0];
+    assert.match(text, /Validador de Modelo — Relatório/);
+    assert.match(text, /Estado: Modelo inválido/);
+    assert.match(text, /Relations: 1 \| Erros: 1 \| Avisos: 1 \| Info: 1/);
+    assert.match(text, /\[Conta\] — Inválida/);
+    assert.match(text, /ERRO: Atributo obrigatório em falta \(Conta\.email\)/);
+    assert.match(text, /AVISO: Nome pouco descritivo/);
+    assert.match(text, /INFO: Sugestão de índice \(Conta\.id\)/);
+
+    const feedback = document.querySelector('[data-testid="text-report-feedback"]');
+    assert.equal(feedback.hidden, false);
+    assert.match(feedback.textContent, /Texto copiado/);
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Copiar JSON" writes the pretty-printed JSON report to the clipboard', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    await renderReport(page);
+
+    document.querySelector('[data-testid="button-copy-json"]').click();
+    await flush();
+
+    assert.equal(page.clipboardWrites.length, 1);
+    const json = page.clipboardWrites[0];
+    assert.ok(json.includes('\n  '), 'JSON is pretty-printed (2-space indent)');
+    assert.deepEqual(JSON.parse(json), REPORT_RESULT, 'JSON round-trips to the full result');
+
+    const feedback = document.querySelector('[data-testid="text-report-feedback"]');
+    assert.match(feedback.textContent, /JSON copiado/);
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Descarregar .txt" downloads the plain-text report as a .txt blob', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    await renderReport(page);
+
+    document.querySelector('[data-testid="button-download-txt"]').click();
+    await flush();
+
+    assert.equal(page.downloads.length, 1, 'one download triggered');
+    const dl = page.downloads[0];
+    assert.equal(dl.filename, 'relatorio-validacao.txt');
+    assert.equal(dl.blob.type, 'text/plain;charset=utf-8');
+    const content = await dl.blob.text();
+    assert.match(content, /Validador de Modelo — Relatório/);
+    assert.match(content, /ERRO: Atributo obrigatório em falta \(Conta\.email\)/);
+
+    const feedback = document.querySelector('[data-testid="text-report-feedback"]');
+    assert.match(feedback.textContent, /\.txt descarregado/);
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Descarregar .json" downloads the JSON report as a .json blob', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    await renderReport(page);
+
+    document.querySelector('[data-testid="button-download-json"]').click();
+    await flush();
+
+    assert.equal(page.downloads.length, 1);
+    const dl = page.downloads[0];
+    assert.equal(dl.filename, 'relatorio-validacao.json');
+    assert.equal(dl.blob.type, 'application/json;charset=utf-8');
+    const content = await dl.blob.text();
+    assert.deepEqual(JSON.parse(content), REPORT_RESULT);
+
+    const feedback = document.querySelector('[data-testid="text-report-feedback"]');
+    assert.match(feedback.textContent, /\.json descarregado/);
+  } finally {
+    page.restore();
+  }
+});
+
+test('report actions are inert before any result exists (no result, no copy)', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    // Inject a stray button without ever rendering a result; lastResult is null.
+    document.querySelector('#results').innerHTML =
+      '<button data-report-action="copy-text" data-testid="button-copy-text">Copiar</button>';
+    document.querySelector('[data-testid="button-copy-text"]').click();
+    await flush();
+
+    assert.equal(page.clipboardWrites.length, 0, 'nothing copied without a result');
+  } finally {
+    page.restore();
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* "Carregar ficheiro" — handleFile reads a file into the textarea     */
+/* ------------------------------------------------------------------ */
+
+/** Sets a fake file on the file input and fires the change event. */
+function uploadFile(page, file) {
+  const input = page.document.querySelector('#file-input');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new page.window.Event('change'));
+}
+
+test('"Carregar ficheiro" reads a JSON file and pretty-prints it into the textarea', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document, window } = page;
+    const file = new window.File(['{"relations":[{"name":"Pessoa"}]}'], 'modelo.json', { type: 'application/json' });
+    uploadFile(page, file);
+    await flush();
+
+    const value = document.querySelector('#json-input').value;
+    assert.ok(value.includes('\n  '), 'JSON was pretty-printed (2-space indent)');
+    assert.deepEqual(JSON.parse(value), { relations: [{ name: 'Pessoa' }] });
+    assert.equal(document.querySelector('#input-error').hidden, true, 'no input error on success');
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Carregar ficheiro" keeps non-JSON file content verbatim', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document, window } = page;
+    const file = new window.File(['not really json'], 'notes.txt', { type: 'text/plain' });
+    uploadFile(page, file);
+    await flush();
+
+    assert.equal(document.querySelector('#json-input').value, 'not really json');
+    assert.equal(document.querySelector('#input-error').hidden, true);
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Carregar ficheiro" shows an input error when the file cannot be read', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    // Stub FileReader to simulate a read failure (onerror fires, onload never does).
+    globalThis.FileReader = class {
+      readAsText() {
+        queueMicrotask(() => { if (this.onerror) this.onerror(new Error('boom')); });
+      }
+    };
+    uploadFile(page, { name: 'broken.json' });
+    await flush();
+
+    const err = document.querySelector('#input-error');
+    assert.equal(err.hidden, false);
+    assert.match(err.textContent, /Não foi possível ler o ficheiro/);
+    assert.equal(document.querySelector('#json-input').value, '', 'textarea untouched on read error');
   } finally {
     page.restore();
   }
