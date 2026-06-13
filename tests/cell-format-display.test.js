@@ -25,6 +25,7 @@ globalThis.tf = (k) => k;
 
 const { formatCellValue } = await import('../client/src/core/cell-format.js');
 const { state } = await import('../client/src/core/state.js');
+const { setOptionsDeps, invalidateOptionsSourceCache } = await import('../client/src/core/options.js');
 
 /* ------------------------------- empties --------------------------------- */
 
@@ -176,6 +177,107 @@ test('formatCellValue: inline att options on the relation are i18n-resolved to t
   } finally {
     state.relation = null;
     global.window.currentLang = prevLang;
+  }
+});
+
+/* --------------------- select with external options_source ----------------
+ * When a select/radio column declares `options_source: {entity, name}`,
+ * getColumnOptions -> loadOptionsFromSource pulls the labels from another
+ * entity's rows (name/key/value columns) instead of an inline option map.
+ * These tests inject that source entity via setOptionsDeps({all_entities}) and
+ * assert the cell shows the shared list's label, not the raw saved key.
+ * loadOptionsFromSource caches per `entity::name`, so each test invalidates the
+ * cache and resets the injected deps in its finally block.
+ */
+
+test('formatCellValue: select resolves a key to its label from an external options_source entity', () => {
+  setOptionsDeps({ all_entities: {
+    StatusList: {
+      columns: { name: 'string', key: 'string', value: 'string' },
+      items: [
+        ['ticket_status', 'open', 'Open'],
+        ['ticket_status', 'closed', 'Closed'],
+        ['other_list', 'open', 'Should Not Win'],
+      ],
+    },
+  } });
+  state.relation = {
+    columns: {
+      status: { attribute_kind: ['select'], options_source: { entity: 'StatusList', name: 'ticket_status' } },
+    },
+  };
+  try {
+    const out = formatCellValue('open', 'select', 'status', null);
+    assert.ok(out.includes('select-display'), 'uses the select-display span');
+    assert.ok(!out.includes('select-display-key'), 'not the raw-key fallback');
+    assert.ok(out.includes('Open'), 'shows the shared list label');
+    assert.ok(!out.includes('>open<'), 'does not show the raw key as the label');
+    assert.ok(!out.includes('Should Not Win'), 'rows for other source names are filtered out');
+  } finally {
+    state.relation = null;
+    invalidateOptionsSourceCache();
+    setOptionsDeps({});
+  }
+});
+
+test('formatCellValue: options_source value can be an i18n object resolved to the current language', () => {
+  const prevLang = global.window.currentLang;
+  global.window.currentLang = 'pt';
+  setOptionsDeps({ all_entities: {
+    KindList: {
+      columns: { name: 'string', key: 'string', value: 'i18n' },
+      items: [
+        ['kinds', 'box', { pt: 'Caixa', en: 'Box' }],
+      ],
+    },
+  } });
+  state.relation = {
+    columns: {
+      kind: { attribute_kind: ['select'], options_source: { entity: 'KindList', name: 'kinds' } },
+    },
+  };
+  try {
+    const out = formatCellValue('box', 'select', 'kind', null);
+    assert.ok(out.includes('select-display'), 'uses the select-display span');
+    assert.ok(!out.includes('select-display-key'), 'not the raw-key fallback');
+    assert.ok(out.includes('Caixa'), 'resolves the pt label from the source value');
+    assert.ok(!out.includes('Box'), 'does not leak the other-language label');
+  } finally {
+    state.relation = null;
+    global.window.currentLang = prevLang;
+    invalidateOptionsSourceCache();
+    setOptionsDeps({});
+  }
+});
+
+test('formatCellValue: options_source rows with active === false are excluded, so their key falls back', () => {
+  setOptionsDeps({ all_entities: {
+    StageList: {
+      columns: { name: 'string', key: 'string', value: 'string', active: 'boolean' },
+      items: [
+        ['stage', 'draft', 'Draft', true],
+        ['stage', 'retired', 'Retired', false],
+      ],
+    },
+  } });
+  state.relation = {
+    columns: {
+      stage: { attribute_kind: ['select'], options_source: { entity: 'StageList', name: 'stage' } },
+    },
+  };
+  try {
+    const active = formatCellValue('draft', 'select', 'stage', null);
+    assert.ok(active.includes('select-display') && !active.includes('select-display-key'), 'active row resolves');
+    assert.ok(active.includes('Draft'), 'shows the active row label');
+
+    const inactive = formatCellValue('retired', 'select', 'stage', null);
+    assert.ok(inactive.includes('select-display-key'), 'inactive key uses the fallback span');
+    assert.ok(inactive.includes('retired'), 'shows the unresolved raw key');
+    assert.ok(!inactive.includes('Retired'), 'the inactive row label is not used');
+  } finally {
+    state.relation = null;
+    invalidateOptionsSourceCache();
+    setOptionsDeps({});
   }
 });
 
