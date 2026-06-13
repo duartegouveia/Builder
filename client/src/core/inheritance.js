@@ -490,35 +490,6 @@ export function cascadeUpCreate(st, record, entityName) {
 }
 
 /**
- * @function cascadeUpDelete
- * @description Removes all rows across all entities that share the given `_instance_id`.
- * Used when deleting a record to clean up inherited/mixin rows.
- *
- * @param {Object} st - Current entity's relation state (unused but kept for API consistency)
- * @param {string} instanceId - The shared instance identifier to delete
- * @returns {number} Total number of rows removed across all entities
- *
- * @note Scans ALL registered entities, not just the is_a chain — this also removes
- *   mixin rows, which is intentional for full cleanup.
- */
-export function cascadeUpDelete(st, instanceId) {
-  if (!instanceId) return 0;
-  const all = getAllEntities();
-  let removed = 0;
-  for (const [name, entitySt] of Object.entries(all)) {
-    const rel = entitySt.relation || entitySt;
-    if (!rel || !rel.columns || !rel.items) continue;
-    const colNames = Object.keys(rel.columns);
-    const iiIdx = colNames.indexOf('_instance_id');
-    if (iiIdx === -1) continue;
-    const before = rel.items.length;
-    rel.items = rel.items.filter(row => row[iiIdx] !== instanceId);
-    removed += (before - rel.items.length);
-  }
-  return removed;
-}
-
-/**
  * @function countLinkedAncestorRows
  * @description Counts the rows in every ancestor entity of `entityName`'s is_a chain
  * that share the given `_instance_id`. Used by the delete flow to decide whether to
@@ -642,10 +613,9 @@ export function countLinkedTypeRows(instanceId, entityName) {
  * This prevents orphaned parent rows (is_a) and orphaned mixin rows (can_be) after a
  * record is deleted.
  *
- * Unlike {@link cascadeUpDelete} (which scans every registered entity), `cascadeDelete`
- * is scoped to entities genuinely linked to `entityName` through the is_a/can_be graph,
- * so unrelated entities that merely reuse an `_instance_id` are left untouched and the
- * caller can offer a targeted "also remove/detach linked rows" choice.
+ * `cascadeDelete` is scoped to entities genuinely linked to `entityName` through the
+ * is_a/can_be graph, so unrelated entities that merely reuse an `_instance_id` are left
+ * untouched and the caller can offer a targeted "also remove/detach linked rows" choice.
  *
  * @param {Object} st - Current entity's relation state (unused; kept for API symmetry)
  * @param {string} instanceId - Shared instance identifier of the deleted record
