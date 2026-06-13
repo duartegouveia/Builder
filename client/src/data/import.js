@@ -603,7 +603,7 @@ export function showImportDialog(st) {
       parsedTables = [];
 
       if (ext === 'csv' || ext === 'tsv' || ext === 'txt') {
-        parsedTables = [parseCSV(text, ext === 'tsv' ? '\t' : null)];
+        parsedTables = parseCSV(text, ext === 'tsv' ? '\t' : null);
       } else if (ext === 'json') {
         parsedTables = parseJSONFile(text);
       } else if (ext === 'xml') {

@@ -102,9 +102,9 @@ function makeState() {
 
 /**
  * Opens the dialog, uploads a small relation as JSON, and waits for parsing +
- * auto-mapping. (JSON is used rather than CSV only because the CSV branch of
- * processFile double-wraps parseCSV's already-array result — a separate
- * pre-existing bug; the review closures under test are format-agnostic.)
+ * auto-mapping. (JSON is used here; a dedicated CSV upload is exercised by
+ * openDialogWithCsvRows below. The review closures under test are
+ * format-agnostic.)
  */
 async function openDialogWithRows(st, rows) {
   document.body.innerHTML = '';
@@ -116,6 +116,23 @@ async function openDialogWithRows(st, rows) {
   fileInput.dispatchEvent(new window.Event('change'));
   // processFile is async (awaits file.text()); let its microtasks settle so the
   // preview + column mapping are built and the Confirm button is shown.
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+/**
+ * Same as openDialogWithRows but uploads an actual `.csv` file, exercising the
+ * processFile CSV branch end-to-end. `rows` is an array of {name, age} objects;
+ * it is serialized to CSV text with a `name,age` header.
+ */
+async function openDialogWithCsvRows(st, rows) {
+  document.body.innerHTML = '';
+  showImportDialog(st);
+  const csv = ['name,age', ...rows.map((r) => `${r.name},${r.age}`)].join('\n');
+  const fileInput = document.body.querySelector('.import-file-input');
+  const file = { name: 'data.csv', size: csv.length, text: async () => csv };
+  Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+  fileInput.dispatchEvent(new window.Event('change'));
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
 }
@@ -212,4 +229,29 @@ test('confirm: nothing is written until the final Confirm, which commits exactly
   const names = st.relation.items.map((r) => r[1]).sort();
   assert.deepEqual(names, ['Alice', 'Bob']);
   assert.ok(!st.relation.items.some((r) => r[1] === 'Carol'), 'broken row was not committed');
+});
+
+test('CSV upload parses, previews, and confirms end-to-end through the import dialog', async () => {
+  installRb();
+  const st = makeState();
+
+  // Upload a real .csv file (not JSON). Before the parseCSV double-wrap fix this
+  // left currentTable as the inner array, so currentTable.rows was undefined and
+  // confirming threw "Cannot read properties of undefined (reading 'forEach')".
+  await openDialogWithCsvRows(st, [
+    { name: 'Alice', age: 30 },
+    { name: 'Bob', age: 31 },
+  ]);
+
+  // The CSV parsed into a real table: the preview rendered and Confirm is shown.
+  const confirmBtn = q('.import-confirm');
+  assert.ok(confirmBtn, 'confirm button present after CSV upload');
+  assert.ok(q('.import-preview-table-wrap'), 'preview wrapper present');
+
+  // Both rows are clean → confirming commits straight through (no review needed).
+  confirmBtn.click();
+
+  assert.equal(st.relation.items.length, 2, 'both CSV rows were committed');
+  const names = st.relation.items.map((r) => r[1]).sort();
+  assert.deepEqual(names, ['Alice', 'Bob']);
 });
