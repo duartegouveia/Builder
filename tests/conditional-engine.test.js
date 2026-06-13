@@ -410,6 +410,121 @@ test('setvalue: an unmet rule leaves the target untouched', () => {
 });
 
 /* ================================================================== *
+ * SetValue — cascading chain (A auto-fills B, B's new value auto-fills C)
+ *
+ * Layout: column 0 'trigger' (source <select>), column 1 'ruleA' (owner att,
+ * no DOM field) whose rule fills column 2 'middle' (plain <input>) when the
+ * trigger matches. 'middle' is itself the condition source for column 3
+ * 'ruleB' (owner att, no DOM field), whose rule fills column 4 'final'
+ * (plain <input>). Because writeDomValue dispatches input/change after writing
+ * 'middle', and initConditionalRules attaches listeners to every condition
+ * source (including 'middle'), a single user change to 'trigger' must cascade
+ * trigger → middle → final in one go.
+ * ================================================================== */
+
+test('setvalue chain: one auto-filled field triggers another in a single action', () => {
+  setConditionalDeps({ isLookupAtt: () => false });
+
+  const st = makeState([
+    { name: 'trigger' },
+    {
+      name: 'ruleA',
+      att: {
+        setvalue: [
+          {
+            conditions_and: [{ column: 'trigger', value: ['go'] }],
+            actions: [{ target: 'middle', action: 'set', value: 'B' }]
+          }
+        ]
+      }
+    },
+    { name: 'middle', att: { attribute_kind: ['string'] } },
+    {
+      name: 'ruleB',
+      att: {
+        setvalue: [
+          {
+            conditions_and: [{ column: 'middle', value: ['B'] }],
+            actions: [{ target: 'final', action: 'set', value: 'C' }]
+          }
+        ]
+      }
+    },
+    { name: 'final', att: { attribute_kind: ['string'] } }
+  ]);
+
+  const sourceSelect = el('select', { 'data-col': '0', value: 'no' });
+  const middleInput = el('input', { 'data-col': '2', type: 'text', value: '' });
+  const finalInput = el('input', { 'data-col': '4', type: 'text', value: '' });
+  const form = el('div', { class: 'row-form' }, [
+    el('div', { class: 'row-field' }, [sourceSelect]),
+    el('div', { class: 'row-field' }, [middleInput]),
+    el('div', { class: 'row-field' }, [finalInput])
+  ]);
+
+  initConditionalRules(form, st, ['no', null, '', null, '']);
+  // Nothing fires until the trigger changes.
+  assert.equal(middleInput.value, '', 'middle untouched before the chain runs');
+  assert.equal(finalInput.value, '', 'final untouched before the chain runs');
+
+  // A single user action: change the trigger to the matching value.
+  fireEvent(sourceSelect, { value: 'go' });
+
+  // First link: ruleA fills 'middle'.
+  assert.equal(middleInput.value, 'B', 'middle auto-filled by ruleA');
+  // Second link: the auto-fill of 'middle' satisfied ruleB, which filled 'final'.
+  assert.equal(finalInput.value, 'C', 'final auto-filled by ruleB off middle\'s new value');
+});
+
+test('setvalue chain: stops when an intermediate link is not satisfied', () => {
+  setConditionalDeps({ isLookupAtt: () => false });
+
+  const st = makeState([
+    { name: 'trigger' },
+    {
+      name: 'ruleA',
+      att: {
+        setvalue: [
+          {
+            conditions_and: [{ column: 'trigger', value: ['go'] }],
+            // Fills 'middle' with a value that does NOT satisfy ruleB.
+            actions: [{ target: 'middle', action: 'set', value: 'X' }]
+          }
+        ]
+      }
+    },
+    { name: 'middle', att: { attribute_kind: ['string'] } },
+    {
+      name: 'ruleB',
+      att: {
+        setvalue: [
+          {
+            conditions_and: [{ column: 'middle', value: ['B'] }],
+            actions: [{ target: 'final', action: 'set', value: 'C' }]
+          }
+        ]
+      }
+    },
+    { name: 'final', att: { attribute_kind: ['string'] } }
+  ]);
+
+  const sourceSelect = el('select', { 'data-col': '0', value: 'no' });
+  const middleInput = el('input', { 'data-col': '2', type: 'text', value: '' });
+  const finalInput = el('input', { 'data-col': '4', type: 'text', value: '' });
+  const form = el('div', { class: 'row-form' }, [
+    el('div', { class: 'row-field' }, [sourceSelect]),
+    el('div', { class: 'row-field' }, [middleInput]),
+    el('div', { class: 'row-field' }, [finalInput])
+  ]);
+
+  initConditionalRules(form, st, ['no', null, '', null, '']);
+  fireEvent(sourceSelect, { value: 'go' });
+
+  assert.equal(middleInput.value, 'X', 'middle auto-filled by ruleA');
+  assert.equal(finalInput.value, '', 'final stays empty because ruleB was not satisfied');
+});
+
+/* ================================================================== *
  * SetValue — cross-entity lookup write-back (applyLookupWriteBack)
  *
  * The target of the action is a lookup attribute. The engine routes such
