@@ -413,6 +413,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── HIERARCHY ────────────────────────────────────────────
   "relation.hierarchy.root": { pt: "Raiz", en: "Root", es: "Raíz", fr: "Racine", it: "Radice", de: "Wurzel" },
+  "relation.hierarchy.cycle_error": { pt: "Não é possível: criaria uma referência circular na hierarquia (um item não pode ser descendente de si próprio).", en: "Not allowed: this would create a circular reference in the hierarchy (an item cannot be its own descendant).", es: "No permitido: crearía una referencia circular en la jerarquía (un elemento no puede ser descendiente de sí mismo).", fr: "Interdit : cela créerait une référence circulaire dans la hiérarchie (un élément ne peut pas être son propre descendant).", it: "Non consentito: creerebbe un riferimento circolare nella gerarchia (un elemento non può essere discendente di sé stesso).", de: "Nicht erlaubt: Dies würde einen Zirkelbezug in der Hierarchie erzeugen (ein Element kann kein Nachkomme seiner selbst sein)." },
   "relation.hierarchy.indicator_label": { pt: "Hierarquia:", en: "Hierarchy:", es: "Jerarquía:", fr: "Hiérarchie:", it: "Gerarchia:", de: "Hierarchie:" },
   "relation.hierarchy.show_all_descendants": { pt: "Mostrar todos os descendentes", en: "Show all descendants", es: "Mostrar todos los descendientes", fr: "Afficher tous les descendants", it: "Mostra tutti i discendenti", de: "Alle Nachkommen anzeigen" },
   "relation.hierarchy.nav_title": { pt: "Navegação Hierárquica", en: "Hierarchy Navigation", es: "Navegación Jerárquica", fr: "Navigation Hiérarchique", it: "Navigazione Gerarchica", de: "Hierarchie-Navigation" },
@@ -2896,6 +2897,31 @@ window.RELATION_TRANSLATIONS = {
   "relation.feedback.type_malfunction": { pt: "Falha de Funcionamento", en: "Malfunction", es: "Mal Funcionamiento", fr: "Dysfonctionnement", it: "Malfunzionamento", de: "Fehlfunktion" },
   "relation.feedback.type_improvement": { pt: "Sugestão de Melhoria", en: "Improvement Suggestion", es: "Sugerencia de Mejora", fr: "Suggestion d'Amélioration", it: "Suggerimento di Miglioramento", de: "Verbesserungsvorschlag" },
   "relation.feedback.type_praise": { pt: "Elogio", en: "Praise", es: "Elogio", fr: "Éloge", it: "Elogio", de: "Lob" },
+
+  // ─── FEEDBACK SUBMISSION ──────────────────────────────────
+  "relation.feedback.submitting": { pt: "A enviar...", en: "Submitting...", es: "Enviando...", fr: "Envoi...", it: "Invio in corso...", de: "Wird gesendet..." },
+  "relation.feedback.submit_success": { pt: "Feedback enviado com sucesso", en: "Feedback submitted successfully", es: "Comentario enviado con éxito", fr: "Retour envoyé avec succès", it: "Feedback inviato con successo", de: "Feedback erfolgreich gesendet" },
+  "relation.feedback.submit_error": { pt: "Falha ao enviar o feedback. Tente novamente.", en: "Failed to submit feedback. Please try again.", es: "Error al enviar el comentario. Inténtelo de nuevo.", fr: "Échec de l'envoi du retour. Veuillez réessayer.", it: "Invio del feedback non riuscito. Riprova.", de: "Senden des Feedbacks fehlgeschlagen. Bitte erneut versuchen." },
+
+  // ─── FEEDBACK MANAGEMENT ──────────────────────────────────
+  "relation.feedback.manage_title": { pt: "Gestão de Feedback", en: "Feedback Management", es: "Gestión de Comentarios", fr: "Gestion des Retours", it: "Gestione Feedback", de: "Feedback-Verwaltung" },
+  "relation.feedback.context": { pt: "Contexto", en: "Context", es: "Contexto", fr: "Contexte", it: "Contesto", de: "Kontext" },
+  "relation.feedback.date": { pt: "Data/Hora", en: "Date/Time", es: "Fecha/Hora", fr: "Date/Heure", it: "Data/Ora", de: "Datum/Uhrzeit" },
+  "relation.feedback.state": { pt: "Estado", en: "State", es: "Estado", fr: "État", it: "Stato", de: "Status" },
+  "relation.feedback.state_new": { pt: "Novo", en: "New", es: "Nuevo", fr: "Nouveau", it: "Nuovo", de: "Neu" },
+  "relation.feedback.state_triaged": { pt: "Triado", en: "Triaged", es: "Clasificado", fr: "Trié", it: "Valutato", de: "Gesichtet" },
+  "relation.feedback.state_resolved": { pt: "Resolvido", en: "Resolved", es: "Resuelto", fr: "Résolu", it: "Risolto", de: "Gelöst" },
+  "relation.feedback.state_dismissed": { pt: "Descartado", en: "Dismissed", es: "Descartado", fr: "Rejeté", it: "Scartato", de: "Verworfen" },
+  "relation.feedback.filter_all": { pt: "Todos", en: "All", es: "Todos", fr: "Tous", it: "Tutti", de: "Alle" },
+  "relation.feedback.filter_context_placeholder": { pt: "Filtrar por contexto...", en: "Filter by context...", es: "Filtrar por contexto...", fr: "Filtrer par contexte...", it: "Filtra per contesto...", de: "Nach Kontext filtern..." },
+  "relation.feedback.refresh": { pt: "Atualizar", en: "Refresh", es: "Actualizar", fr: "Actualiser", it: "Aggiorna", de: "Aktualisieren" },
+  "relation.feedback.open_as_relation": { pt: "Abrir como Relation", en: "Open as Relation", es: "Abrir como Relation", fr: "Ouvrir comme Relation", it: "Apri come Relation", de: "Als Relation öffnen" },
+  "relation.feedback.empty": { pt: "Nenhum feedback encontrado", en: "No feedback found", es: "No se encontraron comentarios", fr: "Aucun retour trouvé", it: "Nessun feedback trovato", de: "Kein Feedback gefunden" },
+  "relation.feedback.loading": { pt: "A carregar...", en: "Loading...", es: "Cargando...", fr: "Chargement...", it: "Caricamento...", de: "Wird geladen..." },
+  "relation.feedback.load_error": { pt: "Falha ao carregar o feedback", en: "Failed to load feedback", es: "Error al cargar los comentarios", fr: "Échec du chargement des retours", it: "Caricamento del feedback non riuscito", de: "Feedback konnte nicht geladen werden" },
+  "relation.feedback.state_updated": { pt: "Estado atualizado", en: "State updated", es: "Estado actualizado", fr: "État mis à jour", it: "Stato aggiornato", de: "Status aktualisiert" },
+  "relation.feedback.state_update_error": { pt: "Falha ao atualizar o estado", en: "Failed to update state", es: "Error al actualizar el estado", fr: "Échec de la mise à jour de l'état", it: "Aggiornamento dello stato non riuscito", de: "Status konnte nicht aktualisiert werden" },
+  "relation.feedback.total": { pt: "Total", en: "Total", es: "Total", fr: "Total", it: "Totale", de: "Gesamt" },
 
   // ─── DEMO MODE ────────────────────────────────────────────
   "relation.demo.in_progress": { pt: "Demonstração em curso...", en: "Demo in progress...", es: "Demostración en curso...", fr: "Démonstration en cours...", it: "Dimostrazione in corso...", de: "Demo läuft..." },

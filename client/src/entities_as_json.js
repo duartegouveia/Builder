@@ -2867,6 +2867,11 @@ export const FEEDBACK_JSON = {
       "attribute_kind": ["string"],
       "name": { "pt": "Contexto", "en": "Context", "es": "Contexto", "fr": "Contexte", "it": "Contesto", "de": "Kontext" },
       "short_name": "Ctx"
+    },
+    "State": {
+      "attribute_kind": ["select"],
+      "name": { "pt": "Estado", "en": "State", "es": "Estado", "fr": "État", "it": "Stato", "de": "Status" },
+      "short_name": { "pt": "Estado", "en": "State", "es": "Estado", "fr": "État", "it": "Stato", "de": "Status" }
     }
   },
   "options": {
@@ -2876,6 +2881,12 @@ export const FEEDBACK_JSON = {
       { "malfunction": { "pt": "Falha de Funcionamento", "en": "Malfunction", "es": "Fallo de Funcionamiento", "fr": "Dysfonctionnement", "it": "Malfunzionamento", "de": "Fehlfunktion" } },
       { "improvement": { "pt": "Sugestão de Melhoria", "en": "Improvement Suggestion", "es": "Sugerencia de Mejora", "fr": "Suggestion d'Amélioration", "it": "Suggerimento di Miglioramento", "de": "Verbesserungsvorschlag" } },
       { "praise": { "pt": "Elogio", "en": "Praise", "es": "Elogio", "fr": "Éloge", "it": "Elogio", "de": "Lob" } }
+    ],
+    "State": [
+      { "new": { "pt": "Novo", "en": "New", "es": "Nuevo", "fr": "Nouveau", "it": "Nuovo", "de": "Neu" } },
+      { "triaged": { "pt": "Triado", "en": "Triaged", "es": "Clasificado", "fr": "Trié", "it": "Valutato", "de": "Gesichtet" } },
+      { "resolved": { "pt": "Resolvido", "en": "Resolved", "es": "Resuelto", "fr": "Résolu", "it": "Risolto", "de": "Gelöst" } },
+      { "dismissed": { "pt": "Descartado", "en": "Dismissed", "es": "Descartado", "fr": "Rejeté", "it": "Scartato", "de": "Verworfen" } }
     ]
   },
   "rel_options": {

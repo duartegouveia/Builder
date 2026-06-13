@@ -257,6 +257,32 @@ export function getAllDescendantValues(st, parentValue) {
 }
 
 /**
+ * Determines whether assigning `candidateParentValue` as the parent of the row
+ * identified by `itemId` would introduce a cycle in the hierarchy.
+ *
+ * A cycle occurs when the candidate parent is the row itself, or is any of the
+ * row's existing descendants (which would make the row its own ancestor).
+ * Assigning the root/empty value never creates a cycle. All values are coerced
+ * to strings to match the comparison semantics used elsewhere in this module.
+ *
+ * @param {Object} st - Relation state.
+ * @param {*} itemId - ID of the row whose parent is being set.
+ * @param {*} candidateParentValue - Proposed new parent value.
+ * @returns {boolean} True if the assignment would create a circular reference.
+ */
+export function wouldCreateHierarchyCycle(st, itemId, candidateParentValue) {
+  const candidate = candidateParentValue === null || candidateParentValue === undefined ? '' : String(candidateParentValue);
+  const self = itemId === null || itemId === undefined ? '' : String(itemId);
+  const rootVal = st.rel_options && st.rel_options.hierarchy_root_value !== null && st.rel_options.hierarchy_root_value !== undefined
+    ? String(st.rel_options.hierarchy_root_value)
+    : '';
+  if (candidate === '' || candidate === rootVal) return false;
+  if (self === '') return false;
+  if (candidate === self) return true;
+  return getAllDescendantValues(st, self).has(candidate);
+}
+
+/**
  * Builds the breadcrumb path from root to the current hierarchy position.
  * Traces upward from the current value through parent references, building
  * an ordered array of `{ value, label }` objects.

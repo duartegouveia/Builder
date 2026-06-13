@@ -63,7 +63,8 @@ export function showFeedbackDialog(context, st) {
     overlay.remove();
   });
 
-  dialog.querySelector('.feedback-submit').addEventListener('click', () => {
+  const submitBtn = dialog.querySelector('.feedback-submit');
+  submitBtn.addEventListener('click', () => {
     const type = dialog.querySelector('.feedback-type').value;
     const content = dialog.querySelector('.feedback-content').value.trim();
 
@@ -80,14 +81,33 @@ export function showFeedbackDialog(context, st) {
       dateTime: new Date().toISOString()
     };
 
+    const finishSuccess = () => {
+      overlay.remove();
+      if (_deps.showToast) {
+        _deps.showToast(t('relation.feedback.submit_success'), 'success');
+      }
+    };
+
+    const finishError = (err) => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = t('relation.feedback.submit');
+      if (_deps.showToast) {
+        _deps.showToast(t('relation.feedback.submit_error'), 'error');
+      }
+      if (err) console.error('[feedback] submit failed:', err);
+    };
+
     if (_deps.saveFeedback) {
-      _deps.saveFeedback(feedbackItem);
-    }
-
-    overlay.remove();
-
-    if (_deps.showToast) {
-      _deps.showToast(t('relation.feedback.give_feedback') + ' - OK', 'success');
+      const result = _deps.saveFeedback(feedbackItem);
+      if (result && typeof result.then === 'function') {
+        submitBtn.disabled = true;
+        submitBtn.textContent = t('relation.feedback.submitting');
+        result.then(finishSuccess).catch(finishError);
+      } else {
+        finishSuccess();
+      }
+    } else {
+      finishSuccess();
     }
   });
 

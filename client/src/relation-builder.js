@@ -34,7 +34,7 @@ import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resol
 import { setConditionalDeps } from './core/conditional.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
-import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
+import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, wouldCreateHierarchyCycle, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
@@ -58,6 +58,7 @@ import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegati
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
+import { setFeedbackManagerDeps, showFeedbackManager } from './ui/feedback-manager.js';
 import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLessonIcon, markActionCompleted, completeActionFlow } from './ui/lesson-panel.js';
 import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
@@ -3086,6 +3087,7 @@ function attachTableEventListeners(st = state, container = null) {
   // Cell editing
   tableContainer.addEventListener('change', (e) => {
     if (e.target.matches('.relation-input, .relation-textarea, .relation-select')) {
+      if (!guardHierarchyCycle(st, e.target)) return;
       updateRelationFromInput(e.target, st);
     }
   });
@@ -5103,8 +5105,46 @@ setFeedbackDeps({
         items.push(row);
       }
     }
+    return fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: item.username || '',
+        type: item.type || '',
+        content: item.content || '',
+        context: item.context || '',
+        dateTime: item.dateTime || new Date().toISOString()
+      })
+    }).then(function(res) {
+      if (!res.ok) {
+        return res.json().catch(function() { return {}; }).then(function(body) {
+          throw new Error((body && body.error) || ('HTTP ' + res.status));
+        });
+      }
+      return res.json();
+    });
   },
   showToast: showToast
+});
+
+setFeedbackManagerDeps({
+  showToast: showToast,
+  openAsRelation: function(items) {
+    const cols = Object.keys(FEEDBACK_JSON.columns);
+    const rows = (items || []).map(it => cols.map(c => {
+      if (c === 'ID') return String(it.id);
+      if (c === 'Username') return it.username || '';
+      if (c === 'DateTime') return it.dateTime || '';
+      if (c === 'Content') return it.content || '';
+      if (c === 'Type') return it.type || '';
+      if (c === 'Context') return it.context || '';
+      if (c === 'State') return it.state || '';
+      return '';
+    }));
+    FEEDBACK_JSON.items = rows;
+    if (all_entities['feedback']) all_entities['feedback'].items = rows;
+    loadRelationFromEntity(FEEDBACK_JSON);
+  }
 });
 
 setLessonPanelDeps({
@@ -5502,6 +5542,7 @@ function attachTableEventListenersWithState(st, container) {
   // Cell editing
   container.addEventListener('change', (e) => {
     if (e.target.matches('.relation-input, .relation-textarea, .relation-select')) {
+      if (!guardHierarchyCycle(st, e.target)) return;
       updateRelationFromInputWithState(st, e.target);
     }
   });
@@ -5601,6 +5642,33 @@ function toggleSelectAllWithState(st, container) {
   }
   
   renderTable(st);
+}
+
+/**
+ * Guards inline edits to the hierarchy (parent) column against circular references.
+ * Returns true when the edit is safe to commit; returns false when the new parent
+ * would make the row its own ancestor (or itself), in which case the input is
+ * reverted to its previous value and an error toast is shown.
+ * @param {object} st - Relation state
+ * @param {HTMLInputElement} input - The changed input (with data-row / data-col)
+ * @returns {boolean} Whether the commit may proceed
+ */
+function guardHierarchyCycle(st, input) {
+  const hierarchyColumn = st.rel_options && st.rel_options.hierarchy_column;
+  if (!hierarchyColumn) return true;
+  const rowIdx = parseInt(input.dataset.row);
+  const colIdx = parseInt(input.dataset.col);
+  if (isNaN(rowIdx) || isNaN(colIdx)) return true;
+  if (st.columnNames[colIdx] !== hierarchyColumn) return true;
+  const item = st.relation.items[rowIdx];
+  if (!item) return true;
+  const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
+  if (idColIdx < 0) return true;
+  if (!wouldCreateHierarchyCycle(st, item[idColIdx], input.value)) return true;
+  const oldValue = item[colIdx];
+  input.value = oldValue === null || oldValue === undefined ? '' : String(oldValue);
+  showToast(t('relation.hierarchy.cycle_error'), 'error');
+  return false;
 }
 
 /**
@@ -7100,8 +7168,7 @@ function init() {
     ['superadmin-interface-class', INTERFACE_CLASS_JSON],
     ['superadmin-interface-class-action', INTERFACE_CLASS_ACTION_JSON],
     ['superadmin-interface-class-action-user', INTERFACE_CLASS_ACTION_USER_JSON],
-    ['superadmin-interface-class-user', INTERFACE_CLASS_USER_JSON],
-    ['superadmin-feedback', FEEDBACK_JSON]
+    ['superadmin-interface-class-user', INTERFACE_CLASS_USER_JSON]
   ];
   const ALL_ENTITY_JSONS = [
     PRODUCTS_JSON, CATEGORIES_JSON, STOCKS_JSON, PRICELISTS_JSON,
@@ -7142,6 +7209,14 @@ function init() {
     rbacAdminBtn.addEventListener('click', function(e) {
       e.preventDefault();
       showRbacAdminDialog();
+    });
+  }
+
+  var feedbackAdminBtn = document.querySelector('[data-testid="superadmin-feedback"]');
+  if (feedbackAdminBtn) {
+    feedbackAdminBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      showFeedbackManager();
     });
   }
 
