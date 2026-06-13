@@ -58,6 +58,10 @@ function getAllEntities() { return _deps.all_entities || {}; }
 function isAssociationAttDep(att) { return _deps.isAssociationAtt ? _deps.isAssociationAtt(att) : false; }
 /** @param {Object} att - Attribute definition. @returns {Object|null} Association sub-config or null. */
 function getAssociationConfigDep(att) { return _deps.getAssociationConfig ? _deps.getAssociationConfig(att) : null; }
+/** @param {Object} st - State object. @param {string} colName - Column name. @returns {Object} Resolved option map {key: label} for select/radio/external columns. */
+function getColumnOptionsDep(st, colName) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, colName) : {}; }
+/** @param {Object} att - Attribute definition. @returns {boolean} True if att is a lookup kind. */
+function isLookupAttDep(att) { return _deps.isLookupAtt ? _deps.isLookupAtt(att) : false; }
 
 /**
  * Resolves the column names of a lookup's immediate (first-hop) target entity,
@@ -2869,6 +2873,52 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     const allColumnNames = st.columnNames.slice();
 
     /**
+     * Returns the pickable value options for a column, or null when the column is
+     * open-ended (free text). Covers select/radio (inline or external source),
+     * boolean (true/false), and lookup (distinct values present in the data).
+     * @param {string} colName - Column name.
+     * @returns {Array<{value:string,label:string}>|null}
+     */
+    const getValueOptionsForColumn = (colName) => {
+      const colIdx = st.columnNames.indexOf(colName);
+      if (colIdx < 0) return null;
+      const type = st.columnTypes[colIdx];
+      const att = getAtt(st, colIdx);
+
+      if (type === 'boolean') {
+        return [
+          { value: 'true', label: t('relation.common.yes') },
+          { value: 'false', label: t('relation.common.no') }
+        ];
+      }
+
+      const opts = getColumnOptionsDep(st, colName) || {};
+      const keys = Object.keys(opts);
+      if (keys.length) {
+        return keys.map(k => {
+          const lbl = opts[k];
+          return { value: k, label: (lbl != null && String(lbl) !== '') ? String(lbl) : k };
+        });
+      }
+
+      if (att && isLookupAttDep(att)) {
+        const seen = new Set();
+        const out = [];
+        (st.relation?.items || []).forEach(rowArr => {
+          const v = rowArr[colIdx];
+          if (v === null || v === undefined || v === '') return;
+          const key = String(v);
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({ value: key, label: key });
+        });
+        if (out.length) return out;
+      }
+
+      return null;
+    };
+
+    /**
      * Builds an editor for a list of {column, value[]} conditions.
      * @param {HTMLElement} parent - Container to append to.
      * @param {Array} conditions - Initial condition list.
@@ -2883,8 +2933,15 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         const out = [];
         wrap.querySelectorAll('.conditional-cond-row').forEach(rowEl => {
           const col = rowEl.querySelector('.conditional-cond-col').value;
-          const valRaw = rowEl.querySelector('.conditional-cond-val').value;
-          const value = valRaw.split(',').map(s => s.trim()).filter(s => s !== '');
+          const valEl = rowEl.querySelector('.conditional-cond-val');
+          let value = [];
+          if (valEl) {
+            if (valEl.dataset.valMode === 'options') {
+              if (valEl.value !== '') value = [valEl.value];
+            } else {
+              value = valEl.value.split(',').map(s => s.trim()).filter(s => s !== '');
+            }
+          }
           if (col) out.push({ column: col, value });
         });
         return out;
@@ -2910,12 +2967,64 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           colSel.appendChild(o);
         });
 
-        const valInput = document.createElement('input');
-        valInput.type = 'text';
-        valInput.className = 'conditional-cond-val';
-        valInput.style.cssText = 'font-size:12px;flex:1;';
-        valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
-        valInput.value = (cond && Array.isArray(cond.value)) ? cond.value.join(', ') : '';
+        // Current value as an array; the control type (dropdown vs free text)
+        // is rebuilt whenever the referenced column changes.
+        let curVal = (cond && Array.isArray(cond.value)) ? cond.value.slice() : [];
+
+        const valCell = document.createElement('span');
+        valCell.style.cssText = 'flex:1;display:flex;';
+
+        const renderVal = () => {
+          valCell.innerHTML = '';
+          const colName = colSel.value;
+          const options = colName ? getValueOptionsForColumn(colName) : null;
+          // Use the dropdown only when at most one value is selected, so existing
+          // multi-value rules stay editable as comma-separated free text.
+          if (options && curVal.length <= 1) {
+            const sel = document.createElement('select');
+            sel.className = 'conditional-cond-val';
+            sel.dataset.valMode = 'options';
+            sel.style.cssText = 'font-size:12px;flex:1;';
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = '—';
+            sel.appendChild(empty);
+            const known = new Set(options.map(o => String(o.value)));
+            options.forEach(o => {
+              const op = document.createElement('option');
+              op.value = o.value;
+              op.textContent = o.label;
+              if (curVal.length === 1 && String(curVal[0]) === String(o.value)) op.selected = true;
+              sel.appendChild(op);
+            });
+            // Preserve a current value that is not among the known options.
+            if (curVal.length === 1 && !known.has(String(curVal[0]))) {
+              const op = document.createElement('option');
+              op.value = curVal[0];
+              op.textContent = curVal[0] + ' (?)';
+              op.selected = true;
+              sel.appendChild(op);
+            }
+            sel.addEventListener('change', () => {
+              curVal = sel.value === '' ? [] : [sel.value];
+              onChange(readAll());
+            });
+            valCell.appendChild(sel);
+          } else {
+            const valInput = document.createElement('input');
+            valInput.type = 'text';
+            valInput.className = 'conditional-cond-val';
+            valInput.dataset.valMode = 'text';
+            valInput.style.cssText = 'font-size:12px;flex:1;';
+            valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
+            valInput.value = curVal.join(', ');
+            valInput.addEventListener('input', () => {
+              curVal = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+              onChange(readAll());
+            });
+            valCell.appendChild(valInput);
+          }
+        };
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -2923,11 +3032,17 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
         delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readAll()); });
 
-        colSel.addEventListener('change', () => onChange(readAll()));
-        valInput.addEventListener('input', () => onChange(readAll()));
+        colSel.addEventListener('change', () => {
+          // Values are column-specific; reset when the column changes.
+          curVal = [];
+          renderVal();
+          onChange(readAll());
+        });
+
+        renderVal();
 
         rowEl.appendChild(colSel);
-        rowEl.appendChild(valInput);
+        rowEl.appendChild(valCell);
         rowEl.appendChild(delBtn);
         wrap.appendChild(rowEl);
       };
@@ -3084,14 +3199,68 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
               modeSel.appendChild(o);
             });
 
-            const valInput = document.createElement('input');
-            valInput.type = 'text';
-            valInput.className = 'conditional-action-val';
-            valInput.style.cssText = 'font-size:12px;flex:1;';
-            valInput.placeholder = t('relation.conditional.value_placeholder') || 'value';
-            valInput.value = (action && action.value != null) ? String(action.value) : '';
-            const syncValDisabled = () => { valInput.disabled = modeSel.value === 'clear'; };
-            syncValDisabled();
+            // Current value as a scalar string; the control type (dropdown vs free
+            // text) is rebuilt whenever the target column changes.
+            let curActVal = (action && action.value != null) ? String(action.value) : '';
+
+            const valCell = document.createElement('span');
+            valCell.style.cssText = 'flex:1;display:flex;';
+
+            const syncValDisabled = () => {
+              const ctrl = valCell.querySelector('.conditional-action-val');
+              if (ctrl) ctrl.disabled = modeSel.value === 'clear';
+            };
+
+            const renderActVal = () => {
+              valCell.innerHTML = '';
+              const target = targetSel.value;
+              const options = target ? getValueOptionsForColumn(target) : null;
+              if (options) {
+                const sel = document.createElement('select');
+                sel.className = 'conditional-action-val';
+                sel.style.cssText = 'font-size:12px;flex:1;';
+                const empty = document.createElement('option');
+                empty.value = '';
+                empty.textContent = '—';
+                sel.appendChild(empty);
+                const known = new Set(options.map(o => String(o.value)));
+                options.forEach(o => {
+                  const op = document.createElement('option');
+                  op.value = o.value;
+                  op.textContent = o.label;
+                  if (String(curActVal) === String(o.value)) op.selected = true;
+                  sel.appendChild(op);
+                });
+                // Preserve a current value that is not among the known options.
+                if (curActVal !== '' && !known.has(String(curActVal))) {
+                  const op = document.createElement('option');
+                  op.value = curActVal;
+                  op.textContent = curActVal + ' (?)';
+                  op.selected = true;
+                  sel.appendChild(op);
+                }
+                sel.addEventListener('change', () => {
+                  curActVal = sel.value;
+                  rule.actions = readActions();
+                  commit();
+                });
+                valCell.appendChild(sel);
+              } else {
+                const valInput = document.createElement('input');
+                valInput.type = 'text';
+                valInput.className = 'conditional-action-val';
+                valInput.style.cssText = 'font-size:12px;flex:1;';
+                valInput.placeholder = t('relation.conditional.value_placeholder') || 'value';
+                valInput.value = curActVal;
+                valInput.addEventListener('input', () => {
+                  curActVal = valInput.value;
+                  rule.actions = readActions();
+                  commit();
+                });
+                valCell.appendChild(valInput);
+              }
+              syncValDisabled();
+            };
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
@@ -3099,13 +3268,20 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
             delBtn.addEventListener('click', () => { rowEl.remove(); rule.actions = readActions(); commit(); });
 
-            targetSel.addEventListener('change', () => { rule.actions = readActions(); commit(); });
+            targetSel.addEventListener('change', () => {
+              // Values are column-specific; reset when the target changes.
+              curActVal = '';
+              renderActVal();
+              rule.actions = readActions();
+              commit();
+            });
             modeSel.addEventListener('change', () => { syncValDisabled(); rule.actions = readActions(); commit(); });
-            valInput.addEventListener('input', () => { rule.actions = readActions(); commit(); });
+
+            renderActVal();
 
             rowEl.appendChild(targetSel);
             rowEl.appendChild(modeSel);
-            rowEl.appendChild(valInput);
+            rowEl.appendChild(valCell);
             rowEl.appendChild(delBtn);
             actWrap.appendChild(rowEl);
           };

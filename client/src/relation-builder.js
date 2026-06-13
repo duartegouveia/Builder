@@ -1198,7 +1198,9 @@ setStructureDeps({
   buildObjectEditor: buildObjectEditor,
   all_entities: all_entities,
   isAssociationAtt: isAssociationAtt,
-  getAssociationConfig: getAssociationConfig
+  getAssociationConfig: getAssociationConfig,
+  getColumnOptions: getColumnOptions,
+  isLookupAtt: isLookupAtt
 });
 
 setSchemaDeps({
