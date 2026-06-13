@@ -993,11 +993,14 @@ export function handleRowOperation(st, rowIdx, action) {
         indices.forEach(i => st.relation.items.splice(i, 1));
         getSelectedRows(st).clear();
         // Keep parents in sync: remove ancestor rows linked to the deleted records.
+        // Accumulate each cascade's restore payload so "Undo" can bring the parents back.
         let cascadeDeleted = 0;
+        const cascadeRestoreData = [];
         if (isaInstanceIds.length && _deps.cascadeDelete) {
           isaInstanceIds.forEach(iid => {
             const res = _deps.cascadeDelete(st, iid, st.relation.name, 'delete');
             if (res && res.deleted > 0) cascadeDeleted += res.deleted;
+            if (res && Array.isArray(res.restore)) cascadeRestoreData.push(...res.restore);
           });
         }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -1007,7 +1010,7 @@ export function handleRowOperation(st, rowIdx, action) {
         if (_deps.showToast) {
           _deps.showToast(tf('relation.toast.records_deleted', {count: deleteCount}), 'success', 8000, {
             actionLabel: t('relation.toast.undo'),
-            onAction: () => restoreDeletedRows(st, removedRows)
+            onAction: () => restoreDeletedRows(st, removedRows, cascadeRestoreData)
           });
         }
         if (cascadeDeleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: cascadeDeleted }), 'info');
@@ -1035,21 +1038,33 @@ export function handleRowOperation(st, rowIdx, action) {
  * @description Restores rows captured before a deletion, re-inserting each at its original
  * index (ascending order), recomputing filter/sort indices, re-rendering, and persisting.
  * Used by the "Undo" action on deletion toasts in the single-row and bulk delete flows.
+ * When a `cascadeRestoreData` payload is supplied (from an IS-A cascade/detach delete), the
+ * affected ancestor/mixin rows are restored too via {@link _deps.cascadeRestore}, so the
+ * undo reverses the whole cascade instead of leaving the parent data inconsistent.
  * @param {Object} st - Relation state object
  * @param {Array<{idx:number, row:*}>} removedRows - Rows in ascending original-index order
+ * @param {Array<Object>} [cascadeRestoreData] - Restore payload from cascadeDelete (optional)
  */
-function restoreDeletedRows(st, removedRows) {
-  if (!removedRows || removedRows.length === 0) return;
-  removedRows.forEach(({ idx, row }) => {
-    const pos = Math.min(idx, st.relation.items.length);
-    st.relation.items.splice(pos, 0, row);
-  });
+function restoreDeletedRows(st, removedRows, cascadeRestoreData) {
+  const hasCascade = Array.isArray(cascadeRestoreData) && cascadeRestoreData.length > 0;
+  if ((!removedRows || removedRows.length === 0) && !hasCascade) return;
+  if (removedRows) {
+    removedRows.forEach(({ idx, row }) => {
+      const pos = Math.min(idx, st.relation.items.length);
+      st.relation.items.splice(pos, 0, row);
+    });
+  }
+  // Reverse any IS-A cascade/detach so the linked ancestor/mixin rows come back too.
+  if (hasCascade && _deps.cascadeRestore) {
+    _deps.cascadeRestore(cascadeRestoreData);
+  }
   setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
   setSortedIndices(st, [...getFilteredIndices(st)]);
-  logOperation(st, { op: 'restore_removed', count: removedRows.length });
+  const restoredCount = removedRows ? removedRows.length : 0;
+  logOperation(st, { op: 'restore_removed', count: restoredCount });
   renderTable(st);
   outputRelationState(st);
-  showToast(tf('relation.toast.records_restored', {count: removedRows.length}), 'success');
+  showToast(tf('relation.toast.records_restored', {count: restoredCount}), 'success');
 }
 
 /**
@@ -3954,7 +3969,9 @@ export function showRowDeleteDialog(st, rowIdx) {
     return;
   }
 
-  const performDelete = () => {
+  // `cascadeRestore` (optional) carries the restore payload from a cascade/detach so an
+  // "Undo" can bring back the affected ancestor/mixin rows alongside the primary row.
+  const performDelete = (cascadeRestoreData) => {
     // Capture the row with its original index so an "Undo" can re-insert it.
     const removedRows = [{ idx: rowIdx, row: st.relation.items[rowIdx] }];
     st.relation.items.splice(rowIdx, 1);
@@ -3967,7 +3984,7 @@ export function showRowDeleteDialog(st, rowIdx) {
     if (_deps.showToast) {
       _deps.showToast(t('relation.toast.record_deleted'), 'success', 8000, {
         actionLabel: t('relation.toast.undo'),
-        onAction: () => restoreDeletedRows(st, removedRows)
+        onAction: () => restoreDeletedRows(st, removedRows, cascadeRestoreData)
       });
     } else {
       showToast(t('relation.toast.record_deleted'), 'success');
@@ -3984,12 +4001,12 @@ export function showRowDeleteDialog(st, rowIdx) {
       onDeleteOnly: performDelete,
       onCascade: () => {
         const res = _deps.cascadeDelete(st, isaInfo.instanceId, st.relation.name, 'delete');
-        performDelete();
+        performDelete(res && res.restore ? res.restore : null);
         if (res && res.deleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: res.deleted }), 'info');
       },
       onDetach: () => {
         const res = _deps.cascadeDelete(st, isaInfo.instanceId, st.relation.name, 'detach');
-        performDelete();
+        performDelete(res && res.restore ? res.restore : null);
         if (res && res.detached > 0) showToast(tf('relation.is_a.cascade_detached', { count: res.detached }), 'info');
       }
     });

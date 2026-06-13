@@ -641,14 +641,18 @@ export function countLinkedTypeRows(instanceId, entityName) {
  * is_a/can_be graph, so unrelated entities that merely reuse an `_instance_id` are left
  * untouched and the caller can offer a targeted "also remove/detach linked rows" choice.
  *
+ * The returned `restore` payload captures enough to fully reverse the cascade (removed
+ * rows with their original positions, or detached rows with their cleared instance id),
+ * so an "Undo" can be reconstructed via {@link cascadeRestore}.
+ *
  * @param {Object} st - Current entity's relation state (unused; kept for API symmetry)
  * @param {string} instanceId - Shared instance identifier of the deleted record
  * @param {string} entityName - Current (child) entity name
  * @param {('delete'|'detach')} [mode='delete'] - Whether to remove or unlink linked rows
- * @returns {{deleted: number, detached: number, affected: Array<{entity: string, deleted?: number, detached?: number}>}}
+ * @returns {{deleted: number, detached: number, affected: Array<{entity: string, deleted?: number, detached?: number}>, restore: Array<Object>}}
  */
 export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
-  const result = { deleted: 0, detached: 0, affected: [] };
+  const result = { deleted: 0, detached: 0, affected: [], restore: [] };
   if (!instanceId) return result;
   const targets = collectLinkedTypeTargets(entityName);
   for (const targetName of targets) {
@@ -660,28 +664,76 @@ export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
     const iiIdx = colNames.indexOf('_instance_id');
     if (iiIdx === -1) continue;
     if (mode === 'detach') {
-      let count = 0;
+      const detachedRows = [];
       for (const row of rel.items) {
         if (Array.isArray(row) && row[iiIdx] === instanceId) {
           row[iiIdx] = null;
-          count++;
+          detachedRows.push(row);
         }
       }
-      if (count > 0) {
-        result.detached += count;
-        result.affected.push({ entity: targetName, detached: count });
+      if (detachedRows.length > 0) {
+        result.detached += detachedRows.length;
+        result.affected.push({ entity: targetName, detached: detachedRows.length });
+        result.restore.push({ entity: targetName, mode: 'detach', iiIdx, instanceId, rows: detachedRows });
       }
     } else {
-      const before = rel.items.length;
-      rel.items = rel.items.filter(row => !(Array.isArray(row) && row[iiIdx] === instanceId));
-      const count = before - rel.items.length;
-      if (count > 0) {
-        result.deleted += count;
-        result.affected.push({ entity: targetName, deleted: count });
+      // Capture removed rows with their original index so the cascade can be undone.
+      const removed = [];
+      for (let i = 0; i < rel.items.length; i++) {
+        const row = rel.items[i];
+        if (Array.isArray(row) && row[iiIdx] === instanceId) {
+          removed.push({ idx: i, row });
+        }
+      }
+      if (removed.length > 0) {
+        const removedSet = new Set(removed.map(r => r.row));
+        rel.items = rel.items.filter(row => !removedSet.has(row));
+        result.deleted += removed.length;
+        result.affected.push({ entity: targetName, deleted: removed.length });
+        result.restore.push({ entity: targetName, mode: 'delete', rows: removed });
       }
     }
   }
   return result;
+}
+
+/**
+ * @function cascadeRestore
+ * @description Reverses a {@link cascadeDelete} using the `restore` payload it returned.
+ * For `delete` entries it re-inserts the removed rows at their original positions in the
+ * linked entity; for `detach` entries it restores the cleared `_instance_id` on the rows.
+ * Unknown/closed entities are skipped gracefully.
+ *
+ * @param {Array<Object>} restoreEntries - The `restore` array from one or more cascadeDelete results
+ * @returns {{restored: number, reattached: number}} Counts of rows re-inserted and re-linked
+ */
+export function cascadeRestore(restoreEntries) {
+  const summary = { restored: 0, reattached: 0 };
+  if (!Array.isArray(restoreEntries)) return summary;
+  for (const entry of restoreEntries) {
+    if (!entry || !entry.entity) continue;
+    const targetSt = getEntityState(entry.entity);
+    if (!targetSt) continue;
+    const rel = targetSt.relation || targetSt;
+    if (!rel || !Array.isArray(rel.items)) continue;
+    if (entry.mode === 'detach') {
+      for (const row of entry.rows || []) {
+        if (Array.isArray(row)) {
+          row[entry.iiIdx] = entry.instanceId;
+          summary.reattached++;
+        }
+      }
+    } else {
+      // Re-insert in ascending original-index order so each lands in its original slot.
+      const ordered = [...(entry.rows || [])].sort((a, b) => a.idx - b.idx);
+      for (const { idx, row } of ordered) {
+        const pos = Math.min(idx, rel.items.length);
+        rel.items.splice(pos, 0, row);
+        summary.restored++;
+      }
+    }
+  }
+  return summary;
 }
 
 /**

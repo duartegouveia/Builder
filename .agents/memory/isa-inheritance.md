@@ -52,6 +52,15 @@ offers delete-only / cascade / detach; multi-delete cascades-delete by default. 
 flags child→parent orphans (child with `_instance_id` missing a parent); never flag
 parent-without-child (a base instance is legitimate).
 
+**Cascade undo:** `cascadeDelete` returns a `restore` array (per affected entity: removed rows
+with their original indices for `delete`, or row refs + cleared `instanceId` for `detach`).
+`cascadeRestore(restoreEntries)` reverses it (re-inserts rows at original slots / re-sets
+`_instance_id`). row-operations threads that payload into the delete toast's Undo closure so
+undo brings back BOTH the primary row and the cascaded ancestor/mixin rows — single-delete
+passes `res.restore` into `performDelete(cascadeRestoreData)`, multi-delete accumulates each
+cascade's `res.restore` and passes the merged array to `restoreDeletedRows(st, removed, cascade)`.
+Restore data is captured at delete time (closures), not recomputed, so it survives item mutation.
+
 **How to apply / test:** The data-layer functions (`getIsAChain`, `ensureInstanceColumns`,
 `cascadeUpCreate`, `cascadeDelete`, `countLinkedAncestorRows`, `cascadeDownCreate`,
 `buildIsAEditPanel`, `saveIsAEditPanel`) can be exercised in plain Node by importing the module,

@@ -23,6 +23,7 @@ import {
   countLinkedAncestorRows,
   countLinkedTypeRows,
   cascadeDelete,
+  cascadeRestore,
 } from '../client/src/core/inheritance.js';
 
 /** Builds an entity entry of the `{ relation: {...} }` shape the engine expects. */
@@ -260,4 +261,78 @@ test('cascadeDelete: mixin cleanup ignores unrelated entities reusing the id', (
   cascadeDelete(null, 'iid-1', 'Person', 'delete');
   assert.equal(entities.Unrelated.relation.items.length, 1, 'unrelated entity untouched');
   assert.equal(entities.Unrelated.relation.items[0][1], 'iid-1');
+});
+
+/* ------------------------------ cascadeRestore ---------------------------- */
+
+test('cascadeDelete returns a restore payload that reverses a cascade delete', () => {
+  const entities = makeWorld();
+  const before = {
+    person: entities.Person.relation.items.map(r => [...r]),
+    agent: entities.Agent.relation.items.map(r => [...r]),
+  };
+
+  const res = cascadeDelete(null, 'iid-1', 'Student', 'delete');
+  assert.equal(res.deleted, 2);
+  assert.ok(Array.isArray(res.restore) && res.restore.length === 2, 'restore payload present');
+
+  // Undo: restore brings back exactly the removed ancestor rows at their slots.
+  const summary = cascadeRestore(res.restore);
+  assert.equal(summary.restored, 2);
+  assert.equal(summary.reattached, 0);
+  assert.deepEqual(entities.Person.relation.items, before.person);
+  assert.deepEqual(entities.Agent.relation.items, before.agent);
+  // The IS-A links are whole again.
+  assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 2);
+});
+
+test('cascadeRestore re-inserts ancestor rows at their original positions', () => {
+  const entities = makeWorld();
+  // Put the linked row in the middle so position matters.
+  entities.Person.relation.items = [
+    [-19, 'First', 'Agent', null],
+    [-20, 'Alice', 'Agent', 'iid-1'],
+    [-21, 'BasePerson', 'Agent', null],
+  ];
+  setInheritanceDeps({ all_entities: entities });
+
+  const res = cascadeDelete(null, 'iid-1', 'Student', 'delete');
+  cascadeRestore(res.restore);
+
+  // Alice lands back in the middle (index 1), not appended at the end.
+  assert.equal(entities.Person.relation.items[1][1], 'Alice');
+  assert.equal(entities.Person.relation.items.length, 3);
+});
+
+test('cascadeDelete (detach) returns a restore payload that re-attaches instance ids', () => {
+  const entities = makeWorld();
+  const res = cascadeDelete(null, 'iid-1', 'Student', 'detach');
+  assert.equal(res.detached, 2);
+  assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 0);
+
+  const summary = cascadeRestore(res.restore);
+  assert.equal(summary.reattached, 2);
+  assert.equal(summary.restored, 0);
+  // The cleared instance ids are restored, so the links are whole again.
+  assert.equal(countLinkedAncestorRows('iid-1', 'Student').total, 2);
+});
+
+test('cascadeRestore restores mixin rows removed by a cascade delete', () => {
+  const entities = makeMixinWorld();
+  const res = cascadeDelete(null, 'iid-1', 'Person', 'delete');
+  assert.equal(res.deleted, 2);
+
+  cascadeRestore(res.restore);
+  // Both the ancestor (Agent) and mixin (Employee) rows are back.
+  assert.equal(countLinkedTypeRows('iid-1', 'Person').total, 2);
+  assert.equal(entities.Agent.relation.items.length, 2);
+  assert.equal(entities.Employee.relation.items.length, 2);
+});
+
+test('cascadeRestore is a safe no-op for empty/invalid payloads', () => {
+  makeWorld();
+  assert.deepEqual(cascadeRestore(undefined), { restored: 0, reattached: 0 });
+  assert.deepEqual(cascadeRestore([]), { restored: 0, reattached: 0 });
+  assert.deepEqual(cascadeRestore([{ entity: 'Missing', mode: 'delete', rows: [] }]),
+    { restored: 0, reattached: 0 });
 });
