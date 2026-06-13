@@ -3631,7 +3631,10 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           const valEl = rowEl.querySelector('.conditional-cond-val');
           let value = [];
           if (valEl) {
-            if (valEl.dataset.valMode === 'options') {
+            if (valEl.dataset.valMode === 'multi') {
+              try { value = JSON.parse(valEl.dataset.values || '[]'); } catch (e) { value = []; }
+              if (!Array.isArray(value)) value = [];
+            } else if (valEl.dataset.valMode === 'options') {
               if (valEl.value !== '') value = [valEl.value];
             } else {
               value = valEl.value.split(',').map(s => s.trim()).filter(s => s !== '');
@@ -3673,38 +3676,75 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           valCell.innerHTML = '';
           const colName = colSel.value;
           const options = colName ? getValueOptionsForColumn(colName) : null;
-          // Use the dropdown only when at most one value is selected, so existing
-          // multi-value rules stay editable as comma-separated free text.
-          if (options && curVal.length <= 1) {
-            const sel = document.createElement('select');
-            sel.className = 'conditional-cond-val';
-            sel.dataset.valMode = 'options';
-            sel.style.cssText = 'font-size:12px;flex:1;';
-            const empty = document.createElement('option');
-            empty.value = '';
-            empty.textContent = '—';
-            sel.appendChild(empty);
-            const known = new Set(options.map(o => String(o.value)));
-            options.forEach(o => {
-              const op = document.createElement('option');
-              op.value = o.value;
-              op.textContent = o.label;
-              if (curVal.length === 1 && String(curVal[0]) === String(o.value)) op.selected = true;
-              sel.appendChild(op);
-            });
-            // Preserve a current value that is not among the known options.
-            if (curVal.length === 1 && !known.has(String(curVal[0]))) {
-              const op = document.createElement('option');
-              op.value = curVal[0];
-              op.textContent = curVal[0] + ' (?)';
-              op.selected = true;
-              sel.appendChild(op);
-            }
-            sel.addEventListener('change', () => {
-              curVal = sel.value === '' ? [] : [sel.value];
-              onChange(readAll());
-            });
-            valCell.appendChild(sel);
+          // Option-backed columns get a friendly multi-value picker: selected values
+          // show as removable chips and more can be added from a dropdown. This covers
+          // the OR-matching case without dropping to error-prone free text.
+          if (options) {
+            const box = document.createElement('div');
+            box.className = 'conditional-cond-val conditional-cond-multi';
+            box.dataset.valMode = 'multi';
+            box.style.cssText = 'flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;';
+
+            const labelFor = (v) => {
+              const o = options.find(opt => String(opt.value) === String(v));
+              return o ? o.label : (v + ' (?)');
+            };
+
+            const syncData = () => { box.dataset.values = JSON.stringify(curVal); };
+
+            const renderChips = () => {
+              box.innerHTML = '';
+              curVal.forEach((v, i) => {
+                const chip = document.createElement('span');
+                chip.className = 'structure-mk-chip';
+                const txt = document.createElement('span');
+                txt.textContent = labelFor(v);
+                chip.appendChild(txt);
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.textContent = '✕';
+                del.title = t('relation.common.remove') || 'Remove';
+                del.addEventListener('click', () => {
+                  curVal = curVal.filter((_, j) => j !== i);
+                  syncData();
+                  renderChips();
+                  onChange(readAll());
+                });
+                chip.appendChild(del);
+                box.appendChild(chip);
+              });
+              // Adder dropdown lists only values not already selected.
+              const selectedSet = new Set(curVal.map(String));
+              const remaining = options.filter(o => !selectedSet.has(String(o.value)));
+              const sel = document.createElement('select');
+              sel.style.cssText = 'font-size:12px;';
+              const empty = document.createElement('option');
+              empty.value = '';
+              empty.textContent = curVal.length
+                ? ('+ ' + (t('relation.conditional.add_value') || 'Add value'))
+                : '—';
+              sel.appendChild(empty);
+              remaining.forEach(o => {
+                const op = document.createElement('option');
+                op.value = o.value;
+                op.textContent = o.label;
+                sel.appendChild(op);
+              });
+              sel.disabled = remaining.length === 0;
+              sel.addEventListener('change', () => {
+                if (sel.value !== '') {
+                  curVal = curVal.concat([sel.value]);
+                  syncData();
+                  renderChips();
+                  onChange(readAll());
+                }
+              });
+              box.appendChild(sel);
+              syncData();
+            };
+
+            renderChips();
+            valCell.appendChild(box);
           } else {
             const valInput = document.createElement('input');
             valInput.type = 'text';

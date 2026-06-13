@@ -2444,6 +2444,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.conditional.conditions_and": { pt: "Condições (E — todas devem verificar-se)", en: "Conditions (AND — all must match)", es: "Condiciones (Y — todas deben cumplirse)", fr: "Conditions (ET — toutes doivent correspondre)", it: "Condizioni (E — tutte devono corrispondere)", de: "Bedingungen (UND — alle müssen zutreffen)" },
   "relation.conditional.conditions_or": { pt: "Condições (OU — pelo menos uma)", en: "Conditions (OR — any must match)", es: "Condiciones (O — al menos una)", fr: "Conditions (OU — au moins une)", it: "Condizioni (O — almeno una)", de: "Bedingungen (ODER — mindestens eine)" },
   "relation.conditional.add_condition": { pt: "Adicionar condição", en: "Add condition", es: "Añadir condición", fr: "Ajouter une condition", it: "Aggiungi condizione", de: "Bedingung hinzufügen" },
+  "relation.conditional.add_value": { pt: "Adicionar valor", en: "Add value", es: "Añadir valor", fr: "Ajouter une valeur", it: "Aggiungi valore", de: "Wert hinzufügen" },
   "relation.conditional.values_placeholder": { pt: "valor1, valor2", en: "value1, value2", es: "valor1, valor2", fr: "valeur1, valeur2", it: "valore1, valore2", de: "Wert1, Wert2" },
   "relation.conditional.value_placeholder": { pt: "valor", en: "value", es: "valor", fr: "valeur", it: "valore", de: "Wert" },
   "relation.conditional.rule": { pt: "Regra", en: "Rule", es: "Regla", fr: "Règle", it: "Regola", de: "Regel" },
