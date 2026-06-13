@@ -22,7 +22,8 @@ import {
   isFieldHidden,
   buildConditionalDependencies,
   applyConditionalVisibility,
-  initConditionalRules
+  initConditionalRules,
+  setConditionalDeps
 } from '../client/src/core/conditional.js';
 import { el, fireEvent } from './helpers/fake-dom.js';
 
@@ -319,4 +320,254 @@ test('applyConditionalVisibility: reads the live DOM value, not just the row', (
   // Row still says 'basic', but the DOM select says 'advanced' → DOM wins → shown.
   applyConditionalVisibility(form, st, ['basic', null]);
   assert.equal(containerWrapper.style.display, '');
+});
+
+/* ================================================================== *
+ * SetValue — plain-target auto-fill (writeDomValue) via initConditionalRules
+ *
+ * Layout: column 0 'trigger' (source <select>), column 1 'rule' (owner att
+ * carrying the setvalue rules, no DOM field of its own), column 2 'output'
+ * (plain text <input>, the action target). Changing the source fires the
+ * listeners initConditionalRules attaches, which re-evaluate the owner's
+ * rules and write into / clear the target field.
+ * ================================================================== */
+
+// A setvalue state: 'trigger' source, 'rule' owner with the given rules, and a
+// plain 'output' target.
+function makeSetValueState(rules) {
+  return makeState([
+    { name: 'trigger' },
+    { name: 'rule', att: { setvalue: rules } },
+    { name: 'output', att: { attribute_kind: ['string'] } }
+  ]);
+}
+
+// A form whose source is a <select data-col="0"> and whose target is a plain
+// <input data-col="2">, each wrapped in a `.row-field`.
+function makeSetValueForm(sourceValue, targetValue) {
+  const sourceSelect = el('select', { 'data-col': '0', value: sourceValue });
+  const targetInput = el('input', { 'data-col': '2', type: 'text', value: targetValue });
+  const form = el('div', { class: 'row-form' }, [
+    el('div', { class: 'row-field' }, [sourceSelect]),
+    el('div', { class: 'row-field' }, [targetInput])
+  ]);
+  return { form, sourceSelect, targetInput };
+}
+
+test('setvalue: a met rule sets the plain target field when the source changes', () => {
+  // Ensure no lookup deps leak in from other tests: treat nothing as a lookup.
+  setConditionalDeps({ isLookupAtt: () => false });
+
+  const st = makeSetValueState([
+    {
+      conditions_and: [{ column: 'trigger', value: ['yes'] }],
+      actions: [{ target: 'output', action: 'set', value: 'AUTO' }]
+    }
+  ]);
+  const { form, sourceSelect, targetInput } = makeSetValueForm('no', '');
+
+  initConditionalRules(form, st, ['no', null, '']);
+  // Nothing happens until the source changes to a matching value.
+  assert.equal(targetInput.value, '', 'target untouched before the rule is met');
+
+  fireEvent(sourceSelect, { value: 'yes' });
+  assert.equal(targetInput.value, 'AUTO', 'target auto-filled once the rule is met');
+});
+
+test('setvalue: a clear action empties the plain target field', () => {
+  setConditionalDeps({ isLookupAtt: () => false });
+
+  const st = makeSetValueState([
+    {
+      conditions_and: [{ column: 'trigger', value: ['wipe'] }],
+      actions: [{ target: 'output', action: 'clear' }]
+    }
+  ]);
+  const { form, sourceSelect, targetInput } = makeSetValueForm('keep', 'preset');
+
+  initConditionalRules(form, st, ['keep', null, 'preset']);
+  assert.equal(targetInput.value, 'preset', 'target keeps its value while the rule is unmet');
+
+  fireEvent(sourceSelect, { value: 'wipe' });
+  assert.equal(targetInput.value, '', 'target cleared once the clear rule is met');
+});
+
+test('setvalue: an unmet rule leaves the target untouched', () => {
+  setConditionalDeps({ isLookupAtt: () => false });
+
+  const st = makeSetValueState([
+    {
+      conditions_and: [{ column: 'trigger', value: ['yes'] }],
+      actions: [{ target: 'output', action: 'set', value: 'AUTO' }]
+    }
+  ]);
+  const { form, sourceSelect, targetInput } = makeSetValueForm('no', 'manual');
+
+  initConditionalRules(form, st, ['no', null, 'manual']);
+  // Source changes to a still-non-matching value → rule stays unmet → no write.
+  fireEvent(sourceSelect, { value: 'other' });
+  assert.equal(targetInput.value, 'manual', 'target preserved when no rule matches');
+});
+
+/* ================================================================== *
+ * SetValue — cross-entity lookup write-back (applyLookupWriteBack)
+ *
+ * The target of the action is a lookup attribute. The engine routes such
+ * targets through applyLookupWriteBack, which uses the injected deps
+ * (isLookupAtt / getLookupConfig / resolveLookupPath / showToast) to write
+ * back to the resolved record of the other entity — or to surface a warning
+ * toast when the target is read-only or cannot be resolved.
+ * ================================================================== */
+
+// Builds a state whose 'rule' owner sets a value into the lookup column
+// 'mirror' when 'trigger' matches. The lookup att carries a marker so the
+// injected isLookupAtt can recognize it.
+function makeLookupSetValueState() {
+  const st = makeState([
+    { name: 'trigger' },
+    {
+      name: 'rule',
+      att: {
+        setvalue: [
+          {
+            conditions_and: [{ column: 'trigger', value: ['go'] }],
+            actions: [{ target: 'mirror', action: 'set', value: 'WRITTEN' }]
+          }
+        ]
+      }
+    },
+    { name: 'mirror', att: { _isLookup: true, attribute_kind: ['lookup'] } }
+  ]);
+  return st;
+}
+
+// A form with a source <select data-col="0"> and a lookup field wrapper for
+// column 2 (data-lookup-col="2") containing a value span and a hidden input,
+// matching what applyLookupWriteBack refreshes on success.
+function makeLookupForm(sourceValue) {
+  const sourceSelect = el('select', { 'data-col': '0', value: sourceValue });
+  const lookupValue = el('span', { class: 'row-field-value' });
+  const lookupInput = el('input', { 'data-col': '2', type: 'text', value: '' });
+  const lookupField = el('div', { 'data-lookup-col': '2', class: 'row-field' }, [
+    lookupValue, lookupInput
+  ]);
+  const form = el('div', { class: 'row-form' }, [
+    el('div', { class: 'row-field' }, [sourceSelect]),
+    lookupField
+  ]);
+  return { form, sourceSelect, lookupValue, lookupInput };
+}
+
+test('setvalue lookup: editable target writes back to the resolved record and toasts info', () => {
+  const toasts = [];
+  // The resolved record of the other entity: a target row + column we own.
+  const targetRow = ['old-value', 'name'];
+  setConditionalDeps({
+    isLookupAtt: (att) => !!(att && att._isLookup),
+    getLookupConfig: () => ({ editable: true, path: ['assoc', 'field'] }),
+    resolveLookupPath: () => ({
+      targetRow,
+      targetColIdx: 0,
+      targetType: 'string',
+      targetEntity: 'Customer'
+    }),
+    formatValueForViewDisplay: (v) => `[${v == null ? '' : v}]`,
+    showToast: (msg, level) => toasts.push({ msg, level })
+  });
+
+  const st = makeLookupSetValueState();
+  st.relation = { items: [] };
+  const row = ['go', null, null];
+  st.relation.items.push(row);
+
+  const { form, sourceSelect, lookupValue, lookupInput } = makeLookupForm('no');
+  initConditionalRules(form, st, row);
+
+  fireEvent(sourceSelect, { value: 'go' });
+
+  // The other entity's record received the written value.
+  assert.equal(targetRow[0], 'WRITTEN', 'cross-entity record updated');
+  // The form's lookup display was refreshed.
+  assert.equal(lookupValue.innerHTML, '[WRITTEN]', 'lookup display refreshed');
+  assert.equal(lookupInput.value, 'WRITTEN', 'lookup hidden input refreshed');
+  // An informational toast names the affected entity.
+  const info = toasts.find(t => t.level === 'info');
+  assert.ok(info, 'an info toast was shown');
+  assert.ok(/Customer/.test(info.msg), 'toast names the target entity');
+});
+
+test('setvalue lookup: a read-only target warns instead of writing', () => {
+  const toasts = [];
+  const targetRow = ['old-value'];
+  setConditionalDeps({
+    isLookupAtt: (att) => !!(att && att._isLookup),
+    getLookupConfig: () => ({ editable: false, path: ['assoc', 'field'] }),
+    resolveLookupPath: () => ({ targetRow, targetColIdx: 0, targetType: 'string' }),
+    formatValueForViewDisplay: (v) => String(v),
+    showToast: (msg, level) => toasts.push({ msg, level })
+  });
+
+  const st = makeLookupSetValueState();
+  st.relation = { items: [] };
+  const row = ['go', null, null];
+  st.relation.items.push(row);
+
+  const { form, sourceSelect } = makeLookupForm('no');
+  initConditionalRules(form, st, row);
+
+  fireEvent(sourceSelect, { value: 'go' });
+
+  assert.equal(targetRow[0], 'old-value', 'read-only record left unchanged');
+  assert.ok(toasts.length >= 1, 'a toast was shown');
+  assert.ok(toasts.every(t => t.level === 'warning'), 'only warning toasts were shown');
+});
+
+test('setvalue lookup: an unresolved target warns instead of writing', () => {
+  const toasts = [];
+  setConditionalDeps({
+    isLookupAtt: (att) => !!(att && att._isLookup),
+    getLookupConfig: () => ({ editable: true, path: ['assoc', 'field'] }),
+    resolveLookupPath: () => null,
+    formatValueForViewDisplay: (v) => String(v),
+    showToast: (msg, level) => toasts.push({ msg, level })
+  });
+
+  const st = makeLookupSetValueState();
+  st.relation = { items: [] };
+  const row = ['go', null, null];
+  st.relation.items.push(row);
+
+  const { form, sourceSelect } = makeLookupForm('no');
+  initConditionalRules(form, st, row);
+
+  fireEvent(sourceSelect, { value: 'go' });
+
+  assert.ok(toasts.length >= 1, 'a toast was shown for the unresolved target');
+  assert.ok(toasts.every(t => t.level === 'warning'), 'only warning toasts were shown');
+});
+
+test('setvalue lookup: missing lookup deps surface an unavailable warning', () => {
+  const toasts = [];
+  // The target att is recognized as a lookup (so the engine routes to the
+  // lookup write-back path), but the resolver deps are unavailable, so
+  // applyLookupWriteBack cannot proceed and warns instead.
+  setConditionalDeps({
+    isLookupAtt: (att) => !!(att && att._isLookup),
+    getLookupConfig: undefined,
+    resolveLookupPath: undefined,
+    showToast: (msg, level) => toasts.push({ msg, level })
+  });
+
+  const st = makeLookupSetValueState();
+  st.relation = { items: [] };
+  const row = ['go', null, null];
+  st.relation.items.push(row);
+
+  const { form, sourceSelect } = makeLookupForm('no');
+  initConditionalRules(form, st, row);
+
+  fireEvent(sourceSelect, { value: 'go' });
+
+  assert.ok(toasts.length >= 1, 'a toast was shown');
+  assert.ok(toasts.every(t => t.level === 'warning'), 'unavailable lookup target warns');
 });
