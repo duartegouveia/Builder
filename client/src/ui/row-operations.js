@@ -4943,7 +4943,7 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
     html += `</span></div>`;
     if (containerKind) {
-      const nested = collectPaperFormNestedSubTableFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]));
+      const nested = collectPaperFormNestedFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]));
       nested.forEach(n => {
         const nLabel = getAttFullName(st, n.idx) || st.columnNames[n.idx];
         const nName = st.columnNames[n.idx];
@@ -4952,7 +4952,7 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
         html += `<div class="paper-form-config-row paper-form-config-subrow" data-col="${n.idx}" style="padding-left:${8 + n.depth * 16}px">`;
         html += `<label class="paper-form-config-check paper-form-config-subrow-label" title="${escapeHtml(nLabel)}"><input type="checkbox" class="pf-include-nested" data-col="${n.idx}" data-testid="checkbox-paper-nested-field-${n.idx}" ${nExcluded ? '' : 'checked'} ${included ? '' : 'disabled'}> ↳ ${escapeHtml(nLabel)}</label>`;
         html += `<span class="paper-form-config-actions">`;
-        html += paperFormRowControlsHtml(st, n.idx, n.meta, nIncluded);
+        if (n.meta) html += paperFormRowControlsHtml(st, n.idx, n.meta, nIncluded);
         html += `</span></div>`;
       });
     }
@@ -5165,6 +5165,43 @@ export function collectPaperFormNestedSubTableFields(st, colIdx, kind, depth, vi
     } else {
       const subMeta = getPaperFormSubTableMeta(st, mIdx);
       if (subMeta) out.push({ idx: mIdx, meta: subMeta, depth });
+    }
+  });
+  return out;
+}
+
+/**
+ * @function collectPaperFormNestedFields
+ * @description Recursively walks a layout container's members (and nested containers) and returns
+ * every printable leaf field found within — both scalar fields and sub-table fields (multi-value
+ * association/pointer) — each with the depth at which it sits and its sub-table metadata (`meta`,
+ * null for scalar fields). Mirrors the visibility/skip rules of `buildPaperFormSectionHtml` (skips id
+ * columns and members hidden in the `new` operation) and guards against self-referential container
+ * cycles. Used by the config panel so authors can exclude any nested field from printing, not just
+ * sub-table fields.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index of the container
+ * @param {string} kind - Container kind (`group`/`tabsheet`/`accordion`)
+ * @param {number} depth - Nesting depth (1 for direct members)
+ * @param {Set} [visited] - Cycle-detection set of visited container column names
+ * @returns {Array<{idx: number, meta: Object|null, depth: number}>} Nested leaf fields
+ */
+export function collectPaperFormNestedFields(st, colIdx, kind, depth, visited) {
+  visited = visited || new Set();
+  const out = [];
+  const memberNames = getPaperFormContainerMemberNames(st, colIdx, kind);
+  memberNames.forEach(mName => {
+    const mIdx = st.columnNames.indexOf(mName);
+    if (mIdx === -1) return;
+    if (st.columnTypes[mIdx] === 'id') return;
+    if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    const mKind = getPaperFormContainerKind(st, mIdx);
+    if (mKind) {
+      if (visited.has(mName)) return;
+      visited.add(mName);
+      out.push(...collectPaperFormNestedFields(st, mIdx, mKind, depth + 1, visited));
+    } else {
+      out.push({ idx: mIdx, meta: getPaperFormSubTableMeta(st, mIdx), depth });
     }
   });
   return out;

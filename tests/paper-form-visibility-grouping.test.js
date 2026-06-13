@@ -21,6 +21,7 @@ import {
   getPaperFormContainerKind,
   buildPaperFormSectionHtml,
   collectPaperFormNestedSubTableFields,
+  collectPaperFormNestedFields,
   isPaperFormFieldExcluded,
   persistPaperFormFieldExcluded,
 } from '../client/src/ui/row-operations.js';
@@ -258,6 +259,56 @@ test('collectPaperFormNestedSubTableFields guards against self-referential cycle
   ]);
   const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['g']));
   assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['tags']);
+});
+
+/* ------------------------------------------------------------------ *
+ * Nested field collection for the config panel (scalar fields too, not
+ * just sub-table fields)
+ * ------------------------------------------------------------------ */
+
+test('collectPaperFormNestedFields returns scalar and sub-table members with meta', () => {
+  const st = makeSt([
+    group('addr', ['street', 'tags'], { label: 'Address' }),
+    field('street', { in_group: 'addr' }),
+    assoc('tags', { in_group: 'addr' }),
+  ]);
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['addr']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['street', 'tags']);
+  // scalar field carries no sub-table meta; the association does.
+  assert.equal(nested[0].meta, null);
+  assert.ok(nested[1].meta);
+  assert.equal(nested[0].depth, 1);
+});
+
+test('collectPaperFormNestedFields skips id and hidden members but keeps plain scalars', () => {
+  const st = makeSt([
+    group('g', ['note', 'hidden_note', 'visible_assoc']),
+    field('note', { in_group: 'g' }),
+    field('hidden_note', { in_group: 'g', visible_in_new: false }),
+    assoc('visible_assoc', { in_group: 'g' }),
+  ]);
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1);
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['note', 'visible_assoc']);
+});
+
+test('collectPaperFormNestedFields recurses into nested containers tracking depth', () => {
+  const st = makeSt([
+    group('outer', ['inner'], { label: 'Outer' }),
+    group('inner', ['deep_note'], { in_group: 'outer', label: 'Inner' }),
+    field('deep_note', { in_group: 'inner' }),
+  ]);
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['outer']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['deep_note']);
+  assert.equal(nested[0].depth, 2);
+});
+
+test('collectPaperFormNestedFields guards against self-referential cycles', () => {
+  const st = makeSt([
+    group('g', ['g', 'note']),
+    field('note', { in_group: 'g' }),
+  ]);
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['g']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['note']);
 });
 
 /* ------------------------------------------------------------------ *
