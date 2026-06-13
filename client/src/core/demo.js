@@ -422,6 +422,43 @@ export function generateNumberFromDistributions(att) {
 }
 
 /**
+ * Checks whether the entered distribution parameters describe a value range that
+ * falls partly or entirely outside the column's configured min/max. When they do,
+ * `generateNumberFromDistributions` clamps every drawn value to the column bounds
+ * (see the clamping at the end of that function), producing a useless spike at the
+ * boundary. This helper backs a purely advisory inline warning in the demo dialog.
+ *
+ * Only distributions whose parameters define an explicit value range are checked
+ * (`uniform` and `triangular`, both exposing `min`/`max` params). For other
+ * distributions the relationship between parameters and the generated value range
+ * is statistical (e.g. normal `mean`/`stddev`), so no warning is produced.
+ *
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_GENERATORS).
+ * @param {Object} params - Entered parameters (e.g. `{min, max}`).
+ * @param {number|null|undefined} colMin - Column's `att.number.min`.
+ * @param {number|null|undefined} colMax - Column's `att.number.max`.
+ * @returns {{belowMin:boolean, aboveMax:boolean, colMin:(number|null), colMax:(number|null)}|null}
+ *   Warning descriptor, or null when nothing would be clamped.
+ */
+export function getDistributionRangeWarning(distribution, params, colMin, colMax) {
+  if (colMin == null && colMax == null) return null;
+  if (distribution !== 'uniform' && distribution !== 'triangular') return null;
+  const p = params || {};
+  const lo = p.min != null && isFinite(p.min) ? p.min : null;
+  const hi = p.max != null && isFinite(p.max) ? p.max : null;
+  if (lo == null && hi == null) return null;
+  const belowMin = colMin != null && lo != null && lo < colMin;
+  const aboveMax = colMax != null && hi != null && hi > colMax;
+  if (!belowMin && !aboveMax) return null;
+  return {
+    belowMin,
+    aboveMax,
+    colMin: colMin != null ? colMin : null,
+    colMax: colMax != null ? colMax : null
+  };
+}
+
+/**
  * Generates a single random value appropriate for the given column type.
  * Handles primitive types (string, boolean, number, date, etc.) and nested relations.
  * Used by `generateNestedRelation` and `generateDemoRelation` for per-cell value generation.
@@ -1160,12 +1197,15 @@ export function getColumnGenerationInfo(st) {
       continue;
     }
 
+    const numCfg = att.number || {};
     generate.push({
       name: colName,
       kind,
       customFn: att.demo_data_fn || null,
       numeric: NUMERIC_DEMO_KINDS.has(kind),
-      stringish: STRING_DEMO_KINDS.has(kind)
+      stringish: STRING_DEMO_KINDS.has(kind),
+      numberMin: numCfg.min != null ? numCfg.min : null,
+      numberMax: numCfg.max != null ? numCfg.max : null
     });
   }
 

@@ -166,6 +166,8 @@ function getDemoGeneratorNames() { return _deps.getDemoGeneratorNames ? _deps.ge
 function getDistributionNames() { return _deps.getDistributionNames ? _deps.getDistributionNames() : []; }
 /** @returns {Array<Object>} Parameter specs for a given distribution. */
 function getDistributionParams(distribution) { return _deps.getDistributionParams ? _deps.getDistributionParams(distribution) : []; }
+/** @returns {Object|null} Range-clamp warning descriptor for entered distribution params vs column min/max. */
+function getDistributionRangeWarning(distribution, params, colMin, colMax) { return _deps.getDistributionRangeWarning ? _deps.getDistributionRangeWarning(distribution, params, colMin, colMax) : null; }
 
 /**
  * Returns the list of comparison operators available for a given column type.
@@ -2885,8 +2887,41 @@ function showDemoDataDialog(st) {
       // Parameter inputs container (numeric columns only); populated on distribution change.
       const paramsBox = document.createElement('div');
       paramsBox.style.cssText = 'display:none;flex-wrap:wrap;gap:10px;padding:6px 0 8px 24px;';
+      // Inline advisory warning shown when entered params fall outside the column's min/max.
+      const warnBox = document.createElement('div');
+      warnBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:4px 8px 8px 24px;color:var(--color-warning,#e67e22);';
       // colName -> { input, spec } registry for the currently shown distribution.
       let paramInputs = {};
+
+      function updateRangeWarning() {
+        const dist = selectEl ? selectEl.value : '';
+        if (!dist || (skipBox && skipBox.checked) || !col.numeric) {
+          warnBox.style.display = 'none';
+          warnBox.textContent = '';
+          return;
+        }
+        const params = {};
+        for (const key in paramInputs) {
+          const v = parseFloat(paramInputs[key].input.value);
+          if (!isNaN(v) && isFinite(v)) params[key] = v;
+        }
+        const w = getDistributionRangeWarning(dist, params, col.numberMin, col.numberMax);
+        if (!w) {
+          warnBox.style.display = 'none';
+          warnBox.textContent = '';
+          return;
+        }
+        let msg;
+        if (w.belowMin && w.aboveMax) {
+          msg = tf('relation.demo.range_warning_both', { min: w.colMin, max: w.colMax });
+        } else if (w.aboveMax) {
+          msg = tf('relation.demo.range_warning_above', { max: w.colMax });
+        } else {
+          msg = tf('relation.demo.range_warning_below', { min: w.colMin });
+        }
+        warnBox.textContent = '⚠ ' + msg;
+        warnBox.style.display = 'block';
+      }
 
       function renderParams() {
         paramsBox.innerHTML = '';
@@ -2894,11 +2929,13 @@ function showDemoDataDialog(st) {
         const dist = selectEl ? selectEl.value : '';
         if (!dist || (skipBox && skipBox.checked)) {
           paramsBox.style.display = 'none';
+          updateRangeWarning();
           return;
         }
         const specs = getDistributionParams(dist);
         if (!specs || specs.length === 0) {
           paramsBox.style.display = 'none';
+          updateRangeWarning();
           return;
         }
         paramsBox.style.display = 'flex';
@@ -2924,10 +2961,12 @@ function showDemoDataDialog(st) {
             if (spec.max != null) inp.max = String(spec.max);
             inp.style.cssText = 'width:84px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
           }
+          inp.addEventListener('input', updateRangeWarning);
           field.appendChild(inp);
           paramInputs[spec.key] = { input: inp, spec };
           paramsBox.appendChild(field);
         }
+        updateRangeWarning();
       }
 
       let selectEl = null;
@@ -3011,7 +3050,10 @@ function showDemoDataDialog(st) {
       };
 
       colWrap.appendChild(item);
-      if (col.numeric) colWrap.appendChild(paramsBox);
+      if (col.numeric) {
+        colWrap.appendChild(paramsBox);
+        colWrap.appendChild(warnBox);
+      }
       genSection.appendChild(colWrap);
     }
     dialog.appendChild(genSection);
