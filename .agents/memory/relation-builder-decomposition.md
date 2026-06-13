@@ -46,7 +46,12 @@ real free calls. The naive `\bIDENT\b` audit yields false positives from propert
 `initInstanceEventListeners` (kept unexported, internal-only) + `switchViewForInstance`
 →`views/relation-instance.js` (13 fns + 3 value objects); `init()`→`app-init.js`
 (6 fns + `all_entities`; placed at `client/src/` root so the ~30 import paths stay
-identical). relation-builder.js: ~7.4k → ~4.1k lines.
+identical). Table event/pagination group (`renderPagination`, `syncFooterColumnWidths`,
+`addLongPressSupport` + its `longPressJustTriggered` flag, `attachTableEventListeners`)
+→`views/table-events.js` (10 injected host deps via `setTableEventsDeps`; rest imported
+directly). Note: `addLongPressSupport`'s module-level flag moved with it — re-export an
+`isLongPressJustTriggered()` getter and import it back for the `setColumnMenuDeps` wiring.
+relation-builder.js: ~7.4k → ~3.5k lines.
 
 **Tip:** extract *contiguous* cohesive blocks. Re-grep `^function NAME`/next-top-level-decl
 before each cut — top-level `setXxxDeps({...})` statements are interleaved between function
