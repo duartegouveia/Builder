@@ -207,6 +207,91 @@ function firstFrameDelta(fingerY, startTop) {
   return after - before;
 }
 
+const PAGE_HEIGHT = 600; // window.innerHeight for the page-scroll fallback scenes
+
+/**
+ * Renders a structure editor with NO scrollable ancestor, so getStructureScrollEl()
+ * falls back to document.scrollingElement and getStructureScrollBounds() uses
+ * {top:0, bottom: window.innerHeight}. This mirrors the most common real mobile
+ * layout, where the whole page scrolls instead of an inner list. The faked layout
+ * metrics live on document.scrollingElement / window.innerHeight instead of a
+ * dedicated container.
+ */
+function buildPageScene(colCount = 40) {
+  rafQueue = [];
+  const columns = {};
+  for (let i = 0; i < colCount; i++) columns['c' + i] = 'string';
+  const resolved = resolveAttColumns(columns);
+
+  document.body.innerHTML = '';
+  const container = document.createElement('div');
+  const structurePanel = document.createElement('div');
+  structurePanel.className = 'structure-panel';
+  container.appendChild(structurePanel);
+  document.body.appendChild(container);
+
+  const st = {
+    container,
+    relation: { columns, items: [] },
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    rel_options: JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)),
+  };
+
+  renderStructure(st);
+
+  // No overflowY on any ancestor → getStructureScrollEl() returns the page scroller.
+  const contentHeight = colCount * ROW_H;
+  const maxScroll = Math.max(0, contentHeight - PAGE_HEIGHT);
+  const scroll = { top: 0 };
+
+  // window.innerHeight is what the page-scroll bounds fall back to.
+  Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => PAGE_HEIGHT });
+
+  // Make document.scrollingElement.scrollTop a real, clamped, settable property so
+  // the auto-scroll loop can drive page scrolling like a browser would.
+  const pageScroller = document.scrollingElement || document.documentElement;
+  Object.defineProperty(pageScroller, 'scrollTop', {
+    configurable: true,
+    get: () => scroll.top,
+    set: (v) => { scroll.top = Math.max(0, Math.min(v, maxScroll)); },
+  });
+
+  const rows = () => structurePanel.querySelectorAll('.structure-columns-table tbody tr');
+
+  // Map a finger position to the row under it given the current PAGE scroll offset.
+  document.elementFromPoint = (x, y) => {
+    const list = rows();
+    if (!list.length) return null;
+    let idx = Math.floor((scroll.top + y) / ROW_H);
+    if (idx < 0) idx = 0;
+    if (idx >= list.length) idx = list.length - 1;
+    return list[idx];
+  };
+
+  function fireTouch(el, type, x, y) {
+    const ev = new dom.window.Event(type, { bubbles: true, cancelable: true });
+    const touch = { clientX: x, clientY: y };
+    ev.touches = (type === 'touchend' || type === 'touchcancel') ? [] : [touch];
+    ev.changedTouches = [touch];
+    el.dispatchEvent(ev);
+    return ev;
+  }
+
+  function startDrag(srcIdx, x, y) {
+    const src = rows()[srcIdx];
+    fireTouch(src, 'touchstart', x, y);
+    mock.timers.tick(450);
+    rafQueue = [];
+    return src;
+  }
+
+  function move(src, x, y) { fireTouch(src, 'touchmove', x, y); }
+
+  return { st, structurePanel, scroll, rows, fireTouch, startDrag, move };
+}
+
 test.before(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
 test.after(() => { mock.timers.reset(); });
 
@@ -269,4 +354,44 @@ test('the drop-target highlight follows rows revealed by auto-scroll', () => {
     '.structure-columns-table tbody tr.drag-over, .structure-columns-table tbody tr.drag-into',
   );
   assert.equal(highlighted.length, 1, 'only one row should be highlighted');
+});
+
+// --- Page-scroll fallback (no inner scrollable list) ---------------------------
+// These mirror the inner-container cases above but exercise the branch where
+// getStructureScrollEl() finds no scrollable ancestor and falls back to
+// document.scrollingElement, with getStructureScrollBounds() using window.innerHeight.
+
+test('page auto-scroll moves the page toward the edge the finger is near', () => {
+  // Finger near the bottom edge: the page should scroll down (positive delta).
+  const down = buildPageScene();
+  const downSrc = down.startDrag(2, 50, 300);
+  down.move(downSrc, 50, PAGE_HEIGHT - 5);
+  const downBefore = down.scroll.top;
+  flushRAF(1);
+  assert.ok(down.scroll.top - downBefore > 0, `expected page to scroll down near bottom, got ${down.scroll.top - downBefore}`);
+
+  // Finger near the top edge: the page should scroll up (negative delta).
+  const up = buildPageScene();
+  up.scroll.top = 800;
+  const upSrc = up.startDrag(2, 50, 300);
+  up.move(upSrc, 50, 5);
+  const upBefore = up.scroll.top;
+  flushRAF(1);
+  assert.ok(up.scroll.top - upBefore < 0, `expected page to scroll up near top, got ${up.scroll.top - upBefore}`);
+});
+
+test('page auto-scroll stops when the finger returns to the middle', () => {
+  const scene = buildPageScene();
+  const src = scene.startDrag(2, 50, 300);
+
+  // Drag near the bottom edge: the page should start scrolling.
+  scene.move(src, 50, PAGE_HEIGHT - 5);
+  flushRAF(1);
+  const movedTo = scene.scroll.top;
+  assert.ok(movedTo > 0, 'page should have scrolled while near the edge');
+
+  // Return the finger to the middle: scrolling must halt and stay put.
+  scene.move(src, 50, PAGE_HEIGHT / 2);
+  flushRAF(5);
+  assert.equal(scene.scroll.top, movedTo, 'page scroll position should freeze in the middle');
 });
