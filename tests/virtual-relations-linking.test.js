@@ -28,6 +28,7 @@ import {
   buildVirtualRelationFromPipeline,
   createVirtualRecord,
   getVirtualSegmentChoices,
+  deleteVirtualRecord,
 } from '../client/src/core/virtual-relations.js';
 
 /** Minimal resolveAttColumns: column def is either a kind string or an att obj. */
@@ -254,4 +255,140 @@ test('missing/invalid recordId returns { ok:false, reason:record_missing } with 
   assert.equal(entities.Customer.items.length, customersBefore);
   assert.equal(entities.Order.items.length, ordersBefore);
   assert.equal(rel.items.length, virtualRowsBefore);
+});
+
+/* ---------------------------------------------------------------------------
+ * deleteVirtualRecord
+ *
+ * Built around a Order ⋈ Customer join (base = Order, related = Customer) on
+ * Order.customer == Customer.name. Two orders (10, 11) share the customer
+ * 'Alice' so the Customer 'Alice' record is referenced by TWO composite rows,
+ * while Customer 'Bob' is referenced by a single row. This lets us exercise:
+ *   - the base (segment 0) record is always deleted;
+ *   - a related record shared by another virtual row is NOT deleted;
+ *   - a related record referenced by no other row IS deleted.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Creates a fresh Order ⋈ Customer virtual relation where two orders share one
+ * customer, and wires the module deps to those entities. Returns { rel, entities }.
+ *
+ * Virtual rows (in order):
+ *   row 0: Order 10 (Alice) ⋈ Customer 1 (Alice)   <- shares Customer 1 with row 1
+ *   row 1: Order 11 (Alice) ⋈ Customer 1 (Alice)   <- shares Customer 1 with row 0
+ *   row 2: Order 20 (Bob)   ⋈ Customer 2 (Bob)     <- Customer 2 referenced once
+ */
+function makeSharedWorld() {
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [11, 'Alice', 150],
+      [20, 'Bob', 200],
+    ],
+    log: [],
+  };
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [2, 'Bob'],
+    ],
+    log: [],
+  };
+  const entities = { Order, Customer };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'inner',
+      withRelation: 'Customer',
+      onColumns: [{ left: 1, right: 1 }], // Order.customer <-> Customer.name
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Order), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+test('deleteVirtualRecord: base segment record is always deleted', () => {
+  const { rel, entities } = makeSharedWorld();
+
+  const res = deleteVirtualRecord(rel, 0); // row 0 = Order 10 ⋈ Customer 1
+
+  assert.equal(res.ok, true);
+  // The base Order record is among the deleted records.
+  assert.ok(res.deleted.some((d) => d.relationName === 'Order' && d.recordId === 10));
+  // Order 10 is gone from the source relation.
+  assert.equal(entities.Order.items.some((r) => r[0] === 10), false);
+  assert.equal(entities.Order.items.length, 2);
+});
+
+test('deleteVirtualRecord: a related record shared by another virtual row is NOT deleted', () => {
+  const { rel, entities } = makeSharedWorld();
+
+  // row 0 and row 1 both reference Customer 1; deleting row 0 must keep it.
+  const res = deleteVirtualRecord(rel, 0);
+
+  assert.equal(res.ok, true);
+  // Customer 1 is NOT in the deleted list and remains in the source relation.
+  assert.equal(res.deleted.some((d) => d.relationName === 'Customer'), false);
+  assert.equal(entities.Customer.items.some((r) => r[0] === 1), true);
+  assert.equal(entities.Customer.items.length, 2);
+});
+
+test('deleteVirtualRecord: a related record referenced by no other row IS deleted', () => {
+  const { rel, entities } = makeSharedWorld();
+
+  // row 2 = Order 20 ⋈ Customer 2; Customer 2 is referenced by no other row.
+  const res = deleteVirtualRecord(rel, 2);
+
+  assert.equal(res.ok, true);
+  // Both the base Order and the now-orphaned Customer are deleted.
+  assert.ok(res.deleted.some((d) => d.relationName === 'Order' && d.recordId === 20));
+  assert.ok(res.deleted.some((d) => d.relationName === 'Customer' && d.recordId === 2));
+  assert.equal(entities.Order.items.some((r) => r[0] === 20), false);
+  assert.equal(entities.Customer.items.some((r) => r[0] === 2), false);
+  assert.equal(entities.Customer.items.length, 1);
+});
+
+test('deleteVirtualRecord: composite row + provenance are removed from the virtual view', () => {
+  const { rel } = makeSharedWorld();
+  const rowsBefore = rel.items.length;
+  const provBefore = rel._virtual.rowProv.length;
+
+  const res = deleteVirtualRecord(rel, 0);
+
+  assert.equal(res.ok, true);
+  // The composite row and its provenance entry are both dropped.
+  assert.equal(rel.items.length, rowsBefore - 1);
+  assert.equal(rel._virtual.rowProv.length, provBefore - 1);
+  // The remaining rows are the ones we did not delete (Order 11 and Order 20).
+  const remainingOrderIds = rel._virtual.rowProv.map((p) => p[0].recordId);
+  assert.deepEqual(remainingOrderIds, [11, 20]);
+});
+
+test('deleteVirtualRecord: invalid rowIdx returns { ok:false, reason:no_row }', () => {
+  const { rel, entities } = makeSharedWorld();
+  const ordersBefore = entities.Order.items.length;
+  const customersBefore = entities.Customer.items.length;
+  const rowsBefore = rel.items.length;
+
+  const res = deleteVirtualRecord(rel, 99);
+
+  assert.equal(res.ok, false);
+  assert.equal(res.reason, 'no_row');
+  // Nothing was deleted anywhere.
+  assert.equal(entities.Order.items.length, ordersBefore);
+  assert.equal(entities.Customer.items.length, customersBefore);
+  assert.equal(rel.items.length, rowsBefore);
 });
