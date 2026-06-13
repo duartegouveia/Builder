@@ -283,6 +283,16 @@ async function validate() {
     return;
   }
 
+  let lang = null;
+  try {
+    lang = window.localStorage.getItem('relation_lang');
+  } catch (_) {
+    lang = null;
+  }
+  if (lang && payload && typeof payload === 'object' && !Array.isArray(payload) && payload.language === undefined) {
+    payload.language = lang;
+  }
+
   btnValidate.disabled = true;
   const original = btnValidate.innerHTML;
   btnValidate.textContent = 'A validar…';

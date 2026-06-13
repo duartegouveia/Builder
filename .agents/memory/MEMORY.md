@@ -28,3 +28,4 @@
 - [Relation display-logic tests](relation-display-tests.md) — cell-format/table/relation-instance need jsdom (not fake-dom) + dep-injection stubs; set window.t/tf, reset body between cases, use Table+Pivot for switch tests.
 - [Import dual path](import-dual-path.md) — import.js validates/aggregates in two parallel places (pure importRowsInto* + dialog build*Flow); severity changes must touch both or tests pass while UI diverges.
 - [rel_options merge dual path](rel-options-merge-dual-path.md) — parseRelation + initRelationInstance both merge rel_options; use shared mergeRelOptions(constants.js) keyed off DEFAULT_REL_OPTIONS so no path drops a saved field.
+- [Validation report localization](validate-report-i18n.md) — harness pins window.currentLang; validator must set it per-request from payload language/idioma before any t()/tf() message, default pt.

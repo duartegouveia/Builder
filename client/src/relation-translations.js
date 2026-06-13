@@ -3448,6 +3448,23 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.virt_readonly": { pt: "só leitura ({reason})", en: "read-only ({reason})", es: "solo lectura ({reason})", fr: "lecture seule ({reason})", it: "sola lettura ({reason})", de: "schreibgeschützt ({reason})" },
 
   "relation.structure.json_error": { pt: "JSON inválido: {msg}", en: "Invalid JSON: {msg}", es: "JSON no válido: {msg}", fr: "JSON invalide : {msg}", it: "JSON non valido: {msg}", de: "Ungültiges JSON: {msg}" },
+
+  "relation.validate.builtin_reference_note": {
+    pt: 'A referência à entidade "{name}" foi resolvida pelo catálogo de entidades incorporadas (built-in: {source}), e não por uma relation enviada. Se esperava uma relation sua com este nome, verifique se não há colisão de nomes.',
+    en: 'The reference to the entity "{name}" was resolved by the built-in entity catalog (built-in: {source}), not by a submitted relation. If you expected one of your own relations with this name, check for a name collision.',
+    es: 'La referencia a la entidad "{name}" se resolvió mediante el catálogo de entidades incorporadas (built-in: {source}), y no mediante una relation enviada. Si esperaba una relation suya con este nombre, compruebe que no haya colisión de nombres.',
+    fr: 'La référence à l\'entité « {name} » a été résolue par le catalogue d\'entités intégrées (built-in : {source}), et non par une relation envoyée. Si vous attendiez l\'une de vos propres relations portant ce nom, vérifiez qu\'il n\'y a pas de collision de noms.',
+    it: 'Il riferimento all\'entità "{name}" è stato risolto dal catalogo delle entità incorporate (built-in: {source}), e non da una relation inviata. Se ti aspettavi una tua relation con questo nome, verifica che non ci sia un conflitto di nomi.',
+    de: 'Der Verweis auf die Entität „{name}“ wurde durch den Katalog der integrierten Entitäten (built-in: {source}) aufgelöst und nicht durch eine übermittelte Relation. Falls Sie eine eigene Relation mit diesem Namen erwartet haben, prüfen Sie, ob ein Namenskonflikt vorliegt.',
+  },
+  "relation.validate.no_relations": {
+    pt: 'Nenhuma relation encontrada no pedido. Envie um objeto relation, { "relation": {...} }, { "relations": [...] } ou um array de relations.',
+    en: 'No relation found in the request. Send a relation object, { "relation": {...} }, { "relations": [...] } or an array of relations.',
+    es: 'No se encontró ninguna relation en la solicitud. Envíe un objeto relation, { "relation": {...} }, { "relations": [...] } o un array de relations.',
+    fr: 'Aucune relation trouvée dans la requête. Envoyez un objet relation, { "relation": {...} }, { "relations": [...] } ou un tableau de relations.',
+    it: 'Nessuna relation trovata nella richiesta. Invia un oggetto relation, { "relation": {...} }, { "relations": [...] } o un array di relations.',
+    de: 'Keine Relation in der Anfrage gefunden. Senden Sie ein relation-Objekt, { "relation": {...} }, { "relations": [...] } oder ein Array von Relations.',
+  },
 };
 
 /**

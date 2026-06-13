@@ -51,14 +51,48 @@ function resolveColumnKind(colValue) {
 }
 
 /**
+ * Languages the validation report can be rendered in. Mirrors the locales
+ * shipped in `client/src/relation-translations.js`. Anything outside this set
+ * (or absent) falls back to Portuguese, the project default.
+ */
+export const SUPPORTED_LANGS = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+
+/**
+ * Resolves an arbitrary language request to a supported locale, defaulting to
+ * Portuguese. Keeps the report localized to the author's language while
+ * preserving the existing Portuguese output as the fallback.
+ *
+ * @param {*} lang - Requested language code (e.g. 'en', 'fr').
+ * @returns {string} A supported language code.
+ */
+export function resolveLang(lang) {
+  return (typeof lang === 'string' && SUPPORTED_LANGS.includes(lang)) ? lang : 'pt';
+}
+
+/**
+ * Sets the active language read by the `t()`/`tf()` translation engine for the
+ * remainder of the current validation run. Use this before producing any
+ * validator-owned message so the whole report renders in one language.
+ *
+ * @param {*} lang - Requested language code.
+ * @returns {string} The resolved (supported) language that was applied.
+ */
+export function setValidationLang(lang) {
+  const resolved = resolveLang(lang);
+  globalThis.window.currentLang = resolved;
+  return resolved;
+}
+
+/**
  * Populates the `window._rb` registry that `checkRelationIntegrity` reads from.
  * Call once per validation run with the entities map built from the submitted
  * model so that association bidirectionality and IS-A parent checks resolve
  * against the relations the specialist actually provided.
  *
  * @param {Object<string, Object>} allEntities - Map of relation name → relation.
+ * @param {*} [lang] - Author's language for the report (defaults to Portuguese).
  */
-export function configureIntegrityGlobals(allEntities) {
+export function configureIntegrityGlobals(allEntities, lang) {
   if (!globalThis.window._rb) globalThis.window._rb = {};
   Object.assign(globalThis.window._rb, {
     DEFAULT_REL_OPTIONS,
@@ -68,7 +102,7 @@ export function configureIntegrityGlobals(allEntities) {
     getActiveKind,
     checkCalendarConsistency,
   });
-  globalThis.window.currentLang = 'pt';
+  setValidationLang(lang);
 }
 
 export { checkRelationIntegrity };

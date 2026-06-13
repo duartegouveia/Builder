@@ -4,10 +4,11 @@
  * Accepts one relation or a set of interlinked relations, runs the EXISTING
  * `checkRelationIntegrity` engine against each (with an entities map built from
  * the whole submitted set so cross-relation associations and IS-A inheritance
- * resolve), and returns a structured, Portuguese-language report.
+ * resolve), and returns a structured report localized to the author's language
+ * (via the i18n dictionary), defaulting to Portuguese.
  */
 
-import { configureIntegrityGlobals, checkRelationIntegrity } from './harness.js';
+import { configureIntegrityGlobals, setValidationLang, checkRelationIntegrity } from './harness.js';
 import { getBuiltinEntities, getBuiltinSourceLabel } from './builtin-entities.js';
 
 /**
@@ -46,6 +47,22 @@ function shouldIncludeBuiltins(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return true;
   if (payload.incluirEntidadesBuiltin === false || payload.includeBuiltins === false) return false;
   return true;
+}
+
+/**
+ * Reads the author's preferred report language from the payload. Accepts the
+ * `language` field (or its Portuguese alias `idioma`). Bare-array payloads have
+ * no place for options, so they fall back to the default (Portuguese) handled
+ * downstream by {@link resolveLang}.
+ *
+ * @param {*} payload - The raw request body.
+ * @returns {string|undefined} The requested language code, if any.
+ */
+function readLanguage(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined;
+  if (typeof payload.language === 'string') return payload.language;
+  if (typeof payload.idioma === 'string') return payload.idioma;
+  return undefined;
 }
 
 /**
@@ -140,16 +157,15 @@ function builtinReferenceNotes(rel, submittedNames, builtinMap) {
     const source = getBuiltinSourceLabel(name) || 'CDM, exemplos ou schema.org';
     notes.push({
       caminho: 'root',
-      mensagem: `A referência à entidade "${name}" foi resolvida pelo catálogo de entidades ` +
-        `incorporadas (built-in: ${source}), e não por uma relation enviada. ` +
-        `Se esperava uma relation sua com este nome, verifique se não há colisão de nomes.`,
+      mensagem: globalThis.window.tf('relation.validate.builtin_reference_note', { name, source }),
     });
   }
   return notes;
 }
 
 /**
- * Validates a model (one or several relations) and returns a Portuguese report.
+ * Validates a model (one or several relations) and returns a report localized
+ * to the author's language (payload `language`/`idioma`), defaulting to Portuguese.
  *
  * @param {*} payload - The raw request body (see {@link extractRelations}).
  * @returns {Object} Structured result:
@@ -164,20 +180,20 @@ function builtinReferenceNotes(rel, submittedNames, builtinMap) {
  */
 export function validateModel(payload) {
   const relations = extractRelations(payload);
+  setValidationLang(readLanguage(payload));
 
   if (relations.length === 0) {
     return {
       valido: false,
       resumo: { relacoes: 0, erros: 0, avisos: 0, informacoes: 0 },
       relacoes: [],
-      mensagem: 'Nenhuma relation encontrada no pedido. Envie um objeto relation, ' +
-        '{ "relation": {...} }, { "relations": [...] } ou um array de relations.',
+      mensagem: globalThis.window.t('relation.validate.no_relations'),
     };
   }
 
   const includeBuiltins = shouldIncludeBuiltins(payload);
   const entities = buildEntitiesMap(relations, includeBuiltins);
-  configureIntegrityGlobals(entities);
+  configureIntegrityGlobals(entities, readLanguage(payload));
 
   const submittedNames = new Set(
     relations
