@@ -191,3 +191,101 @@
   font-weight: 600;
   color: var(--success-700);
 }
+
+/* Print-only header (hidden on screen, shown when printing) */
+.validate-print-header {
+  display: none;
+}
+
+/* ===== Print / Save as PDF ===== */
+@media print {
+  /* Hide everything except the validation results. */
+  body * {
+    visibility: hidden;
+  }
+
+  #results,
+  #results * {
+    visibility: visible;
+  }
+
+  #results {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Drop nav/toolbar/input and the action buttons from the printout. */
+  header,
+  .validate-toolbar,
+  .validate-report-actions,
+  .validate-report-feedback {
+    display: none !important;
+  }
+
+  /* Show the print header with title + date. */
+  .validate-print-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 2px solid #000;
+  }
+
+  .validate-print-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .validate-print-date {
+    font-size: 0.85rem;
+    color: #333;
+  }
+
+  /* Flatten colors and borders for clean ink output. */
+  .validate-summary,
+  .validate-relation,
+  .validate-relation-header,
+  .validate-issue {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+
+  .validate-relation {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: var(--space-4);
+  }
+
+  .validate-issue {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .validate-status,
+  .validate-chip {
+    border: 1px solid #999 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .validate-counts {
+    margin-left: 0;
+  }
+
+  .validate-issue-path,
+  .validate-relation-status,
+  .validate-relation-ok {
+    color: #333 !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+  }
+}

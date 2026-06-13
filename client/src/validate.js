@@ -174,6 +174,10 @@ function renderReportActions() {
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
         Descarregar .json
       </button>
+      <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="print" data-testid="button-print">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Imprimir / Guardar PDF
+      </button>
       <span class="validate-report-feedback" data-testid="text-report-feedback" role="status" aria-live="polite" hidden></span>
     </div>`;
 }
@@ -206,7 +210,12 @@ function renderResult(result) {
 
   const cards = (result.relacoes || []).map(renderRelation).join('');
   lastResult = result;
-  elResults.innerHTML = summary + renderReportActions() + cards;
+  const printHeader = `
+    <div class="validate-print-header" data-testid="print-header" aria-hidden="true">
+      <span class="validate-print-title">Validador de Modelo — Relatório</span>
+      <span class="validate-print-date">${esc(new Date().toLocaleString('pt-PT'))}</span>
+    </div>`;
+  elResults.innerHTML = printHeader + summary + renderReportActions() + cards;
 }
 
 /** Brief feedback shown next to the report action buttons. */
@@ -240,6 +249,8 @@ async function handleReportAction(e) {
     } else if (action === 'download-json') {
       downloadReport(buildReportJson(lastResult), 'relatorio-validacao.json', 'application/json;charset=utf-8');
       showReportFeedback('Ficheiro .json descarregado ✅');
+    } else if (action === 'print') {
+      window.print();
     }
   } catch (err) {
     showReportFeedback('Não foi possível copiar.');
