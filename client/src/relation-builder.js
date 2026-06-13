@@ -2701,31 +2701,6 @@ function createInputForTypeWithState(st, type, value, rowIdx, colIdx, editable) 
 }
 
 /**
- * Legacy *WithState variant of applyConditionalFormatting. Less complete — uses undefined
- * evaluateCondition function instead of matchesFormattingCondition.
- * @param {object} st - Relation state
- * @param {*} value - Cell value
- * @param {number} colIdx - Column index
- * @param {HTMLElement} td - The TD element
- * @param {number} rowIdx - Row index
- * @deprecated Use applyConditionalFormatting(value, colIdx, cell, rowIdx, st) instead
- * @issue References undefined `evaluateCondition` — will throw at runtime
- */
-function applyConditionalFormattingWithState(st, value, colIdx, td, rowIdx) {
-  const formatting = getFormatting(st);
-  if (!formatting[colIdx]) return;
-  
-  const rules = formatting[colIdx];
-  for (const rule of rules) {
-    if (evaluateCondition(value, rule.operator, rule.value)) {
-      td.style.backgroundColor = rule.bgColor || '';
-      td.style.color = rule.textColor || '';
-      break;
-    }
-  }
-}
-
-/**
  * Legacy *WithState variant of attachTableEventListeners. Attaches header sort, selection,
  * pagination, cell editing, row ops, and double-click listeners for a specific instance.
  * @param {object} st - Relation state
