@@ -137,6 +137,133 @@ function tagsWithDuplicateMarker(html) {
  * ------------------------------------------------------------------ */
 const EXPECTED_FIELD_COLS = ['0', '1', '2', '3', '4', '5', '6'];
 
+/* ------------------------------------------------------------------ *
+ * A relation whose only data field is buried two container levels deep:
+ *
+ *   accordion (acc) → tabsheet (tabs) → group (grp) → deepField
+ *
+ * Each intermediate container is itself a member of its parent, so it
+ * carries `in_group` pointing at that parent (the top-level loop skips
+ * it and lets the parent renderer place it). The shared `visited` set
+ * threads through `generateContainerMemberHtml` at every level. This
+ * guards the deeper rungs of the recursion that the single-level state
+ * above never exercises.
+ *
+ *   idx  name       role
+ *   0    name       top-level plain string
+ *   1    acc        accordion container          → member tabs
+ *   2    tabs       tabsheet container (in acc)  → member grp
+ *   3    grp        group container (in tabs)    → member deepField
+ *   4    deepField  datapot string (in grp)
+ * ------------------------------------------------------------------ */
+function makeDeepState() {
+  return {
+    columnNames: ['name', 'acc', 'tabs', 'grp', 'deepField'],
+    columnTypes: ['string', 'accordion', 'tabsheet', 'group', 'string'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      {
+        attribute_kind: ['accordion'],
+        label: 'Accordion',
+        accordion: { collapsed: false, dynamic_items: ['tabs'] },
+      },
+      {
+        attribute_kind: ['tabsheet'],
+        label: 'Tabs',
+        in_group: 'acc',
+        tabsheet: { position: 'top', dynamic_items: ['grp'] },
+      },
+      {
+        attribute_kind: ['group'],
+        label: 'Group',
+        in_group: 'tabs',
+        group: { orientation: 'horizontal', dynamic_items: ['deepField'] },
+      },
+      { attribute_kind: ['string'], label: 'Deep Field', in_group: 'grp', ...DATAPOT },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'DeepAnchors',
+      items: [['Acme', null, null, null, 'd-val']],
+    },
+  };
+}
+
+/** Renders the deep-nesting record and returns the raw HTML + parsed root. */
+function renderDeep(mode) {
+  const st = makeDeepState();
+  const html = generateRowFormattedContent(st, st.relation.items[0], mode);
+  const root = dom.window.document.createElement('div');
+  root.innerHTML = html;
+  return { html, root };
+}
+
+const EXPECTED_DEEP_FIELD_COLS = ['0', '1', '2', '3', '4'];
+
+for (const mode of ['view', 'edit']) {
+  test(`generateRowFormattedContent (${mode}): deeply nested field & every intermediate container carry exactly one data-field-col with its own index`, () => {
+    const { root } = renderDeep(mode);
+    const counts = fieldColCounts(root);
+
+    assert.deepEqual(
+      [...counts.keys()].sort(),
+      EXPECTED_DEEP_FIELD_COLS,
+      'top-level field, every nested container, and the deep field are each anchored once'
+    );
+
+    for (const [idx, n] of counts) {
+      assert.equal(n, 1, `column ${idx} is anchored by exactly one element`);
+    }
+  });
+
+  test(`generateRowFormattedContent (${mode}): the deepest member is stamped with its own index through the full container chain`, () => {
+    const { root } = renderDeep(mode);
+
+    // accordion(1) ⊃ tabsheet(2) ⊃ group(3) ⊃ deepField(4)
+    const acc = root.querySelector('.att-accordion-container');
+    assert.ok(acc, 'accordion container rendered');
+    assert.equal(acc.getAttribute('data-field-col'), '1', 'accordion keeps its own index 1');
+
+    const tabs = acc.querySelector('.att-tabsheet-container');
+    assert.ok(tabs, 'tabsheet nested inside accordion');
+    assert.equal(tabs.getAttribute('data-field-col'), '2', 'tabsheet keeps its own index 2');
+
+    const grp = tabs.querySelector('.att-composite-group');
+    assert.ok(grp, 'group nested inside tabsheet');
+    assert.equal(grp.getAttribute('data-field-col'), '3', 'group keeps its own index 3');
+
+    const deep = grp.querySelector('[data-field-col="4"]');
+    assert.ok(deep, 'deep field anchored inside the group');
+
+    // No container in the chain is mis-stamped with one of its descendants'
+    // indices, and the deep field is not re-stamped with any ancestor index.
+    for (const ancestorIdx of ['1', '2', '3']) {
+      const owner = root.querySelector(`[data-field-col="${ancestorIdx}"]`);
+      assert.equal(
+        owner.querySelectorAll(`[data-field-col="${ancestorIdx}"]`).length,
+        0,
+        `no descendant repeats the ancestor index ${ancestorIdx}`
+      );
+    }
+    assert.equal(
+      deep.getAttribute('data-field-col'),
+      '4',
+      'deep field carries only its own index 4'
+    );
+  });
+
+  test(`generateRowFormattedContent (${mode}): no element receives a duplicate data-field-col attribute (deep nesting)`, () => {
+    const { html } = renderDeep(mode);
+    const offenders = tagsWithDuplicateMarker(html);
+    assert.deepEqual(
+      offenders,
+      [],
+      'no rendered tag carries more than one data-field-col attribute'
+    );
+  });
+}
+
 for (const mode of ['view', 'edit']) {
   test(`generateRowFormattedContent (${mode}): every field carries exactly one data-field-col with its own index`, () => {
     const { root } = render(mode);
