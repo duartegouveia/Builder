@@ -223,6 +223,35 @@ test('validatePipeline reports a renamed column on the joined (right) side of a 
   }
 });
 
+test('validatePipeline reports a set op whose target relation was removed/renamed', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+
+  // Build a pipeline whose set op targets a relation that no longer exists
+  // (the only registered entity is "Other", not "Archived").
+  const pipeline = [
+    { type: 'set', setOp: 'union', withRelation: 'Archived' },
+    // A valid set op against the still-present "Other" relation must NOT warn.
+    { type: 'set', setOp: 'intersection', withRelation: 'Other' },
+  ];
+
+  // Round-trip through the portable form to mirror how a saved search reloads.
+  const portable = pipelineToPortable(pipeline, st);
+  const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st);
+
+  const { missingColumns, regexErrors } = validatePipeline(st, reloaded);
+
+  assert.ok(
+    missingColumns.includes('Archived'),
+    'set op target relation "Archived" should be reported as missing',
+  );
+  // The set op targeting the still-resolvable "Other" relation must not warn.
+  assert.ok(!missingColumns.includes('Other'), 'resolvable "Other" should not be missing');
+  assert.deepEqual(regexErrors, []);
+});
+
 test('validatePipeline reports invalid regex criteria via regexErrors', () => {
   const st = makeSt({
     names: ['id', 'name'],

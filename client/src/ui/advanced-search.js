@@ -851,6 +851,12 @@ export function validatePipeline(st, pipeline) {
     const type = op.type || 'filter';
     if (type === 'filter') {
       checkCriteria(op.criteria);
+    } else if (type === 'set') {
+      const ref = op.withRelation;
+      if (ref !== null && ref !== undefined && ref !== '' && !getAllEntities()[ref]) {
+        const label = typeof ref === 'string' ? ref : String(ref);
+        if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
+      }
     } else if (type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
       const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
