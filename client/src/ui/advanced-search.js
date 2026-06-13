@@ -75,9 +75,12 @@ function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type);
  * @returns {boolean} True when the pipeline is free of detected issues.
  */
 function reportPipelineIssues(st, pipeline) {
-  const { regexErrors, missingColumns } = validatePipeline(st, pipeline);
+  const { regexErrors, missingColumns, incompatibleSets } = validatePipeline(st, pipeline);
   if (missingColumns.length) {
     showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
+  }
+  if (incompatibleSets && incompatibleSets.length) {
+    showToast(tf('relation.toast.search_incompatible_set', { relations: incompatibleSets.join(', ') }), 'warning');
   }
   regexErrors.forEach(detail => {
     showToast(tf('relation.toast.search_regex_error', { detail }), 'error');
@@ -825,6 +828,7 @@ export function executeAdvancedSearch(st, pipeline, mode) {
 export function validatePipeline(st, pipeline) {
   const regexErrors = [];
   const missingColumns = [];
+  const incompatibleSets = [];
 
   const noteMissing = (ref, resolveSt = st, relationLabel = '') => {
     if (ref === null || ref === undefined || ref === '') return;
@@ -853,9 +857,29 @@ export function validatePipeline(st, pipeline) {
       checkCriteria(op.criteria);
     } else if (type === 'set') {
       const ref = op.withRelation;
-      if (ref !== null && ref !== undefined && ref !== '' && !getAllEntities()[ref]) {
-        const label = typeof ref === 'string' ? ref : String(ref);
-        if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
+      if (ref !== null && ref !== undefined && ref !== '') {
+        const target = getAllEntities()[ref];
+        if (!target) {
+          const label = typeof ref === 'string' ? ref : String(ref);
+          if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
+        } else {
+          // The target relation exists, but a union/intersection/difference only
+          // makes sense when its column shape lines up with the current result.
+          // Set ops match rows on shared column NAMES (see executeSetOp /
+          // findSharedColumns), so flag relations whose columns don't line up.
+          const leftNames = (st.columnNames || []).slice();
+          const rightNames = resolveAttColumns(target.columns).names || [];
+          const sharedCount = leftNames.filter(n => rightNames.indexOf(n) >= 0).length;
+          const sameShape = leftNames.length === rightNames.length &&
+            leftNames.every((n, i) => n === rightNames[i]);
+          if (!sameShape) {
+            const label = typeof ref === 'string' ? ref : String(ref);
+            const detail = sharedCount === 0
+              ? label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, none shared)'
+              : label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, ' + sharedCount + ' shared)';
+            if (incompatibleSets.indexOf(detail) < 0) incompatibleSets.push(detail);
+          }
+        }
       }
     } else if (type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
@@ -872,7 +896,7 @@ export function validatePipeline(st, pipeline) {
     }
   });
 
-  return { regexErrors, missingColumns };
+  return { regexErrors, missingColumns, incompatibleSets };
 }
 
 /**

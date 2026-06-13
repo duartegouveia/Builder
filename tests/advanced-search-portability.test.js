@@ -252,6 +252,66 @@ test('validatePipeline reports a set op whose target relation was removed/rename
   assert.deepEqual(regexErrors, []);
 });
 
+test('validatePipeline warns when a set op targets a relation with mismatched columns', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+
+  // Register two relations the set ops can target:
+  //  - "Mismatched" has a totally different column shape (no shared columns).
+  //  - "Aligned" has exactly the same columns as the current relation.
+  setAdvancedSearchDeps({
+    all_entities: {
+      Mismatched: { columns: { code: {}, label: {} } },
+      Aligned: { columns: { id: {}, name: {}, age: {}, salary: {} } },
+    },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
+
+  try {
+    const pipeline = [
+      { type: 'set', setOp: 'union', withRelation: 'Mismatched' },
+      { type: 'set', setOp: 'intersection', withRelation: 'Aligned' },
+    ];
+
+    const portable = pipelineToPortable(pipeline, st);
+    const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st);
+
+    const { incompatibleSets, missingColumns, regexErrors } = validatePipeline(st, reloaded);
+
+    // The mismatched relation is flagged with a clear, named warning…
+    assert.equal(incompatibleSets.length, 1);
+    assert.ok(
+      incompatibleSets[0].startsWith('Mismatched'),
+      'incompatible set should name the "Mismatched" relation',
+    );
+    assert.ok(
+      incompatibleSets[0].includes('none shared'),
+      'warning should note there are no shared columns',
+    );
+    // …while the column-aligned relation must NOT be flagged.
+    assert.ok(
+      !incompatibleSets.some((d) => d.startsWith('Aligned')),
+      'column-aligned "Aligned" relation should not be flagged',
+    );
+    // Both targets exist, so neither shows up as a missing relation.
+    assert.deepEqual(missingColumns, []);
+    assert.deepEqual(regexErrors, []);
+  } finally {
+    setAdvancedSearchDeps({
+      all_entities: { Other: otherRelation },
+      resolveAttColumns: (cols) => {
+        const names = Object.keys(cols || {});
+        return { names, types: names.map(() => 'string'), atts: [] };
+      },
+    });
+  }
+});
+
 test('validatePipeline reports invalid regex criteria via regexErrors', () => {
   const st = makeSt({
     names: ['id', 'name'],
