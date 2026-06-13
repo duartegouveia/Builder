@@ -52,6 +52,39 @@ function renderTable(st) { return _deps.renderTable(st); }
 function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
 /** @param {Object} obj - Object to edit. @param {boolean} editable - Whether fields are editable. @param {function} onChange - Callback on change. @param {string} [title] - Panel title. @returns {HTMLElement} An interactive object editor widget. */
 function buildObjectEditor(obj, editable, onChange, title) { return _deps.buildObjectEditor(obj, editable, onChange, title); }
+/** @returns {Object} Registry of all loaded entity definitions keyed by name. */
+function getAllEntities() { return _deps.all_entities || {}; }
+/** @param {Object} att - Attribute definition. @returns {boolean} True if att is an association kind. */
+function isAssociationAttDep(att) { return _deps.isAssociationAtt ? _deps.isAssociationAtt(att) : false; }
+/** @param {Object} att - Attribute definition. @returns {Object|null} Association sub-config or null. */
+function getAssociationConfigDep(att) { return _deps.getAssociationConfig ? _deps.getAssociationConfig(att) : null; }
+
+/**
+ * Resolves the column names of a lookup's immediate (first-hop) target entity,
+ * i.e. the counterpart of the association named by the lookup path's first segment.
+ * These are the columns that `att.lookup.eligibility.target_filters` operate on.
+ *
+ * @param {Object} st - Relation state (uses st.relation.columns)
+ * @param {string} path - Dot-separated lookup path (e.g. "supplier.city")
+ * @returns {string[]} Target entity column names, or [] if unresolvable
+ */
+function resolveLookupTargetColumns(st, path) {
+  if (!st || !st.relation || !path || typeof path !== 'string') return [];
+  const segments = path.split('.');
+  if (segments.length < 1) return [];
+  const assocName = segments[0];
+  const cols = st.relation.columns || {};
+  const colDef = cols[assocName];
+  if (!colDef || typeof colDef !== 'object') return [];
+  if (!isAssociationAttDep(colDef)) return [];
+  const cfg = getAssociationConfigDep(colDef);
+  if (!cfg || !Array.isArray(cfg.counterparts) || cfg.counterparts.length === 0) return [];
+  const cpDef = cfg.counterparts[0];
+  const cpName = typeof cpDef === 'string' ? cpDef : cpDef.counterpart_entity;
+  const cpJson = getAllEntities()[cpName];
+  if (!cpJson || !cpJson.columns) return [];
+  return Object.keys(cpJson.columns);
+}
 
 /**
  * Returns the complete list of all supported attribute kind type identifiers.
@@ -1834,6 +1867,153 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
   };
 
   /**
+   * Builds a structured editor for a lookup attribute's eligibility rules,
+   * replacing the raw-JSON textarea. Renders:
+   *  - a "Prevent cycles" checkbox (eligibility.prevent_cycles)
+   *  - an "Exclude self" checkbox (eligibility.exclude_self)
+   *  - a row builder for target_filters (column dropdown + operator dropdown +
+   *    value input), one row per `{ column, op, value }` condition.
+   *
+   * The persisted shape matches what core/lookups.js consumes
+   * (`att.lookup.eligibility = { prevent_cycles, exclude_self, target_filters }`).
+   *
+   * @param {HTMLElement} parent - Container to append the editor to
+   * @param {Object} curVal - Current eligibility config (att.lookup.eligibility)
+   * @param {Object} stRef - Relation state (used to resolve target columns)
+   * @param {function():string} getPath - Returns the current lookup path
+   * @param {function(Object):void} persist - Persists the new eligibility object
+   */
+  const buildLookupEligibilityEditor = (parent, curVal, stRef, getPath, persist) => {
+    const OPS = ['eq', 'ne', 'in', 'not_in', 'truthy', 'falsy'];
+    const raw = (curVal && typeof curVal === 'object' && !Array.isArray(curVal)) ? curVal : {};
+    const elig = {
+      prevent_cycles: raw.prevent_cycles !== false,
+      exclude_self: raw.exclude_self !== false,
+      target_filters: Array.isArray(raw.target_filters) ? JSON.parse(JSON.stringify(raw.target_filters)) : []
+    };
+
+    const save = () => persist(JSON.parse(JSON.stringify(elig)));
+
+    makeField(parent, t('relation.structure.lookup_prevent_cycles'), 'checkbox', elig.prevent_cycles, (val) => {
+      elig.prevent_cycles = val; save();
+    });
+    makeField(parent, t('relation.structure.lookup_exclude_self'), 'checkbox', elig.exclude_self, (val) => {
+      elig.exclude_self = val; save();
+    });
+
+    const filtersWrap = document.createElement('div');
+    filtersWrap.className = 'structure-field';
+    const filtersLbl = document.createElement('label');
+    filtersLbl.textContent = t('relation.structure.lookup_target_filters');
+    filtersWrap.appendChild(filtersLbl);
+    const hint = document.createElement('div');
+    hint.className = 'structure-section-hint';
+    hint.textContent = t('relation.structure.lookup_filters_hint');
+    filtersWrap.appendChild(hint);
+    const listWrap = document.createElement('div');
+    listWrap.className = 'structure-lookup-filter-list';
+    filtersWrap.appendChild(listWrap);
+    parent.appendChild(filtersWrap);
+
+    const opLabel = (op) => {
+      const k = 'relation.structure.lookup_op_' + op;
+      const tr = t(k);
+      return tr === k ? op : tr;
+    };
+
+    const renderFilters = () => {
+      listWrap.innerHTML = '';
+      const targetCols = resolveLookupTargetColumns(stRef, getPath());
+      if (elig.target_filters.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'structure-fv-empty';
+        empty.textContent = t('relation.structure.lookup_filters_empty');
+        listWrap.appendChild(empty);
+      }
+      elig.target_filters.forEach((f, fi) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'structure-lookup-filter-row';
+
+        const colSel = document.createElement('select');
+        colSel.className = 'structure-lookup-filter-col';
+        colSel.title = t('relation.structure.lookup_filter_column');
+        const emptOpt = document.createElement('option');
+        emptOpt.value = ''; emptOpt.textContent = '—';
+        colSel.appendChild(emptOpt);
+        const colsForSel = targetCols.slice();
+        if (f.column && colsForSel.indexOf(f.column) < 0) colsForSel.push(f.column);
+        colsForSel.forEach(cn => {
+          const o = document.createElement('option');
+          o.value = cn; o.textContent = cn;
+          if (cn === f.column) o.selected = true;
+          colSel.appendChild(o);
+        });
+        colSel.addEventListener('change', () => { elig.target_filters[fi].column = colSel.value || ''; save(); });
+        rowEl.appendChild(colSel);
+
+        const opSel = document.createElement('select');
+        opSel.className = 'structure-lookup-filter-op';
+        opSel.title = t('relation.structure.lookup_filter_op');
+        OPS.forEach(op => {
+          const o = document.createElement('option');
+          o.value = op; o.textContent = opLabel(op);
+          if (op === (f.op || 'eq')) o.selected = true;
+          opSel.appendChild(o);
+        });
+        opSel.addEventListener('change', () => {
+          elig.target_filters[fi].op = opSel.value;
+          save(); renderFilters();
+        });
+        rowEl.appendChild(opSel);
+
+        const op = f.op || 'eq';
+        if (op !== 'truthy' && op !== 'falsy') {
+          const valInput = document.createElement('input');
+          valInput.type = 'text';
+          valInput.className = 'structure-lookup-filter-value';
+          const isList = op === 'in' || op === 'not_in';
+          valInput.placeholder = isList ? t('relation.structure.lookup_filter_values') : t('relation.structure.lookup_filter_value');
+          if (isList) {
+            valInput.value = Array.isArray(f.value) ? f.value.join(', ') : (f.value != null ? String(f.value) : '');
+          } else {
+            valInput.value = (f.value != null && typeof f.value !== 'object') ? String(f.value) : '';
+          }
+          valInput.addEventListener('input', () => {
+            if (isList) {
+              elig.target_filters[fi].value = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+            } else {
+              elig.target_filters[fi].value = valInput.value;
+            }
+            save();
+          });
+          rowEl.appendChild(valInput);
+        }
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'structure-fv-del';
+        del.textContent = '✕';
+        del.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
+        rowEl.appendChild(del);
+
+        listWrap.appendChild(rowEl);
+      });
+    };
+
+    renderFilters();
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'structure-fv-add';
+    addBtn.textContent = t('relation.structure.lookup_add_filter');
+    addBtn.addEventListener('click', () => {
+      elig.target_filters.push({ column: '', op: 'eq', value: '' });
+      save(); renderFilters();
+    });
+    filtersWrap.appendChild(addBtn);
+  };
+
+  /**
    * Builds the "Field Validations" section exposing the att.validations[] rule
    * descriptors (type + severity + per-type params). Reflects existing field
    * validation engine config; does not reimplement validation logic.
@@ -2492,7 +2672,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       lookup: [
         { key: 'path', label: 'Path', type: 'text' },
         { key: 'editable', label: 'Editable', type: 'checkbox' },
-        { key: 'eligibility', label: 'Eligibility Rules', type: 'json' }
+        { key: 'eligibility', label: 'Eligibility Rules', type: 'lookup_eligibility' }
       ],
       select: [
         { key: 'options', label: 'Options', type: 'json' }
@@ -2555,6 +2735,14 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             makeField(body, def.label, 'select', [curVal === null || curVal === undefined ? '' : String(curVal), ['', 'true', 'false']], (val) => {
               ensureKindChanges();
               pendingChanges[idx].att[kindKey][def.key] = val === '' ? null : val === 'true';
+            });
+          } else if (def.type === 'lookup_eligibility') {
+            buildLookupEligibilityEditor(body, curVal, st, () => {
+              const p = pendingChanges[idx]?.att?.lookup;
+              return (p && typeof p.path === 'string') ? p.path : (subData.path || '');
+            }, (elig) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = elig;
             });
           } else if (def.type === 'json') {
             const jsonField = document.createElement('div');

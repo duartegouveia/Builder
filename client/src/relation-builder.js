@@ -1195,7 +1195,10 @@ setStructureDeps({
   updateJsonOutput: updateJsonOutput,
   renderTable: renderTable,
   showToast: showToast,
-  buildObjectEditor: buildObjectEditor
+  buildObjectEditor: buildObjectEditor,
+  all_entities: all_entities,
+  isAssociationAtt: isAssociationAtt,
+  getAssociationConfig: getAssociationConfig
 });
 
 setSchemaDeps({
