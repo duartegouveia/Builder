@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, jsonb, bigint, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, jsonb, bigint, integer, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 
 export const users = pgTable("users", {
@@ -40,3 +40,38 @@ export const deckFavorites = pgTable("deck_favorites", {
 }, (t) => ({
   pk: primaryKey({ columns: [t.deckId, t.username] }),
 }));
+
+/**
+ * Lesson progress, one row per username (`""` is the anonymous bucket). The
+ * whole normalised progress object (version/score/completedActions/
+ * completedLessons) lives in `data`; `updatedAt` is the last-touched epoch (ms).
+ * This makes lesson progress — real user data — durable across server
+ * restarts/redeploys, the same way decks are. The client treats localStorage as
+ * a cache and this store as the durable source of truth, and the server-side
+ * merge stays union-based (max score, completed sets only grow). See
+ * server/progress/storage.js.
+ */
+export const progress = pgTable("progress", {
+  username: text("username").primaryKey(),
+  data: jsonb("data").notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+/**
+ * User feedback items, one row each, server-assigned auto-increment `id`. Holds
+ * the captured fields (username/type/content/context/dateTime) plus a lifecycle
+ * `state` and the receive/update timestamps. Persisting these to Postgres means
+ * bug reports and feature requests survive a server restart/redeploy instead of
+ * being lost from memory. See server/feedback/storage.js.
+ */
+export const feedback = pgTable("feedback", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  username: text("username").notNull().default(""),
+  type: text("type").notNull(),
+  content: text("content").notNull(),
+  context: text("context").notNull().default(""),
+  dateTime: text("date_time").notNull(),
+  state: text("state").notNull().default("new"),
+  receivedAt: text("received_at").notNull(),
+  updatedAt: text("updated_at"),
+});

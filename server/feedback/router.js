@@ -18,28 +18,33 @@ import {
 export function createFeedbackRouter() {
   const router = express.Router();
 
-  router.get('/', (req, res) => {
-    const { type, state, context } = req.query || {};
-    res.json({
-      items: listFeedback({ type, state, context }),
-      summary: getFeedbackSummary()
-    });
+  router.get('/', async (req, res) => {
+    try {
+      const { type, state, context } = req.query || {};
+      const [items, summary] = await Promise.all([
+        listFeedback({ type, state, context }),
+        getFeedbackSummary()
+      ]);
+      res.json({ items, summary });
+    } catch (err) {
+      res.status(500).json({ items: [], summary: { total: 0, byType: {}, byState: {} }, error: 'server_error' });
+    }
   });
 
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res) => {
     try {
-      const record = addFeedback(req.body || {});
+      const record = await addFeedback(req.body || {});
       res.status(201).json({ ok: true, item: record });
     } catch (err) {
       res.status(400).json({ ok: false, error: err.message || 'invalid feedback' });
     }
   });
 
-  router.patch('/:id', (req, res) => {
+  router.patch('/:id', async (req, res) => {
     const { id } = req.params;
     const state = req.body && req.body.state;
     try {
-      const updated = updateFeedbackState(id, state);
+      const updated = await updateFeedbackState(id, state);
       if (!updated) return res.status(404).json({ ok: false, error: 'feedback not found' });
       res.json({ ok: true, item: updated });
     } catch (err) {
@@ -47,9 +52,13 @@ export function createFeedbackRouter() {
     }
   });
 
-  router.post('/_reset', (_req, res) => {
-    resetFeedbackStorage();
-    res.json({ ok: true });
+  router.post('/_reset', async (_req, res) => {
+    try {
+      await resetFeedbackStorage();
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'server_error' });
+    }
   });
 
   return router;

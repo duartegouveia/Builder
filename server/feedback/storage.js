@@ -1,36 +1,36 @@
 /**
- * @file server/feedback/storage.js — In-memory store for user feedback.
+ * @file server/feedback/storage.js — Durable (Postgres/Drizzle) store for
+ * user feedback.
  *
- * Kept isolated (like server/sync/) so a future Drizzle/Postgres swap only
- * needs to touch this folder. Holds an append-only list of feedback items,
- * each with a server-assigned id, a lifecycle `state`, and the original
- * captured fields (username, type, content, context, dateTime).
+ * Kept isolated (like server/decks/, server/progress/ and server/sync/) so the
+ * persistence backend only ever touches this folder. Each feedback item is one
+ * row in the `feedback` table (shared/schema.js) with a server-assigned
+ * auto-increment id, a lifecycle `state`, and the original captured fields
+ * (username, type, content, context, dateTime). Bug reports and feature
+ * requests now survive a server restart/redeploy instead of being lost from
+ * memory.
  */
+
+import { eq } from "drizzle-orm";
+import { db } from "../db.js";
+import { feedback } from "../../shared/schema.js";
 
 const FEEDBACK_TYPES = ['error', 'display_issue', 'malfunction', 'improvement', 'praise'];
 const FEEDBACK_STATES = ['new', 'triaged', 'resolved', 'dismissed'];
 
-let _items = [];
-let _seq = 1;
-
-function nextId() {
-  return _seq++;
-}
-
 /**
  * Stores a feedback item and returns the persisted record.
  * @param {{username?:string,type?:string,content?:string,context?:string,dateTime?:string}} input
- * @returns {object} the stored feedback record
+ * @returns {Promise<object>} the stored feedback record
  */
-export function addFeedback(input) {
+export async function addFeedback(input) {
   const item = input || {};
   const content = typeof item.content === 'string' ? item.content.trim() : '';
   if (!content) {
     throw new Error('content is required');
   }
   const type = FEEDBACK_TYPES.includes(item.type) ? item.type : 'improvement';
-  const record = {
-    id: nextId(),
+  const values = {
     username: typeof item.username === 'string' ? item.username : '',
     type: type,
     content: content,
@@ -39,18 +39,18 @@ export function addFeedback(input) {
     state: 'new',
     receivedAt: new Date().toISOString()
   };
-  _items.push(record);
-  return record;
+  const rows = await db.insert(feedback).values(values).returning();
+  return rows[0];
 }
 
 /**
  * Lists feedback items, newest first, with optional filters.
  * @param {{type?:string,state?:string,context?:string}} [filters]
- * @returns {object[]}
+ * @returns {Promise<object[]>}
  */
-export function listFeedback(filters) {
+export async function listFeedback(filters) {
   const f = filters || {};
-  let out = _items.slice();
+  let out = await db.select().from(feedback);
   if (f.type) out = out.filter(it => it.type === f.type);
   if (f.state) out = out.filter(it => it.state === f.state);
   if (f.context) {
@@ -65,39 +65,43 @@ export function listFeedback(filters) {
  * Updates the lifecycle state of a feedback item.
  * @param {number|string} id
  * @param {string} state
- * @returns {object|null} the updated record, or null when not found
+ * @returns {Promise<object|null>} the updated record, or null when not found
  */
-export function updateFeedbackState(id, state) {
+export async function updateFeedbackState(id, state) {
   if (!FEEDBACK_STATES.includes(state)) {
     throw new Error('invalid state');
   }
-  const target = _items.find(it => String(it.id) === String(id));
-  if (!target) return null;
-  target.state = state;
-  target.updatedAt = new Date().toISOString();
-  return target;
+  const numericId = Number(id);
+  if (!Number.isFinite(numericId)) return null;
+  const rows = await db
+    .update(feedback)
+    .set({ state: state, updatedAt: new Date().toISOString() })
+    .where(eq(feedback.id, numericId))
+    .returning();
+  return rows[0] || null;
 }
 
 /**
  * Returns aggregate counts by type and by state.
- * @returns {{total:number, byType:object, byState:object}}
+ * @returns {Promise<{total:number, byType:object, byState:object}>}
  */
-export function getFeedbackSummary() {
+export async function getFeedbackSummary() {
+  const items = await db.select().from(feedback);
   const byType = {};
   const byState = {};
-  for (const it of _items) {
+  for (const it of items) {
     byType[it.type] = (byType[it.type] || 0) + 1;
     byState[it.state] = (byState[it.state] || 0) + 1;
   }
-  return { total: _items.length, byType, byState };
+  return { total: items.length, byType, byState };
 }
 
 /**
- * Test/debug helper: wipes all feedback state.
+ * Test/debug helper: wipes all feedback state. Refused in production.
  */
-export function resetFeedbackStorage() {
-  _items = [];
-  _seq = 1;
+export async function resetFeedbackStorage() {
+  if (process.env.NODE_ENV === 'production') return;
+  await db.delete(feedback);
 }
 
 export { FEEDBACK_TYPES, FEEDBACK_STATES };
