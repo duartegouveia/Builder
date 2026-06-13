@@ -23,6 +23,26 @@ try {
 document.documentElement.lang = window.currentLang || 'pt';
 if (typeof window.applyTranslations === 'function') window.applyTranslations();
 
+// In-page language selector: lets an author switch the page language without
+// leaving for another tool's Preferences dialog. Persists via the shared
+// `relation_lang` key and re-applies translations immediately.
+const elLangSelector = $('#lang-selector');
+if (elLangSelector) {
+  elLangSelector.value = window.currentLang || 'pt';
+  elLangSelector.addEventListener('change', (e) => {
+    const lang = e.target.value;
+    window.currentLang = lang;
+    try {
+      window.localStorage.setItem('relation_lang', lang);
+    } catch (_) {
+      /* localStorage may be unavailable */
+    }
+    document.documentElement.lang = lang;
+    if (typeof window.applyTranslations === 'function') window.applyTranslations();
+    if (lastResult) renderResult(lastResult);
+  });
+}
+
 const elInput = $('#json-input');
 const elFile = $('#file-input');
 const elResults = $('#results');
