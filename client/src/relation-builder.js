@@ -71,7 +71,7 @@ import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDelete, countLinkedAncestorRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
-import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
+import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar, persistTemplates, restoreTemplatesForRelation } from './core/templates.js';
 import { resolveColumnKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
 import { getAttI18nTitle, getAttDisplayName, getAttFullName, getI18nText, translateKind, getNamedColorName } from './core/attribute-display.js';
 import { showConfirmDialog, showToast, showGenericDialog, renderQrToCanvas, generateQrMatrix } from './ui/dialogs.js';
@@ -1023,6 +1023,14 @@ setTemplateDeps({
   renderTable: renderTable
 });
 
+// Safety net: flush template row edits to localStorage on unload, in case the user
+// reloads/closes while in template mode without an intervening re-render.
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', function() {
+    if (isTemplateMode()) persistTemplates();
+  });
+}
+
 setAgendaDeps({
   elMain: elMain,
   numericToGregorianDisplay: numericToGregorianDisplay
@@ -1905,7 +1913,12 @@ function syncFooterColumnWidths(mainTable, footerTable) {
 function renderTable(st = state) {
   try {
   syncItemsForMode(st);
-  
+
+  // Persist template row edits: in template mode `st.relation.items` is reference-
+  // swapped to point at the active template's row array, so any add/edit/delete that
+  // triggers a re-render is captured here and survives a reload.
+  if (isTemplateMode()) persistTemplates();
+
   // Update group-by panel
   renderGroupByPanel(st);
   
@@ -3770,6 +3783,7 @@ function initRelationInstance(container, relationData, options = {}) {
   }
 
   if (!relationData.template_items) relationData.template_items = {};
+  restoreTemplatesForRelation(relationData);
 
   resolveRelOptionsNamedReferences(instanceState);
 

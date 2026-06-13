@@ -28,6 +28,19 @@ is in that list. So adding a new template action requires: (1) entry in `getOper
 `ui/advanced-search.js`, (2) a handler branch there, (3) adding the label to `allAlwaysVisible` in
 `views/structure.js` so users can enable it.
 
+## Persistence (localStorage)
+Relations themselves are NOT persisted (in-memory only, rebuilt from demo/CDM/schema JSON on
+load), so templates need their own store. `template_items` is persisted to localStorage key
+`relbuilder_templates_v1` as `{ [relationName]: template_items }` (mirrors in-memory shape).
+- `persistTemplates()` snapshots all *loaded* entities and **merges** into the existing store
+  (never overwrites) so lazily-loaded schema entities' templates survive; a loaded entity with
+  zero templates drops out of the store.
+- `restoreTemplatesForRelation(rel)` is called in `initRelationInstance` (relation-builder.js,
+  right after `template_items` is ensured) keyed by `rel.name`.
+- Persist hooks: enter/exit/delete/rename template fns + a guarded `if (isTemplateMode()) persistTemplates()`
+  in `renderTable` (captures inline row edits, since `items` is reference-swapped to the template
+  array in template mode) + a `beforeunload` safety net.
+
 ## RBAC
 Template management is a modeling concern, gated behind the relation's `update` permission via
 `checkPermission('relation', entityName, 'update', username)` (rbac.js is a pure leaf module, safe to

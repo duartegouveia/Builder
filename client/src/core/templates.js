@@ -230,6 +230,91 @@ export function ensureTemplateItems(rel) {
 }
 
 /**
+ * localStorage key under which all data templates are persisted. The stored value
+ * is a JSON map of `{ [entityName]: template_items }`, where `template_items`
+ * mirrors the in-memory shape (`{ [templateName]: array of row arrays }`).
+ */
+const TEMPLATES_STORAGE_KEY = 'relbuilder_templates_v1';
+
+/**
+ * Reads and parses the persisted templates store from localStorage.
+ * @returns {Object} The stored `{ entityName: template_items }` map, or `{}` if
+ *   nothing is stored or the value is unreadable/corrupt.
+ */
+function readTemplatesStore() {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (_e) {
+    return {};
+  }
+}
+
+/**
+ * Serializes and writes the templates store to localStorage. Silently ignores
+ * quota/access errors so a failed write never breaks the UI.
+ * @param {Object} store - The `{ entityName: template_items }` map to persist.
+ */
+function writeTemplatesStore(store) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(store));
+  } catch (_e) {
+    /* ignore quota / access errors */
+  }
+}
+
+/**
+ * Snapshots every loaded entity's `template_items` into localStorage so created,
+ * renamed, deleted, and row-edited templates survive a page reload. Keyed by
+ * relation name so the snapshot matches what {@link restoreTemplatesForRelation}
+ * looks up on reload.
+ *
+ * The existing store is *merged* rather than overwritten: only currently-loaded
+ * entities are updated, so persisted templates for lazily-loaded entities (e.g.
+ * schema entities not yet opened) are preserved. A loaded entity whose templates
+ * have all been removed drops out of the store.
+ */
+export function persistTemplates() {
+  const all = getAllEntities();
+  const store = readTemplatesStore();
+  for (const [entityName, entitySt] of Object.entries(all)) {
+    const rel = entitySt.relation || entitySt;
+    if (!rel) continue;
+    const key = rel.name || entityName;
+    const names = rel.template_items ? Object.keys(rel.template_items) : [];
+    if (names.length === 0) {
+      delete store[key];
+    } else {
+      store[key] = rel.template_items;
+    }
+  }
+  writeTemplatesStore(store);
+}
+
+/**
+ * Restores any persisted templates for a single relation, merging the stored
+ * `template_items` into `rel.template_items`. Called when a relation instance is
+ * initialized so templates reappear after a reload. Stored templates win over the
+ * (typically empty) in-memory map; existing in-memory templates are kept if the
+ * store has no entry for that name.
+ * @param {Object} rel - Relation object (st.relation) to restore into.
+ */
+export function restoreTemplatesForRelation(rel) {
+  if (!rel || !rel.name) return;
+  const store = readTemplatesStore();
+  const saved = store[rel.name];
+  if (!saved || typeof saved !== 'object') return;
+  if (!rel.template_items) rel.template_items = {};
+  for (const [tname, rows] of Object.entries(saved)) {
+    if (Array.isArray(rows)) rel.template_items[tname] = rows;
+  }
+}
+
+/**
  * Deep-clones a single cell value so applied rows never share nested object/array
  * references with the template row. This is essential for `bundle` cells (structured
  * objects) and association/pointer cells (arrays/objects): a shallow spread would make
@@ -361,6 +446,7 @@ export function deleteTemplate(templateName, st) {
       removed++;
     }
   }
+  if (removed > 0) persistTemplates();
   return removed;
 }
 
@@ -392,6 +478,7 @@ export function renameTemplate(oldName, newName) {
   if (changed && typeof window !== 'undefined' && window.templateName === oldName) {
     window.templateName = newName;
   }
+  if (changed) persistTemplates();
   return changed;
 }
 
@@ -437,6 +524,7 @@ export function enterTemplateMode(st, templateName) {
   window.templateName = templateName;
   st.relation.items = st.relation.template_items[templateName];
   document.documentElement.setAttribute('data-template-mode', 'active');
+  persistTemplates();
   renderTemplateTopBar(st);
 }
 
@@ -450,6 +538,7 @@ export function enterTemplateMode(st, templateName) {
  * @param {Object} st - Relation state object
  */
 export function exitTemplateMode(st) {
+  persistTemplates();
   if (st.relation._baseItems) {
     st.relation.items = st.relation._baseItems;
   }
