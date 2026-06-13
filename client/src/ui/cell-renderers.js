@@ -146,7 +146,7 @@ export function getHierarchyParentExcludeIds(st, colIdx, row) {
  * @param {*} candidateParentValue - The candidate parent ID selected in the picker.
  * @returns {boolean} True if the selection is allowed; false if it would create a cycle.
  */
-function guardAssocHierarchyCycle(st, colIdx, row, candidateParentValue) {
+export function guardAssocHierarchyCycle(st, colIdx, row, candidateParentValue) {
   const hierarchyColumn = st && st.rel_options && st.rel_options.hierarchy_column;
   if (!hierarchyColumn) return true;
   if (st.columnNames[colIdx] !== hierarchyColumn) return true;
