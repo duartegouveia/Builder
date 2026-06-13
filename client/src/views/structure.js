@@ -3455,6 +3455,58 @@ export function buildMemberLabelEditorImpl(card, member, onChange) {
  * @returns {HTMLDivElement} The column editor element.
  */
 /**
+ * localStorage key holding the author's last-used calculated-column preview
+ * selection (label column + chosen record), keyed per relation/column. This is
+ * authoring convenience state only, so it lives in localStorage rather than the
+ * relation's serialized rel_options (which would travel with the data/sync).
+ */
+const DV_PREVIEW_PREFS_KEY = 'relbuilder_dv_preview_v1';
+
+/** Builds the per-(relation, column) key, using stable NAMES (not indexes). */
+function dvPreviewPrefKey(st, colIdx) {
+  const rel = (st && st.relation && st.relation.name) || (st && st.name) || '';
+  const col = (st && st.columnNames && st.columnNames[colIdx]) || ('#' + colIdx);
+  return rel + '\u0000' + col;
+}
+
+/** Reads the whole prefs map from localStorage, tolerant of unavailability. */
+function readDvPreviewPrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(DV_PREVIEW_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (_e) {
+    return {};
+  }
+}
+
+/** Returns the saved preview pref for this relation/column, or null. */
+function getDvPreviewPref(st, colIdx) {
+  const all = readDvPreviewPrefs();
+  const v = all[dvPreviewPrefKey(st, colIdx)];
+  return (v && typeof v === 'object') ? v : null;
+}
+
+/** Persists the preview pref for this relation/column (best-effort, no throw). */
+function setDvPreviewPref(st, colIdx, pref) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const all = readDvPreviewPrefs();
+    all[dvPreviewPrefKey(st, colIdx)] = pref;
+    localStorage.setItem(DV_PREVIEW_PREFS_KEY, JSON.stringify(all));
+  } catch (_e) {
+    /* localStorage may be unavailable (private mode, SSR, tests) — ignore. */
+  }
+}
+
+/** Index of the relation's id column (kind 'id'), or -1 if it has none. */
+function dvIdColIdx(st) {
+  return (st && Array.isArray(st.columnTypes)) ? st.columnTypes.findIndex(k => k === 'id') : -1;
+}
+
+/**
  * Builds the live-preview panel for a calculated (derived) column: a label, a
  * row selector (prev / 1-based number input / next + an "x of N" caption), and
  * an output slot that renders the computed value with the same cell renderer the
@@ -3529,6 +3581,42 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
   }
 
   let labelColIdx = eligibleLabelCols.length ? eligibleLabelCols[0] : -1;
+
+  // ---- Restore the author's last-used selection -------------------------
+  // Reopening the panel should land on the same label column and record the
+  // author last validated against, rather than resetting to the first row.
+  // We persist NAMES/ids (not indexes) so the restore survives column reorder
+  // and row reordering; anything stale falls back to the defaults above.
+  const idColIdx = dvIdColIdx(st);
+  const savedPref = getDvPreviewPref(st, colIdx);
+  if (savedPref) {
+    if (savedPref.labelCol != null && Array.isArray(st.columnNames)) {
+      const li = st.columnNames.indexOf(savedPref.labelCol);
+      if (li >= 0 && li !== colIdx) labelColIdx = li;
+    }
+    const items = (st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
+    if (savedPref.recordId != null && idColIdx >= 0) {
+      const ri = items.findIndex(r => r && String(r[idColIdx]) === String(savedPref.recordId));
+      if (ri >= 0) previewRowIdx = ri;
+    } else if (Number.isInteger(savedPref.recordIdx) && savedPref.recordIdx >= 0 && savedPref.recordIdx < items.length) {
+      previewRowIdx = savedPref.recordIdx;
+    }
+  }
+
+  // Saves the current label-column + record selection for next time. Stores the
+  // record by its stable id when the relation has an id column, else by index.
+  const persistPreviewPref = () => {
+    const pref = {};
+    if (labelColIdx >= 0 && Array.isArray(st.columnNames)) pref.labelCol = st.columnNames[labelColIdx];
+    const items = (st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
+    const row = items[previewRowIdx];
+    if (idColIdx >= 0 && row && row[idColIdx] != null) {
+      pref.recordId = row[idColIdx];
+    } else {
+      pref.recordIdx = previewRowIdx;
+    }
+    setDvPreviewPref(st, colIdx, pref);
+  };
 
   const searchWrap = document.createElement('div');
   searchWrap.className = 'structure-dv-preview-search';
@@ -3646,6 +3734,8 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
   const runPreview = () => {
     syncRowNav();
     syncSearchField();
+    // Remember the (now-clamped) selection so reopening the panel restores it.
+    persistPreviewPref();
     previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
     let res;
     try {
@@ -3689,6 +3779,9 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
     labelColIdx = Number.isInteger(c) ? c : -1;
     rebuildRecordOptions();
     syncSearchField();
+    // The label column is part of the remembered selection, but switching it
+    // doesn't change the computed value (no runPreview), so persist here.
+    persistPreviewPref();
   });
 
   // Selecting/typing a record label jumps the preview to that row. We only
