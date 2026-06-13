@@ -32,3 +32,11 @@ to reuse mathjs (not duplicate `experiment-calc.js`, which is a standalone logic
 
 **mathjs gotcha:** `length()` is NOT a built-in mathjs function (string length throws
 "Undefined function length"). Use `size()` or do it in `function` mode with `String(x).length`.
+
+**Authoring UI decision:** the self-serve derived-column config lives in the structure
+column editor (`views/structure.js` `buildDerivedSection`), rendered only inside the `isAtt`
+branch (so a plain column must be "Convert to Att" first). Enable/disable toggles
+`attribute_kind` via `pending.att.attribute_kind` ONLY (never `pending.kind`).
+**Why:** routing through `pending.kind` triggers the kind-conversion confirm dialog +
+destructive data-value conversion; `applySingleStructureChange` `Object.assign`s `changes.att`
+after the kind block, so the derived config wins cleanly without that path.

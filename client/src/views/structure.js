@@ -1,4 +1,4 @@
-import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG } from '../core/constants.js';
+import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG } from '../core/constants.js';
 import { state } from '../core/state.js';
 import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
@@ -7,6 +7,7 @@ import { SEVERITY, getSupportedRuleTypes } from '../core/field-validation.js';
 import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
+import { isDerivedAtt, getDerivedConfig, canAuthorDerived } from '../core/derived.js';
 
 let _deps = {};
 
@@ -2091,29 +2092,214 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
   };
 
   /**
-   * Builds the "Derived / Calculated" section exposing att.formula / att.expression.
-   * Reflects existing derived detection (att.derived || att.formula || att.expression).
+   * Builds the "Derived / Calculated" section. This is the self-serve authoring UI
+   * for the derived-field engine (core/derived.js): it round-trips the full
+   * att.derived config (mode, expression/fn, presentation type/options, use_ui_state,
+   * cache and declared dependencies) and toggles the 'derived' attribute_kind.
+   *
+   * Authoring is a client-side code-execution vector, so every editing control is
+   * hidden when canAuthorDerived() (RBAC feature/derived_authoring/create) returns
+   * false; in that case only a read-only status note is shown.
    */
-  const buildDerivedSection = (parentEditor, att, attIdx, pending, ensure) => {
-    const isDerived = !!(att && (att.derived || att.formula || att.expression));
+  const buildDerivedSection = (parentEditor, att, attIdx, pending, ensure, rerender) => {
+    const canAuthor = canAuthorDerived();
+    const isDerived = isDerivedAtt(att);
+
     parentEditor.appendChild(makeSection(t('relation.structure.sec_derived'), true, (body) => {
-      if (isDerived) {
-        const badge = document.createElement('div');
-        badge.className = 'structure-badge structure-badge-derived';
-        badge.textContent = t('relation.structure.dv_is_derived');
-        body.appendChild(badge);
+      // RBAC-denied: no authoring controls, just status.
+      if (!canAuthor) {
+        if (isDerived) {
+          const badge = document.createElement('div');
+          badge.className = 'structure-badge structure-badge-derived';
+          badge.textContent = t('relation.structure.dv_is_derived');
+          body.appendChild(badge);
+        }
+        const denied = document.createElement('div');
+        denied.className = 'structure-section-hint';
+        denied.textContent = t('relation.structure.dv_rbac_denied');
+        body.appendChild(denied);
+        return;
       }
+
       const note = document.createElement('div');
       note.className = 'structure-section-hint';
       note.textContent = t('relation.structure.dv_note');
       body.appendChild(note);
-      makeField(body, t('relation.structure.dv_formula'), 'text', (att && att.formula) || '', (val) => {
+
+      // Enable / disable the calculated column (toggles the 'derived' kind).
+      makeField(body, t('relation.structure.dv_enable'), 'checkbox', isDerived, (val) => {
         ensure();
-        pending[attIdx].att.formula = val || undefined;
+        let kinds = Array.isArray(pending[attIdx].att.attribute_kind)
+          ? pending[attIdx].att.attribute_kind.slice()
+          : (Array.isArray(att.attribute_kind) ? att.attribute_kind.slice() : []);
+        if (val) {
+          kinds = ['derived'];
+          if (!pending[attIdx].att.derived) {
+            const existing = getDerivedConfig(att);
+            pending[attIdx].att.derived = existing
+              ? JSON.parse(JSON.stringify(existing))
+              : JSON.parse(JSON.stringify(DEFAULT_DERIVED_CONFIG));
+          }
+        } else {
+          const cfgNow = getDerivedConfig(att);
+          kinds = kinds.filter(k => k !== 'derived');
+          if (kinds.length === 0) {
+            kinds = [getAttKindFromType((cfgNow && cfgNow.type) || 'string')];
+          }
+          pending[attIdx].att.derived = undefined;
+        }
+        pending[attIdx].att.attribute_kind = kinds;
+        rerender();
       });
-      makeField(body, t('relation.structure.dv_expression'), 'text', (att && att.expression) || '', (val) => {
+
+      if (!isDerived) return;
+
+      // Working copy of the resolved config; persisted back on every change.
+      const cfg = { ...DEFAULT_DERIVED_CONFIG, ...(getDerivedConfig(att) || {}) };
+      const rawDeps = (cfg.dependencies && typeof cfg.dependencies === 'object') ? cfg.dependencies : {};
+      cfg.dependencies = {
+        atts: Array.isArray(rawDeps.atts) ? rawDeps.atts.slice() : [],
+        relations: Array.isArray(rawDeps.relations) ? rawDeps.relations.slice() : []
+      };
+      cfg.options = (cfg.options && typeof cfg.options === 'object') ? cfg.options : {};
+
+      const persist = () => {
         ensure();
-        pending[attIdx].att.expression = val || undefined;
+        pending[attIdx].att.derived = {
+          mode: cfg.mode,
+          expression: cfg.expression || '',
+          fn: cfg.fn || '',
+          type: cfg.type || 'string',
+          options: cfg.options || {},
+          use_ui_state: !!cfg.use_ui_state,
+          cache: !!cfg.cache,
+          dependencies: {
+            atts: cfg.dependencies.atts.slice(),
+            relations: cfg.dependencies.relations.slice()
+          }
+        };
+        // Keep the column flagged as derived even if attribute_kind wasn't touched.
+        let kinds = Array.isArray(pending[attIdx].att.attribute_kind)
+          ? pending[attIdx].att.attribute_kind
+          : (Array.isArray(att.attribute_kind) ? att.attribute_kind.slice() : ['derived']);
+        if (!kinds.includes('derived')) kinds = ['derived'];
+        pending[attIdx].att.attribute_kind = kinds;
+      };
+
+      /** Builds a labelled multi-line textarea field. */
+      const makeTextarea = (label, value, hint, onInput) => {
+        const field = document.createElement('div');
+        field.className = 'structure-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        field.appendChild(lbl);
+        const ta = document.createElement('textarea');
+        ta.className = 'structure-json-textarea';
+        ta.rows = 3;
+        ta.value = value != null ? value : '';
+        ta.addEventListener('input', () => onInput(ta.value));
+        field.appendChild(ta);
+        if (hint) {
+          const h = document.createElement('div');
+          h.className = 'structure-section-hint';
+          h.textContent = hint;
+          field.appendChild(h);
+        }
+        body.appendChild(field);
+      };
+
+      // Mode toggle: mathjs expression vs JS function body.
+      makeField(body, t('relation.structure.dv_mode'), 'select', [cfg.mode, ['expression', 'function']], (val) => {
+        cfg.mode = val;
+        persist();
+        rerender();
+      });
+
+      if (cfg.mode === 'function') {
+        makeTextarea(t('relation.structure.dv_fn'), cfg.fn || '', t('relation.structure.dv_fn_hint'), (v) => {
+          cfg.fn = v;
+          persist();
+        });
+      } else {
+        makeTextarea(t('relation.structure.dv_expr'), cfg.expression || '', t('relation.structure.dv_expr_hint'), (v) => {
+          cfg.expression = v;
+          persist();
+        });
+      }
+
+      // Presentation type used to render the computed value.
+      const presTypes = ['string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'color', 'email', 'tel', 'url', 'html', 'select'];
+      if (cfg.type && !presTypes.includes(cfg.type)) presTypes.unshift(cfg.type);
+      makeField(body, t('relation.structure.dv_type'), 'select', [cfg.type || 'string', presTypes], (val) => {
+        cfg.type = val;
+        persist();
+      });
+
+      // Presentation options (JSON), forwarded to the renderer.
+      const optField = document.createElement('div');
+      optField.className = 'structure-field';
+      const optLbl = document.createElement('label');
+      optLbl.textContent = t('relation.structure.dv_options');
+      optField.appendChild(optLbl);
+      const optTa = document.createElement('textarea');
+      optTa.className = 'structure-json-textarea';
+      optTa.rows = 2;
+      optTa.value = (cfg.options && Object.keys(cfg.options).length) ? JSON.stringify(cfg.options, null, 2) : '';
+      const optErr = document.createElement('div');
+      optErr.className = 'structure-json-error';
+      optErr.style.display = 'none';
+      optTa.addEventListener('input', () => {
+        if (optTa.value.trim() === '') {
+          cfg.options = {};
+          optTa.classList.remove('structure-json-invalid');
+          optErr.style.display = 'none';
+          persist();
+          return;
+        }
+        try {
+          const parsed = JSON.parse(optTa.value);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            cfg.options = parsed;
+            optTa.classList.remove('structure-json-invalid');
+            optErr.style.display = 'none';
+            persist();
+          } else {
+            throw new Error('options must be an object');
+          }
+        } catch (e) {
+          optTa.classList.add('structure-json-invalid');
+          optErr.textContent = tf('relation.structure.json_error', { msg: e.message });
+          optErr.style.display = '';
+        }
+      });
+      optField.appendChild(optTa);
+      optField.appendChild(optErr);
+      body.appendChild(optField);
+
+      // Expose live UI state on the context.
+      makeField(body, t('relation.structure.dv_use_ui_state'), 'checkbox', cfg.use_ui_state, (val) => {
+        cfg.use_ui_state = val;
+        persist();
+      });
+
+      // Optional caching keyed by declared dependencies.
+      makeField(body, t('relation.structure.dv_cache'), 'checkbox', cfg.cache, (val) => {
+        cfg.cache = val;
+        persist();
+      });
+
+      const depHint = document.createElement('div');
+      depHint.className = 'structure-section-hint';
+      depHint.textContent = t('relation.structure.dv_dep_hint');
+      body.appendChild(depHint);
+
+      makeField(body, t('relation.structure.dv_dep_atts'), 'text', cfg.dependencies.atts.join(', '), (val) => {
+        cfg.dependencies.atts = String(val).split(',').map(s => s.trim()).filter(s => s !== '');
+        persist();
+      });
+      makeField(body, t('relation.structure.dv_dep_relations'), 'text', cfg.dependencies.relations.join(', '), (val) => {
+        cfg.dependencies.relations = String(val).split(',').map(s => s.trim()).filter(s => s !== '');
+        persist();
       });
     }));
   };
@@ -2456,7 +2642,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
 
     buildMultiKindSection(editor, currentAtt, idx, pendingChanges, ensureChanges, reRender);
 
-    buildDerivedSection(editor, currentAtt, idx, pendingChanges, ensureChanges);
+    buildDerivedSection(editor, currentAtt, idx, pendingChanges, ensureChanges, reRender);
 
     editor.appendChild(makeSection(t('relation.structure.sec_display'), true, (body) => {
       makeField(body, t('relation.structure.fld_prefix'), 'text', currentAtt?.prefix || '', (val) => {
