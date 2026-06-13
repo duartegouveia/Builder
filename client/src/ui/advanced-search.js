@@ -824,10 +824,11 @@ export function validatePipeline(st, pipeline) {
   const regexErrors = [];
   const missingColumns = [];
 
-  const noteMissing = (ref) => {
+  const noteMissing = (ref, resolveSt = st, relationLabel = '') => {
     if (ref === null || ref === undefined || ref === '') return;
-    if (isFieldRefResolvable(st, ref)) return;
-    const label = typeof ref === 'string' ? ref : String(ref);
+    if (isFieldRefResolvable(resolveSt, ref)) return;
+    const base = typeof ref === 'string' ? ref : String(ref);
+    const label = relationLabel ? relationLabel + '.' + base : base;
     if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
   };
 
@@ -849,9 +850,16 @@ export function validatePipeline(st, pipeline) {
     if (type === 'filter') {
       checkCriteria(op.criteria);
     } else if (type === 'join') {
-      (op.onColumns || []).forEach(m => noteMissing(m.left));
+      const otherRelation = getAllEntities()[op.withRelation];
+      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
+      const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
+      const rightLabel = op.withRelation || 'joined';
+      (op.onColumns || []).forEach(m => {
+        noteMissing(m.left);
+        noteMissing(m.right, otherSt, rightLabel);
+      });
     } else if (type === 'groupby') {
-      (op.groupColumns || []).forEach(noteMissing);
+      (op.groupColumns || []).forEach(c => noteMissing(c));
       (op.aggregations || []).forEach(a => noteMissing(a.col));
     }
   });

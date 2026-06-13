@@ -180,6 +180,49 @@ test('validatePipeline reports unresolved columns from a reloaded portable pipel
   assert.deepEqual(regexErrors, []);
 });
 
+test('validatePipeline reports a renamed column on the joined (right) side of a join', () => {
+  const st1 = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+
+  // Serialize while the joined "Other" relation still has its "label" column.
+  const portable = pipelineToPortable(buildInternalPipeline(), st1);
+
+  // Now the joined relation renamed "label" -> "title": the join's right-side
+  // on-column can no longer resolve against it.
+  setAdvancedSearchDeps({
+    all_entities: { Other: { columns: { oid: {}, title: {} } } },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
+
+  try {
+    const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st1);
+    const { missingColumns } = validatePipeline(st1, reloaded);
+
+    // The unresolved right-side column is surfaced, attributed to the joined
+    // relation so the user can tell which side broke.
+    assert.ok(
+      missingColumns.includes('Other.label'),
+      'right-side join ref "label" on relation "Other" should be reported',
+    );
+    // The still-resolvable left-side column ("name") must not be flagged.
+    assert.ok(!missingColumns.includes('name'), 'resolvable left ref "name" should not be missing');
+  } finally {
+    // Restore the module-level deps for subsequent tests.
+    setAdvancedSearchDeps({
+      all_entities: { Other: otherRelation },
+      resolveAttColumns: (cols) => {
+        const names = Object.keys(cols || {});
+        return { names, types: names.map(() => 'string'), atts: [] };
+      },
+    });
+  }
+});
+
 test('validatePipeline reports invalid regex criteria via regexErrors', () => {
   const st = makeSt({
     names: ['id', 'name'],
