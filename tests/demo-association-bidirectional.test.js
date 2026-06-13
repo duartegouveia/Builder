@@ -25,7 +25,8 @@ import assert from 'node:assert/strict';
 
 import {
   setDemoDeps,
-  generateDemoDataForEntity
+  generateDemoDataForEntity,
+  getColumnGenerationInfo
 } from '../client/src/core/demo.js';
 
 import {
@@ -221,4 +222,67 @@ test('falls back gracefully when the counterpart column is absent', () => {
   const fwd = rows[0][1];
   assert.ok(fwd && fwd.items.length === 1, 'forward link still created');
   assert.equal(project.items[0].length, 2, 'target row not mutated with a new cell');
+});
+
+test('getColumnGenerationInfo classifies a loaded association column as a generatable reference', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  // Target entity has rows → the association has resolvable candidates.
+  const project = makeProjectEntity(projectBackAtt, [1, 2, 3]);
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const info = getColumnGenerationInfo(st);
+
+  // The association att resolves to kind 'relation' (not 'association'); the
+  // reference-detection path must still classify it under "generate".
+  const projectsEntry = info.generate.find(e => e.name === 'projects');
+  assert.ok(projectsEntry, 'association column appears under generate, not skip');
+  assert.equal(projectsEntry.reference, true, 'flagged as a reference column');
+  assert.equal(projectsEntry.kind, 'relation',
+    'association att resolves to the internal "relation" kind token');
+  assert.ok(!info.skip.some(e => e.name === 'projects'),
+    'association column is not in the skip list when targets are loaded');
+});
+
+test('getColumnGenerationInfo skips an association column when no targets are loaded', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  // Empty target entity → no resolvable candidates.
+  const project = makeProjectEntity(projectBackAtt, []);
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const info = getColumnGenerationInfo(st);
+
+  assert.ok(!info.generate.some(e => e.name === 'projects'),
+    'association column is not generatable without loaded targets');
+  const skipped = info.skip.find(e => e.name === 'projects');
+  assert.ok(skipped, 'association column appears under skip');
+  assert.equal(skipped.reason, 'reference', 'skip reason is "reference"');
+});
+
+test('generateDemoDataForEntity populates the forward association cell with valid foreign keys', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  // Three real Project rows to draw foreign keys from.
+  const project = makeProjectEntity(projectBackAtt, [10, 20, 30]);
+  registry = { Project: project };
+  const validIds = new Set(['10', '20', '30']);
+
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 5);
+
+  for (const row of rows) {
+    const fwd = row[1];
+    assert.ok(fwd && fwd.pot === 'relation', 'forward association cell is a relation');
+    assert.ok(Array.isArray(fwd.items) && fwd.items.length >= 1,
+      'forward cell has at least one link');
+    const idx = getAssociationColumnIndices(fwd);
+    for (const item of fwd.items) {
+      assert.equal(item[idx.entity], 'Project', 'link points at the Project entity');
+      assert.ok(validIds.has(String(item[idx.foreignKey])),
+        'foreign key references a real loaded Project record');
+    }
+  }
 });
