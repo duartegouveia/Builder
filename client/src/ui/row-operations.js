@@ -4310,25 +4310,39 @@ function paginatePaperForm(pagesEl) {
   const MM = 3.7795275591;
   const budget = (297 - 30) * MM;
 
+  // Constrain the measuring container to the printed page's content width (A4 210mm
+  // minus the 18mm left+right padding) so line wrapping — and therefore measured block
+  // heights — match the final printed pages regardless of the on-screen dialog width.
+  const prevWidth = content.style.width;
+  content.style.width = (210 - 36) + 'mm';
+
+  // Measure every block BEFORE moving any of them. Moving a block into the detached
+  // DocumentFragment below would detach it from layout, making getBoundingClientRect
+  // return 0 and collapsing every field onto a single page.
+  const heights = blocks.map(block => {
+    const rect = block.getBoundingClientRect();
+    const style = window.getComputedStyle(block);
+    return rect.height + (parseFloat(style.marginBottom) || 0);
+  });
+
+  content.style.width = prevWidth;
+
   const frag = document.createDocumentFragment();
   let page = document.createElement('div');
   page.className = 'paper-form-page';
   frag.appendChild(page);
   let used = 0;
 
-  blocks.forEach(block => {
-    page.appendChild(block);
-    const rect = block.getBoundingClientRect();
-    const style = window.getComputedStyle(block);
-    const total = rect.height + (parseFloat(style.marginBottom) || 0);
+  blocks.forEach((block, i) => {
+    const total = heights[i];
     if (used > 0 && used + total > budget) {
-      page.removeChild(block);
       page = document.createElement('div');
       page.className = 'paper-form-page';
       frag.appendChild(page);
       page.appendChild(block);
       used = total;
     } else {
+      page.appendChild(block);
       used += total;
     }
   });
