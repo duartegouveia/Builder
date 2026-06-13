@@ -46,12 +46,27 @@ import {
   setFilteredIndices,
   getGroupedData,
 } from '../client/src/core/state.js';
+import { setFilteringDeps } from '../client/src/core/filtering.js';
+import { setOptionsDeps } from '../client/src/core/options.js';
+import {
+  renderGroupByPanel,
+  setGroupByPanelDeps,
+} from '../client/src/ui/group-by-panel.js';
+import { installElDocument, el } from './helpers/fake-dom.js';
 
 /* --------------------------- dependency wiring ---------------------------- */
 
 // derived.js needs getAtt to classify/evaluate a column. The demo derived
 // columns are function/expression mode (not lookups), so no lookup deps needed.
 setDerivedDeps({ all_entities: {}, getAtt });
+
+// filtering.js (getUniqueValuesForColumn → resolveFilterCell) resolves each
+// unique value through resolveDerivedCell, so the group-by panel's option list
+// reflects *computed* values for calculated columns, not their empty raw cells.
+setFilteringDeps({ resolveDerivedCell });
+
+// options.js classifies att columns (isAttObject) and resolves select labels.
+setOptionsDeps({ isAttObject });
 
 // pivot.js routes every cell read through resolveDerivedCell and classifies
 // calculated columns via isDerivedColumn. getSortedIndices / getPivotConfig are
@@ -313,4 +328,131 @@ test('computePivotData cross-tabs a derived row against a plain column', () => {
   assert.equal(data.pivotData[0]['20']['Nestle'], 9);
   assert.equal(data.pivotData[0]['10']['Nestle'], 4);
   assert.equal(data.pivotData[0]['0']['Nestle'], 2);
+});
+
+/* -------------------------- group-by panel DOM ---------------------------- */
+/*
+ * The group-by *math* is covered above; these tests exercise the actual panel
+ * DOM (renderGroupByPanel) end to end. The fake document stores assigned
+ * innerHTML verbatim (it does not parse markup into child nodes), so — like the
+ * lesson-panel render tests — we read back the indicator's stored innerHTML
+ * string and assert on the produced <option> markup. A regression in how the
+ * panel builds its <select> (option labels, the "#count" suffix, the
+ * "All (#total)" entry, or select-option label resolution) would surface here.
+ */
+
+installElDocument();
+globalThis.window.currentLang = 'en';
+
+// The panel reads its container from the injected `el()` host helper (the
+// no-`st.container` branch). We hand it a fresh fake container per render and
+// stub the view re-renderers, which only fire from event handlers (never during
+// the initial render under test).
+let _panelContainer = null;
+setGroupByPanelDeps({
+  el: () => _panelContainer,
+  t: (k) => k,
+  escapeHtml: (s) =>
+    String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  isInsideNestedRelation: () => false,
+  renderCardsView: () => {},
+  renderTable: () => {},
+});
+
+/** Renders the panel for `st` and returns the indicator element + its markup. */
+function renderPanel(st) {
+  _panelContainer = el('div', { class: 'group-by-panel-container' });
+  renderGroupByPanel(st);
+  const indicator = _panelContainer.querySelector('.group-by-indicator');
+  return { container: _panelContainer, indicator, html: indicator ? indicator.innerHTML : '' };
+}
+
+/** Builds a tiny relation with a select column carrying labelled options. */
+function buildSelectState() {
+  const status = {
+    attribute_kind: ['select'],
+    options: { open: 'Open Item', closed: 'Closed Item' },
+  };
+  const data = {
+    name: 'tickets',
+    columns: { id: 'id', status },
+    items: [[1, 'open'], [2, 'open'], [3, 'closed']],
+    rel_options: {},
+  };
+  const resolved = resolveCols(data.columns);
+  return {
+    relation: data,
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    rel_options: {},
+  };
+}
+
+test('renderGroupByPanel lists one #count option per computed value for a derived int column', () => {
+  const st = buildProductState();
+  setFilteredIndices(st, st.relation.items.map((_, i) => i));
+  setGroupByColumns(st, [REORDER]);
+
+  const { indicator, html } = renderPanel(st);
+  assert.ok(indicator, 'the group-by indicator was rendered into the panel container');
+
+  // "All" option shows the distinct-value count and the grand total.
+  assert.match(html, /<option value="__all__" selected>All \(3\) #15<\/option>/);
+
+  // Exactly one option per distinct computed value, each carrying its #count.
+  assert.match(html, /<option value="0">0 #2<\/option>/);
+  assert.match(html, /<option value="10">10 #4<\/option>/);
+  assert.match(html, /<option value="20">20 #9<\/option>/);
+
+  // 3 value options + the "All" option, no stray (null) bucket.
+  assert.equal((html.match(/<option /g) || []).length, 4);
+  assert.ok(!html.includes('(null)'), 'no computed row resolves to null');
+});
+
+test('renderGroupByPanel lists one option per computed label for a derived string column', () => {
+  const st = buildProductState();
+  setFilteredIndices(st, st.relation.items.map((_, i) => i));
+  setGroupByColumns(st, [LABEL]);
+
+  const { html } = renderPanel(st);
+
+  // 15 distinct computed labels → "All (15) #15".
+  assert.match(html, /<option value="__all__" selected>All \(15\) #15<\/option>/);
+
+  // One option per row (15 distinct labels) plus the "All" entry.
+  assert.equal((html.match(/<option /g) || []).length, 16);
+
+  // A specific computed label is emitted with a #1 count (each label is unique).
+  assert.ok(html.includes('Nestle — PURINA DOG Chow Adulto #1'));
+});
+
+test('renderGroupByPanel resolves select-typed option labels via getColumnOptions', () => {
+  const st = buildSelectState();
+  const STATUS = st.columnNames.indexOf('status');
+  setFilteredIndices(st, st.relation.items.map((_, i) => i));
+  setGroupByColumns(st, [STATUS]);
+
+  const { html } = renderPanel(st);
+
+  // Labels come from the option map, while the raw key stays the option value.
+  assert.match(html, /<option value="open">Open Item #2<\/option>/);
+  assert.match(html, /<option value="closed">Closed Item #1<\/option>/);
+
+  // The raw stored keys ("open"/"closed") are not used as the visible label.
+  assert.ok(!/>open #/.test(html), 'raw key is not shown as the option label');
+  assert.ok(!/>closed #/.test(html), 'raw key is not shown as the option label');
+
+  // 2 distinct values → "All (2) #3".
+  assert.match(html, /<option value="__all__" selected>All \(2\) #3<\/option>/);
+});
+
+test('renderGroupByPanel clears its container and renders nothing when no group-by columns are set', () => {
+  const st = buildProductState();
+  setFilteredIndices(st, st.relation.items.map((_, i) => i));
+  setGroupByColumns(st, []);
+
+  const { container, indicator } = renderPanel(st);
+  assert.equal(indicator, null, 'no indicator is rendered without active grouping');
+  assert.equal(container.innerHTML, '', 'the panel container is emptied');
 });
