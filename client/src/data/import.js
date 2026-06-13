@@ -1376,8 +1376,12 @@ export function showImportDialog(st) {
         const reasonHtml = headReasons.length > 0
           ? `<span class="import-results-reason" data-testid="text-import-failure-reason-${f.index}">${headReasons.map(escapeAttr).join(' ')}</span>`
           : '';
+        // A failure with no per-field flag is a row-level error (uniqueness,
+        // cross-field, match/unknown). Mark the row so the shared scroll helper
+        // can still jump to it when no specific input is flagged.
+        const isRowLevel = byCol.size === 0;
         return `
-          <li class="import-results-row" data-fi="${fi}" data-testid="row-import-failure-${f.index}">
+          <li class="import-results-row${isRowLevel ? ' row-level-validation-error' : ''}" data-fi="${fi}" data-testid="row-import-failure-${f.index}">
             <div class="import-results-rowhead">
               <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
               ${reasonHtml}

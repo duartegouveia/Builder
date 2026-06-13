@@ -265,3 +265,65 @@ test('scrollFirstErrorIntoView/revealFieldAncestors: tolerate null inputs', () =
   assert.doesNotThrow(() => scrollFirstErrorIntoView(null));
   assert.doesNotThrow(() => revealFieldAncestors(null, null));
 });
+
+/* ================================================================== *
+ * Row-level fallback: import-review rows that fail for row-level
+ * reasons (uniqueness/cross-field) carry no flagged field but are
+ * marked `.row-level-validation-error`. With no field-level error the
+ * helper should fall back to that row and focus its first input.
+ * ================================================================== */
+test('scrollFirstErrorIntoView: falls back to a row-level error marker when no field is flagged', () => {
+  const container = document.createElement('div');
+  // A rejected import row with no offending column: no `.row-field-validation-error`,
+  // but the whole row is marked `.row-level-validation-error`.
+  const row = document.createElement('li');
+  row.className = 'import-results-row row-level-validation-error';
+  row.innerHTML =
+    `<div class="import-results-rowhead"><span>Row 3</span></div>` +
+    `<div class="import-retry-fields">` +
+    `<label class="import-retry-field"><input type="text" class="import-retry-input" value="dup"></label>` +
+    `</div>`;
+  container.appendChild(row);
+  document.body.appendChild(container);
+
+  scrollFirstErrorIntoView(container);
+
+  assert.equal(
+    document.activeElement,
+    row.querySelector('input'),
+    'focus jumped to the first input inside the row-level error row'
+  );
+
+  container.remove();
+});
+
+test('scrollFirstErrorIntoView: prefers a field-level error over a row-level marker', () => {
+  const container = document.createElement('div');
+  // Row 1 is row-level only; row 2 has a flagged field. The helper must still
+  // prefer the specific field so column-specific behavior stays unchanged.
+  const rowLevel = document.createElement('li');
+  rowLevel.className = 'import-results-row row-level-validation-error';
+  rowLevel.innerHTML =
+    `<div class="import-retry-fields">` +
+    `<label class="import-retry-field"><input type="text" class="rowlevel-input" value=""></label>` +
+    `</div>`;
+  const fieldLevel = document.createElement('li');
+  fieldLevel.className = 'import-results-row';
+  const badField = document.createElement('label');
+  badField.className = 'import-retry-field row-field-validation-error';
+  badField.innerHTML = `<input type="text" class="fieldlevel-input" value="">`;
+  fieldLevel.appendChild(badField);
+  container.appendChild(rowLevel);
+  container.appendChild(fieldLevel);
+  document.body.appendChild(container);
+
+  scrollFirstErrorIntoView(container);
+
+  assert.equal(
+    document.activeElement,
+    fieldLevel.querySelector('.fieldlevel-input'),
+    'focus jumped to the flagged field input, not the row-level row'
+  );
+
+  container.remove();
+});

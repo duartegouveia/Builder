@@ -664,7 +664,13 @@ export function revealFieldAncestors(container, field) {
  */
 export function scrollFirstErrorIntoView(container) {
   if (!container) return;
-  const field = container.querySelector('.row-field-validation-error');
+  // Prefer a field-level error so the user lands on the exact offending input.
+  // When no field is flagged (e.g. import rows that fail for row-level reasons
+  // like uniqueness/cross-field checks, where no single column is to blame),
+  // fall back to the first row-level error marker so the user still gets pointed
+  // at the failing row instead of being left with no guidance.
+  const field = container.querySelector('.row-field-validation-error')
+    || container.querySelector('.row-level-validation-error');
   if (!field) return;
   revealFieldAncestors(container, field);
   const focusAndScroll = () => {
