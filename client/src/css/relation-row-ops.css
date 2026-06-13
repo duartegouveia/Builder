@@ -1280,6 +1280,12 @@ tr.drag-over-bottom {
 .paper-form-subtable th { border: 1px solid #000; font-size: 9pt; padding: 1mm 2mm; text-align: left; font-weight: bold; color: #000; }
 .paper-form-subtable td { border: 1px solid #000; height: 9mm; }
 .paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
+.paper-form-section { margin-bottom: 6mm; }
+.paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; }
+.paper-form-section-body { padding-left: 4mm; border-left: 1px solid #999; }
+.paper-form-section .paper-form-section { margin-bottom: 4mm; }
+.paper-form-section .paper-form-section-title { font-size: 10.5pt; border-bottom-width: 1px; }
+.paper-form-section-empty { font-size: 9pt; color: #555; font-style: italic; }
 
 /* Virtual relation: per-segment create-new / use-existing chooser (new-record form) */
 .virtual-segment-choices {

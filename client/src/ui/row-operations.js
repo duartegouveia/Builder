@@ -4454,6 +4454,12 @@ export function showRowPaperFormDialog(st, rowIdx) {
                 .paper-form-subtable td { border: 1px solid #000; height: 9mm; }
                 .paper-form-subtable tr { page-break-inside: avoid; }
                 .paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
+                .paper-form-section { margin-bottom: 6mm; page-break-inside: auto; }
+                .paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; }
+                .paper-form-section-body { padding-left: 4mm; border-left: 1px solid #999; }
+                .paper-form-section .paper-form-section { margin-bottom: 4mm; }
+                .paper-form-section .paper-form-section-title { font-size: 10.5pt; border-bottom-width: 1px; }
+                .paper-form-section-empty { font-size: 9pt; color: #555; font-style: italic; }
               </style>
             </head>
             <body>${printContent.innerHTML}</body>
@@ -4468,15 +4474,71 @@ export function showRowPaperFormDialog(st, rowIdx) {
 }
 
 /**
+ * @function getPaperFormContainerKind
+ * @description Returns the active container kind (`group`/`tabsheet`/`accordion`) for a column, or
+ * null when the column is not a layout container. Mirrors the active-kind resolution used by the
+ * on-screen form so the printed layout groups the same fields under the same section headings.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @returns {string|null} Container kind or null
+ */
+export function getPaperFormContainerKind(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (att && Array.isArray(att.attribute_kind)) {
+    const activeKind = att._active_kind || att.attribute_kind[0];
+    if (isContainerKind(activeKind)) return activeKind;
+  }
+  return null;
+}
+
+/**
+ * @function getPaperFormContainerMemberNames
+ * @description Returns the ordered member attribute names declared by a container column's config
+ * (`group`/`tabsheet`/`accordion` `.dynamic_items`).
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index of the container
+ * @param {string} kind - Container kind (`group`/`tabsheet`/`accordion`)
+ * @returns {string[]} Member attribute names
+ */
+function getPaperFormContainerMemberNames(st, colIdx, kind) {
+  const att = getAtt(st, colIdx);
+  if (!att) return [];
+  const cfg = att[kind];
+  return (cfg && Array.isArray(cfg.dynamic_items)) ? cfg.dynamic_items : [];
+}
+
+/**
+ * @function isPaperFormContainerMember
+ * @description Determines whether a column is a member nested inside a layout container (its
+ * `in_group` points at a real group/tabsheet/accordion column). Such columns are rendered inside
+ * their container's section rather than at the top level — matching the on-screen form.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @returns {boolean} True when the column belongs to a container
+ */
+function isPaperFormContainerMember(st, colIdx) {
+  const att = getAtt(st, colIdx);
+  if (!att || !att.in_group || att.in_group === '') return false;
+  const targetIdx = st.columnNames.indexOf(att.in_group);
+  if (targetIdx === -1) return false;
+  return getPaperFormContainerKind(st, targetIdx) !== null;
+}
+
+/**
  * @function getPaperFormCandidates
- * @description Returns the column indices eligible for the paper form (all non-id columns).
+ * @description Returns the column indices eligible for the paper form: non-id columns that are
+ * visible in the `new` operation and are not members nested inside a layout container (those print
+ * within their container's section instead). This keeps the printed form aligned with the on-screen
+ * form's visibility flags and grouping structure.
  * @param {Object} st - Relation state object
  * @returns {number[]} Column indices
  */
-function getPaperFormCandidates(st) {
+export function getPaperFormCandidates(st) {
   const out = [];
   st.columnNames.forEach((name, colIdx) => {
     if (st.columnTypes[colIdx] === 'id') return;
+    if (!isAttVisibleInOperation(st, colIdx, 'new')) return;
+    if (isPaperFormContainerMember(st, colIdx)) return;
     out.push(colIdx);
   });
   return out;
@@ -4486,11 +4548,13 @@ function getPaperFormCandidates(st) {
  * @function getPaperFormFieldOrder
  * @description Resolves the ordered list of column indices to include in the paper form.
  * Uses the per-relation config (`st.rel_options.paper_form.fields` — array of column names in order)
- * when present; otherwise defaults to all non-id columns visible in the `new` operation.
+ * when present; otherwise defaults to all candidate columns (see `getPaperFormCandidates`).
+ * Either way the result is constrained to the candidate set, so hidden fields and container members
+ * never appear at the top level.
  * @param {Object} st - Relation state object
  * @returns {number[]} Ordered, included column indices
  */
-function getPaperFormFieldOrder(st) {
+export function getPaperFormFieldOrder(st) {
   const candidates = getPaperFormCandidates(st);
   const cfg = st.rel_options && st.rel_options.paper_form;
   if (cfg && Array.isArray(cfg.fields)) {
@@ -4504,7 +4568,7 @@ function getPaperFormFieldOrder(st) {
     });
     return ordered;
   }
-  return candidates.filter(ci => isAttVisibleInOperation(st, ci, 'new'));
+  return candidates.slice();
 }
 
 /**
@@ -4655,10 +4719,69 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
 }
 
 /**
+ * @function buildPaperFormBlockHtml
+ * @description Builds the printable block for one top-level column: a labeled section when the column
+ * is a layout container (group/tabsheet/accordion), otherwise a single hand-fillable field.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @param {Set} [visited] - Cycle-detection set of visited container column names
+ * @returns {string} Block HTML (may be empty)
+ */
+function buildPaperFormBlockHtml(st, colIdx, visited) {
+  if (st.columnTypes[colIdx] === 'id') return '';
+  const kind = getPaperFormContainerKind(st, colIdx);
+  if (kind) return buildPaperFormSectionHtml(st, colIdx, kind, visited);
+  const type = st.columnTypes[colIdx];
+  const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : st.columnNames[colIdx];
+  return buildPaperFormFieldHtml(st, colIdx, type, labelText);
+}
+
+/**
+ * @function buildPaperFormSectionHtml
+ * @description Renders a layout container (group/tabsheet/accordion) as a labeled paper-form section:
+ * a heading (the container's display name) followed by its visible member fields, recursing into
+ * nested containers. Members hidden in the `new` operation are skipped. A cycle guard prevents
+ * infinite recursion on self-referential container configs.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index of the container
+ * @param {string} kind - Container kind (`group`/`tabsheet`/`accordion`)
+ * @param {Set} [visited] - Cycle-detection set of visited container column names
+ * @returns {string} Section HTML
+ */
+export function buildPaperFormSectionHtml(st, colIdx, kind, visited) {
+  visited = visited || new Set();
+  const colName = st.columnNames[colIdx];
+  if (visited.has(colName)) return '';
+  visited.add(colName);
+
+  const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : colName;
+  const memberNames = getPaperFormContainerMemberNames(st, colIdx, kind);
+  const innerBlocks = [];
+  memberNames.forEach(mName => {
+    const mIdx = st.columnNames.indexOf(mName);
+    if (mIdx === -1) return;
+    if (st.columnTypes[mIdx] === 'id') return;
+    if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    const memberHtml = buildPaperFormBlockHtml(st, mIdx, visited);
+    if (memberHtml) innerBlocks.push(memberHtml);
+  });
+
+  let html = `<div class="paper-form-section paper-form-section-${kind}">`;
+  html += `<div class="paper-form-section-title">${escapeHtml(labelText || colName || '')}</div>`;
+  if (innerBlocks.length === 0) {
+    html += `<div class="paper-form-section-empty">${escapeHtml(t('relation.group.empty'))}</div>`;
+  } else {
+    html += `<div class="paper-form-section-body">${innerBlocks.join('')}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+/**
  * @function renderPaperFormPages
- * @description Builds the paper form field blocks (title + configured fields) into a flowing
- * `.paper-form-content` container inside `pagesEl`, then paginates them into A4 `.paper-form-page`
- * sheets via `paginatePaperForm`.
+ * @description Builds the paper form blocks (title + configured fields, with layout containers
+ * rendered as labeled sections) into a flowing `.paper-form-content` container inside `pagesEl`,
+ * then paginates them into A4 `.paper-form-page` sheets via `paginatePaperForm`.
  * @param {Object} st - Relation state object
  * @param {HTMLElement} pagesEl - Container for the rendered pages
  * @param {string} relationTitle - Title shown at the top of the form
@@ -4670,11 +4793,8 @@ function renderPaperFormPages(st, pagesEl, relationTitle) {
   }
   const order = getPaperFormFieldOrder(st);
   order.forEach(colIdx => {
-    const type = st.columnTypes[colIdx];
-    if (type === 'id') return;
-    const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : st.columnNames[colIdx];
-    const fieldHtml = buildPaperFormFieldHtml(st, colIdx, type, labelText);
-    if (fieldHtml) blocks.push(fieldHtml);
+    const blockHtml = buildPaperFormBlockHtml(st, colIdx);
+    if (blockHtml) blocks.push(blockHtml);
   });
 
   if (blocks.length === 0) {
