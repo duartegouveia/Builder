@@ -2468,11 +2468,55 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     wrap.appendChild(listWrap);
     parent.appendChild(wrap);
 
-    const labelText = (lab) => {
-      if (lab == null) return '';
-      if (typeof lab === 'string') return lab;
-      if (typeof lab === 'object') return lab[window.currentLang || 'pt'] || lab.en || lab.pt || Object.values(lab)[0] || '';
-      return String(lab);
+    // Per-language label editor for a bundle member, matching the makeField 'i18n'
+    // pattern. Persists an i18n object when more than one language is filled, a
+    // plain string when exactly one is filled, or removes the label when empty.
+    const buildMemberLabelEditor = (card, mi) => {
+      const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+      const lab = members[mi].label;
+      const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
+        ? lab
+        : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+
+      const wrap = document.createElement('div');
+      wrap.className = 'structure-bundle-member-labelwrap';
+      const hint = document.createElement('div');
+      hint.className = 'structure-section-hint';
+      hint.textContent = t('relation.structure.member_label');
+      wrap.appendChild(hint);
+
+      const container = document.createElement('div');
+      container.className = 'structure-i18n-container';
+      i18nLangs.forEach(lang => {
+        const row = document.createElement('div');
+        row.className = 'structure-i18n-row';
+        const langLabel = document.createElement('span');
+        langLabel.className = 'structure-i18n-lang';
+        langLabel.textContent = lang;
+        row.appendChild(langLabel);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'structure-i18n-input';
+        input.value = i18nObj[lang] || '';
+        input.placeholder = lang;
+        input.addEventListener('input', () => {
+          const updated = {};
+          container.querySelectorAll('.structure-i18n-row').forEach(r => {
+            const lg = r.querySelector('.structure-i18n-lang').textContent;
+            const v = r.querySelector('.structure-i18n-input').value;
+            if (v) updated[lg] = v;
+          });
+          const keys = Object.keys(updated);
+          if (keys.length === 0) delete members[mi].label;
+          else if (keys.length === 1) members[mi].label = updated[keys[0]];
+          else members[mi].label = updated;
+          save();
+        });
+        row.appendChild(input);
+        container.appendChild(row);
+      });
+      wrap.appendChild(container);
+      card.appendChild(wrap);
     };
 
     const renderMembers = () => {
@@ -2497,18 +2541,6 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         nameInput.value = m.name || '';
         nameInput.addEventListener('input', () => { members[mi].name = nameInput.value; save(); });
         head.appendChild(nameInput);
-
-        const labelInput = document.createElement('input');
-        labelInput.type = 'text';
-        labelInput.className = 'structure-bundle-member-label';
-        labelInput.placeholder = t('relation.structure.member_label');
-        labelInput.value = labelText(m.label);
-        labelInput.addEventListener('input', () => {
-          if (labelInput.value === '') delete members[mi].label;
-          else members[mi].label = labelInput.value;
-          save();
-        });
-        head.appendChild(labelInput);
 
         const isBundle = m.attribute_kind === 'bundle';
         const kindSel = document.createElement('select');
@@ -2559,6 +2591,8 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         head.appendChild(del);
 
         card.appendChild(head);
+
+        buildMemberLabelEditor(card, mi);
 
         const flags = document.createElement('div');
         flags.className = 'structure-bundle-member-flags';
