@@ -675,42 +675,7 @@ function parseRelation(jsonStr) {
   }
 }
 
-/**
- * Applies group-by logic to filtered indices, producing a Map of group keys to {keyValues, indices}.
- * Clears grouped data if no group-by columns are configured.
- * @param {object} [st=state] - Relation state
- * @pattern Uses JSON.stringify for composite key generation from multi-column grouping
- */
-function resolveGroupValue(st, rowIdx, colIdx) {
-  const r = resolveDerivedCell(st, rowIdx, colIdx);
-  if (r) return r.error ? null : r.value;
-  return st.relation.items[rowIdx][colIdx];
-}
-
-function applyGroupBy(st = state) {
-  const groupCols = getGroupByColumns(st);
-  if (groupCols.length === 0) {
-    setGroupedData(st, null);
-    return;
-  }
-  
-  const groups = new Map();
-  
-  getFilteredIndices(st).forEach(idx => {
-    const keyValues = groupCols.map(colIdx => resolveGroupValue(st, idx, colIdx));
-    const key = keyValues.map(v => JSON.stringify(v)).join('|');
-    
-    if (!groups.has(key)) {
-      groups.set(key, {
-        keyValues: keyValues,
-        indices: []
-      });
-    }
-    groups.get(key).indices.push(idx);
-  });
-  
-  setGroupedData(st, groups);
-}
+import { resolveGroupValue, applyGroupBy, getGroupItemCount } from './core/grouping.js';
 
 /**
  * Returns column metadata for visible (non-grouped-by) columns, unless groupAllKeepVisible is set.
@@ -2693,19 +2658,7 @@ function renderGroupByPanel(st = state) {
     const colType = st.columnTypes[colIdx];
     const totalItems = st.relation.items ? st.relation.items.length : 0;
     
-    const getItemCountForValue = (value) => {
-      if (!st.relation.items) return 0;
-      let count = 0;
-      for (let i = 0; i < st.relation.items.length; i++) {
-        const itemValue = resolveGroupValue(st, i, colIdx);
-        if (value === null) {
-          if (itemValue === null || itemValue === undefined) count++;
-        } else if (String(itemValue) === String(value)) {
-          count++;
-        }
-      }
-      return count;
-    };
+    const getItemCountForValue = (value) => getGroupItemCount(st, colIdx, value);
     
     groupHtml += `
       <div class="group-by-col" data-col="${colIdx}">
