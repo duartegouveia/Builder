@@ -1611,26 +1611,81 @@ export function showImportDialog(st) {
     const readyRows = prepared.slice();
     let currentFailures = initialFailures;
 
+    // True when a ready row is currently flagged in the warnings section — it
+    // carries warnings and/or edit-introduced errors that the user can still fix.
+    function isFlaggedWarned(r) {
+      return !!(r && (
+        (r.warned && Array.isArray(r.warnings) && r.warnings.length > 0) ||
+        (Array.isArray(r.editErrors) && r.editErrors.length > 0)
+      ));
+    }
+
     // Pull the user's edited values out of the rendered inputs back into each
-    // failure's source row, so edits survive a re-render and the re-validate pass.
+    // row's source row, so edits survive a re-render and the re-validate pass.
+    // Covers BOTH rejected rows (the failure list) and warned rows (the warnings
+    // section), since both now expose editable inputs.
     function captureEdits() {
       const listEl = body.querySelector('.import-results-list');
-      if (!listEl) return;
-      listEl.querySelectorAll('.import-results-row').forEach(rowEl => {
-        const fi = parseInt(rowEl.getAttribute('data-fi'), 10);
-        const f = currentFailures[fi];
-        if (!f) return;
+      if (listEl) {
+        listEl.querySelectorAll('.import-results-row').forEach(rowEl => {
+          const fi = parseInt(rowEl.getAttribute('data-fi'), 10);
+          const f = currentFailures[fi];
+          if (!f) return;
+          rowEl.querySelectorAll('.import-retry-input').forEach(inp => {
+            const idx = parseInt(inp.getAttribute('data-field-idx'), 10);
+            if (isNaN(idx)) return;
+            while (f.srcRow.length <= idx) f.srcRow.push('');
+            f.srcRow[idx] = inp.value;
+          });
+        });
+      }
+      // Warned rows are keyed by their stable source-row index (`data-ri`) since
+      // they live in the ever-growing readyRows set, not a positional list.
+      body.querySelectorAll('.import-warned-row').forEach(rowEl => {
+        const ri = parseInt(rowEl.getAttribute('data-ri'), 10);
+        if (isNaN(ri)) return;
+        const r = readyRows.find(x => x && x.index === ri);
+        if (!r) return;
         rowEl.querySelectorAll('.import-retry-input').forEach(inp => {
           const idx = parseInt(inp.getAttribute('data-field-idx'), 10);
           if (isNaN(idx)) return;
-          while (f.srcRow.length <= idx) f.srcRow.push('');
-          f.srcRow[idx] = inp.value;
+          while (r.srcRow.length <= idx) r.srcRow.push('');
+          r.srcRow[idx] = inp.value;
         });
       });
     }
 
+    // Re-run the dry-run validation on each flagged warned row after edits. A
+    // warned row is ALREADY committable, so its valid `payload` is only replaced
+    // when the edit still validates: an edit that re-validates clears resolved
+    // warnings (and can surface new ones); an edit that would now error keeps the
+    // last good payload (the row stays committable — warnings never block) while
+    // surfacing the error inline so the user knows it wasn't applied.
+    // Returns counts so the caller can report progress.
+    function revalidateWarned() {
+      let resolved = 0, stillWarned = 0, errored = 0;
+      readyRows.forEach(r => {
+        if (!isFlaggedWarned(r)) return;
+        const res = flow.prepareRow(r.srcRow);
+        if (res.ok) {
+          r.payload = res.payload;
+          r.corrected = res.corrected;
+          r.warned = res.warned;
+          r.warnings = res.warnings || [];
+          r.editErrors = null;
+          if (res.warned) stillWarned++; else resolved++;
+        } else {
+          r.editErrors = friendlyFieldErrors(res, reasonText)
+            || [{ field: res.column || null, message: typeof reasonText === 'function' ? reasonText(res) : (res.detail || '') }];
+          errored++;
+        }
+      });
+      return { resolved, stillWarned, errored };
+    }
+
     // Re-run the dry-run validation on the edited rows. Nothing is committed here;
-    // rows that now pass move into the ready set, the rest stay listed for editing.
+    // rejected rows that now pass move into the ready set, the rest stay listed for
+    // editing, and warned rows have their warnings refreshed in place.
     function doRevalidate() {
       captureEdits();
       let fixed = 0;
@@ -1639,7 +1694,7 @@ export function showImportDialog(st) {
         const res = flow.prepareRow(f.srcRow);
         if (res.ok) {
           fixed++;
-          readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings });
+          readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings, editErrors: null });
         } else {
           f.reason = res.reason;
           f.detail = res.detail;
@@ -1650,9 +1705,16 @@ export function showImportDialog(st) {
       });
       currentFailures = remaining;
 
+      const w = revalidateWarned();
+
       if (fixed > 0) {
         _rb('showToast')(tf('relation.import.review_revalidate_result', { ok: fixed, failed: remaining.length }),
           remaining.length > 0 ? 'warning' : 'success');
+      } else if (w.resolved > 0 || w.stillWarned > 0 || w.errored > 0) {
+        // Warned-only re-validation: report how many warnings were cleared vs. how
+        // many rows are still flagged (still warned or now showing an edit error).
+        _rb('showToast')(tf('relation.import.review_revalidate_warnings', { cleared: w.resolved, remaining: w.stillWarned + w.errored }),
+          (w.stillWarned + w.errored) > 0 ? 'warning' : 'success');
       } else {
         _rb('showToast')(t('relation.import.review_revalidate_none'), 'error');
       }
@@ -1661,30 +1723,67 @@ export function showImportDialog(st) {
 
     // Builds the inline "warnings" section: ready rows that passed validation but
     // carry warnings (suspicious-but-allowed values). Each warned row is listed
-    // with a per-row warning count badge and, per warning, the offending field
-    // name and message. These rows stay committable — warnings never block.
+    // with a per-row warning count badge and, per flagged field, an editable input
+    // (reusing the rejected-row retry machinery) plus the offending field name and
+    // message. These rows stay committable — warnings never block — but the user
+    // can fix and re-validate the flagged values before committing.
     function warnedRowsHtml() {
-      const warned = readyRows.filter(r => r && r.warned && Array.isArray(r.warnings) && r.warnings.length > 0);
+      const warned = readyRows.filter(isFlaggedWarned);
       if (warned.length === 0) return '';
       const items = warned.map(r => {
-        const fieldsHtml = r.warnings.map((w, wi) => {
-          const label = w && w.field ? escapeAttr(columnDisplayName(st, w.field)) : '';
+        const warnings = Array.isArray(r.warnings) ? r.warnings : [];
+        const editErrors = Array.isArray(r.editErrors) ? r.editErrors : [];
+        // Render one editable input per flagged field, dedup'd across warnings.
+        const seenFields = new Set();
+        const renderEditor = (col) => {
+          const field = col ? fields.find(f => f.destCol === col) : null;
+          if (!field || seenFields.has(col)) return '';
+          seenFields.add(col);
+          const raw = field.srcIdx < r.srcRow.length ? r.srcRow[field.srcIdx] : '';
+          const errMsgs = editErrors.filter(e => e && e.field === col).map(e => e.message || '');
+          const invalid = errMsgs.length > 0;
+          const errId = `text-warn-error-${r.index}-${field.srcIdx}`;
+          const errHtml = invalid
+            ? `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${errMsgs.map(escapeAttr).join(' ')}</span>`
+            : '';
+          return `<div class="import-warned-field-editor${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">${buildRetryInputHtml(st, field, raw, r.index, { invalid, errId })}${errHtml}</div>`;
+        };
+        const fieldsHtml = warnings.map((w, wi) => {
+          const col = w && w.field ? w.field : null;
+          const label = col ? escapeAttr(columnDisplayName(st, col)) : '';
           const labelHtml = label ? `<span class="import-warned-field-label">${label}</span>` : '';
           const msg = escapeAttr(w && w.message ? w.message : '');
-          return `<li class="import-warned-field" data-testid="text-import-warning-${r.index}-${wi}">${labelHtml}<span class="import-warned-field-msg">${msg}</span></li>`;
+          const editorHtml = renderEditor(col);
+          const editableCls = editorHtml ? ' import-warned-field-editable' : '';
+          return `<li class="import-warned-field${editableCls}" data-testid="text-import-warning-${r.index}-${wi}"><div class="import-warned-field-head">${labelHtml}<span class="import-warned-field-msg">${msg}</span></div>${editorHtml}</li>`;
         }).join('');
+        // Surface any edit-introduced errors whose field wasn't already shown by a
+        // warning above (e.g. a cross-field error triggered by the edit), so the
+        // user still sees and can fix them. The row stays committable regardless.
+        const leftoverErrs = editErrors.filter(e => e && (!e.field || !seenFields.has(e.field)));
+        const errsHtml = leftoverErrs.map((e, ei) => {
+          const col = e.field || null;
+          const label = col ? escapeAttr(columnDisplayName(st, col)) : '';
+          const labelHtml = label ? `<span class="import-warned-field-label">${label}</span>` : '';
+          const editorHtml = renderEditor(col);
+          const errId = `text-warn-error-${r.index}-x${ei}`;
+          const errSpan = `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${escapeAttr(e.message || '')}</span>`;
+          return `<li class="import-warned-field import-warned-field-error${editorHtml ? ' import-warned-field-editable' : ''}" data-testid="text-import-warning-error-${r.index}-${ei}"><div class="import-warned-field-head">${labelHtml}</div>${editorHtml || errSpan}</li>`;
+        }).join('');
+        const count = warnings.length || leftoverErrs.length;
         return `
-          <li class="import-warned-row" data-testid="row-import-warning-${r.index}">
+          <li class="import-warned-row" data-ri="${r.index}" data-testid="row-import-warning-${r.index}">
             <div class="import-results-rowhead">
               <span class="import-results-rownum import-warned-rownum">${tf('relation.import.join_row_label', { n: r.index })}</span>
-              <span class="import-warned-badge" data-testid="badge-import-warning-${r.index}">${tf('relation.integrity.warning_count', { count: r.warnings.length })}</span>
+              <span class="import-warned-badge" data-testid="badge-import-warning-${r.index}">${tf('relation.integrity.warning_count', { count })}</span>
             </div>
-            <ul class="import-warned-fields">${fieldsHtml}</ul>
+            <ul class="import-warned-fields">${fieldsHtml}${errsHtml}</ul>
           </li>`;
       }).join('');
       return `
         <div class="import-warned-section">
           <label class="import-label">${t('relation.import.review_warnings_title')}</label>
+          <p class="import-results-hint import-warned-hint">${t('relation.import.review_warnings_hint')}</p>
           <ul class="import-warned-list" data-testid="list-import-warnings">${items}</ul>
         </div>`;
     }
@@ -1700,14 +1799,23 @@ export function showImportDialog(st) {
           </div>
         `;
         if (footer) {
+          // Offer a Re-validate button whenever a warned row is still flagged, so
+          // the user can apply and re-check edits to the warning fields before
+          // committing (there is no failure list to host the button otherwise).
+          const hasFlaggedWarned = readyRows.some(isFlaggedWarned);
           footer.innerHTML = `
             <button class="btn btn-outline import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>
+            ${hasFlaggedWarned ? `<button class="btn btn-secondary import-revalidate-btn" data-testid="button-import-revalidate">${t('relation.import.revalidate_btn')}</button>` : ''}
             <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${t('relation.import.confirm_btn')}</button>
           `;
           const closeResultsBtn = footer.querySelector('.import-results-close');
           if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
+          const revalidateBtn = footer.querySelector('.import-revalidate-btn');
+          if (revalidateBtn) revalidateBtn.addEventListener('click', doRevalidate);
           const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
-          if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => finalizeImport(flow, readyRows, 0));
+          // Apply any last-minute warned-field edits (capture + re-validate) before
+          // committing, so a fix typed without clicking Re-validate still takes.
+          if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); revalidateWarned(); finalizeImport(flow, readyRows, 0); });
         }
         return;
       }
@@ -1795,7 +1903,9 @@ export function showImportDialog(st) {
         const revalidateBtn = footer.querySelector('.import-revalidate-btn');
         if (revalidateBtn) revalidateBtn.addEventListener('click', doRevalidate);
         const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
-        if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); finalizeImport(flow, readyRows, currentFailures.length); });
+        // Apply any last-minute warned-field edits too (revalidateWarned), so a fix
+        // typed in the warnings section without clicking Re-validate still takes.
+        if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); revalidateWarned(); finalizeImport(flow, readyRows, currentFailures.length); });
       }
 
       // Make every searchable association picker in the freshly-rendered rows

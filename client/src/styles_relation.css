@@ -6083,6 +6083,26 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--text-secondary, var(--text-muted));
 }
 
+/* Editable warned fields stack the label/message above the inline editor so the
+   correction input (reused from the rejected-row retry machinery) reads clearly. */
+.import-warned-field-editable {
+  display: block;
+}
+
+.import-warned-field-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.import-warned-field-editor {
+  margin-top: 4px;
+}
+
+.import-warned-hint {
+  margin: 2px 0 0;
+}
+
 /* Overwrite-confirmation diff preview (Link and update fields). */
 .import-overwrite-summary {
   font-size: var(--text-base);
