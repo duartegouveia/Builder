@@ -63,6 +63,11 @@ function updateJsonOutput(st) { return _deps.updateJsonOutput(st); }
 function renderTable(st) { return _deps.renderTable(st); }
 /** @param {string} msg - Toast message. @param {string} type - Toast type (success/error/info). @param {number} [dur] - Duration in ms. */
 function showToast(msg, type, dur) { return _deps.showToast(msg, type, dur); }
+/** @param {string} msg - Confirmation message. @param {function():void} onConfirm - Callback on confirm. @param {Object} [options] - Dialog options. */
+function showConfirmDialog(msg, onConfirm, options) {
+  if (_deps.showConfirmDialog) return _deps.showConfirmDialog(msg, onConfirm, options);
+  if (typeof window !== 'undefined' && window.confirm(msg)) onConfirm();
+}
 /** @param {Object} obj - Object to edit. @param {boolean} editable - Whether fields are editable. @param {function} onChange - Callback on change. @param {string} [title] - Panel title. @returns {HTMLElement} An interactive object editor widget. */
 function buildObjectEditor(obj, editable, onChange, title) { return _deps.buildObjectEditor(obj, editable, onChange, title); }
 /** @returns {Object} Registry of all loaded entity definitions keyed by name. */
@@ -1251,6 +1256,34 @@ function clearChildIsAParent(childName, parentName) {
 }
 
 /**
+ * Detects sub-types that an entity is about to adopt (added to its
+ * `can_be_children`) but which already declare a *different* IS-A parent.
+ * Adopting them silently re-parents them (the two-way sync overwrites their
+ * `is_a_parent` and drops them from the previous parent's children list), so the
+ * caller can warn before committing. Children that have no parent yet, or that
+ * already point at `currentName`, are not conflicts.
+ * @param {string} currentName - The entity whose `can_be_children` was edited.
+ * @param {string[]} prevCanBeChildren - The `can_be_children` list before editing.
+ * @param {string[]} newCanBeChildren - The `can_be_children` list after editing.
+ * @returns {{child: string, oldParent: string}[]} Re-parenting conflicts, one per child.
+ */
+export function findReparentConflicts(currentName, prevCanBeChildren, newCanBeChildren) {
+  const prev = Array.isArray(prevCanBeChildren) ? prevCanBeChildren : [];
+  const next = Array.isArray(newCanBeChildren) ? newCanBeChildren : [];
+  const added = next.filter(c => !prev.includes(c));
+  const conflicts = [];
+  for (const child of added) {
+    if (!child || child === currentName) continue;
+    const childRo = getEntityRelOptionsObj(child);
+    const existingParent = childRo && childRo.is_a_parent;
+    if (existingParent && existingParent !== currentName) {
+      conflicts.push({ child, oldParent: existingParent });
+    }
+  }
+  return conflicts;
+}
+
+/**
  * Keeps the two IS-A configuration directions consistent after the relation options
  * are applied. A parent's `can_be_children` checklist writes back each child's
  * `is_a_parent`, and a child's `is_a_parent` dropdown writes back to the relevant
@@ -1809,18 +1842,43 @@ export function buildRelOptionsPanel(st, reRender) {
       }
     }
 
-    for (const [key, val] of Object.entries(pending)) {
-      if (key === '_order') {
-        Object.assign(orderObj, val);
-        if (st.relation.rel_options.order) Object.assign(st.relation.rel_options.order, val);
-      } else {
-        ro[key] = val;
-        st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
+    // Detect children that this entity is about to adopt but which already belong
+    // to a different parent. Adopting them silently re-parents them (dropping them
+    // from their previous parent's children list), so warn before committing.
+    const reparentConflicts = findReparentConflicts(currentEntityName, prevCanBeChildren, newCanBeChildren);
+
+    /** Commits the buffered pending changes and syncs the IS-A inheritance both ways. */
+    const commit = () => {
+      for (const [key, val] of Object.entries(pending)) {
+        if (key === '_order') {
+          Object.assign(orderObj, val);
+          if (st.relation.rel_options.order) Object.assign(st.relation.rel_options.order, val);
+        } else {
+          ro[key] = val;
+          st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
+        }
       }
+      syncIsAInheritance(currentEntityName, prevIsAParent, prevCanBeChildren, st.relation.rel_options);
+      showToast(t('relation.toast.changes_applied'), 'success');
+      reinitRelationFromStructure(st);
+    };
+
+    if (reparentConflicts.length === 1) {
+      const { child, oldParent } = reparentConflicts[0];
+      showConfirmDialog(
+        tf('relation.structure.reparent_warn_one', { child, old: oldParent, new: currentEntityName }),
+        commit,
+        { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
+      );
+    } else if (reparentConflicts.length > 1) {
+      showConfirmDialog(
+        tf('relation.structure.reparent_warn_many', { count: reparentConflicts.length, new: currentEntityName }),
+        commit,
+        { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
+      );
+    } else {
+      commit();
     }
-    syncIsAInheritance(currentEntityName, prevIsAParent, prevCanBeChildren, st.relation.rel_options);
-    showToast(t('relation.toast.changes_applied'), 'success');
-    reinitRelationFromStructure(st);
   });
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'btn btn-outline btn-sm';

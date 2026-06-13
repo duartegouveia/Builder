@@ -979,6 +979,7 @@ setStructureDeps({
   updateJsonOutput: updateJsonOutput,
   renderTable: renderTable,
   showToast: showToast,
+  showConfirmDialog: showConfirmDialog,
   buildObjectEditor: buildObjectEditor,
   all_entities: all_entities,
   isAssociationAtt: isAssociationAtt,
