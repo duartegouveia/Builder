@@ -12,10 +12,12 @@
  * sampleWarnings reporting so the two stay in step.
  *
  * A warning-bearing row (a `recomended` column left empty) is suspicious but
- * NEVER blocked — so the flow skips the pre-commit review entirely and commits
- * immediately. We confirm the warned row is committed AND that the
- * warned-count + warning-message summary toasts are emitted, for both the
- * regular and join flows.
+ * NEVER blocked. Because the batch carries a warning, the flow opens the
+ * editable pre-commit review (in its all-ready state, with the warned rows
+ * flagged inline) instead of committing immediately; the user then confirms
+ * from the review to commit. We confirm the warned row is committed once the
+ * review is confirmed AND that the warned-count + warning-message summary
+ * toasts are emitted, for both the regular and join flows.
  */
 
 import test from 'node:test';
@@ -118,7 +120,13 @@ test('regular flow: warned-but-accepted row commits and is reported with a count
   assert.ok(confirmBtn, 'confirm button present after upload');
   confirmBtn.click();
 
-  // Warnings never block → both rows committed immediately (no review screen).
+  // The warning opens the editable review in its all-ready state (no failures);
+  // confirming there commits the batch. Warnings never block.
+  const reviewConfirm = q('.import-confirm-btn');
+  assert.ok(reviewConfirm, 'review confirm button present (warnings opened review)');
+  reviewConfirm.click();
+
+  // Both rows committed once the review is confirmed, warning row included.
   assert.equal(st.relation.items.length, 2, 'both rows committed, warning row included');
   const names = st.relation.items.map((r) => r[1]).sort();
   assert.deepEqual(names, ['Alice', 'Bob']);
@@ -215,7 +223,13 @@ test('join flow: warned-but-accepted row routes and is reported with a count and
   assert.ok(confirmBtn, 'confirm button present after upload');
   confirmBtn.click();
 
-  // Warnings never block → both rows routed through createVirtualRecord.
+  // The warning opens the editable review in its all-ready state (no failures);
+  // confirming there commits the batch. Warnings never block.
+  const reviewConfirm = q('.import-confirm-btn');
+  assert.ok(reviewConfirm, 'review confirm button present (warnings opened review)');
+  reviewConfirm.click();
+
+  // Both rows routed through createVirtualRecord once the review is confirmed.
   assert.equal(routed.length, 2, 'both rows routed, warning row included');
 
   // The join success toast reports both imported rows.
