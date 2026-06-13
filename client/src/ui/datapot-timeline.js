@@ -324,6 +324,70 @@ export function renderDatapotTimeline(container, ctx) {
     render();
   }
 
+  /**
+   * Wires click-and-drag "brush" zoom onto a timeline bar. Dragging across the
+   * bar paints a selection overlay; on release the current domain is zoomed to
+   * the dragged span. A drag shorter than `MIN_DRAG_PX` is treated as a plain
+   * click so segment selection still works.
+   *
+   * @param {HTMLElement} bar    The `.datapot-tl-bar` element.
+   * @param {{domain:{sinceN:number,untilN:number}}} model  Model for this render.
+   */
+  function attachBrush(bar, model) {
+    const MIN_DRAG_PX = 4;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button !== 0) return;
+      const rect = bar.getBoundingClientRect();
+      if (!(rect.width > 0)) return;
+      const startX = e.clientX;
+      let moved = false;
+      let overlay = null;
+      const clampX = (x) => Math.max(rect.left, Math.min(rect.right, x)) - rect.left;
+      const paint = (curClientX) => {
+        const a = clampX(startX);
+        const b = clampX(curClientX);
+        overlay.style.left = Math.min(a, b) + 'px';
+        overlay.style.width = Math.abs(b - a) + 'px';
+      };
+      const onMove = (ev) => {
+        if (!moved && Math.abs(ev.clientX - startX) > MIN_DRAG_PX) {
+          moved = true;
+          overlay = document.createElement('div');
+          overlay.className = 'datapot-tl-brush';
+          bar.appendChild(overlay);
+        }
+        if (moved) { paint(ev.clientX); ev.preventDefault(); }
+      };
+      const onUp = (ev) => {
+        bar.removeEventListener('pointermove', onMove);
+        bar.removeEventListener('pointerup', onUp);
+        bar.removeEventListener('pointercancel', onUp);
+        try { bar.releasePointerCapture(e.pointerId); } catch (_) { /* noop */ }
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (!moved) return; // plain click → let segment handlers act
+        const x0 = clampX(startX);
+        const x1 = clampX(ev.clientX);
+        const lo = Math.min(x0, x1);
+        const hi = Math.max(x0, x1);
+        if (hi - lo < MIN_DRAG_PX) return;
+        const { sinceN, untilN } = model.domain;
+        const span = untilN - sinceN;
+        if (!(span > 0)) return;
+        const newSince = sinceN + (lo / rect.width) * span;
+        const newUntil = sinceN + (hi / rect.width) * span;
+        if (newUntil > newSince) {
+          view.viewRange = { sinceN: newSince, untilN: newUntil };
+          view.selected = null;
+          render();
+        }
+      };
+      try { bar.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
+      bar.addEventListener('pointermove', onMove);
+      bar.addEventListener('pointerup', onUp);
+      bar.addEventListener('pointercancel', onUp);
+    });
+  }
+
   function render() {
     const model = currentModel();
     container.innerHTML = '';
@@ -427,6 +491,7 @@ export function renderDatapotTimeline(container, ctx) {
         bar.appendChild(el);
       });
 
+      attachBrush(bar, model);
       row.appendChild(bar);
       rows.appendChild(row);
     }

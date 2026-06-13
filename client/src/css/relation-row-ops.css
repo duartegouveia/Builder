@@ -1120,6 +1120,14 @@ tr.drag-over-bottom {
     repeating-linear-gradient(90deg, transparent, transparent 9px,
       var(--neutral-100, rgba(0,0,0,0.04)) 9px, var(--neutral-100, rgba(0,0,0,0.04)) 10px);
   overflow: hidden;
+  cursor: crosshair; touch-action: none;
+}
+.datapot-tl-brush {
+  position: absolute; top: 0; bottom: 0; z-index: 3;
+  background: var(--accent-500, #7c83ff); opacity: 0.22;
+  border-left: 1px solid var(--accent-700, #4a52d6);
+  border-right: 1px solid var(--accent-700, #4a52d6);
+  pointer-events: none;
 }
 .datapot-tl-seg {
   position: absolute; top: 2px; bottom: 2px;
