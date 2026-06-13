@@ -3196,6 +3196,55 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
   rowNav.appendChild(rowOfLbl);
   previewWrap.appendChild(rowNav);
 
+  // ---- Find a record by label -------------------------------------------
+  // Picking a representative row by position is tedious in large tables, so
+  // authors can also search for a record by one of its column values. A
+  // "label column" dropdown chooses which column to search by; a search box
+  // (backed by a datalist) lets them type/pick a record, which jumps the
+  // preview to that row. Falls back to the number nav when the table has no
+  // other column to label by, or is empty.
+  const eligibleLabelCols = [];
+  for (let c = 0; c < (st.columnNames || []).length; c++) {
+    if (c === colIdx) continue;
+    eligibleLabelCols.push(c);
+  }
+
+  let labelColIdx = eligibleLabelCols.length ? eligibleLabelCols[0] : -1;
+
+  const searchWrap = document.createElement('div');
+  searchWrap.className = 'structure-dv-preview-search';
+
+  const labelColSelect = document.createElement('select');
+  labelColSelect.className = 'structure-dv-preview-labelcol';
+  labelColSelect.title = t('relation.structure.dv_preview_label_col');
+  labelColSelect.setAttribute('aria-label', t('relation.structure.dv_preview_label_col'));
+  eligibleLabelCols.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = String(c);
+    // Prefer the column's friendly display name, but fall back to the raw column
+    // name if the display-name helper isn't wired up (e.g. isolated unit tests).
+    let display = '';
+    try { display = getAttDisplayName(st, c); } catch (e) { display = ''; }
+    opt.textContent = display || (st.columnNames && st.columnNames[c]) || ('#' + (c + 1));
+    labelColSelect.appendChild(opt);
+  });
+  if (labelColIdx >= 0) labelColSelect.value = String(labelColIdx);
+
+  const searchInput = document.createElement('input');
+  searchInput.type = 'text';
+  searchInput.className = 'structure-dv-preview-searchinput';
+  searchInput.placeholder = t('relation.structure.dv_preview_find_ph');
+  searchInput.setAttribute('aria-label', t('relation.structure.dv_preview_find'));
+  const datalistId = 'dv-preview-records-' + colIdx + '-' + Math.random().toString(36).slice(2, 8);
+  const datalist = document.createElement('datalist');
+  datalist.id = datalistId;
+  searchInput.setAttribute('list', datalistId);
+
+  searchWrap.appendChild(labelColSelect);
+  searchWrap.appendChild(searchInput);
+  searchWrap.appendChild(datalist);
+  previewWrap.appendChild(searchWrap);
+
   const previewOut = document.createElement('div');
   previewOut.className = 'structure-dv-preview-out';
   previewWrap.appendChild(previewOut);
@@ -3207,6 +3256,56 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
       try { return JSON.stringify(v); } catch (e) { return String(v); }
     }
     return String(v);
+  };
+
+  // Reads the chosen label column's value for a row as a plain string.
+  const labelTextFor = (rowIdx) => {
+    if (labelColIdx < 0) return '';
+    const row = (st.relation && st.relation.items) ? st.relation.items[rowIdx] : null;
+    if (!row) return '';
+    const v = row[labelColIdx];
+    if (v == null) return '';
+    if (typeof v === 'object') {
+      try { return JSON.stringify(v); } catch (e) { return String(v); }
+    }
+    return String(v);
+  };
+
+  // Maps the exact datalist option text back to a row index, and the reverse,
+  // so the search box can be kept in sync as the author navigates. Rebuilt
+  // whenever the label column changes.
+  let optionToIdx = new Map();
+  let idxToOptText = [];
+  const rebuildRecordOptions = () => {
+    optionToIdx = new Map();
+    idxToOptText = [];
+    datalist.textContent = '';
+    const total = rowCount();
+    if (labelColIdx < 0 || total <= 0) {
+      searchWrap.style.display = 'none';
+      return;
+    }
+    searchWrap.style.display = '';
+    for (let i = 0; i < total; i++) {
+      let label = labelTextFor(i);
+      if (label === '') label = tf('relation.structure.dv_preview_row', { current: i + 1, total });
+      // Disambiguate duplicate labels by appending the row number so each
+      // datalist entry maps to exactly one row.
+      let optText = label;
+      if (optionToIdx.has(optText)) optText = label + ' (#' + (i + 1) + ')';
+      optionToIdx.set(optText, i);
+      idxToOptText[i] = optText;
+      const opt = document.createElement('option');
+      opt.value = optText;
+      datalist.appendChild(opt);
+    }
+  };
+
+  // Reflects the current preview row in the search box (used after prev/next/
+  // number navigation), without disturbing the datalist.
+  const syncSearchField = () => {
+    if (labelColIdx < 0) return;
+    searchInput.value = idxToOptText[previewRowIdx] || '';
   };
 
   const syncRowNav = () => {
@@ -3227,6 +3326,7 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
 
   const runPreview = () => {
     syncRowNav();
+    syncSearchField();
     previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
     let res;
     try {
@@ -3264,6 +3364,27 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
     if (Number.isInteger(n)) { previewRowIdx = n - 1; runPreview(); }
   });
 
+  // Switching the label column rebuilds the searchable record list.
+  labelColSelect.addEventListener('change', () => {
+    const c = parseInt(labelColSelect.value, 10);
+    labelColIdx = Number.isInteger(c) ? c : -1;
+    rebuildRecordOptions();
+    syncSearchField();
+  });
+
+  // Selecting/typing a record label jumps the preview to that row. We only
+  // act on an exact match so partial typing doesn't move the preview around.
+  const applySearch = () => {
+    const idx = optionToIdx.get(searchInput.value);
+    if (Number.isInteger(idx) && idx !== previewRowIdx) {
+      previewRowIdx = idx;
+      runPreview();
+    }
+  };
+  searchInput.addEventListener('change', applySearch);
+  searchInput.addEventListener('input', applySearch);
+
+  rebuildRecordOptions();
   runPreview();
 
   return { runPreview };

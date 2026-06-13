@@ -2625,6 +2625,31 @@
   font-size: var(--text-xs);
   color: var(--muted-foreground, var(--slate-400));
 }
+.structure-dv-preview-search {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-1) 0;
+  flex-wrap: wrap;
+}
+.structure-dv-preview-labelcol {
+  font-size: var(--text-xs);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface, var(--card, #fff));
+  color: var(--text);
+}
+.structure-dv-preview-searchinput {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  font-size: var(--text-xs);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface, var(--card, #fff));
+  color: var(--text);
+}
 .structure-dv-preview-out {
   font-family: var(--font-mono, monospace);
   font-size: var(--text-xs);

@@ -3430,6 +3430,9 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.dv_preview_next": { pt: "Próxima linha", en: "Next row", es: "Fila siguiente", fr: "Ligne suivante", it: "Riga successiva", de: "Nächste Zeile" },
   "relation.structure.dv_preview_value": { pt: "Resultado: {value}", en: "Result: {value}", es: "Resultado: {value}", fr: "Résultat : {value}", it: "Risultato: {value}", de: "Ergebnis: {value}" },
   "relation.structure.dv_preview_error": { pt: "Erro: {msg}", en: "Error: {msg}", es: "Error: {msg}", fr: "Erreur : {msg}", it: "Errore: {msg}", de: "Fehler: {msg}" },
+  "relation.structure.dv_preview_label_col": { pt: "Coluna de rótulo", en: "Label column", es: "Columna de etiqueta", fr: "Colonne d'étiquette", it: "Colonna etichetta", de: "Beschriftungsspalte" },
+  "relation.structure.dv_preview_find": { pt: "Procurar registo", en: "Find record", es: "Buscar registro", fr: "Rechercher un enregistrement", it: "Trova record", de: "Datensatz suchen" },
+  "relation.structure.dv_preview_find_ph": { pt: "Procurar por rótulo…", en: "Search by label…", es: "Buscar por etiqueta…", fr: "Rechercher par étiquette…", it: "Cerca per etichetta…", de: "Nach Beschriftung suchen…" },
 
   "relation.structure.integrity_check_btn": { pt: "Verificar integridade", en: "Check integrity", es: "Comprobar integridad", fr: "Vérifier l'intégrité", it: "Verifica integrità", de: "Integrität prüfen" },
   "relation.structure.integrity_none": { pt: "Sem problemas para esta coluna.", en: "No issues for this column.", es: "Sin problemas para esta columna.", fr: "Aucun problème pour cette colonne.", it: "Nessun problema per questa colonna.", de: "Keine Probleme für diese Spalte." },
