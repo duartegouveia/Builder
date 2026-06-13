@@ -13,6 +13,9 @@
  *  - a malformed-JSON body is rejected (error path) without crashing the server;
  *  - GET /exemplo returns 404 with { erro } when the example file is absent
  *    (injected via a non-existent examplePath);
+ *  - GET /exemplo returns 500 with { erro, detalhe } when the file exists but
+ *    can't be read (injected via an examplePath pointing at a directory, so
+ *    readFileSync throws EISDIR rather than hitting the 404 branch);
  *  - POST / returns 500 with { valido:false, erro, detalhe } when the underlying
  *    validateModel throws (injected via a throwing validate dependency).
  *
@@ -159,6 +162,29 @@ test('GET /api/validate/exemplo returns 404 with { erro } when the example file 
     const result = await res.json();
     assert.ok(typeof result.erro === 'string' && result.erro.length > 0,
       'missing example should report an `erro` message');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('GET /api/validate/exemplo returns 500 with { erro, detalhe } when reading the file fails', async () => {
+  // Point examplePath at a directory: fs.existsSync() passes (it exists), but
+  // fs.readFileSync() throws EISDIR, exercising the catch block rather than the
+  // 404 (missing file) branch.
+  const dirPath = path.join(process.cwd(), 'docs');
+  assert.equal(fs.existsSync(dirPath), true, 'the injected path must exist');
+  assert.equal(fs.statSync(dirPath).isDirectory(), true, 'the injected path must be a directory so readFileSync throws');
+
+  const { server, base } = await startServer({ examplePath: dirPath });
+  try {
+    const res = await fetch(`${base}/api/validate/exemplo`);
+    assert.equal(res.status, 500);
+
+    const result = await res.json();
+    assert.ok(typeof result.erro === 'string' && result.erro.length > 0,
+      'a read failure should report a top-level `erro` message');
+    assert.ok(typeof result.detalhe === 'string' && result.detalhe.length > 0,
+      'a read failure should surface the underlying error as `detalhe`');
   } finally {
     await stopServer(server);
   }
