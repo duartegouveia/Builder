@@ -478,6 +478,84 @@ function renderInlineValidations(container, vr) {
   attachInlineValidationClearing(container);
 }
 
+/**
+ * @function revealFieldAncestors
+ * @description Walks up from a field element to the form container, expanding any
+ * collapsed accordion containers and activating any inactive tabsheet panels along
+ * the way so the field becomes visible. Mirrors the toggle logic in
+ * `initContainerInteractions` but applies it directly (deterministic, no clicks).
+ * @param {HTMLElement} container - The form container (walk stops here).
+ * @param {HTMLElement} field - The field element to reveal.
+ */
+function revealFieldAncestors(container, field) {
+  if (!container || !field) return;
+  let node = field;
+  while (node && node !== container && node !== document.body) {
+    if (node.classList && node.classList.contains('att-accordion-container') && node.classList.contains('collapsed')) {
+      const header = node.querySelector(':scope > .att-accordion-header');
+      const body = node.querySelector(':scope > .att-accordion-body');
+      const arrow = header ? header.querySelector('.att-accordion-arrow') : null;
+      node.classList.remove('collapsed');
+      node.classList.add('expanded');
+      if (header) header.setAttribute('aria-expanded', 'true');
+      if (body) body.style.display = '';
+      if (arrow) arrow.textContent = '▼';
+    }
+    if (node.classList && node.classList.contains('att-tabsheet-panel') && !node.classList.contains('active')) {
+      const idx = node.getAttribute('data-tab-index');
+      const tabsheet = node.closest('.att-tabsheet-container');
+      if (tabsheet) {
+        const panelsWrap = tabsheet.querySelector(':scope > .att-tabsheet-panels');
+        const tablist = tabsheet.querySelector(':scope > .att-tabsheet-tabs');
+        if (panelsWrap) {
+          panelsWrap.querySelectorAll(':scope > .att-tabsheet-panel').forEach((p) => {
+            p.classList.toggle('active', p.getAttribute('data-tab-index') === idx);
+          });
+        }
+        if (tablist) {
+          tablist.querySelectorAll(':scope > .att-tabsheet-tab').forEach((t2) => {
+            t2.classList.toggle('active', t2.getAttribute('data-tab-index') === idx);
+          });
+        }
+      }
+    }
+    node = node.parentElement;
+  }
+}
+
+/**
+ * @function scrollFirstErrorIntoView
+ * @description After inline validations are rendered, finds the first field marked
+ * with an error, reveals any collapsed accordion / inactive tab that hides it, then
+ * scrolls it into view and focuses its first editable control. Used by save flows so
+ * a failed save jumps the user straight to the problem field on long forms.
+ * @param {HTMLElement} container - The form container.
+ */
+function scrollFirstErrorIntoView(container) {
+  if (!container) return;
+  const field = container.querySelector('.row-field-validation-error');
+  if (!field) return;
+  revealFieldAncestors(container, field);
+  const focusAndScroll = () => {
+    try {
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (_) {
+      try { field.scrollIntoView(); } catch (_e) {}
+    }
+    const focusable = field.querySelector(
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"]'
+    );
+    if (focusable && typeof focusable.focus === 'function') {
+      try { focusable.focus({ preventScroll: true }); } catch (_) { try { focusable.focus(); } catch (_e) {} }
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(focusAndScroll);
+  } else {
+    focusAndScroll();
+  }
+}
+
 /** @function showConfirmDialog @description Shows a modal confirmation dialog with message and callback. */
 function showConfirmDialog(message, onConfirm, options) {
   if (_deps.showConfirmDialog) _deps.showConfirmDialog(message, onConfirm, options);
@@ -4165,6 +4243,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       }
       if (vr.hasErrors) {
         showToast(vr.errors.map(r => r.message).join('\n'), 'error');
+        scrollFirstErrorIntoView(container);
         return false;
       }
       if (vr.warnings.length > 0) {
@@ -5082,6 +5161,7 @@ export function showRowEditDialog(st, rowIdx) {
             for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
             lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
             showToast(vr.errors.map(r => r.message).join('\n'), 'error');
+            scrollFirstErrorIntoView(container);
             return;
           }
           if (vr.corrections.length > 0) {
