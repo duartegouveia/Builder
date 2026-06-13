@@ -668,6 +668,39 @@ export function buildRelOptionsPanel(st, reRender) {
     return row;
   }
 
+  /** @param {string} labelKey - Translation key. @param {string} optKey - The rel_options key holding an entity name (or null). @param {string[]} entityNames - Selectable entity names. @returns {HTMLDivElement} A select row whose blank option stores null. */
+  function makeEntitySelectRow(labelKey, optKey, entityNames) {
+    const row = document.createElement('div');
+    row.className = 'rel-options-row rel-options-text-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = t(labelKey);
+    row.appendChild(lbl);
+    const sel = document.createElement('select');
+    sel.className = 'rel-options-input';
+    const cur = getEffective(optKey);
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = t('relation.structure.ro_is_a_parent_none');
+    if (cur == null || cur === '') noneOpt.selected = true;
+    sel.appendChild(noneOpt);
+    entityNames.forEach(n => {
+      const opt = document.createElement('option');
+      opt.value = n;
+      opt.textContent = n;
+      if (String(cur) === n) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      markPending(optKey, sel.value || null);
+      tag.style.display = isDefaultEffective(optKey) ? '' : 'none';
+    });
+    row.appendChild(sel);
+    const tag = defaultTag();
+    if (!isDefaultEffective(optKey)) tag.style.display = 'none';
+    row.appendChild(tag);
+    return row;
+  }
+
   /** @param {string} titleKey - Translation key for section title. @param {string} optKey - The rel_options array key. @param {string[]} allItems - All possible checklist items. @returns {HTMLDivElement} A checklist section with tri-state parent checkbox and per-item toggles. */
   function makeChecklistSection(titleKey, optKey, allItems) {
     const triStateConfig = { _triCheckbox: null, _childCheckboxes: [] };
@@ -814,11 +847,15 @@ export function buildRelOptionsPanel(st, reRender) {
   secHierarchy.appendChild(makeTextRow('relation.structure.ro_hierarchy_initial_value', 'hierarchy_initial_value', ''));
   body.appendChild(secHierarchy);
 
+  const currentEntityName = (st.relation && st.relation.name) || st.name || '';
+  const isAEntityNames = Object.keys(getAllEntities()).filter(n => n && n !== currentEntityName).sort();
   const secIsA = makeSection('relation.structure.ro_is_a_section');
   secIsA.appendChild(makeToggleRow('relation.structure.ro_show_is_a', 'show_is_a'));
+  secIsA.appendChild(makeEntitySelectRow('relation.structure.ro_is_a_parent', 'is_a_parent', isAEntityNames));
   secIsA.appendChild(makeTextRow('relation.structure.ro_is_a_column', 'is_a_column', 'is_a'));
   secIsA.appendChild(makeTextRow('relation.structure.ro_can_be_column', 'can_be_column', 'can_be'));
   body.appendChild(secIsA);
+  body.appendChild(makeChecklistSection('relation.structure.ro_can_be_children', 'can_be_children', isAEntityNames));
 
   const secTemplates = makeSection('relation.structure.ro_show_templates');
   secTemplates.appendChild(makeToggleRow('relation.structure.ro_show_templates', 'show_templates'));

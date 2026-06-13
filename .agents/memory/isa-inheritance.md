@@ -15,9 +15,16 @@ ancestor's own row matched by `_instance_id`.
 - `_instance_id` is a hidden guid att (all `visible_*` false), provisioned lazily — created
   on the relevant relations only when an IS-A record is created/edited, never pre-baked.
   Integrity emits an *info* (not warning) when it is absent.
-- The is_a parent is read from the is_a column's `default_value` (att object), falling back
-  to a string column value. Config lives in `rel_options`: `show_is_a`, `is_a_column`,
-  `can_be_column`.
+- The is_a parent is read in priority order: `rel_options.is_a_parent` (entity name set via
+  the Structure settings UI) → is_a column's `default_value` (att object) → string column
+  value. `getCanBeChildren` returns the union of `rel_options.can_be_children` (explicit list
+  on the parent) + scanned children (entities whose `is_a_parent`/is_a default_value point
+  back). Config lives in `rel_options`: `show_is_a`, `is_a_column`, `can_be_column`,
+  `is_a_parent`, `can_be_children`.
+- Settings UI (`views/structure.js` IS-A section): toggle `show_is_a`, a parent-entity
+  dropdown (blank = null) bound to `is_a_parent`, and a `can_be_children` checklist — both
+  populated from `getAllEntities()` excluding self. Column-name text inputs remain as advanced.
+  Integrity skips the "is_a column missing" warning when `is_a_parent` is set.
 - The engine is data-driven and dependency-injected: `inheritance.js` exports take all
   collaborators via `setInheritanceDeps(...)` (incl. `all_entities`, `resolveAttColumns`,
   `getNextNegativeId`, `generateGuid`). No entity ships with `show_is_a:true` — it is a

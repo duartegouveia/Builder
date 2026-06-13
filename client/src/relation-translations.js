@@ -1842,6 +1842,9 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.ro_show_is_a": { pt: "Ativar Herança", en: "Enable Inheritance", es: "Activar Herencia", fr: "Activer Héritage", it: "Attiva Ereditarietà", de: "Vererbung aktivieren" },
   "relation.structure.ro_is_a_column": { pt: "Coluna Is A", en: "Is A Column", es: "Columna Is A", fr: "Colonne Is A", it: "Colonna Is A", de: "Is A Spalte" },
   "relation.structure.ro_can_be_column": { pt: "Coluna Can Be", en: "Can Be Column", es: "Columna Can Be", fr: "Colonne Can Be", it: "Colonna Can Be", de: "Can Be Spalte" },
+  "relation.structure.ro_is_a_parent": { pt: "Entidade Pai (Is A)", en: "Parent Entity (Is A)", es: "Entidad Padre (Is A)", fr: "Entité Parente (Is A)", it: "Entità Padre (Is A)", de: "Übergeordnete Entität (Is A)" },
+  "relation.structure.ro_is_a_parent_none": { pt: "(nenhuma)", en: "(none)", es: "(ninguna)", fr: "(aucune)", it: "(nessuna)", de: "(keine)" },
+  "relation.structure.ro_can_be_children": { pt: "Filhos Possíveis (Can Be)", en: "Possible Children (Can Be)", es: "Hijos Posibles (Can Be)", fr: "Enfants Possibles (Can Be)", it: "Figli Possibili (Can Be)", de: "Mögliche Kinder (Can Be)" },
   "relation.structure.ro_show_templates": { pt: "Ativar Templates", en: "Enable Templates", es: "Activar Plantillas", fr: "Activer Modèles", it: "Attiva Modelli", de: "Vorlagen aktivieren" },
 
   "relation.is_a.specialize": { pt: "Especializar", en: "Specialize", es: "Especializar", fr: "Spécialiser", it: "Specializzare", de: "Spezialisieren" },

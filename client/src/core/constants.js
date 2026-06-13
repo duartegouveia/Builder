@@ -1180,6 +1180,8 @@ export const DEFAULT_REL_OPTIONS = {
   show_is_a: false,
   is_a_column: 'is_a',
   can_be_column: 'can_be',
+  is_a_parent: null,
+  can_be_children: [],
   show_templates: false,
   cardinality_min: 0,
   cardinality_max: null,

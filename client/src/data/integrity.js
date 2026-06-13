@@ -455,7 +455,14 @@ export function checkRelationIntegrity(relation, path = 'root') {
     if (showIsA) {
       const isAColName = ro.is_a_column || defaultRo.is_a_column || 'is_a';
       const canBeColName = ro.can_be_column || defaultRo.can_be_column || 'can_be';
-      if (!columnNames.includes(isAColName)) {
+      // The parent entity can be configured either via rel_options.is_a_parent
+      // (settings UI) or via the is_a column's default_value (legacy/data).
+      const roParent = (ro.is_a_parent && typeof ro.is_a_parent === 'string') ? ro.is_a_parent : null;
+      if (roParent) {
+        if (!all_entities[roParent]) {
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_parent_not_found', { parent: roParent, col: 'is_a_parent' }) });
+        }
+      } else if (!columnNames.includes(isAColName)) {
         warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_column_missing', { col: isAColName }) });
       } else {
         const isADef = relation.columns[isAColName];
@@ -466,7 +473,15 @@ export function checkRelationIntegrity(relation, path = 'root') {
           }
         }
       }
-      if (!columnNames.includes(canBeColName)) {
+      // can_be_children (settings UI) must reference existing entities.
+      if (Array.isArray(ro.can_be_children)) {
+        ro.can_be_children.forEach(child => {
+          if (child && typeof child === 'string' && !all_entities[child]) {
+            warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_parent_not_found', { parent: child, col: 'can_be_children' }) });
+          }
+        });
+      }
+      if (!roParent && !columnNames.includes(canBeColName)) {
         info.push({ path, severity: 'info', msg: tf('relation.integrity.isa_canbe_missing', { col: canBeColName }) });
       }
       const instanceIdIdx = columnNames.indexOf('_instance_id');

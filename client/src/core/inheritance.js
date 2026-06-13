@@ -165,20 +165,26 @@ export function getIsAChain(entityName) {
     visited.add(current);
     const ro = getRelOptions(current);
     if (!ro || !ro.show_is_a) break;
-    const isACol = ro.is_a_column || 'is_a';
-    const st = getEntityState(current);
-    if (!st) break;
-    const cols = st.relation ? st.relation.columns : st.columns;
-    if (!cols) break;
-    const colNames = Object.keys(cols);
-    const isAIdx = colNames.indexOf(isACol);
-    if (isAIdx === -1) break;
-    const colDef = cols[isACol];
     let parentEntity = null;
-    if (typeof colDef === 'object' && colDef !== null && colDef.default_value) {
-      parentEntity = colDef.default_value;
-    } else if (typeof colDef === 'string') {
-      parentEntity = colDef;
+    if (ro.is_a_parent) {
+      // User-configured parent via the relation settings UI takes priority.
+      parentEntity = ro.is_a_parent;
+    } else {
+      // Fallback: resolve the parent from the is_a column's default_value.
+      const isACol = ro.is_a_column || 'is_a';
+      const st = getEntityState(current);
+      if (!st) break;
+      const cols = st.relation ? st.relation.columns : st.columns;
+      if (!cols) break;
+      const colNames = Object.keys(cols);
+      const isAIdx = colNames.indexOf(isACol);
+      if (isAIdx === -1) break;
+      const colDef = cols[isACol];
+      if (typeof colDef === 'object' && colDef !== null && colDef.default_value) {
+        parentEntity = colDef.default_value;
+      } else if (typeof colDef === 'string') {
+        parentEntity = colDef;
+      }
     }
     if (!parentEntity || parentEntity === current) break;
     chain.push(parentEntity);
@@ -202,10 +208,22 @@ export function getIsAChain(entityName) {
 export function getCanBeChildren(entityName) {
   const all = getAllEntities();
   const children = [];
+  // User-configured children via the relation settings UI take priority.
+  const selfRo = getRelOptions(entityName);
+  if (selfRo && Array.isArray(selfRo.can_be_children)) {
+    for (const c of selfRo.can_be_children) {
+      if (c && c !== entityName && all[c] && !children.includes(c)) children.push(c);
+    }
+  }
   for (const [name, st] of Object.entries(all)) {
-    if (name === entityName) continue;
+    if (name === entityName || children.includes(name)) continue;
     const ro = st.rel_options || (st.relation && st.relation.rel_options);
     if (!ro || !ro.show_is_a) continue;
+    // A child declaring this entity as its is_a_parent via settings.
+    if (ro.is_a_parent === entityName) {
+      children.push(name);
+      continue;
+    }
     const cols = st.relation ? st.relation.columns : st.columns;
     if (!cols) continue;
     const isACol = ro.is_a_column || 'is_a';
