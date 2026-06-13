@@ -1049,12 +1049,12 @@ export function showImportDialog(st) {
        * write-back fails (rare — validation already passed) are returned so they can
        * be re-surfaced for review.
        */
-      commit(prepared) {
+      commit(prepared, overwriteAllow) {
         let imported = 0, corrected = 0, warned = 0, matched = 0, updated = 0;
         const commitFailures = [];
         const sampleWarnings = [];
         prepared.forEach((p, i) => {
-          const res = createVirtualRecord(st.relation, p.payload, matchConfig);
+          const res = createVirtualRecord(st.relation, p.payload, matchConfig, overwriteAllow);
           if (res && res.ok) {
             imported++;
             if (p.corrected) corrected++;
@@ -1165,7 +1165,7 @@ export function showImportDialog(st) {
     // before committing anything. Cancelling leaves the dialog open and untouched.
     const updates = (typeof flow.previewUpdates === 'function') ? flow.previewUpdates(prepared) : [];
     if (updates && updates.length > 0) {
-      showOverwriteConfirm(updates, () => commitImport(flow, prepared, droppedCount));
+      showOverwriteConfirm(updates, (overwriteAllow) => commitImport(flow, prepared, droppedCount, overwriteAllow));
       return;
     }
     commitImport(flow, prepared, droppedCount);
@@ -1181,8 +1181,8 @@ export function showImportDialog(st) {
    * @param {Array<{index:number, srcRow:Array, payload:*, corrected:boolean}>} prepared
    * @param {number} droppedCount - Rows the user chose to leave unfixed.
    */
-  function commitImport(flow, prepared, droppedCount) {
-    const result = flow.commit(prepared);
+  function commitImport(flow, prepared, droppedCount, overwriteAllow) {
+    const result = flow.commit(prepared, overwriteAllow);
     const rejected = droppedCount + result.commitFailures.length;
     flow.logImport(result, rejected);
     flow.reportSummary(result, rejected);
@@ -1198,15 +1198,21 @@ export function showImportDialog(st) {
   }
 
   /**
-   * Shows a modal warning listing how many existing records the import is about to
+   * Shows a modal warning listing the existing records the import is about to
    * overwrite (the "Link and update fields" upsert), with a per-field diff preview.
-   * The user can confirm (→ `onConfirm`) or cancel (the import dialog stays open).
+   * Every record AND every changed field carries a checkbox (all selected by
+   * default). The user can deselect specific records/fields they don't want
+   * touched; the summary count tracks the live selection. On confirm, only the
+   * still-selected (record, field) pairs are written — `onConfirm` receives a
+   * `Set` of allowlist keys (see {@link overwriteKey}) to thread through the
+   * commit. Cancelling leaves the import dialog open and untouched.
    * @param {Array<{relationName:string, recordId:*, changes:Array<{column:string, old:*, new:*}>}>} updates
-   * @param {Function} onConfirm
+   * @param {function(Set<string>):void} onConfirm
    */
   function showOverwriteConfirm(updates, onConfirm) {
-    const recordCount = updates.length;
-    const fieldCount = updates.reduce((n, u) => n + u.changes.length, 0);
+    // Canonical (record, column) key — must match the upsert write-back so the
+    // allowlist the user builds here lines up with what createVirtualRecord skips.
+    const mkKey = _rb('overwriteKey') || ((rel, id, col) => rel + '\u0000' + id + '\u0000' + col);
 
     const overlay = document.createElement('div');
     overlay.className = 'confirm-dialog-overlay';
@@ -1216,19 +1222,28 @@ export function showImportDialog(st) {
     const dialog = document.createElement('div');
     dialog.className = 'import-dialog';
 
-    const rowsHtml = updates.map(u => {
-      const changesHtml = u.changes.map(ch => `
+    const rowsHtml = updates.map((u, ri) => {
+      const changesHtml = u.changes.map((ch, ci) => {
+        const key = mkKey(u.relationName, u.recordId, ch.column);
+        return `
         <li class="import-overwrite-change">
-          <span class="import-overwrite-col">${escapeAttr(ch.column)}</span>
-          <span class="import-overwrite-old">${escapeAttr(ch.old == null ? '' : ch.old)}</span>
-          <span class="import-overwrite-arrow">→</span>
-          <span class="import-overwrite-new">${escapeAttr(ch.new == null ? '' : ch.new)}</span>
-        </li>`).join('');
+          <label class="import-overwrite-fieldlabel">
+            <input type="checkbox" class="import-overwrite-field-cb" data-rec="${ri}" data-key="${escapeAttr(key)}" checked data-testid="checkbox-import-overwrite-field-${ri}-${ci}">
+            <span class="import-overwrite-col">${escapeAttr(ch.column)}</span>
+            <span class="import-overwrite-old">${escapeAttr(ch.old == null ? '' : ch.old)}</span>
+            <span class="import-overwrite-arrow">→</span>
+            <span class="import-overwrite-new">${escapeAttr(ch.new == null ? '' : ch.new)}</span>
+          </label>
+        </li>`;
+      }).join('');
       return `
         <li class="import-overwrite-record" data-testid="import-overwrite-record-${escapeAttr(u.recordId)}">
           <div class="import-overwrite-recordhead">
-            <span class="import-overwrite-relname">${escapeAttr(u.relationName)}</span>
-            <span class="import-overwrite-recid">${tf('relation.import.overwrite_record_label', { id: escapeAttr(u.recordId) })}</span>
+            <label class="import-overwrite-recordlabel">
+              <input type="checkbox" class="import-overwrite-record-cb" data-rec="${ri}" checked data-testid="checkbox-import-overwrite-record-${ri}">
+              <span class="import-overwrite-relname">${escapeAttr(u.relationName)}</span>
+              <span class="import-overwrite-recid">${tf('relation.import.overwrite_record_label', { id: escapeAttr(u.recordId) })}</span>
+            </label>
           </div>
           <ul class="import-overwrite-changes">${changesHtml}</ul>
         </li>`;
@@ -1240,7 +1255,11 @@ export function showImportDialog(st) {
         <button class="btn btn-outline import-overwrite-close">✕</button>
       </div>
       <div class="import-dialog-body">
-        <p class="import-overwrite-summary" data-testid="text-import-overwrite-summary">${tf('relation.import.overwrite_summary', { records: recordCount, fields: fieldCount })}</p>
+        <label class="import-overwrite-selectall">
+          <input type="checkbox" class="import-overwrite-all-cb" checked data-testid="checkbox-import-overwrite-all">
+          <span>${t('relation.import.overwrite_select_all')}</span>
+        </label>
+        <p class="import-overwrite-summary" data-testid="text-import-overwrite-summary"></p>
         <ul class="import-overwrite-list" data-testid="list-import-overwrite">${rowsHtml}</ul>
       </div>
       <div class="import-dialog-footer">
@@ -1252,11 +1271,62 @@ export function showImportDialog(st) {
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
 
+    const fieldCbs = Array.from(dialog.querySelectorAll('.import-overwrite-field-cb'));
+    const recordCbs = Array.from(dialog.querySelectorAll('.import-overwrite-record-cb'));
+    const allCb = dialog.querySelector('.import-overwrite-all-cb');
+    const summaryEl = dialog.querySelector('.import-overwrite-summary');
+    const confirmBtn = dialog.querySelector('.import-overwrite-confirm');
+
+    /** Field checkboxes belonging to a given record index. */
+    const fieldsOfRecord = ri => fieldCbs.filter(cb => cb.getAttribute('data-rec') === String(ri));
+
+    // Recompute the live selection: per-record + master checkbox tri-state, the
+    // summary count, and whether confirm is enabled (≥1 field still selected).
+    function refresh() {
+      recordCbs.forEach(rcb => {
+        const ri = rcb.getAttribute('data-rec');
+        const kids = fieldsOfRecord(ri);
+        const checked = kids.filter(c => c.checked).length;
+        rcb.checked = checked > 0;
+        rcb.indeterminate = checked > 0 && checked < kids.length;
+      });
+
+      const selectedFields = fieldCbs.filter(c => c.checked).length;
+      const selectedRecords = recordCbs.filter(rcb => fieldsOfRecord(rcb.getAttribute('data-rec')).some(c => c.checked)).length;
+
+      const totalChecked = fieldCbs.filter(c => c.checked).length;
+      allCb.checked = totalChecked > 0;
+      allCb.indeterminate = totalChecked > 0 && totalChecked < fieldCbs.length;
+
+      summaryEl.textContent = selectedFields === 0
+        ? t('relation.import.overwrite_none_selected')
+        : tf('relation.import.overwrite_summary', { records: selectedRecords, fields: selectedFields });
+
+      confirmBtn.disabled = selectedFields === 0;
+      confirmBtn.classList.toggle('is-disabled', selectedFields === 0);
+    }
+
+    fieldCbs.forEach(cb => cb.addEventListener('change', refresh));
+    recordCbs.forEach(rcb => rcb.addEventListener('change', () => {
+      fieldsOfRecord(rcb.getAttribute('data-rec')).forEach(c => { c.checked = rcb.checked; });
+      refresh();
+    }));
+    allCb.addEventListener('change', () => {
+      fieldCbs.forEach(c => { c.checked = allCb.checked; });
+      refresh();
+    });
+    refresh();
+
     const close = () => overlay.remove();
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
     dialog.querySelector('.import-overwrite-close').addEventListener('click', close);
     dialog.querySelector('.import-overwrite-cancel').addEventListener('click', close);
-    dialog.querySelector('.import-overwrite-confirm').addEventListener('click', () => { close(); onConfirm(); });
+    confirmBtn.addEventListener('click', () => {
+      if (confirmBtn.disabled) return;
+      const allow = new Set(fieldCbs.filter(c => c.checked).map(c => c.getAttribute('data-key')));
+      close();
+      onConfirm(allow);
+    });
   }
 
   /**

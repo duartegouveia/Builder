@@ -675,14 +675,37 @@ export function getVirtualSegmentChoices(rel) {
  * and the other is an existing record, the join column is written only on the
  * newly-created side so it matches the existing record.
  *
+ * Builds the canonical key identifying one overwritable (record, column) pair so
+ * the overwrite-confirmation dialog and the upsert write-back agree on exactly
+ * which changes the user allowed. Must match how {@link previewVirtualUpdate}
+ * reports records/columns (recordId from the id column, column from
+ * `sourceColName`).
+ * @param {string} relationName
+ * @param {*} recordId
+ * @param {string} columnName
+ * @returns {string}
+ */
+export function overwriteKey(relationName, recordId, columnName) {
+  return relationName + '\u0000' + recordId + '\u0000' + columnName;
+}
+
+/**
  * @param {Object} rel - Virtual relation.
  * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
  * @param {Object<number,(number|{mode:string, recordId?:*, matchColIdx?:number})>} [segmentChoices]
  *   Per-segment choice keyed by segmentId (see modes above). Missing entries
  *   create a new record.
+ * @param {Set<string>} [overwriteAllow]
+ *   Optional per-record/per-column allowlist for the upsert (`update`) branch.
+ *   When provided, a matched record's column is overwritten ONLY if its key
+ *   (see {@link overwriteKey}) is present in the set. This lets the import
+ *   overwrite-confirmation dialog let the user deselect specific records/fields
+ *   they don't want changed. When omitted, every changed column is written
+ *   (the previous all-or-nothing behaviour). New-record creation and linking
+ *   are never affected by this allowlist.
  * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*,existing:boolean,matched:boolean}>, newCount?:number, existingCount?:number, matchedCount?:number}}
  */
-export function createVirtualRecord(rel, virtualRow, segmentChoices) {
+export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAllow) {
   const v = rel._virtual;
   if (!v) return { ok: false, reason: 'not_virtual' };
   if (v.provenanceLost) return { ok: false, reason: 'provenance_lost' };
@@ -728,6 +751,7 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
           // columns with the imported values. Only columns that actually carry
           // an imported value are written, so unmapped fields are left intact.
           if (choice.update) {
+            const recId = idIdx >= 0 ? existing[idIdx] : null;
             v.colProv.forEach((cp, c) => {
               if (cp.segmentId !== seg.id || !cp.editable) return;
               if (cp.sourceColIdx === idIdx) return;       // never touch the id
@@ -735,6 +759,12 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
               const val = virtualRow[c];
               if (val == null) return;                     // skip unmapped columns
               if (String(existing[cp.sourceColIdx] ?? '') !== String(val)) {
+                // Respect the per-record/per-column allowlist when one is supplied:
+                // skip columns the user deselected in the overwrite-confirm dialog.
+                if (overwriteAllow) {
+                  const colName = cp.sourceColName || ('#' + cp.sourceColIdx);
+                  if (!overwriteAllow.has(overwriteKey(seg.relationName, recId, colName))) return;
+                }
                 existing[cp.sourceColIdx] = val;
                 updated = true;
               }
