@@ -5982,6 +5982,34 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--text-secondary, var(--text-muted));
 }
 
+/* Per-row badge marking whether a rejection is a whole-row or field-level
+   problem, so users can triage long lists of failures at a glance. */
+.import-level-badge {
+  flex: 0 0 auto;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.import-level-badge-row {
+  color: var(--danger, var(--red-500, #e53935));
+  background: var(--danger-bg, rgba(229, 57, 53, 0.12));
+}
+
+.import-level-badge-field {
+  color: var(--text-secondary, var(--text-muted));
+  background: var(--surface-2, rgba(148, 163, 184, 0.14));
+}
+
+/* Row-level vs. field-level split, shown under the main results summary. */
+.import-results-breakdown {
+  font-size: var(--text-base);
+  color: var(--text-secondary, var(--text-muted));
+  margin: 0 0 8px;
+}
+
 .import-results-col {
   flex: 0 0 auto;
   font-weight: 600;

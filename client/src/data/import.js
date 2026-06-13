@@ -1492,6 +1492,10 @@ export function showImportDialog(st) {
         return;
       }
 
+      // Tally how many rejected rows are whole-row (row-level) failures vs. how
+      // many point at a specific bad field, so the summary can help users triage.
+      let rowLevelCount = 0;
+      let fieldLevelCount = 0;
       const rowsHtml = currentFailures.map((f, fi) => {
         // Split the failure into per-field messages and row-level messages so the
         // exact offending input(s) can be flagged instead of one combined line.
@@ -1526,19 +1530,30 @@ export function showImportDialog(st) {
         // cross-field, match/unknown). Mark the row so the shared scroll helper
         // can still jump to it when no specific input is flagged.
         const isRowLevel = byCol.size === 0;
+        if (isRowLevel) rowLevelCount++; else fieldLevelCount++;
+        // Tag whole-row failures with a small badge so the user can tell, at a
+        // glance, which rows are "fix one field" vs. "whole-row" problems.
+        const levelBadge = isRowLevel
+          ? `<span class="import-level-badge import-level-badge-row" data-testid="badge-import-rowlevel-${f.index}">${t('relation.import.row_level_badge')}</span>`
+          : `<span class="import-level-badge import-level-badge-field" data-testid="badge-import-fieldlevel-${f.index}">${t('relation.import.field_level_badge')}</span>`;
         return `
           <li class="import-results-row${isRowLevel ? ' row-level-validation-error' : ''}" data-fi="${fi}" data-testid="row-import-failure-${f.index}">
             <div class="import-results-rowhead">
               <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
+              ${levelBadge}
               ${reasonHtml}
             </div>
             <div class="import-retry-fields">${inputs}</div>
           </li>`;
       }).join('');
 
+      // Show the row-level vs. field-level split so users can triage faster.
+      const breakdownHtml = `<p class="import-results-breakdown" data-testid="text-import-results-breakdown">${tf('relation.import.review_breakdown', { rowLevel: rowLevelCount, fieldLevel: fieldLevelCount })}</p>`;
+
       body.innerHTML = `
         <div class="import-step import-step-results">
           <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.review_summary', { ok: readyRows.length, failed: currentFailures.length })}</p>
+          ${breakdownHtml}
           <p class="import-results-hint">${t('relation.import.review_hint')}</p>
           <label class="import-label">${t('relation.import.join_failed_rows_title')}</label>
           <ul class="import-results-list" data-testid="list-import-failures">${rowsHtml}</ul>
