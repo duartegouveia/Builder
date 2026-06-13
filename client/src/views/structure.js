@@ -3268,6 +3268,10 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       // The live preview panel, populated by runPreview() below. Declared here so
       // the formula textarea input handler can refresh it on every keystroke.
       let runPreview = () => {};
+      // Inline validation (mirrors the save-time validateDerivedConfig checks),
+      // assigned once the formula + dependency error slots exist below. Declared
+      // here so the formula input handlers can call it on every keystroke.
+      let validateInline = () => {};
 
       let formulaTa;
       if (cfg.mode === 'function') {
@@ -3275,14 +3279,21 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           cfg.fn = v;
           persist();
           runPreview();
+          validateInline();
         });
       } else {
         formulaTa = makeTextarea(t('relation.structure.dv_expr'), cfg.expression || '', t('relation.structure.dv_expr_hint'), (v) => {
           cfg.expression = v;
           persist();
           runPreview();
+          validateInline();
         });
       }
+      // Inline error slot for the formula textarea, placed right under it.
+      const formulaErr = document.createElement('div');
+      formulaErr.className = 'structure-json-error';
+      formulaErr.style.display = 'none';
+      formulaTa.insertAdjacentElement('afterend', formulaErr);
 
       // ---- Example snippets (copyable into the formula) -----------------------
       const EXAMPLES = {
@@ -3320,6 +3331,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           if (cfg.mode === 'function') cfg.fn = ex.code; else cfg.expression = ex.code;
           persist();
           runPreview();
+          validateInline();
         });
         exRow.appendChild(insertBtn);
         const desc = document.createElement('div');
@@ -3494,14 +3506,74 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       depHint.textContent = t('relation.structure.dv_dep_hint');
       body.appendChild(depHint);
 
-      makeField(body, t('relation.structure.dv_dep_atts'), 'text', cfg.dependencies.atts.join(', '), (val) => {
+      // Dependency fields built manually (instead of makeField) so each can carry
+      // its own inline error slot, flagging atts/relations that don't resolve.
+      const makeDepField = (label, value, onInput) => {
+        const field = document.createElement('div');
+        field.className = 'structure-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        field.appendChild(lbl);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'structure-json-textarea';
+        input.value = value != null ? value : '';
+        input.addEventListener('input', () => onInput(input.value));
+        field.appendChild(input);
+        const err = document.createElement('div');
+        err.className = 'structure-json-error';
+        err.style.display = 'none';
+        field.appendChild(err);
+        body.appendChild(field);
+        return { input, err };
+      };
+
+      const depAtt = makeDepField(t('relation.structure.dv_dep_atts'), cfg.dependencies.atts.join(', '), (val) => {
         cfg.dependencies.atts = String(val).split(',').map(s => s.trim()).filter(s => s !== '');
         persist();
+        validateInline();
       });
-      makeField(body, t('relation.structure.dv_dep_relations'), 'text', cfg.dependencies.relations.join(', '), (val) => {
+      const depRel = makeDepField(t('relation.structure.dv_dep_relations'), cfg.dependencies.relations.join(', '), (val) => {
         cfg.dependencies.relations = String(val).split(',').map(s => s.trim()).filter(s => s !== '');
         persist();
+        validateInline();
       });
+
+      // Wire up inline validation now that every error slot exists. Mirrors the
+      // save-time getDerivedSaveErrors mapping, but groups messages per field and
+      // (like the JSON-options field) stays silent when the formula is simply empty.
+      validateInline = () => {
+        const colNames = Object.keys((st.relation && st.relation.columns) || {});
+        const res = validateDerivedConfig(cfg, { columnNames: colNames });
+        const formulaMsgs = [];
+        const depAttMsgs = [];
+        const depRelMsgs = [];
+        res.errors.forEach(e => {
+          if (e.field === 'expression') {
+            if (e.message !== 'empty') formulaMsgs.push(tf('relation.structure.dv_err_expr', { msg: e.message }));
+          } else if (e.field === 'fn') {
+            if (e.message !== 'empty') formulaMsgs.push(tf('relation.structure.dv_err_fn', { msg: e.message }));
+          } else if (e.field === 'dep_att') {
+            depAttMsgs.push(tf('relation.structure.dv_err_dep_att', { name: e.message }));
+          } else if (e.field === 'dep_rel') {
+            depRelMsgs.push(tf('relation.structure.dv_err_dep_rel', { name: e.message }));
+          }
+        });
+        const applyErr = (el, errEl, msgs) => {
+          if (msgs.length) {
+            el.classList.add('structure-json-invalid');
+            errEl.textContent = msgs.join('\n');
+            errEl.style.display = '';
+          } else {
+            el.classList.remove('structure-json-invalid');
+            errEl.style.display = 'none';
+          }
+        };
+        applyErr(formulaTa, formulaErr, formulaMsgs);
+        applyErr(depAtt.input, depAtt.err, depAttMsgs);
+        applyErr(depRel.input, depRel.err, depRelMsgs);
+      };
+      validateInline();
     }));
   };
 
