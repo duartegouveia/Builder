@@ -15,6 +15,8 @@ import { getLang, setLang, onLangChange, L, tUI } from './material/i18n.js';
 import { mountDeck } from './material/deck-engine.js';
 import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
 import { isCompleted, toggleCompleted, onCompletionChange, countCompleted } from './material/completion.js';
+import { openDeckEditor } from './material/deck-editor.js';
+import { saveCustomDeck, deleteCustomDeck, onCustomDecksChange } from './material/custom-decks.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
@@ -235,6 +237,23 @@ function buildDeckCard(deck) {
 
   card.append(actions);
 
+  if (deck._custom) {
+    card.classList.add('is-custom');
+    const head2 = card.querySelector('.mat-card__badges');
+    if (head2) {
+      head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
+    }
+    const ownerRow = el('div', 'mat-card__owner');
+    const btnEdit = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-edit-' + deck.id, text: tUI('material.editor.edit') });
+    btnEdit.addEventListener('click', () => openDeckEditor(deck));
+    const btnDelete = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-delete-' + deck.id, text: tUI('material.editor.delete') });
+    btnDelete.addEventListener('click', () => {
+      if (window.confirm(tUI('material.editor.confirm_delete'))) deleteCustomDeck(deck.id);
+    });
+    ownerRow.append(btnEdit, btnDelete);
+    card.append(ownerRow);
+  }
+
   return card;
 }
 
@@ -306,6 +325,59 @@ function renderLensTabs() {
   });
 }
 
+/* ------------------------------------------------------------ Author tools */
+
+/** Reads a File as text and resolves the parsed JSON, or rejects. */
+function readJsonFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { resolve(JSON.parse(String(reader.result))); }
+      catch (_) { reject(new Error('parse')); }
+    };
+    reader.onerror = () => reject(new Error('read'));
+    reader.readAsText(file);
+  });
+}
+
+function handleImportFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  let imported = 0;
+  let failed = 0;
+  let remaining = list.length;
+  list.forEach((file) => {
+    readJsonFile(file)
+      .then((json) => {
+        const res = saveCustomDeck(json);
+        if (res.ok) imported += 1; else failed += 1;
+      })
+      .catch(() => { failed += 1; })
+      .finally(() => {
+        remaining -= 1;
+        if (remaining === 0 && failed) {
+          window.alert(tUI('material.editor.import_failed') + (imported ? ' (' + imported + ' ok)' : ''));
+        }
+      });
+  });
+}
+
+function renderAuthorTools() {
+  const host = document.getElementById('material-author-tools');
+  if (!host) return;
+  host.innerHTML = '';
+
+  const btnNew = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-new-deck', text: tUI('material.editor.new_deck') });
+  btnNew.addEventListener('click', () => openDeckEditor());
+
+  const btnImport = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-import-deck', text: tUI('material.editor.import') });
+  const fileInput = el('input', null, { type: 'file', accept: 'application/json,.json', multiple: 'multiple', style: 'display:none', 'data-testid': 'input-import-deck' });
+  btnImport.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { handleImportFiles(fileInput.files); fileInput.value = ''; });
+
+  host.append(btnNew, btnImport, fileInput);
+}
+
 function applyChrome() {
   const lang = getLang();
   document.documentElement.lang = lang;
@@ -338,12 +410,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initLangToggle();
   initThemeToggle();
   applyChrome();
+  renderAuthorTools();
   renderLensTabs();
   renderHeaderProgress();
   renderHub();
 
   onLangChange(() => {
     applyChrome();
+    renderAuthorTools();
     renderLensTabs();
     renderHeaderProgress();
     renderHub();
@@ -351,6 +425,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   onCompletionChange(() => {
     renderHeaderProgress();
+    renderHub();
+  });
+
+  onCustomDecksChange(() => {
     renderHub();
   });
 });

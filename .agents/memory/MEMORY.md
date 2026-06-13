@@ -19,3 +19,4 @@
 - [View-state decoupling](view-state-decoupling.md) — live view = rel_options.uiState (getters/setters); top-level rel_options.* = persisted default only; setters no longer triple-write; saveCurrentViewAsDefault bridges uiState→default.
 - [DataPot epistemic UI](datapot-epistemic-ui.md) — UI surfaces read singleton op-log registry in datapot-panel.js; sync-panel header+modal pattern; actor=window.currentUser; datapot i18n intentionally fallback-only until i18n slice.
 - [View-mode field hosts](datapot-view-mode-field-hosts.md) — scalar fields carry no data-col in view dialog; generateRowFormattedContent now tags wrappers with data-field-col for per-column injection.
+- [Material custom decks](material-custom-decks.md) — teacher-authored decks in localStorage; lens grouping/getDeck must read getAllDecks() live, not the built-in DECKS const.

@@ -63,6 +63,8 @@ import { AGENDA_TOPIC } from './topics/agenda.js';
 import { KEYBOARD_TOPIC } from './topics/keyboard.js';
 import { LOGIC_BUILDER_TOPIC } from './topics/logic-builder.js';
 
+import { getCustomDecks } from './custom-decks.js';
+
 /** @type {Array<Array<object>>} Commercial topic decks, grouped by topic. */
 const TOPIC_DECKS = [
   RELATION_TOUR,
@@ -128,12 +130,21 @@ export const FEATURE_LABELS = {
 export const LEVEL_ORDER = ['iniciacao', 'intermedio', 'avancado'];
 
 /**
- * Returns a deck by id, or undefined.
+ * Returns all decks currently available: the built-in set plus any user-authored
+ * custom decks read from storage. Custom decks carry `_custom: true`.
+ * @returns {object[]}
+ */
+export function getAllDecks() {
+  return DECKS.concat(getCustomDecks());
+}
+
+/**
+ * Returns a deck by id (built-in or custom), or undefined.
  * @param {string} id
  * @returns {object|undefined}
  */
 export function getDeck(id) {
-  return DECKS.find((d) => d.id === id);
+  return getAllDecks().find((d) => d.id === id);
 }
 
 /**
@@ -150,7 +161,7 @@ export function groupByLens(lens) {
     groups.get(key).decks.push(deck);
   }
 
-  DECKS.forEach((deck) => {
+  getAllDecks().forEach((deck) => {
     if (lens === 'interface') {
       const key = deck.interface || 'other';
       push(key, INTERFACE_LABELS[key] || { pt: key, en: key }, deck);
