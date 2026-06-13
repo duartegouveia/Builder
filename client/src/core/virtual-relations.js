@@ -649,6 +649,75 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
 }
 
 /**
+ * Dry-runs the "match and update" (upsert) branch of {@link createVirtualRecord}
+ * for a single virtual row WITHOUT mutating any source record. It mirrors exactly
+ * the conditions under which an existing record would be overwritten, so callers
+ * (e.g. file import) can warn the user how many records will change — and show a
+ * per-field diff — before anything is committed.
+ *
+ * Only segments whose choice is `{ mode:'match', update:true }` are considered.
+ * A record is reported only when it is actually found AND at least one editable,
+ * mapped column (other than the id and the match key) would change value.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
+ * @param {Object<number,(number|{mode:string, matchColIdx?:number, update?:boolean})>} [segmentChoices]
+ * @returns {Array<{relationName:string, recordId:*, changes:Array<{column:string, old:*, new:*}>}>}
+ *   One entry per source record that would be updated by this row.
+ */
+export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
+  const v = rel && rel._virtual;
+  if (!v || v.provenanceLost) return [];
+
+  const choices = segmentChoices || {};
+  const updates = [];
+
+  for (const seg of v.segments) {
+    let choice = choices[seg.id];
+    if (typeof choice === 'number') choice = { mode: 'match', matchColIdx: choice };
+    if (!(choice && choice.mode === 'match' && choice.update && choice.matchColIdx != null && choice.matchColIdx >= 0)) continue;
+
+    const srcRel = getAllEntities()[seg.relationName];
+    if (!srcRel || !srcRel.items) continue;
+    const resolved = resolveAttColumns(srcRel.columns || {});
+    const idIdx = idColumnIndex(resolved);
+    const matchColIdx = choice.matchColIdx;
+
+    // Resolve the imported value for the match column from the virtual row.
+    let matchVal;
+    let haveMatchVal = false;
+    v.colProv.forEach((cp, c) => {
+      if (cp.segmentId === seg.id && cp.sourceColIdx === matchColIdx) { matchVal = virtualRow[c]; haveMatchVal = true; }
+    });
+    if (!(haveMatchVal && matchVal != null && String(matchVal) !== '')) continue;
+
+    const existing = srcRel.items.find(r => String(r[matchColIdx] ?? '') === String(matchVal));
+    if (!existing) continue;
+
+    // Compute the would-be changes using the SAME rules as createVirtualRecord's
+    // upsert branch: skip the id, skip the (already-equal) match key, skip unmapped
+    // columns, and only report columns whose value actually differs.
+    const changes = [];
+    v.colProv.forEach((cp, c) => {
+      if (cp.segmentId !== seg.id || !cp.editable) return;
+      if (cp.sourceColIdx === idIdx) return;
+      if (cp.sourceColIdx === matchColIdx) return;
+      const val = virtualRow[c];
+      if (val == null) return;
+      if (String(existing[cp.sourceColIdx] ?? '') !== String(val)) {
+        changes.push({ column: cp.sourceColName || ('#' + cp.sourceColIdx), old: existing[cp.sourceColIdx], new: val });
+      }
+    });
+
+    if (changes.length > 0) {
+      updates.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, changes });
+    }
+  }
+
+  return updates;
+}
+
+/**
  * Deletes the composite row's records from the source relations. By default only
  * the base (segment 0) record is deleted; related records shared by other rows
  * are left intact (disassociated). Records referenced by no other virtual row are

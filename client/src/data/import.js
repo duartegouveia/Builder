@@ -781,6 +781,9 @@ export function showImportDialog(st) {
 
     // Snapshot the per-segment match configuration (segmentId → source-column idx).
     const matchConfig = { ...matchBySegment };
+    // Whether any segment is set to "Link and update fields" (the upsert mode that
+    // can overwrite existing records). Drives the pre-commit overwrite warning.
+    const hasUpdateSegment = Object.values(matchConfig).some(c => c && c.mode === 'match' && c.update);
     const destColCount = Object.keys(st.relation.columns).length;
     const convertValue = _rb('convertValue');
     const importedMapping = {};
@@ -791,6 +794,37 @@ export function showImportDialog(st) {
     return {
       fields,
       reasonText: joinReasonText,
+      /**
+       * Dry-run the upsert across the already-prepared rows (NO mutation) and return
+       * the de-duplicated list of existing records that "Link and update fields"
+       * would overwrite, each with its per-field diff. Returns [] when no segment is
+       * in update mode, so callers can skip the overwrite warning entirely.
+       * @param {Array<{payload:*}>} prepared
+       * @returns {Array<{relationName:string, recordId:*, changes:Array<{column:string, old:*, new:*}>}>}
+       */
+      previewUpdates(prepared) {
+        if (!hasUpdateSegment) return [];
+        const previewVirtualUpdate = _rb('previewVirtualUpdate');
+        if (!previewVirtualUpdate) return [];
+        const byRecord = new Map();
+        prepared.forEach(p => {
+          const ups = previewVirtualUpdate(st.relation, p.payload, matchConfig) || [];
+          ups.forEach(u => {
+            const key = u.relationName + '\u0000' + u.recordId;
+            const existing = byRecord.get(key);
+            if (!existing) {
+              byRecord.set(key, { relationName: u.relationName, recordId: u.recordId, changes: u.changes.slice() });
+              return;
+            }
+            // Same record touched by several import rows: merge per-column (last wins).
+            u.changes.forEach(ch => {
+              const ix = existing.changes.findIndex(e => e.column === ch.column);
+              if (ix >= 0) existing.changes[ix] = ch; else existing.changes.push(ch);
+            });
+          });
+        });
+        return Array.from(byRecord.values());
+      },
       /**
        * Dry-run a source row: convert + validate (auto-correcting in place) without
        * routing it anywhere. Returns the prepared destination row on success.
@@ -922,6 +956,28 @@ export function showImportDialog(st) {
    * @param {number} droppedCount - Rows the user chose to leave unfixed.
    */
   function finalizeImport(flow, prepared, droppedCount) {
+    // When "Link and update fields" is selected, dry-run the upsert and warn the
+    // user how many existing records would be overwritten (with a per-field diff)
+    // before committing anything. Cancelling leaves the dialog open and untouched.
+    const updates = (typeof flow.previewUpdates === 'function') ? flow.previewUpdates(prepared) : [];
+    if (updates && updates.length > 0) {
+      showOverwriteConfirm(updates, () => commitImport(flow, prepared, droppedCount));
+      return;
+    }
+    commitImport(flow, prepared, droppedCount);
+  }
+
+  /**
+   * Commits the prepared (valid) rows for a flow, drops the given number of
+   * unfixable rows, reports the result and closes the dialog. If committing
+   * surfaces late write-back failures (join only), those are re-opened for review.
+   * Split out of {@link finalizeImport} so the optional overwrite-confirmation step
+   * can gate it without duplicating the commit logic.
+   * @param {Object} flow
+   * @param {Array<{index:number, srcRow:Array, payload:*, corrected:boolean}>} prepared
+   * @param {number} droppedCount - Rows the user chose to leave unfixed.
+   */
+  function commitImport(flow, prepared, droppedCount) {
     const result = flow.commit(prepared);
     const rejected = droppedCount + result.commitFailures.length;
     flow.logImport(result, rejected);
@@ -935,6 +991,68 @@ export function showImportDialog(st) {
     } else {
       closeDialog();
     }
+  }
+
+  /**
+   * Shows a modal warning listing how many existing records the import is about to
+   * overwrite (the "Link and update fields" upsert), with a per-field diff preview.
+   * The user can confirm (→ `onConfirm`) or cancel (the import dialog stays open).
+   * @param {Array<{relationName:string, recordId:*, changes:Array<{column:string, old:*, new:*}>}>} updates
+   * @param {Function} onConfirm
+   */
+  function showOverwriteConfirm(updates, onConfirm) {
+    const recordCount = updates.length;
+    const fieldCount = updates.reduce((n, u) => n + u.changes.length, 0);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-dialog-overlay';
+    overlay.style.zIndex = '100002';
+    overlay.setAttribute('data-testid', 'import-overwrite-overlay');
+
+    const dialog = document.createElement('div');
+    dialog.className = 'import-dialog';
+
+    const rowsHtml = updates.map(u => {
+      const changesHtml = u.changes.map(ch => `
+        <li class="import-overwrite-change">
+          <span class="import-overwrite-col">${escapeAttr(ch.column)}</span>
+          <span class="import-overwrite-old">${escapeAttr(ch.old == null ? '' : ch.old)}</span>
+          <span class="import-overwrite-arrow">→</span>
+          <span class="import-overwrite-new">${escapeAttr(ch.new == null ? '' : ch.new)}</span>
+        </li>`).join('');
+      return `
+        <li class="import-overwrite-record" data-testid="import-overwrite-record-${escapeAttr(u.recordId)}">
+          <div class="import-overwrite-recordhead">
+            <span class="import-overwrite-relname">${escapeAttr(u.relationName)}</span>
+            <span class="import-overwrite-recid">${tf('relation.import.overwrite_record_label', { id: escapeAttr(u.recordId) })}</span>
+          </div>
+          <ul class="import-overwrite-changes">${changesHtml}</ul>
+        </li>`;
+    }).join('');
+
+    dialog.innerHTML = `
+      <div class="import-dialog-header">
+        <h3>${t('relation.import.overwrite_title')}</h3>
+        <button class="btn btn-outline import-overwrite-close">✕</button>
+      </div>
+      <div class="import-dialog-body">
+        <p class="import-overwrite-summary" data-testid="text-import-overwrite-summary">${tf('relation.import.overwrite_summary', { records: recordCount, fields: fieldCount })}</p>
+        <ul class="import-overwrite-list" data-testid="list-import-overwrite">${rowsHtml}</ul>
+      </div>
+      <div class="import-dialog-footer">
+        <button class="btn btn-outline import-overwrite-cancel" data-testid="button-import-overwrite-cancel">${t('relation.common.cancel')}</button>
+        <button class="btn btn-primary import-overwrite-confirm" data-testid="button-import-overwrite-confirm">${t('relation.import.overwrite_confirm_btn')}</button>
+      </div>
+    `;
+
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    dialog.querySelector('.import-overwrite-close').addEventListener('click', close);
+    dialog.querySelector('.import-overwrite-cancel').addEventListener('click', close);
+    dialog.querySelector('.import-overwrite-confirm').addEventListener('click', () => { close(); onConfirm(); });
   }
 
   /**

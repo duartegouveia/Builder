@@ -54,3 +54,11 @@ routes each mapped row through `createVirtualRecord` instead of pushing to
 `items`, and `buildMapping` hides read-only columns + annotates options with the
 source entity name. Both reach the write-back via `window._rb` (service-locator),
 not direct imports.
+
+**Overwrite warning (import upsert):** `previewVirtualUpdate(rel, virtualRow,
+segmentChoices)` is a pure, no-mutation twin of the `{mode:'match',update:true}`
+branch — same skip rules (id, match key, null/unmapped, equal values) — returning
+`[{relationName, recordId, changes:[{column,old,new}]}]`. Import's join flow exposes
+`previewUpdates(prepared)` (de-dupes by relationName+recordId); `finalizeImport`
+gates `commitImport` behind a per-field diff confirm dialog when updates exist. Keep
+the two branches' skip rules in lockstep or the preview will mis-count.
