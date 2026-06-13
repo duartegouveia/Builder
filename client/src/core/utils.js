@@ -1,6 +1,7 @@
 // ─── Utility Functions ────────────────────────────────────────────────
 
 import { ALL_LANGUAGES } from './constants.js';
+import { getActiveKind } from './column-introspection.js';
 
 /**
  * Checks whether an object is an i18n (internationalization) translation object.
@@ -286,7 +287,7 @@ export function resolveGroupDynamicItems(st) {
     if (!colDef || typeof colDef !== 'object') continue;
     var kinds = colDef.attribute_kind;
     if (!Array.isArray(kinds)) continue;
-    var activeKind = colDef._active_kind || kinds[0];
+    var activeKind = getActiveKind(colDef);
     if (CONTAINERS.indexOf(activeKind) !== -1) {
       if (!colDef[activeKind] || typeof colDef[activeKind] !== 'object') colDef[activeKind] = {};
       colDef[activeKind].dynamic_items = [];
@@ -301,7 +302,7 @@ export function resolveGroupDynamicItems(st) {
     if (!targetDef || typeof targetDef !== 'object') continue;
     var targetKinds = targetDef.attribute_kind;
     if (!Array.isArray(targetKinds)) continue;
-    var targetActiveKind = targetDef._active_kind || targetKinds[0];
+    var targetActiveKind = getActiveKind(targetDef);
     if (CONTAINERS.indexOf(targetActiveKind) === -1) continue;
     if (inGroup === names[i]) continue;
     if (!targetDef[targetActiveKind] || typeof targetDef[targetActiveKind] !== 'object') targetDef[targetActiveKind] = {};

@@ -8,7 +8,7 @@
 
   import { getAttDisplayName, getI18nText, translateKind } from '../core/attribute-display.js';
   import { formatAuditDisplay, getAuditColumnIndices, hasAnyAuditColumns, isAuditAtt } from '../core/audit.js';
-  import { getAtt } from '../core/column-introspection.js';
+  import { getActiveKind, getAtt } from '../core/column-introspection.js';
   import { CONTAINER_KINDS } from '../core/constants.js';
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
   import { applyFilters } from '../core/filtering.js';
@@ -169,7 +169,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const colAtt = getAtt(st, idx);
     if (isAuditAtt(colAtt)) return false;
     if (colAtt && Array.isArray(colAtt.attribute_kind)) {
-      const activeKind = colAtt._active_kind || colAtt.attribute_kind[0];
+      const activeKind = getActiveKind(colAtt);
       if (CONTAINER_KINDS.includes(activeKind)) return false;
     }
     return true;
@@ -230,7 +230,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
       schemaErrorBadge = `<span class="schema-error-badge" data-col="${idx}" title="${msgs.replace(/"/g, '&quot;')}">⚠</span>`;
     }
     
-    let displayType = att ? (att._active_kind || att.attribute_kind[0]) : type;
+    let displayType = att ? getActiveKind(att) : type;
     let lookupErrorBadge = '';
     if (type === 'lookup' && isLookupAtt(att)) {
       const lookupCfg = getLookupConfig(att);

@@ -20,6 +20,8 @@
  * round-tripping without falling back to column 0.
  */
 
+import { getActiveKind } from '../core/column-introspection.js';
+
 /* ----------------------------- model helpers ----------------------------- */
 
 /** @returns {boolean} Whether `ref` is a bundle-member dot-path reference. */
@@ -36,7 +38,7 @@ function colDefByName(st, name) {
 function activeKind(def) {
   if (!def || typeof def !== 'object') return null;
   const k = def.attribute_kind;
-  if (Array.isArray(k)) return def._active_kind || k[0] || null;
+  if (Array.isArray(k)) return getActiveKind(def) || null;
   return typeof k === 'string' ? k : null;
 }
 

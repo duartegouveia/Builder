@@ -1,5 +1,6 @@
-import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG } from '../core/constants.js';
-import { getAllKinds, getKindFromType, isContainerKind } from '../core/kind-registry.js';
+import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG } from '../core/constants.js';
+import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
+import { getActiveKind } from '../core/column-introspection.js';
 import { state } from '../core/state.js';
 import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
@@ -587,7 +588,7 @@ export function getColContainerKind(st, name) {
   if (idx < 0) return null;
   const ca = st.columnAtts ? st.columnAtts[idx] : null;
   if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return null;
-  const ak = ca._active_kind || ca.attribute_kind[0];
+  const ak = getActiveKind(ca);
   return isContainerKind(ak) ? ak : null;
 }
 
@@ -1161,7 +1162,7 @@ export function buildKindSelect(currentKind, onChange) {
   grpAtt.label = t('relation.structure.att_kinds');
   attKinds.forEach(k => {
     if (k.startsWith('multi_')) return;
-    const resolved = ATT_KIND_MAP[k];
+    const resolved = resolveKindType(k);
     if (simpleKinds.includes(resolved) && k !== 'association') return;
     const opt = document.createElement('option');
     opt.value = resolved;
@@ -3533,7 +3534,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         body.appendChild(badge);
         const active = document.createElement('div');
         active.className = 'structure-section-hint';
-        active.textContent = t('relation.structure.mk_active') + ': ' + (att._active_kind || kinds[0] || '');
+        active.textContent = t('relation.structure.mk_active') + ': ' + (getActiveKind(att) || '');
         body.appendChild(active);
       }
 
@@ -4140,7 +4141,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       const groupColumnNames = st.columnNames.filter((cn, ci) => {
         var ca = st.columnAtts[ci];
         if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
-        var ak = ca._active_kind || ca.attribute_kind[0];
+        var ak = getActiveKind(ca);
         return isContainerKind(ak) && cn !== row.name;
       });
       var inGroupOptions = ['', ...groupColumnNames];
