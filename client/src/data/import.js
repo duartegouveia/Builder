@@ -1,5 +1,6 @@
 // ─── Import from File ───────────────────────────────────────────────────
 import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
+import { exportToCSV, downloadFile } from './export.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { getAtt } from '../core/column-introspection.js';
 import { getAttDisplayName } from '../core/attribute-display.js';
@@ -678,10 +679,39 @@ export function showImportDialog(st) {
     `;
 
     if (footer) {
-      footer.innerHTML = `<button class="btn btn-primary import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>`;
+      footer.innerHTML = `
+        <button class="btn btn-secondary import-results-download" data-testid="button-import-results-download">${t('relation.import.download_failures_btn')}</button>
+        <button class="btn btn-primary import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>`;
       const closeResultsBtn = footer.querySelector('.import-results-close');
       if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
+      const downloadBtn = footer.querySelector('.import-results-download');
+      if (downloadBtn) downloadBtn.addEventListener('click', () => downloadJoinImportFailures(failures));
     }
+  }
+
+  /**
+   * Builds and downloads a CSV report of the failed rows from a join import.
+   * Each line contains the row number, the friendly (translated) failure reason,
+   * and the original source-row values exactly as they appeared in the imported
+   * file (so the user can fix them offline and retry).
+   * @param {Array<{index:number, reason:string, detail?:string}>} failures
+   */
+  function downloadJoinImportFailures(failures) {
+    const srcHeaders = (currentTable && Array.isArray(currentTable.headers)) ? currentTable.headers : [];
+    const srcRows = (currentTable && Array.isArray(currentTable.rows)) ? currentTable.rows : [];
+    const columnNames = [
+      t('relation.import.failures_csv_row'),
+      t('relation.import.failures_csv_reason'),
+      ...srcHeaders,
+    ];
+    const items = failures.map(f => {
+      const original = srcRows[f.index - 1] || [];
+      return [f.index, joinReasonText(f), ...srcHeaders.map((_, i) => original[i])];
+    });
+    const csv = exportToCSV(items, columnNames);
+    const relName = (st.relation && st.relation.name) ? st.relation.name : 'import';
+    const filename = relName + '-' + t('relation.import.failures_csv_filename') + '.csv';
+    downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8');
   }
 
   confirmBtn.addEventListener('click', () => {
