@@ -168,7 +168,7 @@ Reaproveitar `entry.baseline.established` (já existente em
 - Para Relations, o painel DataPot deixa de mostrar:
   - Toggle `belief`/`justified`/`accept`/`reject`/`confirm`/`refute`.
   - Inputs de `btime` (modo momento/intervalo, -∞/+∞).
-  - Inputs de actores e `approval_threshold`.
+  - Inputs de atores e `approval_threshold`.
 - Permanece (opcional) um caret por atributo para inspeccionar histórico
   de `set` ops (slice 9 do plano DataPot — pode ficar para tarefa
   separada). `attHasDatapotBehaviour` deixa de gatilhar UI de

@@ -231,7 +231,7 @@ export function buildDatapotPanelHtml(attrs) {
 
   if (summary.anySubjective) {
     html += '<fieldset class="datapot-section datapot-section-actors" data-testid="datapot-actors-section">';
-    html += '<legend>' + escapeHtml(t('relation.datapot.actors', 'Actores partilhados')) + '</legend>';
+    html += '<legend>' + escapeHtml(t('relation.datapot.actors', 'Atores partilhados')) + '</legend>';
     html += buildActorsAndThresholdHtml('shared', null);
     html += '</fieldset>';
   }
@@ -239,7 +239,7 @@ export function buildDatapotPanelHtml(attrs) {
   if (!summary.anyTemporal && !summary.anySubjective && summary.anyObjective) {
     html += '<div class="datapot-section datapot-objective-only" data-testid="datapot-objective-only-note">' +
       escapeHtml(t('relation.datapot.objective_only',
-        'Atributos objective apenas: sem controlos partilhados (btime/actores/threshold).')) +
+        'Atributos objective apenas: sem controlos partilhados (btime/atores/threshold).')) +
       '</div>';
   }
 
@@ -312,7 +312,7 @@ export function buildDatapotCaretHtml(att, colIdx) {
   } else {
     html += '<div class="datapot-att-hint">' +
       escapeHtml(t('relation.datapot.att_objective_only',
-        'Atributo objective: sem actores nem threshold.')) +
+        'Atributo objective: sem atores nem threshold.')) +
       '</div>';
   }
   html += '</div></div>';

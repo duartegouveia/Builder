@@ -48,7 +48,7 @@ const demonstrativo = {
       'Cada par (registo, atributo com flag datapot_*) é, conceptualmente, um datapot.',
       'O datapot regista operações: set, belief, justified, accept, reject, confirm, refute.',
       'Dimensão temporal: btime (since/until do facto) vs atime (quando foi registado).',
-      'Objetivo (sem actores) vs subjetivo (actores saying/believing/knowing).',
+      'Objetivo (sem atores) vs subjetivo (atores saying/believing/knowing).',
       'Atos sociais accept/reject contam para o approval_threshold; confirm/refute são autónomos.',
       'O op-log por relation é a fonte de verdade; items é apenas uma projeção. Sincronizar envia o log ao servidor.',
     ],
@@ -116,8 +116,8 @@ const demonstrativo = {
       id: 'subjective',
       title: { pt: 'Objetivo vs subjetivo', en: 'Objective vs subjective' },
       body: [
-        { pt: 'Sem actores_saying ⇒ facto objetivo.', en: 'No actors_saying ⇒ an objective fact.' },
-        { pt: 'Com actores: saying (afirma), believing (crê), knowing (sabe).', en: 'With actors: saying (asserts), believing (believes), knowing (knows).' },
+        { pt: 'Sem actors_saying ⇒ facto objetivo.', en: 'No actors_saying ⇒ an objective fact.' },
+        { pt: 'Com atores: saying (afirma), believing (crê), knowing (sabe).', en: 'With actors: saying (asserts), believing (believes), knowing (knows).' },
         { pt: 'accept/reject decidem a validade; confirm/refute apenas opinam.', en: 'accept/reject decide validity; confirm/refute merely opine.' },
       ],
       notes: {
@@ -156,7 +156,7 @@ const expositivo = {
       'Datapot = (registo, atributo com flag datapot_*) com um op-log próprio.',
       'Operações: set (cria valor), belief, justified, accept/reject, confirm/refute.',
       'Tempo: atime (registo) vs btime (validade do facto).',
-      'Objetivo (sem actores) vs subjetivo (saying/believing/knowing) com approval_threshold.',
+      'Objetivo (sem atores) vs subjetivo (saying/believing/knowing) com approval_threshold.',
       'Op-log é a fonte de verdade; items é projeção; Sincronizar persiste o lote.',
     ],
     en: [
@@ -188,7 +188,7 @@ const expositivo = {
       title: { pt: 'Dimensões epistémicas', en: 'Epistemic dimensions' },
       body: [
         { pt: 'Temporal: btime do facto vs atime do registo.', en: 'Temporal: the fact’s btime vs the recording atime.' },
-        { pt: 'Subjetiva: actores saying/believing/knowing e fuzzy belief (truth/falsehood).', en: 'Subjective: actors saying/believing/knowing and fuzzy belief (truth/falsehood).' },
+        { pt: 'Subjetiva: atores saying/believing/knowing e fuzzy belief (truth/falsehood).', en: 'Subjective: actors saying/believing/knowing and fuzzy belief (truth/falsehood).' },
         { pt: 'Social: accept/reject contam para o threshold; confirm/refute são autónomos.', en: 'Social: accept/reject count toward the threshold; confirm/refute are autonomous.' },
       ],
       notes: {
@@ -280,7 +280,7 @@ const desafio = {
       title: { pt: 'Desafio 2 e 3 — Ato social', en: 'Challenges 2 & 3 — Social act' },
       body: [
         { pt: 'Crie um set com dois actors_saying e threshold 100%.', en: 'Create a set with two actors_saying and a 100% threshold.' },
-        { pt: 'Como segundo actor, faça accept. A operação fica válida?', en: 'As the second actor, accept it. Does the operation become valid?' },
+        { pt: 'Como segundo ator, faça accept. A operação fica válida?', en: 'As the second actor, accept it. Does the operation become valid?' },
       ],
       notes: {
         pt: 'Resposta: o registador conta como aceite implícito; com 1/2 a op está pendente, com 2/2 (após accept) torna-se válida.',
@@ -329,7 +329,7 @@ const grupo = {
       'Papéis: Piloto (mexe na ferramenta), Navegador (lê a tarefa), Relator (apresenta).',
       'Cada grupo escolhe um facto disputado (ex.: a data de uma decisão).',
       'Modelem: um set, beliefs com truth/falsehood divergentes e uma árvore de justified.',
-      'Usem actores e um approval_threshold; resolvam com accept/reject e comentem com confirm/refute.',
+      'Usem atores e um approval_threshold; resolvam com accept/reject e comentem com confirm/refute.',
       'Cada Relator apresenta o op-log resultante e o que ficou pendente para Sincronizar.',
     ],
     en: [
@@ -353,7 +353,7 @@ const grupo = {
         pt: 'Sugira controvérsias distintas: data de um contrato, autoria de uma decisão, valor de uma medição.',
         en: 'Suggest distinct controversies: a contract date, the authorship of a decision, a measurement value.',
       },
-      method: { pt: 'Defina papéis e atribua actores fictícios a cada grupo antes de começar.', en: 'Set roles and assign fictional actors to each group before starting.' },
+      method: { pt: 'Defina papéis e atribua atores fictícios a cada grupo antes de começar.', en: 'Set roles and assign fictional actors to each group before starting.' },
       image: {
         svg: datapotTeam,
         alt: { pt: 'Duas figuras frente a frente entre selos de confirmar ✓ e refutar ✗.', en: 'Two figures facing off across confirm ✓ and refute ✗ badges.' },
@@ -365,7 +365,7 @@ const grupo = {
       id: 'work',
       title: { pt: 'Mãos à obra', en: 'Get to work' },
       body: [
-        { pt: 'Registem um set subjetivo com vários actores e um threshold.', en: 'Record a subjective set with several actors and a threshold.' },
+        { pt: 'Registem um set subjetivo com vários atores e um threshold.', en: 'Record a subjective set with several actors and a threshold.' },
         { pt: 'Acrescentem beliefs divergentes e uma árvore de justified.', en: 'Add diverging beliefs and a tree of justified.' },
         { pt: 'Resolvam com accept/reject; comentem com confirm/refute.', en: 'Resolve with accept/reject; comment with confirm/refute.' },
       ],
