@@ -8,7 +8,7 @@ import { SEVERITY, getSupportedRuleTypes } from '../core/field-validation.js';
 import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
-import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell } from '../core/derived.js';
+import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
 
 let _deps = {};
 
@@ -1181,10 +1181,44 @@ export function renderStructure(st = state) {
   let detailIdx = null;
   let detailSnapshot = null;
 
+  /**
+   * Validates the derived (calculated) config inside a pending change set before it
+   * is saved. Reuses the derived engine's compile/scope checks (validateDerivedConfig)
+   * so a column that would throw at render time — an unparseable expression/function
+   * body, an empty formula, or declared dependency atts/relations that don't exist —
+   * is blocked at save with a clear message instead of silently breaking later.
+   * @param {Object} changes - A pendingChanges entry.
+   * @returns {string[]} Human-readable error messages (empty when valid).
+   */
+  function getDerivedSaveErrors(changes) {
+    if (!changes || !changes.att || !isDerivedAtt(changes.att)) return [];
+    const cfg = getDerivedConfig(changes.att);
+    const colNames = Object.keys((st.relation && st.relation.columns) || {});
+    const res = validateDerivedConfig(cfg, { columnNames: colNames });
+    if (res.valid) return [];
+    return res.errors.map(e => {
+      if (e.field === 'expression') {
+        return e.message === 'empty'
+          ? t('relation.structure.dv_err_expr_empty')
+          : tf('relation.structure.dv_err_expr', { msg: e.message });
+      }
+      if (e.field === 'fn') {
+        return e.message === 'empty'
+          ? t('relation.structure.dv_err_fn_empty')
+          : tf('relation.structure.dv_err_fn', { msg: e.message });
+      }
+      if (e.field === 'dep_att') return tf('relation.structure.dv_err_dep_att', { name: e.message });
+      if (e.field === 'dep_rel') return tf('relation.structure.dv_err_dep_rel', { name: e.message });
+      return e.message;
+    });
+  }
+
   /** @param {number} rowIdx - Index of the row to apply changes for. Applies that row's pending changes, clears edit state, and reinitializes the relation. */
   function applyRowChanges(rowIdx) {
     const rowChanges = pendingChanges[rowIdx];
     if (!rowChanges) { editingIdx = null; detailIdx = null; detailSnapshot = null; render(); return; }
+    const derivedErrors = getDerivedSaveErrors(rowChanges);
+    if (derivedErrors.length) { showToast(derivedErrors[0], 'error', 6000); return; }
     const singlePending = { [rowIdx]: rowChanges };
     applyAllStructureChanges(st, structureRows, singlePending);
     delete pendingChanges[rowIdx];
@@ -1299,6 +1333,10 @@ export function renderStructure(st = state) {
       applyAllBtn.className = 'structure-btn-apply';
       applyAllBtn.textContent = t('relation.structure.apply_all_btn');
       applyAllBtn.addEventListener('click', () => {
+        for (const c of Object.values(pendingChanges)) {
+          const errs = getDerivedSaveErrors(c);
+          if (errs.length) { showToast(errs[0], 'error', 6000); return; }
+        }
         applyAllStructureChanges(st, structureRows, pendingChanges);
         pendingChanges = {};
         structureRows = buildStructureColumnRows(st);
@@ -1811,6 +1849,8 @@ export function renderStructure(st = state) {
 
     if (detailIdx !== null && detailIdx < structureRows.length) {
       const onPanelSave = () => {
+        const derivedErrors = getDerivedSaveErrors(pendingChanges[detailIdx]);
+        if (derivedErrors.length) { showToast(derivedErrors[0], 'error', 6000); return; }
         const hasAnyChanges = pendingChanges[detailIdx] && (
           pendingChanges[detailIdx].kind || pendingChanges[detailIdx].att ||
           pendingChanges[detailIdx].convertToAtt

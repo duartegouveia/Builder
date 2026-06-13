@@ -37,7 +37,7 @@
  * Dependencies are injected via {@link setDerivedDeps} to avoid circular imports.
  */
 
-import { evaluate } from 'mathjs';
+import { evaluate, parse } from 'mathjs';
 import { DEFAULT_DERIVED_CONFIG } from './constants.js';
 
 /**
@@ -85,6 +85,79 @@ export function getDerivedConfig(att) {
       relations: Array.isArray(rawDeps.relations) ? rawDeps.relations : []
     }
   };
+}
+
+/**
+ * Validates a derived config at SAVE time WITHOUT executing it. Reuses the same
+ * compile/scope rules the engine applies at render time, so a column that would
+ * throw an error in the view — an unparseable mathjs expression, a JS function
+ * body with a syntax error, an empty formula, or declared dependencies that
+ * reference attributes/relations that don't exist — can be blocked before it is
+ * persisted, instead of only surfacing later as inline cell errors.
+ *
+ * Compile checks:
+ *   - expression mode: parsed with mathjs `parse` (syntax-only, no evaluation).
+ *   - function mode: compiled with the Function constructor exactly as
+ *     {@link evaluateFunctionBody} would (including the implicit `return` wrap),
+ *     so a syntactically broken body is caught without running user code.
+ *
+ * Dependency checks:
+ *   - dependencies.atts must resolve against `opts.columnNames` (the host
+ *     relation's column keys) when provided.
+ *   - dependencies.relations must resolve against the injected `all_entities`.
+ *
+ * @param {Object} cfg - Derived config (as produced by {@link getDerivedConfig}
+ *   or the authoring editor).
+ * @param {Object} [opts] - { columnNames?: string[] } column keys of the host
+ *   relation, used to resolve dependency atts. When omitted, att dependencies are
+ *   not checked (relations are still checked against injected all_entities).
+ * @returns {{ valid: boolean, errors: Array<{ field: ('expression'|'fn'|'dep_att'|'dep_rel'), message: string }> }}
+ */
+export function validateDerivedConfig(cfg, opts = {}) {
+  const errors = [];
+  if (!cfg || typeof cfg !== 'object') return { valid: true, errors };
+
+  if (cfg.mode === 'function') {
+    const body = String(cfg.fn || '').trim();
+    if (!body) {
+      errors.push({ field: 'fn', message: 'empty' });
+    } else {
+      const src = /\breturn\b/.test(body) ? body : ('return (' + body + ');');
+      try {
+        // eslint-disable-next-line no-new-func
+        new Function('ctx', 'context', '"use strict";\n' + src);
+      } catch (e) {
+        errors.push({ field: 'fn', message: (e && e.message) ? e.message : String(e) });
+      }
+    }
+  } else {
+    const expr = String(cfg.expression || '').trim();
+    if (!expr) {
+      errors.push({ field: 'expression', message: 'empty' });
+    } else {
+      try {
+        parse(expr);
+      } catch (e) {
+        errors.push({ field: 'expression', message: (e && e.message) ? e.message : String(e) });
+      }
+    }
+  }
+
+  const deps = (cfg.dependencies && typeof cfg.dependencies === 'object') ? cfg.dependencies : {};
+  const atts = Array.isArray(deps.atts) ? deps.atts : [];
+  const rels = Array.isArray(deps.relations) ? deps.relations : [];
+
+  if (Array.isArray(opts.columnNames)) {
+    for (const a of atts) {
+      if (!opts.columnNames.includes(a)) errors.push({ field: 'dep_att', message: a });
+    }
+  }
+  const all = _deps.all_entities || {};
+  for (const r of rels) {
+    if (!all[r]) errors.push({ field: 'dep_rel', message: r });
+  }
+
+  return { valid: errors.length === 0, errors };
 }
 
 /**
