@@ -19,6 +19,7 @@ import {
   setAdvancedSearchDeps,
   pipelineToPortable,
   pipelineFromPortable,
+  validatePipeline,
 } from '../client/src/ui/advanced-search.js';
 
 /** Builds a minimal relation state object. */
@@ -148,4 +149,56 @@ test('pipeline reload preserves refs to columns removed from the relation', () =
   // Unresolved "name" is preserved as the string token, not silenced to col 0.
   assert.equal(reloaded[0].criteria[0].col, 'name');
   assert.notEqual(reloaded[0].criteria[0].col, 0);
+});
+
+test('validatePipeline reports unresolved columns from a reloaded portable pipeline', () => {
+  const st1 = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+  // Reload against a relation where "name" was removed and "salary" was renamed
+  // (to "wage"): the filter (name), join on-column (name) and aggregation
+  // (salary) refs can no longer resolve, while group-by (age) still can.
+  const st2 = makeSt({
+    names: ['id', 'age', 'wage'],
+    types: ['int', 'int', 'number'],
+  });
+
+  const portable = pipelineToPortable(buildInternalPipeline(), st1);
+  const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st2);
+
+  const { missingColumns, regexErrors } = validatePipeline(st2, reloaded);
+
+  // Both renamed ("salary") and removed ("name") columns are surfaced.
+  assert.ok(missingColumns.includes('name'), 'filter/join ref "name" should be missing');
+  assert.ok(missingColumns.includes('salary'), 'aggregation ref "salary" should be missing');
+  // The still-resolvable group-by column must NOT be flagged.
+  assert.ok(!missingColumns.includes('age'), 'resolvable "age" should not be missing');
+  // Each missing column is reported once even though "name" appears twice.
+  assert.equal(missingColumns.filter((c) => c === 'name').length, 1);
+  // No regex criteria in this pipeline.
+  assert.deepEqual(regexErrors, []);
+});
+
+test('validatePipeline reports invalid regex criteria via regexErrors', () => {
+  const st = makeSt({
+    names: ['id', 'name'],
+    types: ['int', 'string'],
+  });
+  const pipeline = [
+    {
+      type: 'filter',
+      logic: 'and',
+      criteria: [
+        { col: 1, op: 'regex', value: '[unterminated', not: false },
+        { col: 1, op: 'regex', value: '^ok$', not: false },
+      ],
+    },
+  ];
+
+  const { missingColumns, regexErrors } = validatePipeline(st, pipeline);
+
+  assert.equal(missingColumns.length, 0);
+  assert.equal(regexErrors.length, 1);
+  assert.ok(regexErrors[0].includes('[unterminated'));
 });

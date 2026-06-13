@@ -21,6 +21,7 @@ import {
   getFieldRefName,
   getFieldRefLabel,
   firstLeafRef,
+  isFieldRefResolvable,
 } from '../client/src/ui/field-tree-selector.js';
 
 /** Builds a minimal relation state object. */
@@ -213,6 +214,52 @@ test('getFieldRefLabel: path head is localized when resolvable', () => {
   const st = makeSt({ names: ['license'], columns: bundleColumns() });
   const loc = () => 'Licença';
   assert.equal(getFieldRefLabel(st, 'license.expiry', loc), 'Licença › expiry');
+});
+
+/* ------------------------------ isFieldRefResolvable --------------------- */
+
+test('isFieldRefResolvable: in-range numeric ref resolves', () => {
+  const st = makeSt({ names: ['id', 'name', 'age'] });
+  assert.equal(isFieldRefResolvable(st, 0), true);
+  assert.equal(isFieldRefResolvable(st, 2), true);
+});
+
+test('isFieldRefResolvable: out-of-range numeric ref does not resolve', () => {
+  const st = makeSt({ names: ['id', 'name'] });
+  assert.equal(isFieldRefResolvable(st, 2), false);
+  assert.equal(isFieldRefResolvable(st, 99), false);
+  assert.equal(isFieldRefResolvable(st, -1), false);
+});
+
+test('isFieldRefResolvable: known column name resolves', () => {
+  const st = makeSt({ names: ['id', 'name', 'age'] });
+  assert.equal(isFieldRefResolvable(st, 'name'), true);
+  assert.equal(isFieldRefResolvable(st, 'age'), true);
+});
+
+test('isFieldRefResolvable: unknown column name does not resolve', () => {
+  const st = makeSt({ names: ['id', 'name'] });
+  assert.equal(isFieldRefResolvable(st, 'ghost'), false);
+});
+
+test('isFieldRefResolvable: dot-path with a known head resolves', () => {
+  const st = makeSt({ names: ['license'], columns: bundleColumns() });
+  assert.equal(isFieldRefResolvable(st, 'license.expiry'), true);
+  // Resolution is by HEAD only — a bogus member still resolves if the head exists.
+  assert.equal(isFieldRefResolvable(st, 'license.nope'), true);
+});
+
+test('isFieldRefResolvable: dot-path with an unknown head does not resolve', () => {
+  const st = makeSt({ names: ['id', 'name'] });
+  assert.equal(isFieldRefResolvable(st, 'ghost.field'), false);
+});
+
+test('isFieldRefResolvable: missing columnNames or non-ref input does not resolve', () => {
+  assert.equal(isFieldRefResolvable({}, 'name'), false);
+  assert.equal(isFieldRefResolvable({}, 0), false);
+  const st = makeSt({ names: ['id'] });
+  assert.equal(isFieldRefResolvable(st, null), false);
+  assert.equal(isFieldRefResolvable(st, undefined), false);
 });
 
 /* --------------------------------- firstLeafRef -------------------------- */
