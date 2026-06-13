@@ -79,7 +79,7 @@ export const RELATION_ANALYSIS = defineTopic({
       slides: [
         {
           id: 'hook',
-          title: { pt: 'Pára de exportar para o Excel', en: 'Stop exporting to Excel' },
+          title: { pt: 'Pare de exportar para o Excel', en: 'Stop exporting to Excel' },
           body: {
             pt: 'Copiar, colar, fazer uma tabela dinâmica noutro programa e rezar para não partir nada. E se a análise vivesse já onde estão os dados?',
             en: 'Copy, paste, build a pivot in another program and pray nothing breaks. What if the analysis already lived where the data is?',

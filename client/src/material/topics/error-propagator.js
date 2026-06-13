@@ -312,8 +312,8 @@ export const ERROR_PROPAGATOR_TOPIC = defineTopic({
           id: 'contributions',
           title: { pt: 'Onde investir em precisão', en: 'Where to invest in precision' },
           body: {
-            pt: 'O painel mostra que o volume responde por cerca de 80% da incerteza. Melhorar V tem muito mais impacto do que melhorar m.',
-            en: 'The panel shows the volume accounts for about 80% of the uncertainty. Improving V has far more impact than improving m.',
+            pt: 'O painel mostra que o volume responde pela maior parte da incerteza. Melhorar V tem muito mais impacto do que melhorar m.',
+            en: 'The panel shows the volume accounts for most of the uncertainty. Improving V has far more impact than improving m.',
           },
           notes: { pt: 'Este é o argumento de venda mais forte: decisões, não só números.', en: 'This is the strongest selling point: decisions, not just numbers.' },
           method: { pt: 'Pergunte: "onde gastariam o próximo euro de equipamento?"', en: 'Ask: "where would you spend the next euro of equipment?"' },
