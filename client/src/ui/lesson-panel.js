@@ -322,7 +322,7 @@ function getLessonCompletionDate(lessonId) {
   return entry ? formatCompletionDate(entry.date) : '';
 }
 
-function markLessonCompleted(lessonId, points) {
+export function markLessonCompleted(lessonId, points) {
   const completed = getCompletedLessons();
   if (!completed[lessonId]) {
     completed[lessonId] = { date: new Date().toISOString(), points: points };
@@ -333,7 +333,7 @@ function markLessonCompleted(lessonId, points) {
   }
 }
 
-function getLessonStatus(lessonId) {
+export function getLessonStatus(lessonId) {
   const completedLessons = getCompletedLessons();
   if (completedLessons[lessonId]) return 'completed';
 
@@ -477,7 +477,7 @@ function runClientMigration() {
   }
 }
 
-function mergeServerProgressIntoCache(data) {
+export function mergeServerProgressIntoCache(data) {
   if (!data || typeof data !== 'object') return false;
   const localActions = getCompletedActions();
   const localLessons = getCompletedLessons();

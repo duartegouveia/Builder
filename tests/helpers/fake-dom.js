@@ -41,6 +41,13 @@ export function makeEvent(type, opts = {}) {
  * Installs a global `window`/`document` whose `querySelector` reports the given
  * selectors as present. Returns a control object to mutate the present set and
  * restore the previous globals.
+ *
+ * The document is also "render-safe": it answers `createElement`, exposes a
+ * `body` with an `appendChild`, and accepts `addEventListener`, so code paths
+ * that re-render a panel (build an element, set innerHTML, attach delegated
+ * listeners) run without throwing. Created elements are inert stubs whose
+ * `querySelector` returns null and `querySelectorAll` returns [], so the
+ * event-wiring pass becomes a no-op rather than a crash.
  */
 export function installFakeDocument(presentSelectors = []) {
   const present = new Set(presentSelectors);
@@ -49,7 +56,11 @@ export function installFakeDocument(presentSelectors = []) {
 
   globalThis.window = globalThis.window || {};
   globalThis.document = {
-    querySelector(sel) { return present.has(sel) ? { _stub: sel } : null; }
+    querySelector(sel) { return present.has(sel) ? { _stub: sel } : null; },
+    createElement() { return makeStubElement(); },
+    addEventListener() {},
+    removeEventListener() {},
+    body: { appendChild() {}, removeChild() {} }
   };
 
   return {
@@ -59,6 +70,63 @@ export function installFakeDocument(presentSelectors = []) {
       globalThis.window = prevWindow;
       globalThis.document = prevDocument;
     }
+  };
+}
+
+/** An inert detached element: settable innerHTML, no children to find. */
+function makeStubElement() {
+  return {
+    className: '',
+    innerHTML: '',
+    dataset: {},
+    style: {},
+    addEventListener() {},
+    removeEventListener() {},
+    appendChild() {},
+    remove() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+}
+
+/**
+ * Installs a global `localStorage` backed by a plain object. Returns a control
+ * object exposing the raw store and a `clear()` so tests start from a known
+ * state.
+ */
+export function installFakeLocalStorage(seed = {}) {
+  const store = Object.assign(Object.create(null), seed);
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem(k, v) { store[k] = String(v); },
+    removeItem(k) { delete store[k]; },
+    clear() { Object.keys(store).forEach(k => delete store[k]); }
+  };
+  return {
+    store,
+    get(k) { return globalThis.localStorage.getItem(k); },
+    json(k) { const v = globalThis.localStorage.getItem(k); return v == null ? null : JSON.parse(v); },
+    clear() { globalThis.localStorage.clear(); },
+    restore() { globalThis.localStorage = prev; }
+  };
+}
+
+/**
+ * Installs a no-op global `fetch` that resolves to a non-ok response, so the
+ * fire-and-forget progress push/pull never touches a real network and never
+ * feeds data back into the cache. Returns a control with the recorded calls.
+ */
+export function installFakeFetch() {
+  const calls = [];
+  const prev = globalThis.fetch;
+  globalThis.fetch = function(url, opts) {
+    calls.push({ url, opts });
+    return Promise.resolve({ ok: false, json() { return Promise.resolve(null); } });
+  };
+  return {
+    calls,
+    restore() { globalThis.fetch = prev; }
   };
 }
 
