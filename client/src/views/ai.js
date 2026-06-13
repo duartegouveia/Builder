@@ -277,13 +277,14 @@ export function renderAiHistoryRelation(st) {
 
   const clonedData = JSON.parse(JSON.stringify(histRel));
   if (clonedData.rel_options) {
-    clonedData.rel_options.groupByColumns = [];
-    clonedData.rel_options.sortCriteria = clonedData.rel_options.sortCriteria || [];
-    clonedData.rel_options.filters = clonedData.rel_options.filters || {};
-    clonedData.rel_options.formatting = clonedData.rel_options.formatting || {};
-    if (clonedData.rel_options.uiState) {
-      clonedData.rel_options.uiState.groupByColumns = [];
-    }
+    // View state lives in uiState (the live source of truth); reset the AI
+    // history view to a clean, ungrouped default there.
+    if (!clonedData.rel_options.uiState) clonedData.rel_options.uiState = {};
+    const ui = clonedData.rel_options.uiState;
+    ui.groupByColumns = [];
+    ui.sortCriteria = ui.sortCriteria || [];
+    ui.filters = ui.filters || {};
+    ui.formatting = ui.formatting || {};
   }
   const histState = initRelationInstance(histContainer, clonedData, { showJsonEditor: false, isNested: true });
   histContainer.dataset.relationUid = histState.uid;

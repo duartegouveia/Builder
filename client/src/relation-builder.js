@@ -70,24 +70,7 @@ import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
-
-/**
- * Resolves the effective column kind from a column definition value.
- * Handles both simple string kinds (e.g., 'string', 'int') and complex attribute objects
- * with multi-kind support via `attribute_kind` arrays.
- * @param {string|object} colValue - Column definition: either a kind string or an attribute object
- * @returns {string} The resolved kind string (e.g., 'string', 'int', 'date')
- * @note Uses ATT_KIND_MAP for alias resolution (e.g., 'text' → 'string')
- * @issue No validation that colValue.attribute_kind contains valid kind strings
- */
-function resolveColumnKind(colValue) {
-  if (typeof colValue === 'string') return colValue;
-  if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind) && colValue.attribute_kind.length > 0) {
-    const activeKind = colValue._active_kind || colValue.attribute_kind[0];
-    return ATT_KIND_MAP[activeKind] || activeKind;
-  }
-  return 'string';
-}
+import { resolveColumnKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
 
 /**
  * Wraps the imported menu-engine renderer, injecting local dependencies (RBAC, toast, translations, entities).
@@ -172,73 +155,6 @@ function extractAgendaDates(st) {
     colorIdx++;
   }
   return dateSets;
-}
-
-/**
- * Checks if a column type string represents a multi-value type (prefixed with 'multi_').
- * @param {string} type - The column type string
- * @returns {boolean} True if the type starts with 'multi_'
- */
-function isMultiType(type) {
-  return typeof type === 'string' && type.startsWith('multi_');
-}
-
-/**
- * Strips the 'multi_' prefix from a multi-value type to get the base type.
- * @param {string} type - The column type string (e.g., 'multi_int')
- * @returns {string} The base type (e.g., 'int'), or the original type if not multi
- */
-function getMultiBaseType(type) {
-  if (isMultiType(type)) return type.substring(6);
-  return type;
-}
-
-/**
- * Determines if a column should behave as multi-value, either by type prefix or att.multiple flag.
- * @param {string} type - The column type
- * @param {object|null} att - The attribute configuration object
- * @returns {boolean} True if multi-value behavior applies
- */
-function isMultiBehavior(type, att) {
-  return isMultiType(type) || (att && att.multiple === true);
-}
-
-/**
- * Checks if a column value is a full attribute object (has an attribute_kind array).
- * Distinguishes between simple string types ('int') and rich attribute definitions.
- * @param {*} colValue - The column definition value from relation.columns
- * @returns {boolean} True if the value is an attribute object
- */
-function isAttObject(colValue) {
-  return colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind);
-}
-
-/**
- * Retrieves the attribute definition object for a column by index.
- * Returns null for simple string types or missing attributes.
- * @param {object} st - Relation state
- * @param {number} colIdx - Column index
- * @returns {object|null} The attribute object or null
- */
-function getAtt(st, colIdx) {
-  if (!st.columnAtts) return null;
-  const att = st.columnAtts[colIdx];
-  if (!att || typeof att === 'string') return null;
-  return att;
-}
-
-/**
- * Gets a specific property from a column's attribute, with fallback to DEFAULT_ATT.
- * @param {object} st - Relation state
- * @param {number} colIdx - Column index
- * @param {string} prop - Property name to retrieve
- * @param {*} [fallback] - Override fallback; uses DEFAULT_ATT[prop] if not provided
- * @returns {*} The property value
- */
-function getAttProp(st, colIdx, prop, fallback) {
-  const att = getAtt(st, colIdx);
-  if (!att) return fallback !== undefined ? fallback : DEFAULT_ATT[prop];
-  return att[prop] !== undefined ? att[prop] : (fallback !== undefined ? fallback : DEFAULT_ATT[prop]);
 }
 
 /**
@@ -1168,7 +1084,7 @@ import { showImportDialog } from './data/import.js';
 import { KIND_REGISTRY, registerKind, getKind, getKindMethod } from './core/kind-registry.js';
 import { LOG_LEVELS, rbLog, rbLogAction, rbLogWithContext, clearLog, getLogEntries, getLogRelation } from './core/logger.js';
 import { isI18nObject, escapeHtml, escapeAttr, getRelativeLuminance, getWcagContrastRatio, getContrastTextColor, computeQuartile, generateUID, resolveSingleItemMode, logOperation, buildRowRecord, getRowId, getRowIdByIdx, resolveGroupDynamicItems } from './core/utils.js';
-import { relationsRegistry, state, relationInstances, initializeUiState, serializeFilters, deserializeFilters, serializeUiState, deserializeUiState, registerRelation, unregisterRelation, findRelation, createRelationState, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupedData, setGroupedData, getExpandedGroups, setExpandedGroups, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, setQuickSearchText, getColumnsVisible, setColumnsVisible, getBinning, setBinning, getBinningConfig, setBinningConfig, getCurrentView, setCurrentView, getPageSize, setPageSize, getCurrentPage, setCurrentPage, getManualResizeHeight, setManualResizeHeight, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage, getHighlightedRow, setHighlightedRow, getCurrentHierarchyValue, setCurrentHierarchyValue, getShowAllDescendants, setShowAllDescendants } from './core/state.js';
+import { relationsRegistry, state, relationInstances, initializeUiState, serializeFilters, deserializeFilters, serializeUiState, deserializeUiState, registerRelation, unregisterRelation, findRelation, createRelationState, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupedData, setGroupedData, getExpandedGroups, setExpandedGroups, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, setQuickSearchText, getColumnsVisible, setColumnsVisible, saveCurrentViewAsDefault, getBinning, setBinning, getBinningConfig, setBinningConfig, getCurrentView, setCurrentView, getPageSize, setPageSize, getCurrentPage, setCurrentPage, getManualResizeHeight, setManualResizeHeight, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage, getHighlightedRow, setHighlightedRow, getCurrentHierarchyValue, setCurrentHierarchyValue, getShowAllDescendants, setShowAllDescendants } from './core/state.js';
 
 setMathAnalysisDeps({
   getSortedIndices,
@@ -4230,6 +4146,18 @@ function initRelationInstance(container, relationData, options = {}) {
     }
   }
 
+  // Append the explicit "save current view as default" action to the
+  // always-visible toolbar for top-level relations that have a toolbar
+  // configured. This is the user-facing replacement for the removed
+  // auto-save-on-change behavior. Built as a NEW array so the code-modeled
+  // relation configs (shared array references) are never mutated.
+  if (!isNested) {
+    const avo = instanceState.rel_options.general_always_visible_options;
+    if (Array.isArray(avo) && avo.length > 0 && !avo.includes('Save View as Default')) {
+      instanceState.rel_options.general_always_visible_options = [...avo, 'Save View as Default'];
+    }
+  }
+
   if (!relationData.template_items) relationData.template_items = {};
 
   resolveRelOptionsNamedReferences(instanceState);
@@ -5108,6 +5036,7 @@ setAdvancedSearchDeps({
   resolveAttColumns: resolveAttColumns,
   showToast: showToast,
   renderTable: renderTable,
+  saveCurrentViewAsDefault: saveCurrentViewAsDefault,
   applyFilters: applyFilters,
   applySorting: applySorting,
   updateJsonOutput: updateJsonOutput,

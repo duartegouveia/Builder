@@ -467,7 +467,13 @@ export function syncAssociationDisplay(nestedSt) {
     nestedSt.relation.items = newDisplay.items;
     nestedSt.relation.columns = newDisplay.columns;
     if (newDisplay.rel_options.columns_visible) {
-      if (nestedSt.rel_options) nestedSt.rel_options.columns_visible = newDisplay.rel_options.columns_visible;
+      // Live view state is read from uiState (getColumnsVisible), so write the
+      // recomputed visibility there. Also mirror it onto the relation's persisted
+      // default since the display relation is rebuilt from scratch on every sync.
+      if (nestedSt.rel_options) {
+        if (!nestedSt.rel_options.uiState) nestedSt.rel_options.uiState = {};
+        nestedSt.rel_options.uiState.columns_visible = newDisplay.rel_options.columns_visible;
+      }
       if (nestedSt.relation.rel_options) nestedSt.relation.rel_options.columns_visible = newDisplay.rel_options.columns_visible;
     }
     nestedSt.columnNames = Object.keys(newDisplay.columns);

@@ -164,8 +164,9 @@ export function deserializeUiState(uiState) {
  *
  * @note Mutates the input `relation` object directly.
  * @note The migration is one-directional: top-level → uiState. It does not
- *   clear the top-level properties after migration, so they remain as stale copies.
- *   The setters in this module write to both locations to maintain this dual state.
+ *   clear the top-level properties after migration; they are retained as the
+ *   persisted default view. Live view setters write only to `uiState`; the
+ *   top-level default is updated solely via {@link saveCurrentViewAsDefault}.
  */
 export function initializeUiState(relation) {
   if (!relation.rel_options) {
@@ -314,15 +315,13 @@ export function setSelectedRows(st, value) { getUiState(st).selectedRows = value
 export function getSortCriteria(st) { return getUiState(st).sortCriteria; }
 
 /**
- * Sets the sort criteria. Triple-writes to uiState, st.rel_options, and
- * st.relation.rel_options for backward compatibility.
+ * Sets the sort criteria. Writes only to the live `uiState` — the persisted
+ * top-level `rel_options` default is updated solely via {@link saveCurrentViewAsDefault}.
  * @param {Object} st - The relation state object.
  * @param {Array<Object>} value - The new sort criteria.
  */
 export function setSortCriteria(st, value) {
   getUiState(st).sortCriteria = value;
-  if (st.rel_options) st.rel_options.sortCriteria = value;
-  if (st.relation && st.relation.rel_options) st.relation.rel_options.sortCriteria = value;
 }
 
 /**
@@ -333,15 +332,13 @@ export function setSortCriteria(st, value) {
 export function getFilters(st) { return getUiState(st).filters; }
 
 /**
- * Sets the filters object. Triple-writes to uiState, st.rel_options,
- * and st.relation.rel_options for backward compatibility.
+ * Sets the filters object. Writes only to the live `uiState` — the persisted
+ * top-level `rel_options` default is updated solely via {@link saveCurrentViewAsDefault}.
  * @param {Object} st - The relation state object.
  * @param {Object} value - The new filters object.
  */
 export function setFilters(st, value) {
   getUiState(st).filters = value;
-  if (st.rel_options) st.rel_options.filters = value;
-  if (st.relation && st.relation.rel_options) st.relation.rel_options.filters = value;
 }
 
 /**
@@ -352,14 +349,13 @@ export function setFilters(st, value) {
 export function getFormatting(st) { return getUiState(st).formatting; }
 
 /**
- * Sets the column formatting configuration. Triple-writes for backward compatibility.
+ * Sets the column formatting configuration. Writes only to the live `uiState` — the
+ * persisted top-level `rel_options` default is updated solely via {@link saveCurrentViewAsDefault}.
  * @param {Object} st - The relation state object.
  * @param {Object} value - The new formatting object.
  */
 export function setFormatting(st, value) {
   getUiState(st).formatting = value;
-  if (st.rel_options) st.rel_options.formatting = value;
-  if (st.relation && st.relation.rel_options) st.relation.rel_options.formatting = value;
 }
 
 /**
@@ -370,14 +366,13 @@ export function setFormatting(st, value) {
 export function getGroupByColumns(st) { return getUiState(st).groupByColumns; }
 
 /**
- * Sets the group-by columns. Triple-writes for backward compatibility.
+ * Sets the group-by columns. Writes only to the live `uiState` — the persisted
+ * top-level `rel_options` default is updated solely via {@link saveCurrentViewAsDefault}.
  * @param {Object} st - The relation state object.
  * @param {Array<number>} value - The new group-by column indices.
  */
 export function setGroupByColumns(st, value) {
   getUiState(st).groupByColumns = value;
-  if (st.rel_options) st.rel_options.groupByColumns = value;
-  if (st.relation && st.relation.rel_options) st.relation.rel_options.groupByColumns = value;
 }
 
 /**
@@ -515,19 +510,13 @@ export function setQuickSearchText(st, value) { getUiState(st).quickSearchText =
 export function getColumnsVisible(st) { return getUiState(st).columns_visible; }
 
 /**
- * Sets the visible columns. Triple-writes to uiState, st.rel_options,
- * and st.relation.rel_options for backward compatibility.
+ * Sets the visible columns. Writes only to the live `uiState` — the persisted
+ * top-level `rel_options` default is updated solely via {@link saveCurrentViewAsDefault}.
  * @param {Object} st - The relation state object.
  * @param {*} value - The new columns_visible value.
  */
 export function setColumnsVisible(st, value) {
   getUiState(st).columns_visible = value;
-  if (st.rel_options) {
-    st.rel_options.columns_visible = value;
-  }
-  if (st.relation && st.relation.rel_options) {
-    st.relation.rel_options.columns_visible = value;
-  }
 }
 
 /**
@@ -709,6 +698,32 @@ export function getShowAllDescendants(st) { return getUiState(st).showAllDescend
  * @param {*} value - Truthy/falsy value to set.
  */
 export function setShowAllDescendants(st, value) { getUiState(st).showAllDescendants = !!value; }
+
+/**
+ * Persists the current live view (`uiState`) as the relation's default view.
+ *
+ * Copies the five view-defining fields — `sortCriteria`, `filters`, `formatting`,
+ * `groupByColumns`, and `columns_visible` — from the live `uiState` into the
+ * top-level `rel_options` of both the instance state (`st.rel_options`) and the
+ * underlying persisted relation (`st.relation.rel_options`). Serialization reads
+ * these top-level fields, so this is what makes the current view the saved default;
+ * subsequent loads then seed `uiState` from it via {@link initializeUiState}.
+ *
+ * This is the explicit replacement for the former auto-save-on-change behavior:
+ * the view setters now write only to `uiState`, and the live view becomes the
+ * persisted default only when this function is invoked.
+ *
+ * @param {Object} st - The relation state object.
+ */
+export function saveCurrentViewAsDefault(st) {
+  const ui = getUiState(st);
+  const fields = ['sortCriteria', 'filters', 'formatting', 'groupByColumns', 'columns_visible'];
+  for (const f of fields) {
+    const value = ui[f];
+    if (st.rel_options) st.rel_options[f] = value;
+    if (st.relation && st.relation.rel_options) st.relation.rel_options[f] = value;
+  }
+}
 
 
 /**

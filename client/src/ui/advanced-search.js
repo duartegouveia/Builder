@@ -86,6 +86,8 @@ function reportPipelineIssues(st, pipeline) {
 }
 /** Re-renders the table view for relation state `st`. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
+/** Persists the current live view (uiState) as the relation's default. */
+function saveCurrentViewAsDefault(st) { if (_deps.saveCurrentViewAsDefault) _deps.saveCurrentViewAsDefault(st); }
 /** Applies column-level filters to relation state `st`. */
 function applyFilters(st) { if (_deps.applyFilters) _deps.applyFilters(st); }
 /** Applies sorting to the current filtered indices of `st`. */
@@ -2496,6 +2498,7 @@ function getOperationsMap() {
     'Output State': { value: 'output-state', icon: '📋', label: t('relation.rowops.output_state') },
     'Output State Full': { value: 'output-state-full', icon: '📋', label: t('relation.rowops.output_state_full') },
     'Relation JSON': { value: 'relation-json-toggle', icon: '{ }', label: t('relation.rowops.relation_json') },
+    'Save View as Default': { value: 'save-view-default', icon: '💾', label: t('relation.rowops.save_view_default') },
     'Superadmin Menu': { value: 'superadmin-menu-toggle', icon: '🛡️', label: t('relation.rowops.superadmin_menu') },
     'Template Manage': { value: 'template-manage', icon: '🗂️', label: t('relation.template.manage') },
     'Template Enter': { value: 'template-enter', icon: '📐', label: t('relation.template.enter_mode') },
@@ -2619,6 +2622,12 @@ export function handleAlwaysVisibleAction(st, action) {
         if (container) setTimeout(() => container.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
       }
     }
+    return;
+  }
+
+  if (action === 'save-view-default') {
+    saveCurrentViewAsDefault(st);
+    showToast(t('relation.toast.view_saved_default'), 'success');
     return;
   }
 

@@ -700,6 +700,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.toast.no_tables_found": { pt: "Nenhuma tabela encontrada no ficheiro.", en: "No tables found in the file.", es: "No se encontraron tablas en el archivo.", fr: "Aucune table trouvée dans le fichier.", it: "Nessuna tabella trovata nel file.", de: "Keine Tabellen in der Datei gefunden." },
   "relation.toast.file_error": { pt: "Erro ao processar ficheiro:", en: "Error processing file:", es: "Error al procesar archivo:", fr: "Erreur de traitement du fichier :", it: "Errore nell'elaborazione del file:", de: "Fehler bei der Dateiverarbeitung:" },
   "relation.toast.imported": { pt: "Importados {count} registos.", en: "Imported {count} records.", es: "Importados {count} registros.", fr: "{count} enregistrements importés.", it: "Importati {count} record.", de: "{count} Datensätze importiert." },
+  "relation.toast.view_saved_default": { pt: "Vista atual guardada como padrão.", en: "Current view saved as default.", es: "Vista actual guardada como predeterminada.", fr: "Vue actuelle enregistrée par défaut.", it: "Vista corrente salvata come predefinita.", de: "Aktuelle Ansicht als Standard gespeichert." },
 
   // ─── TOAST MESSAGES — POINTER/ASSOCIATION ─────────────────
   "relation.toast.no_target_entities": { pt: "Nenhuma entidade destino configurada para este ponteiro.", en: "No target entities configured for this pointer.", es: "No hay entidades destino configuradas para este puntero.", fr: "Aucune entité cible configurée pour ce pointeur.", it: "Nessuna entità destinazione configurata per questo puntatore.", de: "Keine Zielentitäten für diesen Zeiger konfiguriert." },
@@ -823,6 +824,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.rowops.output_state": { pt: "Estado da Saída", en: "Output State", es: "Estado de Salida", fr: "État de Sortie", it: "Stato Uscita", de: "Ausgabezustand" },
   "relation.rowops.output_state_full": { pt: "Estado Completo da Saída", en: "Full Output State", es: "Estado Completo de Salida", fr: "État Complet de Sortie", it: "Stato Completo Uscita", de: "Vollständiger Ausgabezustand" },
   "relation.rowops.relation_json": { pt: "Relation JSON", en: "Relation JSON", es: "Relation JSON", fr: "Relation JSON", it: "Relation JSON", de: "Relation JSON" },
+  "relation.rowops.save_view_default": { pt: "Guardar Vista como Padrão", en: "Save View as Default", es: "Guardar Vista como Predeterminada", fr: "Enregistrer la Vue par Défaut", it: "Salva Vista come Predefinita", de: "Ansicht als Standard speichern" },
   "relation.rowops.superadmin_menu": { pt: "Menu Superadmin", en: "Superadmin Menu", es: "Menú Superadmin", fr: "Menu Superadmin", it: "Menu Superadmin", de: "Superadmin-Menü" },
   "relation.rowops.superadmin_options": { pt: "Superadmin", en: "Superadmin", es: "Superadmin", fr: "Superadmin", it: "Superadmin", de: "Superadmin" },
   "relation.rowops.actions": { pt: "Ações...", en: "Actions...", es: "Acciones...", fr: "Actions...", it: "Azioni...", de: "Aktionen..." },
