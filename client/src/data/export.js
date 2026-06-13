@@ -1,6 +1,7 @@
 // ─── Export to File ─────────────────────────────────────────────────────
 
 import { resolveDerivedCell, isDerivedColumn } from '../core/derived.js';
+import { resolveColumnKind } from '../core/column-introspection.js';
 
 /**
  * @private
@@ -51,7 +52,8 @@ function getUserLocale() {
  */
 export function getExportItems(st, scope) {
   const columnNames = Object.keys(st.relation.columns);
-  const columnKinds = Object.values(st.relation.columns);
+  const columnValues = Object.values(st.relation.columns);
+  const columnKinds = columnValues.map((colValue, ci) => resolveExportColumnKind(st, ci, colValue));
   let indices = [];
   if (scope === 'all') {
     indices = st.relation.items.map((_, i) => i);
@@ -63,6 +65,36 @@ export function getExportItems(st, scope) {
   }
   const items = indices.map(i => materializeRow(st, i, columnNames.length));
   return { items, columnNames, columnKinds };
+}
+
+/**
+ * @private
+ * Resolves the plain kind string the exporters key off (Excel `ss:Type`,
+ * SQL/CQL column types, InfluxDB tag/field classification).
+ *
+ * For a calculated (derived/lookup) column the value stored in
+ * `relation.columns` is the full attribute-config OBJECT, not a kind string, so
+ * comparing it with `=== 'int'` always fails and the column is mis-typed (e.g.
+ * an int derived column exported as an Excel String / SQL TEXT). The correct
+ * presentation type for a calculated column is the one its resolver returns
+ * ({@link resolveDerivedCell}'s `type`), so we read that from the first row.
+ * Non-calculated columns resolve through {@link resolveColumnKind}, which already
+ * unwraps both plain string kinds and attribute objects.
+ *
+ * @param {Object} st - The relation state object.
+ * @param {number} ci - The column index.
+ * @param {string|Object} colValue - The raw column-config value for this column.
+ * @returns {string} The plain kind string (e.g. 'int', 'float', 'string').
+ */
+function resolveExportColumnKind(st, ci, colValue) {
+  if (isDerivedColumn(st, ci)) {
+    const items = (st.relation && st.relation.items) || [];
+    for (let r = 0; r < items.length; r++) {
+      const resolved = resolveDerivedCell(st, r, ci);
+      if (resolved && resolved.type) return resolved.type;
+    }
+  }
+  return resolveColumnKind(colValue);
 }
 
 /**

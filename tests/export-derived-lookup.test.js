@@ -54,6 +54,8 @@ import {
   getExportItems,
   exportToCSV,
   exportToFirebaseJSON,
+  exportToExcelXML,
+  exportToSQL,
 } from '../client/src/data/export.js';
 
 /* ------------------------------ fixtures ---------------------------------- */
@@ -296,4 +298,59 @@ test('exportToFirebaseJSON: derived + lookup columns carry resolved values', () 
   const lastId = String(items[14][ID]);
   assert.equal(docs[lastId].category_name, '');
   assert.ok('category_name' in docs[lastId]);
+});
+
+/* ------------------------------ column kinds ------------------------------ */
+
+test('getExportItems: columnKinds resolves derived/lookup type strings, not config objects', () => {
+  const st = buildExportState();
+  const { columnKinds } = getExportItems(st, 'all');
+
+  // The expression-derived int column resolves to its presentation type 'int',
+  // NOT the full attribute-config object stored in relation.columns.
+  assert.equal(columnKinds[REORDER], 'int');
+  assert.equal(typeof columnKinds[REORDER], 'string');
+
+  // The lookup column resolves to its linked target type ('string' here).
+  assert.equal(typeof columnKinds[CAT_NAME], 'string');
+
+  // No remaining columnKinds entry leaks a raw att-config object.
+  for (const k of columnKinds) {
+    assert.equal(typeof k, 'string', 'every columnKind must be a plain kind string');
+  }
+});
+
+/* --------------------------------- Excel ---------------------------------- */
+
+test('exportToExcelXML: derived int column is emitted as ss:Type="Number"', () => {
+  const st = buildExportState();
+  const { items, columnNames, columnKinds } = getExportItems(st, 'all');
+  const xml = exportToExcelXML(items, columnNames, columnKinds, 'product');
+
+  // Each data row's reorder_point cell must be a Number cell carrying its value.
+  for (let i = 0; i < items.length; i++) {
+    const expected = `<Cell><Data ss:Type="Number">${items[i][REORDER]}</Data></Cell>`;
+    assert.ok(
+      xml.includes(expected),
+      `row ${i} reorder_point must export as a Number cell (got value ${items[i][REORDER]})`
+    );
+  }
+
+  // Regression guard: the int column must NOT be emitted as a String cell.
+  assert.ok(
+    !xml.includes('<Cell><Data ss:Type="String">20</Data></Cell>'),
+    'derived int value 20 must not be a String cell'
+  );
+});
+
+/* ---------------------------------- SQL ----------------------------------- */
+
+test('exportToSQL: derived int column maps to INTEGER, not TEXT', () => {
+  const st = buildExportState();
+  const { items, columnNames, columnKinds } = getExportItems(st, 'all');
+  const sql = exportToSQL(items, columnNames, columnKinds, 'product', 'postgresql');
+
+  // The CREATE TABLE must declare reorder_point with a numeric SQL type.
+  assert.match(sql, /reorder_point\s+INTEGER/);
+  assert.doesNotMatch(sql, /reorder_point\s+TEXT/);
 });
