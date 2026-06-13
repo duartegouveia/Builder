@@ -25,5 +25,29 @@ importing from relation-builder.
 **Why:** automated tests are disabled this session, so byte-identical moves + `vite build`
 (catches import/bundle errors across the whole graph) + clean console load are the verification.
 
-**Largest remaining monoliths** if continuing: `init()` (~1.5k lines, app bootstrap),
-`renderTable()` (~680), `initRelationInstance()` (~700), `formatCellValue()` (~550).
+**Value (non-function) deps need a different injection shape.** Wrapper functions
+(`function f(...a){return _deps.f(...a);}`) only work for callable deps. For host-owned
+*objects* that the body reads as bare identifiers (e.g. `all_entities`, `VIEW_TAB_ICONS`,
+`VIEW_DISPLAY_NAMES`), declare module-level `let name;` and assign them inside the
+`setXxxDeps` body (`name = d.name;`). Safe **only** because these are `const` objects
+mutated in place — never reassigned — so the captured reference stays current. If a host
+value is a reassignable `let` (e.g. lazy-loaded), injecting its reference would go stale;
+check for reassignment first.
+
+**`vite build` does NOT catch missing injected deps** (they fail only at runtime). Verify
+each extraction with: build + `npm test` (117) + app screenshot/console + a property-aware
+static audit (regex `(?<![.\w$?])IDENT\s*\(` over the new module, subtracting imports /
+injected names / locals / globals) — remaining hits are always comment/string words, never
+real free calls. The naive `\bIDENT\b` audit yields false positives from property accesses
+(`mod.ALL_SCHEMA_ENTITIES`) and JSDoc/template-string words; always exclude `.`-prefixed.
+
+**Extracted so far (this line of work):** `formatCellValue`→`core/cell-format.js`;
+`renderTable`→`views/table.js` (15 injected fns); `initRelationInstance` +
+`initInstanceEventListeners` (kept unexported, internal-only) + `switchViewForInstance`
+→`views/relation-instance.js` (13 fns + 3 value objects); `init()`→`app-init.js`
+(6 fns + `all_entities`; placed at `client/src/` root so the ~30 import paths stay
+identical). relation-builder.js: ~7.4k → ~4.1k lines.
+
+**Tip:** extract *contiguous* cohesive blocks. Re-grep `^function NAME`/next-top-level-decl
+before each cut — top-level `setXxxDeps({...})` statements are interleaved between function
+defs, so a range can silently include them and pollute the dep classification.
