@@ -45,3 +45,4 @@
 - [Imported association resolution](imported-association-resolution.md) — import converts picked counterpart id→assoc object via buildImportedAssociation; convert AFTER validation + id assignment (sync needs row id); dual path.
 - [Conditional/SetValue editor empty rows](conditional-editor-empty-rows.md) — condition/action/rule editors render no editable rows for empty arrays (only an "add" button); DOM tests must seed a row or click add first.
 - [Reciprocal FK remap on create-ack](reciprocal-fk-remap-on-ack.md) — applyAcks must remap other records' back-link foreign keys (entity+foreign_key cells) from old negative localId→serverId, not just the row's own id.
+- [i18n key guards](i18n-key-guards.md) — forward guards check dict keys have all langs; reverse guard scans source refs exist; dynamic prefixes (end in . or _) enumerated or allowlisted.

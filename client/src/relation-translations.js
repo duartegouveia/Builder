@@ -76,6 +76,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.common.delete": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },
   "relation.common.confirm": { pt: "Confirmar", en: "Confirm", es: "Confirmar", fr: "Confirmer", it: "Conferma", de: "Bestätigen" },
   "relation.common.select": { pt: "Selecionar", en: "Select", es: "Seleccionar", fr: "Sélectionner", it: "Seleziona", de: "Auswählen" },
+  "relation.common.file": { pt: "ficheiro", en: "file", es: "archivo", fr: "fichier", it: "file", de: "Datei" },
   "relation.common.remove": { pt: "Remover", en: "Remove", es: "Eliminar", fr: "Retirer", it: "Rimuovi", de: "Entfernen" },
   "relation.common.grouped_by": { pt: "Agrupado por", en: "Grouped by", es: "Agrupado por", fr: "Groupé par", it: "Raggruppato per", de: "Gruppiert nach" },
 
@@ -582,6 +583,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── ASSOCIATION / POINTER ────────────────────────────────
   "relation.assoc.select_entity": { pt: "Selecionar entidade associada", en: "Select associated entity", es: "Seleccionar entidad asociada", fr: "Sélectionner l'entité associée", it: "Seleziona entità associata", de: "Verknüpfte Entität auswählen" },
+  "relation.assoc.select_pointer": { pt: "Selecionar ponteiro", en: "Select pointer", es: "Seleccionar puntero", fr: "Sélectionner le pointeur", it: "Seleziona puntatore", de: "Zeiger auswählen" },
   "relation.assoc.remove": { pt: "Remover associação", en: "Remove association", es: "Eliminar asociación", fr: "Retirer l'association", it: "Rimuovi associazione", de: "Verknüpfung entfernen" },
   "relation.assoc.select_target": { pt: "Selecionar entidade destino", en: "Select target entity", es: "Seleccionar entidad destino", fr: "Sélectionner l'entité cible", it: "Seleziona entità destinazione", de: "Zielentität auswählen" },
   "relation.assoc.remove_pointer": { pt: "Remover ponteiro", en: "Remove pointer", es: "Eliminar puntero", fr: "Retirer le pointeur", it: "Rimuovi puntatore", de: "Zeiger entfernen" },
@@ -728,6 +730,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.analysis.help_classic": { pt: "Métodos clássicos:", en: "Classic methods:", es: "Métodos clásicos:", fr: "Méthodes classiques :", it: "Metodi classici:", de: "Klassische Methoden:" },
   "relation.analysis.help_extended": { pt: "Métodos estendidos:", en: "Extended methods:", es: "Métodos extendidos:", fr: "Méthodes étendues :", it: "Metodi estesi:", de: "Erweiterte Methoden:" },
   "relation.analysis.help_auto_detect": { pt: "Lógica de auto-deteção:", en: "Auto-detect logic:", es: "Lógica de auto-detección:", fr: "Logique d'auto-détection :", it: "Logica di auto-rilevamento:", de: "Auto-Erkennungslogik:" },
+  "relation.analysis.help_title": { pt: "Ajuda", en: "Help", es: "Ayuda", fr: "Aide", it: "Aiuto", de: "Hilfe" },
   "relation.analysis.help_pearson": { pt: "Pearson (r) — Relação linear. Assume normalidade. Intervalo: -1 a +1.", en: "Pearson (r) - Linear relationship. Assumes normality. Range: -1 to +1.", es: "Pearson (r) — Relación lineal. Asume normalidad. Rango: -1 a +1.", fr: "Pearson (r) — Relation linéaire. Suppose la normalité. Plage : -1 à +1.", it: "Pearson (r) — Relazione lineare. Assume normalità. Intervallo: -1 a +1.", de: "Pearson (r) — Lineare Beziehung. Setzt Normalverteilung voraus. Bereich: -1 bis +1." },
   "relation.analysis.help_spearman": { pt: "Spearman (ρ) — Relação monótona. Robusta a outliers. Intervalo: -1 a +1.", en: "Spearman (ρ) - Monotonic relationship. Robust to outliers. Range: -1 to +1.", es: "Spearman (ρ) — Relación monótona. Robusta a valores atípicos. Rango: -1 a +1.", fr: "Spearman (ρ) — Relation monotone. Robuste aux valeurs aberrantes. Plage : -1 à +1.", it: "Spearman (ρ) — Relazione monotona. Robusta agli outlier. Intervallo: -1 a +1.", de: "Spearman (ρ) — Monotone Beziehung. Robust gegen Ausreißer. Bereich: -1 bis +1." },
   "relation.analysis.help_kendall": { pt: "Tau de Kendall (τ) — Correlação de rank. Melhor para amostras pequenas. Intervalo: -1 a +1.", en: "Kendall's Tau (τ) - Rank correlation. Better for small samples. Range: -1 to +1.", es: "Tau de Kendall (τ) — Correlación de rango. Mejor para muestras pequeñas. Rango: -1 a +1.", fr: "Tau de Kendall (τ) — Corrélation de rang. Meilleur pour petits échantillons. Plage : -1 à +1.", it: "Tau di Kendall (τ) — Correlazione di rango. Migliore per piccoli campioni. Intervallo: -1 a +1.", de: "Kendalls Tau (τ) — Rangkorrelation. Besser für kleine Stichproben. Bereich: -1 bis +1." },
@@ -2572,6 +2575,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.unique.duplicate_value": { pt: "Valor duplicado na coluna '{col}'", en: "Duplicate value in column '{col}'", es: "Valor duplicado en la columna '{col}'", fr: "Valeur en double dans la colonne '{col}'", it: "Valore duplicato nella colonna '{col}'", de: "Doppelter Wert in Spalte '{col}'" },
   "relation.unique.duplicate_multi": { pt: "Valor duplicado dentro do campo múltiplo", en: "Duplicate value within multi-value field", es: "Valor duplicado dentro del campo múltiple", fr: "Valeur en double dans le champ multiple", it: "Valore duplicato nel campo multiplo", de: "Doppelter Wert im Mehrfachfeld" },
   "relation.unique.candidate_key_violation": { pt: "Violação de chave candidata: {keys}", en: "Candidate key violation: {keys}", es: "Violación de clave candidata: {keys}", fr: "Violation de clé candidate : {keys}", it: "Violazione chiave candidata: {keys}", de: "Kandidatenschlüssel-Verletzung: {keys}" },
+  "relation.unique.candidate_keys": { pt: "Chaves candidatas", en: "Candidate Keys", es: "Claves candidatas", fr: "Clés candidates", it: "Chiavi candidate", de: "Kandidatenschlüssel" },
 
   // ─── LOOKUP ELIGIBILITY ─────────────────────────────────────────
   "relation.lookup.self_reference": { pt: "Consulta '{col}': um registo não pode referenciar-se a si próprio", en: "Lookup '{col}': a record cannot reference itself", es: "Consulta '{col}': un registro no puede referenciarse a sí mismo", fr: "Recherche '{col}' : un enregistrement ne peut pas se référencer lui-même", it: "Ricerca '{col}': un record non può fare riferimento a se stesso", de: "Nachschlagen '{col}': Ein Datensatz kann nicht auf sich selbst verweisen" },
