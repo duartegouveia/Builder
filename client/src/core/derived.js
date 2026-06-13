@@ -329,6 +329,35 @@ export function resolveDerivedCell(st, rowIdx, colIdx) {
 }
 
 /**
+ * Computes a one-off preview of a derived cell against a sample row using an
+ * IN-PROGRESS config (not yet persisted to the att). Used by the authoring UI to
+ * show a live result/error as the expression/function is edited.
+ *
+ * Unlike {@link resolveDerivedCell} this never reads the saved att.derived: the
+ * caller passes the working config directly. Caching is intentionally bypassed.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Column index (used only for the field name in context).
+ * @param {Object} cfg - Working derived config (mode, expression/fn, type, options, ...).
+ * @param {number} [rowIdx=0] - Row index to evaluate against (defaults to the first row).
+ * @returns {{ value:*, type:string, error:(string|null), empty:boolean, rowIdx:number }}
+ */
+export function previewDerivedCell(st, colIdx, cfg, rowIdx = 0) {
+  const merged = { ...DEFAULT_DERIVED_CONFIG, ...(cfg || {}) };
+  const type = merged.type || 'string';
+  if (!st || !st.relation) {
+    return { value: null, type, error: null, empty: true, rowIdx: -1 };
+  }
+  const items = st.relation.items || [];
+  if (items.length === 0) {
+    return { value: null, type, error: null, empty: true, rowIdx: -1 };
+  }
+  const ri = (Number.isInteger(rowIdx) && rowIdx >= 0 && rowIdx < items.length) ? rowIdx : 0;
+  const res = computeDerivedResult(st, ri, colIdx, null, merged);
+  return { value: res.value, type: res.type, error: res.error, empty: false, rowIdx: ri };
+}
+
+/**
  * Clears the optional derived-value cache for a relation. Safe to call any time:
  * the cache is only an optimization. Callers may invoke this after bulk data
  * mutations to force recompute, though declared-dependency keying already keeps

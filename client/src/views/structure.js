@@ -8,7 +8,7 @@ import { SEVERITY, getSupportedRuleTypes } from '../core/field-validation.js';
 import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
-import { isDerivedAtt, getDerivedConfig, canAuthorDerived } from '../core/derived.js';
+import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell } from '../core/derived.js';
 
 let _deps = {};
 
@@ -2763,7 +2763,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         pending[attIdx].att.attribute_kind = kinds;
       };
 
-      /** Builds a labelled multi-line textarea field. */
+      /** Builds a labelled multi-line textarea field; returns the textarea element. */
       const makeTextarea = (label, value, hint, onInput) => {
         const field = document.createElement('div');
         field.className = 'structure-field';
@@ -2783,6 +2783,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           field.appendChild(h);
         }
         body.appendChild(field);
+        return ta;
       };
 
       // Mode toggle: mathjs expression vs JS function body.
@@ -2792,17 +2793,112 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         rerender();
       });
 
+      // The live preview panel, populated by runPreview() below. Declared here so
+      // the formula textarea input handler can refresh it on every keystroke.
+      let runPreview = () => {};
+
+      let formulaTa;
       if (cfg.mode === 'function') {
-        makeTextarea(t('relation.structure.dv_fn'), cfg.fn || '', t('relation.structure.dv_fn_hint'), (v) => {
+        formulaTa = makeTextarea(t('relation.structure.dv_fn'), cfg.fn || '', t('relation.structure.dv_fn_hint'), (v) => {
           cfg.fn = v;
           persist();
+          runPreview();
         });
       } else {
-        makeTextarea(t('relation.structure.dv_expr'), cfg.expression || '', t('relation.structure.dv_expr_hint'), (v) => {
+        formulaTa = makeTextarea(t('relation.structure.dv_expr'), cfg.expression || '', t('relation.structure.dv_expr_hint'), (v) => {
           cfg.expression = v;
           persist();
+          runPreview();
         });
       }
+
+      // ---- Example snippets (copyable into the formula) -----------------------
+      const EXAMPLES = {
+        expression: [
+          { code: 'price * quantity', descKey: 'relation.structure.dv_ex_mult' },
+          { code: 'round(amount * 1.23, 2)', descKey: 'relation.structure.dv_ex_tax' },
+          { code: 'name + " (" + code + ")"', descKey: 'relation.structure.dv_ex_concat' }
+        ],
+        function: [
+          { code: 'return ctx.record.price * ctx.record.quantity;', descKey: 'relation.structure.dv_ex_fn_mult' },
+          { code: 'const r = ctx.record;\nreturn r.quantity > 0 ? r.total / r.quantity : 0;', descKey: 'relation.structure.dv_ex_fn_cond' },
+          { code: 'return ctx.records.length;', descKey: 'relation.structure.dv_ex_fn_count' }
+        ]
+      };
+      const exWrap = document.createElement('div');
+      exWrap.className = 'structure-dv-examples';
+      const exTitle = document.createElement('div');
+      exTitle.className = 'structure-section-hint';
+      exTitle.textContent = t('relation.structure.dv_examples');
+      exWrap.appendChild(exTitle);
+      (EXAMPLES[cfg.mode] || EXAMPLES.expression).forEach(ex => {
+        const exRow = document.createElement('div');
+        exRow.className = 'structure-dv-example';
+        const codeEl = document.createElement('code');
+        codeEl.className = 'structure-dv-example-code';
+        codeEl.textContent = ex.code;
+        codeEl.title = t(ex.descKey);
+        exRow.appendChild(codeEl);
+        const insertBtn = document.createElement('button');
+        insertBtn.type = 'button';
+        insertBtn.className = 'structure-dv-example-insert';
+        insertBtn.textContent = t('relation.structure.dv_example_insert');
+        insertBtn.addEventListener('click', () => {
+          if (formulaTa) formulaTa.value = ex.code;
+          if (cfg.mode === 'function') cfg.fn = ex.code; else cfg.expression = ex.code;
+          persist();
+          runPreview();
+        });
+        exRow.appendChild(insertBtn);
+        const desc = document.createElement('div');
+        desc.className = 'structure-dv-example-desc';
+        desc.textContent = t(ex.descKey);
+        exRow.appendChild(desc);
+        exWrap.appendChild(exRow);
+      });
+      body.appendChild(exWrap);
+
+      // ---- Live preview against a sample row ----------------------------------
+      const previewWrap = document.createElement('div');
+      previewWrap.className = 'structure-dv-preview';
+      const previewLbl = document.createElement('label');
+      previewLbl.textContent = t('relation.structure.dv_preview');
+      previewWrap.appendChild(previewLbl);
+      const previewOut = document.createElement('div');
+      previewOut.className = 'structure-dv-preview-out';
+      previewWrap.appendChild(previewOut);
+      body.appendChild(previewWrap);
+
+      const formatPreviewValue = (v) => {
+        if (v == null) return '∅';
+        if (typeof v === 'object') {
+          try { return JSON.stringify(v); } catch (e) { return String(v); }
+        }
+        return String(v);
+      };
+
+      runPreview = () => {
+        previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
+        let res;
+        try {
+          res = previewDerivedCell(st, attIdx, cfg, 0);
+        } catch (e) {
+          res = { error: (e && e.message) ? e.message : String(e), empty: false, value: null };
+        }
+        if (res.empty) {
+          previewOut.classList.add('structure-dv-preview-empty');
+          previewOut.textContent = t('relation.structure.dv_preview_empty');
+          return;
+        }
+        if (res.error) {
+          previewOut.classList.add('structure-dv-preview-error');
+          previewOut.textContent = tf('relation.structure.dv_preview_error', { msg: res.error });
+          return;
+        }
+        previewOut.classList.add('structure-dv-preview-ok');
+        previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
+      };
+      runPreview();
 
       // Presentation type used to render the computed value.
       const presTypes = ['string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'color', 'email', 'tel', 'url', 'html', 'select'];
