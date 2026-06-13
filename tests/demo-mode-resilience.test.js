@@ -148,6 +148,116 @@ test('all targets present: no skip warning, no resilience toast, demo exits clea
 });
 
 /* ---------------------------------------------------------------------------
+ * Happy-path pointing: a present target is scrolled to, measured, pointed at,
+ * and highlighted — all without dispatching a real DOM event.
+ * ------------------------------------------------------------------------- */
+
+test('a present target is pointed at: scrollIntoView + getBoundingClientRect run and the target is highlighted, with no real event', async () => {
+  const browser = installFakeBrowser();
+  const toasts = [];
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    reopenLessonPanel() {},
+    showToast(message, kind, duration) { toasts.push({ message, kind, duration }); }
+  });
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+
+  const target = browser.makeTarget('#real');
+
+  // Spy on the exact pointing path the demo drives over a present target:
+  // it scrolls the target into view, measures its box to aim the ghost cursor,
+  // and (for a `click` step) flashes an outline highlight on it.
+  let scrollCalls = 0;
+  target.scrollIntoView = () => { scrollCalls++; };
+
+  let rectReads = 0;
+  const baseRect = target.getBoundingClientRect();
+  target.getBoundingClientRect = () => { rectReads++; return baseRect; };
+
+  // highlight() flips el.style.outline on, then resets it after 1.8s; under the
+  // auto-draining clock that reset has already run by `idle()`, so we record
+  // every write rather than reading the (restored) final value.
+  const outlineWrites = [];
+  let outlineValue = '';
+  Object.defineProperty(target.style, 'outline', {
+    configurable: true,
+    get() { return outlineValue; },
+    set(v) { outlineValue = v; outlineWrites.push(v); }
+  });
+
+  try {
+    enterDemoMode(makeAction([{ target: '#real', click: true }]), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+  } finally {
+    console.warn = realWarn;
+  }
+
+  assert.ok(scrollCalls >= 1, 'the present target was scrolled into view');
+  assert.ok(rectReads >= 1, 'the target geometry was measured to aim the ghost cursor');
+  assert.ok(
+    outlineWrites.some(v => typeof v === 'string' && v.indexOf('solid') !== -1),
+    'the target received a highlight outline'
+  );
+
+  // Pointed at, never clicked for real.
+  assert.equal(browser.dispatchedEvents().length, 0, 'no real DOM events dispatched');
+  assert.equal(target.dispatched.length, 0, 'the target itself received no dispatch');
+
+  // A fully-present demo is a clean run: no skip warning, no resilience toast.
+  assert.equal(countSkips(warnings), 0, 'nothing was skipped');
+  const msgs = toasts.map(t => t.message);
+  assert.ok(!msgs.includes('relation.demo.steps_skipped'), 'no skip toast on a clean run');
+  assert.ok(!msgs.includes('relation.demo.no_visual'), 'no_visual not used when a step ran');
+
+  assert.equal(isDemoActive(), false, 'the demo exited after pointing');
+  assert.ok(browser.document.querySelector('.demo-your-turn'), 'the "your turn" prompt was shown');
+  browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
+ * The dedicated `clickOutside` step: the ghost cursor sweeps to a corner and
+ * "clicks" empty space (no target). It must complete cleanly.
+ * ------------------------------------------------------------------------- */
+
+test('a clickOutside step completes cleanly: no warning, no skip/no_visual toast, demo exits to the your-turn prompt', async () => {
+  const browser = installFakeBrowser();
+  const toasts = [];
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    reopenLessonPanel() {},
+    showToast(message, kind, duration) { toasts.push({ message, kind, duration }); }
+  });
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+
+  try {
+    enterDemoMode(makeAction([{ clickOutside: true }]), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+  } finally {
+    console.warn = realWarn;
+  }
+
+  // There is no target to resolve, so nothing can be skipped...
+  assert.equal(countSkips(warnings), 0, 'clickOutside has no target to miss');
+  // ...and it still counts as a real (visual) step, so neither resilience toast fires.
+  const msgs = toasts.map(t => t.message);
+  assert.ok(!msgs.includes('relation.demo.steps_skipped'), 'nothing was skipped');
+  assert.ok(!msgs.includes('relation.demo.no_visual'), 'the clickOutside step counts as a visual step');
+
+  // It "clicks" empty space — purely a cursor effect, never a real DOM event.
+  assert.equal(browser.dispatchedEvents().length, 0, 'clicking empty space dispatches no real event');
+
+  assert.equal(isDemoActive(), false, 'the demo exited cleanly');
+  assert.ok(browser.document.querySelector('.demo-your-turn'), 'the "your turn" prompt was shown');
+  browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
  * The demo NEVER dispatches a real DOM event on its targets.
  * ------------------------------------------------------------------------- */
 
