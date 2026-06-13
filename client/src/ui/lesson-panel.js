@@ -304,7 +304,7 @@ function getCompletedLessons() {
  * respecting the app's current language. Returns '' when the value is missing
  * or unparseable so callers can skip rendering.
  */
-function formatCompletionDate(iso) {
+export function formatCompletionDate(iso) {
   if (!iso) return '';
   try {
     const d = new Date(iso);
@@ -317,7 +317,7 @@ function formatCompletionDate(iso) {
 }
 
 /** Returns the formatted completion date for a lesson, or '' if not completed. */
-function getLessonCompletionDate(lessonId) {
+export function getLessonCompletionDate(lessonId) {
   const entry = getCompletedLessons()[lessonId];
   return entry ? formatCompletionDate(entry.date) : '';
 }
