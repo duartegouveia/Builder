@@ -3487,6 +3487,30 @@ window.RELATION_TRANSLATIONS = {
     it: 'Nessuna relation trovata nella richiesta. Invia un oggetto relation, { "relation": {...} }, { "relations": [...] } o un array di relations.',
     de: 'Keine Relation in der Anfrage gefunden. Senden Sie ein relation-Objekt, { "relation": {...} }, { "relations": [...] } oder ein Array von Relations.',
   },
+  "relation.validate.error_validate_failed": {
+    pt: 'Falha ao validar o modelo.',
+    en: 'Failed to validate the model.',
+    es: 'Error al validar el modelo.',
+    fr: 'Échec de la validation du modèle.',
+    it: 'Convalida del modello non riuscita.',
+    de: 'Validierung des Modells fehlgeschlagen.',
+  },
+  "relation.validate.error_example_not_found": {
+    pt: 'Exemplo não encontrado.',
+    en: 'Example not found.',
+    es: 'Ejemplo no encontrado.',
+    fr: 'Exemple introuvable.',
+    it: 'Esempio non trovato.',
+    de: 'Beispiel nicht gefunden.',
+  },
+  "relation.validate.error_example_load_failed": {
+    pt: 'Falha ao carregar o exemplo.',
+    en: 'Failed to load the example.',
+    es: 'Error al cargar el ejemplo.',
+    fr: 'Échec du chargement de l\'exemple.',
+    it: 'Caricamento dell\'esempio non riuscito.',
+    de: 'Beispiel konnte nicht geladen werden.',
+  },
 };
 
 /**

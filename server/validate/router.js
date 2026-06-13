@@ -15,6 +15,39 @@ import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { validateModel } from './validator.js';
+import { setValidationLang } from './harness.js';
+
+/**
+ * Reads the author's preferred report language from a POST body. Accepts the
+ * `language` field or its Portuguese alias `idioma`. Returns undefined for
+ * bare-array or non-object payloads, letting {@link setValidationLang} fall
+ * back to Portuguese.
+ *
+ * @param {*} payload - The raw request body.
+ * @returns {string|undefined} The requested language code, if any.
+ */
+function readBodyLang(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined;
+  if (typeof payload.language === 'string') return payload.language;
+  if (typeof payload.idioma === 'string') return payload.idioma;
+  return undefined;
+}
+
+/**
+ * Reads the author's preferred language from a request query string. Accepts
+ * `lang`, `language`, or the Portuguese alias `idioma`. Used by the GET
+ * endpoints which carry no JSON body.
+ *
+ * @param {*} query - The Express `req.query` object.
+ * @returns {string|undefined} The requested language code, if any.
+ */
+function readQueryLang(query) {
+  if (!query || typeof query !== 'object') return undefined;
+  if (typeof query.lang === 'string') return query.lang;
+  if (typeof query.language === 'string') return query.language;
+  if (typeof query.idioma === 'string') return query.idioma;
+  return undefined;
+}
 
 /**
  * Builds the validation router.
@@ -41,24 +74,26 @@ export function createValidateRouter(deps = {}) {
       const result = validate(req.body);
       res.json(result);
     } catch (err) {
+      setValidationLang(readBodyLang(req.body));
       res.status(500).json({
         valido: false,
-        erro: 'Falha ao validar o modelo.',
+        erro: globalThis.window.t('relation.validate.error_validate_failed'),
         detalhe: err && err.message ? err.message : String(err),
       });
     }
   });
 
   router.get('/exemplo', (req, res) => {
+    setValidationLang(readQueryLang(req.query));
     try {
       if (!fs.existsSync(examplePath)) {
-        return res.status(404).json({ erro: 'Exemplo não encontrado.' });
+        return res.status(404).json({ erro: globalThis.window.t('relation.validate.error_example_not_found') });
       }
       const raw = fs.readFileSync(examplePath, 'utf8');
       res.type('application/json').send(raw);
     } catch (err) {
       res.status(500).json({
-        erro: 'Falha ao carregar o exemplo.',
+        erro: globalThis.window.t('relation.validate.error_example_load_failed'),
         detalhe: err && err.message ? err.message : String(err),
       });
     }

@@ -321,10 +321,24 @@ async function validate() {
 async function loadExample() {
   clearInputError();
   btnExample.disabled = true;
+  let lang = null;
   try {
-    const res = await fetch('/api/validate/exemplo');
+    lang = window.localStorage.getItem('relation_lang');
+  } catch (_) {
+    lang = null;
+  }
+  try {
+    const url = lang ? `/api/validate/exemplo?lang=${encodeURIComponent(lang)}` : '/api/validate/exemplo';
+    const res = await fetch(url);
     if (!res.ok) {
-      showInputError('Não foi possível carregar o exemplo.');
+      let serverMsg = '';
+      try {
+        const body = await res.json();
+        serverMsg = body && body.erro ? body.erro : '';
+      } catch (_) {
+        serverMsg = '';
+      }
+      showInputError(serverMsg || 'Não foi possível carregar o exemplo.');
       return;
     }
     const raw = await res.text();
