@@ -2939,7 +2939,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             typeSel.appendChild(o);
           });
           typeSel.addEventListener('change', () => {
-            rules[ri] = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
+            const rebuilt = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
+            if (rule.message !== undefined) rebuilt.message = rule.message;
+            rules[ri] = rebuilt;
             persist(); renderRules();
           });
           head.appendChild(typeSel);
