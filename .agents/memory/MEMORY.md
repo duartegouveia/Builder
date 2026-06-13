@@ -20,3 +20,4 @@
 - [DataPot epistemic UI](datapot-epistemic-ui.md) — UI surfaces read singleton op-log registry in datapot-panel.js; sync-panel header+modal pattern; actor=window.currentUser; datapot i18n intentionally fallback-only until i18n slice.
 - [View-mode field hosts](datapot-view-mode-field-hosts.md) — scalar fields carry no data-col in view dialog; generateRowFormattedContent now tags wrappers with data-field-col for per-column injection.
 - [Material custom decks](material-custom-decks.md) — teacher-authored decks in localStorage; lens grouping/getDeck must read getAllDecks() live, not the built-in DECKS const.
+- [DataPot timeline DOM tests](datapot-timeline-dom-tests.md) — jsdom is a devDep; testid keys sanitize `__objective__`→`-objective-`; atime is system-assigned so patch op.atime post-insert to test the time-travel slider.

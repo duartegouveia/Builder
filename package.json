@@ -90,6 +90,7 @@
     "@replit/vite-plugin-runtime-error-modal": "^0.0.3",
     "drizzle-kit": "^0.31.4",
     "esbuild": "^0.25.0",
+    "jsdom": "^29.1.1",
     "postcss": "^8.5.6",
     "vite": "^7.1.9"
   },

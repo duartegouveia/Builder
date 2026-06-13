@@ -14,16 +14,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { JSDOM } from 'jsdom';
+
 import {
   createOpLog,
   makeDatapotRef,
-  setOp
+  setOp,
+  opsForDatapot
 } from '../client/src/data/datapot.js';
 
 import {
   buildTimelineModel,
   formatInstant,
-  hasTimelineData
+  hasTimelineData,
+  renderDatapotTimeline
 } from '../client/src/ui/datapot-timeline.js';
 
 const TEMPORAL = { datapot_temporal: true, datapot_objective: true };
@@ -202,4 +206,274 @@ test('buildTimelineModel: empty datapot yields a valid domain and no data', () =
   assert.ok(m.domain.untilN > m.domain.sinceN, 'domain is a positive span');
   assert.equal(m.atimeMin, null);
   assert.equal(m.atimeMax, null);
+});
+
+/* ========================================================================== *
+ * DOM interaction tests for `renderDatapotTimeline` (jsdom).
+ *
+ * The pure model builder above never touches a DOM. These exercise the
+ * interactive layer painted by `renderDatapotTimeline`: segment click →
+ * contributing-`set`-ops details panel, per-layer visibility toggles, the
+ * time-travel slider, and the zoom / pan / fit controls. A single jsdom
+ * window is installed as the ambient `window`/`document`; each test renders
+ * into a fresh container so view state never leaks between cases.
+ * ========================================================================== */
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+global.window = dom.window;
+global.document = dom.window.document;
+global.Node = dom.window.Node;
+global.HTMLElement = dom.window.HTMLElement;
+
+/** A fresh, attached container to render a timeline into. */
+function freshContainer() {
+  const el = dom.window.document.createElement('div');
+  dom.window.document.body.appendChild(el);
+  return el;
+}
+
+/** Dispatches a DOM event of `type` on `el` (bubbling, cancelable). */
+function fire(el, type) {
+  el.dispatchEvent(new dom.window.Event(type, { bubbles: true, cancelable: true }));
+}
+
+/** The visible value labels of the segments inside one layer's bar. */
+function segLabels(container, layerKey) {
+  const bar = container.querySelector(
+    '[data-testid="tl-bar-' + layerKey.replace(/[^a-z0-9]+/gi, '-') + '"]');
+  if (!bar) return [];
+  return Array.from(bar.querySelectorAll('.datapot-tl-seg-label')).map(s => s.textContent);
+}
+
+/* --------------------------- segment click → details ---------------------- */
+
+test('renderDatapotTimeline: clicking a segment opens the details panel with its set ops', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  // No details panel before any interaction.
+  assert.equal(container.querySelector('[data-testid="tl-details"]'), null);
+
+  // Find the clickable 'open' segment and click it.
+  const segs = Array.from(container.querySelectorAll('.datapot-tl-seg-clickable'));
+  const openSeg = segs.find(s => {
+    const lbl = s.querySelector('.datapot-tl-seg-label');
+    return lbl && lbl.textContent === 'open';
+  });
+  assert.ok(openSeg, 'a clickable "open" segment is rendered');
+  openSeg.click();
+
+  // Details panel now present and reflects exactly the 'open' set op.
+  const details = container.querySelector('[data-testid="tl-details"]');
+  assert.ok(details, 'details panel opened after click');
+  const values = Array.from(details.querySelectorAll('.datapot-tl-di-value'))
+    .map(s => s.textContent);
+  assert.deepEqual(values, ['open'], 'only the contributing "open" set op is listed');
+
+  // Closing the panel removes it again.
+  container.querySelector('[data-testid="button-tl-close-details"]').click();
+  assert.equal(container.querySelector('[data-testid="tl-details"]'), null,
+    'details panel closes via the ✕ button');
+});
+
+test('renderDatapotTimeline: selecting another segment swaps the details to that op', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const pick = (val) => Array.from(container.querySelectorAll('.datapot-tl-seg-clickable'))
+    .find(s => {
+      const lbl = s.querySelector('.datapot-tl-seg-label');
+      return lbl && lbl.textContent === val;
+    });
+
+  pick('closed').click();
+  let values = Array.from(
+    container.querySelector('[data-testid="tl-details"]')
+      .querySelectorAll('.datapot-tl-di-value')).map(s => s.textContent);
+  assert.deepEqual(values, ['closed']);
+
+  pick('open').click();
+  values = Array.from(
+    container.querySelector('[data-testid="tl-details"]')
+      .querySelectorAll('.datapot-tl-di-value')).map(s => s.textContent);
+  assert.deepEqual(values, ['open'], 'details follow the newly selected segment');
+});
+
+/* --------------------------- layer toggle --------------------------------- */
+
+test('renderDatapotTimeline: unchecking a layer toggle hides that layer\'s row', () => {
+  const log = createOpLog();
+  // Objective base + a believer layer (alice) → two layers, toggles rendered.
+  setInterval(log, 7, 'mood', 'neutral', null, null);
+  setOp(log, {
+    datapot_ref: makeDatapotRef('R', 7, 'mood'),
+    attributeFlags: TEMPORAL_SUBJ,
+    value: 'happy',
+    btime: { since: '2024-06-01T00:00:00Z', until: null },
+    actor: 'alice',
+    actors_saying: ['alice'],
+    actors_believing: ['alice']
+  });
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 7, attribute: 'mood' });
+
+  // Both rows present initially.
+  assert.equal(container.querySelectorAll('.datapot-tl-row').length, 2);
+  assert.ok(container.querySelector('[data-testid="tl-bar-actor-alice"]'),
+    "alice's bar is rendered");
+
+  // Uncheck alice's layer toggle.
+  const cb = container.querySelector('[data-testid="check-tl-layer-actor-alice"]');
+  assert.ok(cb, "alice's layer toggle exists");
+  assert.equal(cb.checked, true);
+  cb.checked = false;
+  fire(cb, 'change');
+
+  // Re-rendered with alice's row gone, objective still present.
+  assert.equal(container.querySelectorAll('.datapot-tl-row').length, 1,
+    'only one row remains after hiding alice');
+  assert.equal(container.querySelector('[data-testid="tl-bar-actor-alice"]'), null,
+    "alice's bar is hidden");
+  assert.ok(container.querySelector('.datapot-tl-row-objective'),
+    'objective row stays visible');
+
+  // Re-checking restores the row.
+  const cb2 = container.querySelector('[data-testid="check-tl-layer-actor-alice"]');
+  cb2.checked = true;
+  fire(cb2, 'change');
+  assert.equal(container.querySelectorAll('.datapot-tl-row').length, 2,
+    "alice's row returns when re-checked");
+});
+
+/* --------------------------- time-travel slider --------------------------- */
+
+test('renderDatapotTimeline: moving the time-travel slider re-renders as of that instant', () => {
+  const log = createOpLog();
+  // Two overlapping objective sets on the same open-ended interval; the later
+  // one overrides 'pending' with 'done'. With distinct atimes the slider can
+  // travel to before the second op was recorded.
+  setInterval(log, 5, 'task', 'pending', '2024-01-01T00:00:00Z', null);
+  setInterval(log, 5, 'task', 'done',    '2024-01-01T00:00:00Z', null);
+
+  // atime is system-assigned (often identical within the same ms); space the
+  // two ops a second apart so atimeMin < atimeMax and the slider renders.
+  const ops = opsForDatapot(log, 5, 'task');
+  assert.equal(ops.length, 2);
+  const base = Date.parse('2025-01-01T00:00:00Z');
+  ops[0].atime = new Date(base).toISOString();
+  ops[1].atime = new Date(base + 1000).toISOString();
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 5, attribute: 'task' });
+
+  // Live view: the later 'done' op wins.
+  assert.deepEqual(segLabels(container, '__objective__'), ['done']);
+  const asOf = container.querySelector('[data-testid="text-tl-as-of"]');
+  assert.equal(asOf.textContent, 'ao vivo', 'starts live');
+
+  const slider = container.querySelector('[data-testid="slider-tl-time-travel"]');
+  assert.ok(slider, 'time-travel slider rendered (distinct atimes)');
+
+  // Travel to before the second op: only 'pending' should remain.
+  slider.value = String(base);
+  fire(slider, 'change');
+
+  assert.deepEqual(segLabels(container, '__objective__'), ['pending'],
+    'as-of the first atime, only the original value is shown');
+  const asOf2 = container.querySelector('[data-testid="text-tl-as-of"]');
+  assert.equal(asOf2.textContent, formatInstant(base),
+    'as-of label shows the travelled instant, not "ao vivo"');
+
+  // The "live" button returns to the latest state.
+  container.querySelector('[data-testid="button-tl-live"]').click();
+  assert.deepEqual(segLabels(container, '__objective__'), ['done'],
+    'live button restores the latest value');
+});
+
+test('renderDatapotTimeline: no slider when every op shares one atime', () => {
+  const log = createOpLog();
+  setInterval(log, 6, 'k', 'v', '2024-01-01T00:00:00Z', null);
+  const ops = opsForDatapot(log, 6, 'k');
+  for (const op of ops) op.atime = '2025-01-01T00:00:00.000Z';
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 6, attribute: 'k' });
+  assert.equal(container.querySelector('[data-testid="slider-tl-time-travel"]'), null,
+    'slider is suppressed when atimeMin === atimeMax');
+});
+
+/* --------------------------- zoom / pan / fit ----------------------------- */
+
+test('renderDatapotTimeline: zoom-in narrows the axis span, fit restores it', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const axisTicks = () => Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent);
+  const spanMs = () => {
+    const ticks = axisTicks();
+    return Date.parse(ticks[2].replace(' ', 'T') + ':00Z') -
+           Date.parse(ticks[0].replace(' ', 'T') + ':00Z');
+  };
+
+  const original = spanMs();
+  assert.ok(original > 0, 'auto-fit produces a positive axis span');
+
+  container.querySelector('[data-testid="button-tl-zoom-in"]').click();
+  const zoomed = spanMs();
+  assert.ok(zoomed < original, 'zoom-in narrows the visible axis span');
+
+  container.querySelector('[data-testid="button-tl-zoom-out"]').click();
+  container.querySelector('[data-testid="button-tl-zoom-out"]').click();
+  assert.ok(spanMs() > zoomed, 'zoom-out widens the visible axis span');
+
+  // Fit returns to the auto-fit domain.
+  container.querySelector('[data-testid="button-tl-fit"]').click();
+  assert.equal(spanMs(), original, 'fit restores the original auto-fit span');
+});
+
+test('renderDatapotTimeline: pan shifts the axis window without changing its span', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const leftTick = () => container.querySelectorAll('.datapot-tl-axis-tick')[0].textContent;
+  const before = leftTick();
+
+  container.querySelector('[data-testid="button-tl-pan-right"]').click();
+  const after = leftTick();
+  assert.notEqual(after, before, 'panning right moves the left edge forward in time');
+  assert.ok(Date.parse(after.replace(' ', 'T') + ':00Z') >
+            Date.parse(before.replace(' ', 'T') + ':00Z'),
+    'left edge advances');
+});
+
+test('renderDatapotTimeline: a no-data datapot still renders controls and an empty axis', () => {
+  const log = createOpLog();
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 42, attribute: 'absent' });
+
+  assert.ok(container.querySelector('[data-testid="button-tl-zoom-in"]'),
+    'controls render even with no data');
+  assert.ok(container.querySelector('.datapot-tl-axis'), 'axis renders');
+  assert.equal(container.querySelectorAll('.datapot-tl-seg-label').length, 0,
+    'no value segments without data');
+  assert.equal(container.querySelector('[data-testid="slider-tl-time-travel"]'), null,
+    'no time-travel slider without recorded ops');
 });
