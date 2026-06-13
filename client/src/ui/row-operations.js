@@ -977,7 +977,7 @@ function generateTabsheetContainerHtml(st, row, colIdx, mode, labelTopDown, _vis
   const showLabel = att.show_label !== false;
   const tabsId = 'tabsheet-' + colIdx + '-' + Math.random().toString(36).slice(2, 8);
 
-  var html = '<div class="att-tabsheet-container att-tabsheet-' + position + '" data-tabsheet-id="' + tabsId + '">';
+  var html = '<div class="att-tabsheet-container att-tabsheet-' + position + '" data-tabsheet-id="' + tabsId + '" data-field-col="' + colIdx + '">';
   if (showLabel) {
     html += '<div class="att-tabsheet-label">' + escapeHtml(displayName) + '</div>';
   }
@@ -1040,7 +1040,7 @@ function generateAccordionContainerHtml(st, row, colIdx, mode, labelTopDown, _vi
   const displayName = getAttFullName(st, colIdx);
 
   var stateCls = collapsed ? ' collapsed' : ' expanded';
-  var html = '<div class="att-accordion-container' + stateCls + '">';
+  var html = '<div class="att-accordion-container' + stateCls + '" data-field-col="' + colIdx + '">';
   html += '<button type="button" class="att-accordion-header" aria-expanded="' + (collapsed ? 'false' : 'true') + '">';
   html += '<span class="att-accordion-arrow">' + (collapsed ? '▶' : '▼') + '</span>';
   html += '<span class="att-accordion-title">' + escapeHtml(displayName) + '</span>';
