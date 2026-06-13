@@ -13,6 +13,8 @@ import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
 import { getValueOptionsForColumn as getValueOptionsForColumnImpl } from '../core/options.js';
 import { createInputForType } from '../ui/cell-editors.js';
+import { getDistributionNames, getDistributionParams, getDistributionRangeWarning } from '../core/demo.js';
+import { createDistributionRowsEditor } from '../ui/distribution-rows.js';
 
 /** @const {number} Hold time (ms) before a structure-row touch becomes a drag. */
 const TOUCH_DRAG_LONG_PRESS_MS = 400;
@@ -5103,27 +5105,31 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           const dists = pendingHas
             ? pendingChanges[idx].att.demo_data_distributions
             : (currentAtt ? currentAtt.demo_data_distributions : null);
-          const lines = formatDemoDistributionSummary(dists);
+          const presets = Array.isArray(dists) ? dists : [];
 
-          if (lines.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'structure-section-hint';
-            empty.textContent = pendingHas
-              ? t('relation.structure.demo_dist_cleared')
-              : t('relation.structure.demo_dist_none');
-            content.appendChild(empty);
-            return;
-          }
+          const numCfg = (currentAtt && currentAtt.number) || {};
 
-          const list = document.createElement('ul');
-          list.className = 'structure-demo-dist-list';
-          list.style.cssText = 'margin:4px 0;padding-left:18px;font-size:12px;';
-          lines.forEach(line => {
-            const li = document.createElement('li');
-            li.textContent = line;
-            list.appendChild(li);
+          // Editable distribution-rows mix, sharing its UI with the "Generate
+          // data" dialog. Edits stage onto pendingChanges and persist via the
+          // normal structure save path (applyAllStructureChanges).
+          let distEditor;
+          distEditor = createDistributionRowsEditor({
+            distNames: getDistributionNames(),
+            presets,
+            numberMin: numCfg.min != null ? numCfg.min : null,
+            numberMax: numCfg.max != null ? numCfg.max : null,
+            getDistributionParams,
+            getDistributionRangeWarning,
+            t,
+            tf,
+            onChange: () => {
+              ensureChanges();
+              const out = distEditor.getDistributions();
+              pendingChanges[idx].att.demo_data_distributions = out.length > 0 ? out : null;
+            }
           });
-          content.appendChild(list);
+          distEditor.element.style.paddingLeft = '0';
+          content.appendChild(distEditor.element);
 
           const clearBtn = document.createElement('button');
           clearBtn.type = 'button';
