@@ -20,6 +20,7 @@ import {
   pipelineToPortable,
   pipelineFromPortable,
   validatePipeline,
+  executeSetOp,
 } from '../client/src/ui/advanced-search.js';
 
 /** Builds a minimal relation state object. */
@@ -333,4 +334,105 @@ test('validatePipeline reports invalid regex criteria via regexErrors', () => {
   assert.equal(missingColumns.length, 0);
   assert.equal(regexErrors.length, 1);
   assert.ok(regexErrors[0].includes('[unterminated'));
+});
+
+/**
+ * Execution-level coverage for the set operations. Rows are plain arrays indexed
+ * by column position (matching how executeSetOp reads `st.relation.items[i]`).
+ * The "other" relation shares the id/name columns so rows match across both.
+ */
+function makeSetOpFixture() {
+  // Current relation: rows 1..3.
+  const st = {
+    columnNames: ['id', 'name', 'age'],
+    columnTypes: ['int', 'string', 'int'],
+    relation: {
+      columns: { id: {}, name: {}, age: {} },
+      items: [
+        [1, 'Ann', 30],
+        [2, 'Bob', 25],
+        [3, 'Cleo', 40],
+      ],
+    },
+  };
+  // Other relation shares id+name; one row (Bob) overlaps, two are new.
+  // Columns are intentionally in a DIFFERENT order to exercise the name-based
+  // shared-column mapping (id at index 1, name at index 0).
+  const other = {
+    columns: { name: {}, id: {}, city: {} },
+    items: [
+      ['Bob', 2, 'Paris'],   // overlaps current row 2 on shared id+name
+      ['Dan', 4, 'Rome'],    // new
+      ['Eve', 5, 'Berlin'],  // new
+    ],
+  };
+  setAdvancedSearchDeps({
+    all_entities: { Other: other },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
+  return { st, other };
+}
+
+function restoreSetOpDeps() {
+  setAdvancedSearchDeps({
+    all_entities: { Other: otherRelation },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
+}
+
+test('executeSetOp union merges deduplicated rows from both relations', () => {
+  const { st } = makeSetOpFixture();
+  try {
+    const op = { setOp: 'union', withRelation: 'Other' };
+    const current = [0, 1, 2];
+    const result = executeSetOp(st, op, current);
+
+    // The three original rows are kept, plus the two non-overlapping foreign
+    // rows (Dan, Eve). The overlapping foreign row (Bob) reuses index 1.
+    assert.equal(result.length, 5, 'union should yield 3 current + 2 new rows');
+    assert.deepEqual(result, [0, 1, 2, 3, 4]);
+
+    // The two new rows are materialized into the current relation's layout,
+    // copying only the shared id/name columns; the non-shared "age" stays empty.
+    assert.equal(st.relation.items.length, 5);
+    assert.deepEqual(st.relation.items[3], [4, 'Dan', undefined]);
+    assert.deepEqual(st.relation.items[4], [5, 'Eve', undefined]);
+
+    // Re-running the same union must NOT duplicate the already-merged rows.
+    const again = executeSetOp(st, op, [0, 1, 2, 3, 4]);
+    assert.deepEqual(again, [0, 1, 2, 3, 4]);
+    assert.equal(st.relation.items.length, 5, 'repeat union must not grow the data');
+  } finally {
+    restoreSetOpDeps();
+  }
+});
+
+test('executeSetOp intersection keeps only rows matched in the other relation', () => {
+  const { st } = makeSetOpFixture();
+  try {
+    const result = executeSetOp(st, { setOp: 'intersection', withRelation: 'Other' }, [0, 1, 2]);
+    // Only Bob (index 1) exists in both relations on the shared columns.
+    assert.deepEqual(result, [1]);
+    assert.equal(st.relation.items.length, 3, 'intersection must not mutate items');
+  } finally {
+    restoreSetOpDeps();
+  }
+});
+
+test('executeSetOp difference keeps only rows absent from the other relation', () => {
+  const { st } = makeSetOpFixture();
+  try {
+    const result = executeSetOp(st, { setOp: 'difference', withRelation: 'Other' }, [0, 1, 2]);
+    // Ann (0) and Cleo (2) are not in Other; Bob (1) is removed.
+    assert.deepEqual(result, [0, 2]);
+    assert.equal(st.relation.items.length, 3, 'difference must not mutate items');
+  } finally {
+    restoreSetOpDeps();
+  }
 });

@@ -593,7 +593,12 @@ export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
  * Executes a set operation (union, intersection, or difference) between the
  * current relation's rows and another relation's rows, matched on shared columns.
  *
- * - union: returns currentIndices unchanged (no actual merging of rows from the other relation).
+ * - union: returns the deduplicated combination of the current rows and the other
+ *   relation's rows. Foreign rows that have no match among the current relation's
+ *   rows (on the shared columns) are materialized into the current relation's
+ *   column layout, appended to `st.relation.items`, and their indices added to the
+ *   result. Foreign rows that match an existing row reuse that existing row's
+ *   index instead of being duplicated, so repeated executions never grow the data.
  * - intersection: keeps only rows that have a matching row in the other relation.
  * - difference: keeps only rows that do NOT have a matching row in the other relation.
  *
@@ -601,22 +606,42 @@ export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
  * @param {Object} op - { setOp: 'union'|'intersection'|'difference', withRelation: string }.
  * @param {number[]} currentIndices - Current row indices.
  * @returns {number[]} Resulting row indices after the set operation.
- *
- * @issue The 'union' operation simply returns currentIndices without merging rows
- *   from the other relation, which means it behaves as a no-op rather than a true union.
- * @issue `otherResolved` is computed but unused — the matching uses `findSharedColumns`'s
- *   `shared` result, which stores indices already.
  */
 export function executeSetOp(st, op, currentIndices) {
   const otherRelation = getAllEntities()[op.withRelation];
   if (!otherRelation || !otherRelation.items) return currentIndices;
   const { shared } = findSharedColumns(st, otherRelation);
   if (shared.length === 0) return currentIndices;
-  const otherResolved = resolveAttColumns(otherRelation.columns);
   const otherItems = otherRelation.items;
 
   if (op.setOp === 'union') {
-    return currentIndices;
+    const items = st.relation.items;
+    const colCount = (st.columnNames || []).length;
+    const resultIndices = currentIndices.slice();
+    const inResult = new Set(currentIndices);
+    // Compare each foreign row against the FULL set of current rows (not just
+    // the rows currently in the result) so the same foreign row is never
+    // materialized twice across repeated executions of the pipeline.
+    const existingRows = items.slice();
+    for (const oRow of otherItems) {
+      const matchIdx = existingRows.findIndex(r => rowMatchesOnColumns(r, oRow, shared));
+      if (matchIdx !== -1) {
+        // The foreign row already exists in the current relation: include that
+        // existing row in the result rather than duplicating it.
+        if (!inResult.has(matchIdx)) { resultIndices.push(matchIdx); inResult.add(matchIdx); }
+        continue;
+      }
+      // Materialize the foreign row in the current relation's column layout,
+      // copying across only the shared columns; non-shared columns stay empty.
+      const newRow = new Array(colCount).fill(undefined);
+      for (const sc of shared) newRow[sc.leftIdx] = oRow[sc.rightIdx];
+      const newIdx = items.length;
+      items.push(newRow);
+      existingRows.push(newRow);
+      resultIndices.push(newIdx);
+      inResult.add(newIdx);
+    }
+    return resultIndices.sort((a, b) => a - b);
   }
   if (op.setOp === 'intersection') {
     return currentIndices.filter(i => {
