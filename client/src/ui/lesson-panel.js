@@ -40,16 +40,26 @@ function disarmMilestone() {
   _armed = null;
 }
 
+/**
+ * Event-type gate shared by the custom (sort) and synchronous match paths:
+ * does this event's type belong to the milestone's `on` list, and (for keydown)
+ * does the pressed key match the milestone's `key` filter? Pure; exported for
+ * tests.
+ */
+export function milestoneEventArmed(m, e) {
+  if (!m || !m.on) return false;
+  const candidate = e.type === 'mouseover' ? 'mouseenter' : e.type;
+  if (m.on.indexOf(candidate) === -1) return false;
+  if (candidate === 'keydown' && m.key && m.key.indexOf(e.key) === -1) return false;
+  return true;
+}
+
 function onDetectorEvent(e) {
   if (!_armed) return;
   if (_deps.isDemoActive && _deps.isDemoActive()) return;
 
   const m = _armed.milestone;
-  if (!m || !m.on) return;
-
-  const candidate = e.type === 'mouseover' ? 'mouseenter' : e.type;
-  if (m.on.indexOf(candidate) === -1) return;
-  if (candidate === 'keydown' && m.key && m.key.indexOf(e.key) === -1) return;
+  if (!milestoneEventArmed(m, e)) return;
 
   if (m.custom) {
     const th = e.target && e.target.closest && e.target.closest('.relation-th-sortable');
@@ -67,7 +77,7 @@ function onDetectorEvent(e) {
   if (milestoneSyncMatch(m, e)) fireArmed(_armed);
 }
 
-function milestoneSyncMatch(m, e) {
+export function milestoneSyncMatch(m, e) {
   if (m.outside) {
     for (let i = 0; i < m.outside.length; i++) {
       if (e.target.closest && e.target.closest(m.outside[i])) return false;
@@ -96,7 +106,7 @@ function milestoneSyncMatch(m, e) {
   return true;
 }
 
-function checkSortCustom(custom, col, shift, st) {
+export function checkSortCustom(custom, col, shift, st) {
   const crit = (st && st.sortCriteria) || [];
   if (custom === 'sort_clear') return crit.length === 0;
   if (custom === 'sort_simple') {

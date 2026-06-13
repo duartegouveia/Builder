@@ -22,6 +22,10 @@ The entity (inline Guide cell), not `.local/guides.json`, is the source of truth
 - `waitForElement(selector, timeout)` polls (no magic waits); missing targets are logged + skipped (toast `relation.demo.steps_skipped`), never thrown. Empty-step guides show `relation.demo.no_visual`.
 - Demo closes the panel, walks the ghost cursor, then reopens on the same lesson via the `reopenLessonPanel(lessonId, st)` dep (→ `openLessonPanelOnLesson`), which re-arms the milestone.
 
+## Tests
+- Suite runs on Node's built-in runner (`npm test` → `node --test test/`), no extra deps (project is plain JS, no framework). Detector predicates `milestoneEventArmed`/`milestoneSyncMatch`/`checkSortCustom` are exported from lesson-panel.js purely for testing; tiny DOM doubles in `test/helpers/fake-dom.js`.
+- A structural guard validates every `interface_class_action` Guide cell. Non-obvious valid shapes the guard must keep allowing: sort `custom` milestones also carry a `target` (column header, for the demo); a keydown milestone may have only a `key` filter and no selector ("press Escape anywhere"). So custom+target is fine; `outside`+`target` is the only mutually-exclusive pair.
+
 ## Progress persistence
 - Server `/api/progress` (server/progress/, isolated like feedback/sync) is durable; localStorage is a cache. Merge policy is **union** (completed sets only added, score = max) so a cleared client recovers and two tabs don't clobber. Client pushes after every completion, pulls + re-renders on panel open.
 - Migration is **schema-version keyed** (`lesson_schema_version`), never fixed-record-id checks (the old `migrateOrphanAction2`/`-2` hack is gone).
