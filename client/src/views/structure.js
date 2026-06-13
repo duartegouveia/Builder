@@ -119,8 +119,6 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
         if (valEl.dataset.valMode === 'multi') {
           try { value = JSON.parse(valEl.dataset.values || '[]'); } catch (e) { value = []; }
           if (!Array.isArray(value)) value = [];
-        } else if (valEl.dataset.valMode === 'options') {
-          if (valEl.value !== '') value = [valEl.value];
         } else {
           value = valEl.value.split(',').map(s => s.trim()).filter(s => s !== '');
         }
