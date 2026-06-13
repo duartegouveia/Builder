@@ -25,6 +25,20 @@ global.Node = dom.window.Node;
 global.HTMLElement = dom.window.HTMLElement;
 global.localStorage = dom.window.localStorage;
 
+/**
+ * Minimal FileReader stub: the editor only uses readAsDataURL + onload + result.
+ * readAsDataURL synchronously yields a fixed data URL and invokes onload, which
+ * mirrors a successful read of a small in-limit image.
+ */
+const DATA_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==';
+class FakeFileReader {
+  readAsDataURL() {
+    this.result = DATA_URL;
+    if (typeof this.onload === 'function') this.onload();
+  }
+}
+global.FileReader = FakeFileReader;
+
 const { openDeckEditor } = await import('../client/src/material/deck-editor.js');
 const { tUI } = await import('../client/src/material/i18n.js');
 
@@ -89,6 +103,34 @@ test('oversized upload is rejected with the localized message; src stays empty',
   assert.equal(errLine.textContent, tUI('material.editor.image_too_large'));
   assert.notEqual(errLine.style.display, 'none', 'error line is visible');
   assert.equal(srcInput.value, '', 'src input was not populated');
+
+  resetDom();
+});
+
+/* ---------------------------------------------------- valid upload (read) */
+
+test('an in-limit upload is read as a data URL into src, preview and slide.image', () => {
+  const { card, image } = openWithSlide({ title: 'D', slides: [{ title: 'S' }] });
+  const srcInput = image.querySelector('[data-testid="input-slide-image-src"]');
+  const fileInput = image.querySelector('[data-testid="input-slide-image-file"]');
+  const errLine = image.querySelector('.mat-ed__image-err');
+  const preview = image.querySelector('.mat-ed__image-preview');
+
+  assert.equal(srcInput.value, '', 'precondition: src empty');
+  assert.equal(preview.style.display, 'none', 'precondition: preview hidden');
+
+  // 1 MB < the 2 MB cap; the stubbed FileReader yields DATA_URL on read.
+  const smallFile = { size: 1024 * 1024, name: 'small.png' };
+  Object.defineProperty(fileInput, 'files', { value: [smallFile], configurable: true });
+  fire(fileInput, 'change');
+
+  assert.equal(srcInput.value, DATA_URL, 'src input populated with the data URL');
+  assert.equal(errLine.style.display, 'none', 'no error shown');
+  assert.equal(preview.getAttribute('src'), DATA_URL, 'preview points at the data URL');
+  assert.notEqual(preview.style.display, 'none', 'preview is visible');
+
+  const read = card._read();
+  assert.equal(read.image.src, DATA_URL, 'slide.image carries the embedded data URL');
 
   resetDom();
 });
