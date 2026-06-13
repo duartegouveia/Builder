@@ -4,19 +4,150 @@ let _deps = {};
 let _panelOpen = false;
 let _currentLessonId = null;
 let _currentActionIdx = 0;
-let _activeSetupActionId = null;
+let _lastSt = null;
 
 export function setLessonPanelDeps(deps) {
   _deps = deps;
 }
 
-function teardownActiveAction() {
-  if (_activeSetupActionId !== null) {
-    var fn = window['__teardown_' + _activeSetupActionId];
-    if (typeof fn === 'function') {
-      try { fn(); } catch (e) { console.error('Teardown error for action', _activeSetupActionId, e); }
+/* ----------------------------------------------------------------------------
+ * Central milestone detector.
+ *
+ * One managed set of delegated capture-phase listeners (installed lazily, never
+ * removed once installed) inspects every event against the single currently
+ * "armed" milestone. Arming/disarming is just a variable swap — no per-action
+ * window globals, no per-action listeners to leak. Switching lessons or closing
+ * the panel disarms, so no orphan handlers remain.
+ * ------------------------------------------------------------------------- */
+
+const _LISTEN_EVENTS = [
+  'click', 'change', 'input', 'keydown', 'mouseup', 'mousedown',
+  'dblclick', 'contextmenu', 'focusin', 'focus', 'mouseover'
+];
+
+let _armed = null;            // { milestone, actionId, lessonId, st }
+let _detectorInstalled = false;
+
+function installDetector() {
+  if (_detectorInstalled) return;
+  _LISTEN_EVENTS.forEach(type => {
+    document.addEventListener(type, onDetectorEvent, true);
+  });
+  _detectorInstalled = true;
+}
+
+function disarmMilestone() {
+  _armed = null;
+}
+
+function onDetectorEvent(e) {
+  if (!_armed) return;
+  if (_deps.isDemoActive && _deps.isDemoActive()) return;
+
+  const m = _armed.milestone;
+  if (!m || !m.on) return;
+
+  const candidate = e.type === 'mouseover' ? 'mouseenter' : e.type;
+  if (m.on.indexOf(candidate) === -1) return;
+  if (candidate === 'keydown' && m.key && m.key.indexOf(e.key) === -1) return;
+
+  if (m.custom) {
+    const th = e.target && e.target.closest && e.target.closest('.relation-th-sortable');
+    const col = th ? parseInt(th.dataset.col, 10) : NaN;
+    const shift = !!e.shiftKey;
+    const snap = _armed;
+    // Defer so the app's own bubble-phase handler updates st.sortCriteria first.
+    setTimeout(() => {
+      if (_armed !== snap) return;
+      if (checkSortCustom(m.custom, col, shift, snap.st)) fireArmed(snap);
+    }, 40);
+    return;
+  }
+
+  if (milestoneSyncMatch(m, e)) fireArmed(_armed);
+}
+
+function milestoneSyncMatch(m, e) {
+  if (m.outside) {
+    for (let i = 0; i < m.outside.length; i++) {
+      if (e.target.closest && e.target.closest(m.outside[i])) return false;
     }
-    _activeSetupActionId = null;
+    if (m.requires && !document.querySelector(m.requires)) return false;
+    return true;
+  }
+
+  if (m.target) {
+    let el = null;
+    if (m.match === 'closest') {
+      el = e.target.closest ? e.target.closest(m.target) : null;
+    } else {
+      el = (e.target.matches && e.target.matches(m.target)) ? e.target : null;
+    }
+    if (!el) return false;
+    if (m.nonEmptyValue) {
+      const v = el.value;
+      if (v == null || String(v).trim() === '') return false;
+    }
+    if (m.requires && !document.querySelector(m.requires)) return false;
+    return true;
+  }
+
+  if (m.requires && !document.querySelector(m.requires)) return false;
+  return true;
+}
+
+function checkSortCustom(custom, col, shift, st) {
+  const crit = (st && st.sortCriteria) || [];
+  if (custom === 'sort_clear') return crit.length === 0;
+  if (custom === 'sort_simple') {
+    if (shift || isNaN(col)) return false;
+    return !!crit.find(c => c.column === col);
+  }
+  if (custom === 'sort_multi') {
+    if (!shift) return false;
+    return crit.length >= 2;
+  }
+  if (isNaN(col)) return false;
+  const hit = crit.find(c => c.column === col);
+  if (custom === 'sort_asc') return !!(hit && hit.direction === 'asc');
+  if (custom === 'sort_desc') return !!(hit && hit.direction === 'desc');
+  if (custom === 'sort_remove') return !hit;
+  return false;
+}
+
+function fireArmed(armed) {
+  if (_armed === armed) _armed = null;
+  completeActionFlow(armed.actionId, armed.lessonId, armed.st);
+}
+
+/**
+ * Arms the milestone for the first not-yet-completed action of the current
+ * lesson. Actions without a usable milestone descriptor are logged (a broken
+ * step is surfaced, not silently ignored).
+ */
+function armMilestoneForCurrentAction(st) {
+  disarmMilestone();
+  if (!_currentLessonId) return;
+
+  const actions = getActionsForLesson(_currentLessonId);
+  const completedActions = getCompletedActions();
+  const actionCols = getActionColumns();
+  const idIdx = actionCols['ID'];
+  const guideIdx = actionCols['Guide'];
+
+  for (let i = 0; i < actions.length; i++) {
+    const actionId = actions[i][idIdx];
+    if (completedActions[actionId]) continue;
+
+    const guide = guideIdx != null ? actions[i][guideIdx] : null;
+    const milestone = (guide && typeof guide === 'object' && guide.milestone) ? guide.milestone : null;
+    if (milestone && Array.isArray(milestone.on) && milestone.on.length) {
+      installDetector();
+      _armed = { milestone: milestone, actionId: actionId, lessonId: _currentLessonId, st: st };
+    } else {
+      console.warn('[lessons] action has no usable milestone; auto-completion disabled for action', actionId);
+    }
+    break;
   }
 }
 
@@ -149,6 +280,7 @@ export function markActionCompleted(actionId) {
   if (!completed[actionId]) {
     completed[actionId] = new Date().toISOString();
     localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
+    pushProgressToServer();
   }
 }
 
@@ -164,6 +296,7 @@ function markLessonCompleted(lessonId, points) {
     const score = getInterfaceScore();
     setInterfaceScore(score + points);
     localStorage.setItem('lesson_completed_lessons', JSON.stringify(completed));
+    pushProgressToServer();
   }
 }
 
@@ -287,26 +420,93 @@ function getStatusIcon(lessonId) {
 
 let _suppressNextToggle = false;
 
-function migrateOrphanAction2() {
+/* ----------------------------------------------------------------------------
+ * Progress persistence.
+ *
+ * Server (`/api/progress`) is the durable store; localStorage is a cache so the
+ * UI renders instantly and works offline. On open we pull the server copy and
+ * union it into the cache; on every change we push the cache to the server.
+ * Migration is keyed by schema version (no fixed-id checks).
+ * ------------------------------------------------------------------------- */
+
+const LESSON_SCHEMA_VERSION = 2;
+
+function runClientMigration() {
   try {
-    if (localStorage.getItem('lesson_v2_migrated')) return;
-    var actionsRaw = localStorage.getItem('lesson_completed_actions');
-    var lessonsRaw = localStorage.getItem('lesson_completed_lessons');
-    var actions = actionsRaw ? JSON.parse(actionsRaw) : {};
-    var lessons = lessonsRaw ? JSON.parse(lessonsRaw) : {};
-    if (actions['-2'] && !lessons['2']) {
-      delete actions['-2'];
-      localStorage.setItem('lesson_completed_actions', JSON.stringify(actions));
-    }
-    localStorage.setItem('lesson_v2_migrated', '1');
+    const stored = parseInt(localStorage.getItem('lesson_schema_version') || '0', 10);
+    if (stored >= LESSON_SCHEMA_VERSION) return;
+    // Future structure-only migrations (keyed by version, never by record id)
+    // would run here. v2 introduces the declarative milestone model and the
+    // server-backed store; no destructive data change is needed.
+    localStorage.setItem('lesson_schema_version', String(LESSON_SCHEMA_VERSION));
   } catch (e) {
-    console.error('lesson v2 migration error', e);
+    console.error('[lessons] client migration error', e);
   }
 }
 
+function mergeServerProgressIntoCache(data) {
+  if (!data || typeof data !== 'object') return false;
+  const localActions = getCompletedActions();
+  const localLessons = getCompletedLessons();
+  const srvActions = data.completedActions || {};
+  const srvLessons = data.completedLessons || {};
+  let changed = false;
+
+  Object.keys(srvActions).forEach(k => {
+    if (!localActions[k]) { localActions[k] = srvActions[k]; changed = true; }
+  });
+  Object.keys(srvLessons).forEach(k => {
+    if (!localLessons[k]) { localLessons[k] = srvLessons[k]; changed = true; }
+  });
+
+  localStorage.setItem('lesson_completed_actions', JSON.stringify(localActions));
+  localStorage.setItem('lesson_completed_lessons', JSON.stringify(localLessons));
+
+  const srvScore = typeof data.score === 'number' ? data.score : 0;
+  const localScore = getInterfaceScore();
+  if (srvScore > localScore) { setInterfaceScore(srvScore); changed = true; }
+
+  return changed;
+}
+
+function pushProgressToServer() {
+  try {
+    const payload = {
+      username: getUsername(),
+      version: LESSON_SCHEMA_VERSION,
+      score: getInterfaceScore(),
+      completedActions: getCompletedActions(),
+      completedLessons: getCompletedLessons()
+    };
+    fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  } catch (e) { /* offline: cache still holds the truth */ }
+}
+
+function syncProgressFromServer() {
+  let url;
+  try {
+    url = '/api/progress?username=' + encodeURIComponent(getUsername());
+  } catch (e) { return; }
+  fetch(url)
+    .then(res => (res && res.ok) ? res.json() : null)
+    .then(data => {
+      const changed = mergeServerProgressIntoCache(data);
+      if (changed && _panelOpen) {
+        const panel = document.querySelector('.lesson-panel');
+        if (panel) renderPanelContent(panel, _lastSt);
+      }
+    })
+    .catch(err => console.warn('[lessons] progress sync failed', err));
+}
+
 function openPanelInternal(st) {
-  migrateOrphanAction2();
+  runClientMigration();
   _panelOpen = true;
+  syncProgressFromServer();
 
   let panel = document.querySelector('.lesson-panel');
   if (panel) panel.remove();
@@ -320,7 +520,7 @@ function openPanelInternal(st) {
 }
 
 export function openLessonPanelOnLesson(lessonId, st) {
-  teardownActiveAction();
+  disarmMilestone();
   _currentLessonId = String(lessonId);
   _currentActionIdx = 0;
 
@@ -358,7 +558,7 @@ export function showLessonPanel(st) {
 }
 
 export function closeLessonPanel() {
-  teardownActiveAction();
+  disarmMilestone();
   _panelOpen = false;
   _currentLessonId = null;
   _currentActionIdx = 0;
@@ -371,6 +571,7 @@ export function isLessonPanelOpen() {
 }
 
 function renderPanelContent(panel, st) {
+  _lastSt = st;
   const score = getInterfaceScore();
   const level = getLevelForScore(score);
   const nextThreshold = getNextLevelThreshold(score);
@@ -596,7 +797,7 @@ function attachPanelEvents(panel, st) {
 
   panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
     item.addEventListener('click', () => {
-      teardownActiveAction();
+      disarmMilestone();
       _currentLessonId = item.dataset.lessonId;
       _currentActionIdx = 0;
       renderPanelContent(panel, st);
@@ -628,7 +829,7 @@ function attachPanelEvents(panel, st) {
   }
 
   panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
-    teardownActiveAction();
+    disarmMilestone();
     _currentLessonId = null;
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
@@ -643,41 +844,18 @@ function attachPanelEvents(panel, st) {
       const actions = getActionsForLesson(_currentLessonId);
       if (actions[actionIdx] && _deps.enterDemoMode) {
         const actionCols = getActionColumns();
-        teardownActiveAction();
+        disarmMilestone();
         _deps.enterDemoMode(actions[actionIdx], actionCols, _currentLessonId, st);
       }
     });
   });
 
   if (_currentLessonId) {
-    teardownActiveAction();
-    const actions = getActionsForLesson(_currentLessonId);
-    const completedActions = getCompletedActions();
-    const actionCols = getActionColumns();
-    const actionIdIdx = actionCols['ID'];
-    const setupCodeIdx = actionCols['SetupCode'];
-    for (let i = 0; i < actions.length; i++) {
-      const actionId = actions[i][actionIdIdx];
-      if (!completedActions[actionId]) {
-        const setupCode = actions[i][setupCodeIdx] || '';
-        if (setupCode) {
-          try {
-            const fn = new Function('st', 'document', 'window', 'return (async () => {\n' + setupCode + '\n})()');
-            fn(st, document, window).catch(function(err) {
-              console.error('SetupCode async error for action', actionId, err);
-            });
-            _activeSetupActionId = actionId;
-          } catch (err) {
-            console.error('SetupCode auto-run error:', err);
-          }
-        }
-        break;
-      }
-    }
+    armMilestoneForCurrentAction(st);
   }
 
   panel.querySelector('.lesson-restart-btn')?.addEventListener('click', () => {
-    teardownActiveAction();
+    disarmMilestone();
     const actions = getActionsForLesson(_currentLessonId);
     const actionCols = getActionColumns();
     const actionIdIdx = actionCols['ID'];
@@ -686,6 +864,7 @@ function attachPanelEvents(panel, st) {
       delete completed[a[actionIdIdx]];
     });
     localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
+    pushProgressToServer();
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
   });
@@ -706,8 +885,7 @@ export function shouldShowLessonIcon() {
 }
 
 export function completeActionFlow(actionId, lessonId, st) {
-  var teardownFn = window['__teardown_' + actionId];
-  if (typeof teardownFn === 'function') teardownFn();
+  disarmMilestone();
 
   markActionCompleted(actionId);
 

@@ -2947,6 +2947,8 @@ window.RELATION_TRANSLATIONS = {
   "relation.demo.in_progress": { pt: "Demonstração em curso...", en: "Demo in progress...", es: "Demostración en curso...", fr: "Démonstration en cours...", it: "Dimostrazione in corso...", de: "Demo läuft..." },
   "relation.demo.repeat": { pt: "Repetir", en: "Repeat", es: "Repetir", fr: "Répéter", it: "Ripeti", de: "Wiederholen" },
   "relation.demo.your_turn": { pt: "Agora é a tua vez", en: "Now it's your turn", es: "Ahora es tu turno", fr: "Maintenant c'est ton tour", it: "Ora tocca a te", de: "Jetzt bist du dran" },
+  "relation.demo.steps_skipped": { pt: "Alguns passos da demonstração não puderam ser mostrados", en: "Some demo steps could not be shown", es: "Algunos pasos de la demostración no se pudieron mostrar", fr: "Certaines étapes de la démonstration n'ont pas pu être affichées", it: "Alcuni passaggi della dimostrazione non sono stati mostrati", de: "Einige Demo-Schritte konnten nicht angezeigt werden" },
+  "relation.demo.no_visual": { pt: "Esta ação não tem demonstração visual — experimenta tu mesmo", en: "This action has no visual demo — try it yourself", es: "Esta acción no tiene demostración visual — pruébalo tú mismo", fr: "Cette action n'a pas de démonstration visuelle — essaie toi-même", it: "Questa azione non ha una dimostrazione visiva — provala tu", de: "Diese Aktion hat keine visuelle Demo — probiere es selbst" },
 
   // ─── SCORING & LEVELS ─────────────────────────────────────
   "relation.lessons.current_level": { pt: "Nível atual", en: "Current level", es: "Nivel actual", fr: "Niveau actuel", it: "Livello attuale", de: "Aktuelles Level" },
@@ -2961,9 +2963,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.entity.summary": { pt: "Resumo", en: "Summary", es: "Resumen", fr: "Résumé", it: "Sommario", de: "Zusammenfassung" },
   "relation.entity.class": { pt: "Aula", en: "Class", es: "Clase", fr: "Cours", it: "Classe", de: "Klasse" },
   "relation.entity.context": { pt: "Contexto", en: "Context", es: "Contexto", fr: "Contexte", it: "Contesto", de: "Kontext" },
-  "relation.entity.setup_code": { pt: "Código de Preparação", en: "SetupCode", es: "Código de Preparación", fr: "Code de Préparation", it: "Codice di Preparazione", de: "Vorbereitungscode" },
-  "relation.entity.demo_code": { pt: "Código de Demonstração", en: "DemoCode", es: "Código de Demostración", fr: "Code de Démonstration", it: "Codice di Dimostrazione", de: "Democode" },
-  "relation.entity.teardown_code": { pt: "Código de Finalização", en: "TeardownCode", es: "Código de Finalización", fr: "Code de Nettoyage", it: "Codice di Smontaggio", de: "Bereinigungscode" },
+  "relation.entity.guide": { pt: "Guia", en: "Guide", es: "Guía", fr: "Guide", it: "Guida", de: "Anleitung" },
   "relation.entity.username": { pt: "Utilizador", en: "Username", es: "Usuario", fr: "Utilisateur", it: "Utente", de: "Benutzername" },
   "relation.entity.action": { pt: "Ação", en: "Action", es: "Acción", fr: "Action", it: "Azione", de: "Aktion" },
   "relation.entity.start_date": { pt: "Data de Início", en: "StartDate", es: "Fecha de Inicio", fr: "Date de Début", it: "Data di Inizio", de: "Startdatum" },

@@ -59,8 +59,8 @@ import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateN
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
 import { setFeedbackManagerDeps, showFeedbackManager } from './ui/feedback-manager.js';
-import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, shouldShowLessonIcon, markActionCompleted, completeActionFlow } from './ui/lesson-panel.js';
-import { setDemoModeDeps, enterDemoMode, exitDemoMode } from './ui/demo-mode.js';
+import { setLessonPanelDeps, showLessonPanel, closeLessonPanel, openLessonPanelOnLesson, shouldShowLessonIcon } from './ui/lesson-panel.js';
+import { setDemoModeDeps, enterDemoMode, exitDemoMode, isDemoActive } from './ui/demo-mode.js';
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
 import { initSyncPanel } from './ui/sync-panel.js';
@@ -5162,22 +5162,15 @@ setLessonPanelDeps({
   showFeedbackDialog: showFeedbackDialog,
   enterDemoMode: enterDemoMode,
   showToast: showToast,
+  isDemoActive: isDemoActive,
   showLessonPanel: function(st) { showLessonPanel(st); }
 });
 
 setDemoModeDeps({
-  markActionCompleted: markActionCompleted,
   showToast: showToast,
   showLessonPanel: function(st) { showLessonPanel(st); },
   closeLessonPanel: closeLessonPanel,
-  completeActionFlow: function(actionId, lessonId, st) { completeActionFlow(actionId, lessonId, st || state); },
-  refreshLessonPanel: function(st) {
-    const panel = document.querySelector('.lesson-panel');
-    if (panel) {
-      closeLessonPanel();
-      showLessonPanel(st);
-    }
-  }
+  reopenLessonPanel: function(lessonId, st) { openLessonPanelOnLesson(lessonId, st || state); }
 });
 
 window.__relationState = state;
