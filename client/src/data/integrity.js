@@ -54,7 +54,7 @@ export const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean',
   'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
   'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
-  'qr_code', 'tabsheet', 'object', 'group',
+  'qr_code', 'tabsheet', 'accordion', 'object', 'group',
   'email', 'tel', 'url', 'i18n',
   'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
   'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
@@ -96,7 +96,7 @@ export const KNOWN_ATT_KEYS = new Set([
   'demo_data_use_ai', 'demo_data_relevant_attributes', 'demo_data_skip',
   'demo_data_fn', 'demo_data_distributions',
   'validations', 'conditions',
-  'number', 'group', 'tabsheet', 'object', 'html', 'button', 'qr_code', 'gps',
+  'number', 'group', 'tabsheet', 'accordion', 'object', 'html', 'button', 'qr_code', 'gps',
   'credit_card', 'bank_account', 'regexp', 'guid', 'ulid',
   'fid', 'isbn_sites', 'code',
   'in_group', 'filters', 'allow_new', 'allow_new_fast',
@@ -344,17 +344,17 @@ export function checkRelationIntegrity(relation, path = 'root') {
           issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é um atributo att.` });
         } else {
           const targetActiveKind = targetDef._active_kind || targetDef.attribute_kind[0];
-          if (targetActiveKind !== 'group') {
-            issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é do kind "group" (é "${targetActiveKind}").` });
+          if (targetActiveKind !== 'group' && targetActiveKind !== 'tabsheet' && targetActiveKind !== 'accordion') {
+            issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é um contentor (group/tabsheet/accordion) (é "${targetActiveKind}").` });
           }
         }
       }
     }
     const activeKind = kind._active_kind || kind.attribute_kind[0];
-    if (activeKind === 'group' && kind.group && Array.isArray(kind.group.dynamic_items)) {
-      kind.group.dynamic_items.forEach(memberName => {
+    if ((activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') && kind[activeKind] && Array.isArray(kind[activeKind].dynamic_items)) {
+      kind[activeKind].dynamic_items.forEach(memberName => {
         if (!columnNames.includes(memberName)) {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (group): dynamic_items contém "${memberName}" que não existe como coluna.` });
+          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): dynamic_items contém "${memberName}" que não existe como coluna.` });
         }
       });
     }

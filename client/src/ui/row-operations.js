@@ -567,6 +567,12 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
     if (activeKind === 'group') {
       return generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown);
     }
+    if (activeKind === 'tabsheet') {
+      return generateTabsheetContainerHtml(st, row, colIdx, mode, labelTopDown);
+    }
+    if (activeKind === 'accordion') {
+      return generateAccordionContainerHtml(st, row, colIdx, mode, labelTopDown);
+    }
   }
 
   var html = '';
@@ -751,27 +757,206 @@ function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visite
     html += '<div class="att-group-empty">' + t('relation.group.empty') + '</div>';
   } else {
     for (var i = 0; i < dynamicItems.length; i++) {
-      var memberName = dynamicItems[i];
-      var memberIdx = st.columnNames.indexOf(memberName);
+      var memberIdx = st.columnNames.indexOf(dynamicItems[i]);
       if (memberIdx === -1) continue;
-      var memberAtt = getAtt(st, memberIdx);
-      if (memberAtt && Array.isArray(memberAtt.attribute_kind)) {
-        var memberActiveKind = memberAtt._active_kind || memberAtt.attribute_kind[0];
-        if (memberActiveKind === 'group') {
-          html += '<div class="att-group-item">';
-          html += generateGroupContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
-          html += '</div>';
-          continue;
-        }
-      }
       html += '<div class="att-group-item">';
-      html += generateSingleFieldHtml(st, row, memberIdx, mode, labelTopDown);
+      html += generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited);
       html += '</div>';
     }
   }
   html += '</div>';
   html += '</div>';
   return html;
+}
+
+/**
+ * @function generateContainerMemberHtml
+ * @description Renders a single member of a layout container (group/tabsheet/accordion).
+ * Dispatches nested container members to their own renderer while threading the shared
+ * `visited` set so cycle protection holds across all container kinds. Non-container members
+ * are rendered via `generateSingleFieldHtml`.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {number} memberIdx - Column index of the member attribute
+ * @param {string} mode - Operation mode
+ * @param {boolean} labelTopDown - Default label orientation
+ * @param {Set} visited - Cycle detection set of visited container column names
+ * @returns {string} HTML string for the member
+ */
+function generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited) {
+  var memberAtt = getAtt(st, memberIdx);
+  if (memberAtt && Array.isArray(memberAtt.attribute_kind)) {
+    var memberActiveKind = memberAtt._active_kind || memberAtt.attribute_kind[0];
+    if (memberActiveKind === 'group') {
+      return generateGroupContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
+    }
+    if (memberActiveKind === 'tabsheet') {
+      return generateTabsheetContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
+    }
+    if (memberActiveKind === 'accordion') {
+      return generateAccordionContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
+    }
+  }
+  return generateSingleFieldHtml(st, row, memberIdx, mode, labelTopDown);
+}
+
+/**
+ * @function generateTabsheetContainerHtml
+ * @description Renders a tabsheet-kind attribute as a tabbed container. Each member attribute
+ * (from `tabsheet.dynamic_items`) becomes one tab: the member's display name is the tab title and
+ * the member field is the tab body. Only the first tab's body is active initially; switching is
+ * wired up by `initContainerInteractions` after the HTML is inserted. Supports nested containers
+ * with cycle detection via a shared `visited` set.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {number} colIdx - Column index of the tabsheet attribute
+ * @param {string} mode - Operation mode
+ * @param {boolean} labelTopDown - Default label orientation
+ * @param {Set} [_visited] - Cycle detection set of visited container column names
+ * @returns {string} HTML string for the tabsheet container
+ */
+function generateTabsheetContainerHtml(st, row, colIdx, mode, labelTopDown, _visited) {
+  var visited = _visited || new Set();
+  var colName = st.columnNames[colIdx];
+  if (visited.has(colName)) return '';
+  visited.add(colName);
+
+  const att = getAtt(st, colIdx);
+  if (!att) return '';
+  const cfg = att.tabsheet || { position: 'top', dynamic_items: [] };
+  const position = cfg.position === 'left' ? 'left' : 'top';
+  const dynamicItems = cfg.dynamic_items || [];
+  const displayName = getAttFullName(st, colIdx);
+  const showLabel = att.show_label !== false;
+  const tabsId = 'tabsheet-' + colIdx + '-' + Math.random().toString(36).slice(2, 8);
+
+  var html = '<div class="att-tabsheet-container att-tabsheet-' + position + '" data-tabsheet-id="' + tabsId + '">';
+  if (showLabel) {
+    html += '<div class="att-tabsheet-label">' + escapeHtml(displayName) + '</div>';
+  }
+  if (dynamicItems.length === 0) {
+    html += '<div class="att-tabsheet-empty">' + (t('relation.tabsheet.empty') || t('relation.group.empty')) + '</div>';
+    html += '</div>';
+    return html;
+  }
+
+  html += '<div class="att-tabsheet-tabs" role="tablist">';
+  for (var i = 0; i < dynamicItems.length; i++) {
+    var memberIdx = st.columnNames.indexOf(dynamicItems[i]);
+    if (memberIdx === -1) continue;
+    var tabTitle = getAttFullName(st, memberIdx);
+    var activeCls = i === 0 ? ' active' : '';
+    html += '<button type="button" class="att-tabsheet-tab' + activeCls + '" role="tab" data-tab-index="' + i + '">' + escapeHtml(tabTitle) + '</button>';
+  }
+  html += '</div>';
+
+  html += '<div class="att-tabsheet-panels">';
+  for (var j = 0; j < dynamicItems.length; j++) {
+    var mIdx = st.columnNames.indexOf(dynamicItems[j]);
+    if (mIdx === -1) continue;
+    var panelActive = j === 0 ? ' active' : '';
+    html += '<div class="att-tabsheet-panel' + panelActive + '" role="tabpanel" data-tab-index="' + j + '">';
+    html += generateContainerMemberHtml(st, row, mIdx, mode, labelTopDown, visited);
+    html += '</div>';
+  }
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+
+/**
+ * @function generateAccordionContainerHtml
+ * @description Renders an accordion-kind attribute as a collapsible panel. The container label is a
+ * clickable header that toggles the body holding all member fields (from `accordion.dynamic_items`).
+ * The initial collapsed state comes from `accordion.collapsed`. Toggling is wired up by
+ * `initContainerInteractions` after the HTML is inserted. Supports nested containers with cycle
+ * detection via a shared `visited` set.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array
+ * @param {number} colIdx - Column index of the accordion attribute
+ * @param {string} mode - Operation mode
+ * @param {boolean} labelTopDown - Default label orientation
+ * @param {Set} [_visited] - Cycle detection set of visited container column names
+ * @returns {string} HTML string for the accordion container
+ */
+function generateAccordionContainerHtml(st, row, colIdx, mode, labelTopDown, _visited) {
+  var visited = _visited || new Set();
+  var colName = st.columnNames[colIdx];
+  if (visited.has(colName)) return '';
+  visited.add(colName);
+
+  const att = getAtt(st, colIdx);
+  if (!att) return '';
+  const cfg = att.accordion || { collapsed: false, dynamic_items: [] };
+  const collapsed = cfg.collapsed === true;
+  const dynamicItems = cfg.dynamic_items || [];
+  const displayName = getAttFullName(st, colIdx);
+
+  var stateCls = collapsed ? ' collapsed' : ' expanded';
+  var html = '<div class="att-accordion-container' + stateCls + '">';
+  html += '<button type="button" class="att-accordion-header" aria-expanded="' + (collapsed ? 'false' : 'true') + '">';
+  html += '<span class="att-accordion-arrow">' + (collapsed ? '▶' : '▼') + '</span>';
+  html += '<span class="att-accordion-title">' + escapeHtml(displayName) + '</span>';
+  html += '</button>';
+  html += '<div class="att-accordion-body"' + (collapsed ? ' style="display:none;"' : '') + '>';
+  if (dynamicItems.length === 0) {
+    html += '<div class="att-accordion-empty">' + (t('relation.accordion.empty') || t('relation.group.empty')) + '</div>';
+  } else {
+    for (var i = 0; i < dynamicItems.length; i++) {
+      var memberIdx = st.columnNames.indexOf(dynamicItems[i]);
+      if (memberIdx === -1) continue;
+      html += '<div class="att-accordion-item">';
+      html += generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited);
+      html += '</div>';
+    }
+  }
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+
+/**
+ * @function initContainerInteractions
+ * @description Wires up interactive behavior for tabsheet and accordion layout containers after
+ * their HTML has been inserted into the DOM. Tabsheet tabs switch the active panel; accordion
+ * headers toggle their body's visibility. Scoped per-tabsheet so nested tabsheets don't interfere.
+ * Idempotent: re-running rebinds via direct property handlers.
+ * @param {HTMLElement} container - DOM container holding the rendered form
+ */
+export function initContainerInteractions(container) {
+  if (!container) return;
+
+  container.querySelectorAll('.att-tabsheet-container').forEach(function(tabsheet) {
+    var tablist = tabsheet.querySelector(':scope > .att-tabsheet-tabs');
+    var panelsWrap = tabsheet.querySelector(':scope > .att-tabsheet-panels');
+    if (!tablist || !panelsWrap) return;
+    var tabs = tablist.querySelectorAll(':scope > .att-tabsheet-tab');
+    var panels = panelsWrap.querySelectorAll(':scope > .att-tabsheet-panel');
+    tabs.forEach(function(tab) {
+      tab.onclick = function() {
+        var idx = tab.getAttribute('data-tab-index');
+        tabs.forEach(function(t2) { t2.classList.remove('active'); });
+        panels.forEach(function(p) {
+          p.classList.toggle('active', p.getAttribute('data-tab-index') === idx);
+        });
+        tab.classList.add('active');
+      };
+    });
+  });
+
+  container.querySelectorAll('.att-accordion-header').forEach(function(header) {
+    header.onclick = function() {
+      var acc = header.closest('.att-accordion-container');
+      if (!acc) return;
+      var body = acc.querySelector(':scope > .att-accordion-body');
+      var arrow = header.querySelector('.att-accordion-arrow');
+      var collapsed = acc.classList.toggle('collapsed');
+      acc.classList.toggle('expanded', !collapsed);
+      header.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (body) body.style.display = collapsed ? 'none' : '';
+      if (arrow) arrow.textContent = collapsed ? '▶' : '▼';
+    };
+  });
 }
 
 /**
@@ -799,7 +984,7 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
         var targetAtt = getAtt(st, targetIdx);
         if (targetAtt && Array.isArray(targetAtt.attribute_kind)) {
           var targetActiveKind = targetAtt._active_kind || targetAtt.attribute_kind[0];
-          if (targetActiveKind === 'group') return;
+          if (targetActiveKind === 'group' || targetActiveKind === 'tabsheet' || targetActiveKind === 'accordion') return;
         }
       }
     }
@@ -1110,6 +1295,7 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
   initMultiKindSelectors(container, st, row, { getAtt, createEditInputHtml, initRelationFieldsInContainer });
   initCollectionEditors(container, st, row);
   initSpecialKindEditorsInContainer(container, st, row, mode);
+  initContainerInteractions(container);
 }
 
 /**
@@ -3732,6 +3918,7 @@ export function showRowPrintDialog(st, rowIdx) {
 
   showContentBasedOnMode(st, (container) => {
     container.innerHTML = generateRowFormattedContent(st, row, 'view');
+    initContainerInteractions(container);
 
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');

@@ -66,7 +66,7 @@ export function getAllKindTypes() {
     'multi_int', 'multi_float', 'multi_boolean', 'multi_date',
     'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
     'multi_email', 'multi_tel', 'multi_url', 'multi_color',
-    'multi_search', 'qr_code', 'tabsheet', 'object', 'i18n', 'group',
+    'multi_search', 'qr_code', 'tabsheet', 'accordion', 'object', 'i18n', 'group',
     'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
   ];
 }
@@ -288,7 +288,7 @@ export function buildKindSelect(currentKind, onChange) {
 
   const grpExtra = document.createElement('optgroup');
   grpExtra.label = t('relation.structure.extended_types');
-  const extraKinds = ['password', 'email', 'tel', 'url', 'search', 'file', 'range', 'pointer', 'association', 'lookup', 'button', 'gps', 'html', 'qr_code', 'tabsheet', 'object', 'group'];
+  const extraKinds = ['password', 'email', 'tel', 'url', 'search', 'file', 'range', 'pointer', 'association', 'lookup', 'button', 'gps', 'html', 'qr_code', 'tabsheet', 'accordion', 'object', 'group'];
   extraKinds.forEach(k => {
     if (simpleKinds.includes(k)) return;
     if (k.startsWith('multi_')) return;
@@ -1873,7 +1873,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         var ca = st.columnAtts[ci];
         if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
         var ak = ca._active_kind || ca.attribute_kind[0];
-        return ak === 'group' && cn !== row.name;
+        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion') && cn !== row.name;
       });
       var inGroupOptions = ['', ...groupColumnNames];
       makeField(body, t('relation.att.in_group') || 'In Group', 'select', [currentAtt?.in_group || '', inGroupOptions], (val) => {
@@ -1882,16 +1882,16 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         resolveGroupDynamicItems(st);
       });
 
-      if (kindKey === 'group') {
-        var dynamicItems = currentAtt?.group?.dynamic_items || [];
+      if (kindKey === 'group' || kindKey === 'tabsheet' || kindKey === 'accordion') {
+        var dynamicItems = currentAtt?.[kindKey]?.dynamic_items || [];
         var diField = document.createElement('div');
         diField.className = 'structure-field';
         var diLabel = document.createElement('label');
-        diLabel.textContent = t('relation.group.dynamic_items') || 'Grouped Attributes';
+        diLabel.textContent = t('relation.' + kindKey + '.dynamic_items') || t('relation.group.dynamic_items') || 'Grouped Attributes';
         diField.appendChild(diLabel);
         var diValue = document.createElement('span');
         diValue.style.cssText = 'font-size:12px;color:var(--text-muted);';
-        diValue.textContent = dynamicItems.length > 0 ? dynamicItems.join(', ') : (t('relation.group.empty') || 'No attributes in this group');
+        diValue.textContent = dynamicItems.length > 0 ? dynamicItems.join(', ') : (t('relation.' + kindKey + '.empty') || t('relation.group.empty') || 'No attributes in this group');
         diField.appendChild(diValue);
         body.appendChild(diField);
       }
@@ -1946,6 +1946,12 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       ],
       group: [
         { key: 'orientation', label: 'Orientation', type: 'select', options: ['horizontal', 'vertical'] }
+      ],
+      tabsheet: [
+        { key: 'position', label: 'Tab Position', type: 'select', options: ['top', 'left'] }
+      ],
+      accordion: [
+        { key: 'collapsed', label: 'Collapsed', type: 'checkbox' }
       ]
     };
 

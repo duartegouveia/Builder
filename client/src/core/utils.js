@@ -280,15 +280,16 @@ export function resolveGroupDynamicItems(st) {
   if (!cols) return;
   var names = st.columnNames;
   if (!names) return;
+  var CONTAINERS = ['group', 'tabsheet', 'accordion'];
   for (var i = 0; i < names.length; i++) {
     var colDef = cols[names[i]];
     if (!colDef || typeof colDef !== 'object') continue;
     var kinds = colDef.attribute_kind;
     if (!Array.isArray(kinds)) continue;
     var activeKind = colDef._active_kind || kinds[0];
-    if (activeKind === 'group') {
-      if (!colDef.group) colDef.group = { orientation: 'horizontal', dynamic_items: [] };
-      colDef.group.dynamic_items = [];
+    if (CONTAINERS.indexOf(activeKind) !== -1) {
+      if (!colDef[activeKind] || typeof colDef[activeKind] !== 'object') colDef[activeKind] = {};
+      colDef[activeKind].dynamic_items = [];
     }
   }
   for (var i = 0; i < names.length; i++) {
@@ -301,9 +302,10 @@ export function resolveGroupDynamicItems(st) {
     var targetKinds = targetDef.attribute_kind;
     if (!Array.isArray(targetKinds)) continue;
     var targetActiveKind = targetDef._active_kind || targetKinds[0];
-    if (targetActiveKind !== 'group') continue;
+    if (CONTAINERS.indexOf(targetActiveKind) === -1) continue;
     if (inGroup === names[i]) continue;
-    if (!targetDef.group) targetDef.group = { orientation: 'horizontal', dynamic_items: [] };
-    targetDef.group.dynamic_items.push(names[i]);
+    if (!targetDef[targetActiveKind] || typeof targetDef[targetActiveKind] !== 'object') targetDef[targetActiveKind] = {};
+    if (!Array.isArray(targetDef[targetActiveKind].dynamic_items)) targetDef[targetActiveKind].dynamic_items = [];
+    targetDef[targetActiveKind].dynamic_items.push(names[i]);
   }
 }

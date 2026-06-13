@@ -222,13 +222,14 @@ export function fieldRefFromPortable(token, st) {
 
 /**
  * Builds the field tree model for a relation from its flat attribute list.
- * Group columns (`in_group`) become nodes whose children are their member
- * columns (recursively). Bundle columns become nodes whose children are their
- * members (recursively, as dot-path leaves). Columns that are neither grouped
- * nor bundle members appear as top-level leaves.
+ * Container columns (`group`, `tabsheet`, `accordion`) become nodes whose
+ * children are their member columns via `in_group` (recursively). Bundle
+ * columns become nodes whose children are their members (recursively, as
+ * dot-path leaves). Columns that are neither container members nor bundle
+ * members appear as top-level leaves.
  *
  * Node shape:
- *   { kind:'group'|'bundle', label, colIdx, children:Node[] }
+ *   { kind:'group'|'tabsheet'|'accordion'|'bundle', label, colIdx, children:Node[] }
  *   { kind:'leaf', label, ref:(number|string), type }
  *
  * @param {Object} st - Relation state with `columnNames`, `columnTypes`, `relation.columns`.
@@ -261,7 +262,7 @@ export function buildFieldTree(st, opts) {
     const name = names[idx];
     const def = cols[name];
     const k = activeKind(def);
-    if (k === 'group') {
+    if (k === 'group' || k === 'tabsheet' || k === 'accordion') {
       const children = [];
       if (!visited.has(name)) {
         const nextVisited = new Set(visited);
@@ -273,7 +274,7 @@ export function buildFieldTree(st, opts) {
           }
         });
       }
-      return { kind: 'group', label: getName(idx), colIdx: idx, children };
+      return { kind: k, label: getName(idx), colIdx: idx, children };
     }
     if (k === 'bundle') {
       return { kind: 'bundle', label: getName(idx), colIdx: idx, children: buildMemberNodes(getBundleMembers(def), name) };

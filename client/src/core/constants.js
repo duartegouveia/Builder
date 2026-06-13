@@ -346,6 +346,7 @@ export const ATT_KIND_MAP = {
   'multi_search': 'multi_search',
   'qr_code': 'qr_code',
   'tabsheet': 'tabsheet',
+  'accordion': 'accordion',
   'pointer': 'pointer',
   'object': 'object',
   'group': 'group',
@@ -578,6 +579,48 @@ export const DEFAULT_ATT = {
  */
 export const DEFAULT_GROUP_CONFIG = {
   orientation: 'horizontal',
+  dynamic_items: []
+};
+
+/**
+ * @constant {string[]} CONTAINER_KINDS
+ * Att kinds that act as visual-only layout containers (no data-model correspondence).
+ * They group other attributes referenced via `in_group` and auto-populate their own
+ * `dynamic_items` array through resolveGroupDynamicItems(). All three are skipped as
+ * data fields in card/grid views and dispatched to dedicated container renderers.
+ * - group: flex row/column container
+ * - tabsheet: tabbed container (one tab per member)
+ * - accordion: collapsible panel container
+ */
+export const CONTAINER_KINDS = ['group', 'tabsheet', 'accordion'];
+
+/**
+ * @constant {Object} DEFAULT_TABSHEET_CONFIG
+ * Default sub-configuration for attributes with kind 'tabsheet'.
+ * Tabsheets are visual-only containers that organize member attributes into tabs.
+ * - dynamic_items: array of member attribute names, auto-populated at init time
+ *   by resolveGroupDynamicItems() from attributes that reference this tabsheet via in_group
+ * - position: where the tab bar is rendered ('top' or 'left')
+ * Consumed by: row-operations.js (form rendering), structure.js (tabsheet editor),
+ * resolveGroupDynamicItems() in utils.js.
+ */
+export const DEFAULT_TABSHEET_CONFIG = {
+  position: 'top',
+  dynamic_items: []
+};
+
+/**
+ * @constant {Object} DEFAULT_ACCORDION_CONFIG
+ * Default sub-configuration for attributes with kind 'accordion'.
+ * Accordions are visual-only collapsible containers that organize member attributes.
+ * - collapsed: initial collapsed state of the panel
+ * - dynamic_items: array of member attribute names, auto-populated at init time
+ *   by resolveGroupDynamicItems() from attributes that reference this accordion via in_group
+ * Consumed by: row-operations.js (form rendering), structure.js (accordion editor),
+ * resolveGroupDynamicItems() in utils.js.
+ */
+export const DEFAULT_ACCORDION_CONFIG = {
+  collapsed: false,
   dynamic_items: []
 };
 

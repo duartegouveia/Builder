@@ -352,7 +352,7 @@ export function renderCardsView(st = state) {
       if (isAuditAtt(colAtt)) return;
       if (colAtt && Array.isArray(colAtt.attribute_kind)) {
         const activeKind = colAtt._active_kind || colAtt.attribute_kind[0];
-        if (activeKind === 'group') return;
+        if (activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') return;
       }
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];

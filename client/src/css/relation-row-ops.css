@@ -773,6 +773,157 @@ tr.drag-over-bottom {
   border-color: var(--border-subtle, var(--neutral-150));
 }
 
+/* --- Tabsheet container --- */
+.att-tabsheet-container {
+  width: 100%;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: var(--radius-md, 8px);
+  margin: var(--space-2, 8px) 0;
+  background: var(--surface-subtle, var(--neutral-50));
+  overflow: hidden;
+}
+
+.att-tabsheet-label {
+  font-weight: 600;
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-600));
+  padding: var(--space-2, 8px) var(--space-3, 12px) 0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.att-tabsheet-tabs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-subtle, var(--neutral-200));
+  padding: var(--space-2, 8px) var(--space-2, 8px) 0;
+}
+
+.att-tabsheet-tab {
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  cursor: pointer;
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-600));
+  border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;
+}
+
+.att-tabsheet-tab:hover {
+  background: var(--surface-base, var(--white));
+  color: var(--text-base, var(--neutral-800));
+}
+
+.att-tabsheet-tab.active {
+  background: var(--surface-base, var(--white));
+  border-color: var(--border-subtle, var(--neutral-200));
+  color: var(--primary-600, var(--primary-500));
+  font-weight: 600;
+  margin-bottom: -1px;
+}
+
+.att-tabsheet-panels {
+  padding: var(--space-3, 12px);
+  background: var(--surface-base, var(--white));
+}
+
+.att-tabsheet-panel {
+  display: none;
+}
+
+.att-tabsheet-panel.active {
+  display: block;
+}
+
+.att-tabsheet-empty {
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-400));
+  font-style: italic;
+  padding: var(--space-3, 12px);
+}
+
+/* Left tab position */
+.att-tabsheet-left .att-tabsheet-tabs {
+  flex-direction: column;
+  border-bottom: none;
+  border-right: 1px solid var(--border-subtle, var(--neutral-200));
+  float: left;
+  padding: var(--space-2, 8px) 0 var(--space-2, 8px) var(--space-2, 8px);
+}
+
+.att-tabsheet-left .att-tabsheet-tab {
+  border-radius: var(--radius-sm, 6px) 0 0 var(--radius-sm, 6px);
+  border-bottom: 1px solid transparent;
+  border-right: none;
+}
+
+.att-tabsheet-left .att-tabsheet-tab.active {
+  margin-bottom: 0;
+  margin-right: -1px;
+}
+
+.att-tabsheet-left .att-tabsheet-panels {
+  overflow: hidden;
+}
+
+/* --- Accordion container --- */
+.att-accordion-container {
+  width: 100%;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: var(--radius-md, 8px);
+  margin: var(--space-2, 8px) 0;
+  background: var(--surface-subtle, var(--neutral-50));
+  overflow: hidden;
+}
+
+.att-accordion-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  cursor: pointer;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-600));
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.att-accordion-header:hover {
+  background: var(--surface-base, var(--white));
+}
+
+.att-accordion-arrow {
+  font-size: 10px;
+  color: var(--text-muted, var(--neutral-500));
+}
+
+.att-accordion-body {
+  padding: var(--space-3, 12px);
+  background: var(--surface-base, var(--white));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  border-top: 1px solid var(--border-subtle, var(--neutral-200));
+}
+
+.att-accordion-item {
+  flex: 1 1 auto;
+}
+
+.att-accordion-empty {
+  font-size: var(--text-sm, 13px);
+  color: var(--text-muted, var(--neutral-400));
+  font-style: italic;
+}
+
 
 /* DataPot epistemic panel (slice 8) */
 .datapot-shared-panel {

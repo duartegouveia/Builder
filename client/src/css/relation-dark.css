@@ -328,6 +328,61 @@
   color: var(--slate-500);
 }
 
+/* --- Tabsheet Containers --- */
+[data-theme="dark"] .att-tabsheet-container {
+  border-color: var(--slate-600);
+  background: var(--slate-800);
+}
+[data-theme="dark"] .att-tabsheet-label {
+  color: var(--slate-400);
+}
+[data-theme="dark"] .att-tabsheet-tabs {
+  border-bottom-color: var(--slate-600);
+}
+[data-theme="dark"] .att-tabsheet-tab {
+  color: var(--slate-400);
+}
+[data-theme="dark"] .att-tabsheet-tab:hover {
+  background: var(--slate-750, var(--slate-700));
+  color: var(--slate-200);
+}
+[data-theme="dark"] .att-tabsheet-tab.active {
+  background: var(--slate-750, var(--slate-700));
+  border-color: var(--slate-600);
+  color: var(--primary-400, var(--primary-500));
+}
+[data-theme="dark"] .att-tabsheet-panels {
+  background: var(--slate-750, var(--slate-700));
+}
+[data-theme="dark"] .att-tabsheet-empty {
+  color: var(--slate-500);
+}
+[data-theme="dark"] .att-tabsheet-left .att-tabsheet-tabs {
+  border-right-color: var(--slate-600);
+}
+
+/* --- Accordion Containers --- */
+[data-theme="dark"] .att-accordion-container {
+  border-color: var(--slate-600);
+  background: var(--slate-800);
+}
+[data-theme="dark"] .att-accordion-header {
+  color: var(--slate-400);
+}
+[data-theme="dark"] .att-accordion-header:hover {
+  background: var(--slate-750, var(--slate-700));
+}
+[data-theme="dark"] .att-accordion-arrow {
+  color: var(--slate-500);
+}
+[data-theme="dark"] .att-accordion-body {
+  background: var(--slate-750, var(--slate-700));
+  border-top-color: var(--slate-600);
+}
+[data-theme="dark"] .att-accordion-empty {
+  color: var(--slate-500);
+}
+
 /* --- Preferences Dialog --- */
 [data-theme="dark"] .preferences-dialog-overlay {
   background: rgba(0, 0, 0, 0.6);
