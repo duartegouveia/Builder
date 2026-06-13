@@ -1150,27 +1150,37 @@ function bundleMemberSubMembers(m) {
 /**
  * Generates a structured object value for a bundle attribute, generating a value
  * for each member by its kind and recursing into nested bundles.
+ *
+ * When `myEntityName`/`myRowId` are supplied, association members mirror their
+ * reciprocal link back into each target record (using the member name for
+ * `counterpart_attribute` disambiguation), matching the two-way behavior of
+ * top-level association columns. The context is threaded into nested bundles too.
+ *
  * @param {Array} members - Bundle member descriptors.
  * @param {{value:number}} idCounter - Shared id counter for id members.
+ * @param {string} [myEntityName] - Name of the entity owning the generated row (for reciprocal links).
+ * @param {string} [myRowId] - Id of the generated row (for reciprocal links).
  * @returns {Object} Object keyed by member name.
  */
-function generateBundleValue(members, idCounter) {
+function generateBundleValue(members, idCounter, myEntityName, myRowId) {
   const obj = {};
   for (const m of members) {
     const name = bundleMemberName(m);
     if (!name) continue;
     const sub = bundleMemberSubMembers(m);
     if (sub.length > 0) {
-      obj[name] = generateBundleValue(sub, idCounter);
+      obj[name] = generateBundleValue(sub, idCounter, myEntityName, myRowId);
       continue;
     }
     const memberKind = bundleMemberKind(m);
     const memberAtt = (typeof m === 'object' && m) ? m : {};
     // Pointer/association members resolve to real loaded records when available,
     // matching top-level reference columns; otherwise the member is left empty.
+    // Association members also mirror the reciprocal link into the target record
+    // (when the owning row identity is known) so nested demo links are two-way.
     if (memberKind === 'pointer' || memberKind === 'association') {
       obj[name] = referenceHasResolvableTargets(memberKind, memberAtt)
-        ? generateReferenceCellValue(memberKind, memberAtt)
+        ? generateReferenceCellValue(memberKind, memberAtt, myEntityName, myRowId, name)
         : null;
       continue;
     }
@@ -1426,8 +1436,11 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
       }
 
       // Bundle (structured) columns get an object value built from their members.
+      // Association members inside the bundle mirror their reciprocal link back
+      // into the target record, so pass the owning row identity down.
       if (isBundleAttDef(kind, att)) {
-        row[i] = generateBundleValue(getBundleMembersDef(att), idCounter);
+        const myRowId = (myIdIdx >= 0 && row[myIdIdx] != null) ? String(row[myIdIdx]) : null;
+        row[i] = generateBundleValue(getBundleMembersDef(att), idCounter, myEntityName, myRowId);
         continue;
       }
 

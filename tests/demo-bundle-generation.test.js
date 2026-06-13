@@ -31,6 +31,15 @@ import {
   getMultiBaseType
 } from '../client/src/core/column-introspection.js';
 
+import {
+  isAssociationAtt,
+  getAssociationConfig,
+  createEmptyAssociationRelation,
+  configureAssociationRelation,
+  getAssociationColumnIndices,
+  getNextAssociationId
+} from '../client/src/core/associations.js';
+
 setDemoDeps({
   resolveColumnKind,
   isAttObject,
@@ -322,6 +331,148 @@ test('pointer member falls back to empty when no records are resolvable', () => 
       'pointer member is empty when no target records exist');
     assert.equal(typeof cell.label, 'string',
       'sibling scalar members still generate normally');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+/* ------- association members inside bundles mirror reciprocal links ------- */
+
+/** Full deps wired so the demo generator can mirror reciprocal association links. */
+let reciprocalRegistry = {};
+const RECIPROCAL_DEPS = Object.assign({}, BASE_DEPS, {
+  all_entities: new Proxy({}, { get: (_t, key) => reciprocalRegistry[key] }),
+  getAssociationConfig,
+  createEmptyAssociationRelation,
+  configureAssociationRelation,
+  getAssociationColumnIndices,
+  isAssociationAtt,
+  getNextAssociationId
+});
+
+/** Builds an association attribute pointing at a single counterpart. */
+function bundleAssocAtt(counterpartEntity, counterpartAtt) {
+  return {
+    attribute_kind: ['association'],
+    association: {
+      cardinality_min: 1,
+      cardinality_max: 1,
+      counterparts: [
+        { counterpart_entity: counterpartEntity, counterpart_association_att: counterpartAtt }
+      ]
+    }
+  };
+}
+
+/**
+ * Builds a "Person" state whose `profile` bundle column carries an association
+ * member named `owner` pointing back at the given counterpart attribute.
+ */
+function makePersonBundleState(ownerAtt) {
+  const att = bundleAtt([{ name: 'owner', attribute_kind: ['association'], association: ownerAtt.association }]);
+  return {
+    relation: {
+      name: 'Person',
+      columns: { id: 'id', profile: att },
+      items: []
+    },
+    columnAtts: [null, att]
+  };
+}
+
+test('association member inside a bundle mirrors the reciprocal link onto the target', () => {
+  setDemoDeps(RECIPROCAL_DEPS);
+  try {
+    const ownerAtt = bundleAssocAtt('Project', 'members');
+    const projectBackAtt = bundleAssocAtt('Person', 'profile');
+    const project = {
+      name: 'Project',
+      columns: { id: 'id', members: projectBackAtt },
+      items: [['1', null]]
+    };
+    reciprocalRegistry = { Project: project };
+
+    const st = makePersonBundleState(ownerAtt);
+    const rows = generateDemoDataForEntity(st, 1);
+
+    // Forward link lives inside the bundle cell's `owner` member.
+    const personRowId = String(rows[0][0]);
+    const fwd = rows[0][1].owner;
+    assert.ok(fwd && fwd.pot === 'relation', 'forward association member is a relation');
+    assert.equal(fwd.items.length, 1, 'one forward link');
+    const fwdIdx = getAssociationColumnIndices(fwd);
+    assert.equal(fwd.items[0][fwdIdx.entity], 'Project');
+    assert.equal(String(fwd.items[0][fwdIdx.foreignKey]), '1');
+
+    // Reciprocal link mirrored onto Project #1's members column.
+    const back = project.items[0][1];
+    assert.ok(back && back.pot === 'relation', 'reciprocal association cell created');
+    assert.equal(back.items.length, 1, 'one reciprocal link');
+    const backIdx = getAssociationColumnIndices(back);
+    assert.equal(back.items[0][backIdx.entity], 'Person', 'reciprocal points to Person');
+    assert.equal(String(back.items[0][backIdx.foreignKey]), personRowId,
+      'reciprocal foreign key is the generated Person row id');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('nested-bundle association member also mirrors the reciprocal link', () => {
+  setDemoDeps(RECIPROCAL_DEPS);
+  try {
+    const projectBackAtt = bundleAssocAtt('Person', 'profile');
+    const project = {
+      name: 'Project',
+      columns: { id: 'id', members: projectBackAtt },
+      items: [['5', null]]
+    };
+    reciprocalRegistry = { Project: project };
+
+    // profile.details.owner is an association nested two bundle levels deep.
+    const att = bundleAtt([{
+      name: 'details',
+      attribute_kind: ['bundle'],
+      members: [{ name: 'owner', attribute_kind: ['association'], association: bundleAssocAtt('Project', 'members').association }]
+    }]);
+    const st = {
+      relation: { name: 'Person', columns: { id: 'id', profile: att }, items: [] },
+      columnAtts: [null, att]
+    };
+    const rows = generateDemoDataForEntity(st, 1);
+    const personRowId = String(rows[0][0]);
+
+    const fwd = rows[0][1].details.owner;
+    assert.ok(fwd && fwd.pot === 'relation', 'nested forward association member is a relation');
+
+    const back = project.items[0][1];
+    assert.ok(back && back.pot === 'relation', 'reciprocal created for nested member');
+    const backIdx = getAssociationColumnIndices(back);
+    assert.equal(back.items[0][backIdx.entity], 'Person');
+    assert.equal(String(back.items[0][backIdx.foreignKey]), personRowId);
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('bundle association member falls back gracefully when no counterpart column exists', () => {
+  setDemoDeps(RECIPROCAL_DEPS);
+  try {
+    const ownerAtt = bundleAssocAtt('Project', 'members');
+    // Project has no association column back to Person.
+    const project = {
+      name: 'Project',
+      columns: { id: 'id', title: 'string' },
+      items: [['1', 'Demo']]
+    };
+    reciprocalRegistry = { Project: project };
+
+    const st = makePersonBundleState(ownerAtt);
+    const rows = generateDemoDataForEntity(st, 1);
+
+    // Forward link still created inside the bundle; reciprocal silently skipped.
+    const fwd = rows[0][1].owner;
+    assert.ok(fwd && fwd.items.length === 1, 'forward link still created');
+    assert.equal(project.items[0].length, 2, 'target row not mutated with a new cell');
   } finally {
     restoreBaseDeps();
   }
