@@ -442,13 +442,20 @@ export function generateNumberFromDistributions(att) {
 }
 
 /**
- * Number of standard deviations used to approximate the "practical" spread of a
- * statistical distribution. With ±3σ, roughly 99.7% of a normal distribution's
- * mass lies inside the estimated range, so if a column bound falls within this
- * window a non-trivial share of generated values would be clamped to it.
+ * Minimum share of generated values that must be clamped before the advisory
+ * range warning fires. Below this the tail poking past a column bound is too
+ * small to be worth flagging (e.g. a fraction of a percent of a normal's tail).
  * @const {number}
  */
-const SPREAD_SIGMAS = 3;
+const CLAMP_WARNING_THRESHOLD = 0.05;
+
+/**
+ * Minimum share on a single side (below colMin / above colMax) for that side to
+ * be reported. Keeps a negligible opposite tail from turning an "above" warning
+ * into a "both" warning.
+ * @const {number}
+ */
+const CLAMP_SIDE_EPSILON = 0.01;
 
 /**
  * Coerces a value to a finite number, returning a fallback when it is missing,
@@ -461,109 +468,47 @@ function finiteNum(v, fallback) {
   return (typeof v === 'number' && isFinite(v)) ? v : fallback;
 }
 
-/**
- * Builds a `{lo, hi}` practical-range estimate from a mean and standard deviation,
- * optionally clamped to physical bounds the distribution can never cross
- * (e.g. 0 for non-negative distributions, or 1 for the beta distribution).
- * @param {number} mean - Distribution mean.
- * @param {number} sd - Distribution standard deviation (non-negative).
- * @param {number|null} [physMin=null] - Hard lower bound, or null if unbounded below.
- * @param {number|null} [physMax=null] - Hard upper bound, or null if unbounded above.
- * @returns {{lo:number, hi:number}}
- */
-function spreadFromMoments(mean, sd, physMin = null, physMax = null) {
-  const half = SPREAD_SIGMAS * Math.abs(sd);
-  let lo = mean - half;
-  let hi = mean + half;
-  if (physMin != null && lo < physMin) lo = physMin;
-  if (physMax != null && hi > physMax) hi = physMax;
-  return { lo, hi };
+/** Clamps a probability to the closed unit interval [0, 1]. */
+function clamp01(x) {
+  if (!isFinite(x)) return 0;
+  if (x < 0) return 0;
+  if (x > 1) return 1;
+  return x;
 }
 
 /**
- * Estimates a practical `{lo, hi}` value range for each statistical distribution
- * (those without an explicit `min`/`max` parameter). The estimate is based on the
- * closed-form mean and standard deviation of the distribution, taken out to
- * `±SPREAD_SIGMAS` and clamped to any hard physical bounds.
- *
- * Distributions with undefined/heavy-tailed moments (`cauchy`, `pareto`) or whose
- * generated range already tracks the column bounds (`polynomial`) are intentionally
- * omitted, so they produce no estimated warning.
- *
- * @const {Object.<string, function(Object): ({lo:number, hi:number}|null)>}
+ * Abramowitz & Stegun 7.1.26 approximation of the error function.
+ * Accurate to ~1.5e-7 over the whole real line — plenty for an advisory percentage.
+ * @param {number} x
+ * @returns {number} erf(x)
  */
-const DISTRIBUTION_SPREAD_ESTIMATORS = {
-  normal(p) {
-    return spreadFromMoments(finiteNum(p.mean, 0), finiteNum(p.stddev, 1));
-  },
-  lognormal(p) {
-    const mu = finiteNum(p.mu, 0);
-    const sigma = Math.abs(finiteNum(p.sigma, 1));
-    return { lo: Math.exp(mu - SPREAD_SIGMAS * sigma), hi: Math.exp(mu + SPREAD_SIGMAS * sigma) };
-  },
-  exponential(p) {
-    const lambda = Math.max(finiteNum(p.lambda, 1), 1e-9);
-    const mean = 1 / lambda;
-    return spreadFromMoments(mean, mean, 0);
-  },
-  gamma(p) {
-    const shape = Math.max(finiteNum(p.shape, 2), 1e-9);
-    const scale = finiteNum(p.scale, 1);
-    const mean = shape * scale;
-    const sd = Math.sqrt(shape) * Math.abs(scale);
-    return spreadFromMoments(mean, sd, scale >= 0 ? 0 : null, scale >= 0 ? null : 0);
-  },
-  weibull(p) {
-    const shape = Math.max(finiteNum(p.shape, 1), 1e-9);
-    const scale = Math.max(finiteNum(p.scale, 1), 1e-9);
-    const g1 = gammaFunction(1 + 1 / shape);
-    const g2 = gammaFunction(1 + 2 / shape);
-    const mean = scale * g1;
-    const variance = scale * scale * (g2 - g1 * g1);
-    return spreadFromMoments(mean, Math.sqrt(Math.max(variance, 0)), 0);
-  },
-  poisson(p) {
-    const lambda = Math.max(finiteNum(p.lambda, 1), 0);
-    return spreadFromMoments(lambda, Math.sqrt(lambda), 0);
-  },
-  binomial(p) {
-    const n = Math.max(finiteNum(p.n, 10), 0);
-    const prob = Math.min(Math.max(finiteNum(p.p, 0.5), 0), 1);
-    const mean = n * prob;
-    const sd = Math.sqrt(n * prob * (1 - prob));
-    return spreadFromMoments(mean, sd, 0, n);
-  },
-  beta(p) {
-    const a = Math.max(finiteNum(p.alpha, 2), 1e-9);
-    const b = Math.max(finiteNum(p.beta, 5), 1e-9);
-    const mean = a / (a + b);
-    const variance = (a * b) / ((a + b) * (a + b) * (a + b + 1));
-    return spreadFromMoments(mean, Math.sqrt(variance), 0, 1);
-  },
-  chi_squared(p) {
-    const k = Math.max(finiteNum(p.k, 2), 0);
-    return spreadFromMoments(k, Math.sqrt(2 * k), 0);
-  },
-  student_t(p) {
-    const nu = Math.max(finiteNum(p.nu, 5), 1);
-    // Variance = nu/(nu-2) for nu > 2; heavy-tailed below that, so widen conservatively.
-    const variance = nu > 2 ? nu / (nu - 2) : nu + 2;
-    return spreadFromMoments(0, Math.sqrt(variance));
-  },
-  zipf(p) {
-    const N = Math.max(finiteNum(p.N, 100), 1);
-    return { lo: 1, hi: N };
-  }
-};
+function erf(x) {
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+  return sign * y;
+}
 
 /**
- * Lanczos approximation of the Gamma function, used to derive the closed-form mean
- * and variance of the Weibull distribution. Accurate to ~15 significant digits for
- * the positive arguments produced by `1 + 1/shape` and `1 + 2/shape`.
- * @param {number} z - Argument (> 0 in practice).
- * @returns {number} Γ(z).
+ * Cumulative distribution function of the normal distribution N(mean, sd²).
+ * @param {number} x
+ * @param {number} mean
+ * @param {number} sd - Standard deviation; degenerates to a step at the mean when ≤ 0.
+ * @returns {number} P(X ≤ x)
  */
-function gammaFunction(z) {
+function normalCdf(x, mean, sd) {
+  if (!(sd > 0)) return x < mean ? 0 : 1;
+  return 0.5 * (1 + erf((x - mean) / (sd * Math.SQRT2)));
+}
+
+/**
+ * Natural log of the Gamma function (Lanczos approximation). Used by the
+ * regularized incomplete gamma/beta routines below.
+ * @param {number} z
+ * @returns {number} ln Γ(z)
+ */
+function lnGamma(z) {
   const g = 7;
   const c = [
     0.99999999999980993, 676.5203681218851, -1259.1392167224028,
@@ -571,74 +516,361 @@ function gammaFunction(z) {
     -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
   ];
   if (z < 0.5) {
-    return Math.PI / (Math.sin(Math.PI * z) * gammaFunction(1 - z));
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
   }
   z -= 1;
   let x = c[0];
   for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
   const t = z + g + 0.5;
-  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
 }
 
 /**
- * Checks whether the entered distribution parameters describe a value range that
- * falls partly or entirely outside the column's configured min/max. When they do,
- * `generateNumberFromDistributions` clamps every drawn value to the column bounds
- * (see the clamping at the end of that function), producing a useless spike at the
- * boundary. This helper backs a purely advisory inline warning in the demo dialog.
+ * Regularized lower incomplete gamma function P(s, x) = γ(s, x) / Γ(s).
+ * Equals the CDF of a Gamma(shape=s, scale=1) distribution. Uses the series
+ * expansion for x < s+1 and the Lentz continued fraction (for Q = 1 − P)
+ * otherwise. Backs the gamma, chi-squared and Poisson CDFs.
+ * @param {number} s - Shape (> 0).
+ * @param {number} x - Argument (≥ 0).
+ * @returns {number} P(s, x) in [0, 1].
+ */
+function regularizedGammaP(s, x) {
+  if (x <= 0) return 0;
+  if (s <= 0) return 1;
+  const gln = lnGamma(s);
+  if (x < s + 1) {
+    let ap = s;
+    let del = 1 / s;
+    let sum = del;
+    for (let n = 0; n < 300; n++) {
+      ap += 1;
+      del *= x / ap;
+      sum += del;
+      if (Math.abs(del) < Math.abs(sum) * 1e-14) break;
+    }
+    return clamp01(sum * Math.exp(-x + s * Math.log(x) - gln));
+  }
+  const FPMIN = 1e-300;
+  let b = x + 1 - s;
+  let c = 1 / FPMIN;
+  let d = 1 / b;
+  let h = d;
+  for (let i = 1; i <= 300; i++) {
+    const an = -i * (i - s);
+    b += 2;
+    d = an * d + b;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = b + an / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 1e-14) break;
+  }
+  const q = Math.exp(-x + s * Math.log(x) - gln) * h;
+  return clamp01(1 - q);
+}
+
+/**
+ * Lentz continued fraction for the regularized incomplete beta function.
+ * @param {number} x
+ * @param {number} a
+ * @param {number} b
+ * @returns {number}
+ */
+function betaContinuedFraction(x, a, b) {
+  const FPMIN = 1e-300;
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 1e-14) break;
+  }
+  return h;
+}
+
+/**
+ * Regularized incomplete beta function I_x(a, b) = CDF of a Beta(a, b)
+ * distribution at x. Backs the beta, Student-t and binomial CDFs.
+ * @param {number} x - Argument in [0, 1].
+ * @param {number} a
+ * @param {number} b
+ * @returns {number} I_x(a, b) in [0, 1].
+ */
+function regularizedBetaI(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const front = Math.exp(
+    lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+  );
+  if (x < (a + 1) / (a + b + 2)) {
+    return clamp01(front * betaContinuedFraction(x, a, b) / a);
+  }
+  return clamp01(1 - front * betaContinuedFraction(1 - x, b, a) / b);
+}
+
+/**
+ * Cumulative distribution functions for each statistical distribution, evaluated
+ * at a column bound to estimate the exact share of generated values that would be
+ * clamped to it. Each entry's `cdf(x, params, colMin, colMax)` returns P(X ≤ x).
  *
- * Two checking modes are used:
- * - **Explicit range** (`uniform`, `triangular`): the entered `min`/`max` params
- *   define the exact generated range, so they are compared directly to the column
- *   bounds. Returned with `estimated: false`.
- * - **Estimated spread** (`normal`, `lognormal`, `exponential`, `gamma`, `weibull`,
- *   `poisson`, `binomial`, `beta`, `chi_squared`, `student_t`, `zipf`): the practical
- *   range is approximated from the distribution's closed-form moments via
- *   `DISTRIBUTION_SPREAD_ESTIMATORS` (typically mean ± `SPREAD_SIGMAS`·stddev) and a
- *   warning is raised when that window crosses a column bound. Returned with
- *   `estimated: true`.
+ * `discrete: true` marks integer-valued distributions, for which the share below
+ * the column minimum is P(X < colMin) = P(X ≤ ⌈colMin⌉ − 1) rather than
+ * P(X ≤ colMin); the share above is always P(X > colMax) = 1 − cdf(colMax).
  *
- * Distributions with undefined/heavy-tailed moments (`cauchy`, `pareto`) and
- * `polynomial` (whose range already tracks the column bounds) produce no warning.
+ * Only `polynomial` is omitted: its generator normalises output to span the
+ * column bounds, so it never clamps. `uniform` falls back to the column bounds
+ * for absent params, mirroring its generator.
  *
- * @param {string} distribution - Distribution name (key of DISTRIBUTION_GENERATORS).
+ * @const {Object.<string, {discrete?:boolean, cdf: function(number, Object, (number|null)=, (number|null)=): number}>}
+ */
+const DISTRIBUTION_CDFS = {
+  uniform: {
+    cdf(x, p, colMin, colMax) {
+      const lo = (p.min != null && isFinite(p.min)) ? p.min
+        : (colMin != null && isFinite(colMin) ? colMin : 0);
+      const hi = (p.max != null && isFinite(p.max)) ? p.max
+        : (colMax != null && isFinite(colMax) ? colMax : 100);
+      if (hi <= lo) return x < lo ? 0 : 1;
+      if (x <= lo) return 0;
+      if (x >= hi) return 1;
+      return (x - lo) / (hi - lo);
+    }
+  },
+  triangular: {
+    cdf(x, p) {
+      const a = finiteNum(p.min, 0);
+      const b = finiteNum(p.max, 1);
+      if (b <= a) return x < a ? 0 : 1;
+      let c = finiteNum(p.mode, (a + b) / 2);
+      if (c < a) c = a;
+      if (c > b) c = b;
+      if (x <= a) return 0;
+      if (x >= b) return 1;
+      if (x <= c) {
+        const denom = (b - a) * (c - a);
+        return denom > 0 ? ((x - a) * (x - a)) / denom : (x >= c ? 1 : 0);
+      }
+      const denom = (b - a) * (b - c);
+      return denom > 0 ? 1 - ((b - x) * (b - x)) / denom : 1;
+    }
+  },
+  normal: {
+    cdf(x, p) {
+      return normalCdf(x, finiteNum(p.mean, 0), Math.abs(finiteNum(p.stddev, 1)));
+    }
+  },
+  lognormal: {
+    cdf(x, p) {
+      if (x <= 0) return 0;
+      const mu = finiteNum(p.mu, 0);
+      const sigma = Math.abs(finiteNum(p.sigma, 1)) || 1e-9;
+      return normalCdf(Math.log(x), mu, sigma);
+    }
+  },
+  exponential: {
+    cdf(x, p) {
+      const lambda = Math.max(finiteNum(p.lambda, 1), 1e-9);
+      return x <= 0 ? 0 : clamp01(1 - Math.exp(-lambda * x));
+    }
+  },
+  gamma: {
+    cdf(x, p) {
+      const shape = Math.max(finiteNum(p.shape, 2), 1e-9);
+      const scale = finiteNum(p.scale, 1);
+      if (scale <= 0) return x < 0 ? 0 : 1;
+      return x <= 0 ? 0 : regularizedGammaP(shape, x / scale);
+    }
+  },
+  weibull: {
+    cdf(x, p) {
+      const shape = Math.max(finiteNum(p.shape, 1), 1e-9);
+      const scale = Math.max(finiteNum(p.scale, 1), 1e-9);
+      return x <= 0 ? 0 : clamp01(1 - Math.exp(-Math.pow(x / scale, shape)));
+    }
+  },
+  pareto: {
+    cdf(x, p) {
+      const alpha = Math.max(finiteNum(p.alpha, 1), 1e-9);
+      const xmin = Math.max(finiteNum(p.xmin, 1), 1e-9);
+      return x < xmin ? 0 : clamp01(1 - Math.pow(xmin / x, alpha));
+    }
+  },
+  cauchy: {
+    cdf(x, p) {
+      const loc = finiteNum(p.location, 0);
+      const scale = Math.max(finiteNum(p.scale, 1), 1e-9);
+      return clamp01(0.5 + Math.atan((x - loc) / scale) / Math.PI);
+    }
+  },
+  chi_squared: {
+    cdf(x, p) {
+      const k = Math.max(finiteNum(p.k, 2), 1e-9);
+      return x <= 0 ? 0 : regularizedGammaP(k / 2, x / 2);
+    }
+  },
+  student_t: {
+    cdf(x, p) {
+      const nu = Math.max(finiteNum(p.nu, 5), 1e-9);
+      const ib = regularizedBetaI(nu / (nu + x * x), nu / 2, 0.5);
+      return x > 0 ? clamp01(1 - 0.5 * ib) : clamp01(0.5 * ib);
+    }
+  },
+  beta: {
+    cdf(x, p) {
+      const a = Math.max(finiteNum(p.alpha, 2), 1e-9);
+      const b = Math.max(finiteNum(p.beta, 5), 1e-9);
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return regularizedBetaI(x, a, b);
+    }
+  },
+  poisson: {
+    discrete: true,
+    cdf(x, p) {
+      const lambda = Math.max(finiteNum(p.lambda, 1), 0);
+      const k = Math.floor(x);
+      if (k < 0) return 0;
+      // P(X ≤ k) = Q(k+1, λ) = 1 − P(k+1, λ)
+      return clamp01(1 - regularizedGammaP(k + 1, lambda));
+    }
+  },
+  binomial: {
+    discrete: true,
+    cdf(x, p) {
+      const n = Math.max(Math.round(finiteNum(p.n, 10)), 0);
+      const prob = Math.min(Math.max(finiteNum(p.p, 0.5), 0), 1);
+      const k = Math.floor(x);
+      if (k < 0) return 0;
+      if (k >= n) return 1;
+      // P(X ≤ k) = I_{1−p}(n−k, k+1)
+      return regularizedBetaI(1 - prob, n - k, k + 1);
+    }
+  },
+  zipf: {
+    discrete: true,
+    cdf(x, p) {
+      const s = Math.max(finiteNum(p.s, 1), 0);
+      const N = Math.max(Math.round(finiteNum(p.N, 100)), 1);
+      const k = Math.floor(x);
+      if (k < 1) return 0;
+      if (k >= N) return 1;
+      let num = 0;
+      let den = 0;
+      for (let i = 1; i <= N; i++) {
+        const term = 1 / Math.pow(i, s);
+        den += term;
+        if (i <= k) num += term;
+      }
+      return den > 0 ? clamp01(num / den) : 1;
+    }
+  }
+};
+
+/**
+ * Estimates the share of generated values that would be clamped below the column
+ * minimum and above the column maximum, using each distribution's closed-form CDF.
+ *
+ * `generateNumberFromDistributions` clamps any draw with `value < colMin` up to
+ * `colMin` and any draw with `value > colMax` down to `colMax`, so:
+ * - below = P(X < colMin)  — for continuous dists this is `cdf(colMin)`; for
+ *   integer-valued dists it is `cdf(⌈colMin⌉ − 1)`.
+ * - above = P(X > colMax) = 1 − cdf(colMax).
+ *
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_CDFS).
+ * @param {Object} params - Entered distribution parameters.
+ * @param {number|null} colMin - Column minimum, or null when unbounded below.
+ * @param {number|null} colMax - Column maximum, or null when unbounded above.
+ * @returns {{below:number, above:number}|null} Fractions in [0, 1], or null when
+ *   the distribution has no CDF (e.g. `polynomial`).
+ */
+function estimateClampFractions(distribution, params, colMin, colMax) {
+  const entry = DISTRIBUTION_CDFS[distribution];
+  if (!entry) return null;
+  const cdf = (x) => entry.cdf(x, params, colMin, colMax);
+  let below = 0;
+  let above = 0;
+  if (colMin != null && isFinite(colMin)) {
+    below = entry.discrete ? cdf(Math.ceil(colMin) - 1) : cdf(colMin);
+  }
+  if (colMax != null && isFinite(colMax)) {
+    above = 1 - cdf(colMax);
+  }
+  return { below: clamp01(below), above: clamp01(above) };
+}
+
+/**
+ * Estimates how much generated data a distribution's parameters would lose to the
+ * column's configured min/max clamping, and returns an advisory descriptor when
+ * that share is large enough to be worth flagging.
+ *
+ * `generateNumberFromDistributions` clamps every draw to `[colMin, colMax]` (see
+ * the clamping at the end of that function); when a distribution puts a meaningful
+ * share of its mass past a bound, those draws all pile up on the boundary. This
+ * helper computes that share from each distribution's closed-form CDF and only
+ * fires above `CLAMP_WARNING_THRESHOLD`, so a negligible tail no longer warns and
+ * the warning can report the approximate affected percentage.
+ *
+ * Every distribution with a closed-form CDF is covered (including the heavy-tailed
+ * `cauchy` and `pareto`, where the actual clamped share is now computed precisely).
+ * Only `polynomial` produces no warning — its generator rescales output to span
+ * the column bounds, so it never clamps.
+ *
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_CDFS).
  * @param {Object} params - Entered parameters (e.g. `{min, max}` or `{mean, stddev}`).
  * @param {number|null|undefined} colMin - Column's `att.number.min`.
  * @param {number|null|undefined} colMax - Column's `att.number.max`.
- * @returns {{belowMin:boolean, aboveMax:boolean, colMin:(number|null), colMax:(number|null), estimated:boolean}|null}
- *   Warning descriptor, or null when nothing would be clamped.
+ * @returns {{belowMin:boolean, aboveMax:boolean, colMin:(number|null), colMax:(number|null), belowFraction:number, aboveFraction:number, fraction:number, percent:number}|null}
+ *   Warning descriptor, or null when too little (or nothing) would be clamped.
  */
 export function getDistributionRangeWarning(distribution, params, colMin, colMax) {
-  if (colMin == null && colMax == null) return null;
+  const hasMin = colMin != null && isFinite(colMin);
+  const hasMax = colMax != null && isFinite(colMax);
+  if (!hasMin && !hasMax) return null;
+
   const p = params || {};
+  const fr = estimateClampFractions(distribution, p, hasMin ? colMin : null, hasMax ? colMax : null);
+  if (!fr) return null;
 
-  let lo = null;
-  let hi = null;
-  let estimated = false;
+  const below = fr.below;
+  const above = fr.above;
+  const total = below + above;
+  if (total < CLAMP_WARNING_THRESHOLD) return null;
 
-  if (distribution === 'uniform' || distribution === 'triangular') {
-    lo = p.min != null && isFinite(p.min) ? p.min : null;
-    hi = p.max != null && isFinite(p.max) ? p.max : null;
-  } else {
-    const estimator = DISTRIBUTION_SPREAD_ESTIMATORS[distribution];
-    if (!estimator) return null;
-    const range = estimator(p);
-    if (!range) return null;
-    lo = isFinite(range.lo) ? range.lo : null;
-    hi = isFinite(range.hi) ? range.hi : null;
-    estimated = true;
-  }
-
-  if (lo == null && hi == null) return null;
-  const belowMin = colMin != null && lo != null && lo < colMin;
-  const aboveMax = colMax != null && hi != null && hi > colMax;
+  const belowMin = below >= CLAMP_SIDE_EPSILON;
+  const aboveMax = above >= CLAMP_SIDE_EPSILON;
   if (!belowMin && !aboveMax) return null;
+
   return {
     belowMin,
     aboveMax,
-    colMin: colMin != null ? colMin : null,
-    colMax: colMax != null ? colMax : null,
-    estimated
+    colMin: hasMin ? colMin : null,
+    colMax: hasMax ? colMax : null,
+    belowFraction: below,
+    aboveFraction: above,
+    fraction: clamp01(total),
+    percent: Math.round(clamp01(total) * 100)
   };
 }
 
