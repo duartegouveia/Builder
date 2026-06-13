@@ -84,3 +84,53 @@ test('a submitted relation overrides a built-in of the same name', () => {
   const attError = orders.erros.find((e) => /não existe na entidade/i.test(e.mensagem));
   assert.equal(attError, undefined, 'my_custom_col exists on the overriding account, so no att error');
 });
+
+test('resolving against a built-in adds an info note naming the entity', () => {
+  const result = validateModel({ relations: [ordersReferencing('owner')] });
+  const rel = result.relacoes[0];
+  const note = rel.informacoes.find((i) => /"account"/.test(i.mensagem) && /built-in/i.test(i.mensagem));
+  assert.ok(note, 'should add an info note that "account" came from the built-in catalog');
+});
+
+test('the built-in info note adds no errors/warnings', () => {
+  const result = validateModel({ relations: [ordersReferencing('owner')] });
+  const rel = result.relacoes[0];
+  const builtinErr = rel.erros.find((e) => /built-in|incorporadas/i.test(e.mensagem));
+  const builtinWarn = rel.avisos.find((a) => /built-in|incorporadas/i.test(a.mensagem));
+  assert.equal(builtinErr, undefined, 'no error from the info note');
+  assert.equal(builtinWarn, undefined, 'no warning from the info note');
+});
+
+test('no built-in info note when the reference is a submitted relation', () => {
+  const customAccount = {
+    pot: 'relation',
+    name: 'account',
+    columns: {
+      id: 'id',
+      back: {
+        name: 'back',
+        attribute_kind: ['association'],
+        association: {
+          counterparts: [
+            { counterpart_entity: 'my_orders', counterpart_association_att: 'the_account' },
+          ],
+        },
+      },
+    },
+    items: [],
+  };
+  const result = validateModel({ relations: [ordersReferencing('back'), customAccount] });
+  const orders = result.relacoes.find((r) => r.nome === 'my_orders');
+  const note = orders.informacoes.find((i) => /built-in|incorporadas/i.test(i.mensagem));
+  assert.equal(note, undefined, 'submitted "account" overrides the built-in, so no note');
+});
+
+test('opting out of built-ins produces no built-in info note', () => {
+  const result = validateModel({
+    incluirEntidadesBuiltin: false,
+    relations: [ordersReferencing('owner')],
+  });
+  const rel = result.relacoes[0];
+  const note = rel.informacoes.find((i) => /built-in|incorporadas/i.test(i.mensagem));
+  assert.equal(note, undefined, 'no catalog merged means no resolution note');
+});

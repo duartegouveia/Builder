@@ -71,6 +71,83 @@ function buildEntitiesMap(relations, includeBuiltins = true) {
 }
 
 /**
+ * Collects the names of every other entity a relation references through an
+ * association counterpart or IS-A inheritance (parent / can_be children). Used
+ * to detect when a reference resolved against a shared built-in entity rather
+ * than one of the submitted relations.
+ *
+ * @param {Object} rel - A relation definition.
+ * @returns {Set<string>} The set of referenced entity names.
+ */
+function collectReferencedEntities(rel) {
+  const refs = new Set();
+  if (!rel || typeof rel !== 'object') return refs;
+
+  const columns = (rel.columns && typeof rel.columns === 'object' && !Array.isArray(rel.columns)) ? rel.columns : {};
+  for (const colDef of Object.values(columns)) {
+    if (!colDef || typeof colDef !== 'object' || !Array.isArray(colDef.attribute_kind)) continue;
+    if (!colDef.attribute_kind.includes('association')) continue;
+    const counterparts = colDef.association && Array.isArray(colDef.association.counterparts)
+      ? colDef.association.counterparts
+      : [];
+    for (const cp of counterparts) {
+      if (cp && typeof cp.counterpart_entity === 'string' && cp.counterpart_entity) {
+        refs.add(cp.counterpart_entity);
+      }
+    }
+  }
+
+  const ro = (rel.rel_options && typeof rel.rel_options === 'object') ? rel.rel_options : {};
+  if (typeof ro.is_a_parent === 'string' && ro.is_a_parent) {
+    refs.add(ro.is_a_parent);
+  } else {
+    const isAColName = (typeof ro.is_a_column === 'string' && ro.is_a_column) ? ro.is_a_column : 'is_a';
+    const isADef = columns[isAColName];
+    if (isADef && typeof isADef === 'object' && !Array.isArray(isADef) && typeof isADef.default_value === 'string' && isADef.default_value) {
+      refs.add(isADef.default_value);
+    }
+  }
+  if (Array.isArray(ro.can_be_children)) {
+    for (const child of ro.can_be_children) {
+      if (typeof child === 'string' && child) refs.add(child);
+    }
+  }
+
+  return refs;
+}
+
+/**
+ * Builds `info`-level notes for each reference that resolved against a shared
+ * built-in entity (CDM, demo seed, or schema.org) instead of one of the
+ * submitted relations. This makes the resolution transparent — an author who
+ * accidentally collided with a built-in name (e.g. a typo'd `account`/`Person`)
+ * can see their association did not point at one of their own relations.
+ *
+ * Purely informational: never adds errors or warnings and never affects
+ * `valido`. Each referenced built-in is reported at most once per relation.
+ *
+ * @param {Object} rel - The relation being reported on.
+ * @param {Set<string>} submittedNames - Names of all submitted relations.
+ * @param {Object<string, Object>} builtinMap - The built-in entity catalog.
+ * @returns {{caminho: string, mensagem: string}[]} Info entries to append.
+ */
+function builtinReferenceNotes(rel, submittedNames, builtinMap) {
+  const notes = [];
+  const refs = collectReferencedEntities(rel);
+  for (const name of refs) {
+    if (submittedNames.has(name)) continue;
+    if (!(name in builtinMap)) continue;
+    notes.push({
+      caminho: 'root',
+      mensagem: `A referência à entidade "${name}" foi resolvida pelo catálogo de entidades ` +
+        `incorporadas (built-in: CDM, exemplos ou schema.org), e não por uma relation enviada. ` +
+        `Se esperava uma relation sua com este nome, verifique se não há colisão de nomes.`,
+    });
+  }
+  return notes;
+}
+
+/**
  * Validates a model (one or several relations) and returns a Portuguese report.
  *
  * @param {*} payload - The raw request body (see {@link extractRelations}).
@@ -97,8 +174,16 @@ export function validateModel(payload) {
     };
   }
 
-  const entities = buildEntitiesMap(relations, shouldIncludeBuiltins(payload));
+  const includeBuiltins = shouldIncludeBuiltins(payload);
+  const entities = buildEntitiesMap(relations, includeBuiltins);
   configureIntegrityGlobals(entities);
+
+  const submittedNames = new Set(
+    relations
+      .filter(r => r && typeof r === 'object' && typeof r.name === 'string' && r.name)
+      .map(r => r.name)
+  );
+  const builtinMap = includeBuiltins ? getBuiltinEntities() : {};
 
   const mapEntry = (e) => ({ caminho: e.path, mensagem: e.msg });
 
@@ -108,15 +193,19 @@ export function validateModel(payload) {
 
   const relReports = relations.map((rel, idx) => {
     const result = checkRelationIntegrity(rel);
+    const informacoes = result.info.map(mapEntry);
+    if (includeBuiltins) {
+      informacoes.push(...builtinReferenceNotes(rel, submittedNames, builtinMap));
+    }
     totalErros += result.issues.length;
     totalAvisos += result.warnings.length;
-    totalInfo += result.info.length;
+    totalInfo += informacoes.length;
     return {
       nome: (rel && typeof rel === 'object' && rel.name) ? rel.name : `(relation #${idx + 1})`,
       valido: result.issues.length === 0,
       erros: result.issues.map(mapEntry),
       avisos: result.warnings.map(mapEntry),
-      informacoes: result.info.map(mapEntry),
+      informacoes,
     };
   });
 
