@@ -4,6 +4,9 @@ import { exportToCSV, downloadFile } from './export.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { getAtt } from '../core/column-introspection.js';
 import { getAttDisplayName } from '../core/attribute-display.js';
+import { getValueOptionsForColumn } from '../core/options.js';
+import { isLookupAtt } from '../core/lookups.js';
+import { resolveKindType } from '../core/kind-registry.js';
 
 /**
  * Runs the severity-based field-validation engine on a single imported row.
@@ -301,6 +304,110 @@ function escapeAttr(s) {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/**
+ * Normalizes an arbitrary date-like value to an `yyyy-mm-dd` string suitable for
+ * a native `<input type="date">`. Returns '' when the value is empty or cannot
+ * be parsed (so the caller can decide to fall back to a plain text input rather
+ * than silently dropping a value the date picker would refuse).
+ * @param {*} s - Raw value.
+ * @returns {string} ISO date string, or '' when not normalizable.
+ */
+function toISODate(s) {
+  const str = String(s == null ? '' : s).trim();
+  if (!str) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  return '';
+}
+
+/**
+ * Builds the inline editor HTML for a single import-review field, matching the
+ * destination column's kind so corrections are guided rather than free-typed:
+ *   - option-backed columns (select / radio / boolean / lookup) → a dropdown
+ *   - date columns → a native date picker
+ *   - numeric columns → a number input
+ *   - everything else (and un-normalizable dates) → a plain text input (the
+ *     previous behavior).
+ *
+ * Every variant carries the `import-retry-input` class and `data-field-idx`
+ * attribute so {@link showImportReview}'s `captureEdits` reads each one back
+ * uniformly via `.value` and the edited value flows through the same
+ * convert + validate path as the initial import.
+ *
+ * When the field is flagged invalid, every variant gains the
+ * `import-retry-input-error` class plus `aria-invalid`/`aria-describedby` so the
+ * per-field error styling and the shared scroll/focus helper keep working
+ * regardless of which editor kind is rendered.
+ *
+ * @param {Object} st - Relation state.
+ * @param {{srcIdx:number, destCol:string, kind:*}} field - Mapped destination field.
+ * @param {*} raw - Current source value for this field.
+ * @param {number} rowIndex - 1-based failing-row index (for stable test ids).
+ * @param {{invalid?:boolean, errId?:string}} [opts] - Per-field error state.
+ * @returns {string} HTML string for the editor element.
+ */
+export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
+  const rawStr = raw == null ? '' : String(raw);
+  const invalid = !!opts.invalid;
+  const errId = opts.errId || '';
+  const cls = `import-retry-input${invalid ? ' import-retry-input-error' : ''}`;
+  const ariaAttrs = invalid ? ` aria-invalid="true" aria-describedby="${errId}"` : '';
+  const idAttrs = `class="${cls}" data-field-idx="${field.srcIdx}" data-testid="input-retry-${rowIndex}-${field.srcIdx}"${ariaAttrs}`;
+
+  // Option-backed columns (select / radio / boolean / lookup) → dropdown.
+  let options = null;
+  try {
+    options = getValueOptionsForColumn(st, field.destCol, { getAtt, isLookupAtt, t: window.t });
+  } catch (e) {
+    options = null;
+  }
+  if (Array.isArray(options) && options.length) {
+    const hasCurrent = options.some(o => String(o.value) === rawStr);
+    let html = `<select ${idAttrs}>`;
+    html += `<option value=""${rawStr === '' ? ' selected' : ''}></option>`;
+    // Preserve a current value that isn't among the offered options so the user
+    // can still see (and keep) it rather than having it silently reset.
+    if (!hasCurrent && rawStr !== '') {
+      html += `<option value="${escapeAttr(rawStr)}" selected>${escapeAttr(rawStr)}</option>`;
+    }
+    options.forEach(o => {
+      const val = String(o.value);
+      const sel = val === rawStr ? ' selected' : '';
+      html += `<option value="${escapeAttr(val)}"${sel}>${escapeAttr(o.label)}</option>`;
+    });
+    html += `</select>`;
+    return html;
+  }
+
+  // Type-specific inputs for kinds without an option set. `field.kind` is the
+  // raw kind for regular imports and the resolved type token for joins, so
+  // normalize both through resolveKindType.
+  const editorType = resolveKindType(field.kind);
+  if (editorType === 'date') {
+    const iso = toISODate(rawStr);
+    if (rawStr === '' || iso) return `<input type="date" ${idAttrs} value="${escapeAttr(iso)}">`;
+    // Non-normalizable date: keep it as editable text so the value isn't lost.
+    return `<input type="text" ${idAttrs} value="${escapeAttr(rawStr)}">`;
+  }
+  if (['number', 'int', 'float', 'range'].includes(editorType)) {
+    // A native number input silently blanks any value it can't represent. Since
+    // failed rows often carry exactly such values, only use it when the current
+    // value is empty or numeric; otherwise fall back to text so the original
+    // value stays visible and isn't lost on re-validate/confirm.
+    if (rawStr === '' || !isNaN(Number(rawStr))) {
+      return `<input type="number" step="any" ${idAttrs} value="${escapeAttr(rawStr)}">`;
+    }
+    return `<input type="text" ${idAttrs} value="${escapeAttr(rawStr)}">`;
+  }
+  return `<input type="text" ${idAttrs} value="${escapeAttr(rawStr)}">`;
 }
 
 
@@ -1233,7 +1340,7 @@ export function showImportDialog(st) {
           return `
             <label class="import-retry-field${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">
               <span class="import-retry-field-label">${escapeAttr(field.destCol)}</span>
-              <input type="text" class="import-retry-input${invalid ? ' import-retry-input-error' : ''}" data-field-idx="${field.srcIdx}" value="${escapeAttr(raw)}"${invalid ? ` aria-invalid="true" aria-describedby="${errId}"` : ''} data-testid="input-retry-${f.index}-${field.srcIdx}">
+              ${buildRetryInputHtml(st, field, raw, f.index, { invalid, errId })}
               ${errHtml}
             </label>`;
         }).join('');
