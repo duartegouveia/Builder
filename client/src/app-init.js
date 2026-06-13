@@ -59,6 +59,28 @@ function renderViewTabs(...a) { return _deps.renderViewTabs(...a); }
 function setupResizeHandle(...a) { return _deps.setupResizeHandle(...a); }
 
   /**
+ * Wires the Preferences composite (bundle) storage selector to the bundle-storage module.
+ * Loads the persisted preference into the active mode, reflects the active mode in the
+ * dropdown, and persists + applies the user's choice on change. Safe to call when the
+ * selector is absent (no-op beyond the init read).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ */
+export function wireBundleStorageSelector(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  initBundleStorageModeFromStorage();
+  if (!d) return;
+  var bundleStorageSelector = d.getElementById('bundle-storage-selector');
+  if (bundleStorageSelector) {
+    bundleStorageSelector.value = getBundleStorageMode();
+    bundleStorageSelector.addEventListener('change', function() {
+      var mode = bundleStorageSelector.value === 'relational' ? 'relational' : 'object';
+      setBundleStorageMode(mode);
+      localStorage.setItem(BUNDLE_STORAGE_PREF_KEY, mode);
+    });
+  }
+}
+
+  /**
  * Main initialization function for the RelationBuilder application.
  * Sets up: language selector, theme manager, JSON editor toggle, entity load buttons,
  * entity selector dropdown, format detection (relation vs raw object), parse/generate
@@ -157,16 +179,7 @@ export function init() {
     });
   }
 
-  initBundleStorageModeFromStorage();
-  var bundleStorageSelector = document.getElementById('bundle-storage-selector');
-  if (bundleStorageSelector) {
-    bundleStorageSelector.value = getBundleStorageMode();
-    bundleStorageSelector.addEventListener('change', function() {
-      var mode = bundleStorageSelector.value === 'relational' ? 'relational' : 'object';
-      setBundleStorageMode(mode);
-      localStorage.setItem(BUNDLE_STORAGE_PREF_KEY, mode);
-    });
-  }
+  wireBundleStorageSelector();
 
   var utcSelector = document.getElementById('utc-selector');
   if (utcSelector) {
