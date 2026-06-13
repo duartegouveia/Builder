@@ -830,6 +830,11 @@ export function buildRelOptionsPanel(st, reRender) {
     { value: 'edit', label: 'Edit' },
     { value: 'none', label: 'None' }
   ]));
+  secBehavior.appendChild(makeSelectRow('relation.structure.ro_composite_storage', 'composite_storage_mode', [
+    { value: 'default', label: t('relation.structure.ro_composite_storage_default') },
+    { value: 'object', label: t('relation.structure.ro_composite_storage_object') },
+    { value: 'relational', label: t('relation.structure.ro_composite_storage_relational') }
+  ]));
   body.appendChild(secBehavior);
 
   const secCardinality = makeSection('relation.structure.ro_cardinality_section');

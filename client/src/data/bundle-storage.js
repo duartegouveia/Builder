@@ -62,6 +62,19 @@ export function initBundleStorageModeFromStorage() {
 }
 
 /**
+ * Resolves the effective bundle storage mode for a single relation. A relation may override the
+ * global preference via `rel_options.composite_storage_mode`. When the override is absent or set to
+ * the sentinel `'default'`, the active global mode is used.
+ * @param {Object} [relOptions] - A relation's `rel_options` object.
+ * @returns {('object'|'relational')} The effective storage mode for that relation.
+ */
+export function resolveBundleStorageMode(relOptions) {
+  const override = relOptions && relOptions.composite_storage_mode;
+  if (override === 'object' || override === 'relational') return override;
+  return _bundleStorageMode;
+}
+
+/**
  * Flattens a uniform bundle object into a flat map of dot-path keys.
  * Nested bundle members (plain objects) recurse; arrays and scalars are leaves.
  * @param {Object} value - Uniform bundle object `{member: value, ...}`
