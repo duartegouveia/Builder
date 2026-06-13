@@ -146,7 +146,7 @@ function appendDerivedCellInput(cellEl, st, rowIdx, colIdx, applyCond) {
     cellEl.appendChild(span);
     return true;
   }
-  cellEl.appendChild(createInputForType(result.type || 'string', result.value, rowIdx, colIdx, false, st));
+  cellEl.appendChild(createInputForType(result.type || 'string', result.value, rowIdx, colIdx, false, st, result.options));
   if (applyCond) applyConditionalFormatting(result.value, colIdx, cellEl, rowIdx, st);
   return true;
 }

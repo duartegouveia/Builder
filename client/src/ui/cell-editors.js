@@ -118,10 +118,17 @@ function getI18nText(value) { return _deps.getI18nText ? _deps.getI18nText(value
  * @param {Object} [st=state] - Relation state object (defaults to global state singleton).
  * @returns {HTMLElement} A wrapper div containing the appropriate input or display element(s).
  */
-export function createInputForType(type, value, rowIdx, colIdx, editable, st = state) {
+export function createInputForType(type, value, rowIdx, colIdx, editable, st = state, presentationOpts = null) {
   const wrapper = document.createElement('div');
   wrapper.className = 'relation-cell-input';
-  
+
+  // Presentation override for read-only derived (calculated) cells: the column has no
+  // live `att.number`/`att.options`, so its formatting (decimals, separators, currency
+  // prefix/suffix, select labels) is authored on `att.derived.options` and passed in
+  // here. For a number-typed cell it merges over the att's number config; for a
+  // select/radio cell it supplies the option→label map.
+  const _presOpts = (presentationOpts && typeof presentationOpts === 'object' && Object.keys(presentationOpts).length) ? presentationOpts : null;
+
   if (!editable) {
     if (type === 'boolean') {
       const checkbox = document.createElement('input');
@@ -146,7 +153,7 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
     
     if (type === 'select' || type === 'radio') {
       const colName = st.columnNames[colIdx];
-      const colOptions = getColumnOptions(st, colName);
+      const colOptions = _presOpts ? resolveOptionsForDisplay(_presOpts) : getColumnOptions(st, colName);
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly ' + (type === 'radio' ? 'radio-display' : 'select-display');
       if (colOptions && colOptions[value] !== undefined) {
@@ -347,7 +354,7 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
       const baseType = isMultiType(type) ? getMultiBaseType(type) : type;
       span.innerHTML = value.map(v => {
         if (v && typeof v === 'object' && 'value' in v && (baseType === 'number' || baseType === 'int' || baseType === 'float')) {
-          const cfg = getNumberConfig(att);
+          const cfg = _presOpts ? { ...getNumberConfig(att), ..._presOpts } : getNumberConfig(att);
           return escapeHtml(formatNumberValue(v, cfg) || String(v.value ?? ''));
         }
         return escapeHtml(String(v ?? ''));
@@ -358,7 +365,7 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
 
     if (type === 'number' || isNumberAttColumn(colIdx, st)) {
       const att = getAtt(st, colIdx);
-      const cfg = getNumberConfig(att);
+      const cfg = _presOpts ? { ...getNumberConfig(att), ..._presOpts } : getNumberConfig(att);
       const span = document.createElement('span');
       span.className = 'relation-cell-readonly number-cell-display';
       if (value && typeof value === 'object' && 'value' in value) {

@@ -523,6 +523,11 @@ function formatNumberValue(numObj, cfg) {
     result += ' \u00B1 ' + errStr;
   }
 
+  // Optional presentation affixes (e.g. a currency symbol). Only applied when the
+  // config explicitly carries them, so configs without these keys are unaffected.
+  if (cfg && cfg.prefix) result = String(cfg.prefix) + result;
+  if (cfg && cfg.suffix) result = result + String(cfg.suffix);
+
   return result;
 }
 

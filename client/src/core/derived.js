@@ -316,7 +316,8 @@ function computeDerivedResult(st, rowIdx, colIdx, att, cfg) {
     error = (e && e.message) ? e.message : String(e);
     value = null;
   }
-  return { kind: 'derived', value, type: cfg.type || 'string', error, readonly: true };
+  const options = (cfg.options && typeof cfg.options === 'object') ? cfg.options : {};
+  return { kind: 'derived', value, type: cfg.type || 'string', options, error, readonly: true };
 }
 
 /**
@@ -427,7 +428,7 @@ export function previewDerivedCell(st, colIdx, cfg, rowIdx = 0) {
   }
   const ri = (Number.isInteger(rowIdx) && rowIdx >= 0 && rowIdx < items.length) ? rowIdx : 0;
   const res = computeDerivedResult(st, ri, colIdx, null, merged);
-  return { value: res.value, type: res.type, error: res.error, empty: false, rowIdx: ri };
+  return { value: res.value, type: res.type, options: res.options, error: res.error, empty: false, rowIdx: ri };
 }
 
 /**

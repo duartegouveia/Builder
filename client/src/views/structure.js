@@ -3250,7 +3250,7 @@ export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
     // date, etc.) are reflected exactly as the column will display them.
     previewOut.textContent = '';
     try {
-      const cellEl = createInputForType(res.type || 'string', res.value, res.rowIdx, colIdx, false, st);
+      const cellEl = createInputForType(res.type || 'string', res.value, res.rowIdx, colIdx, false, st, res.options);
       previewOut.appendChild(cellEl);
     } catch (e) {
       previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
