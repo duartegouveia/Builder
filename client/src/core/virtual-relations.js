@@ -476,9 +476,17 @@ export function getVirtualSegmentChoices(rel) {
 
 /**
  * Creates a new record in each source segment of a virtual relation from a full
- * virtual row of values, OR links a segment to an ALREADY-EXISTING source record
- * (per `segmentChoices`), links them through the stored join keys, appends a new
- * composite row + provenance, and re-renders/recomputes open source instances.
+ * virtual row of values, OR links a segment to an ALREADY-EXISTING source record,
+ * links them through the stored join keys, appends a new composite row +
+ * provenance, and re-renders/recomputes open source instances.
+ *
+ * A segment can be resolved to an existing record two ways via `segmentChoices`:
+ *   - `{ mode:'existing', recordId }` — link to a record chosen explicitly (used
+ *     by the new-record form's per-segment chooser).
+ *   - `{ mode:'match', matchColIdx }` — match against existing records by the
+ *     imported value of that source column (used by file import). A miss or empty
+ *     value falls back to creating a new record. (A bare number is treated as a
+ *     `match` column index for backward compatibility.)
  *
  * Existing records are never mutated by the link step: when one side is created
  * and the other is an existing record, the join column is written only on the
@@ -486,10 +494,10 @@ export function getVirtualSegmentChoices(rel) {
  *
  * @param {Object} rel - Virtual relation.
  * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
- * @param {Object<number,{mode:string, recordId:*}>} [segmentChoices] - Per-segment
- *   choice keyed by segmentId. `mode: 'existing'` links to `recordId` instead of
- *   creating; any other / missing value creates a new record.
- * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*,existing:boolean}>, newCount?:number, existingCount?:number}}
+ * @param {Object<number,(number|{mode:string, recordId?:*, matchColIdx?:number})>} [segmentChoices]
+ *   Per-segment choice keyed by segmentId (see modes above). Missing entries
+ *   create a new record.
+ * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*,existing:boolean,matched:boolean}>, newCount?:number, existingCount?:number, matchedCount?:number}}
  */
 export function createVirtualRecord(rel, virtualRow, segmentChoices) {
   const v = rel._virtual;
@@ -499,20 +507,44 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
   const choices = segmentChoices || {};
   const created = [];
 
-  // Build/resolve one record per segment: either a brand-new record from the
-  // form's editable columns, or a reference to a user-chosen existing record.
+  // Build/resolve one record per segment: a brand-new record from the editable
+  // columns, a user-chosen existing record ('existing'), or an existing record
+  // matched by a column value ('match', used by file import).
   for (const seg of v.segments) {
     const srcRel = getAllEntities()[seg.relationName];
     if (!srcRel || !srcRel.items) return { ok: false, reason: 'no_relation' };
     const resolved = resolveAttColumns(srcRel.columns || {});
     const idIdx = idColumnIndex(resolved);
 
-    const choice = choices[seg.id];
+    // Normalize the per-segment choice. A bare number means "match by column".
+    let choice = choices[seg.id];
+    if (typeof choice === 'number') choice = { mode: 'match', matchColIdx: choice };
+
+    // (a) Explicit existing record chosen in the form.
     if (choice && choice.mode === 'existing') {
       const existingRow = srcRel.items.find(r => idIdx >= 0 && String(r[idIdx]) === String(choice.recordId));
       if (!existingRow) return { ok: false, reason: 'record_missing' };
-      created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existingRow[idIdx] : choice.recordId, row: existingRow, resolved, idIdx, existing: true });
+      created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existingRow[idIdx] : choice.recordId, row: existingRow, resolved, idIdx, existing: true, matched: false });
       continue;
+    }
+
+    // (b) Match an existing record by a column value (file import).
+    if (choice && choice.mode === 'match' && choice.matchColIdx != null && choice.matchColIdx >= 0) {
+      const matchColIdx = choice.matchColIdx;
+      // Resolve the imported value for the match column from the virtual row.
+      let matchVal;
+      let haveMatchVal = false;
+      v.colProv.forEach((cp, c) => {
+        if (cp.segmentId === seg.id && cp.sourceColIdx === matchColIdx) { matchVal = virtualRow[c]; haveMatchVal = true; }
+      });
+      if (haveMatchVal && matchVal != null && String(matchVal) !== '') {
+        const existing = srcRel.items.find(r => String(r[matchColIdx] ?? '') === String(matchVal));
+        if (existing) {
+          created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, row: existing, resolved, idIdx, existing: true, matched: true });
+          continue;
+        }
+      }
+      // miss / empty value → fall through and create a new record.
     }
 
     const newRow = resolved.names.map(() => null);
@@ -536,11 +568,13 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
     try { stampAuditFields(srcSt, newRow, true); } catch (_) {}
     logOperation(srcSt, { op: 'virtual_create', id: idIdx >= 0 ? newRow[idIdx] : null });
 
-    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx, existing: false });
+    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx, existing: false, matched: false });
   }
 
   // Link segments through join keys. `created` is built in segment order, so
   // created[segmentId] is the record for that segment (handles self-joins too).
+  // `existing` covers both explicit-existing and matched records, so an existing
+  // record is never mutated by the link step.
   (v.joinKeys || []).forEach(jk => {
     const baseCreated = created[0];
     const segCreated = created[jk.segmentId];
@@ -578,11 +612,13 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
 
   const newCount = created.filter(c => !c.existing).length;
   const existingCount = created.filter(c => c.existing).length;
+  const matchedCount = created.filter(c => c.matched).length;
   return {
     ok: true,
-    created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId, existing: c.existing })),
+    created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId, existing: c.existing, matched: c.matched })),
     newCount,
-    existingCount
+    existingCount,
+    matchedCount
   };
 }
 

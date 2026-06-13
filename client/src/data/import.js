@@ -158,6 +158,9 @@ export function showImportDialog(st) {
   let parsedTables = [];
   let currentTable = null;
   let columnMapping = [];
+  // For join (virtual) imports: per-segment-id source-column index to match
+  // existing records by (instead of always creating a new record).
+  let matchBySegment = {};
 
   dropzone.addEventListener('click', () => fileInput.click());
   dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -327,6 +330,7 @@ export function showImportDialog(st) {
     };
 
     mappingBody.innerHTML = '';
+    matchBySegment = {};
 
     if (isVirtual) {
       const notice = document.createElement('div');
@@ -334,6 +338,67 @@ export function showImportDialog(st) {
       notice.setAttribute('data-testid', 'import-join-notice');
       notice.textContent = t('relation.import.join_notice');
       mappingBody.appendChild(notice);
+
+      // Per-segment "match existing by column" options. For each source segment,
+      // let the user pick a column to match imported rows against existing
+      // records; matched rows link to the existing record instead of creating.
+      const segments = (st.relation._virtual && st.relation._virtual.segments) || [];
+      if (colProv && segments.length > 0) {
+        const segNameCount = {};
+        segments.forEach(s => { segNameCount[s.relationName] = (segNameCount[s.relationName] || 0) + 1; });
+
+        const matchWrap = document.createElement('div');
+        matchWrap.className = 'import-match-wrap';
+        matchWrap.setAttribute('data-testid', 'import-match-wrap');
+
+        const matchLabel = document.createElement('div');
+        matchLabel.className = 'import-match-title';
+        matchLabel.textContent = t('relation.import.match_title');
+        matchWrap.appendChild(matchLabel);
+
+        segments.forEach(seg => {
+          // Editable columns belonging to this segment can serve as a match key.
+          const segCols = [];
+          colProv.forEach((cp, di) => {
+            if (cp && cp.segmentId === seg.id && cp.editable !== false && cp.sourceColIdx != null) {
+              segCols.push({ idx: cp.sourceColIdx, name: cp.sourceColName || destCols[di] });
+            }
+          });
+          if (segCols.length === 0) return;
+
+          const segName = segNameCount[seg.relationName] > 1 ? `${seg.relationName} #${seg.id}` : seg.relationName;
+          const row = document.createElement('div');
+          row.className = 'import-match-row';
+
+          const segLabel = document.createElement('span');
+          segLabel.className = 'import-match-seg';
+          segLabel.textContent = segName;
+
+          const select = document.createElement('select');
+          select.className = 'import-match-select';
+          select.setAttribute('data-testid', `import-match-select-${seg.id}`);
+          const createOpt = document.createElement('option');
+          createOpt.value = '';
+          createOpt.textContent = t('relation.import.match_create_new');
+          select.appendChild(createOpt);
+          segCols.forEach(col => {
+            const opt = document.createElement('option');
+            opt.value = String(col.idx);
+            opt.textContent = tf('relation.import.match_by_column', { column: col.name });
+            select.appendChild(opt);
+          });
+          select.addEventListener('change', () => {
+            if (select.value === '') delete matchBySegment[seg.id];
+            else matchBySegment[seg.id] = parseInt(select.value, 10);
+          });
+
+          row.appendChild(segLabel);
+          row.appendChild(select);
+          matchWrap.appendChild(row);
+        });
+
+        if (matchWrap.querySelector('.import-match-row')) mappingBody.appendChild(matchWrap);
+      }
     }
 
     table.headers.forEach((srcCol, srcIdx) => {
@@ -486,10 +551,13 @@ export function showImportDialog(st) {
     let correctedCount = 0;
     let rejectedCount = 0;
     const sampleErrors = [];
+    let matchedRecords = 0;
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
+    // Snapshot the per-segment match configuration (segmentId → source-column idx).
+    const matchConfig = { ...matchBySegment };
 
     currentTable.rows.forEach((srcRow, rowIdx) => {
       const newRow = new Array(destCols.length).fill(null);
@@ -528,13 +596,17 @@ export function showImportDialog(st) {
       }
       if (vres.corrected) correctedCount++;
 
-      const res = createVirtualRecord(st.relation, newRow);
-      if (res && res.ok) ok++;
-      else failures.push({ index: rowIdx + 1, reason: (res && res.reason) || 'unknown' });
+      const res = createVirtualRecord(st.relation, newRow, matchConfig);
+      if (res && res.ok) {
+        ok++;
+        if (Array.isArray(res.created) && res.created.some(c => c && c.matched)) matchedRecords++;
+      } else {
+        failures.push({ index: rowIdx + 1, reason: (res && res.reason) || 'unknown' });
+      }
     });
 
     const failed = failures.length;
-    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, column_mapping: importedMapping, virtual: true });
+    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, matched: matchedRecords, column_mapping: importedMapping, match_by_segment: matchConfig, virtual: true });
 
     if (ok === 0 && rejectedCount > 0 && failed === 0) {
       _rb('showToast')(tf('relation.import.all_rejected', { rejected: rejectedCount }), 'error');
@@ -542,6 +614,8 @@ export function showImportDialog(st) {
       _rb('showToast')(t('relation.import.join_all_failed'), 'error');
     } else if (failed > 0 || rejectedCount > 0) {
       _rb('showToast')(tf('relation.import.join_partial', { ok: ok, failed: failed + rejectedCount }), 'warning');
+    } else if (matchedRecords > 0) {
+      _rb('showToast')(tf('relation.import.join_imported_matched', { count: ok, matched: matchedRecords }), 'success');
     } else {
       _rb('showToast')(tf('relation.import.join_imported', { count: ok }), 'success');
     }

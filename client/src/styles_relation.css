@@ -6021,6 +6021,39 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   line-height: 1.4;
 }
 
+.import-match-wrap {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border, var(--surface));
+  background: var(--bg-secondary, var(--surface));
+}
+
+.import-match-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary, var(--text-primary));
+  margin-bottom: 6px;
+}
+
+.import-match-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--text-base);
+}
+
+.import-match-seg {
+  min-width: 120px;
+  color: var(--text-primary, var(--text-primary));
+  font-weight: 500;
+}
+
+.import-match-select {
+  flex: 1;
+}
+
 .import-mapping-row {
   display: flex;
   align-items: center;
