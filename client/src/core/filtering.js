@@ -16,6 +16,24 @@ export function setFilteringDeps(deps) {
 }
 
 /**
+ * @description Resolves the value and presentation type for a single cell, transparently
+ * handling derived/lookup (calculated) columns. A derived column's raw row cell is empty,
+ * so it is evaluated via the injected `resolveDerivedCell` and filtered on the computed
+ * value using its presentation type. Plain columns fall back to the raw cell + columnType.
+ * @param {Object} st - Relation state.
+ * @param {number} rowIdx - Row index in st.relation.items.
+ * @param {number} colIdx - Column index.
+ * @returns {{ value:*, type:string }}
+ */
+function resolveFilterCell(st, rowIdx, colIdx) {
+  if (_deps.resolveDerivedCell) {
+    const r = _deps.resolveDerivedCell(st, rowIdx, colIdx);
+    if (r) return { value: r.error ? null : r.value, type: r.type || st.columnTypes[colIdx] };
+  }
+  return { value: st.relation.items[rowIdx][colIdx], type: st.columnTypes[colIdx] };
+}
+
+/**
  * @description Core filter engine that evaluates every row in `relation.items` against
  * active hierarchy constraints, column filters, and group-by selections, producing
  * a list of passing row indices stored via `setFilteredIndices`.
@@ -78,7 +96,8 @@ export function applyFilters(st) {
     
     for (const [colIdxStr, filter] of Object.entries(getFilters(defaultSt))) {
       const colIdx = parseInt(colIdxStr);
-      const value = items[i][colIdx];
+      const cell = resolveFilterCell(defaultSt, i, colIdx);
+      const value = cell.value;
       
       if (filter.type === 'indices') {
         if (!filter.indices.has(i)) {
@@ -96,7 +115,7 @@ export function applyFilters(st) {
           break;
         }
       } else if (filter.type === 'criteria') {
-        if (!matchesCriteria(value, filter.criteria, colIdx, defaultSt)) {
+        if (!matchesCriteria(value, filter.criteria, colIdx, defaultSt, cell.type)) {
           passes = false;
           break;
         }
@@ -106,7 +125,7 @@ export function applyFilters(st) {
     if (passes) {
       for (const [colIdxStr, selectedValue] of Object.entries(getGroupBySelectedValues(defaultSt))) {
         const colIdx = parseInt(colIdxStr);
-        const value = items[i][colIdx];
+        const value = resolveFilterCell(defaultSt, i, colIdx).value;
         if (selectedValue === null) {
           if (value !== null) {
             passes = false;
@@ -144,9 +163,10 @@ export function applyFilters(st) {
 export function getUniqueValuesForColumn(colIdx, st) {
   const defaultSt = st || _deps.state;
   const values = new Set();
-  defaultSt.relation.items.forEach(row => {
-    values.add(row[colIdx]);
-  });
+  const n = defaultSt.relation.items.length;
+  for (let i = 0; i < n; i++) {
+    values.add(resolveFilterCell(defaultSt, i, colIdx).value);
+  }
   return Array.from(values).sort((a, b) => {
     if (a === null) return 1;
     if (b === null) return -1;
@@ -172,6 +192,9 @@ export function getUniqueValuesForColumn(colIdx, st) {
  * @param {Object} criteria - Criteria descriptor with one of the mode properties above.
  * @param {number} colIdx - Column index, used to look up column type for coercion.
  * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
+ * @param {string} [typeOverride] - When provided, overrides the column type used for
+ *   coercion. Used for derived/lookup columns whose `columnTypes[colIdx]` is the
+ *   meta-kind ('derived'/'lookup') rather than the resolved presentation type.
  * @returns {boolean} True if the value satisfies the criteria.
  *
  * @issues
@@ -190,9 +213,9 @@ export function getUniqueValuesForColumn(colIdx, st) {
  *   criteria object `{}`), the function returns `true`, silently passing all rows.
  *   This is safe as a default but could mask misconfigured filters.
  */
-export function matchesCriteria(value, criteria, colIdx, st) {
+export function matchesCriteria(value, criteria, colIdx, st, typeOverride) {
   const defaultSt = st || _deps.state;
-  const type = defaultSt.columnTypes[colIdx];
+  const type = typeOverride !== undefined ? typeOverride : defaultSt.columnTypes[colIdx];
   
   if (criteria.nullOnly) {
     return value === null || value === undefined;

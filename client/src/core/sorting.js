@@ -58,6 +58,24 @@ function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
 function showToast(msg, type, duration) { if (_deps.showToast) _deps.showToast(msg, type, duration); }
 
 /**
+ * Resolves the comparison value and type for a single cell, transparently handling
+ * derived/lookup (calculated) columns. For a derived column the raw row cell is empty,
+ * so we evaluate it via the injected `resolveDerivedCell` and compare on the computed
+ * value using its presentation type. Plain columns fall back to the raw cell + columnType.
+ * @param {Object} st - Relation state.
+ * @param {number} rowIdx - Row index in st.relation.items.
+ * @param {number} colIdx - Column index.
+ * @returns {{ value:*, type:string }}
+ */
+function resolveSortCell(st, rowIdx, colIdx) {
+  if (_deps.resolveDerivedCell) {
+    const r = _deps.resolveDerivedCell(st, rowIdx, colIdx);
+    if (r) return { value: r.error ? null : r.value, type: r.type || st.columnTypes[colIdx] };
+  }
+  return { value: st.relation.items[rowIdx][colIdx], type: st.columnTypes[colIdx] };
+}
+
+/**
  * Applies multi-criteria sorting to the relation's filtered row indices.
  * Uses `getSortCriteria(st)` to retrieve the active sort criteria array. Each criterion
  * specifies a column index, direction ('asc'/'desc'), and optional collation options.
@@ -79,14 +97,11 @@ export function applySorting(st = state) {
   }
 
   sortedIndices.sort((a, b) => {
-    const rowA = st.relation.items[a];
-    const rowB = st.relation.items[b];
-
     for (const criterion of getSortCriteria(st)) {
-      const valA = rowA[criterion.column];
-      const valB = rowB[criterion.column];
+      const cellA = resolveSortCell(st, a, criterion.column);
+      const cellB = resolveSortCell(st, b, criterion.column);
 
-      let cmp = compareValues(valA, valB, st.columnTypes[criterion.column], criterion.options);
+      let cmp = compareValues(cellA.value, cellB.value, cellA.type, criterion.options);
       if (criterion.direction === 'desc') cmp = -cmp;
 
       if (cmp !== 0) return cmp;

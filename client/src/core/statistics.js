@@ -78,11 +78,28 @@ export function calculateStatistics(colIdx, st) {
   const getAttDateNumeric = _deps.getAttDateNumeric;
   const numericToGregorianDisplay = _deps.numericToGregorianDisplay;
 
-  const rawValues = st.relation.items
-    .map(row => row[colIdx])
-    .filter(v => v !== null && v !== undefined);
+  let type = st.columnTypes[colIdx];
+  let rawValues;
+  const resolveDerivedCell = _deps.resolveDerivedCell;
+  const isDerived = _deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx);
+  if (isDerived && resolveDerivedCell) {
+    // Derived/lookup columns store no raw cell; evaluate each row and use the
+    // resolved presentation type so stats (and data bars) reflect computed values.
+    rawValues = [];
+    let presType = null;
+    for (let i = 0; i < st.relation.items.length; i++) {
+      const r = resolveDerivedCell(st, i, colIdx);
+      if (!r) continue;
+      if (presType === null && r.type) presType = r.type;
+      if (!r.error && r.value !== null && r.value !== undefined) rawValues.push(r.value);
+    }
+    if (presType) type = presType;
+  } else {
+    rawValues = st.relation.items
+      .map(row => row[colIdx])
+      .filter(v => v !== null && v !== undefined);
+  }
   
-  const type = st.columnTypes[colIdx];
   const att = getAtt(st, colIdx);
   const isMulti = isMultiBehavior(type, att);
   

@@ -31,7 +31,7 @@ import { setPointerDeps, isPointerAtt, getPointerConfig, validatePointerTargets 
 import { setCorrelationDeps, initCorrelationConfig, calculateCorrelation, analyzeAllPairs } from './views/correlation.js';
 import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, calculateMatrix, initMultivariateView, updateMultivariateUI } from './views/matrix.js';
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
-import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, clearDerivedCache, canAuthorDerived } from './core/derived.js';
+import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
 import { setConditionalDeps } from './core/conditional.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
@@ -1237,14 +1237,17 @@ setStatisticsDeps({
   getMultiBaseType: getMultiBaseType,
   isAttDateColumn: isAttDateColumn,
   getAttDateNumeric: getAttDateNumeric,
-  numericToGregorianDisplay: numericToGregorianDisplay
+  numericToGregorianDisplay: numericToGregorianDisplay,
+  isDerivedColumn: isDerivedColumn,
+  resolveDerivedCell: resolveDerivedCell
 });
 
 setFilteringDeps({
   state: state,
   t: function(k) { return (window.t || function(x) { return x; })(k); },
   shouldShowHierarchy: shouldShowHierarchy,
-  getVisibleColumnIndices: getVisibleColumnIndices
+  getVisibleColumnIndices: getVisibleColumnIndices,
+  resolveDerivedCell: resolveDerivedCell
 });
 
 setCellEditorDeps({
@@ -1277,7 +1280,8 @@ setSortingDeps({
   translateKind: translateKind,
   closeAllMenus: closeAllMenus,
   renderTable: renderTable,
-  showToast: showToast
+  showToast: showToast,
+  resolveDerivedCell: resolveDerivedCell
 });
 
 setAIDeps({
@@ -1922,7 +1926,12 @@ function getSortIndicator(colIdx, st = state) {
  */
 function applyConditionalFormatting(value, colIdx, cell, rowIdx, st = state) {
   const rules = getFormatting(st)[colIdx];
-  const type = st.columnTypes[colIdx];
+  // For derived/lookup (calculated) columns the raw columnType is 'derived'/'lookup',
+  // which would defeat the type-specific branches below (e.g. data bars). Use the
+  // resolved presentation type so conditions and data bars evaluate on real values.
+  let type = st.columnTypes[colIdx];
+  const derivedCell = resolveDerivedCell(st, rowIdx, colIdx);
+  if (derivedCell && derivedCell.type) type = derivedCell.type;
   
   if (rules && rules.length > 0) {
     for (const rule of rules) {
