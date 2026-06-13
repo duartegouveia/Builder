@@ -44,6 +44,7 @@ function formatClock(ms) {
  * @param {object} deck - A deck definition.
  * @param {object} [options]
  * @param {()=>void} [options.onExit] - Called when the viewer is closed.
+ * @param {number} [options.startIndex] - Slide index to open on (clamped to range).
  * @returns {{destroy:()=>void, goTo:(i:number)=>void, next:()=>void, prev:()=>void}}
  */
 export function mountDeck(deck, options) {
@@ -52,6 +53,9 @@ export function mountDeck(deck, options) {
   const slides = Array.isArray(deck.slides) ? deck.slides : [];
 
   let index = 0;
+  if (slides.length && Number.isFinite(options.startIndex)) {
+    index = Math.max(0, Math.min(slides.length - 1, Math.floor(options.startIndex)));
+  }
   let notesOpen = false;
   let playing = false;
   let advanceTimer = null;

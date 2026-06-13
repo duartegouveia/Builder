@@ -165,7 +165,7 @@ function firstSlideHook(slide, lang) {
 function firstSlideImage(slides) {
   for (let i = 0; i < slides.length; i += 1) {
     const img = slides[i] && slides[i].image;
-    if (img && (img.svg || img.src)) return img;
+    if (img && (img.svg || img.src)) return { image: img, index: i };
   }
   return null;
 }
@@ -177,25 +177,40 @@ function buildDeckPreview(deck, lang) {
 
   const preview = el('div', 'mat-card__preview', { 'data-testid': 'deck-preview-' + deck.id });
 
-  const image = firstSlideImage(slides);
-  if (image) preview.classList.add('mat-card__preview--has-thumb');
+  const found = firstSlideImage(slides);
+  if (found) preview.classList.add('mat-card__preview--has-thumb');
 
-  if (image) {
+  if (found) {
+    const image = found.image;
+    const startIndex = found.index;
     const altText = L(image.alt, lang) || L(first.title, lang) || '';
+    const labelText = altText
+      ? tUI('material.card.preview_open_image') + ': ' + altText
+      : tUI('material.card.preview_open_image');
+
+    const btn = el('button', 'mat-card__preview-thumb-btn', {
+      type: 'button',
+      'data-testid': 'button-deck-preview-thumb-' + deck.id,
+      'aria-label': labelText,
+      title: labelText,
+    });
+
     if (image.svg) {
       const markup = typeof image.svg === 'function' ? image.svg() : image.svg;
-      const wrapAttrs = { html: markup, 'data-testid': 'deck-preview-thumb-' + deck.id };
-      if (altText) { wrapAttrs.role = 'img'; wrapAttrs['aria-label'] = altText; }
-      else { wrapAttrs['aria-hidden'] = 'true'; }
-      preview.append(el('div', 'mat-card__preview-thumb mat-card__preview-thumb--svg', wrapAttrs));
+      const wrapAttrs = { html: markup, 'data-testid': 'deck-preview-thumb-' + deck.id, 'aria-hidden': 'true' };
+      btn.append(el('span', 'mat-card__preview-thumb mat-card__preview-thumb--svg', wrapAttrs));
     } else {
-      preview.append(el('img', 'mat-card__preview-thumb', {
+      btn.append(el('img', 'mat-card__preview-thumb', {
         src: image.src,
-        alt: altText,
+        alt: '',
         loading: 'lazy',
         'data-testid': 'deck-preview-thumb-' + deck.id,
+        'aria-hidden': 'true',
       }));
     }
+
+    btn.addEventListener('click', () => mountDeck(deck, { startIndex: startIndex }));
+    preview.append(btn);
   }
 
   const text = el('div', 'mat-card__preview-text');

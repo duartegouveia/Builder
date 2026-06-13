@@ -77,6 +77,7 @@ export const UI_STRINGS = {
   'material.card.minutes': { pt: 'min', en: 'min' },
   'material.card.slides': { pt: 'slides', en: 'slides' },
   'material.card.preview': { pt: 'Primeiro slide', en: 'First slide' },
+  'material.card.preview_open_image': { pt: 'Apresentar a partir deste slide', en: 'Present from this slide' },
   'material.action.present': { pt: 'Apresentar', en: 'Present' },
   'material.action.handout': { pt: 'Folha de apoio', en: 'Handout' },
   'material.action.example': { pt: 'Abrir exemplo', en: 'Open example' },
