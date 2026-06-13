@@ -138,7 +138,7 @@ const AUDIT_KINDS = new Set(['created_by', 'last_modified_by', 'created_when', '
  * Kinds that are rendered but never produce a directly-editable data input:
  * layout containers (group/tabsheet/accordion), action buttons, and audit fields.
  */
-const NON_EDITABLE_KINDS = new Set([...CONTAINER_KINDS, 'button', ...AUDIT_KINDS]);
+const NON_EDITABLE_KINDS = new Set([...CONTAINER_KINDS, 'button', ...AUDIT_KINDS, 'lookup', 'derived']);
 
 /**
  * @constant {Set<string>} EXPRESSION_KINDS
@@ -197,7 +197,7 @@ function getKindCapabilities(kind) {
     render: known,
     edit: known && !NON_EDITABLE_KINDS.has(kind),
     validate: hasValidateMethod || VALIDATABLE_TYPES.has(type),
-    calculate: EXPRESSION_KINDS.has(kind) || kind === 'lookup',
+    calculate: EXPRESSION_KINDS.has(kind) || kind === 'lookup' || kind === 'derived',
   };
 }
 

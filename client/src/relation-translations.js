@@ -2356,6 +2356,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.kind.association": { pt: "Associação", en: "Association", es: "Asociación", fr: "Association", it: "Associazione", de: "Assoziation" },
   "relation.kind.pointer": { pt: "Ponteiro", en: "Pointer", es: "Puntero", fr: "Pointeur", it: "Puntatore", de: "Zeiger" },
   "relation.kind.lookup": { pt: "Consulta", en: "Lookup", es: "Consulta", fr: "Recherche", it: "Ricerca", de: "Nachschlagen" },
+  "relation.kind.derived": { pt: "Derivado", en: "Derived", es: "Derivado", fr: "Dérivé", it: "Derivato", de: "Abgeleitet" },
   "relation.conditional.showhide_section": { pt: "Visibilidade Condicional", en: "Conditional Visibility", es: "Visibilidad Condicional", fr: "Visibilité Conditionnelle", it: "Visibilità Condizionale", de: "Bedingte Sichtbarkeit" },
   "relation.conditional.setvalue_section": { pt: "Regras de Definir Valor", en: "Set Value Rules", es: "Reglas de Asignar Valor", fr: "Règles de Définition de Valeur", it: "Regole di Impostazione Valore", de: "Wertzuweisungsregeln" },
   "relation.conditional.is_show": { pt: "Mostrar (começa escondido, aparece quando verificado)", en: "Is Show (starts hidden, shows when met)", es: "Mostrar (empieza oculto, aparece al cumplirse)", fr: "Afficher (caché au départ, visible si vérifié)", it: "Mostra (inizia nascosto, appare se verificato)", de: "Anzeigen (anfangs verborgen, erscheint bei Erfüllung)" },

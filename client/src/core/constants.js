@@ -335,6 +335,7 @@ export const ATT_KIND_MAP = {
   'gps': 'gps',
   'html': 'html',
   'lookup': 'lookup',
+  'derived': 'derived',
   'multi_text': 'multi_text',
   'multi_string': 'multi_string',
   'multi_int': 'multi_int',
@@ -680,6 +681,45 @@ export const DEFAULT_LOOKUP_ELIGIBILITY = {
   prevent_cycles: true,
   exclude_self: true,
   target_filters: []
+};
+
+/**
+ * @constant {Object} DEFAULT_DERIVED_CONFIG
+ * Default sub-configuration for attributes with kind 'derived'. Stored under `att.derived`.
+ *
+ * A derived (calculated) field's canonical form is a JavaScript function authored at
+ * modeling time; the simple alternative is a mathjs expression (a one-line function).
+ * The returned value is displayed read-only using the att's presentation `type`/`options`
+ * — a derived field has no appearance of its own.
+ *
+ *   - mode: 'expression' (mathjs, simple mode) | 'function' (general JS function body)
+ *   - expression: mathjs expression string evaluated against the record's scalar fields
+ *     (used when mode === 'expression')
+ *   - fn: JavaScript function body string evaluated with the derived context bound to
+ *     `ctx` (and `context`); may use `if`/loops and must `return` a value. A body with no
+ *     `return` is treated as a single expression (used when mode === 'function')
+ *   - type: presentation/value type used to render the result (e.g. 'string', 'number',
+ *     'boolean', 'date'); the derived field reuses the renderer for this type
+ *   - options: presentation options forwarded to the renderer (kind-specific)
+ *   - use_ui_state: when true, the live UI state is exposed on the context as `ctx.uiState`
+ *   - cache: when true, computed values are cached and invalidated by declared
+ *     dependencies (cache is only an optimization — it never changes the result)
+ *   - dependencies: declared inputs the function reads, used to key/invalidate the cache:
+ *       - atts: attribute names in the current record that the function depends on
+ *       - relations: other entity/relation names the function depends on
+ *
+ * Consumed by: core/derived.js (evaluation/recompute), relation-builder.js + views/cards.js
+ * (read-only rendering), core/kind-registry.js (capability flags).
+ */
+export const DEFAULT_DERIVED_CONFIG = {
+  mode: 'expression',
+  expression: '',
+  fn: '',
+  type: 'string',
+  options: {},
+  use_ui_state: false,
+  cache: false,
+  dependencies: { atts: [], relations: [] }
 };
 
 /**

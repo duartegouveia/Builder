@@ -38,6 +38,7 @@ import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSor
 import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
+import { resolveDerivedCell } from '../core/derived.js';
 import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
 import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
 
@@ -356,13 +357,18 @@ export function renderCardsView(st = state) {
       }
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];
-      if (type === 'lookup' && isLookupAtt(colAtt)) {
-        const lookupCfg = getLookupConfig(colAtt);
-        const resolved = resolveLookupPath(st, rowIdx, lookupCfg.path);
-        value = resolved.value;
-        type = resolved.targetType || 'string';
+      let derivedError = null;
+      const derivedResult = resolveDerivedCell(st, rowIdx, colIdx);
+      if (derivedResult) {
+        type = derivedResult.type || 'string';
+        if (derivedResult.error) {
+          derivedError = derivedResult.error;
+          value = null;
+        } else {
+          value = derivedResult.value;
+        }
       }
-      let displayValue = formatCellValue(value, type, colName, st);
+      let displayValue = derivedError ? ('⚠ ' + derivedError) : formatCellValue(value, type, colName, st);
       
       let tooltipValue = '';
       if (value !== null && value !== undefined) {

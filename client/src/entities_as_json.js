@@ -98,6 +98,28 @@ export const PRODUCTS_JSON = {
         "cardinality_max": null,
         "counterparts": [{"counterpart_entity": "product", "counterpart_association_att": "related_products"}]
       }
+    },
+    "label": {
+      "attribute_kind": ["derived"],
+      "name": "Label",
+      "short_name": "Label",
+      "derived": {
+        "mode": "function",
+        "fn": "return [ctx.record.brand, ctx.record.name].filter(Boolean).join(' — ');",
+        "type": "string"
+      }
+    },
+    "reorder_point": {
+      "attribute_kind": ["derived"],
+      "name": "Reorder Point",
+      "short_name": "Reorder",
+      "derived": {
+        "mode": "expression",
+        "expression": "min_stock * 2",
+        "type": "int",
+        "cache": true,
+        "dependencies": { "atts": ["min_stock"] }
+      }
     }
   },
   "options": {

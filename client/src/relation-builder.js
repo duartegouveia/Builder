@@ -31,6 +31,7 @@ import { setPointerDeps, isPointerAtt, getPointerConfig, validatePointerTargets 
 import { setCorrelationDeps, initCorrelationConfig, calculateCorrelation, analyzeAllPairs } from './views/correlation.js';
 import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, calculateMatrix, initMultivariateView, updateMultivariateUI } from './views/matrix.js';
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
+import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, clearDerivedCache, canAuthorDerived } from './core/derived.js';
 import { setConditionalDeps } from './core/conditional.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
@@ -241,6 +242,36 @@ function getAttProp(st, colIdx, prop, fallback) {
 }
 
 /**
+ * Renders a unified derived cell (lookup OR generic derived) into a td/th element.
+ * Derived columns share a single calc/recalc path via resolveDerivedCell(): they are
+ * always read-only, and evaluation errors are surfaced explicitly in the cell instead
+ * of silently failing or breaking the view.
+ *
+ * @param {HTMLElement} cellEl - The td/th to render into.
+ * @param {object} st - Relation state.
+ * @param {number} rowIdx - Row index in st.relation.items.
+ * @param {number} colIdx - Column index.
+ * @param {boolean} applyCond - Whether to apply conditional formatting on the value.
+ * @returns {boolean} True if the column is derived and was handled; false otherwise.
+ */
+function appendDerivedCellInput(cellEl, st, rowIdx, colIdx, applyCond) {
+  const result = resolveDerivedCell(st, rowIdx, colIdx);
+  if (!result) return false;
+  if (result.error) {
+    const span = document.createElement('span');
+    span.className = 'relation-cell-derived-error';
+    span.textContent = '⚠ ' + result.error;
+    span.title = result.error;
+    cellEl.classList.add('relation-cell-has-derived-error');
+    cellEl.appendChild(span);
+    return true;
+  }
+  cellEl.appendChild(createInputForType(result.type || 'string', result.value, rowIdx, colIdx, false, st));
+  if (applyCond) applyConditionalFormatting(result.value, colIdx, cellEl, rowIdx, st);
+  return true;
+}
+
+/**
  * Gets the internationalized title for a column, trying att.name then att.short_name with
  * language fallback (current → en → pt). Falls back to the raw column name.
  * @param {object} st - Relation state
@@ -337,6 +368,12 @@ function translateKind(kind) {
     var translatedTarget = t('relation.kind.' + lookupTarget) || lookupTarget;
     var translatedLookup = t('relation.kind.lookup') || 'Lookup';
     return translatedLookup + ':' + translatedTarget;
+  }
+  if (kind.indexOf('derived:') === 0) {
+    var derivedTarget = kind.substring(8);
+    var translatedDerivedTarget = t('relation.kind.' + derivedTarget) || derivedTarget;
+    var translatedDerived = t('relation.kind.derived') || 'Derived';
+    return translatedDerived + ':' + translatedDerivedTarget;
   }
   return t('relation.kind.' + baseKind) || kind;
 }
@@ -1177,6 +1214,17 @@ setLookupDeps({
   getAssociationConfig: getAssociationConfig,
   resolveColumnKind: resolveColumnKind,
   isAttObject: isAttObject
+});
+
+setDerivedDeps({
+  all_entities: all_entities,
+  getAtt: getAtt,
+  resolveLookupPath: resolveLookupPath,
+  isLookupAtt: isLookupAtt,
+  getLookupConfig: getLookupConfig,
+  resolveColumnKind: resolveColumnKind,
+  checkPermission: checkPermission,
+  getUiState: getUiState
 });
 
 setConditionalDeps({
@@ -2399,6 +2447,10 @@ function renderTable(st = state) {
         displayType = 'lookup:' + resolvedCol.targetType;
       }
     }
+    if (type === 'derived' && isDerivedAtt(att)) {
+      const dcfg = getDerivedConfig(att);
+      displayType = 'derived:' + (dcfg.type || 'string');
+    }
     const labelPrefix = att ? getI18nText(att.label_prefix) : '';
     const labelSuffix = att ? getI18nText(att.label_suffix) : '';
     const showLabel = att ? att.show_label !== false : true;
@@ -2608,13 +2660,7 @@ function renderTable(st = state) {
       th.style.textOverflow = 'ellipsis';
     }
     if (parentItem) {
-      if (type === 'lookup' && isLookupAtt(colAtt)) {
-        const lookupCfg = getLookupConfig(colAtt);
-        const resolved = resolveLookupPath(st, parentItemIdx, lookupCfg.path);
-        const resolvedType = resolved.targetType || 'string';
-        const resolvedValue = resolved.value;
-        th.appendChild(createInputForType(resolvedType, resolvedValue, parentItemIdx, colIdx, false, st));
-      } else {
+      if (!appendDerivedCellInput(th, st, parentItemIdx, colIdx, false)) {
         const value = parentItem[colIdx];
         th.appendChild(createInputForType(type, value, parentItemIdx, colIdx, false, st));
       }
@@ -2792,13 +2838,8 @@ function renderTable(st = state) {
         td.style.textOverflow = 'ellipsis';
       }
 
-      if (type === 'lookup' && isLookupAtt(colAtt)) {
-        const lookupCfg = getLookupConfig(colAtt);
-        const resolved = resolveLookupPath(st, rowIdx, lookupCfg.path);
-        const resolvedType = resolved.targetType || 'string';
-        const resolvedValue = resolved.value;
-        td.appendChild(createInputForType(resolvedType, resolvedValue, rowIdx, colIdx, false, st));
-        applyConditionalFormatting(resolvedValue, colIdx, td, rowIdx, st);
+      if (appendDerivedCellInput(td, st, rowIdx, colIdx, true)) {
+        // unified derived cell (lookup or generic derived): read-only, errors shown inline
       } else {
         const value = row[colIdx];
         let cellEditable = colAtt && colAtt.readonly ? false : st.rel_options.editable;

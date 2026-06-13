@@ -14,3 +14,4 @@
 - [Material commercial decks](material-commercial-decks.md) — defineTopic(spec) expands one topic into 4 time-variant decks (2/5/10/20min); registry flattens; groupByLens reuses each deck across all 3 lenses.
 - [Composite kinds group & bundle](composite-kinds.md) — shared buildCompositeShell; group=UI-only via in_group, bundle=structured nested-object data; storage frontier isolated in bundle-storage.js.
 - [Material training content](material-training-content.md) — content-only decks; 4 method variants per topic via _method.js; one deck surfaces in all 3 lenses via interface/level/features; no image pipeline.
+- [Derived field engine](derived-field-engine.md) — core/derived.js resolveDerivedCell() unifies lookup+derived read-time calc; always read-only, errors inline, RBAC-gated authoring; mathjs has no length().
