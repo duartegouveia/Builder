@@ -64,3 +64,249 @@ export function installFakeDocument(presentSelectors = []) {
 
 /** A simple stub element usable as a `closest` hit. */
 export const STUB_EL = { _stub: true };
+
+/* ===========================================================================
+ * Fake browser for the demo engine (client/src/ui/demo-mode.js)
+ *
+ * demo-mode.js has no imports and only ever touches the global browser surface
+ * at call time: document.createElement / body.appendChild / querySelector,
+ * element style / dataset / innerHTML / getBoundingClientRect / scrollIntoView /
+ * addEventListener / remove, window.innerWidth|innerHeight|t, and the timer
+ * primitives (setTimeout / setInterval / clearInterval / Date.now) used by its
+ * `wait`/`waitForElement` polling.
+ *
+ * `installFakeBrowser` models exactly that, plus an auto-draining VIRTUAL clock
+ * so the demo's multi-second animation/polling waits complete instantly in real
+ * time while still advancing `Date.now()` deterministically (so a missing
+ * target's 4 s `waitForElement` timeout actually elapses). Crucially, the fake
+ * elements record every `dispatchEvent`, so a test can prove the demo never
+ * fires a real DOM event.
+ * ========================================================================= */
+
+function selectorMatches(el, sel) {
+  if (!el || !sel) return false;
+  if (sel[0] === '.') {
+    const want = sel.slice(1).split('.').filter(Boolean);
+    const have = String(el.className || '').split(/\s+/);
+    return want.every(c => have.indexOf(c) !== -1);
+  }
+  if (sel[0] === '#') return el.id === sel.slice(1);
+  const dt = sel.match(/^\[data-testid="(.+)"\]$/);
+  if (dt) return el.dataset && el.dataset.testid === dt[1];
+  return false;
+}
+
+function makeFakeElement(tag, sink) {
+  const listeners = {};
+  const children = [];
+  const stubCache = {};
+  const el = {
+    tagName: String(tag).toUpperCase(),
+    className: '',
+    id: '',
+    dataset: {},
+    style: {},
+    textContent: '',
+    _innerHTML: '',
+    children,
+    parentNode: null,
+    /** Every event the code attempted to dispatch on this element. */
+    dispatched: [],
+    get innerHTML() { return this._innerHTML; },
+    set innerHTML(v) { this._innerHTML = String(v); },
+    appendChild(child) {
+      children.push(child);
+      if (child) child.parentNode = el;
+      return child;
+    },
+    addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); },
+    removeEventListener(type, fn) {
+      const list = listeners[type];
+      if (!list) return;
+      const i = list.indexOf(fn);
+      if (i !== -1) list.splice(i, 1);
+    },
+    dispatchEvent(ev) {
+      el.dispatched.push(ev);
+      if (sink) sink.push({ el, ev });
+      (listeners[(ev && ev.type) || ''] || []).forEach(fn => fn(ev));
+      return true;
+    },
+    getBoundingClientRect() {
+      return { left: 100, top: 100, width: 40, height: 20, right: 140, bottom: 120, x: 100, y: 100 };
+    },
+    scrollIntoView() {},
+    remove() {
+      if (el.parentNode && el.parentNode.children) {
+        const i = el.parentNode.children.indexOf(el);
+        if (i !== -1) el.parentNode.children.splice(i, 1);
+      }
+      el.parentNode = null;
+      if (typeof el._onRemove === 'function') el._onRemove();
+    },
+    querySelector(sel) {
+      for (const c of children) {
+        if (selectorMatches(c, sel)) return c;
+        const found = c.querySelector ? c.querySelector(sel) : null;
+        if (found) return found;
+      }
+      // Buttons in the "your turn" prompt are injected via innerHTML, never as
+      // real child nodes; return a stable stub when the markup mentions them so
+      // the demo's addEventListener wiring doesn't throw.
+      const token = sel.replace(/^[.#]/, '');
+      if (el._innerHTML && el._innerHTML.indexOf(token) !== -1) {
+        return stubCache[sel] || (stubCache[sel] = makeFakeElement('button', sink));
+      }
+      return null;
+    },
+    _listeners: listeners
+  };
+  return el;
+}
+
+/**
+ * Installs fake `window`/`document` and an auto-draining virtual clock.
+ *
+ * @param {object} [opts]
+ * @param {(k:string)=>string} [opts.t] - translator for window.t (default: identity).
+ * @returns control object: { makeTarget, present, dispatchedEvents, now, idle, document, restore }
+ */
+export function installFakeBrowser(opts = {}) {
+  const prev = {
+    window: globalThis.window,
+    document: globalThis.document,
+    setTimeout: globalThis.setTimeout,
+    setInterval: globalThis.setInterval,
+    clearTimeout: globalThis.clearTimeout,
+    clearInterval: globalThis.clearInterval,
+    dateNow: Date.now
+  };
+
+  const present = new Map();      // selector → element resolvable by querySelector
+  const topLevel = [];           // elements appended to document.body
+  const dispatched = [];         // every (el, ev) the demo tried to dispatch
+
+  function findInTree(el, sel) {
+    if (selectorMatches(el, sel)) return el;
+    for (const c of (el.children || [])) {
+      const f = findInTree(c, sel);
+      if (f) return f;
+    }
+    return null;
+  }
+
+  function docQuery(sel) {
+    if (present.has(sel)) return present.get(sel);
+    for (const el of topLevel) {
+      const f = findInTree(el, sel);
+      if (f) return f;
+    }
+    return null;
+  }
+
+  const body = makeFakeElement('body', dispatched);
+  body.appendChild = (child) => {
+    topLevel.push(child);
+    if (child) {
+      child.parentNode = body;
+      child._onRemove = () => {
+        const i = topLevel.indexOf(child);
+        if (i !== -1) topLevel.splice(i, 1);
+      };
+    }
+    return child;
+  };
+
+  const documentObj = {
+    body,
+    createElement: (tag) => makeFakeElement(tag, dispatched),
+    querySelector: docQuery,
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent(ev) { dispatched.push({ el: documentObj, ev }); return true; }
+  };
+
+  // ---- virtual clock --------------------------------------------------------
+  let now = 0;
+  let seq = 0;
+  let timers = [];
+  let draining = false;
+  let drainPromise = Promise.resolve();
+
+  function schedule() {
+    if (!draining) drainPromise = drain();
+  }
+
+  async function drain() {
+    draining = true;
+    try {
+      let guard = 0;
+      for (;;) {
+        await Promise.resolve();
+        if (timers.length === 0) {
+          await Promise.resolve();
+          if (timers.length === 0) break;
+        }
+        if (++guard > 100000) break; // safety: never spin forever
+        timers.sort((a, b) => (a.due - b.due) || (a.id - b.id));
+        const timer = timers[0];
+        if (now < timer.due) now = timer.due;
+        if (timer.kind === 'interval') timer.due = now + timer.ms;
+        else timers.shift();
+        try { timer.fn(); } catch (e) { /* browsers swallow timer errors */ }
+      }
+    } finally {
+      draining = false;
+    }
+  }
+
+  globalThis.setTimeout = (fn, ms) => {
+    const id = ++seq;
+    timers.push({ id, due: now + (ms || 0), fn, kind: 'timeout' });
+    schedule();
+    return id;
+  };
+  globalThis.setInterval = (fn, ms) => {
+    const id = ++seq;
+    timers.push({ id, due: now + (ms || 0), fn, ms: ms || 0, kind: 'interval' });
+    schedule();
+    return id;
+  };
+  globalThis.clearTimeout = (id) => { timers = timers.filter(t => t.id !== id); };
+  globalThis.clearInterval = globalThis.clearTimeout;
+  Date.now = () => now;
+
+  globalThis.window = { innerWidth: 1024, innerHeight: 768, t: opts.t || ((x) => x) };
+  globalThis.document = documentObj;
+
+  return {
+    document: documentObj,
+    /** Register a target element so querySelector(selector) resolves to it. */
+    makeTarget(selector) {
+      const el = makeFakeElement('div', dispatched);
+      present.set(selector, el);
+      return el;
+    },
+    present,
+    /** All (el, ev) pairs the demo attempted to dispatch — expected to stay empty. */
+    dispatchedEvents() { return dispatched; },
+    now() { return now; },
+    /** Resolves once the virtual clock has no remaining timers. */
+    async idle() {
+      for (let i = 0; i < 100000; i++) {
+        await drainPromise;
+        if (!draining && timers.length === 0) return;
+        await Promise.resolve();
+      }
+    },
+    restore() {
+      globalThis.window = prev.window;
+      globalThis.document = prev.document;
+      globalThis.setTimeout = prev.setTimeout;
+      globalThis.setInterval = prev.setInterval;
+      globalThis.clearTimeout = prev.clearTimeout;
+      globalThis.clearInterval = prev.clearInterval;
+      Date.now = prev.dateNow;
+    }
+  };
+}

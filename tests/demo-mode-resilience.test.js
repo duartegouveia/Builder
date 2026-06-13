@@ -1,0 +1,201 @@
+/**
+ * Resilience tests for the "Show me" demo engine (client/src/ui/demo-mode.js).
+ *
+ * The demo is purely illustrative: it walks a ghost cursor over real DOM targets
+ * and is meant to DEGRADE GRACEFULLY rather than throw. These tests drive the
+ * public `enterDemoMode` entry point against a fake browser + auto-draining
+ * virtual clock (so its multi-second waits/polls finish instantly) and lock in:
+ *
+ *   - targets that never appear are skipped and counted (one console.warn each),
+ *   - the `relation.demo.steps_skipped` toast fires when ANY step is broken,
+ *   - the `relation.demo.no_visual` toast fires for empty-step guides,
+ *   - the demo NEVER dispatches a real DOM event on its targets.
+ *
+ * The actual completion path (real user action → milestone detector) is covered
+ * by lessons-milestone.test.js; here we only assert the demo's resilience.
+ */
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { installFakeBrowser } from './helpers/fake-dom.js';
+
+const { enterDemoMode, isDemoActive } = await import('../client/src/ui/demo-mode.js');
+
+const { setDemoModeDeps } = await import('../client/src/ui/demo-mode.js');
+
+const COLS = { ID: 0, Guide: 1 };
+
+/** Builds an action row carrying a declarative demo guide. */
+function makeAction(steps, repeatable) {
+  const guide = { demo: { steps } };
+  if (repeatable === false) guide.demo.repeatable = false;
+  return ['act-1', guide];
+}
+
+/**
+ * Runs the demo for `steps` against a fresh fake browser, returning everything a
+ * test needs to assert on: fired toasts, warn count, the dispatch sink, etc.
+ * `presentTargets` is the set of selectors that DO resolve to an element.
+ */
+async function runDemo(steps, { presentTargets = [], repeatable } = {}) {
+  const browser = installFakeBrowser();
+
+  const toasts = [];
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    reopenLessonPanel() {},
+    showToast(message, kind, duration) { toasts.push({ message, kind, duration }); }
+  });
+
+  const targets = new Map();
+  for (const sel of presentTargets) targets.set(sel, browser.makeTarget(sel));
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+
+  try {
+    enterDemoMode(makeAction(steps, repeatable), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+  } finally {
+    console.warn = realWarn;
+  }
+
+  const skippedWarnings = warnings.filter(w => w.indexOf('demo step target not found') !== -1);
+
+  return {
+    browser,
+    toasts,
+    warnings,
+    skippedWarnings,
+    targets,
+    active: isDemoActive(),
+    overlayPresent: !!browser.document.querySelector('.demo-overlay'),
+    yourTurnPresent: !!browser.document.querySelector('.demo-your-turn')
+  };
+}
+
+/* ---------------------------------------------------------------------------
+ * Missing targets are skipped, counted, and surface the steps_skipped toast.
+ * ------------------------------------------------------------------------- */
+
+test('missing targets are skipped and counted (one warning each)', async () => {
+  const steps = [
+    { target: '#ghost-1', click: true },
+    { target: '#ghost-2', click: true }
+  ];
+  const r = await runDemo(steps);
+
+  assert.equal(r.skippedWarnings.length, 2, 'one skip warning per missing target');
+  assert.ok(r.skippedWarnings[0].indexOf('#ghost-1') !== -1);
+  assert.ok(r.skippedWarnings[1].indexOf('#ghost-2') !== -1);
+  r.browser.restore();
+});
+
+test('steps_skipped toast fires when any step is broken', async () => {
+  const r = await runDemo([{ target: '#never-here', click: true }]);
+
+  const msgs = r.toasts.map(t => t.message);
+  assert.ok(msgs.includes('relation.demo.steps_skipped'), 'steps_skipped toast fired');
+  assert.ok(!msgs.includes('relation.demo.no_visual'), 'no_visual not used when steps exist');
+  r.browser.restore();
+});
+
+test('a partial demo (one present, one missing) still warns once and toasts', async () => {
+  const steps = [
+    { target: '#real', click: true },
+    { target: '#missing', click: true }
+  ];
+  const r = await runDemo(steps, { presentTargets: ['#real'] });
+
+  assert.equal(r.skippedWarnings.length, 1, 'only the missing target warns');
+  assert.ok(r.skippedWarnings[0].indexOf('#missing') !== -1);
+  assert.ok(r.toasts.map(t => t.message).includes('relation.demo.steps_skipped'));
+  r.browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
+ * Empty-step guides surface the no_visual toast (and no skip warning).
+ * ------------------------------------------------------------------------- */
+
+test('no_visual toast fires for an empty-step guide', async () => {
+  const r = await runDemo([]);
+
+  const msgs = r.toasts.map(t => t.message);
+  assert.ok(msgs.includes('relation.demo.no_visual'), 'no_visual toast fired');
+  assert.ok(!msgs.includes('relation.demo.steps_skipped'), 'no skip toast with zero steps');
+  assert.equal(r.skippedWarnings.length, 0, 'nothing to skip');
+  r.browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
+ * A fully-resolvable demo neither warns nor toasts, and cleans up.
+ * ------------------------------------------------------------------------- */
+
+test('all targets present: no skip warning, no resilience toast, demo exits cleanly', async () => {
+  const r = await runDemo([{ target: '#real', click: true }], { presentTargets: ['#real'] });
+
+  assert.equal(r.skippedWarnings.length, 0, 'nothing skipped');
+  const msgs = r.toasts.map(t => t.message);
+  assert.ok(!msgs.includes('relation.demo.steps_skipped'));
+  assert.ok(!msgs.includes('relation.demo.no_visual'));
+
+  assert.equal(r.active, false, 'demo is no longer active after it finishes');
+  assert.equal(r.overlayPresent, false, 'the demo overlay was removed');
+  assert.equal(r.yourTurnPresent, true, 'the "your turn" prompt was shown');
+  r.browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
+ * The demo NEVER dispatches a real DOM event on its targets.
+ * ------------------------------------------------------------------------- */
+
+test('the demo never dispatches a real DOM event on a target', async () => {
+  const r = await runDemo([{ target: '#real', click: true }], { presentTargets: ['#real'] });
+
+  // No element (including the highlighted/"clicked" target) received a dispatch.
+  assert.equal(r.browser.dispatchedEvents().length, 0, 'no real DOM events dispatched');
+
+  const target = r.targets.get('#real');
+  assert.equal(target.dispatched.length, 0, 'the target was pointed at, not clicked for real');
+  r.browser.restore();
+});
+
+test('a real click handler on the target is never invoked by the demo', async () => {
+  const browser = installFakeBrowser();
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast() {} });
+
+  const target = browser.makeTarget('#armed');
+  let handlerCalls = 0;
+  target.addEventListener('click', () => { handlerCalls++; });
+
+  enterDemoMode(makeAction([{ target: '#armed', click: true }]), COLS, 'lesson-1', { sortCriteria: [] });
+  await browser.idle();
+
+  assert.equal(handlerCalls, 0, 'the real click handler was never triggered');
+  assert.equal(browser.dispatchedEvents().length, 0, 'nothing was dispatched');
+  browser.restore();
+});
+
+/* ---------------------------------------------------------------------------
+ * Re-entrancy guard: enterDemoMode is a no-op while a demo is already running.
+ * ------------------------------------------------------------------------- */
+
+test('enterDemoMode is ignored while a demo is already active', async () => {
+  const browser = installFakeBrowser();
+  const toasts = [];
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast: (m) => toasts.push(m) });
+
+  // First call starts the demo; second call (before it finishes) must be ignored.
+  enterDemoMode(makeAction([]), COLS, 'lesson-1', { sortCriteria: [] });
+  assert.equal(isDemoActive(), true, 'demo became active');
+  enterDemoMode(makeAction([{ target: '#x' }]), COLS, 'lesson-1', { sortCriteria: [] });
+
+  await browser.idle();
+
+  // Only the first (empty) demo ran → exactly one no_visual toast, no skip toast.
+  assert.deepEqual(toasts, ['relation.demo.no_visual']);
+  assert.equal(isDemoActive(), false);
+  browser.restore();
+});
