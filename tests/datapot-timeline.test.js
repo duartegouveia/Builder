@@ -26,6 +26,7 @@ import {
 import {
   buildTimelineModel,
   formatInstant,
+  formatDuration,
   hasTimelineData,
   renderDatapotTimeline,
   mountDatapotTimeline
@@ -57,6 +58,26 @@ test('formatInstant: infinities render as glyphs', () => {
 test('formatInstant: finite instant renders compact YYYY-MM-DD HH:MM', () => {
   const n = Date.parse('2024-03-01T08:30:00.000Z');
   assert.equal(formatInstant(n), '2024-03-01 08:30');
+});
+
+/* --------------------------- formatDuration ------------------------------- */
+
+const MIN_MS = 60 * 1000;
+const HOUR_MS = 60 * MIN_MS;
+const DAY_MS_T = 24 * HOUR_MS;
+
+test('formatDuration: picks sensible units across magnitudes', () => {
+  assert.equal(formatDuration(30 * 1000), '≈ 30 s');
+  assert.equal(formatDuration(5 * MIN_MS), '≈ 5 min');
+  assert.equal(formatDuration(3 * HOUR_MS + 12 * MIN_MS), '≈ 3.2 h');
+  assert.equal(formatDuration(68 * DAY_MS_T), '≈ 2.3 mo');
+  assert.equal(formatDuration(2 * DAY_MS_T), '≈ 2 d');
+  assert.equal(formatDuration(800 * DAY_MS_T), '≈ 2.2 y');
+});
+
+test('formatDuration: non-finite spans render empty', () => {
+  assert.equal(formatDuration(Infinity), '');
+  assert.equal(formatDuration(NaN), '');
 });
 
 /* --------------------------- hasTimelineData ------------------------------ */
@@ -491,15 +512,22 @@ test('attachBrush: dragging shows a live range label that disappears on release'
   assert.ok(label, 'a range label appears while dragging');
   assert.match(label.textContent, /\d{4}-\d{2}-\d{2}.*→.*\d{4}-\d{2}-\d{2}/,
     'label shows a start → end instant range');
-  const firstText = label.textContent;
+
+  const dur = container.querySelector('[data-testid="text-tl-brush-duration"]');
+  assert.ok(dur, 'a duration line appears while dragging');
+  assert.match(dur.textContent, /≈\s+\S+\s+\S+/,
+    'duration line shows an approximate value with a unit');
+  const firstDur = dur.textContent;
 
   pointer('pointermove', 180); // grow the selection → label updates live
-  assert.notEqual(container.querySelector('[data-testid="text-tl-brush-range"]').textContent,
-    firstText, 'label updates as the drag grows');
+  assert.notEqual(container.querySelector('[data-testid="text-tl-brush-duration"]').textContent,
+    firstDur, 'duration updates as the drag grows');
 
   pointer('pointerup', 180);
   assert.equal(container.querySelector('[data-testid="text-tl-brush-range"]'), null,
     'label is removed on release');
+  assert.equal(container.querySelector('[data-testid="text-tl-brush-duration"]'), null,
+    'duration is removed on release');
 });
 
 test('renderDatapotTimeline: a no-data datapot still renders controls and an empty axis', () => {

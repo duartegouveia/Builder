@@ -1133,8 +1133,11 @@ tr.drag-over-bottom {
   position: absolute; top: 50%; transform: translateY(-50%);
   z-index: 4; pointer-events: none; white-space: nowrap;
   font-size: 0.72em; line-height: 1.2; padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 3px; text-align: center;
   background: var(--accent-700, #4a52d6); color: #fff;
+}
+.datapot-tl-brush-label-duration {
+  font-weight: 600; opacity: 0.9;
 }
 .datapot-tl-seg {
   position: absolute; top: 2px; bottom: 2px;

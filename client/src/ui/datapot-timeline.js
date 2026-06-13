@@ -77,6 +77,52 @@ export function formatInstant(n) {
 }
 
 /**
+ * Renders a span of milliseconds as a compact, human-readable duration using
+ * a single sensible unit (minutes / hours / days / months / years). Sub-minute
+ * spans fall back to seconds so very tight selections still read sensibly.
+ *
+ * @param {number} ms
+ * @returns {string}
+ */
+export function formatDuration(ms) {
+  if (!Number.isFinite(ms)) return '';
+  const m = Math.abs(ms);
+  const SEC = 1000;
+  const MIN = 60 * SEC;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+  const MONTH = 30 * DAY;
+  const YEAR = 365 * DAY;
+  const approx = t('relation.datapot.timeline.approx', '≈');
+  const round1 = (n) => {
+    const r = Math.round(n * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  };
+  let value;
+  let unit;
+  if (m < MIN) {
+    value = Math.round(m / SEC);
+    unit = t('relation.datapot.timeline.unit_s', 's');
+  } else if (m < HOUR) {
+    value = round1(m / MIN);
+    unit = t('relation.datapot.timeline.unit_min', 'min');
+  } else if (m < DAY) {
+    value = round1(m / HOUR);
+    unit = t('relation.datapot.timeline.unit_h', 'h');
+  } else if (m < MONTH) {
+    value = round1(m / DAY);
+    unit = t('relation.datapot.timeline.unit_d', 'd');
+  } else if (m < YEAR) {
+    value = round1(m / MONTH);
+    unit = t('relation.datapot.timeline.unit_mo', 'mo');
+  } else {
+    value = round1(m / YEAR);
+    unit = t('relation.datapot.timeline.unit_y', 'y');
+  }
+  return approx + ' ' + value + ' ' + unit;
+}
+
+/**
  * Stringifies a value for compact display inside a segment / details row.
  *
  * @param {*} v
@@ -356,7 +402,16 @@ export function renderDatapotTimeline(container, ctx) {
         if (label && domSpan > 0) {
           const tLo = domSince + (lo / rect.width) * domSpan;
           const tHi = domSince + (hi / rect.width) * domSpan;
-          label.textContent = formatInstant(tLo) + ' → ' + formatInstant(tHi);
+          label.textContent = '';
+          const rangeLine = document.createElement('div');
+          rangeLine.className = 'datapot-tl-brush-label-range';
+          rangeLine.textContent = formatInstant(tLo) + ' → ' + formatInstant(tHi);
+          const durLine = document.createElement('div');
+          durLine.className = 'datapot-tl-brush-label-duration';
+          durLine.setAttribute('data-testid', 'text-tl-brush-duration');
+          durLine.textContent = formatDuration(tHi - tLo);
+          label.appendChild(rangeLine);
+          label.appendChild(durLine);
           const mid = (lo + hi) / 2;
           let lx = mid - label.offsetWidth / 2;
           lx = Math.max(0, Math.min(rect.width - label.offsetWidth, lx));

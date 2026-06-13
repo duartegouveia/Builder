@@ -3244,6 +3244,13 @@ window.RELATION_TRANSLATIONS = {
   "relation.datapot.timeline.live": { pt: "ao vivo", en: "live", es: "en vivo", fr: "en direct", it: "in diretta", de: "live" },
   "relation.datapot.timeline.contributing_ops": { pt: "Operações «set» neste segmento", en: "Contributing «set» ops in this segment", es: "Operaciones «set» en este segmento", fr: "Opérations « set » de ce segment", it: "Operazioni «set» in questo segmento", de: "«set»-Operationen in diesem Segment" },
   "relation.datapot.timeline.all_hidden": { pt: "Todas as camadas estão ocultas.", en: "All layers are hidden.", es: "Todas las capas están ocultas.", fr: "Toutes les couches sont masquées.", it: "Tutti i livelli sono nascosti.", de: "Alle Ebenen sind ausgeblendet." },
+  "relation.datapot.timeline.approx": { pt: "≈", en: "≈", es: "≈", fr: "≈", it: "≈", de: "≈" },
+  "relation.datapot.timeline.unit_s": { pt: "s", en: "s", es: "s", fr: "s", it: "s", de: "s" },
+  "relation.datapot.timeline.unit_min": { pt: "min", en: "min", es: "min", fr: "min", it: "min", de: "Min" },
+  "relation.datapot.timeline.unit_h": { pt: "h", en: "h", es: "h", fr: "h", it: "h", de: "Std" },
+  "relation.datapot.timeline.unit_d": { pt: "d", en: "d", es: "d", fr: "j", it: "g", de: "T" },
+  "relation.datapot.timeline.unit_mo": { pt: "mês(es)", en: "mo", es: "mes(es)", fr: "mois", it: "mesi", de: "Mon" },
+  "relation.datapot.timeline.unit_y": { pt: "ano(s)", en: "y", es: "año(s)", fr: "an(s)", it: "anni", de: "J" },
 
   "relation.datapot.shared_panel": { pt: "DataPot — opções partilhadas do registo", en: "DataPot — shared record options", es: "DataPot — opciones compartidas del registro", fr: "DataPot — options partagées de l'enregistrement", it: "DataPot — opzioni condivise del record", de: "DataPot — gemeinsame Datensatzoptionen" },
   "relation.datapot.btime": { pt: "btime (validade no tempo)", en: "btime (valid time)", es: "btime (validez en el tiempo)", fr: "btime (temps de validité)", it: "btime (tempo di validità)", de: "btime (Gültigkeitszeit)" },
