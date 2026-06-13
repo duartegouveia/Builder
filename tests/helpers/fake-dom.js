@@ -262,6 +262,15 @@ export function el(tag, attrs = {}, children = []) {
       if (child) child.parentNode = node;
       return child;
     },
+    remove() {
+      const p = node.parentNode;
+      if (p && p.children) {
+        const i = p.children.indexOf(node);
+        if (i !== -1) p.children.splice(i, 1);
+      }
+      node.parentNode = null;
+    },
+    focus() {},
     _descendants() {
       const out = [];
       const walk = (n) => n.children.forEach(c => { out.push(c); walk(c); });
@@ -319,6 +328,61 @@ export function fireEvent(target, opts = {}) {
   if (Object.prototype.hasOwnProperty.call(opts, 'checked')) target.checked = opts.checked;
   target.dispatchEvent({ type: 'input', bubbles: true, target });
   target.dispatchEvent({ type: 'change', bubbles: true, target });
+}
+
+/**
+ * Installs a global `window`/`document` whose `createElement` produces rich
+ * `el()` nodes (the same factory used above), and whose `body` is itself an
+ * `el()` node. This lets code that imperatively builds a dialog
+ * (createElement → setAttribute('data-testid') → addEventListener('click') →
+ * appendChild → document.body.appendChild(overlay)) be exercised end to end:
+ * after the dialog is shown, a test can locate a button via
+ * `document.body.querySelector('[data-testid="..."]')` and click it with
+ * `fireClick()`.
+ *
+ * @param {object} [opts]
+ * @param {(k:string)=>string} [opts.t]  - translator for window.t (default: identity).
+ * @param {(k:string,p?:object)=>string} [opts.tf] - param translator for window.tf.
+ * @returns control object: { document, body, query, queryAll, restore }.
+ */
+export function installElDocument(opts = {}) {
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const body = el('body');
+  const documentObj = {
+    body,
+    createElement(tag) { return el(tag); },
+    querySelector(sel) { return body.querySelector(sel); },
+    querySelectorAll(sel) { return body.querySelectorAll(sel); },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  globalThis.window = Object.assign(globalThis.window || {}, {
+    t: opts.t || ((x) => x),
+    tf: opts.tf || ((x) => x)
+  });
+  globalThis.document = documentObj;
+  return {
+    document: documentObj,
+    body,
+    /** First descendant of body matching the selector (e.g. a data-testid). */
+    query(sel) { return body.querySelector(sel); },
+    /** All descendants of body matching the selector. */
+    queryAll(sel) { return body.querySelectorAll(sel); },
+    restore() {
+      globalThis.window = prevWindow;
+      globalThis.document = prevDocument;
+    }
+  };
+}
+
+/**
+ * Dispatches a (non-bubbling by default) `click` event on a fake `el()` node so
+ * its `addEventListener('click', …)` handlers fire.
+ * @param {object} target - A fake element from `el()`.
+ */
+export function fireClick(target) {
+  target.dispatchEvent({ type: 'click', bubbles: false, target });
 }
 
 /* ===========================================================================
