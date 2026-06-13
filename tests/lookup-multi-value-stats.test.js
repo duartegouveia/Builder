@@ -355,6 +355,113 @@ test('applyFilters: a "values" filter matches a whole linked list', () => {
   assert.deepEqual(fi, [7, 8, 9]);
 });
 
+/* ------------- target-kind multi (multi-ness from the TARGET att) ---------- */
+
+/*
+ * The fixture above gets its multi-ness from the lookup column's OWN att
+ * (multiple: true). This second fixture covers the distinct path where the
+ * lookup column carries NO `multiple` flag — the list-valued behaviour comes
+ * purely from the TARGET attribute's kind being `multi_string`. In that case the
+ * resolved presentation type reads as 'multi_string', so the statistics engine
+ * must still resolve the underlying base type ('string') before choosing the
+ * aggregation; otherwise the per-value breakdown (unique count / top values)
+ * silently comes back empty even though the flattened COUNT is correct.
+ */
+function buildTargetKindEntities() {
+  const product = JSON.parse(JSON.stringify(PRODUCTS_JSON));
+  const category = JSON.parse(JSON.stringify(CATEGORIES_JSON));
+
+  // Multi-ness lives ENTIRELY in the target attribute's kind (multi_string),
+  // NOT in a `multiple` flag.
+  category.columns.tags = { attribute_kind: ['multi_string'], name: 'Tags' };
+  const catIdIdx = Object.keys(category.columns).indexOf('id');
+  for (const row of category.items) {
+    const id = Number(row[catIdIdx]);
+    row.push(TAGS_BY_CAT[id] || []);
+  }
+
+  // The lookup column itself is NOT flagged multiple: its multi behaviour is
+  // inherited from the resolved target type 'multi_string'.
+  product.columns.category_tags = {
+    attribute_kind: ['lookup'],
+    name: 'Category Tags',
+    short_name: 'Tags',
+    lookup: { path: 'main_category.tags', editable: false },
+  };
+
+  const mainCatIdx = Object.keys(product.columns).indexOf('main_category');
+  for (let i = 0; i < product.items.length; i++) {
+    const catId = CATEGORY_BY_ROW[i];
+    product.items[i][mainCatIdx] = catId === null ? emptyAssocCell() : categoryAssocCell(catId);
+  }
+  return { product, category };
+}
+
+function buildTargetKindState() {
+  const { product, category } = buildTargetKindEntities();
+  const all_entities = { product, category };
+
+  setLookupDeps({ all_entities, isAssociationAtt, getAssociationConfig, resolveColumnKind, isAttObject });
+  setDerivedDeps({ all_entities, getAtt, isLookupAtt, getLookupConfig, resolveLookupPath });
+  setStatisticsDeps({
+    getState: () => null,
+    getAtt,
+    isMultiBehavior,
+    getMultiBaseType,
+    isAttDateColumn: () => false,
+    getAttDateNumeric: () => null,
+    numericToGregorianDisplay: (n) => String(n),
+    resolveDerivedCell,
+    isDerivedColumn,
+  });
+
+  const resolved = resolveCols(product.columns);
+  const st = {
+    relation: product,
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    rel_options: { ...product.rel_options, show_hierarchy: false },
+  };
+  return st;
+}
+
+const TK_TAGS_COL = Object.keys(buildTargetKindEntities().product.columns).indexOf('category_tags');
+
+test('target-kind multi: resolved type is multi_string and behaves as multi without a multiple flag', () => {
+  const st = buildTargetKindState();
+  const r = resolveDerivedCell(st, 0, TK_TAGS_COL);
+  // The presentation type comes straight from the target attribute's kind.
+  assert.equal(r.type, 'multi_string');
+  // The lookup column carries no `multiple` flag of its own...
+  const att = getAtt(st, TK_TAGS_COL);
+  assert.notEqual(att.multiple, true);
+  // ...yet it still behaves as multi because the resolved type is multi_*.
+  assert.equal(isMultiBehavior(r.type, att), true);
+});
+
+test('target-kind multi: statistics produce a non-empty per-value breakdown', () => {
+  const st = buildTargetKindState();
+  const stats = calculateStatistics(TK_TAGS_COL, st);
+
+  // Flattening works regardless of where the multi-ness comes from.
+  assert.equal(stats.isMulti, true);
+  assert.equal(stats.total, 27);
+  assert.equal(stats.nonNull, 27);
+
+  // The headline of this regression: the string branch must be reached even
+  // though the raw type is 'multi_string', so the breakdown is NOT empty.
+  assert.equal(stats.uniqueCount, 8);
+  assert.ok(Array.isArray(stats.topValues) && stats.topValues.length > 0);
+
+  // Same cross-record aggregation as the multiple-flag fixture: "pet" spans two
+  // distinct linked categories → 4.
+  const pet = stats.topValues.find(([v]) => v === 'pet');
+  assert.ok(pet, '"pet" must appear in the top values');
+  assert.equal(pet[1], 4);
+  assert.deepEqual(stats.topValues.map(([, c]) => c), [4, 4, 4, 4, 3]);
+});
+
 /* --------------------- self-check of the fixture mapping -------------------- */
 
 test('fixture: every row resolves to its mapped linked list', () => {

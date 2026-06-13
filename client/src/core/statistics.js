@@ -132,6 +132,14 @@ export function calculateStatistics(colIdx, st) {
   };
   
   const baseType = getMultiBaseType(type);
+  // Resolve the underlying base type for ALL aggregation branches, not just the
+  // numeric one. When a column behaves as multi-value because its TARGET kind is
+  // multi (e.g. a lookup whose resolved type is 'multi_string'), `type` still
+  // reads as 'multi_*'. Comparing the raw 'multi_*' type below would skip the
+  // string/select/boolean/date branches entirely, dropping the per-value
+  // breakdown (unique count / top values). Collapsing `type` to its base type
+  // keeps these branches reachable regardless of where the multi-ness comes from.
+  type = baseType;
   if (baseType === 'int' || baseType === 'float' || baseType === 'range' || baseType === 'number') {
     const nums = values.map(v => {
       if (baseType === 'number' && v && typeof v === 'object' && 'value' in v) return typeof v.value === 'number' ? v.value : NaN;
