@@ -13,7 +13,7 @@
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
   import { applyFilters } from '../core/filtering.js';
   import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, isHierarchyLeaf } from '../core/hierarchy.js';
-  import { getLookupConfig, isLookupAtt, resolveLookupColumnDef } from '../core/lookups.js';
+  import { getLookupConfig, isLookupAtt, resolveLookupColumnDef, resolveLookupPath } from '../core/lookups.js';
   import { applyRbacEnforcement } from '../core/rbac.js';
   import { applySorting } from '../core/sorting.js';
   import { getBinningConfig, getCurrentHierarchyValue, getFilters, getFormatting, getGroupByColumns, getHighlightedRow, getManualResizeHeight, getPageSize, getSelectedColumns, getSelectedRows, getShowAllDescendants, getSortCriteria, setCurrentHierarchyValue, setCurrentPage, state } from '../core/state.js';
@@ -38,6 +38,36 @@ function setupResizeHandle(...a) { return _deps.setupResizeHandle(...a); }
 function shouldShowHierarchy(...a) { return _deps.shouldShowHierarchy(...a); }
 function syncFooterColumnWidths(...a) { return _deps.syncFooterColumnWidths(...a); }
 function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
+
+  /**
+   * Summarizes row-level lookup resolution failures across an entire column.
+   *
+   * Walks every row in the relation, calls resolveLookupPath, and counts the
+   * failures that the cell renderer would surface as broken (severity 'error' or
+   * 'warning'); info-level outcomes such as "no related record selected" are not
+   * counted. Failures are bucketed by cause so the header tooltip can summarize
+   * them: 'target_deleted' (referenced record not found) vs 'misconfigured'
+   * (path/config-level problem).
+   *
+   * @param {Object} st - Relation state object.
+   * @param {string} path - Dot-separated lookup path.
+   * @returns {{ total:number, deleted:number, misconfigured:number }}
+   */
+  function summarizeLookupErrors(st, path) {
+    const result = { total: 0, deleted: 0, misconfigured: 0 };
+    if (!path || !st.relation || !Array.isArray(st.relation.items)) return result;
+    const items = st.relation.items;
+    for (let r = 0; r < items.length; r++) {
+      const resolved = resolveLookupPath(st, r, path);
+      const err = resolved && resolved.error;
+      if (!err) continue;
+      if (err.severity !== 'error' && err.severity !== 'warning') continue;
+      result.total++;
+      if (err.code === 'lookup_resolve_target_deleted') result.deleted++;
+      else result.misconfigured++;
+    }
+    return result;
+  }
 
   export function renderTable(st = state) {
   try {
@@ -177,11 +207,22 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     }
     
     let displayType = att ? (att._active_kind || att.attribute_kind[0]) : type;
+    let lookupErrorBadge = '';
     if (type === 'lookup' && isLookupAtt(att)) {
       const lookupCfg = getLookupConfig(att);
       const resolvedCol = resolveLookupColumnDef(st, lookupCfg.path);
       if (resolvedCol.targetType) {
         displayType = 'lookup:' + resolvedCol.targetType;
+      }
+      // Header summary of row-level resolution failures (e.g. referenced record deleted),
+      // complementing the per-cell indicators so widespread breakage is noticeable.
+      const lookupErrors = summarizeLookupErrors(st, lookupCfg.path);
+      if (lookupErrors.total > 0) {
+        const lines = [tf('relation.lookup.header_broken_count', { count: lookupErrors.total })];
+        if (lookupErrors.deleted > 0) lines.push(tf('relation.lookup.header_cause_target_deleted', { count: lookupErrors.deleted }));
+        if (lookupErrors.misconfigured > 0) lines.push(tf('relation.lookup.header_cause_misconfigured', { count: lookupErrors.misconfigured }));
+        const title = lines.join('\n');
+        lookupErrorBadge = `<span class="lookup-error-badge" data-col="${idx}" data-testid="badge-lookup-errors-${idx}" title="${title.replace(/"/g, '&quot;')}">⚠ ${lookupErrors.total}</span>`;
       }
     }
     if (type === 'derived' && isDerivedAtt(att)) {
@@ -196,7 +237,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const colNameTitleAttr = attDescription ? ` title="${attDescription.replace(/"/g, '&quot;')}"` : '';
     th.innerHTML = `
       <div class="relation-th-content${filterActive}${colSelected}">
-        <span class="relation-col-name"${colNameTitleAttr}>${headerName}${binInfoBadge}${schemaErrorBadge}${sortIndicator}${filterIcon}</span>
+        <span class="relation-col-name"${colNameTitleAttr}>${headerName}${binInfoBadge}${schemaErrorBadge}${lookupErrorBadge}${sortIndicator}${filterIcon}</span>
         ${showColumnKind ? `<span class="relation-col-type">${translateKind(displayType).toUpperCase()}</span>` : ''}
         ${colorScaleLegend}
       </div>
