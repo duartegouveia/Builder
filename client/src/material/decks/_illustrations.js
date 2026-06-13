@@ -211,6 +211,164 @@ export const multiCalendar = svg(
   '<path d="M119 82 l3.4 6.9 l7.6 1.1 l-5.5 5.4 l1.3 7.6 l-6.8 -3.6 l-6.8 3.6 l1.3 -7.6 l-5.5 -5.4 l7.6 -1.1 z" fill="#ffffff"/>'
 );
 
+/* ------------------------------------------- Advanced Relation Builder set */
+
+/** A pivot cross-tab: header band plus highlighted totals row and column. */
+export const pivotTable = (function () {
+  const colLines = [66, 103, 140, 177];
+  const rowLines = [48, 69, 90, 111];
+  let grid = '';
+  grid += '<rect x="177" y="48" width="37" height="84" fill="var(--primary)" opacity="0.16"/>';
+  grid += '<rect x="26" y="111" width="188" height="21" fill="var(--primary)" opacity="0.16"/>';
+  colLines.forEach((x) => { grid += '<line x1="' + x + '" y1="48" x2="' + x + '" y2="132" stroke="var(--border)" stroke-width="1.5"/>'; });
+  rowLines.forEach((y) => { grid += '<line x1="26" y1="' + y + '" x2="214" y2="' + y + '" stroke="var(--border)" stroke-width="1.5"/>'; });
+  [58, 79, 100].forEach((cy) => { grid += '<rect x="34" y="' + (cy - 3) + '" width="24" height="7" rx="3" fill="var(--text-secondary)" opacity="0.4"/>'; });
+  [103, 140].forEach((x) => [58, 79, 100].forEach((cy) => { grid += '<rect x="' + (x + 8) + '" y="' + (cy - 3) + '" width="18" height="7" rx="3" fill="var(--primary)" opacity="0.35"/>'; }));
+  [58, 79, 100, 121].forEach((cy) => { grid += '<rect x="185" y="' + (cy - 3) + '" width="20" height="7" rx="3" fill="var(--primary)" opacity="0.7"/>'; });
+  [103, 140].forEach((x) => { grid += '<rect x="' + (x + 8) + '" y="118" width="18" height="7" rx="3" fill="var(--primary)" opacity="0.55"/>'; });
+  return svg(
+    '<rect x="26" y="28" width="188" height="104" rx="10" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="2"/>' +
+    '<path d="M26 40 a10 10 0 0 1 10 -12 h168 a10 10 0 0 1 10 12 v8 h-188 z" fill="var(--primary)"/>' +
+    [80, 117, 154, 191].map((x) => '<rect x="' + x + '" y="32" width="22" height="7" rx="3" fill="#ffffff" opacity="0.9"/>').join('') +
+    grid
+  );
+})();
+
+/** A shield with a padlock — access control / RBAC. */
+export const accessControl = svg(
+  '<path d="M66 44 L120 26 L174 44 V78 C174 112 150 130 120 144 C90 130 66 112 66 78 Z" fill="var(--bg-surface)" stroke="var(--primary)" stroke-width="2.5"/>' +
+  '<path d="M120 26 L174 44 V78 C174 112 150 130 120 144 Z" fill="var(--primary)" opacity="0.12"/>' +
+  '<path d="M107 80 v-9 a13 13 0 0 1 26 0 v9" fill="none" stroke="var(--primary)" stroke-width="4"/>' +
+  '<rect x="100" y="80" width="40" height="30" rx="6" fill="var(--primary)"/>' +
+  '<circle cx="120" cy="92" r="5" fill="#ffffff"/>' +
+  '<rect x="118" y="92" width="4" height="11" rx="2" fill="#ffffff"/>'
+);
+
+/* ----------------------------------------------- Formulas / derived set */
+
+/** Two base cells feeding an ƒx node that outputs a computed result cell. */
+export const formulaFlow = svg(
+  '<rect x="22" y="50" width="40" height="34" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="2"/>' +
+  '<rect x="22" y="92" width="40" height="34" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="2"/>' +
+  '<text x="42" y="73" text-anchor="middle" font-size="16" fill="var(--text-secondary)" font-family="inherit">a</text>' +
+  '<text x="42" y="115" text-anchor="middle" font-size="16" fill="var(--text-secondary)" font-family="inherit">b</text>' +
+  '<path d="M62 67 q26 0 38 16" fill="none" stroke="var(--border)" stroke-width="2"/>' +
+  '<path d="M62 109 q26 0 38 -16" fill="none" stroke="var(--border)" stroke-width="2"/>' +
+  '<circle cx="120" cy="88" r="26" fill="var(--primary)" opacity="0.15" stroke="var(--primary)" stroke-width="2"/>' +
+  '<text x="120" y="95" text-anchor="middle" font-size="22" fill="var(--primary)" font-family="inherit" font-style="italic">\u0192x</text>' +
+  '<path d="M146 88 H182" stroke="var(--primary)" stroke-width="3"/>' +
+  '<path d="M178 81 l11 7 l-11 7 z" fill="var(--primary)"/>' +
+  '<rect x="190" y="70" width="38" height="36" rx="8" fill="var(--primary)"/>' +
+  '<text x="209" y="93" text-anchor="middle" font-size="16" fill="#ffffff" font-family="inherit">=</text>'
+);
+
+/* --------------------------------------------- Analytics set (numbers) */
+
+/** A scatter plot with a dashed trend line — positive correlation. */
+export const scatterCorrelation = (function () {
+  const pts = [[46, 118], [64, 108], [80, 112], [94, 96], [110, 92], [124, 84], [138, 74], [152, 78], [168, 58], [184, 52], [198, 44]];
+  const dots = pts.map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="var(--primary)" opacity="0.75"/>').join('');
+  return svg(
+    '<path d="M38 26 V132 H210" fill="none" stroke="var(--border)" stroke-width="2"/>' +
+    '<line x1="44" y1="120" x2="200" y2="44" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.6"/>' +
+    dots
+  );
+})();
+
+/** Three dashed bubbles of dots — clusters of similar rows. */
+export const clusters = (function () {
+  function group(cx, cy, primary) {
+    const c = primary ? 'var(--primary)' : 'var(--text-secondary)';
+    let s = '<circle cx="' + cx + '" cy="' + cy + '" r="30" fill="' + c + '" opacity="0.1" stroke="' + c + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    [[-10, -6], [7, -10], [12, 7], [-6, 11], [2, 2]].forEach((d) => {
+      s += '<circle cx="' + (cx + d[0]) + '" cy="' + (cy + d[1]) + '" r="4.5" fill="' + c + '" opacity="0.85"/>';
+    });
+    return s;
+  }
+  return svg(group(72, 56, true) + group(170, 62, false) + group(116, 116, true));
+})();
+
+/* -------------------------------------------------------- Validation set */
+
+/** Three field rows tagged with success / warning / error badges. */
+export const validationChecks = (function () {
+  const rows = [
+    { y: 42, color: 'var(--success)', icon: 'check' },
+    { y: 80, color: 'var(--warning)', icon: 'warn' },
+    { y: 118, color: 'var(--error)', icon: 'cross' },
+  ];
+  let out = '';
+  rows.forEach((r) => {
+    out += '<rect x="28" y="' + (r.y - 12) + '" width="150" height="24" rx="6" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.5"/>';
+    out += '<rect x="38" y="' + (r.y - 4) + '" width="96" height="8" rx="4" fill="var(--text-secondary)" opacity="0.3"/>';
+    out += '<circle cx="200" cy="' + r.y + '" r="14" fill="' + r.color + '"/>';
+    if (r.icon === 'check') out += '<path d="M193 ' + r.y + ' l5 5 l10 -11" fill="none" stroke="#ffffff" stroke-width="2.5"/>';
+    if (r.icon === 'warn') out += '<rect x="198.7" y="' + (r.y - 7) + '" width="2.6" height="9" rx="1.3" fill="#ffffff"/><circle cx="200" cy="' + (r.y + 6) + '" r="1.9" fill="#ffffff"/>';
+    if (r.icon === 'cross') out += '<path d="M195 ' + (r.y - 5) + ' l10 10 M205 ' + (r.y - 5) + ' l-10 10" stroke="#ffffff" stroke-width="2.5"/>';
+  });
+  return svg(out);
+})();
+
+/* ----------------------------------------------------------- DataPot set */
+
+/** Layered op-log sheets with a clock (atime) and a belief gauge. */
+export const datapotTimeline = svg(
+  '<g transform="rotate(-6 92 82)"><rect x="40" y="44" width="100" height="80" rx="10" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="2"/></g>' +
+  '<rect x="44" y="40" width="100" height="80" rx="10" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="2"/>' +
+  [56, 72, 88, 104].map((y, i) =>
+    '<circle cx="58" cy="' + y + '" r="4" fill="var(--primary)" opacity="' + (0.4 + i * 0.15) + '"/>' +
+    '<rect x="70" y="' + (y - 4) + '" width="' + (54 - i * 6) + '" height="8" rx="4" fill="var(--text-secondary)" opacity="0.3"/>'
+  ).join('') +
+  '<circle cx="178" cy="62" r="22" fill="var(--bg-surface)" stroke="var(--primary)" stroke-width="2.5"/>' +
+  '<path d="M178 48 V62 H190" fill="none" stroke="var(--primary)" stroke-width="2.5"/>' +
+  '<rect x="150" y="98" width="56" height="14" rx="7" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.5"/>' +
+  '<rect x="150" y="98" width="38" height="14" rx="7" fill="var(--primary)"/>'
+);
+
+/* ------------------------------------------------------------- Logic set */
+
+/** A boolean expression tree: ∧ root over ∨ / ¬ nodes down to ✓ / ✗ leaves. */
+export const logicTree = svg(
+  '<path d="M106 52 L70 82 M134 52 L172 82" stroke="var(--border)" stroke-width="2"/>' +
+  '<path d="M62 116 L46 132 M70 116 L90 132 M172 116 L172 132" stroke="var(--border)" stroke-width="2"/>' +
+  '<circle cx="120" cy="38" r="20" fill="var(--primary)"/>' +
+  '<text x="120" y="45" text-anchor="middle" font-size="18" fill="#ffffff" font-family="inherit">\u2227</text>' +
+  '<circle cx="64" cy="98" r="18" fill="var(--primary)" opacity="0.16" stroke="var(--primary)" stroke-width="2"/>' +
+  '<text x="64" y="105" text-anchor="middle" font-size="16" fill="var(--primary)" font-family="inherit">\u2228</text>' +
+  '<circle cx="176" cy="98" r="18" fill="var(--primary)" opacity="0.16" stroke="var(--primary)" stroke-width="2"/>' +
+  '<text x="176" y="105" text-anchor="middle" font-size="16" fill="var(--primary)" font-family="inherit">\u00ac</text>' +
+  '<rect x="30" y="132" width="32" height="20" rx="5" fill="var(--success)"/>' +
+  '<text x="46" y="146" text-anchor="middle" font-size="13" fill="#ffffff" font-family="inherit">\u2713</text>' +
+  '<rect x="78" y="132" width="32" height="20" rx="5" fill="var(--error)"/>' +
+  '<text x="94" y="146" text-anchor="middle" font-size="13" fill="#ffffff" font-family="inherit">\u2717</text>' +
+  '<rect x="160" y="132" width="32" height="20" rx="5" fill="var(--success)"/>' +
+  '<text x="176" y="146" text-anchor="middle" font-size="13" fill="#ffffff" font-family="inherit">\u2713</text>'
+);
+
+/* ------------------------------------------- Error propagation set */
+
+/** Two measured points with error bars feeding a result with a larger bar. */
+export const uncertaintyBars = (function () {
+  function meas(cx, val, err, primary) {
+    const c = primary ? 'var(--primary)' : 'var(--text-secondary)';
+    return (
+      '<line x1="' + cx + '" y1="' + (val - err) + '" x2="' + cx + '" y2="' + (val + err) + '" stroke="' + c + '" stroke-width="2.5"/>' +
+      '<line x1="' + (cx - 8) + '" y1="' + (val - err) + '" x2="' + (cx + 8) + '" y2="' + (val - err) + '" stroke="' + c + '" stroke-width="2.5"/>' +
+      '<line x1="' + (cx - 8) + '" y1="' + (val + err) + '" x2="' + (cx + 8) + '" y2="' + (val + err) + '" stroke="' + c + '" stroke-width="2.5"/>' +
+      '<circle cx="' + cx + '" cy="' + val + '" r="5" fill="' + c + '"/>'
+    );
+  }
+  return svg(
+    '<path d="M40 24 V126 H210" fill="none" stroke="var(--border)" stroke-width="2"/>' +
+    meas(72, 92, 22, false) +
+    meas(116, 74, 16, false) +
+    '<path d="M150 78 H176" stroke="var(--primary)" stroke-width="2.5"/>' +
+    '<path d="M172 71 l11 7 l-11 7 z" fill="var(--primary)"/>' +
+    meas(196, 70, 30, true) +
+    '<text x="196" y="150" text-anchor="middle" font-size="14" fill="var(--primary)" font-family="inherit">\u00b1</text>'
+  );
+})();
+
 /**
  * Map of every illustration, keyed by name (handy for tooling/validation).
  * @type {Object<string,string>}
@@ -226,4 +384,13 @@ export const ILLUSTRATIONS = {
   calendarGrid,
   drilldown,
   multiCalendar,
+  pivotTable,
+  accessControl,
+  formulaFlow,
+  scatterCorrelation,
+  clusters,
+  validationChecks,
+  datapotTimeline,
+  logicTree,
+  uncertaintyBars,
 };

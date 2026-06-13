@@ -12,6 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { pivotTable, accessControl, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -103,6 +104,11 @@ const demonstrativo = {
         en: 'Summing revenue by Region × Quarter reveals where most is sold.',
       },
       method: { pt: 'Construa o pivot Região × Trimestre com soma da receita ao vivo.', en: 'Build the Region × Quarter pivot with sum of revenue live.' },
+      image: {
+        svg: pivotTable,
+        alt: { pt: 'Tabela cruzada com totais por linha e por coluna realçados.', en: 'Cross-tab with highlighted row and column totals.' },
+        caption: { pt: 'O pivot resume os dados numa tabela cruzada com totais.', en: 'The pivot summarises data into a cross-tab with totals.' },
+      },
       seconds: 150,
     },
     {
@@ -133,6 +139,11 @@ const demonstrativo = {
         en: 'Explain the difference between hiding (cannot see) and locking (can see but not edit).',
       },
       method: { pt: 'Alterne entre o papel Vendedor e Gestor e mostre a coluna sensível a desaparecer.', en: 'Switch between the Salesperson and Manager role and show the sensitive column disappear.' },
+      image: {
+        svg: accessControl,
+        alt: { pt: 'Escudo com um cadeado a representar controlo de acesso.', en: 'A shield with a padlock representing access control.' },
+        caption: { pt: 'RBAC: papéis decidem quem vê e altera cada coluna.', en: 'RBAC: roles decide who sees and edits each column.' },
+      },
       seconds: 150,
     },
     {
@@ -186,6 +197,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: pivotTable,
+        alt: { pt: 'Tabela cruzada com totais por linha e por coluna realçados.', en: 'Cross-tab with highlighted row and column totals.' },
+        caption: { pt: 'Pivot, Análise e RBAC trabalham sobre a mesma tabela.', en: 'Pivot, Analysis and RBAC work over the same table.' },
+      },
       seconds: 60,
     },
     {
@@ -252,6 +268,11 @@ const desafio = {
         en: 'Make sure everyone has opened the example before moving on.',
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Três desafios: pivot, análise e acesso.', en: 'Three challenges: pivot, analysis and access.' },
+      },
       seconds: 120,
     },
     {
@@ -290,6 +311,11 @@ const desafio = {
       notes: {
         pt: 'O Vendedor deixa de ver Receita; o Gestor continua a ver tudo.',
         en: 'The Salesperson no longer sees Revenue; the Manager still sees everything.',
+      },
+      image: {
+        svg: accessControl,
+        alt: { pt: 'Escudo com um cadeado a representar controlo de acesso.', en: 'A shield with a padlock representing access control.' },
+        caption: { pt: 'Crie um papel que esconde a coluna Receita.', en: 'Create a role that hides the Revenue column.' },
       },
       seconds: 180,
     },
@@ -344,6 +370,11 @@ const grupo = {
         en: 'Assign a different view to each group (Pivot, Analysis, Access Control).',
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo explora uma vista: Pivot, Análise ou Acesso.', en: 'Each group explores one view: Pivot, Analysis or Access.' },
+      },
       seconds: 120,
     },
     {

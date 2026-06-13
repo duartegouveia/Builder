@@ -15,6 +15,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { datapotTimeline, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -89,6 +90,11 @@ const demonstrativo = {
         en: 'Stress that only set creates value; everything else comments on, qualifies, or evaluates existing operations.',
       },
       method: { pt: 'Faça um set ao vivo e mostre o op-log a crescer no histórico do atributo.', en: 'Perform a set live and show the op-log growing in the attribute’s history.' },
+      image: {
+        svg: datapotTimeline,
+        alt: { pt: 'Folhas empilhadas de um op-log, com um relógio e um medidor de crença.', en: 'Stacked op-log sheets with a clock and a belief gauge.' },
+        caption: { pt: 'O op-log regista cada operação ao longo do tempo.', en: 'The op-log records each operation over time.' },
+      },
       seconds: 120,
     },
     {
@@ -189,6 +195,11 @@ const expositivo = {
         pt: 'Mencione a justificação em árvore (justified) e a timeline por atributo.',
         en: 'Mention the justification tree (justified) and the per-attribute timeline.',
       },
+      image: {
+        svg: datapotTimeline,
+        alt: { pt: 'Folhas empilhadas de um op-log, com um relógio e um medidor de crença.', en: 'Stacked op-log sheets with a clock and a belief gauge.' },
+        caption: { pt: 'Tempo, subjetividade e atos sociais sobre o op-log.', en: 'Time, subjectivity and social acts over the op-log.' },
+      },
       seconds: 75,
     },
     {
@@ -244,6 +255,11 @@ const desafio = {
         en: 'Make sure everyone can find the details caret and the op-log before moving on.',
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Quatro desafios para modelar um caso epistémico.', en: 'Four challenges to model an epistemic case.' },
+      },
       seconds: 120,
     },
     {
@@ -338,6 +354,11 @@ const grupo = {
         en: 'Suggest distinct controversies: a contract date, the authorship of a decision, a measurement value.',
       },
       method: { pt: 'Defina papéis e atribua actores fictícios a cada grupo antes de começar.', en: 'Set roles and assign fictional actors to each group before starting.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo encena uma controvérsia epistémica.', en: 'Each group stages an epistemic controversy.' },
+      },
       seconds: 120,
     },
     {

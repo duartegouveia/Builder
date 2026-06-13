@@ -14,6 +14,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { validationChecks, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -107,6 +108,11 @@ const demonstrativo = {
         en: 'Stress: only the error prevents saving; corrections and warnings appear as toasts.',
       },
       method: { pt: 'Edite o nome com espaços à volta e mostre a correção automática (trim) ao gravar.', en: 'Edit a name with surrounding spaces and show the automatic correction (trim) on save.' },
+      image: {
+        svg: validationChecks,
+        alt: { pt: 'Três campos marcados com selos de sucesso, aviso e erro.', en: 'Three fields tagged with success, warning and error badges.' },
+        caption: { pt: 'As três severidades: correção, aviso e erro.', en: 'The three severities: correction, warning and error.' },
+      },
       seconds: 120,
     },
     {
@@ -190,6 +196,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: validationChecks,
+        alt: { pt: 'Três campos marcados com selos de sucesso, aviso e erro.', en: 'Three fields tagged with success, warning and error badges.' },
+        caption: { pt: 'Correções ajustam, avisos alertam, erros bloqueiam.', en: 'Corrections adjust, warnings alert, errors block.' },
+      },
       seconds: 60,
     },
     {
@@ -257,6 +268,11 @@ const desafio = {
         en: 'Make sure everyone has opened the example before moving on.',
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Provoque cada severidade de propósito.', en: 'Deliberately trigger each severity.' },
+      },
       seconds: 120,
     },
     {
@@ -349,6 +365,11 @@ const grupo = {
         en: 'Assign a different field to each group (name, email, age, dates).',
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo desenha as regras de um campo.', en: 'Each group designs the rules for one field.' },
+      },
       seconds: 120,
     },
     {

@@ -11,6 +11,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { logicTree, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -80,6 +81,11 @@ const demonstrativo = {
         en: 'Use a simple truth table to anchor each operator.',
       },
       method: { pt: 'Adicione duas condições e ligue-as primeiro com E, depois com OU, comentando a diferença.', en: 'Add two conditions and join them first with AND, then with OR, narrating the difference.' },
+      image: {
+        svg: logicTree,
+        alt: { pt: 'Árvore de expressão com um nó E a unir duas condições e um nó NÃO.', en: 'Expression tree with an AND node joining two conditions and a NOT node.' },
+        caption: { pt: '∧ exige ambas, ∨ basta uma, ¬ inverte.', en: '∧ requires both, ∨ needs one, ¬ inverts.' },
+      },
       seconds: 90,
     },
     {
@@ -163,6 +169,11 @@ const expositivo = {
         en: 'Speak in a flowing way; do not open the tool in this variant.',
       },
       method: { pt: 'Exposição contínua, sem demonstração ao vivo.', en: 'Continuous exposition, no live demo.' },
+      image: {
+        svg: logicTree,
+        alt: { pt: 'Árvore de expressão com um nó E a unir duas condições e um nó NÃO.', en: 'Expression tree with an AND node joining two conditions and a NOT node.' },
+        caption: { pt: 'Condições simples constroem regras complexas.', en: 'Simple conditions build complex rules.' },
+      },
       seconds: 60,
     },
     {
@@ -229,6 +240,11 @@ const desafio = {
         en: 'Confirm everyone can add conditions and operators.',
       },
       method: { pt: 'Distribua os desafios e circule a apoiar individualmente.', en: 'Hand out the challenges and circulate to support individually.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Três expressões a construir e avaliar.', en: 'Three expressions to build and evaluate.' },
+      },
       seconds: 120,
     },
     {
@@ -321,6 +337,11 @@ const grupo = {
         en: 'Suggestions: discount eligibility, area access, request approval, free shipping.',
       },
       method: { pt: 'Atribua regras distintas para comparar abordagens no fim.', en: 'Assign distinct rules to compare approaches at the end.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo modela uma regra composta diferente.', en: 'Each group models a different compound rule.' },
+      },
       seconds: 120,
     },
     {

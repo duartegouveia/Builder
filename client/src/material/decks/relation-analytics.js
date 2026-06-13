@@ -13,6 +13,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { scatterCorrelation, clusters, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -107,6 +108,11 @@ const demonstrativo = {
         en: 'Compute the height~weight correlation live and read the coefficient near +1.',
       },
       method: { pt: 'Selecione altura e peso na vista de Análise e mostre o coeficiente real.', en: 'Select height and weight in the Analysis view and show the actual coefficient.' },
+      image: {
+        svg: scatterCorrelation,
+        alt: { pt: 'Gráfico de dispersão com uma linha de tendência ascendente.', en: 'Scatter plot with an upward trend line.' },
+        caption: { pt: 'Pontos a subir juntos indicam correlação positiva.', en: 'Points rising together indicate positive correlation.' },
+      },
       seconds: 105,
     },
     {
@@ -136,6 +142,11 @@ const demonstrativo = {
         en: 'Run clustering with height, weight and age and show 2-3 groups forming.',
       },
       method: { pt: 'Atribua cada linha ao seu grupo ao vivo e leia a composição de cada cluster.', en: 'Assign each row to its group live and read each cluster’s membership.' },
+      image: {
+        svg: clusters,
+        alt: { pt: 'Três conjuntos de pontos rodeados por círculos tracejados.', en: 'Three sets of dots ringed by dashed circles.' },
+        caption: { pt: 'O clustering reúne linhas semelhantes em grupos.', en: 'Clustering gathers similar rows into groups.' },
+      },
       seconds: 105,
     },
     {
@@ -189,6 +200,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: scatterCorrelation,
+        alt: { pt: 'Gráfico de dispersão com uma linha de tendência ascendente.', en: 'Scatter plot with an upward trend line.' },
+        caption: { pt: 'Correlação compara colunas; clustering agrupa linhas.', en: 'Correlation compares columns; clustering groups rows.' },
+      },
       seconds: 60,
     },
     {
@@ -256,6 +272,11 @@ const desafio = {
         en: 'Make sure everyone opened the example and can find the Analysis view.',
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
+      image: {
+        svg: scatterCorrelation,
+        alt: { pt: 'Gráfico de dispersão com uma linha de tendência ascendente.', en: 'Scatter plot with an upward trend line.' },
+        caption: { pt: 'Vai medir correlações e formar grupos nas amostras.', en: 'You will measure correlations and form groups in the samples.' },
+      },
       seconds: 120,
     },
     {
@@ -294,6 +315,11 @@ const desafio = {
       notes: {
         pt: 'Resposta: 3 grupos — A (jovens, mais baixos), B (adultos, mais altos/pesados), C (mais velhos, intermédios).',
         en: 'Answer: 3 groups — A (young, shorter), B (adults, taller/heavier), C (older, intermediate).',
+      },
+      image: {
+        svg: clusters,
+        alt: { pt: 'Três conjuntos de pontos rodeados por círculos tracejados.', en: 'Three sets of dots ringed by dashed circles.' },
+        caption: { pt: 'Que amostras caem no mesmo cluster e porquê?', en: 'Which samples fall in the same cluster and why?' },
       },
       seconds: 180,
     },
@@ -348,6 +374,11 @@ const grupo = {
         en: 'Assign different pairs to each group (height~weight, age~weight, age~height) and distinct features for clustering.',
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo investiga um par de colunas e um conjunto de features.', en: 'Each group investigates a pair of columns and a set of features.' },
+      },
       seconds: 120,
     },
     {

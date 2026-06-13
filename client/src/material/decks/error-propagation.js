@@ -10,6 +10,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { uncertaintyBars, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -92,6 +93,11 @@ const demonstrativo = {
         en: 'Open the example and enter A = c * l live.',
       },
       method: { pt: 'Calcule a área de um retângulo medido e mostre a incerteza propagada.', en: 'Compute the area of a measured rectangle and show the propagated uncertainty.' },
+      image: {
+        svg: uncertaintyBars,
+        alt: { pt: 'Barras com marcas de erro ± a representar a incerteza de cada medição.', en: 'Bars with ± error marks representing each measurement’s uncertainty.' },
+        caption: { pt: 'Cada valor é uma medição ± a sua incerteza.', en: 'Each value is a measurement ± its uncertainty.' },
+      },
       seconds: 90,
     },
     {
@@ -157,6 +163,11 @@ const expositivo = {
         pt: 'Sublinhe que a ferramenta faz as derivadas por si.',
         en: 'Stress that the tool does the derivatives for you.',
       },
+      image: {
+        svg: uncertaintyBars,
+        alt: { pt: 'Barras com marcas de erro ± a representar a incerteza de cada medição.', en: 'Bars with ± error marks representing each measurement’s uncertainty.' },
+        caption: { pt: 'Derivada parcial × incerteza, somada em quadratura.', en: 'Partial derivative × uncertainty, summed in quadrature.' },
+      },
       seconds: 60,
     },
     {
@@ -210,6 +221,11 @@ const desafio = {
         en: 'Confirm everyone can enter the formula and values.',
       },
       method: { pt: 'Entregue os dados e deixe explorar antes de discutir.', en: 'Hand out the data and let them explore before discussing.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Dois problemas para propagar a incerteza.', en: 'Two problems to propagate uncertainty.' },
+      },
       seconds: 120,
     },
     {
@@ -289,6 +305,11 @@ const grupo = {
         en: 'Suggestions: pendulum period, Ohm’s law, kinetic energy, average speed.',
       },
       method: { pt: 'Atribua fórmulas distintas para comparar resultados no fim.', en: 'Assign distinct formulas to compare results at the end.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo propaga a incerteza de uma fórmula diferente.', en: 'Each group propagates uncertainty for a different formula.' },
+      },
       seconds: 120,
     },
     {

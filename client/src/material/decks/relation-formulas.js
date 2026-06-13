@@ -12,6 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { formulaFlow, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -99,6 +100,11 @@ const demonstrativo = {
         en: 'Stress that no value is typed in the total column — only the formula.',
       },
       method: { pt: 'Defina a fórmula ao vivo e mostre os totais a aparecerem instantaneamente.', en: 'Define the formula live and show the totals appearing instantly.' },
+      image: {
+        svg: formulaFlow,
+        alt: { pt: 'Duas células de base que alimentam um nó ƒx e geram uma célula calculada.', en: 'Two base cells feeding an ƒx node and producing a computed cell.' },
+        caption: { pt: 'A fórmula combina colunas de base num valor calculado.', en: 'The formula combines base columns into a computed value.' },
+      },
       seconds: 105,
     },
     {
@@ -182,6 +188,11 @@ const expositivo = {
         en: 'Speak in a flowing way; do not interact with the tool in this variant.',
       },
       method: { pt: 'Exposição contínua, sem demonstração ao vivo.', en: 'Continuous exposition, no live demo.' },
+      image: {
+        svg: formulaFlow,
+        alt: { pt: 'Duas células de base que alimentam um nó ƒx e geram uma célula calculada.', en: 'Two base cells feeding an ƒx node and producing a computed cell.' },
+        caption: { pt: 'Algumas colunas guardam-se; outras calculam-se por fórmula.', en: 'Some columns are stored; others are computed by formula.' },
+      },
       seconds: 60,
     },
     {
@@ -248,6 +259,11 @@ const desafio = {
         en: 'Make sure everyone opened the example with the three base columns.',
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
+      image: {
+        svg: target,
+        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        caption: { pt: 'Três desafios sobre colunas calculadas.', en: 'Three challenges on computed columns.' },
+      },
       seconds: 120,
     },
     {
@@ -340,6 +356,11 @@ const grupo = {
         en: 'Assign different formulas: total, total with VAT, discount, final total.',
       },
       method: { pt: 'Defina papéis e a fórmula de cada grupo antes de abrir a ferramenta.', en: 'Set roles and each group’s formula before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        caption: { pt: 'Cada grupo cria uma coluna derivada diferente.', en: 'Each group creates a different derived column.' },
+      },
       seconds: 120,
     },
     {
