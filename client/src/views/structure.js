@@ -10,6 +10,7 @@ import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
 import { getValueOptionsForColumn as getValueOptionsForColumnImpl } from '../core/options.js';
+import { createInputForType } from '../ui/cell-editors.js';
 
 /** @const {number} Hold time (ms) before a structure-row touch becomes a drag. */
 const TOUCH_DRAG_LONG_PRESS_MS = 400;
@@ -3428,7 +3429,16 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           return;
         }
         previewOut.classList.add('structure-dv-preview-ok');
-        previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
+        // Render the computed value with the SAME cell renderer the table uses, so
+        // the chosen presentation type and options (decimals, currency, boolean,
+        // date, etc.) are reflected exactly as the column will display them.
+        previewOut.textContent = '';
+        try {
+          const cellEl = createInputForType(res.type || 'string', res.value, res.rowIdx, attIdx, false, st);
+          previewOut.appendChild(cellEl);
+        } catch (e) {
+          previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
+        }
       };
 
       prevBtn.addEventListener('click', () => { previewRowIdx -= 1; runPreview(); });
@@ -3446,6 +3456,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       makeField(body, t('relation.structure.dv_type'), 'select', [cfg.type || 'string', presTypes], (val) => {
         cfg.type = val;
         persist();
+        runPreview();
       });
 
       // Presentation options (JSON), forwarded to the renderer.
@@ -3467,6 +3478,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           optTa.classList.remove('structure-json-invalid');
           optErr.style.display = 'none';
           persist();
+          runPreview();
           return;
         }
         try {
@@ -3476,6 +3488,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             optTa.classList.remove('structure-json-invalid');
             optErr.style.display = 'none';
             persist();
+            runPreview();
           } else {
             throw new Error('options must be an object');
           }
