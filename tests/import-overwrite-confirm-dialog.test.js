@@ -284,3 +284,63 @@ test('overwrite overlay: Confirm writes the batch (the matched record is overwri
     'the matched Customer record is overwritten with the imported city');
   assert.equal(q('.import-dialog'), null, 'import dialog closes after a successful commit');
 });
+
+/* ===================================================================== *
+ * Late write-back failure: commit the rows that succeeded, re-offer the
+ * salvageable straggler for review instead of silently dropping it.
+ * ===================================================================== */
+
+/**
+ * Like {@link installRb} but wraps `createVirtualRecord` so that any payload
+ * containing `failSentinel` fails at write-back time ({ ok:false }) while every
+ * other row routes through the real write-back. This reproduces the rare branch
+ * where a row passes validation yet its final commit fails.
+ */
+function installRbWithLateFailure(failSentinel) {
+  const calls = installRb();
+  const real = createVirtualRecord;
+  let failed = 0;
+  window._rb.createVirtualRecord = (relation, payload, matchConfig, overwriteAllow) => {
+    if (Array.isArray(payload) && payload.includes(failSentinel)) {
+      failed++;
+      return { ok: false, reason: 'unknown' };
+    }
+    return real(relation, payload, matchConfig, overwriteAllow);
+  };
+  return Object.assign(calls, { failedCount: () => failed });
+}
+
+test('late write-back failure: successful rows commit, the failing row re-opens for review', async () => {
+  // Row 1 (Alice → Coimbra) commits fine; row 2 (Bob → Faro) passes validation
+  // but its write-back returns { ok:false }. The good row must be saved and the
+  // straggler must be re-offered editable, not lost.
+  const calls = installRbWithLateFailure('Faro');
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  await openJoinDialog(st, [
+    { name: 'Alice', city: 'Coimbra' },
+    { name: 'Bob', city: 'Faro' },
+  ], 'update');
+  q('.import-confirm').click();
+
+  // Both records are real changes in update mode, so the overwrite overlay opens.
+  assert.ok(byId('import-overwrite-overlay'), 'overwrite overlay opened for the batch');
+  byId('button-import-overwrite-confirm').click();
+  assert.equal(byId('import-overwrite-overlay'), null, 'overlay closed after confirming the batch');
+
+  // The succeeding row WAS committed to its source relation...
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Coimbra'],
+    'the row whose write-back succeeded is persisted');
+  // ...and the failing row was attempted (so it really did fail at commit time)...
+  assert.equal(calls.failedCount(), 1, 'exactly one row failed at write-back');
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 2), [2, 'Bob', 'Porto'],
+    'the failing row left its source record untouched');
+
+  // ...and the dialog stays open, re-offering ONLY the failing row for review.
+  assert.ok(q('.import-dialog'), 'import dialog stays open to re-review the straggler');
+  assert.ok(byId('row-import-failure-2'), 'the failing row (#2, Bob) is re-offered for review');
+  assert.equal(byId('row-import-failure-1'), null, 'the committed row (#1, Alice) is NOT re-listed');
+  const failingRows = document.body.querySelectorAll('[data-testid^="row-import-failure-"]');
+  assert.equal(failingRows.length, 1, 'exactly one straggler is re-offered, the rest are kept');
+});
