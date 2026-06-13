@@ -3980,6 +3980,12 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           typeSel.addEventListener('change', () => {
             const rebuilt = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
             if (rule.message !== undefined) rebuilt.message = rule.message;
+            const oldParams = PARAM_DEFS[rule.type] || [];
+            const newParams = PARAM_DEFS[typeSel.value] || [];
+            newParams.forEach(np => {
+              const op = oldParams.find(o => o.key === np.key && o.kind === np.kind);
+              if (op && rule[np.key] !== undefined) rebuilt[np.key] = rule[np.key];
+            });
             rules[ri] = rebuilt;
             persist(); renderRules();
           });
