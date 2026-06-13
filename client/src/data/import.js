@@ -440,14 +440,15 @@ export function showImportDialog(st) {
     }
 
     let ok = 0;
-    let failed = 0;
+    const failures = [];
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
 
-    currentTable.rows.forEach(srcRow => {
+    currentTable.rows.forEach((srcRow, rowIdx) => {
       const newRow = new Array(destCols.length).fill(null);
+      let conversionError = null;
       columnMapping.forEach(({ srcIdx, destSelect }) => {
         const destCol = destSelect.value;
         if (!destCol) return;
@@ -457,14 +458,28 @@ export function showImportDialog(st) {
         const kind = resolveKind(destKinds[destIdx]);
         if (kind === 'id') return;
         let val = srcIdx < srcRow.length ? srcRow[srcIdx] : '';
-        if (convertValue) val = convertValue(val, kind);
+        if (convertValue) {
+          try {
+            val = convertValue(val, kind);
+          } catch (e) {
+            if (!conversionError) conversionError = destCol;
+            return;
+          }
+        }
         newRow[destIdx] = val;
       });
 
+      if (conversionError) {
+        failures.push({ index: rowIdx + 1, reason: 'conversion_error', detail: conversionError });
+        return;
+      }
+
       const res = createVirtualRecord(st.relation, newRow);
-      if (res && res.ok) ok++; else failed++;
+      if (res && res.ok) ok++;
+      else failures.push({ index: rowIdx + 1, reason: (res && res.reason) || 'unknown' });
     });
 
+    const failed = failures.length;
     _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, column_mapping: importedMapping, virtual: true });
 
     if (ok === 0) {
@@ -476,7 +491,60 @@ export function showImportDialog(st) {
     }
 
     _rb('renderTable')(st);
-    closeDialog();
+
+    if (failed > 0) {
+      showJoinImportResults(ok, failures);
+    } else {
+      closeDialog();
+    }
+  }
+
+  /**
+   * Maps a write-back failure reason code to a friendly, translated message.
+   * @param {{index:number, reason:string, detail?:string}} failure
+   * @returns {string}
+   */
+  function joinReasonText(failure) {
+    const key = 'relation.import.join_reason_' + failure.reason;
+    const fallback = 'relation.import.join_reason_unknown';
+    if (failure.reason === 'conversion_error' && failure.detail) {
+      return tf(key, { column: failure.detail });
+    }
+    const text = t(key);
+    return text === key ? t(fallback) : text;
+  }
+
+  /**
+   * Replaces the import dialog body with a per-row error summary after a join
+   * import that had at least one failed row. Lists each failed row number and the
+   * friendly reason it could not be routed to a source relation.
+   * @param {number} ok - Number of rows successfully imported.
+   * @param {Array<{index:number, reason:string, detail?:string}>} failures
+   */
+  function showJoinImportResults(ok, failures) {
+    const body = dialog.querySelector('.import-dialog-body');
+    const footer = dialog.querySelector('.import-dialog-footer');
+    if (!body) { closeDialog(); return; }
+
+    const rowsHtml = failures.map(f => `
+      <li class="import-results-row" data-testid="row-import-failure-${f.index}">
+        <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
+        <span class="import-results-reason">${joinReasonText(f)}</span>
+      </li>`).join('');
+
+    body.innerHTML = `
+      <div class="import-step import-step-results">
+        <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.join_results_summary', { ok: ok, failed: failures.length })}</p>
+        <label class="import-label">${t('relation.import.join_failed_rows_title')}</label>
+        <ul class="import-results-list" data-testid="list-import-failures">${rowsHtml}</ul>
+      </div>
+    `;
+
+    if (footer) {
+      footer.innerHTML = `<button class="btn btn-primary import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>`;
+      const closeResultsBtn = footer.querySelector('.import-results-close');
+      if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
+    }
   }
 
   confirmBtn.addEventListener('click', () => {
