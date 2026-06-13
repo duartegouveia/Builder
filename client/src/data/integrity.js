@@ -9,10 +9,9 @@
 // - The `_rb` accessor relies on `window._rb` being populated at call time;
 //   if called before registration, all _rb() calls silently return undefined,
 //   which could cause runtime errors (e.g., `_rb('resolveColumnKind')(...)`).
-// - `all_entities` is referenced as a free variable (assumed global) inside
-//   association bidirectional checks — if not defined, throws ReferenceError.
+// - `all_entities` and `CALENDAR_DEFINITIONS` are resolved through the `_rb`
+//   registry at the top of checkRelationIntegrity (no longer free globals).
 // - `t()` and `tf()` translation functions are also assumed global.
-// - `CALENDAR_DEFINITIONS` is referenced as a free variable in date checks.
 // - No check for `pointer` counterpart validity (only associations are checked).
 // - No check for circular `in_group` references (A → B → A).
 
@@ -35,7 +34,7 @@ function _rb(name) { return window._rb && window._rb[name]; }
  * Used in `checkRelationIntegrity` to warn about unknown column kinds.
  * @type {Set<string>}
  */
-export const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code', 'object', 'set', 'bag', 'tuple', 'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division', 'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign', 'sine', 'cosine', 'tangent', 'arcsine', 'arccosine', 'arctangent', 'cosecant', 'secant', 'cotangent', 'arccosecant', 'arcsecant', 'arccotangent', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'arcsinh', 'arccosh', 'arctanh', 'arccoth', 'arcsech', 'arccsch', 'natural_log', 'logarithm', 'derivative', 'integral', 'summation', 'product_op', 'factorial', 'parentheses', 'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal', 'not', 'and', 'or', 'xor', 'implies', 'equivalent', 'belongs_to', 'not_belongs_to', 'contained_in', 'not_contained_in', 'strictly_contained_in', 'not_strictly_contained_in', 'contains', 'strictly_contains', 'universal_quantifier', 'existential_quantifier', 'monomial', 'polynomial', 'floor', 'ceiling', 'min', 'max', 'gcd', 'lcm', 'binomial_coefficient', 'percentage', 'union_set', 'intersection_set', 'set_difference', 'complement', 'cartesian_product', 'power_set', 'cardinality', 'empty_set', 'interval', 'function_application', 'function_definition', 'composition', 'partial_derivative', 'limit', 'vector', 'matrix', 'determinant', 'transpose', 'dot_product', 'cross_product', 'nand', 'nor', 'tautology', 'contradiction', 'unique_existence', 'pi', 'euler_number', 'imaginary_unit', 'number_set']);
+export const KNOWN_COLUMN_KINDS = new Set(['id', 'string', 'int', 'float', 'boolean', 'textarea', 'relation', 'date', 'datetime', 'time', 'select', 'password', 'email', 'tel', 'url', 'search', 'color', 'radio', 'file', 'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean', 'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea', 'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search', 'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code', 'object', 'set', 'bag', 'tuple', 'sequence', 'variable', 'constant', 'addition', 'subtraction', 'multiplication', 'division', 'exponentiation', 'square_root', 'nth_root', 'modulus', 'negation_sign', 'sine', 'cosine', 'tangent', 'arcsine', 'arccosine', 'arctangent', 'cosecant', 'secant', 'cotangent', 'arccosecant', 'arcsecant', 'arccotangent', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch', 'arcsinh', 'arccosh', 'arctanh', 'arccoth', 'arcsech', 'arccsch', 'natural_log', 'logarithm', 'derivative', 'integral', 'summation', 'product_op', 'factorial', 'parentheses', 'equals', 'not_equals', 'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal', 'not', 'and', 'or', 'xor', 'implies', 'equivalent', 'belongs_to', 'not_belongs_to', 'contained_in', 'not_contained_in', 'strictly_contained_in', 'not_strictly_contained_in', 'contains', 'strictly_contains', 'universal_quantifier', 'existential_quantifier', 'monomial', 'polynomial', 'floor', 'ceiling', 'min', 'max', 'gcd', 'lcm', 'binomial_coefficient', 'percentage', 'union_set', 'intersection_set', 'set_difference', 'complement', 'cartesian_product', 'power_set', 'cardinality', 'empty_set', 'interval', 'function_application', 'function_definition', 'composition', 'partial_derivative', 'limit', 'vector', 'matrix', 'determinant', 'transpose', 'dot_product', 'cross_product', 'nand', 'nor', 'tautology', 'contradiction', 'unique_existence', 'pi', 'euler_number', 'imaginary_unit', 'number_set']);
 /**
  * Set of all recognized attribute kind strings for att-object column definitions.
  * These are the values that can appear in the `attribute_kind` array of an att object.
@@ -54,7 +53,8 @@ export const KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE = new Set([
   'multi_text', 'multi_string', 'multi_int', 'multi_float', 'multi_boolean',
   'multi_date', 'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
   'multi_email', 'multi_tel', 'multi_url', 'multi_color', 'multi_search',
-  'qr_code', 'tabsheet', 'accordion', 'object', 'group',
+  'qr_code', 'tabsheet', 'accordion', 'object', 'group', 'bundle',
+  'set', 'bag', 'tuple', 'sequence',
   'email', 'tel', 'url', 'i18n',
   'created_by', 'last_modified_by', 'created_when', 'last_modified_when',
   'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
@@ -100,7 +100,7 @@ export const KNOWN_ATT_KEYS = new Set([
   'credit_card', 'bank_account', 'regexp', 'guid', 'ulid',
   'fid', 'isbn_sites', 'code',
   'in_group', 'filters', 'allow_new', 'allow_new_fast',
-  'showhide', 'setvalue'
+  'showhide', 'setvalue', 'multikind', 'element_kind', 'bundle'
 ]);
 /** @type {Set<string>|null} Lazily-initialized cache for known rel_options keys. */
 let _knownRelOptionsKeys = null;
@@ -169,23 +169,29 @@ export function checkRelationIntegrity(relation, path = 'root') {
   const warnings = [];
   const info = [];
 
+  // Resolve globals through the _rb registry (decoupled from the main builder).
+  // These shadow the historical free-variable references below so the engine
+  // works without relying on `all_entities`/`CALENDAR_DEFINITIONS` being on window.
+  const all_entities = _rb('all_entities') || {};
+  const CALENDAR_DEFINITIONS = _rb('CALENDAR_DEFINITIONS') || {};
+
   if (!relation || typeof relation !== 'object') {
-    issues.push({ path, severity: 'error', msg: 'Relation is not a valid object.' });
+    issues.push({ path, severity: 'error', msg: t('relation.integrity.not_valid_object') });
     return { issues, warnings, info };
   }
 
   if (relation.pot !== 'relation') {
-    issues.push({ path, severity: 'error', msg: `"pot" deve ser "relation", encontrado: "${relation.pot}".` });
+    issues.push({ path, severity: 'error', msg: tf('relation.integrity.pot_invalid', { pot: relation.pot }) });
   }
 
   Object.keys(relation).forEach(key => {
     if (!KNOWN_RELATION_KEYS.has(key)) {
-      warnings.push({ path, severity: 'warning', msg: `Atributo desconhecido na relation: "${key}".` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.unknown_relation_key', { key }) });
     }
   });
 
   if (typeof relation.columns !== 'object' || relation.columns === null || Array.isArray(relation.columns)) {
-    issues.push({ path, severity: 'error', msg: '"columns" deve ser um objecto.' });
+    issues.push({ path, severity: 'error', msg: t('relation.integrity.columns_not_object') });
     return { issues, warnings, info };
   }
 
@@ -194,7 +200,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
   const numCols = columnNames.length;
 
   if (numCols === 0) {
-    warnings.push({ path, severity: 'warning', msg: 'Relation não tem colunas definidas.' });
+    warnings.push({ path, severity: 'warning', msg: t('relation.integrity.no_columns') });
   }
 
   let hasId = false;
@@ -202,31 +208,31 @@ export function checkRelationIntegrity(relation, path = 'root') {
     const colName = columnNames[idx];
     if (typeof kind === 'string') {
       if (!KNOWN_COLUMN_KINDS.has(kind)) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": kind desconhecido "${kind}".` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.col_unknown_kind', { col: colName, kind }) });
       }
       if (kind === 'id') hasId = true;
     } else if (typeof kind === 'object' && kind !== null && !Array.isArray(kind)) {
       if (Array.isArray(kind.attribute_kind)) {
         kind.attribute_kind.forEach(ak => {
           if (!KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE.has(ak)) {
-            warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind desconhecido "${ak}".` });
+            warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.col_unknown_attribute_kind', { col: colName, kind: ak }) });
           }
         });
         Object.keys(kind).forEach(attKey => {
           if (!KNOWN_ATT_KEYS.has(attKey)) {
-            info.push({ path, severity: 'info', msg: `Coluna "${colName}": propriedade att desconhecida "${attKey}".` });
+            info.push({ path, severity: 'info', msg: tf('relation.integrity.col_unknown_att_prop', { col: colName, prop: attKey }) });
           }
         });
       } else {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": objecto att sem "attribute_kind" válido.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.col_att_no_kind', { col: colName }) });
       }
     } else {
-      issues.push({ path, severity: 'error', msg: `Coluna "${colName}": kind deve ser uma string ou um objecto att, encontrado ${typeof kind}.` });
+      issues.push({ path, severity: 'error', msg: tf('relation.integrity.col_kind_wrong_type', { col: colName, type: typeof kind }) });
     }
   });
 
   if (!hasId) {
-    warnings.push({ path, severity: 'warning', msg: 'Nenhuma coluna do tipo "id" encontrada.' });
+    warnings.push({ path, severity: 'warning', msg: t('relation.integrity.no_id_column') });
   }
 
   // ShowHide / SetValue: validate that referenced columns exist.
@@ -280,51 +286,51 @@ export function checkRelationIntegrity(relation, path = 'root') {
     const colName = columnNames[idx];
     const assocCfg = kind.association;
     if (!assocCfg || !Array.isArray(assocCfg.counterparts) || assocCfg.counterparts.length === 0) {
-      warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": association sem counterparts definidos.` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.assoc_no_counterparts', { col: colName }) });
       return;
     }
     assocCfg.counterparts.forEach((cp, cpIdx) => {
       const cpEntity = cp.counterpart_entity;
       const cpAtt = cp.counterpart_association_att;
       if (!cpEntity) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" counterpart #${cpIdx + 1}: "counterpart_entity" em falta.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.assoc_missing_entity', { col: colName, n: cpIdx + 1 }) });
         return;
       }
       if (!cpAtt) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" → "${cpEntity}": "counterpart_association_att" em falta.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.assoc_missing_att', { col: colName, entity: cpEntity }) });
         return;
       }
       const cpJson = all_entities[cpEntity];
       if (!cpJson) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" → "${cpEntity}": entidade não encontrada em all_entities.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.assoc_entity_not_found', { col: colName, entity: cpEntity }) });
         return;
       }
       const cpColumns = cpJson.columns;
       if (!cpColumns || typeof cpColumns !== 'object') {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" → "${cpEntity}": entidade sem columns válidas.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.assoc_entity_no_columns', { col: colName, entity: cpEntity }) });
         return;
       }
       const cpColDef = cpColumns[cpAtt];
       if (cpColDef === undefined) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" → "${cpEntity}": atributo "${cpAtt}" não existe na entidade.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.assoc_att_not_exist', { col: colName, entity: cpEntity, att: cpAtt }) });
         return;
       }
       if (typeof cpColDef !== 'object' || cpColDef === null || !Array.isArray(cpColDef.attribute_kind) || !cpColDef.attribute_kind.includes('association')) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" → "${cpEntity}.${cpAtt}": atributo não é do tipo association.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.assoc_att_not_association', { col: colName, entity: cpEntity, att: cpAtt }) });
         return;
       }
       const cpAssoc = cpColDef.association;
       if (!cpAssoc || !Array.isArray(cpAssoc.counterparts) || cpAssoc.counterparts.length === 0) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" → "${cpEntity}.${cpAtt}": association sem counterparts.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.assoc_back_no_counterparts', { col: colName, entity: cpEntity, att: cpAtt }) });
         return;
       }
       const backRef = cpAssoc.counterparts.find(
         bcp => bcp.counterpart_entity === relationName && bcp.counterpart_association_att === colName
       );
       if (!backRef) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" → "${cpEntity}.${cpAtt}": não tem referência de volta para "${relationName}.${colName}".` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.assoc_no_backref', { col: colName, entity: cpEntity, att: cpAtt, relation: relationName }) });
       } else {
-        info.push({ path, severity: 'info', msg: `Coluna "${colName}" ↔ "${cpEntity}.${cpAtt}": associação bidirecional válida.` });
+        info.push({ path, severity: 'info', msg: tf('relation.integrity.assoc_bidirectional_ok', { col: colName, entity: cpEntity, att: cpAtt }) });
       }
     });
   });
@@ -335,17 +341,17 @@ export function checkRelationIntegrity(relation, path = 'root') {
     const inGroup = kind.in_group;
     if (inGroup && typeof inGroup === 'string' && inGroup !== '') {
       if (inGroup === colName) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia a si própria.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_self', { col: colName }) });
       } else if (!columnNames.includes(inGroup)) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não existe.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_missing', { col: colName, group: inGroup }) });
       } else {
         const targetDef = relation.columns[inGroup];
         if (!targetDef || typeof targetDef !== 'object' || !Array.isArray(targetDef.attribute_kind)) {
-          issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é um atributo att.` });
+          issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_not_att', { col: colName, group: inGroup }) });
         } else {
           const targetActiveKind = targetDef._active_kind || targetDef.attribute_kind[0];
           if (targetActiveKind !== 'group' && targetActiveKind !== 'tabsheet' && targetActiveKind !== 'accordion') {
-            issues.push({ path, severity: 'error', msg: `Coluna "${colName}": in_group referencia "${inGroup}" que não é um contentor (group/tabsheet/accordion) (é "${targetActiveKind}").` });
+            issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_not_group', { col: colName, group: inGroup, kind: targetActiveKind }) });
           }
         }
       }
@@ -354,7 +360,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
     if ((activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') && kind[activeKind] && Array.isArray(kind[activeKind].dynamic_items)) {
       kind[activeKind].dynamic_items.forEach(memberName => {
         if (!columnNames.includes(memberName)) {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): dynamic_items contém "${memberName}" que não existe como coluna.` });
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.group_dynamic_missing', { col: colName, kind: activeKind, member: memberName }) });
         }
       });
     }
@@ -369,38 +375,120 @@ export function checkRelationIntegrity(relation, path = 'root') {
       Object.keys(filterCfg).forEach(filterColName => {
         var filterDef = filterCfg[filterColName];
         if (!filterDef || typeof filterDef !== 'object') {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro para "${filterColName}" tem formato inválido.` });
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.filter_invalid_format', { col: colName, kind: activeKind, filter: filterColName }) });
           return;
         }
         if (!filterDef.type || (filterDef.type !== 'values' && filterDef.type !== 'criteria')) {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro para "${filterColName}" tem tipo inválido "${filterDef.type}" (esperado "values" ou "criteria").` });
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.filter_invalid_type', { col: colName, kind: activeKind, filter: filterColName, type: filterDef.type }) });
         }
         if (filterDef.type === 'values' && !Array.isArray(filterDef.values)) {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro "values" para "${filterColName}" não contém array de valores.` });
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.filter_values_not_array', { col: colName, kind: activeKind, filter: filterColName }) });
         }
         if (filterDef.type === 'criteria' && (!filterDef.criteria || typeof filterDef.criteria !== 'object')) {
-          warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${activeKind}): filtro "criteria" para "${filterColName}" não contém objecto de critérios.` });
+          warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.filter_criteria_not_object', { col: colName, kind: activeKind, filter: filterColName }) });
         }
       });
     }
   });
 
+  // ─── Multi-kind (variantes) ──────────────────────────────────────────
+  // A multi-kind attribute declares 2+ kinds in `attribute_kind`. The active
+  // kind (`_active_kind`) must be one of those declared kinds, and any stored
+  // `multikind` snapshot should be a well-formed object.
+  columnKinds.forEach((kind, idx) => {
+    if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
+    if (kind.attribute_kind.length < 2) return;
+    const colName = columnNames[idx];
+    if (kind._active_kind !== undefined && kind._active_kind !== null && kind._active_kind !== '') {
+      if (!kind.attribute_kind.includes(kind._active_kind)) {
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.multikind_active_invalid', { col: colName, active: kind._active_kind, kinds: kind.attribute_kind.join(', ') }) });
+      }
+    }
+    if (kind.multikind !== undefined && (typeof kind.multikind !== 'object' || kind.multikind === null || Array.isArray(kind.multikind))) {
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.multikind_snapshot_invalid', { col: colName }) });
+    }
+  });
+
+  // ─── Coleções (sequence / tuple / set / bag) ─────────────────────────
+  // Collection attributes use `element_kind` to type their elements. When
+  // present it must be a recognised primitive/simple kind. Collection kinds:
+  // sequence (ordered list), tuple (fixed-size sequence), set (unique), bag (multiset).
+  columnKinds.forEach((kind, idx) => {
+    if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
+    const activeKind = kind._active_kind || kind.attribute_kind[0];
+    if (activeKind !== 'sequence' && activeKind !== 'tuple' && activeKind !== 'set' && activeKind !== 'bag') return;
+    const colName = columnNames[idx];
+    if (kind.element_kind !== undefined && kind.element_kind !== null && kind.element_kind !== '') {
+      if (typeof kind.element_kind !== 'string') {
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.collection_element_kind_not_string', { col: colName, kind: activeKind }) });
+      } else if (!KNOWN_COLUMN_KINDS.has(kind.element_kind) && !KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE.has(kind.element_kind)) {
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.collection_element_kind_unknown', { col: colName, kind: activeKind, element: kind.element_kind }) });
+      }
+    }
+  });
+
+  // ─── Herança IS_A / _instance_id ─────────────────────────────────────
+  // When inheritance is enabled (rel_options.show_is_a) the relation must have
+  // an is_a column and an _instance_id column to support cascade linking across
+  // entities. The is_a default_value (parent entity) should resolve, and
+  // _instance_id values must be unique within this relation (one row per
+  // instance per entity).
+  {
+    const defaultRo = _rb('DEFAULT_REL_OPTIONS') || {};
+    const ro = (relation.rel_options && typeof relation.rel_options === 'object') ? relation.rel_options : {};
+    const showIsA = ro.show_is_a !== undefined ? ro.show_is_a : defaultRo.show_is_a;
+    if (showIsA) {
+      const isAColName = ro.is_a_column || defaultRo.is_a_column || 'is_a';
+      const canBeColName = ro.can_be_column || defaultRo.can_be_column || 'can_be';
+      if (!columnNames.includes(isAColName)) {
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_column_missing', { col: isAColName }) });
+      } else {
+        const isADef = relation.columns[isAColName];
+        const parentEntity = (isADef && typeof isADef === 'object' && !Array.isArray(isADef)) ? isADef.default_value : null;
+        if (parentEntity && typeof parentEntity === 'string' && parentEntity !== '') {
+          if (!all_entities[parentEntity]) {
+            warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.isa_parent_not_found', { parent: parentEntity, col: isAColName }) });
+          }
+        }
+      }
+      if (!columnNames.includes(canBeColName)) {
+        info.push({ path, severity: 'info', msg: tf('relation.integrity.isa_canbe_missing', { col: canBeColName }) });
+      }
+      const instanceIdIdx = columnNames.indexOf('_instance_id');
+      if (instanceIdIdx < 0) {
+        warnings.push({ path, severity: 'warning', msg: t('relation.integrity.isa_instance_id_missing') });
+      } else if (Array.isArray(relation.items)) {
+        const seenInstanceIds = new Set();
+        relation.items.forEach((row, rowIdx) => {
+          if (!Array.isArray(row) || instanceIdIdx >= row.length) return;
+          const iid = row[instanceIdIdx];
+          if (iid === null || iid === undefined || iid === '') return;
+          const key = String(iid);
+          if (seenInstanceIds.has(key)) {
+            issues.push({ path, severity: 'error', msg: tf('relation.integrity.isa_instance_id_duplicate', { n: rowIdx + 1, id: key }) });
+          }
+          seenInstanceIds.add(key);
+        });
+      }
+    }
+  }
+
   if (!Array.isArray(relation.items)) {
-    issues.push({ path, severity: 'error', msg: '"items" deve ser um array.' });
+    issues.push({ path, severity: 'error', msg: t('relation.integrity.items_not_array') });
   } else {
-    info.push({ path, severity: 'info', msg: `${relation.items.length} registos, ${numCols} colunas.` });
+    info.push({ path, severity: 'info', msg: tf('relation.integrity.summary_records_columns', { records: relation.items.length, columns: numCols }) });
 
     const idColIdx = columnNames.indexOf(columnNames.find((_, i) => _rb('resolveColumnKind')(columnKinds[i]) === 'id'));
     const seenIds = new Set();
 
     relation.items.forEach((row, rowIdx) => {
       if (!Array.isArray(row)) {
-        issues.push({ path, severity: 'error', msg: `Registo #${rowIdx + 1}: deve ser um array, encontrado ${typeof row}.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.row_not_array', { n: rowIdx + 1, type: typeof row }) });
         return;
       }
 
       if (row.length !== numCols) {
-        issues.push({ path, severity: 'error', msg: `Registo #${rowIdx + 1}: tem ${row.length} valores, esperados ${numCols}.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.row_wrong_length', { n: rowIdx + 1, found: row.length, expected: numCols }) });
       }
 
       row.forEach((cellValue, colIdx) => {
@@ -412,27 +500,32 @@ export function checkRelationIntegrity(relation, path = 'root') {
 
         if (cellValue === null || cellValue === undefined || cellValue === '') return;
 
+        // Multi-kind cells store a variant container object keyed by kind
+        // (e.g. { string: 'a', int: 1 }); skip primitive type validation for them.
+        const isMultiKindCol = kindRaw && typeof kindRaw === 'object' && Array.isArray(kindRaw.attribute_kind) && kindRaw.attribute_kind.length >= 2;
+        if (isMultiKindCol && typeof cellValue === 'object' && cellValue !== null && cellValue.pot !== 'relation') return;
+
         if (kind === 'int') {
           const parsed = Number(cellValue);
           if (isNaN(parsed) || (typeof cellValue === 'string' && cellValue.trim() === '')) {
-            warnings.push({ path: cellPath, severity: 'warning', msg: `Valor "${cellValue}" não é um inteiro válido.` });
+            warnings.push({ path: cellPath, severity: 'warning', msg: tf('relation.integrity.value_not_integer', { value: cellValue }) });
           } else if (!Number.isInteger(parsed) && typeof cellValue !== 'string') {
-            warnings.push({ path: cellPath, severity: 'warning', msg: `Valor ${cellValue} é decimal, esperado inteiro.` });
+            warnings.push({ path: cellPath, severity: 'warning', msg: tf('relation.integrity.value_decimal_expected_int', { value: cellValue }) });
           }
         } else if (kind === 'float' || kind === 'range') {
           const parsed = Number(cellValue);
           if (isNaN(parsed) || (typeof cellValue === 'string' && cellValue.trim() === '')) {
-            warnings.push({ path: cellPath, severity: 'warning', msg: `Valor "${cellValue}" não é um número válido.` });
+            warnings.push({ path: cellPath, severity: 'warning', msg: tf('relation.integrity.value_not_number', { value: cellValue }) });
           }
         } else if (kind === 'boolean') {
           const valid = [true, false, 'true', 'false', '0', '1', 0, 1];
           if (!valid.includes(cellValue)) {
-            warnings.push({ path: cellPath, severity: 'warning', msg: `Valor "${cellValue}" não é booleano válido.` });
+            warnings.push({ path: cellPath, severity: 'warning', msg: tf('relation.integrity.value_not_boolean', { value: cellValue }) });
           }
         } else if (kind === 'file') {
           if (typeof cellValue === 'object' && cellValue !== null && cellValue.pot === 'relation') {
             if (cellValue.columns && cellValue.columns.data) {
-              warnings.push({ path: cellPath, severity: 'warning', msg: `Coluna ficheiro "${colName}" contém coluna "data" com dados base64. Esta coluna não deve existir.` });
+              warnings.push({ path: cellPath, severity: 'warning', msg: tf('relation.integrity.file_has_data_column', { col: colName }) });
             }
             const nested = checkRelationIntegrity(cellValue, `${path} → "${colName}" (registo #${rowIdx + 1})`);
             issues.push(...nested.issues);
@@ -458,7 +551,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
           }
         } else if (kind === 'id') {
           if (seenIds.has(String(cellValue))) {
-            issues.push({ path: cellPath, severity: 'error', msg: `ID duplicado: "${cellValue}".` });
+            issues.push({ path: cellPath, severity: 'error', msg: tf('relation.integrity.duplicate_id', { id: cellValue }) });
           }
           seenIds.add(String(cellValue));
         }
@@ -469,25 +562,25 @@ export function checkRelationIntegrity(relation, path = 'root') {
   if (relation.rel_options && typeof relation.rel_options === 'object') {
     Object.keys(relation.rel_options).forEach(key => {
       if (!getKnownRelOptionsKeys().has(key)) {
-        warnings.push({ path, severity: 'warning', msg: `rel_options: propriedade desconhecida "${key}".` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_unknown', { key }) });
       }
     });
 
     const ro = relation.rel_options;
     if (ro.editable !== undefined && typeof ro.editable !== 'boolean') {
-      warnings.push({ path, severity: 'warning', msg: `rel_options.editable deve ser boolean, encontrado ${typeof ro.editable}.` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_editable_type', { type: typeof ro.editable }) });
     }
     if (ro.show_multicheck !== undefined && typeof ro.show_multicheck !== 'boolean') {
-      warnings.push({ path, severity: 'warning', msg: `rel_options.show_multicheck deve ser boolean, encontrado ${typeof ro.show_multicheck}.` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_multicheck_type', { type: typeof ro.show_multicheck }) });
     }
     ['general_view_options', 'general_always_visible_options', 'general_line_options', 'general_multi_options'].forEach(arrKey => {
       if (ro[arrKey] !== undefined && !Array.isArray(ro[arrKey])) {
-        issues.push({ path, severity: 'error', msg: `rel_options.${arrKey} deve ser um array.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.rel_options_array', { key: arrKey }) });
       }
     });
     if (ro.hierarchy_show_column && typeof ro.hierarchy_show_column === 'string' && ro.hierarchy_show_column !== '') {
       if (!columnNames.includes(ro.hierarchy_show_column)) {
-        issues.push({ path, severity: 'error', msg: `rel_options.hierarchy_show_column: coluna "${ro.hierarchy_show_column}" não existe na relação.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.hierarchy_column_missing', { col: ro.hierarchy_show_column }) });
       }
     }
   }
@@ -500,7 +593,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
     const orderColIdx = columnNames.indexOf(orderColName);
 
     if (orderCfg.DragDrop_Order !== false && orderColIdx < 0 && relation.rel_options && relation.rel_options.order) {
-      warnings.push({ path, severity: 'warning', msg: `rel_options.order: DragDrop_Order está ativo mas a coluna "${orderColName}" não existe na relação.` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.order_column_missing', { col: orderColName }) });
     }
 
     if (orderColIdx >= 0 && Array.isArray(relation.items) && relation.items.length > 0) {
@@ -531,13 +624,13 @@ export function checkRelationIntegrity(relation, path = 'root') {
       });
 
       if (hasNonNumeric) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${orderColName}": contém valores não numéricos.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.order_non_numeric', { col: orderColName }) });
       }
       if (hasNonOdd) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${orderColName}": contém valores que não são ímpares. Os valores de ordem devem ser números ímpares (1, 3, 5, ...).` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.order_non_odd', { col: orderColName }) });
       }
       if (hasDuplicate) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${orderColName}": contém valores de ordem duplicados.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.order_duplicate', { col: orderColName }) });
       }
 
       if (orderValues.length > 1) {
@@ -549,22 +642,22 @@ export function checkRelationIntegrity(relation, path = 'root') {
           }
         }
         if (!isSorted) {
-          info.push({ path, severity: 'info', msg: `Coluna "${orderColName}": os valores de ordem não estão em sequência crescente.` });
+          info.push({ path, severity: 'info', msg: tf('relation.integrity.order_not_sorted', { col: orderColName }) });
         }
       }
 
       if (orderValues.length > 0 && !hasNonNumeric && !hasNonOdd && !hasDuplicate) {
-        info.push({ path, severity: 'info', msg: `Coluna "${orderColName}": ${orderValues.length} valores de ordem válidos (ímpares).` });
+        info.push({ path, severity: 'info', msg: tf('relation.integrity.order_valid', { col: orderColName, count: orderValues.length }) });
       }
     }
   }
 
   if (relation.options && typeof relation.options !== 'object') {
-    warnings.push({ path, severity: 'warning', msg: '"options" deve ser um objecto.' });
+    warnings.push({ path, severity: 'warning', msg: t('relation.integrity.options_not_object') });
   }
 
   if (relation.title && typeof relation.title !== 'object') {
-    warnings.push({ path, severity: 'warning', msg: '"title" deve ser um objecto i18n (ex: {pt: "...", en: "..."}).' });
+    warnings.push({ path, severity: 'warning', msg: t('relation.integrity.title_not_i18n') });
   }
 
   columnKinds.forEach((kind, idx) => {
@@ -574,31 +667,31 @@ export function checkRelationIntegrity(relation, path = 'root') {
       const hasAttOptions = kind.options && typeof kind.options === 'object' && Object.keys(kind.options).length > 0;
       const hasExternalOptions = relation.options && relation.options[colName] && typeof relation.options[colName] === 'object' && Object.keys(relation.options[colName]).length > 0;
       if (!hasAttOptions && hasExternalOptions) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": options de select/radio estão em .options["${colName}"] em vez de dentro do att .options. Mover para dentro do att para melhor encapsulamento.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.select_options_external', { col: colName }) });
       }
       if (!hasAttOptions && !hasExternalOptions) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind "${kind.attribute_kind[0]}" sem options definidas.` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.select_no_options', { col: colName, kind: kind.attribute_kind[0] }) });
       }
     }
     if (!kind.attribute_kind.includes('date')) return;
     const dateCfg = kind.date;
     if (!dateCfg || typeof dateCfg !== 'object') {
-      warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": attribute_kind "date" sem configuração "date".` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.date_no_config', { col: colName }) });
       return;
     }
     if (!Array.isArray(dateCfg.calendar_s) || dateCfg.calendar_s.length === 0) {
-      warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": "date.calendar_s" deve ser um array não vazio de calendários.` });
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.date_calendars_empty', { col: colName }) });
       return;
     }
     dateCfg.calendar_s.forEach((calEntry, cIdx) => {
       const calId = calEntry.calendar;
       if (!calId) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" calendar_s[${cIdx}]: "calendar" em falta.` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.date_calendar_missing', { col: colName, idx: cIdx }) });
         return;
       }
       const calDef = CALENDAR_DEFINITIONS[calId];
       if (!calDef) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" calendar_s[${cIdx}]: calendário desconhecido "${calId}".` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.date_calendar_unknown', { col: colName, idx: cIdx, calendar: calId }) });
         return;
       }
       if (dateCfg.calendar_s.length > 1 && cIdx === dateCfg.calendar_s.length - 1) {
@@ -612,7 +705,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
           if (consistency && consistency.length > 0) {
             consistency.forEach(w => {
               const msg = typeof w === 'string' ? w : `${w.cal1} / ${w.cal2}: ${w.type}`;
-              warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}": ${msg}` });
+              warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.date_calendar_consistency', { col: colName, msg }) });
             });
           }
         }

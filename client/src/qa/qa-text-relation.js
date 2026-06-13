@@ -101,8 +101,7 @@ export const QA_TEXT_RELATION = {
     general_view_options: ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
     general_always_visible_options: [
       'New', 'New Fast', 'Advanced Search', 'Paper Form',
-      'Import from File', 'Export to file', 'Integrity Check',
-      'Generate Demo Data', 'Remove Duplicates'
+      'Import from File', 'Export to file',       'Generate Demo Data', 'Remove Duplicates'
     ],
     general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
     general_multi_options: [
