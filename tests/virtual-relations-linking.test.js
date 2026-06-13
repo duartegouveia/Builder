@@ -392,3 +392,154 @@ test('deleteVirtualRecord: invalid rowIdx returns { ok:false, reason:no_row }', 
   assert.equal(entities.Customer.items.length, customersBefore);
   assert.equal(rel.items.length, rowsBefore);
 });
+
+/* ---------------------------------------------------------------------------
+ * deleteVirtualRecord — unmatched (empty) sides from LEFT / RIGHT joins
+ *
+ * Inner joins only ever produce composite rows with a record on BOTH sides.
+ * Outer joins can produce a row where one segment's provenance is null:
+ *   - LEFT join: a base/left record with no matching right → right prov is null.
+ *   - RIGHT join: a right record with no matching base/left → segment 0 (base)
+ *     prov is null.
+ * deleteVirtualRecord skips segments whose provenance/recordId is null. These
+ * two builders + tests lock down that branch so an empty-side row deletes the
+ * present side cleanly and never errors on the null segment.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * LEFT join Customer ⋈ Order on Customer.name == Order.customer where one
+ * customer (Carol) has no order. Virtual rows (in order):
+ *   row 0: Customer 1 (Alice) ⋈ Order 10 (Alice)   <- both sides present
+ *   row 1: Customer 3 (Carol) ⋈ <unmatched>        <- right (segment 1) is null
+ */
+function makeLeftJoinWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [3, 'Carol'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'left',
+      withRelation: 'Order',
+      onColumns: [{ left: 1, right: 1 }], // Customer.name <-> Order.customer
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/**
+ * RIGHT join Customer ⋈ Order on Customer.name == Order.customer where one
+ * order (Zoe's) has no customer. Virtual rows (in order):
+ *   row 0: Customer 1 (Alice) ⋈ Order 10 (Alice)   <- both sides present
+ *   row 1: <unmatched> ⋈ Order 30 (Zoe)            <- base (segment 0) is null
+ */
+function makeRightJoinWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [30, 'Zoe', 300],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'right',
+      withRelation: 'Order',
+      onColumns: [{ left: 1, right: 1 }], // Customer.name <-> Order.customer
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+test('deleteVirtualRecord: LEFT join row with unmatched right side deletes only the base record', () => {
+  const { rel, entities } = makeLeftJoinWorld();
+
+  // Sanity: row 1 is the unmatched Carol row whose right provenance is null.
+  assert.equal(rel._virtual.rowProv[1][0].recordId, 3);
+  assert.equal(rel._virtual.rowProv[1][1], null);
+
+  const ordersBefore = entities.Order.items.length;
+  const res = deleteVirtualRecord(rel, 1);
+
+  assert.equal(res.ok, true);
+  // Only the base Customer record is deleted; the null right segment is skipped.
+  assert.deepEqual(res.deleted, [{ relationName: 'Customer', recordId: 3 }]);
+  assert.equal(entities.Customer.items.some((r) => r[0] === 3), false);
+  // No Order was touched (there was no right record to delete).
+  assert.equal(entities.Order.items.length, ordersBefore);
+
+  // The composite row + provenance are removed; only the Alice row remains.
+  assert.equal(rel.items.length, 1);
+  assert.equal(rel._virtual.rowProv.length, 1);
+  assert.equal(rel._virtual.rowProv[0][0].recordId, 1);
+});
+
+test('deleteVirtualRecord: RIGHT join row with null base side skips it and deletes the related record', () => {
+  const { rel, entities } = makeRightJoinWorld();
+
+  // Sanity: row 1 is the unmatched Zoe order whose base (segment 0) prov is null.
+  assert.equal(rel._virtual.rowProv[1][0], null);
+  assert.equal(rel._virtual.rowProv[1][1].recordId, 30);
+
+  const customersBefore = entities.Customer.items.length;
+  const res = deleteVirtualRecord(rel, 1);
+
+  assert.equal(res.ok, true);
+  // The empty base segment is skipped; the unshared related Order IS deleted.
+  assert.deepEqual(res.deleted, [{ relationName: 'Order', recordId: 30 }]);
+  assert.equal(entities.Order.items.some((r) => r[0] === 30), false);
+  // No Customer was touched (the base segment was empty).
+  assert.equal(entities.Customer.items.length, customersBefore);
+
+  // The composite row + provenance are removed; only the Alice row remains.
+  assert.equal(rel.items.length, 1);
+  assert.equal(rel._virtual.rowProv.length, 1);
+  assert.equal(rel._virtual.rowProv[0][1].recordId, 10);
+});
