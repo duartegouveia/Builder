@@ -21,6 +21,8 @@ import {
   getPaperFormContainerKind,
   buildPaperFormSectionHtml,
   collectPaperFormNestedSubTableFields,
+  isPaperFormFieldExcluded,
+  persistPaperFormFieldExcluded,
 } from '../client/src/ui/row-operations.js';
 
 /* ------------------------------------------------------------------ *
@@ -255,5 +257,60 @@ test('collectPaperFormNestedSubTableFields guards against self-referential cycle
     assoc('tags', { in_group: 'g' }),
   ]);
   const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['g']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['tags']);
+});
+
+/* ------------------------------------------------------------------ *
+ * Per-field exclusion from the printed form (nested members)
+ * ------------------------------------------------------------------ */
+
+test('isPaperFormFieldExcluded reflects the excluded list', () => {
+  const st = makeSt([field('a'), field('b')]);
+  assert.equal(isPaperFormFieldExcluded(st, 'a'), false);
+  st.rel_options.paper_form = { excluded: ['a'] };
+  assert.equal(isPaperFormFieldExcluded(st, 'a'), true);
+  assert.equal(isPaperFormFieldExcluded(st, 'b'), false);
+});
+
+test('persistPaperFormFieldExcluded adds, removes, and clears the excluded list', () => {
+  const st = makeSt([field('a'), field('b')]);
+  persistPaperFormFieldExcluded(st, 'a', true);
+  assert.deepEqual(st.rel_options.paper_form.excluded, ['a']);
+  persistPaperFormFieldExcluded(st, 'b', true);
+  assert.deepEqual(st.rel_options.paper_form.excluded, ['a', 'b']);
+  // Re-excluding an already-excluded field does not duplicate it.
+  persistPaperFormFieldExcluded(st, 'a', true);
+  assert.deepEqual(st.rel_options.paper_form.excluded, ['a', 'b']);
+  persistPaperFormFieldExcluded(st, 'a', false);
+  assert.deepEqual(st.rel_options.paper_form.excluded, ['b']);
+  // Removing the last entry drops the key entirely.
+  persistPaperFormFieldExcluded(st, 'b', false);
+  assert.equal(st.rel_options.paper_form.excluded, undefined);
+});
+
+test('buildPaperFormSectionHtml skips a member excluded from the printed form', () => {
+  const st = makeSt([
+    group('addr', ['street', 'city'], { label: 'Address' }),
+    field('street', { in_group: 'addr', label: 'Street' }),
+    field('city', { in_group: 'addr', label: 'City' }),
+  ]);
+  st.rel_options.paper_form = { excluded: ['city'] };
+  const html = buildPaperFormSectionHtml(st, 0, 'group');
+  // The section and the still-included member render; the excluded one is gone.
+  assert.match(html, /paper-form-section-title">Address</);
+  assert.match(html, /Street/);
+  assert.doesNotMatch(html, /City/);
+});
+
+test('an excluded nested field is still collected for the config panel', () => {
+  const st = makeSt([
+    group('addr', ['street', 'tags'], { label: 'Address' }),
+    field('street', { in_group: 'addr' }),
+    assoc('tags', { in_group: 'addr' }),
+  ]);
+  st.rel_options.paper_form = { excluded: ['tags'] };
+  // Exclusion only affects printing; the field still appears in the config panel
+  // so the author can re-include it.
+  const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['addr']));
   assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['tags']);
 });

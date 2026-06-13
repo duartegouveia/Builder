@@ -4798,10 +4798,13 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
       const nested = collectPaperFormNestedSubTableFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]));
       nested.forEach(n => {
         const nLabel = getAttFullName(st, n.idx) || st.columnNames[n.idx];
+        const nName = st.columnNames[n.idx];
+        const nExcluded = isPaperFormFieldExcluded(st, nName);
+        const nIncluded = included && !nExcluded;
         html += `<div class="paper-form-config-row paper-form-config-subrow" data-col="${n.idx}" style="padding-left:${8 + n.depth * 16}px">`;
-        html += `<span class="paper-form-config-check paper-form-config-subrow-label" title="${escapeHtml(nLabel)}">↳ ${escapeHtml(nLabel)}</span>`;
+        html += `<label class="paper-form-config-check paper-form-config-subrow-label" title="${escapeHtml(nLabel)}"><input type="checkbox" class="pf-include-nested" data-col="${n.idx}" data-testid="checkbox-paper-nested-field-${n.idx}" ${nExcluded ? '' : 'checked'} ${included ? '' : 'disabled'}> ↳ ${escapeHtml(nLabel)}</label>`;
         html += `<span class="paper-form-config-actions">`;
-        html += paperFormRowControlsHtml(st, n.idx, n.meta, included);
+        html += paperFormRowControlsHtml(st, n.idx, n.meta, nIncluded);
         html += `</span></div>`;
       });
     }
@@ -4878,6 +4881,13 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
         fields = fields.filter(n => n !== name);
       }
       persist(fields);
+      refresh();
+    });
+  });
+  configEl.querySelectorAll('.pf-include-nested').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(cb.dataset.col)];
+      persistPaperFormFieldExcluded(st, name, !cb.checked);
       refresh();
     });
   });
@@ -5056,6 +5066,7 @@ export function buildPaperFormSectionHtml(st, colIdx, kind, visited) {
     if (mIdx === -1) return;
     if (st.columnTypes[mIdx] === 'id') return;
     if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    if (isPaperFormFieldExcluded(st, mName)) return;
     const memberHtml = buildPaperFormBlockHtml(st, mIdx, visited);
     if (memberHtml) innerBlocks.push(memberHtml);
   });
@@ -5283,6 +5294,45 @@ export function persistPaperFormRowHeight(st, colName, value) {
   } else {
     delete st.rel_options.paper_form.row_heights[colName];
   }
+  if (typeof outputRelationState === 'function') outputRelationState(st);
+}
+
+/**
+ * @function isPaperFormFieldExcluded
+ * @description Reports whether a field (by column name) is explicitly excluded from the printed form
+ * via `st.rel_options.paper_form.excluded` (an array of column names). Used for fields nested inside a
+ * layout container, which print whenever their container is included unless individually excluded here.
+ * Excluding a field only affects printing — it still appears on the on-screen form.
+ * @param {Object} st - Relation state object
+ * @param {string} colName - Column name to test
+ * @returns {boolean} True when the field is excluded from the printed form
+ */
+export function isPaperFormFieldExcluded(st, colName) {
+  const cfg = st.rel_options && st.rel_options.paper_form;
+  if (!cfg || !Array.isArray(cfg.excluded)) return false;
+  return cfg.excluded.includes(colName);
+}
+
+/**
+ * @function persistPaperFormFieldExcluded
+ * @description Adds or removes a field (by column name) from the printed-form exclusion list
+ * `st.rel_options.paper_form.excluded`, then persists the relation. The list is removed entirely when
+ * it becomes empty so unconfigured relations carry no `excluded` key.
+ * @param {Object} st - Relation state object
+ * @param {string} colName - Column name to toggle
+ * @param {boolean} excluded - True to exclude the field from printing, false to include it
+ */
+export function persistPaperFormFieldExcluded(st, colName, excluded) {
+  if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+  let list = st.rel_options.paper_form.excluded;
+  if (!Array.isArray(list)) list = [];
+  if (excluded) {
+    if (!list.includes(colName)) list.push(colName);
+  } else {
+    list = list.filter(n => n !== colName);
+  }
+  if (list.length > 0) st.rel_options.paper_form.excluded = list;
+  else delete st.rel_options.paper_form.excluded;
   if (typeof outputRelationState === 'function') outputRelationState(st);
 }
 
