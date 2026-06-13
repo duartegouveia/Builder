@@ -7,6 +7,7 @@ import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation,
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
+import { evaluateRow } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
 import { generateGuid } from '../kinds/guid.js';
 import { generateUlid, ulidTimestamp } from '../kinds/ulid.js';
@@ -3113,6 +3114,21 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = () => {
       const newRow = collectFormData();
+      const vr = evaluateRow(st, newRow, {
+        excludeRowIdx: -1,
+        getAtt: (s, c) => getAtt(s, c),
+        getLabel: (s, c) => getAttDisplayName(s, c),
+      });
+      if (vr.corrections.length > 0) {
+        showToast(vr.corrections.map(r => r.message).join('\n'), 'success');
+      }
+      if (vr.hasErrors) {
+        showToast(vr.errors.map(r => r.message).join('\n'), 'error');
+        return false;
+      }
+      if (vr.warnings.length > 0) {
+        showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
+      }
 
       // Virtual (editable join) relation: create records in each source segment.
       if (isVirtualRelation(st.relation)) {
@@ -3180,6 +3196,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       }
       renderTable(st);
       updateJsonOutput(st);
+      return true;
     };
     
     setTimeout(() => {
@@ -3187,14 +3204,14 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       if (footer) {
         footer.querySelector('.clear-form')?.addEventListener('click', clearForm);
         footer.querySelector('.save-record')?.addEventListener('click', () => {
-          saveRecord();
+          if (saveRecord() === false) return;
           if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
           outputRelationState(st);
           closeRowOperationPanel(st);
           showToast(t('relation.toast.record_created'), 'success');
         });
         footer.querySelector('.save-and-new')?.addEventListener('click', () => {
-          saveRecord();
+          if (saveRecord() === false) return;
           if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
           outputRelationState(st);
           showToast(t('relation.toast.record_created_form'), 'success');
@@ -3796,8 +3813,10 @@ export function showRowEditDialog(st, rowIdx) {
             return;
           }
           
+          const originalRow = st.relation.items[targetRowIdx].slice();
           const changes = {};
           const lookupChanges = [];
+          const lookupRestores = [];
           st.columnNames.forEach((name, colIdx) => {
             const type = st.columnTypes[colIdx];
             if (type === 'id') return;
@@ -3831,6 +3850,7 @@ export function showRowEditDialog(st, rowIdx) {
               if (oldValue !== newValue) {
                 resolved.targetRow[resolved.targetColIdx] = newValue;
                 lookupChanges.push({ path: lookupCfg.path, old: oldValue, new: newValue });
+                lookupRestores.push(() => { resolved.targetRow[resolved.targetColIdx] = oldValue; });
               }
               return;
             }
@@ -3884,6 +3904,25 @@ export function showRowEditDialog(st, rowIdx) {
               st.relation.items[targetRowIdx][colIdx] = value;
             }
           });
+
+          const vr = evaluateRow(st, st.relation.items[targetRowIdx], {
+            excludeRowIdx: targetRowIdx,
+            getAtt: (s, c) => getAtt(s, c),
+            getLabel: (s, c) => getAttDisplayName(s, c),
+          });
+          if (vr.hasErrors) {
+            const tgt = st.relation.items[targetRowIdx];
+            for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
+            lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
+            showToast(vr.errors.map(r => r.message).join('\n'), 'error');
+            return;
+          }
+          if (vr.corrections.length > 0) {
+            showToast(vr.corrections.map(r => r.message).join('\n'), 'success');
+          }
+          if (vr.warnings.length > 0) {
+            showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
+          }
           
           st.columnNames.forEach((cName, ci) => {
             const cAtt = getAtt(st, ci);

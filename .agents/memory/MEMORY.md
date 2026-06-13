@@ -1,2 +1,3 @@
 - [Virtual relations](virtual-relations.md) — advanced-search joins → editable composite relations that write back to source relations; deps-injection avoids import cycle; sync skips _virtual.
 - [Lookup attribute validation](lookup-validation.md) — lookup refs live on the underlying association (first path segment), not the lookup; cycle/eligibility checks follow that chain. Also: runRowValidations isn't auto-wired into save flow.
+- [Field validation severity model](field-validation.md) — Relation Builder: SEVERITY-tagged evaluateRow over att.validations rule descriptors; reuses validation.js; gates save flows; note schema typo `recomended`.

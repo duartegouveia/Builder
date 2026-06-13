@@ -50,6 +50,7 @@ export const ALL_FILES_JS = [
   'core/kind-registry.js',
   'core/logger.js',
   'core/validation.js',
+  'core/field-validation.js',
   'core/rbac.js',
   'core/math-analysis.js',
   'core/hierarchy.js',
