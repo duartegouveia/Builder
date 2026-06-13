@@ -703,3 +703,96 @@ test('deleteVirtualRecord: RIGHT join row with null base side skips it and delet
   assert.equal(rel._virtual.rowProv.length, 1);
   assert.equal(rel._virtual.rowProv[0][1].recordId, 10);
 });
+
+/* ---------------------------------------------------------------------------
+ * deleteVirtualRecord — OUTER join row sharing a present related record
+ *
+ * Task #371 covered deleting the *present* side of an outer-join row whose
+ * other side is empty (null provenance). The complementary case is an OUTER
+ * (LEFT/RIGHT) join where a row's present related record is ALSO referenced by
+ * another, matched virtual row. deleteVirtualRecord must DISASSOCIATE (keep)
+ * that shared related record rather than delete it — even though the same join
+ * also produced an unmatched/empty-side row. A regression here would silently
+ * delete a record still in use by another row.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * LEFT join Order ⋈ Customer on Order.customer == Customer.name where two orders
+ * share a single customer AND one order has no matching customer.
+ * Virtual rows (in order):
+ *   row 0: Order 10 (Alice)  ⋈ Customer 1 (Alice)   <- shares Customer 1 with row 1
+ *   row 1: Order 11 (Alice)  ⋈ Customer 1 (Alice)   <- shares Customer 1 with row 0
+ *   row 2: Order 99 (Nobody) ⋈ <unmatched>          <- right (segment 1) is null
+ */
+function makeLeftJoinSharedWorld() {
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [11, 'Alice', 150],
+      [99, 'Nobody', 999],
+    ],
+    log: [],
+  };
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+    ],
+    log: [],
+  };
+  const entities = { Order, Customer };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'left',
+      withRelation: 'Customer',
+      onColumns: [{ left: 1, right: 1 }], // Order.customer <-> Customer.name
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Order), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+test('deleteVirtualRecord: LEFT join row sharing a related record keeps that record for the other row', () => {
+  const { rel, entities } = makeLeftJoinSharedWorld();
+
+  // Sanity: rows 0 and 1 both reference Customer 1; row 2 has a null right side.
+  assert.equal(rel._virtual.rowProv[0][1].recordId, 1);
+  assert.equal(rel._virtual.rowProv[1][1].recordId, 1);
+  assert.equal(rel._virtual.rowProv[2][1], null);
+
+  // Delete one of the two sharing rows (row 0).
+  const res = deleteVirtualRecord(rel, 0);
+
+  assert.equal(res.ok, true);
+  // Only the base Order segment is deleted; the shared Customer is disassociated.
+  assert.deepEqual(res.deleted, [{ relationName: 'Order', recordId: 10 }]);
+  assert.equal(res.deleted.some((d) => d.relationName === 'Customer'), false);
+
+  // The shared Customer record remains in the source relation, intact.
+  assert.equal(entities.Customer.items.some((r) => r[0] === 1), true);
+  assert.equal(entities.Customer.items.length, 1);
+  // The deleted base Order is gone; the other two orders remain.
+  assert.equal(entities.Order.items.some((r) => r[0] === 10), false);
+  assert.deepEqual(entities.Order.items.map((r) => r[0]), [11, 99]);
+
+  // The composite row + provenance for the deleted row are removed.
+  assert.equal(rel.items.length, 2);
+  assert.equal(rel._virtual.rowProv.length, 2);
+  // The still-sharing row (Order 11 ⋈ Customer 1) and the unmatched row remain.
+  assert.deepEqual(rel._virtual.rowProv.map((p) => p[0].recordId), [11, 99]);
+  assert.equal(rel._virtual.rowProv[0][1].recordId, 1);
+  assert.equal(rel._virtual.rowProv[1][1], null);
+});
