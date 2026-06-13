@@ -51,7 +51,27 @@ identical). Table event/pagination group (`renderPagination`, `syncFooterColumnW
 →`views/table-events.js` (10 injected host deps via `setTableEventsDeps`; rest imported
 directly). Note: `addLongPressSupport`'s module-level flag moved with it — re-export an
 `isLongPressJustTriggered()` getter and import it back for the `setColumnMenuDeps` wiring.
-relation-builder.js: ~7.4k → ~3.5k lines.
+relation-builder.js: ~7.4k → ~3.5k lines. Then the nested-instance table group
+(the legacy `*WithState` variants — `attachTableEventListenersWithState` +
+`handleSortWithState`/`toggleSelectAllWithState`/`updateHeaderCheckboxWithState`/
+`renderPaginationWithState`/`updateRelationFromInputWithState`/`getSortIndicatorWithState`/
+`createInputForTypeWithState`/`askAIWithState` — plus `showColumnMenuForInstance`,
+`showRowMenuForInstance`, `guardHierarchyCycle`, `formatValueForDisplay`) →
+`views/table-instance.js` (5 injected host deps via `setTableInstanceDeps`:
+`el`, `getCurrentPageIndices`, `isCardinalityMaxReached`, `shouldShowHierarchy`,
+`showStatisticsPanelForInstance`; rest imported directly). `guardHierarchyCycle` +
+`showRowMenuForInstance` import back so the existing `setTableEventsDeps` wiring keeps
+working. Most of the `*WithState` set is legacy/near-dead (only invoked by
+`attachTableEventListenersWithState`, which itself has no live caller) — extracted as a
+cohesive unit, not deleted, to preserve zero behavior change. relation-builder.js: ~3.4k → ~2.8k.
+
+**Note:** the task brief's other suggested candidate `renderGroupByPanel` was already
+extracted earlier to `ui/group-by-panel.js`; don't re-extract it. `renderViewTabs`
+(~208 lines, still in relation-builder, injected via `setInitDeps`) and
+`createEditInputHtml` (~145 lines, needs many cell-editor deps) remain as future candidates.
+Real `npm test` count is 1123 (not 616). The project build is `npm run build`
+(`tsx script/build.ts`); `npx vite build` works for verification but is slow on transform
+(~16s) and emits harmless "can't be bundled without type=module" warnings for legacy script tags.
 
 **Tip:** extract *contiguous* cohesive blocks. Re-grep `^function NAME`/next-top-level-decl
 before each cut — top-level `setXxxDeps({...})` statements are interleaved between function
