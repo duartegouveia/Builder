@@ -72,7 +72,7 @@ import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeDelete, countLinkedAncestorRows, countLinkedTypeRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar, persistTemplates, restoreTemplatesForRelation } from './core/templates.js';
-import { resolveColumnKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
+import { resolveColumnKind, getActiveKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
 import { getAttI18nTitle, getAttDisplayName, getAttFullName, getI18nText, translateKind, getNamedColorName } from './core/attribute-display.js';
 import { showConfirmDialog, showToast, showGenericDialog, renderQrToCanvas, generateQrMatrix } from './ui/dialogs.js';
 import { setAgendaDeps, extractAgendaDates, renderAgendaView } from './views/agenda.js';
@@ -3947,6 +3947,7 @@ window._rb = {
   renderTable,
   checkCalendarConsistency,
   resolveColumnKind,
+  getActiveKind,
   getFilteredIndices,
   isVirtualRelation,
   createVirtualRecord,

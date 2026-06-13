@@ -18,6 +18,22 @@ import '../../client/src/relation-translations.js';
 import { checkRelationIntegrity } from '../../client/src/data/integrity.js';
 
 /**
+ * Server-side mirror of the builder's `getActiveKind`. Returns the raw active
+ * kind of an att object (its `_active_kind` or first declared `attribute_kind`),
+ * with no type mapping applied — used by integrity rules that compare against
+ * kind identifiers directly.
+ *
+ * @param {*} colValue - A column definition (string kind or att object).
+ * @returns {string|null} The raw active kind, or null when not an att object.
+ */
+function getActiveKind(colValue) {
+  if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind)) {
+    return colValue._active_kind || colValue.attribute_kind[0];
+  }
+  return null;
+}
+
+/**
  * Server-side mirror of the builder's `resolveColumnKind`. Kept tiny and in
  * sync with `client/src/relation-builder.js` (it only reads `ATT_KIND_MAP`,
  * a canonical constant). Resolves a column definition to its concrete kind
@@ -29,8 +45,7 @@ import { checkRelationIntegrity } from '../../client/src/data/integrity.js';
 function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
   if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind) && colValue.attribute_kind.length > 0) {
-    const activeKind = colValue._active_kind || colValue.attribute_kind[0];
-    return ATT_KIND_MAP[activeKind] || activeKind;
+    return ATT_KIND_MAP[getActiveKind(colValue)] || getActiveKind(colValue);
   }
   return 'string';
 }
@@ -50,6 +65,7 @@ export function configureIntegrityGlobals(allEntities) {
     CALENDAR_DEFINITIONS,
     all_entities: allEntities || {},
     resolveColumnKind,
+    getActiveKind,
     checkCalendarConsistency,
   });
   globalThis.window.currentLang = 'pt';

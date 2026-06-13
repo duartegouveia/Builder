@@ -350,14 +350,14 @@ export function checkRelationIntegrity(relation, path = 'root') {
         if (!targetDef || typeof targetDef !== 'object' || !Array.isArray(targetDef.attribute_kind)) {
           issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_not_att', { col: colName, group: inGroup }) });
         } else {
-          const targetActiveKind = targetDef._active_kind || targetDef.attribute_kind[0];
+          const targetActiveKind = _rb('getActiveKind')(targetDef);
           if (targetActiveKind !== 'group' && targetActiveKind !== 'tabsheet' && targetActiveKind !== 'accordion') {
             issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_not_group', { col: colName, group: inGroup, kind: targetActiveKind }) });
           }
         }
       }
     }
-    const activeKind = kind._active_kind || kind.attribute_kind[0];
+    const activeKind = _rb('getActiveKind')(kind);
     if ((activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') && kind[activeKind] && Array.isArray(kind[activeKind].dynamic_items)) {
       kind[activeKind].dynamic_items.forEach(memberName => {
         if (!columnNames.includes(memberName)) {
@@ -430,7 +430,7 @@ export function checkRelationIntegrity(relation, path = 'root') {
   // sequence (ordered list), tuple (fixed-size sequence), set (unique), bag (multiset).
   columnKinds.forEach((kind, idx) => {
     if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
-    const activeKind = kind._active_kind || kind.attribute_kind[0];
+    const activeKind = _rb('getActiveKind')(kind);
     if (activeKind !== 'sequence' && activeKind !== 'tuple' && activeKind !== 'set' && activeKind !== 'bag') return;
     const colName = columnNames[idx];
     if (kind.element_kind !== undefined && kind.element_kind !== null && kind.element_kind !== '') {

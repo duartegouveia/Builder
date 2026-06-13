@@ -1,6 +1,7 @@
 import { state, relationInstances, unregisterRelation, getSelectedRows, setFilteredIndices, setSortedIndices, getFilteredIndices } from '../core/state.js';
 import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE } from '../core/constants.js';
 import { isContainerKind } from '../core/kind-registry.js';
+import { getActiveKind } from '../core/column-introspection.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
@@ -986,7 +987,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
   if (mode === 'new-fast' && att && !isAttIncludedInNewFast(st, colIdx) && type !== 'id') return '';
 
   if (att && Array.isArray(att.attribute_kind)) {
-    var activeKind = att._active_kind || att.attribute_kind[0];
+    var activeKind = getActiveKind(att);
     if (isContainerKind(activeKind)) {
       if (activeKind === 'group') {
         return generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown);
@@ -1249,7 +1250,7 @@ function buildCompositeShell(opts) {
 function generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited) {
   var memberAtt = getAtt(st, memberIdx);
   if (memberAtt && Array.isArray(memberAtt.attribute_kind)) {
-    var memberActiveKind = memberAtt._active_kind || memberAtt.attribute_kind[0];
+    var memberActiveKind = getActiveKind(memberAtt);
     if (memberActiveKind === 'group') {
       return generateGroupContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
     }
@@ -1446,7 +1447,7 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
       if (targetIdx !== -1) {
         var targetAtt = getAtt(st, targetIdx);
         if (targetAtt && Array.isArray(targetAtt.attribute_kind)) {
-          var targetActiveKind = targetAtt._active_kind || targetAtt.attribute_kind[0];
+          var targetActiveKind = getActiveKind(targetAtt);
           if (targetActiveKind === 'group' || targetActiveKind === 'tabsheet' || targetActiveKind === 'accordion') return;
         }
       }
@@ -3706,7 +3707,7 @@ export function showRowCopyDialog(st, rowIdx) {
             st.columnNames.forEach(function(cName, ci) {
               var cAtt = getAtt(st, ci);
               if (cAtt && isMultiKind(cAtt)) {
-                var activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+                var activeKind = getActiveKind(cAtt);
                 if (newRow[ci] && typeof newRow[ci] === 'object') {
                   newRow[ci] = cleanMultiKindForSave(newRow[ci], activeKind);
                 }
@@ -4295,7 +4296,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       st.columnNames.forEach(function(cName, ci) {
         var cAtt = getAtt(st, ci);
         if (cAtt && isMultiKind(cAtt)) {
-          var activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+          var activeKind = getActiveKind(cAtt);
           if (newRow[ci] && typeof newRow[ci] === 'object') {
             newRow[ci] = cleanMultiKindForSave(newRow[ci], activeKind);
           }
@@ -4485,7 +4486,7 @@ export function showRowPaperFormDialog(st, rowIdx) {
 export function getPaperFormContainerKind(st, colIdx) {
   const att = getAtt(st, colIdx);
   if (att && Array.isArray(att.attribute_kind)) {
-    const activeKind = att._active_kind || att.attribute_kind[0];
+    const activeKind = getActiveKind(att);
     if (isContainerKind(activeKind)) return activeKind;
   }
   return null;
@@ -5360,7 +5361,7 @@ export function showRowEditDialog(st, rowIdx) {
           st.columnNames.forEach((cName, ci) => {
             const cAtt = getAtt(st, ci);
             if (cAtt && isMultiKind(cAtt)) {
-              const activeKind = cAtt._active_kind || cAtt.attribute_kind[0];
+              const activeKind = getActiveKind(cAtt);
               const cellVal = st.relation.items[targetRowIdx][ci];
               if (cellVal && typeof cellVal === 'object') {
                 st.relation.items[targetRowIdx][ci] = cleanMultiKindForSave(cellVal, activeKind);

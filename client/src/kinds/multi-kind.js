@@ -1,4 +1,5 @@
-import { ATT_KIND_MAP } from '../core/constants.js';
+import { resolveKindType } from '../core/kind-registry.js';
+import { getActiveKind } from '../core/column-introspection.js';
 import { escapeHtml } from '../core/utils.js';
 
 /**
@@ -23,7 +24,7 @@ export function isMultiKind(att) {
  */
 export function getMultiKindOptions(att) {
   if (!isMultiKind(att)) return [];
-  return att.attribute_kind.map(k => ATT_KIND_MAP[k] || k);
+  return att.attribute_kind.map(k => resolveKindType(k));
 }
 
 /**
@@ -169,15 +170,15 @@ export function switchMultiKind(att, newKind, st, colIdx) {
 export function buildMultiKindSelectorHtml(att, colIdx) {
   if (!isMultiKind(att)) return '';
   const kinds = att.attribute_kind;
-  const activeKind = att._active_kind || kinds[0];
-  const kindLabel = ATT_KIND_MAP[activeKind] || activeKind;
+  const activeKind = getActiveKind(att);
+  const kindLabel = resolveKindType(activeKind);
   const translatedLabel = window.t ? window.t('relation.kind.' + activeKind) || kindLabel : kindLabel;
   let html = '<div class="multikind-selector-bar" data-col="' + colIdx + '" data-testid="multikind-bar-' + colIdx + '">';
   html += '<span class="multikind-active-label">' + escapeHtml(translatedLabel) + '</span>';
   html += '<button class="multikind-dropdown-btn" data-testid="multikind-dropdown-' + colIdx + '" title="Switch kind">&#9660;</button>';
   html += '<div class="multikind-dropdown-menu" style="display:none;">';
   kinds.forEach(function(k) {
-    const kLabel = ATT_KIND_MAP[k] || k;
+    const kLabel = resolveKindType(k);
     const kTranslated = window.t ? window.t('relation.kind.' + k) || kLabel : kLabel;
     const isActive = k === activeKind ? ' active' : '';
     html += '<div class="multikind-option' + isActive + '" data-kind="' + escapeHtml(k) + '" data-testid="multikind-opt-' + k + '">' + escapeHtml(kTranslated) + '</div>';

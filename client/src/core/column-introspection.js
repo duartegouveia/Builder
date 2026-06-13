@@ -12,6 +12,28 @@ import { resolveKindType } from './kind-registry.js';
  */
 
 /**
+ * Returns the raw active kind of an attribute object, i.e. its currently
+ * selected `_active_kind` or the first declared `attribute_kind`. Unlike
+ * {@link resolveColumnKind}, no type mapping is applied — the returned value is
+ * the kind identifier itself (e.g. 'association', 'group', 'bundle'), which is
+ * what kind-level comparisons and multi-kind value lookups require.
+ *
+ * This is the single canonical home for the `att._active_kind ||
+ * att.attribute_kind[0]` pattern that was previously copied inline across view
+ * and render modules. `resolveColumnKind` builds on top of it.
+ *
+ * @param {object} colValue - An attribute definition object.
+ * @returns {string|undefined|null} The raw active kind, or null when `colValue`
+ *   is not an attribute object.
+ */
+export function getActiveKind(colValue) {
+  if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind)) {
+    return colValue._active_kind || colValue.attribute_kind[0];
+  }
+  return null;
+}
+
+/**
  * Resolves the effective column kind from a column definition value.
  * Handles both simple string kinds (e.g., 'string', 'int') and complex attribute objects
  * with multi-kind support via `attribute_kind` arrays.
@@ -24,8 +46,7 @@ import { resolveKindType } from './kind-registry.js';
 export function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
   if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind) && colValue.attribute_kind.length > 0) {
-    const activeKind = colValue._active_kind || colValue.attribute_kind[0];
-    return resolveKindType(activeKind);
+    return resolveKindType(getActiveKind(colValue));
   }
   return 'string';
 }

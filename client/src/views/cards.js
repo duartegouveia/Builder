@@ -35,6 +35,7 @@ import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSor
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
   getShowAllDescendants, setShowAllDescendants } from '../core/state.js';
+import { getActiveKind } from '../core/column-introspection.js';
 import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
@@ -352,7 +353,7 @@ export function renderCardsView(st = state) {
       const colAtt = getAtt(st, colIdx);
       if (isAuditAtt(colAtt)) return;
       if (colAtt && Array.isArray(colAtt.attribute_kind)) {
-        const activeKind = colAtt._active_kind || colAtt.attribute_kind[0];
+        const activeKind = getActiveKind(colAtt);
         if (activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') return;
       }
       let value = row[colIdx];
