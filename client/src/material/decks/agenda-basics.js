@@ -13,7 +13,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { calendarGrid, drilldown, multiCalendar, target, team } from './_illustrations.js';
+import { calendarGrid, drilldown, multiCalendar, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {

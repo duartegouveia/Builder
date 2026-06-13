@@ -105,16 +105,6 @@ export const sortFilter = svg(
   '<circle cx="176" cy="138" r="4" fill="var(--primary)"/>'
 );
 
-/** A target with a checkmark and an incoming arrow (challenge / goal). */
-export const target = svg(
-  '<circle cx="118" cy="78" r="52" fill="none" stroke="var(--primary)" stroke-width="2" opacity="0.35"/>' +
-  '<circle cx="118" cy="78" r="34" fill="none" stroke="var(--primary)" stroke-width="2" opacity="0.6"/>' +
-  '<circle cx="118" cy="78" r="17" fill="var(--primary)"/>' +
-  '<path d="M110 78 l6 6 l12 -14" fill="none" stroke="#ffffff" stroke-width="3"/>' +
-  '<path d="M36 132 L102 90" stroke="var(--text-secondary)" stroke-width="2.5"/>' +
-  '<path d="M94 84 l11 2 l-4 10 z" fill="var(--text-secondary)"/>'
-);
-
 /** Three people around a shared base line (group work). */
 export const team = svg(
   '<path d="M40 134 q80 -30 160 0" fill="none" stroke="var(--border)" stroke-width="2"/>' +
@@ -605,7 +595,6 @@ export const errorTeam = svg(
 export const ILLUSTRATIONS = {
   dataTable,
   sortFilter,
-  target,
   team,
   keyboardKeys,
   searchGlass,
