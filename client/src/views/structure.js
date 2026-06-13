@@ -3307,12 +3307,43 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       });
       body.appendChild(exWrap);
 
-      // ---- Live preview against a sample row ----------------------------------
+      // ---- Live preview against a chosen row ----------------------------------
       const previewWrap = document.createElement('div');
       previewWrap.className = 'structure-dv-preview';
       const previewLbl = document.createElement('label');
       previewLbl.textContent = t('relation.structure.dv_preview');
       previewWrap.appendChild(previewLbl);
+
+      // Row selector: prev / 1-based number input / next, plus an "x of N" label.
+      let previewRowIdx = 0;
+      const rowCount = () => (st && st.relation && Array.isArray(st.relation.items)) ? st.relation.items.length : 0;
+
+      const rowNav = document.createElement('div');
+      rowNav.className = 'structure-dv-preview-nav';
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'structure-dv-preview-navbtn';
+      prevBtn.textContent = '‹';
+      prevBtn.title = t('relation.structure.dv_preview_prev');
+      prevBtn.setAttribute('aria-label', t('relation.structure.dv_preview_prev'));
+      const rowInput = document.createElement('input');
+      rowInput.type = 'number';
+      rowInput.min = '1';
+      rowInput.className = 'structure-dv-preview-rowinput';
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'structure-dv-preview-navbtn';
+      nextBtn.textContent = '›';
+      nextBtn.title = t('relation.structure.dv_preview_next');
+      nextBtn.setAttribute('aria-label', t('relation.structure.dv_preview_next'));
+      const rowOfLbl = document.createElement('span');
+      rowOfLbl.className = 'structure-dv-preview-rowof';
+      rowNav.appendChild(prevBtn);
+      rowNav.appendChild(rowInput);
+      rowNav.appendChild(nextBtn);
+      rowNav.appendChild(rowOfLbl);
+      previewWrap.appendChild(rowNav);
+
       const previewOut = document.createElement('div');
       previewOut.className = 'structure-dv-preview-out';
       previewWrap.appendChild(previewOut);
@@ -3326,11 +3357,28 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         return String(v);
       };
 
+      const syncRowNav = () => {
+        const total = rowCount();
+        if (total <= 0) {
+          rowNav.style.display = 'none';
+          return;
+        }
+        rowNav.style.display = '';
+        if (previewRowIdx < 0) previewRowIdx = 0;
+        if (previewRowIdx > total - 1) previewRowIdx = total - 1;
+        rowInput.max = String(total);
+        rowInput.value = String(previewRowIdx + 1);
+        rowOfLbl.textContent = tf('relation.structure.dv_preview_row', { current: previewRowIdx + 1, total });
+        prevBtn.disabled = previewRowIdx <= 0;
+        nextBtn.disabled = previewRowIdx >= total - 1;
+      };
+
       runPreview = () => {
+        syncRowNav();
         previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
         let res;
         try {
-          res = previewDerivedCell(st, attIdx, cfg, 0);
+          res = previewDerivedCell(st, attIdx, cfg, previewRowIdx);
         } catch (e) {
           res = { error: (e && e.message) ? e.message : String(e), empty: false, value: null };
         }
@@ -3347,6 +3395,14 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         previewOut.classList.add('structure-dv-preview-ok');
         previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
       };
+
+      prevBtn.addEventListener('click', () => { previewRowIdx -= 1; runPreview(); });
+      nextBtn.addEventListener('click', () => { previewRowIdx += 1; runPreview(); });
+      rowInput.addEventListener('input', () => {
+        const n = parseInt(rowInput.value, 10);
+        if (Number.isInteger(n)) { previewRowIdx = n - 1; runPreview(); }
+      });
+
       runPreview();
 
       // Presentation type used to render the computed value.
