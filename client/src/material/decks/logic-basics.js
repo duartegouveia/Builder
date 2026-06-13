@@ -11,7 +11,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { logicTree, target, team } from './_illustrations.js';
+import { logicTree, logicChallenge, logicTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -241,8 +241,8 @@ const desafio = {
       },
       method: { pt: 'Distribua os desafios e circule a apoiar individualmente.', en: 'Hand out the challenges and circulate to support individually.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: logicChallenge,
+        alt: { pt: 'Uma árvore de portas lógicas (∧ sobre ∨ / ¬) ao lado de uma bandeira.', en: 'A boolean gate tree (∧ over ∨ / ¬) beside a goal flag.' },
         caption: { pt: 'Três expressões a construir e avaliar.', en: 'Three expressions to build and evaluate.' },
       },
       seconds: 120,
@@ -338,8 +338,8 @@ const grupo = {
       },
       method: { pt: 'Atribua regras distintas para comparar abordagens no fim.', en: 'Assign distinct rules to compare approaches at the end.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: logicTeam,
+        alt: { pt: 'Três figuras, cada uma com um operador (∨ / ∧ / ¬) de uma regra composta.', en: 'Three figures, each holding one operator (∨ / ∧ / ¬) of a compound rule.' },
         caption: { pt: 'Cada grupo modela uma regra composta diferente.', en: 'Each group models a different compound rule.' },
       },
       seconds: 120,

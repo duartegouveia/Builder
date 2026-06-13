@@ -12,7 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { formulaFlow, target, team } from './_illustrations.js';
+import { formulaFlow, formulaChallenge, formulaTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -260,8 +260,8 @@ const desafio = {
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: formulaChallenge,
+        alt: { pt: 'Um nó ƒx a produzir um resultado, com uma bandeira de objetivo.', en: 'An ƒx node producing a result, with a goal flag.' },
         caption: { pt: 'Três desafios sobre colunas calculadas.', en: 'Three challenges on computed columns.' },
       },
       seconds: 120,
@@ -357,8 +357,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis e a fórmula de cada grupo antes de abrir a ferramenta.', en: 'Set roles and each group’s formula before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: formulaTeam,
+        alt: { pt: 'Uma barra de orçamento dividida em três partes sob três figuras.', en: 'A budget bar split into three parts under three figures.' },
         caption: { pt: 'Cada grupo cria uma coluna derivada diferente.', en: 'Each group creates a different derived column.' },
       },
       seconds: 120,

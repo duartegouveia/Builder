@@ -14,7 +14,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { validationChecks, target, team } from './_illustrations.js';
+import { validationChecks, validationChallenge, validationTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -269,8 +269,8 @@ const desafio = {
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: validationChallenge,
+        alt: { pt: 'Um campo validado com selo de êxito, ao lado de uma bandeira de objetivo.', en: 'A validated field with a success badge, beside a goal flag.' },
         caption: { pt: 'Provoque cada severidade de propósito.', en: 'Deliberately trigger each severity.' },
       },
       seconds: 120,
@@ -366,8 +366,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: validationTeam,
+        alt: { pt: 'Três linhas de campo, cada uma com um avatar e um selo de regra.', en: 'Three field rows, each with an avatar and a rule badge.' },
         caption: { pt: 'Cada grupo desenha as regras de um campo.', en: 'Each group designs the rules for one field.' },
       },
       seconds: 120,

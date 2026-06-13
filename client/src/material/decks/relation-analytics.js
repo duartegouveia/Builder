@@ -13,7 +13,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { scatterCorrelation, clusters, team } from './_illustrations.js';
+import { scatterCorrelation, clusters, analyticsTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -375,8 +375,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: analyticsTeam,
+        alt: { pt: 'Uma dispersão com linha de tendência ladeada por três figuras.', en: 'A scatter with a trend line flanked by three figures.' },
         caption: { pt: 'Cada grupo investiga um par de colunas e um conjunto de features.', en: 'Each group investigates a pair of columns and a set of features.' },
       },
       seconds: 120,

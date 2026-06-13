@@ -12,7 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { dataTable, sortFilter, target, team } from './_illustrations.js';
+import { dataTable, sortFilter, tableChallenge, tableTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -279,8 +279,8 @@ const desafio = {
         en: 'Answer: Backpack (24.90). Ask them to confirm with each other.',
       },
       image: {
-        svg: target,
-        alt: { pt: 'Alvo com uma seta a apontar ao centro.', en: 'Target with an arrow pointing to the centre.' },
+        svg: tableChallenge,
+        alt: { pt: 'Uma tabela tipada ao lado de uma bandeira de objetivo.', en: 'A typed table beside a goal flag.' },
         caption: { pt: 'Um desafio de cada vez, com objetivo claro.', en: 'One challenge at a time, with a clear goal.' },
       },
       seconds: 180,
@@ -363,8 +363,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        svg: tableTeam,
+        alt: { pt: 'Três figuras sobre uma tabela dividida por categorias.', en: 'Three figures over a table split by category.' },
         caption: { pt: 'Piloto, Navegador e Relator em cada equipa.', en: 'Pilot, Navigator and Reporter in each team.' },
       },
       seconds: 120,

@@ -12,7 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { pivotTable, accessControl, target, team } from './_illustrations.js';
+import { pivotTable, accessControl, pivotChallenge, viewsTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -269,8 +269,8 @@ const desafio = {
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: pivotChallenge,
+        alt: { pt: 'Uma tabela dinâmica com totais ao lado de uma bandeira de objetivo.', en: 'A pivot cross-tab with totals beside a goal flag.' },
         caption: { pt: 'Três desafios: pivot, análise e acesso.', en: 'Three challenges: pivot, analysis and access.' },
       },
       seconds: 120,
@@ -371,8 +371,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: viewsTeam,
+        alt: { pt: 'Três mini-vistas (tabela, pivot e cartões), cada uma com uma figura.', en: 'Three mini-views (table, pivot and cards), each topped by a figure.' },
         caption: { pt: 'Cada grupo explora uma vista: Pivot, Análise ou Acesso.', en: 'Each group explores one view: Pivot, Analysis or Access.' },
       },
       seconds: 120,

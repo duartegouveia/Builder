@@ -15,7 +15,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { datapotTimeline, target, team } from './_illustrations.js';
+import { datapotTimeline, datapotChallenge, datapotTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -256,8 +256,8 @@ const desafio = {
       },
       method: { pt: 'Distribua o desafio e circule a apoiar individualmente.', en: 'Hand out the challenge and circulate to support individually.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: datapotChallenge,
+        alt: { pt: 'Um medidor de crença (verdade ✓ … falsidade ✗) com marcador e bandeira.', en: 'A belief gauge (truth ✓ … falsehood ✗) with a marker and a flag.' },
         caption: { pt: 'Quatro desafios para modelar um caso epistémico.', en: 'Four challenges to model an epistemic case.' },
       },
       seconds: 120,
@@ -355,8 +355,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis e atribua actores fictícios a cada grupo antes de começar.', en: 'Set roles and assign fictional actors to each group before starting.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: datapotTeam,
+        alt: { pt: 'Duas figuras frente a frente entre selos de confirmar ✓ e refutar ✗.', en: 'Two figures facing off across confirm ✓ and refute ✗ badges.' },
         caption: { pt: 'Cada grupo encena uma controvérsia epistémica.', en: 'Each group stages an epistemic controversy.' },
       },
       seconds: 120,

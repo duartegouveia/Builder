@@ -10,7 +10,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { uncertaintyBars, target, team } from './_illustrations.js';
+import { uncertaintyBars, errorChallenge, errorTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -222,8 +222,8 @@ const desafio = {
       },
       method: { pt: 'Entregue os dados e deixe explorar antes de discutir.', en: 'Hand out the data and let them explore before discussing.' },
       image: {
-        svg: target,
-        alt: { pt: 'Um alvo com uma seta no centro.', en: 'A target with an arrow in the centre.' },
+        svg: errorChallenge,
+        alt: { pt: 'Uma medição com barra de erro a propagar para um resultado, com bandeira.', en: 'A measurement with an error bar propagating into a result, with a flag.' },
         caption: { pt: 'Dois problemas para propagar a incerteza.', en: 'Two problems to propagate uncertainty.' },
       },
       seconds: 120,
@@ -306,8 +306,8 @@ const grupo = {
       },
       method: { pt: 'Atribua fórmulas distintas para comparar resultados no fim.', en: 'Assign distinct formulas to compare results at the end.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três figuras lado a lado a representar uma equipa.', en: 'Three figures side by side representing a team.' },
+        svg: errorTeam,
+        alt: { pt: 'Várias medições com barras de erro sob três figuras.', en: 'Several measurements with error bars under three figures.' },
         caption: { pt: 'Cada grupo propaga a incerteza de uma fórmula diferente.', en: 'Each group propagates uncertainty for a different formula.' },
       },
       seconds: 120,
