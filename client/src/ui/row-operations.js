@@ -301,7 +301,7 @@ const _LIVE_VALIDATION_SKIP_TYPES = new Set([
  * for live validation. Mirrors the simple-type branches of `collectFormData`.
  * Returns `undefined` when the field input is not present.
  */
-function readLiveFieldValue(container, st, colIdx, rowIdx) {
+export function readLiveFieldValue(container, st, colIdx, rowIdx) {
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
   if (type === 'credit_card') {
     const f = container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
@@ -382,7 +382,7 @@ function readLiveFieldValue(container, st, colIdx, rowIdx) {
  * simple, readable column types, falling back to `baseRow` for complex types.
  * Used so live per-field validation has correct cross-field context.
  */
-function buildLiveRow(container, st, baseRow, rowIdx) {
+export function buildLiveRow(container, st, baseRow, rowIdx) {
   const row = Array.isArray(baseRow) ? baseRow.slice() : [];
   if (!st || !Array.isArray(st.columnNames)) return row;
   st.columnNames.forEach((name, colIdx) => {
@@ -445,7 +445,7 @@ function renderFieldValidation(field, results) {
  * form values and updates that field's inline message. Correction-only hints
  * are suppressed live (they apply silently on save); warnings and errors show.
  */
-function revalidateSingleField(container, ctx, colIdx) {
+export function revalidateSingleField(container, ctx, colIdx) {
   if (!container || !ctx || !ctx.st) return;
   const field = container.querySelector(`[data-field-col="${colIdx}"]`);
   if (!field) return;
@@ -467,7 +467,7 @@ function revalidateSingleField(container, ctx, colIdx) {
  * on `change`/`blur`. Only the edited column is evaluated (never the full row),
  * keeping typing responsive. Save-time validation remains the final gate.
  */
-function attachLiveFieldValidation(container, ctx) {
+export function attachLiveFieldValidation(container, ctx) {
   if (!container || container._liveFieldValidationBound) return;
   container._liveFieldValidationBound = true;
   const timers = new Map();
