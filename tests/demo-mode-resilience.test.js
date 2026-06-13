@@ -20,9 +20,22 @@ import assert from 'node:assert/strict';
 
 import { installFakeBrowser } from './helpers/fake-dom.js';
 
-const { enterDemoMode, isDemoActive } = await import('../client/src/ui/demo-mode.js');
+const { enterDemoMode, isDemoActive, exitDemoMode } = await import('../client/src/ui/demo-mode.js');
 
 const { setDemoModeDeps } = await import('../client/src/ui/demo-mode.js');
+
+/** Builds a keydown event whose stopPropagation/preventDefault are spies. */
+function makeKeydownEvent(key) {
+  const ev = {
+    type: 'keydown',
+    key: key || 'a',
+    stoppedPropagation: false,
+    preventedDefault: false,
+    stopPropagation() { this.stoppedPropagation = true; },
+    preventDefault() { this.preventedDefault = true; }
+  };
+  return ev;
+}
 
 const COLS = { ID: 0, Guide: 1 };
 
@@ -443,4 +456,111 @@ test('the Repeat button is absent for an empty-step guide', async () => {
   } finally {
     browser.restore();
   }
+});
+
+/* ---------------------------------------------------------------------------
+ * Input shield: while a demo runs, the capture-phase keydown handler swallows
+ * stray keystrokes (stopPropagation + preventDefault), and that listener is
+ * torn down once the demo exits so normal typing works again afterwards.
+ * ------------------------------------------------------------------------- */
+
+test('a keydown is blocked while the demo runs and the listener is removed after it exits', async () => {
+  const browser = installFakeBrowser();
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast() {} });
+
+  const target = browser.makeTarget('#real');
+
+  // Mid-walk, while the demo is active and the keydown shield is installed,
+  // press a key through the document and capture how the shield handled it.
+  let midDemoKey = null;
+  let midDemoActive = null;
+  let midDemoListeners = null;
+  target.scrollIntoView = () => {
+    midDemoActive = isDemoActive();
+    midDemoListeners = browser.documentListenerCount('keydown');
+    midDemoKey = makeKeydownEvent('Enter');
+    browser.document.dispatchEvent(midDemoKey);
+  };
+
+  try {
+    enterDemoMode(makeAction([{ target: '#real', click: true }]), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+
+    // While active, exactly one keydown shield was installed and it swallowed the key.
+    assert.equal(midDemoActive, true, 'the key was pressed while the demo was active');
+    assert.equal(midDemoListeners, 1, 'the capture-phase keydown shield was installed');
+    assert.ok(midDemoKey, 'a keydown was dispatched mid-demo');
+    assert.ok(midDemoKey.stoppedPropagation, 'the shield called stopPropagation on the keydown');
+    assert.ok(midDemoKey.preventedDefault, 'the shield called preventDefault on the keydown');
+
+    // After the demo exits the shield is gone, so later keys pass through untouched.
+    assert.equal(isDemoActive(), false, 'the demo exited');
+    assert.equal(browser.documentListenerCount('keydown'), 0, 'the keydown listener was removed on exit');
+
+    const afterKey = makeKeydownEvent('Enter');
+    browser.document.dispatchEvent(afterKey);
+    assert.ok(!afterKey.stoppedPropagation, 'a keydown after exit is NOT swallowed');
+    assert.ok(!afterKey.preventedDefault, 'a keydown after exit is NOT prevented');
+  } finally {
+    browser.restore();
+  }
+});
+
+/* ---------------------------------------------------------------------------
+ * Cancelling mid-walk: calling exitDemoMode while a multi-step demo is running
+ * makes the loop bail out at its `if (!_demoActive) break` guard — the later
+ * steps never run (so no "target not found" warnings), and the overlay + the
+ * keydown shield are torn down.
+ * ------------------------------------------------------------------------- */
+
+test('cancelling a demo mid-walk stops early without warning and tears down the overlay', async () => {
+  const browser = installFakeBrowser();
+  const toasts = [];
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    reopenLessonPanel() {},
+    showToast(message, kind, duration) { toasts.push({ message, kind, duration }); }
+  });
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+
+  // Step 1 resolves; the later steps point at targets that never exist — if the
+  // walk continued past the cancel, each would log a "target not found" warning.
+  const steps = [
+    { target: '#step-1', click: true },
+    { target: '#never-2', click: true },
+    { target: '#never-3', click: true }
+  ];
+  const first = browser.makeTarget('#step-1');
+
+  // Cancel the demo from outside the moment the first step is being pointed at.
+  let overlayDuringWalk = null;
+  first.scrollIntoView = () => {
+    overlayDuringWalk = !!browser.document.querySelector('.demo-overlay');
+    exitDemoMode();
+  };
+
+  try {
+    enterDemoMode(makeAction(steps), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+  } finally {
+    console.warn = realWarn;
+  }
+
+  // The overlay existed mid-walk, proving we cancelled after the demo had started.
+  assert.equal(overlayDuringWalk, true, 'the overlay was up when we cancelled');
+
+  // The later (missing) steps were never reached, so nothing was skipped/warned.
+  assert.equal(countSkips(warnings), 0, 'the demo stopped before reaching the missing steps');
+  const msgs = toasts.map(t => t.message);
+  assert.ok(!msgs.includes('relation.demo.steps_skipped'), 'no skip toast — nothing was skipped');
+
+  // The cancel tore everything down: no longer active, overlay gone, shield gone.
+  assert.equal(isDemoActive(), false, 'the demo is no longer active after the cancel');
+  assert.equal(browser.document.querySelector('.demo-overlay'), null, 'the overlay was torn down');
+  assert.equal(browser.documentListenerCount('keydown'), 0, 'the keydown shield was removed');
+
+  browser.restore();
 });

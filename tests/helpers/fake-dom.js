@@ -581,13 +581,27 @@ export function installFakeBrowser(opts = {}) {
     return child;
   };
 
+  // Document-level listeners (the demo installs a capture-phase `keydown` shield
+  // on `document` while it runs). We track them so a test can dispatch a keydown
+  // through `document.dispatchEvent` and prove the shield blocks it, and can
+  // assert the listener is gone after the demo exits.
+  const docListeners = {};
   const documentObj = {
     body,
     createElement: (tag) => makeFakeElement(tag, dispatched),
     querySelector: docQuery,
-    addEventListener() {},
-    removeEventListener() {},
-    dispatchEvent(ev) { dispatched.push({ el: documentObj, ev }); return true; }
+    addEventListener(type, fn) { (docListeners[type] || (docListeners[type] = [])).push(fn); },
+    removeEventListener(type, fn) {
+      const list = docListeners[type];
+      if (!list) return;
+      const i = list.indexOf(fn);
+      if (i !== -1) list.splice(i, 1);
+    },
+    dispatchEvent(ev) {
+      dispatched.push({ el: documentObj, ev });
+      (docListeners[(ev && ev.type) || ''] || []).slice().forEach(fn => fn(ev));
+      return true;
+    }
   };
 
   // ---- virtual clock --------------------------------------------------------
@@ -654,6 +668,8 @@ export function installFakeBrowser(opts = {}) {
     present,
     /** All (el, ev) pairs the demo attempted to dispatch — expected to stay empty. */
     dispatchedEvents() { return dispatched; },
+    /** Number of document-level listeners registered for `type` (e.g. the keydown shield). */
+    documentListenerCount(type) { return (docListeners[type] || []).length; },
     now() { return now; },
     /** Resolves once the virtual clock has no remaining timers. */
     async idle() {
