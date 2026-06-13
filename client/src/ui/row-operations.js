@@ -285,11 +285,14 @@ function attachInlineValidationClearing(container) {
   container.addEventListener('change', clearField, true);
 }
 
-/** Column types whose value cannot be read from a single `[data-col]` input,
- *  so live per-field validation reuses the base-row value for them instead. */
+/** Column types whose value cannot be read live from the DOM at all, so live
+ *  per-field validation reuses the base-row value for them instead. Their
+ *  editors mutate the underlying row in place, so `baseRow` already reflects
+ *  the current value. Composite types with a value accessor (credit_card,
+ *  bank_account, regular_expression, code) and lookups are read live in
+ *  {@link readLiveFieldValue} and are intentionally NOT skipped here. */
 const _LIVE_VALIDATION_SKIP_TYPES = new Set([
   'id', 'relation', 'file', 'i18n', 'object', 'bundle',
-  'credit_card', 'bank_account', 'regular_expression', 'code', 'lookup',
 ]);
 
 /**
@@ -298,8 +301,45 @@ const _LIVE_VALIDATION_SKIP_TYPES = new Set([
  * for live validation. Mirrors the simple-type branches of `collectFormData`.
  * Returns `undefined` when the field input is not present.
  */
-function readLiveFieldValue(container, st, colIdx) {
+function readLiveFieldValue(container, st, colIdx, rowIdx) {
   const type = st.columnTypes ? st.columnTypes[colIdx] : null;
+  if (type === 'credit_card') {
+    const f = container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
+    return f && f._getCreditCardValue ? f._getCreditCardValue() : undefined;
+  }
+  if (type === 'bank_account') {
+    const f = container.querySelector(`.bank-account-form[data-col="${colIdx}"]`);
+    return f && f._getBankAccountValue ? f._getBankAccountValue() : undefined;
+  }
+  if (type === 'regular_expression') {
+    const f = container.querySelector(`.regex-form[data-col="${colIdx}"]`);
+    return f && f._getRegexValue ? f._getRegexValue() : undefined;
+  }
+  if (type === 'code') {
+    const f = container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
+    return f && f._getCodeValue ? f._getCodeValue() : undefined;
+  }
+  if (type === 'lookup') {
+    const att = getAtt(st, colIdx);
+    if (!isLookupAtt(att)) return undefined;
+    const lookupCfg = getLookupConfig(att);
+    const resolveIdx = (typeof rowIdx === 'number' && rowIdx >= 0) ? rowIdx : 0;
+    const resolved = resolveLookupPath(st, resolveIdx, lookupCfg.path);
+    // Non-editable lookups are derived and can't be edited live; reflect the
+    // currently resolved value so the lookup column validates against it.
+    if (!lookupCfg.editable) return resolved ? resolved.value : undefined;
+    const input = container.querySelector(`[data-col="${colIdx}"]`);
+    if (!input) return undefined;
+    const resolvedType = (resolved && resolved.targetType) || 'string';
+    if (resolvedType === 'boolean') return input.checked;
+    if (resolvedType === 'int') return input.value === '' ? null : parseInt(input.value);
+    if (resolvedType === 'float' || resolvedType === 'range') return input.value === '' ? null : parseFloat(input.value);
+    if (resolvedType === 'radio') {
+      const checked = input.querySelector('input[type="radio"]:checked');
+      return checked ? checked.value : null;
+    }
+    return input.value;
+  }
   if (type === 'isbn') {
     const el = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
     return el ? (el.value.replace(/[-\s]/g, '') || null) : undefined;
@@ -342,7 +382,7 @@ function readLiveFieldValue(container, st, colIdx) {
  * simple, readable column types, falling back to `baseRow` for complex types.
  * Used so live per-field validation has correct cross-field context.
  */
-function buildLiveRow(container, st, baseRow) {
+function buildLiveRow(container, st, baseRow, rowIdx) {
   const row = Array.isArray(baseRow) ? baseRow.slice() : [];
   if (!st || !Array.isArray(st.columnNames)) return row;
   st.columnNames.forEach((name, colIdx) => {
@@ -350,7 +390,7 @@ function buildLiveRow(container, st, baseRow) {
     if (_LIVE_VALIDATION_SKIP_TYPES.has(type)) return;
     const att = getAtt(st, colIdx);
     if (isMultiBehavior(type, att)) return;
-    const v = readLiveFieldValue(container, st, colIdx);
+    const v = readLiveFieldValue(container, st, colIdx, rowIdx);
     if (v !== undefined) row[colIdx] = v;
   });
   return row;
@@ -410,7 +450,7 @@ function revalidateSingleField(container, ctx, colIdx) {
   const field = container.querySelector(`[data-field-col="${colIdx}"]`);
   if (!field) return;
   const baseRow = (ctx.getBaseRow ? ctx.getBaseRow() : null) || [];
-  const row = buildLiveRow(container, ctx.st, baseRow);
+  const row = buildLiveRow(container, ctx.st, baseRow, ctx.excludeRowIdx);
   const results = evaluateSingleColumn(ctx.st, row, colIdx, {
     excludeRowIdx: ctx.excludeRowIdx,
     getAtt: (s, c) => getAtt(s, c),
