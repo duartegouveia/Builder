@@ -66,6 +66,7 @@ import { setDemoModeDeps, enterDemoMode, exitDemoMode, isDemoActive } from './ui
 import { setAccordionDeps, buildAccordionSelectWidget, initAccordionSelectsInContainer } from './ui/accordion.js';
 import { renderSchemaNav, destroySchemaNav } from './ui/schema-nav.js';
 import { initSyncPanel } from './ui/sync-panel.js';
+import { initDatapotInbox } from './ui/datapot-inbox.js';
 import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
@@ -5748,6 +5749,7 @@ function init() {
   }
 
   try { initSyncPanel(); } catch (e) { console.error('[sync-panel] init failed', e); }
+  try { initDatapotInbox(); } catch (e) { console.error('[datapot-inbox] init failed', e); }
 
   var prefsOverlay = document.getElementById('preferences-dialog-overlay');
   var prefsBtn = document.getElementById('preferences-btn');

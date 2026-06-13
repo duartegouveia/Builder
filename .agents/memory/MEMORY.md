@@ -17,3 +17,4 @@
 - [Derived field engine](derived-field-engine.md) — core/derived.js resolveDerivedCell() unifies lookup+derived read-time calc; always read-only, errors inline, RBAC-gated authoring; mathjs has no length().
 - [Relation Builder decomposition](relation-builder-decomposition.md) — entry module has no exports; extract via import-back with identical names → zero call-site/deps churn; verify with vite build.
 - [View-state decoupling](view-state-decoupling.md) — live view = rel_options.uiState (getters/setters); top-level rel_options.* = persisted default only; setters no longer triple-write; saveCurrentViewAsDefault bridges uiState→default.
+- [DataPot epistemic UI](datapot-epistemic-ui.md) — UI surfaces read singleton op-log registry in datapot-panel.js; sync-panel header+modal pattern; actor=window.currentUser; datapot i18n intentionally fallback-only until i18n slice.
