@@ -319,6 +319,29 @@ function buildCountChip(done, total, testid) {
   });
 }
 
+/**
+ * Builds a visual progress bar reflecting done/total. Fills to 100% with the
+ * success color when everything in scope is complete.
+ */
+function buildProgressBar(done, total, testid, modifier) {
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const complete = total > 0 && done >= total;
+  const track = el('div', 'mat-progressbar' + (modifier ? ' ' + modifier : ''), {
+    'data-testid': testid,
+    role: 'progressbar',
+    'aria-label': tUI('material.progress.bar_label'),
+    'aria-valuemin': '0',
+    'aria-valuemax': String(total),
+    'aria-valuenow': String(done),
+    'aria-valuetext': done + ' / ' + total,
+  });
+  if (complete) track.classList.add('mat-progressbar--complete');
+  const fill = el('div', 'mat-progressbar__fill');
+  fill.style.width = pct + '%';
+  track.append(fill);
+  return track;
+}
+
 /** Renders the overall completed-vs-total progress in the hub header. */
 function renderHeaderProgress() {
   const host = document.getElementById('material-progress');
@@ -329,6 +352,7 @@ function renderHeaderProgress() {
   const chip = buildCountChip(done, total, 'text-progress-total');
   if (total > 0 && done >= total) chip.classList.add('mat-count--complete');
   host.append(chip);
+  host.append(buildProgressBar(done, total, 'bar-progress-total'));
 }
 
 function renderHub() {
@@ -355,6 +379,7 @@ function renderHub() {
     if (group.decks.length > 0 && done >= group.decks.length) chip.classList.add('mat-count--complete');
     titleRow.append(chip);
     section.append(titleRow);
+    section.append(buildProgressBar(done, group.decks.length, 'bar-progress-group-' + group.key, 'mat-progressbar--group'));
     const cards = el('div', 'mat-card-grid');
     visibleDecks.forEach((deck) => cards.append(buildDeckCard(deck)));
     section.append(cards);

@@ -85,6 +85,7 @@ export const UI_STRINGS = {
   'material.action.mark_undone': { pt: 'Marcar como não concluído', en: 'Mark as not completed' },
   'material.card.completed': { pt: 'Concluído', en: 'Completed' },
   'material.progress.completed': { pt: 'concluídos', en: 'completed' },
+  'material.progress.bar_label': { pt: 'Progresso de conclusão', en: 'Completion progress' },
   'material.filter.label': { pt: 'Mostrar', en: 'Show' },
   'material.filter.all': { pt: 'Todos', en: 'All' },
   'material.filter.todo': { pt: 'Por concluir', en: 'Not completed' },

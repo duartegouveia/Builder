@@ -133,6 +133,36 @@
   border-color: var(--success);
 }
 
+.mat-progressbar {
+  margin-top: var(--space-2);
+  height: 8px;
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface-muted, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full, 999px);
+  overflow: hidden;
+}
+
+.mat-progressbar__fill {
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.mat-progressbar--complete .mat-progressbar__fill {
+  background: var(--success);
+}
+
+.mat-progressbar--group {
+  height: 6px;
+  max-width: 240px;
+  margin-top: 0;
+  margin-bottom: var(--space-3);
+}
+
 /* ------------------------------------------------------------------ Groups */
 .mat-group { margin-bottom: var(--space-8); }
 
