@@ -3,6 +3,10 @@ import { state } from '../core/state.js';
 import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
 import { renderDiagram, setupDiagramClickHandler, runClustering, addClustersAsColumn, reinitRelationFromStructure } from './clustering.js';
+import { SEVERITY, getSupportedRuleTypes } from '../core/field-validation.js';
+import { isMultiKind } from '../kinds/multi-kind.js';
+import { isVirtualRelation } from '../core/virtual-relations.js';
+import { checkRelationIntegrity } from '../data/integrity.js';
 
 let _deps = {};
 
@@ -66,7 +70,7 @@ export function getAllKindTypes() {
     'multi_int', 'multi_float', 'multi_boolean', 'multi_date',
     'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
     'multi_email', 'multi_tel', 'multi_url', 'multi_color',
-    'multi_search', 'qr_code', 'tabsheet', 'accordion', 'object', 'i18n', 'group',
+    'multi_search', 'qr_code', 'tabsheet', 'accordion', 'object', 'i18n', 'group', 'bundle',
     'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
   ];
 }
@@ -1371,6 +1375,20 @@ export function renderStructure(st = state) {
         const tdName2 = document.createElement('td');
         tdName2.className = 'struct-col-name';
         tdName2.innerHTML = '<strong>' + escapeHtml(changes.newName || row.name) + '</strong>';
+        if (isVirtualRelation(st.relation) && st.relation._virtual && Array.isArray(st.relation._virtual.colProv)) {
+          const cp = st.relation._virtual.colProv[idx];
+          if (cp) {
+            const vb = document.createElement('span');
+            if (cp.editable) {
+              vb.className = 'structure-badge structure-badge-virtual-editable';
+              vb.textContent = tf('relation.structure.virt_editable', { src: cp.relationName || '?' });
+            } else {
+              vb.className = 'structure-badge structure-badge-virtual-readonly';
+              vb.textContent = tf('relation.structure.virt_readonly', { reason: cp.reason || 'readonly' });
+            }
+            tdName2.appendChild(vb);
+          }
+        }
         tr.appendChild(tdName2);
         const tdKind2 = document.createElement('td');
         tdKind2.className = 'struct-col-kind';
@@ -1633,7 +1651,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
 
   const title = document.createElement('div');
   title.style.cssText = 'font-weight:600;font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;';
-  title.innerHTML = '<span>Column: ' + escapeHtml(row.name) + '</span>';
+  title.innerHTML = '<span>' + escapeHtml(tf('relation.structure.col_title', { name: row.name })) + '</span>';
 
   if (isMobileEditor) {
     editor.appendChild(title);
@@ -1814,45 +1832,377 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     return field;
   };
 
+  /**
+   * Builds the "Field Validations" section exposing the att.validations[] rule
+   * descriptors (type + severity + per-type params). Reflects existing field
+   * validation engine config; does not reimplement validation logic.
+   */
+  const buildFieldValidationsSection = (parentEditor, att, attIdx, pending, ensure, stRef, rowRef) => {
+    const ruleTypes = getSupportedRuleTypes();
+    const severities = [SEVERITY.ERROR, SEVERITY.WARNING, SEVERITY.CORRECTION];
+    const colNames = (stRef.columnNames || []).filter(cn => cn !== rowRef.name);
+    const PARAM_DEFS = {
+      required_if: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }, { key: 'value', kind: 'text' }],
+      length: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
+      range: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
+      regex: [{ key: 'pattern', kind: 'text' }, { key: 'flags', kind: 'text' }],
+      compare_field: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }],
+      in_list: [{ key: 'values', kind: 'list' }],
+      not_in_list: [{ key: 'values', kind: 'list' }],
+      trim: [{ key: 'collapse', kind: 'checkbox' }]
+    };
+    const ruleTypeLabel = (rt) => {
+      const k = 'relation.structure.fvt_' + rt;
+      const tr = t(k);
+      return tr === k ? rt : tr;
+    };
+    const sevLabel = (s) => t('relation.structure.fv_sev_' + s);
+
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_fieldval'), true, (body) => {
+      let rules = Array.isArray(att?.validations) ? JSON.parse(JSON.stringify(att.validations)) : [];
+      const listWrap = document.createElement('div');
+      listWrap.className = 'structure-fv-list';
+      body.appendChild(listWrap);
+
+      const persist = () => {
+        ensure();
+        pending[attIdx].att.validations = rules.map(r => JSON.parse(JSON.stringify(r)));
+      };
+
+      const renderRules = () => {
+        listWrap.innerHTML = '';
+        if (rules.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'structure-fv-empty';
+          empty.textContent = t('relation.structure.fv_empty');
+          listWrap.appendChild(empty);
+        }
+        rules.forEach((rule, ri) => {
+          const card = document.createElement('div');
+          card.className = 'structure-fv-rule';
+
+          const head = document.createElement('div');
+          head.className = 'structure-fv-rule-head';
+
+          const typeSel = document.createElement('select');
+          typeSel.className = 'structure-fv-type';
+          ruleTypes.forEach(rt => {
+            const o = document.createElement('option');
+            o.value = rt; o.textContent = ruleTypeLabel(rt);
+            if (rt === rule.type) o.selected = true;
+            typeSel.appendChild(o);
+          });
+          typeSel.addEventListener('change', () => {
+            rules[ri] = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
+            persist(); renderRules();
+          });
+          head.appendChild(typeSel);
+
+          const sevSel = document.createElement('select');
+          sevSel.className = 'structure-fv-severity';
+          severities.forEach(s => {
+            const o = document.createElement('option');
+            o.value = s; o.textContent = sevLabel(s);
+            if (s === (rule.severity || SEVERITY.ERROR)) o.selected = true;
+            sevSel.appendChild(o);
+          });
+          sevSel.addEventListener('change', () => { rules[ri].severity = sevSel.value; persist(); });
+          head.appendChild(sevSel);
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'structure-fv-del';
+          del.textContent = '✕';
+          del.addEventListener('click', () => { rules.splice(ri, 1); persist(); renderRules(); });
+          head.appendChild(del);
+
+          card.appendChild(head);
+
+          const params = PARAM_DEFS[rule.type] || [];
+          params.forEach(p => {
+            const pField = document.createElement('div');
+            pField.className = 'structure-field';
+            const pLabel = document.createElement('label');
+            pLabel.textContent = t('relation.structure.fv_' + p.key);
+            pField.appendChild(pLabel);
+            if (p.kind === 'checkbox') {
+              const inp = document.createElement('input');
+              inp.type = 'checkbox';
+              inp.checked = !!rule[p.key];
+              inp.addEventListener('change', () => { rules[ri][p.key] = inp.checked; persist(); });
+              pField.appendChild(inp);
+            } else if (p.kind === 'col') {
+              const sel = document.createElement('select');
+              const empt = document.createElement('option');
+              empt.value = ''; empt.textContent = '—';
+              sel.appendChild(empt);
+              colNames.forEach(cn => {
+                const o = document.createElement('option');
+                o.value = cn; o.textContent = cn;
+                if (cn === rule[p.key]) o.selected = true;
+                sel.appendChild(o);
+              });
+              sel.addEventListener('change', () => { rules[ri][p.key] = sel.value || undefined; persist(); });
+              pField.appendChild(sel);
+            } else if (p.kind === 'list') {
+              const inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = Array.isArray(rule[p.key]) ? rule[p.key].join(', ') : '';
+              inp.addEventListener('input', () => {
+                rules[ri][p.key] = inp.value.split(',').map(s => s.trim()).filter(s => s !== '');
+                persist();
+              });
+              pField.appendChild(inp);
+            } else {
+              const inp = document.createElement('input');
+              inp.type = p.kind === 'number' ? 'number' : 'text';
+              if (p.kind === 'number') inp.step = 'any';
+              inp.value = rule[p.key] !== undefined && rule[p.key] !== null ? rule[p.key] : '';
+              inp.addEventListener('input', () => {
+                if (p.kind === 'number') rules[ri][p.key] = inp.value === '' ? undefined : Number(inp.value);
+                else rules[ri][p.key] = inp.value || undefined;
+                persist();
+              });
+              pField.appendChild(inp);
+            }
+            card.appendChild(pField);
+          });
+
+          listWrap.appendChild(card);
+        });
+      };
+
+      renderRules();
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'structure-fv-add';
+      addBtn.textContent = t('relation.structure.fv_add_rule');
+      addBtn.addEventListener('click', () => {
+        rules.push({ type: ruleTypes[0] || 'required', severity: SEVERITY.ERROR });
+        persist(); renderRules();
+      });
+      body.appendChild(addBtn);
+    }));
+  };
+
+  /**
+   * Builds the "DataPot (Epistemic Layer)" section exposing the boolean
+   * datapot_* flags from DEFAULT_ATT. Reflects existing flags only.
+   */
+  const buildDataPotSection = (parentEditor, att, attIdx, pending, ensure) => {
+    const flagDefs = [
+      { flag: 'datapot_show_attribute_details', key: 'relation.structure.dp_show_details' },
+      { flag: 'datapot_temporal', key: 'relation.structure.dp_temporal' },
+      { flag: 'datapot_objective', key: 'relation.structure.dp_objective' },
+      { flag: 'datapot_subjective', key: 'relation.structure.dp_subjective' },
+      { flag: 'datapot_subjective_fuzzy_belief', key: 'relation.structure.dp_fuzzy' },
+      { flag: 'datapot_subjective_justified', key: 'relation.structure.dp_justified' },
+      { flag: 'datapot_subjective_justified_fuzzy_belief', key: 'relation.structure.dp_justified_fuzzy' }
+    ];
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_datapot'), true, (body) => {
+      const hint = document.createElement('div');
+      hint.className = 'structure-section-hint';
+      hint.textContent = t('relation.structure.dp_hint');
+      body.appendChild(hint);
+      flagDefs.forEach(def => {
+        makeField(body, t(def.key), 'checkbox', att?.[def.flag] || false, (val) => {
+          ensure();
+          pending[attIdx].att[def.flag] = val;
+        });
+      });
+    }));
+  };
+
+  /**
+   * Builds the "Multi-Kind Variants" section, editing the attribute_kind[] array.
+   * 2+ kinds make the attribute multi-kind. Reflects existing multi-kind shape.
+   */
+  const buildMultiKindSection = (parentEditor, att, attIdx, pending, ensure, rerender) => {
+    if (!att) return;
+    const allKinds = getAllKindTypes();
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_multikind'), true, (body) => {
+      let kinds = Array.isArray(att.attribute_kind) ? att.attribute_kind.slice() : [];
+
+      const intro = document.createElement('div');
+      intro.className = 'structure-section-hint';
+      intro.textContent = t('relation.structure.mk_intro');
+      body.appendChild(intro);
+
+      if (isMultiKind(att)) {
+        const badge = document.createElement('div');
+        badge.className = 'structure-badge structure-badge-multikind';
+        badge.textContent = t('relation.structure.mk_is_multi');
+        body.appendChild(badge);
+        const active = document.createElement('div');
+        active.className = 'structure-section-hint';
+        active.textContent = t('relation.structure.mk_active') + ': ' + (att._active_kind || kinds[0] || '');
+        body.appendChild(active);
+      }
+
+      const listWrap = document.createElement('div');
+      listWrap.className = 'structure-mk-list';
+      body.appendChild(listWrap);
+
+      const persist = () => {
+        ensure();
+        pending[attIdx].att.attribute_kind = kinds.slice();
+      };
+
+      const renderKinds = () => {
+        listWrap.innerHTML = '';
+        kinds.forEach((k, ki) => {
+          const chip = document.createElement('span');
+          chip.className = 'structure-mk-chip';
+          chip.textContent = translateKind(k);
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '✕';
+          del.addEventListener('click', () => {
+            if (kinds.length <= 1) return;
+            kinds.splice(ki, 1); persist(); renderKinds();
+          });
+          chip.appendChild(del);
+          listWrap.appendChild(chip);
+        });
+      };
+      renderKinds();
+
+      const addRow = document.createElement('div');
+      addRow.className = 'structure-field';
+      const addSel = document.createElement('select');
+      allKinds.forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = translateKind(k);
+        addSel.appendChild(o);
+      });
+      addRow.appendChild(addSel);
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'structure-mk-add';
+      addBtn.textContent = t('relation.structure.mk_add');
+      addBtn.addEventListener('click', () => {
+        const k = addSel.value;
+        if (k && !kinds.includes(k)) { kinds.push(k); persist(); renderKinds(); }
+      });
+      addRow.appendChild(addBtn);
+      body.appendChild(addRow);
+    }));
+  };
+
+  /**
+   * Builds the "Derived / Calculated" section exposing att.formula / att.expression.
+   * Reflects existing derived detection (att.derived || att.formula || att.expression).
+   */
+  const buildDerivedSection = (parentEditor, att, attIdx, pending, ensure) => {
+    const isDerived = !!(att && (att.derived || att.formula || att.expression));
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_derived'), true, (body) => {
+      if (isDerived) {
+        const badge = document.createElement('div');
+        badge.className = 'structure-badge structure-badge-derived';
+        badge.textContent = t('relation.structure.dv_is_derived');
+        body.appendChild(badge);
+      }
+      const note = document.createElement('div');
+      note.className = 'structure-section-hint';
+      note.textContent = t('relation.structure.dv_note');
+      body.appendChild(note);
+      makeField(body, t('relation.structure.dv_formula'), 'text', (att && att.formula) || '', (val) => {
+        ensure();
+        pending[attIdx].att.formula = val || undefined;
+      });
+      makeField(body, t('relation.structure.dv_expression'), 'text', (att && att.expression) || '', (val) => {
+        ensure();
+        pending[attIdx].att.expression = val || undefined;
+      });
+    }));
+  };
+
+  /**
+   * Builds the "Integrity" section, running checkRelationIntegrity and showing
+   * the issues that mention this column. Reflects existing integrity checks.
+   */
+  const buildIntegritySection = (parentEditor, stRef, rowRef) => {
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_integrity'), true, (body) => {
+      const renderResults = () => {
+        let report;
+        try { report = checkRelationIntegrity(stRef.relation); }
+        catch (e) { report = { issues: [], warnings: [], info: [] }; }
+        const all = []
+          .concat((report.issues || []).map(x => ({ ...x, sev: 'error' })))
+          .concat((report.warnings || []).map(x => ({ ...x, sev: 'warning' })))
+          .concat((report.info || []).map(x => ({ ...x, sev: 'info' })));
+        const colName = rowRef.name;
+        const mine = all.filter(x => x && typeof x.msg === 'string' && x.msg.indexOf('"' + colName + '"') !== -1);
+        const existing = body.querySelector('.structure-integrity-results');
+        if (existing) existing.remove();
+        const wrap = document.createElement('div');
+        wrap.className = 'structure-integrity-results';
+        if (mine.length === 0) {
+          const ok = document.createElement('div');
+          ok.className = 'structure-section-hint';
+          ok.textContent = t('relation.structure.integrity_none');
+          wrap.appendChild(ok);
+        } else {
+          mine.forEach(item => {
+            const line = document.createElement('div');
+            line.className = 'structure-integrity-item structure-integrity-' + item.sev;
+            line.textContent = item.msg;
+            wrap.appendChild(line);
+          });
+        }
+        body.appendChild(wrap);
+      };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'structure-integrity-btn';
+      btn.textContent = t('relation.structure.integrity_check_btn');
+      btn.addEventListener('click', renderResults);
+      body.appendChild(btn);
+      renderResults();
+    }));
+  };
+
   /** Ensures pendingChanges[idx] and pendingChanges[idx].att exist, initializing them as empty objects if absent. */
   const ensureChanges = () => {
     if (!pendingChanges[idx]) pendingChanges[idx] = {};
     if (!pendingChanges[idx].att) pendingChanges[idx].att = {};
   };
 
-  editor.appendChild(makeSection('General', false, (body) => {
-    makeField(body, 'Name (readonly)', 'text', row.name, () => {});
+  editor.appendChild(makeSection(t('relation.structure.sec_general'), false, (body) => {
+    makeField(body, t('relation.structure.fld_name_readonly'), 'text', row.name, () => {});
     body.querySelector('.structure-field:last-child input').disabled = true;
 
     const allKinds = getAllKindTypes();
-    makeField(body, 'Kind', 'select', [currentKind, allKinds], (val) => {
+    makeField(body, t('relation.structure.fld_kind'), 'select', [currentKind, allKinds], (val) => {
       if (!pendingChanges[idx]) pendingChanges[idx] = {};
       pendingChanges[idx].kind = val;
       reRender();
     });
 
     if (isAtt) {
-      makeField(body, 'Display Name', 'i18n', currentAtt?.name || {}, (val) => {
+      const kindKey = (currentAtt?.attribute_kind?.[0]) || '';
+      makeField(body, t('relation.structure.fld_display_name'), 'i18n', currentAtt?.name || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.name = val;
       });
-      makeField(body, 'Short Name', 'i18n', currentAtt?.short_name || {}, (val) => {
+      makeField(body, t('relation.structure.fld_short_name'), 'i18n', currentAtt?.short_name || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.short_name = val;
       });
-      makeField(body, 'Description', 'i18n', currentAtt?.description || {}, (val) => {
+      makeField(body, t('relation.structure.fld_description'), 'i18n', currentAtt?.description || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.description = val;
       });
-      makeField(body, 'Multiple', 'checkbox', currentAtt?.multiple || false, (val) => {
+      makeField(body, t('relation.structure.fld_multiple'), 'checkbox', currentAtt?.multiple || false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.multiple = val;
       });
-      makeField(body, 'Readonly', 'checkbox', currentAtt?.readonly || false, (val) => {
+      makeField(body, t('relation.structure.fld_readonly'), 'checkbox', currentAtt?.readonly || false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.readonly = val;
       });
-      makeField(body, 'Interface Width', 'select', [currentAtt?.interface_width || '', ['', 'tiny', 'short', 'doubleshort', 'long']], (val) => {
+      makeField(body, t('relation.structure.fld_interface_width'), 'select', [currentAtt?.interface_width || '', ['', 'tiny', 'short', 'doubleshort', 'long']], (val) => {
         ensureChanges();
         pendingChanges[idx].att.interface_width = val || undefined;
       });
@@ -1873,7 +2223,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         var ca = st.columnAtts[ci];
         if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
         var ak = ca._active_kind || ca.attribute_kind[0];
-        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion') && cn !== row.name;
+        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion' || ak === 'bundle') && cn !== row.name;
       });
       var inGroupOptions = ['', ...groupColumnNames];
       makeField(body, t('relation.att.in_group') || 'In Group', 'select', [currentAtt?.in_group || '', inGroupOptions], (val) => {
@@ -1894,6 +2244,33 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         diValue.textContent = dynamicItems.length > 0 ? dynamicItems.join(', ') : (t('relation.' + kindKey + '.empty') || t('relation.group.empty') || 'No attributes in this group');
         diField.appendChild(diValue);
         body.appendChild(diField);
+      }
+
+      if (kindKey === 'bundle') {
+        var bundleMembers = (currentAtt?.bundle && Array.isArray(currentAtt.bundle.members)) ? currentAtt.bundle.members : [];
+        var bmField = document.createElement('div');
+        bmField.className = 'structure-field';
+        var bmLabel = document.createElement('label');
+        bmLabel.textContent = t('relation.structure.bundle_members');
+        bmField.appendChild(bmLabel);
+        var bmValue = document.createElement('span');
+        bmValue.style.cssText = 'font-size:12px;color:var(--text-muted);';
+        var bmNames = bundleMembers.map(function(m) {
+          if (typeof m === 'string') return m;
+          return (m && (m.name || m.key || m.label)) || '?';
+        });
+        bmValue.textContent = bmNames.length > 0 ? bmNames.join(', ') : t('relation.structure.no_members');
+        bmField.appendChild(bmValue);
+        body.appendChild(bmField);
+      }
+
+      const isCollection = currentAtt?.multiple === true || /^multi_/.test(kindKey) || ['set', 'bag', 'tuple', 'multi'].indexOf(kindKey) !== -1;
+      if (isCollection) {
+        const elemOptions = ['', 'string', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'select', 'color', 'email', 'url', 'tel'];
+        makeField(body, t('relation.structure.element_kind'), 'select', [currentAtt?.element_kind || '', elemOptions], (val) => {
+          ensureChanges();
+          pendingChanges[idx].att.element_kind = val || undefined;
+        });
       }
     }
   }));
@@ -1952,12 +2329,15 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       ],
       accordion: [
         { key: 'collapsed', label: 'Collapsed', type: 'checkbox' }
+      ],
+      bundle: [
+        { key: 'layout', label: 'Layout', type: 'select', options: ['inline', 'stacked'] }
       ]
     };
 
     const fieldDefs = KIND_FIELD_DEFS[kindKey];
     if (fieldDefs && fieldDefs.length > 0) {
-      editor.appendChild(makeSection(kindKey.charAt(0).toUpperCase() + kindKey.slice(1) + ' Properties', false, (body) => {
+      editor.appendChild(makeSection(tf('relation.structure.sec_kind_props', { kind: translateKind(kindKey) }), false, (body) => {
         const subData = kindSubObj || {};
         const ensureKindChanges = () => {
           ensureChanges();
@@ -1998,16 +2378,29 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             textarea.className = 'structure-json-textarea';
             textarea.rows = 4;
             textarea.value = curVal != null ? JSON.stringify(curVal, null, 2) : '';
+            const jsonErr = document.createElement('div');
+            jsonErr.className = 'structure-json-error';
+            jsonErr.style.display = 'none';
             textarea.addEventListener('input', () => {
               ensureKindChanges();
+              if (textarea.value.trim() === '') {
+                pendingChanges[idx].att[kindKey][def.key] = null;
+                textarea.classList.remove('structure-json-invalid');
+                jsonErr.style.display = 'none';
+                return;
+              }
               try {
                 pendingChanges[idx].att[kindKey][def.key] = JSON.parse(textarea.value);
-                textarea.style.borderColor = '';
+                textarea.classList.remove('structure-json-invalid');
+                jsonErr.style.display = 'none';
               } catch (e) {
-                textarea.style.borderColor = '#dc3545';
+                textarea.classList.add('structure-json-invalid');
+                jsonErr.textContent = tf('relation.structure.json_error', { msg: e.message });
+                jsonErr.style.display = '';
               }
             });
             jsonField.appendChild(textarea);
+            jsonField.appendChild(jsonErr);
             body.appendChild(jsonField);
           } else {
             makeField(body, def.label, 'text', curVal != null ? String(curVal) : '', (val) => {
@@ -2019,7 +2412,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       }));
     }
 
-    editor.appendChild(makeSection('Visibility', true, (body) => {
+    editor.appendChild(makeSection(t('relation.structure.sec_visibility'), true, (body) => {
       const visFlags = [
         'visible', 'visible_in_view', 'visible_in_edit', 'visible_in_new',
         'visible_in_delete', 'visible_in_copy', 'visible_in_advanced_search',
@@ -2036,51 +2429,61 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       });
     }));
 
-    editor.appendChild(makeSection('Validation', true, (body) => {
-      makeField(body, 'Mandatory', 'checkbox', currentAtt?.mandatory || false, (val) => {
+    editor.appendChild(makeSection(t('relation.structure.sec_validation'), true, (body) => {
+      makeField(body, t('relation.structure.fld_mandatory'), 'checkbox', currentAtt?.mandatory || false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.mandatory = val;
       });
-      makeField(body, 'Recommended', 'checkbox', currentAtt?.recomended || false, (val) => {
+      makeField(body, t('relation.structure.fld_recommended'), 'checkbox', currentAtt?.recomended || false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.recomended = val;
       });
-      makeField(body, 'Min Length', 'number', currentAtt?.length_min || '', (val) => {
+      makeField(body, t('relation.structure.fld_min_length'), 'number', currentAtt?.length_min || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.length_min = val;
       });
-      makeField(body, 'Max Length', 'number', currentAtt?.length_max || '', (val) => {
+      makeField(body, t('relation.structure.fld_max_length'), 'number', currentAtt?.length_max || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.length_max = val;
       });
     }));
 
-    editor.appendChild(makeSection('Display', true, (body) => {
-      makeField(body, 'Prefix', 'text', currentAtt?.prefix || '', (val) => {
+    buildFieldValidationsSection(editor, currentAtt, idx, pendingChanges, ensureChanges, st, row);
+
+    buildDataPotSection(editor, currentAtt, idx, pendingChanges, ensureChanges);
+
+    buildMultiKindSection(editor, currentAtt, idx, pendingChanges, ensureChanges, reRender);
+
+    buildDerivedSection(editor, currentAtt, idx, pendingChanges, ensureChanges);
+
+    editor.appendChild(makeSection(t('relation.structure.sec_display'), true, (body) => {
+      makeField(body, t('relation.structure.fld_prefix'), 'text', currentAtt?.prefix || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.prefix = val;
       });
-      makeField(body, 'Suffix', 'text', currentAtt?.suffix || '', (val) => {
+      makeField(body, t('relation.structure.fld_suffix'), 'text', currentAtt?.suffix || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.suffix = val;
       });
-      makeField(body, 'Label Prefix', 'text', currentAtt?.label_prefix || '', (val) => {
+      makeField(body, t('relation.structure.fld_label_prefix'), 'text', currentAtt?.label_prefix || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.label_prefix = val;
       });
-      makeField(body, 'Label Suffix', 'text', currentAtt?.label_suffix || '', (val) => {
+      makeField(body, t('relation.structure.fld_label_suffix'), 'text', currentAtt?.label_suffix || '', (val) => {
         ensureChanges();
         pendingChanges[idx].att.label_suffix = val;
       });
-      makeField(body, 'Show Label', 'checkbox', currentAtt?.show_label !== false, (val) => {
+      makeField(body, t('relation.structure.fld_show_label'), 'checkbox', currentAtt?.show_label !== false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.show_label = val;
       });
-      makeField(body, 'Display Orientation', 'select', [currentAtt?.display_orientation || '', ['', 'horizontal', 'vertical']], (val) => {
+      makeField(body, t('relation.structure.fld_display_orientation'), 'select', [currentAtt?.display_orientation || '', ['', 'horizontal', 'vertical']], (val) => {
         ensureChanges();
         pendingChanges[idx].att.display_orientation = val || undefined;
       });
     }));
+
+    buildIntegritySection(editor, st, row);
 
     // ---- Conditional Visibility (ShowHide) + SetValue ----
     const allColumnNames = st.columnNames.slice();

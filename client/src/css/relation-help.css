@@ -2468,6 +2468,164 @@
   box-shadow: 0 0 0 2px var(--primary-100);
 }
 
+.structure-json-textarea.structure-json-invalid {
+  border-color: var(--danger, #d33);
+  box-shadow: 0 0 0 2px rgba(221, 51, 51, 0.18);
+}
+.structure-json-error {
+  grid-column: 1 / -1;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--danger, #d33);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.structure-badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.structure-badge-virtual-editable {
+  background: var(--success-100, #d7f5e3);
+  color: var(--success-700, #15663b);
+}
+.structure-badge-virtual-readonly {
+  background: var(--muted);
+  color: var(--muted-foreground, var(--slate-400));
+}
+.structure-badge-multikind,
+.structure-badge-derived {
+  background: var(--primary-100, #e0e7ff);
+  color: var(--primary-700, var(--primary));
+}
+
+.structure-section-hint {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground, var(--slate-400));
+  line-height: 1.4;
+}
+
+.structure-fv-list {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.structure-fv-empty {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground, var(--slate-400));
+}
+.structure-fv-rule {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: var(--space-2);
+  background: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.structure-fv-rule-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.structure-fv-type,
+.structure-fv-severity {
+  flex: 1 1 120px;
+  min-width: 100px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--card, var(--white));
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-family: inherit;
+}
+.structure-fv-del {
+  flex: 0 0 auto;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--card, var(--white));
+  color: var(--danger, #d33);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+.structure-fv-del:hover {
+  background: var(--danger, #d33);
+  color: var(--white);
+}
+.structure-fv-add,
+.structure-mk-add,
+.structure-integrity-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--card, var(--white));
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  font-family: inherit;
+}
+.structure-fv-add:hover,
+.structure-mk-add:hover,
+.structure-integrity-btn:hover {
+  background: var(--muted);
+}
+
+.structure-mk-list {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.structure-mk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--card, var(--white));
+  color: var(--foreground);
+  font-size: var(--text-xs);
+}
+
+.structure-integrity-results {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.structure-integrity-item {
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  border-left: 3px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.structure-integrity-error {
+  border-left-color: var(--danger, #d33);
+}
+.structure-integrity-warning {
+  border-left-color: var(--warning, #e0a800);
+}
+.structure-integrity-correction {
+  border-left-color: var(--primary);
+}
+
 .structure-field input[type="checkbox"] {
   width: 16px;
   height: 16px;
