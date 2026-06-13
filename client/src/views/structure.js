@@ -2480,15 +2480,18 @@ export function renderStructure(st = state) {
   }
 
   /**
-   * Shows a transient "field removed from container" toast carrying an Undo
-   * action. Undo restores the field's previous `in_group` membership and the
-   * column order captured before removal, then re-resolves the layout.
-   * @param {string} colName - The field that was removed from its container.
-   * @param {string} prevInGroup - The container the field belonged to before removal.
-   * @param {string[]} prevOrder - Column-name order captured before removal.
+   * Shows a transient membership-change toast carrying an Undo action. Undo
+   * restores the field's previous `in_group` membership (whether that means
+   * moving it back into another container, back to top-level, or simply
+   * reverting an accidental move into the wrong container) and the column order
+   * captured before the change, then re-resolves the layout.
+   * @param {string} toastMessage - Message describing the change that just happened.
+   * @param {string} colName - The field whose container membership changed.
+   * @param {string} prevInGroup - The container the field belonged to before the change.
+   * @param {string[]} prevOrder - Column-name order captured before the change.
    */
-  function showRemoveFromContainerUndo(colName, prevInGroup, prevOrder) {
-    showToast(tf('relation.toast.field_unassigned', { col: colName }), 'info', 6000, {
+  function showMembershipChangeUndo(toastMessage, colName, prevInGroup, prevOrder) {
+    showToast(toastMessage, 'info', 6000, {
       actionLabel: t('relation.toast.undo') || 'Undo',
       onAction: () => {
         setColInGroup(st, colName, prevInGroup);
@@ -2497,6 +2500,17 @@ export function renderStructure(st = state) {
         showToast(tf('relation.toast.field_restored', { col: colName }), 'success');
       }
     });
+  }
+
+  /**
+   * Shows a transient "field removed from container" toast carrying an Undo
+   * action. Thin wrapper over showMembershipChangeUndo for the removal case.
+   * @param {string} colName - The field that was removed from its container.
+   * @param {string} prevInGroup - The container the field belonged to before removal.
+   * @param {string[]} prevOrder - Column-name order captured before removal.
+   */
+  function showRemoveFromContainerUndo(colName, prevInGroup, prevOrder) {
+    showMembershipChangeUndo(tf('relation.toast.field_unassigned', { col: colName }), colName, prevInGroup, prevOrder);
   }
 
   /** Full re-render of the structure panel: clears DOM, rebuilds toolbar, columns table, options panel, and detail editor. */
@@ -2683,7 +2697,7 @@ export function renderStructure(st = state) {
       renderTable(st);
       updateJsonOutput(st);
       if (membershipChanged && newInGroup) {
-        showToast(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), 'success');
+        showMembershipChangeUndo(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), fromName, prevInGroup, prevOrder);
       } else if (membershipChanged && !newInGroup && prevInGroup) {
         showRemoveFromContainerUndo(fromName, prevInGroup, prevOrder);
       } else {

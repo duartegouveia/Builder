@@ -23,6 +23,8 @@ import {
   setStructureDeps,
   computeColumnDrop,
   getColInGroup,
+  setColInGroup,
+  rebuildColumnsOrder,
 } from '../client/src/views/structure.js';
 
 setStructureDeps({
@@ -179,4 +181,51 @@ test('moving a plain (non-att) column into a container promotes it and assigns m
   assert.equal(promoted.attribute_kind[0], 'int');
   assert.equal(promoted.in_group, 'grp');
   assert.deepEqual(Object.keys(st.relation.columns), ['grp', 'plain']);
+});
+
+test('undo of a move into a different container restores the previous in_group and order', () => {
+  const st = makeSt({
+    boxA: container('group'),
+    member: attField('boxA'),
+    boxB: container('group'),
+    tail: attField(),
+  });
+  // Snapshot the state captured before the drop (as performColumnDrop does).
+  const prevOrder = Object.keys(st.relation.columns);
+  const prevInGroup = getColInGroup(st, 'member');
+  assert.equal(prevInGroup, 'boxA');
+
+  // Drag 'member' into a different container (boxB).
+  const res = computeColumnDrop(st, 'member', 'boxB');
+  assert.equal(res.blocked, false);
+  assert.equal(res.membershipChanged, true);
+  assert.equal(res.newInGroup, 'boxB');
+  assert.equal(res.prevInGroup, 'boxA');
+  assert.equal(getColInGroup(st, 'member'), 'boxB');
+  assert.deepEqual(Object.keys(st.relation.columns), ['boxA', 'boxB', 'member', 'tail']);
+
+  // Now perform the same restore the Undo action runs.
+  setColInGroup(st, 'member', prevInGroup);
+  rebuildColumnsOrder(st, prevOrder);
+  assert.equal(getColInGroup(st, 'member'), 'boxA');
+  assert.deepEqual(Object.keys(st.relation.columns), prevOrder);
+});
+
+test('undo of a move from top-level into a container restores top-level membership', () => {
+  const st = makeSt({
+    grp: container('group'),
+    free: attField(),
+  });
+  const prevOrder = Object.keys(st.relation.columns);
+  const prevInGroup = getColInGroup(st, 'free');
+  assert.equal(prevInGroup, '');
+
+  const res = computeColumnDrop(st, 'free', 'grp');
+  assert.equal(res.membershipChanged, true);
+  assert.equal(getColInGroup(st, 'free'), 'grp');
+
+  setColInGroup(st, 'free', prevInGroup);
+  rebuildColumnsOrder(st, prevOrder);
+  assert.equal(getColInGroup(st, 'free'), '');
+  assert.deepEqual(Object.keys(st.relation.columns), prevOrder);
 });
