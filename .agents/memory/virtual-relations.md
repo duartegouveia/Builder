@@ -27,6 +27,18 @@ relation read-only (provenance lost). Unmatched (left/right join) cells are
 read-only because they have no source record. Shared-record edits mirror across
 all virtual rows referencing that record and warn with the affected count.
 
+**Create new vs use-existing:** `createVirtualRecord(rel, virtualRow, segmentChoices)`
+accepts per-segment `{ [segmentId]: { mode:'existing', recordId } }`. For an
+existing segment it references the source record (never mutates it); the join
+column is written only on the newly-created side so it matches. `created[]` is
+built in segment order, so `created[segmentId]` (not relationName lookup) keys
+linking + composite assembly — handles self-joins. Link direction for the
+primary "new base, existing right" case is correct FK semantics (base.left :=
+existing.right); the legacy both-new path still copies base.left→right.right only
+when base's FK is non-null (usually a no-op). UI: new-record form gets a
+per-segment chooser panel (`buildVirtualSegmentChoicePanel` in row-operations);
+"use existing" disables that segment's fields (via `data-field-col`).
+
 **UI hooks:** open button lives in advanced-search action row; inline edit
 (`updateRelationFromInput`), edit dialog save, new dialog `saveRecord`, and
 delete dialog in `row-operations.js` all branch on `isVirtualRelation`. File

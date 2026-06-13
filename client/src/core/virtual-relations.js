@@ -442,28 +442,79 @@ export function writeBackVirtualCell(rel, rowIdx, colIdx, newValue) {
 }
 
 /**
+ * Builds, per source segment, the choice options the new-record form needs to let
+ * the user pick "create new" vs "use existing" and select an existing record.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @returns {Array<{segmentId:number, relationName:string, idColIdx:number, records:Array<{id:*, label:string}>}>}
+ */
+export function getVirtualSegmentChoices(rel) {
+  const v = rel && rel._virtual;
+  if (!v) return [];
+  const entities = getAllEntities();
+  return v.segments.map(seg => {
+    const srcRel = entities[seg.relationName];
+    const resolved = srcRel ? resolveAttColumns(srcRel.columns || {}) : { names: [], types: [] };
+    const idIdx = idColumnIndex(resolved);
+    // Pick a human-friendly label column: first writable string-ish, non-id column.
+    let labelIdx = -1;
+    for (let i = 0; i < resolved.types.length; i++) {
+      if (i === idIdx) continue;
+      const tp = resolved.types[i];
+      if (tp === 'string' || tp === 'textarea' || tp === 'email' || tp === 'url') { labelIdx = i; break; }
+    }
+    const items = (srcRel && srcRel.items) ? srcRel.items : [];
+    const records = items.map(r => {
+      const id = idIdx >= 0 ? r[idIdx] : null;
+      let label = labelIdx >= 0 ? r[labelIdx] : '';
+      if (label && typeof label === 'object') label = '';
+      return { id, label: String(label == null ? '' : label) };
+    });
+    return { segmentId: seg.id, relationName: seg.relationName, idColIdx: idIdx, records };
+  });
+}
+
+/**
  * Creates a new record in each source segment of a virtual relation from a full
- * virtual row of values, links them through the stored join keys, appends a new
+ * virtual row of values, OR links a segment to an ALREADY-EXISTING source record
+ * (per `segmentChoices`), links them through the stored join keys, appends a new
  * composite row + provenance, and re-renders/recomputes open source instances.
+ *
+ * Existing records are never mutated by the link step: when one side is created
+ * and the other is an existing record, the join column is written only on the
+ * newly-created side so it matches the existing record.
  *
  * @param {Object} rel - Virtual relation.
  * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
- * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*}>}}
+ * @param {Object<number,{mode:string, recordId:*}>} [segmentChoices] - Per-segment
+ *   choice keyed by segmentId. `mode: 'existing'` links to `recordId` instead of
+ *   creating; any other / missing value creates a new record.
+ * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*,existing:boolean}>, newCount?:number, existingCount?:number}}
  */
-export function createVirtualRecord(rel, virtualRow) {
+export function createVirtualRecord(rel, virtualRow, segmentChoices) {
   const v = rel._virtual;
   if (!v) return { ok: false, reason: 'not_virtual' };
   if (v.provenanceLost) return { ok: false, reason: 'provenance_lost' };
 
+  const choices = segmentChoices || {};
   const created = [];
-  const newRowProv = [];
 
-  // Build one new record per segment from that segment's editable columns.
+  // Build/resolve one record per segment: either a brand-new record from the
+  // form's editable columns, or a reference to a user-chosen existing record.
   for (const seg of v.segments) {
     const srcRel = getAllEntities()[seg.relationName];
     if (!srcRel || !srcRel.items) return { ok: false, reason: 'no_relation' };
     const resolved = resolveAttColumns(srcRel.columns || {});
     const idIdx = idColumnIndex(resolved);
+
+    const choice = choices[seg.id];
+    if (choice && choice.mode === 'existing') {
+      const existingRow = srcRel.items.find(r => idIdx >= 0 && String(r[idIdx]) === String(choice.recordId));
+      if (!existingRow) return { ok: false, reason: 'record_missing' };
+      created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existingRow[idIdx] : choice.recordId, row: existingRow, resolved, idIdx, existing: true });
+      continue;
+    }
+
     const newRow = resolved.names.map(() => null);
 
     // Negative local id (mirrors getNextNegativeId semantics).
@@ -485,34 +536,36 @@ export function createVirtualRecord(rel, virtualRow) {
     try { stampAuditFields(srcSt, newRow, true); } catch (_) {}
     logOperation(srcSt, { op: 'virtual_create', id: idIdx >= 0 ? newRow[idIdx] : null });
 
-    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx });
-    newRowProv.push(seg.id);
+    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx, existing: false });
   }
 
-  // Link segments through join keys: set right join column = matching left value.
+  // Link segments through join keys. `created` is built in segment order, so
+  // created[segmentId] is the record for that segment (handles self-joins too).
   (v.joinKeys || []).forEach(jk => {
-    const rightCreated = created.find(c => c.relationName === v.segments[jk.segmentId].relationName);
-    if (!rightCreated) return;
+    const baseCreated = created[0];
+    const segCreated = created[jk.segmentId];
+    if (!baseCreated || !segCreated) return;
     (jk.onColumns || []).forEach(m => {
-      // left index refers to the base relation segment (segment 0) source columns.
-      const baseCreated = created[0];
-      if (baseCreated && baseCreated.row[m.left] != null) {
-        rightCreated.row[m.right] = baseCreated.row[m.left];
+      if (segCreated.existing && baseCreated.existing) return; // both existing: don't mutate either
+      if (segCreated.existing) {
+        // base new, segment existing: match the new base to the existing record.
+        if (segCreated.row[m.right] != null) baseCreated.row[m.left] = segCreated.row[m.right];
+      } else {
+        // segment new (base new or existing): match the new segment to the base.
+        if (baseCreated.row[m.left] != null) segCreated.row[m.right] = baseCreated.row[m.left];
       }
     });
   });
 
-  // Append the composite row + provenance to the virtual view.
+  // Append the composite row + provenance to the virtual view (by segment index).
   const compositeRow = [];
-  const provByseg = {};
-  created.forEach(c => { provByseg[v.segments.findIndex(s => s.relationName === c.relationName)] = c; });
   v.colProv.forEach((cp) => {
-    const c = created.find(cc => v.segments[cp.segmentId].relationName === cc.relationName);
+    const c = created[cp.segmentId];
     compositeRow.push(c ? c.row[cp.sourceColIdx] : null);
   });
   rel.items.push(compositeRow);
-  const rowProv = v.segments.map(seg => {
-    const c = created.find(cc => cc.relationName === seg.relationName);
+  const rowProv = v.segments.map((seg, i) => {
+    const c = created[i];
     return c ? { relationName: seg.relationName, recordId: c.recordId } : null;
   });
   v.rowProv.push(rowProv);
@@ -523,7 +576,14 @@ export function createVirtualRecord(rel, virtualRow) {
     if (open) { renderTable(open); recomputeRelation(open); }
   });
 
-  return { ok: true, created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId })) };
+  const newCount = created.filter(c => !c.existing).length;
+  const existingCount = created.filter(c => c.existing).length;
+  return {
+    ok: true,
+    created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId, existing: c.existing })),
+    newCount,
+    existingCount
+  };
 }
 
 /**

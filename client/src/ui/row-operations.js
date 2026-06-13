@@ -5,7 +5,7 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
-import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance } from '../core/virtual-relations.js';
+import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
@@ -3330,6 +3330,98 @@ export function showRowDeleteDialog(st, rowIdx) {
 }
 
 /**
+ * @function buildVirtualSegmentChoicePanel
+ * @description For a virtual (editable join) relation's new-record form, builds a panel that lets the
+ * user pick, per source segment, whether to "create new" or "use existing" and (for existing) choose
+ * the record to link. Toggling "use existing" disables that segment's form fields. Exposes
+ * `_collectChoices()` (returns `{choices, invalid}` for `createVirtualRecord`) and `_reset()`.
+ * @param {Object} st - Relation state object (must be a virtual relation).
+ * @param {HTMLElement} container - The form container holding the per-field inputs.
+ * @returns {HTMLElement|null} The panel element, or null when not applicable.
+ */
+function buildVirtualSegmentChoicePanel(st, container) {
+  const rel = st.relation;
+  if (!isVirtualRelation(rel) || !rel._virtual || rel._virtual.provenanceLost) return null;
+  const v = rel._virtual;
+  const segChoices = getVirtualSegmentChoices(rel);
+  if (!segChoices.length) return null;
+
+  const panel = document.createElement('div');
+  panel.className = 'virtual-segment-choices';
+  let html = `<div class="virtual-segment-choices-title">${escapeHtml(t('relation.virtual.link_title'))}</div>`;
+  segChoices.forEach(sc => {
+    const hasRecords = sc.records.length > 0;
+    const optsHtml = sc.records.map(r => {
+      const idStr = escapeHtml(String(r.id));
+      const lbl = r.label ? `#${idStr} — ${escapeHtml(r.label)}` : `#${idStr}`;
+      return `<option value="${idStr}">${lbl}</option>`;
+    }).join('');
+    html += `
+      <div class="virtual-segment-choice" data-segment="${sc.segmentId}">
+        <span class="virtual-segment-name">${escapeHtml(sc.relationName)}</span>
+        <label class="virtual-segment-radio"><input type="radio" name="vseg-${sc.segmentId}" value="new" checked data-testid="radio-vseg-new-${sc.segmentId}"> ${escapeHtml(t('relation.virtual.link_create_new'))}</label>
+        <label class="virtual-segment-radio"><input type="radio" name="vseg-${sc.segmentId}" value="existing"${hasRecords ? '' : ' disabled'} data-testid="radio-vseg-existing-${sc.segmentId}"> ${escapeHtml(t('relation.virtual.link_use_existing'))}</label>
+        <select class="virtual-segment-existing-select" data-segment="${sc.segmentId}" data-testid="select-vseg-existing-${sc.segmentId}" disabled hidden>
+          <option value="">${escapeHtml(hasRecords ? t('relation.virtual.link_select_record') : t('relation.virtual.link_no_records'))}</option>
+          ${optsHtml}
+        </select>
+      </div>`;
+  });
+  panel.innerHTML = html;
+
+  const setSegmentFieldsEnabled = (segId, enabled) => {
+    v.colProv.forEach((cp, ci) => {
+      if (cp.segmentId !== segId) return;
+      const field = container.querySelector(`[data-field-col="${ci}"]`);
+      if (!field) return;
+      field.classList.toggle('virtual-field-disabled', !enabled);
+      field.querySelectorAll('input, select, textarea, button').forEach(elm => { elm.disabled = !enabled; });
+    });
+  };
+
+  panel.addEventListener('change', (e) => {
+    const radio = e.target.closest('input[type="radio"]');
+    if (!radio) return;
+    const row = radio.closest('.virtual-segment-choice');
+    if (!row) return;
+    const segId = parseInt(row.dataset.segment);
+    const useExisting = radio.value === 'existing' && radio.checked;
+    const sel = row.querySelector('.virtual-segment-existing-select');
+    if (sel) { sel.disabled = !useExisting; sel.hidden = !useExisting; }
+    setSegmentFieldsEnabled(segId, !useExisting);
+  });
+
+  panel._collectChoices = () => {
+    const choices = {};
+    let invalid = false;
+    panel.querySelectorAll('.virtual-segment-choice').forEach(row => {
+      const segId = parseInt(row.dataset.segment);
+      const checked = row.querySelector('input[type="radio"]:checked');
+      if (checked && checked.value === 'existing') {
+        const sel = row.querySelector('.virtual-segment-existing-select');
+        const recordId = sel ? sel.value : '';
+        if (recordId === '' || recordId == null) { invalid = true; return; }
+        choices[segId] = { mode: 'existing', recordId };
+      }
+    });
+    return { choices, invalid };
+  };
+
+  panel._reset = () => {
+    panel.querySelectorAll('.virtual-segment-choice').forEach(row => {
+      const segId = parseInt(row.dataset.segment);
+      const newRadio = row.querySelector('input[type="radio"][value="new"]');
+      if (newRadio) newRadio.checked = true;
+      const sel = row.querySelector('.virtual-segment-existing-select');
+      if (sel) { sel.disabled = true; sel.hidden = true; sel.value = ''; }
+      setSegmentFieldsEnabled(segId, true);
+    });
+  };
+
+  return panel;
+}
+
+/**
  * @function showRowNewDialog
  * @description Opens a new record creation dialog (or new-fast variant). Builds a default row with
  * type-appropriate initial values (negative ID, false for booleans, generated guid/ulid/fid, empty
@@ -3407,8 +3499,16 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     initConditionalRules(container, st, defaultRow);
     const _datapotAttrs = injectDatapotUi(container, st);
 
+    // Virtual (editable join) relation: let the user pick create-new vs use-existing per source segment.
+    let _virtualChoicePanel = null;
+    if (isVirtualRelation(st.relation)) {
+      _virtualChoicePanel = buildVirtualSegmentChoicePanel(st, container);
+      if (_virtualChoicePanel) container.insertBefore(_virtualChoicePanel, container.firstChild);
+    }
+
     /** @function clearForm @description Resets all form inputs to their default/empty values. Handles each type specifically: associations get empty relation, pointers get empty pointer, multi-value editors get empty arrays, i18n/object editors get empty objects, boolean unchecks, selects reset to index 0, radios uncheck all, and text inputs clear. */
     const clearForm = () => {
+      if (_virtualChoicePanel && _virtualChoicePanel._reset) _virtualChoicePanel._reset();
       st.columnNames.forEach((name, colIdx) => {
         const type = st.columnTypes[colIdx];
         if (type === 'id') return;
@@ -3587,18 +3687,33 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
       }
 
-      // Virtual (editable join) relation: create records in each source segment.
+      // Virtual (editable join) relation: create records in each source segment,
+      // or link to an existing record per the user's per-segment choices.
       if (isVirtualRelation(st.relation)) {
-        const res = createVirtualRecord(st.relation, newRow);
+        let segmentChoices;
+        if (_virtualChoicePanel && _virtualChoicePanel._collectChoices) {
+          const cc = _virtualChoicePanel._collectChoices();
+          if (cc.invalid) {
+            showToast(t('relation.virtual.err_pick_existing'), 'error');
+            return false;
+          }
+          segmentChoices = cc.choices;
+        }
+        const res = createVirtualRecord(st.relation, newRow, segmentChoices);
         if (!res.ok) {
           showToast(t('relation.virtual.err_create_' + (res.reason || 'failed')) || t('relation.virtual.err_create'), 'error');
-          return;
+          return false;
         }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
         setSortedIndices(st, [...getFilteredIndices(st)]);
         renderTable(st);
         updateJsonOutput(st);
-        showToast(tf('relation.virtual.created', { count: (res.created || []).length }), 'success');
+        const linked = res.existingCount || 0;
+        if (linked > 0) {
+          showToast(tf('relation.virtual.created_linked', { created: res.newCount || 0, linked }), 'success');
+        } else {
+          showToast(tf('relation.virtual.created', { count: res.newCount != null ? res.newCount : (res.created || []).length }), 'success');
+        }
         return;
       }
 

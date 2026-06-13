@@ -1106,3 +1106,45 @@ tr.drag-over-bottom {
 .paper-form-subtable th { border: 1px solid #000; font-size: 9pt; padding: 1mm 2mm; text-align: left; font-weight: bold; color: #000; }
 .paper-form-subtable td { border: 1px solid #000; height: 9mm; }
 .paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
+
+/* Virtual relation: per-segment create-new / use-existing chooser (new-record form) */
+.virtual-segment-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--primary-50);
+  border: 1px solid var(--primary-200);
+  border-radius: var(--radius-sm);
+}
+.virtual-segment-choices-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--primary-700);
+  margin-bottom: var(--space-1);
+}
+.virtual-segment-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.virtual-segment-name {
+  font-weight: 600;
+  min-width: 8rem;
+}
+.virtual-segment-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+.virtual-segment-existing-select {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+}
+.virtual-field-disabled {
+  opacity: 0.5;
+}
