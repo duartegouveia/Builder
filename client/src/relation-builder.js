@@ -1513,7 +1513,7 @@ function applyPersistedColor(colIdx, cell, rowIdx) {
 }
 
 
-import { setTableDeps, renderTable } from './views/table.js';
+import { setTableDeps, renderTable, getLookupErrorRowIndices } from './views/table.js';
 setTableDeps({ appendDerivedCellInput, applyConditionalFormatting, attachTableEventListeners, el, getColumnWidth, getCurrentPageIndices, getSortIndicator, getVisibleColumnIndices, renderGroupByPanel, renderPagination, reorderRowByDragDrop, setupResizeHandle, shouldShowHierarchy, syncFooterColumnWidths, updateHeaderCheckbox });
 
 import { setTableEventsDeps, renderPagination, syncFooterColumnWidths, isLongPressJustTriggered, attachTableEventListeners } from './views/table-events.js';
@@ -2758,6 +2758,30 @@ function attachTableEventListenersWithState(st, container) {
       e.preventDefault();
       const colIdx = parseInt(th.dataset.col);
       showColumnMenuForInstance(st, colIdx, e.clientX, e.clientY);
+    });
+  });
+
+  // Lookup broken-reference badge: click to filter the table down to just the
+  // rows whose reference can't be resolved in that column; click again to clear.
+  container.querySelectorAll('.lookup-error-badge').forEach(badge => {
+    badge.addEventListener('click', (e) => {
+      // Prevent the parent header click handler from sorting the column.
+      e.stopPropagation();
+      const colIdx = parseInt(badge.dataset.col);
+      if (isNaN(colIdx)) return;
+      const existing = getFilters(st)[colIdx];
+      if (existing && existing._lookupError) {
+        delete getFilters(st)[colIdx];
+      } else {
+        const att = getAtt(st, colIdx);
+        if (!isLookupAtt(att)) return;
+        const lookupCfg = getLookupConfig(att);
+        const brokenIndices = getLookupErrorRowIndices(st, lookupCfg.path);
+        if (brokenIndices.length === 0) return;
+        getFilters(st)[colIdx] = { type: 'indices', indices: new Set(brokenIndices), _lookupError: true };
+      }
+      setCurrentPage(st, 1);
+      renderTable(st);
     });
   });
   

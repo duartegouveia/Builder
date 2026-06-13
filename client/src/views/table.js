@@ -69,6 +69,30 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     return result;
   }
 
+  /**
+   * Returns the row indices whose lookup reference fails to resolve at the
+   * 'error' or 'warning' severity for a given column path — the same rows the
+   * header badge counts via {@link summarizeLookupErrors}. Used to drive the
+   * "click the badge to filter to broken rows" interaction.
+   *
+   * @param {Object} st - Relation state object.
+   * @param {string} path - Dot-separated lookup path.
+   * @returns {number[]} Array of broken row indices (in st.relation.items order).
+   */
+  export function getLookupErrorRowIndices(st, path) {
+    const indices = [];
+    if (!path || !st.relation || !Array.isArray(st.relation.items)) return indices;
+    const items = st.relation.items;
+    for (let r = 0; r < items.length; r++) {
+      const resolved = resolveLookupPath(st, r, path);
+      const err = resolved && resolved.error;
+      if (!err) continue;
+      if (err.severity !== 'error' && err.severity !== 'warning') continue;
+      indices.push(r);
+    }
+    return indices;
+  }
+
   export function renderTable(st = state) {
   try {
   syncItemsForMode(st);
@@ -221,8 +245,14 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
         const lines = [tf('relation.lookup.header_broken_count', { count: lookupErrors.total })];
         if (lookupErrors.deleted > 0) lines.push(tf('relation.lookup.header_cause_target_deleted', { count: lookupErrors.deleted }));
         if (lookupErrors.misconfigured > 0) lines.push(tf('relation.lookup.header_cause_misconfigured', { count: lookupErrors.misconfigured }));
+        // The badge is clickable: it filters the table down to just the broken
+        // rows (and clears the filter when clicked again).
+        const activeFilter = getFilters(st)[idx];
+        const isActive = !!(activeFilter && activeFilter._lookupError);
+        lines.push(t(isActive ? 'relation.lookup.header_click_to_clear' : 'relation.lookup.header_click_to_filter'));
         const title = lines.join('\n');
-        lookupErrorBadge = `<span class="lookup-error-badge" data-col="${idx}" data-testid="badge-lookup-errors-${idx}" title="${title.replace(/"/g, '&quot;')}">⚠ ${lookupErrors.total}</span>`;
+        const activeClass = isActive ? ' lookup-error-badge-active' : '';
+        lookupErrorBadge = `<span class="lookup-error-badge${activeClass}" data-col="${idx}" data-testid="badge-lookup-errors-${idx}" role="button" tabindex="0" title="${title.replace(/"/g, '&quot;')}">⚠ ${lookupErrors.total}</span>`;
       }
     }
     if (type === 'derived' && isDerivedAtt(att)) {

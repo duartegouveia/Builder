@@ -1530,13 +1530,19 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   border-radius: var(--radius-sm, 4px);
   background: color-mix(in srgb, var(--yellow, #df8e1d) 18%, transparent);
   color: var(--yellow, #df8e1d);
-  cursor: help;
+  cursor: pointer;
   opacity: 0.95;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, background 0.15s;
 }
 
 .lookup-error-badge:hover {
   opacity: 1;
+  background: color-mix(in srgb, var(--yellow, #df8e1d) 30%, transparent);
+}
+
+.lookup-error-badge.lookup-error-badge-active {
+  background: var(--yellow, #df8e1d);
+  color: var(--base, #1e1e2e);
 }
 
 .bin-intervals-popup {
