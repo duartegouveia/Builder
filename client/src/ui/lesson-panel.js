@@ -1032,15 +1032,26 @@ export function completeActionFlow(actionId, lessonId, st) {
     var items = actionUserEntity.items || [];
     var now = new Date().toISOString();
     var username = getUsername();
-    var newId = String(-(items.length + 1));
-    var actionRef = {
-      pot: 'relation', guid: '', name: '',
-      columns: { id: 'id', entity: 'string', foreign_key: 'string' },
-      rel_options: { editable: false },
-      items: [['-1', 'interface_class_action', String(actionId)]]
-    };
-    items.push([newId, username, actionRef, now, true, now]);
-    actionUserEntity.items = items;
+    var existingAction = items.find(function(row) {
+      var uname = row[1];
+      var actionVal = row[2];
+      if (uname !== username) return false;
+      if (actionVal && typeof actionVal === 'object' && actionVal.items) {
+        return actionVal.items.some(function(ref) { return String(ref[2]) === String(actionId); });
+      }
+      return false;
+    });
+    if (!existingAction) {
+      var newId = String(-(items.length + 1));
+      var actionRef = {
+        pot: 'relation', guid: '', name: '',
+        columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+        rel_options: { editable: false },
+        items: [['-1', 'interface_class_action', String(actionId)]]
+      };
+      items.push([newId, username, actionRef, now, true, now]);
+      actionUserEntity.items = items;
+    }
   }
 
   var classUserEntity = getClassUserEntity();

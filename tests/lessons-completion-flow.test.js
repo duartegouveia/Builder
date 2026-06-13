@@ -295,6 +295,24 @@ test('completeActionFlow: re-firing a completed lesson does not append a duplica
   assert.equal(classUserRows()[0][4], true, 'completed flag stays true');
 });
 
+test('completeActionFlow: re-firing a completed action does not append a duplicate action-user row', () => {
+  freshEnv();
+
+  completeActionFlow('A1', 'L1', {});
+  completeActionFlow('A2', 'L1', {});
+  assert.equal(actionUserRows().length, 2, 'one action-user row per finished action');
+  const before = actionUserRows().slice();
+
+  // A duplicate completion event for an already-finished action must be inert.
+  completeActionFlow('A2', 'L1', {});
+  assert.equal(actionUserRows().length, 2, 'no duplicate action-user row on repeat completion');
+  assert.equal(actionUserRows()[1], before[1], 'the same row is reused for the repeated action');
+
+  // Re-firing the other action likewise adds nothing.
+  completeActionFlow('A1', 'L1', {});
+  assert.equal(actionUserRows().length, 2, 'still no duplicate after re-firing the first action');
+});
+
 test('completeActionFlow: tolerates absent audit-trail entities (history is optional)', () => {
   freshEnv();
   delete lastEntities.interface_class_action_user;
