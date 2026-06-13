@@ -502,7 +502,7 @@ function attachLiveFieldValidation(container, ctx) {
  * @param {HTMLElement} container - The form container.
  * @param {{results:Array}} vr - The summarized validation result from evaluateRow.
  */
-function renderInlineValidations(container, vr) {
+export function renderInlineValidations(container, vr) {
   if (!container || !vr) return;
   clearInlineValidations(container);
   const byCol = new Map();
@@ -528,7 +528,7 @@ function renderInlineValidations(container, vr) {
  * @param {HTMLElement} container - The form container (walk stops here).
  * @param {HTMLElement} field - The field element to reveal.
  */
-function revealFieldAncestors(container, field) {
+export function revealFieldAncestors(container, field) {
   if (!container || !field) return;
   let node = field;
   while (node && node !== container && node !== document.body) {
@@ -572,7 +572,7 @@ function revealFieldAncestors(container, field) {
  * a failed save jumps the user straight to the problem field on long forms.
  * @param {HTMLElement} container - The form container.
  */
-function scrollFirstErrorIntoView(container) {
+export function scrollFirstErrorIntoView(container) {
   if (!container) return;
   const field = container.querySelector('.row-field-validation-error');
   if (!field) return;
