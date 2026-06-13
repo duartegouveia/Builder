@@ -270,7 +270,7 @@ function firstErrorColumn(errors) {
  * @param {string} colName - Raw destination column name.
  * @returns {string}
  */
-function columnDisplayName(st, colName) {
+export function columnDisplayName(st, colName) {
   if (!colName) return colName || '';
   const cols = (st && st.relation && st.relation.columns) ? Object.keys(st.relation.columns) : [];
   const idx = cols.indexOf(colName);
