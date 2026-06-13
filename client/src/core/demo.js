@@ -1536,11 +1536,13 @@ export function getColumnGenerationInfo(st) {
     generate.push({
       name: colName,
       kind,
+      colIndex: i,
       customFn: att.demo_data_fn || null,
       numeric: NUMERIC_DEMO_KINDS.has(kind),
       stringish: STRING_DEMO_KINDS.has(kind),
       numberMin: numCfg.min != null ? numCfg.min : null,
-      numberMax: numCfg.max != null ? numCfg.max : null
+      numberMax: numCfg.max != null ? numCfg.max : null,
+      existingDistributions: Array.isArray(att.demo_data_distributions) ? att.demo_data_distributions : null
     });
   }
 

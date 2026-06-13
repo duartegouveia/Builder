@@ -2343,6 +2343,7 @@ setAdvancedSearchDeps({
   getDistributionNames: getDistributionNames,
   getDistributionParams: getDistributionParams,
   getDistributionRangeWarning: getDistributionRangeWarning,
+  checkPermission: checkPermission,
   resolveColumnKind: resolveColumnKind,
   showFeedbackDialog: showFeedbackDialog,
   showLessonPanel: showLessonPanel,

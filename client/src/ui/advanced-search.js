@@ -168,6 +168,8 @@ function getDistributionNames() { return _deps.getDistributionNames ? _deps.getD
 function getDistributionParams(distribution) { return _deps.getDistributionParams ? _deps.getDistributionParams(distribution) : []; }
 /** @returns {Object|null} Range-clamp warning descriptor for entered distribution params vs column min/max. */
 function getDistributionRangeWarning(distribution, params, colMin, colMax) { return _deps.getDistributionRangeWarning ? _deps.getDistributionRangeWarning(distribution, params, colMin, colMax) : null; }
+/** @returns {boolean} RBAC check; defaults to allow when no checker is wired. */
+function checkPermission(resourceType, resourceId, action, username) { return _deps.checkPermission ? _deps.checkPermission(resourceType, resourceId, action, username) : true; }
 
 /**
  * Returns the list of comparison operators available for a given column type.
@@ -2867,6 +2869,9 @@ function showDemoDataDialog(st) {
 
   // Per-column control registry: colName -> { getConfig() }
   const colControls = {};
+  // Per-column persistence registry for "remember as default": colName ->
+  // getPersist() returning {colIndex, distributions} when the user opted to save.
+  const persistControls = {};
 
   if (info.generate.length > 0) {
     const genSection = document.createElement('div');
@@ -2919,7 +2924,7 @@ function showDemoDataDialog(st) {
           for (const r of distRows) r.updateRemoveVisible(distRows.length > 1);
         }
 
-        function buildDistRow() {
+        function buildDistRow(preset) {
           const rowDiv = document.createElement('div');
           rowDiv.style.cssText = 'display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--border-subtle,#eee);padding-left:8px;';
 
@@ -2942,6 +2947,14 @@ function showDemoDataDialog(st) {
           }
           topLine.appendChild(sel);
 
+          // Pre-select the saved distribution type when reopening with a default
+          // mix. Unknown types (e.g. a distribution that was later removed) leave
+          // the selector on its default empty option.
+          if (preset && preset.type) {
+            sel.value = preset.type;
+            if (sel.value !== preset.type) sel.value = '';
+          }
+
           const weightWrap = document.createElement('label');
           weightWrap.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-muted,#888);';
           const weightSpan = document.createElement('span');
@@ -2951,7 +2964,7 @@ function showDemoDataDialog(st) {
           weightInp.type = 'number';
           weightInp.min = '0';
           weightInp.step = 'any';
-          weightInp.value = '1';
+          weightInp.value = (preset && preset.weight != null && isFinite(preset.weight) && preset.weight >= 0) ? String(preset.weight) : '1';
           weightInp.style.cssText = 'width:64px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
           weightWrap.appendChild(weightInp);
           topLine.appendChild(weightWrap);
@@ -3024,6 +3037,10 @@ function showDemoDataDialog(st) {
               return;
             }
             paramsBox.style.display = 'flex';
+            // When this row matches the saved default mix, seed its param inputs
+            // from the persisted values instead of the distribution's generic
+            // defaults so reopening the dialog shows the remembered mix.
+            const presetParams = (preset && preset.type === dist && preset.params) ? preset.params : null;
             for (const spec of specs) {
               const field = document.createElement('label');
               field.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-muted,#888);';
@@ -3033,14 +3050,16 @@ function showDemoDataDialog(st) {
               lblSpan.textContent = (lblText && lblText !== lblKey) ? lblText : spec.key;
               field.appendChild(lblSpan);
 
+              const presetVal = presetParams ? presetParams[spec.key] : undefined;
               const inp = document.createElement('input');
               if (spec.array) {
                 inp.type = 'text';
-                inp.value = (Array.isArray(spec.default) ? spec.default : []).join(', ');
+                const arrVal = Array.isArray(presetVal) ? presetVal : (Array.isArray(spec.default) ? spec.default : []);
+                inp.value = arrVal.join(', ');
                 inp.style.cssText = 'width:130px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
               } else {
                 inp.type = 'number';
-                inp.value = String(spec.default);
+                inp.value = String((presetVal != null && isFinite(presetVal)) ? presetVal : spec.default);
                 inp.step = spec.integer ? '1' : 'any';
                 if (spec.min != null) inp.min = String(spec.min);
                 if (spec.max != null) inp.max = String(spec.max);
@@ -3126,13 +3145,39 @@ function showDemoDataDialog(st) {
           updateRowChrome();
         });
 
-        buildDistRow();
+        // Pre-populate rows from the column's saved default mix
+        // (att.demo_data_distributions). Falls back to a single empty row when
+        // the column has no saved default.
+        const savedPresets = Array.isArray(col.existingDistributions)
+          ? col.existingDistributions.filter(d => d && d.type)
+          : [];
+        if (savedPresets.length > 0) {
+          for (const p of savedPresets) buildDistRow(p);
+        } else {
+          buildDistRow();
+        }
         updateRowChrome();
         distContainer.appendChild(addBtn);
+
+        // "Remember as default" affordance: when checked, the generate handler
+        // persists this column's rows back onto att.demo_data_distributions so
+        // the mix carries across future runs.
+        const rememberLabel = document.createElement('label');
+        rememberLabel.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted,#888);cursor:pointer;align-self:flex-start;';
+        const rememberBox = document.createElement('input');
+        rememberBox.type = 'checkbox';
+        rememberBox.style.cssText = 'margin:0;cursor:pointer;';
+        rememberLabel.appendChild(rememberBox);
+        const rememberText = document.createElement('span');
+        rememberText.textContent = t('relation.demo.remember_default');
+        rememberLabel.appendChild(rememberText);
+        distContainer.appendChild(rememberLabel);
 
         skipBox.addEventListener('change', () => {
           const disabled = skipBox.checked;
           addBtn.disabled = disabled;
+          rememberBox.disabled = disabled;
+          if (disabled) rememberBox.checked = false;
           for (const r of distRows) r.setDisabled(disabled);
         });
 
@@ -3145,6 +3190,19 @@ function showDemoDataDialog(st) {
           }
           if (distributions.length === 0) return null;
           return { distributions };
+        };
+
+        // Registered so the generate handler can persist the remembered mix.
+        // Returns undefined when not remembering, or the distribution array
+        // (possibly empty → clears the saved default) when the box is checked.
+        persistControls[col.name] = function getPersist() {
+          if (!rememberBox.checked || skipBox.checked) return undefined;
+          const distributions = [];
+          for (const r of distRows) {
+            const c = r.getConfig();
+            if (c) distributions.push(c);
+          }
+          return { colIndex: col.colIndex, distributions };
         };
 
         colWrap.appendChild(item);
@@ -3243,6 +3301,31 @@ function showDemoDataDialog(st) {
     const items = getActiveItemsForSt(st);
     for (const row of rows) {
       items.push(row);
+    }
+
+    // Persist any "remember as default" choices back onto the column attributes
+    // so the mix carries across future runs. Gated by structure-edit RBAC.
+    const entityName = (st.relation && st.relation.name) || null;
+    const username = (typeof window !== 'undefined' ? window.currentUser : '') || '';
+    const canEditStructure = checkPermission('relation', entityName, 'update', username);
+    let persistedAny = false;
+    if (canEditStructure) {
+      for (const name in persistControls) {
+        const result = persistControls[name]();
+        if (!result) continue;
+        const att = getAtt(st, result.colIndex);
+        if (!att) continue;
+        // Empty array means "clear the saved default"; store null to match the
+        // attribute's documented default so it round-trips cleanly.
+        att.demo_data_distributions = (result.distributions && result.distributions.length > 0)
+          ? result.distributions
+          : null;
+        persistedAny = true;
+      }
+      if (persistedAny) {
+        updateJsonOutput(st);
+        logOperation(st, { op: 'demo_data_distributions_default', entity: entityName });
+      }
     }
 
     overlay.remove();
