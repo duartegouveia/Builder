@@ -2126,6 +2126,48 @@ export function renderStructure(st = state) {
     return handle;
   }
 
+  /**
+   * Re-resolves the att columns from the current `st.relation.columns` and fully
+   * re-renders the structure panel, data table and JSON output. Shared by the
+   * membership (in_group) mutation paths so they refresh identically.
+   */
+  function refreshAfterMembershipChange() {
+    const resolved = resolveAttColumns(st.relation.columns);
+    st.columnNames = resolved.names;
+    st.columnTypes = resolved.types;
+    st.columnAtts = resolved.atts;
+    buildColumnDependencies(st);
+    resolveGroupDynamicItems(st);
+    structureRows = buildStructureColumnRows(st);
+    pendingChanges = {};
+    selectedIdx = null;
+    editingIdx = null;
+    detailIdx = null;
+    render();
+    renderTable(st);
+    updateJsonOutput(st);
+  }
+
+  /**
+   * Shows a transient "field removed from container" toast carrying an Undo
+   * action. Undo restores the field's previous `in_group` membership and the
+   * column order captured before removal, then re-resolves the layout.
+   * @param {string} colName - The field that was removed from its container.
+   * @param {string} prevInGroup - The container the field belonged to before removal.
+   * @param {string[]} prevOrder - Column-name order captured before removal.
+   */
+  function showRemoveFromContainerUndo(colName, prevInGroup, prevOrder) {
+    showToast(tf('relation.toast.field_unassigned', { col: colName }), 'info', 6000, {
+      actionLabel: t('relation.toast.undo') || 'Undo',
+      onAction: () => {
+        setColInGroup(st, colName, prevInGroup);
+        if (Array.isArray(prevOrder)) rebuildColumnsOrder(st, prevOrder);
+        refreshAfterMembershipChange();
+        showToast(tf('relation.toast.field_restored', { col: colName }), 'success');
+      }
+    });
+  }
+
   /** Full re-render of the structure panel: clears DOM, rebuilds toolbar, columns table, options panel, and detail editor. */
   function render() {
     structurePanel.innerHTML = '';
@@ -2308,6 +2350,7 @@ export function renderStructure(st = state) {
       }
 
       const prevInGroup = getColInGroup(st, fromName);
+      const prevOrder = Object.keys(st.relation.columns);
       const membershipChanged = setColInGroup(st, fromName, newInGroup);
 
       const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
@@ -2341,7 +2384,7 @@ export function renderStructure(st = state) {
       if (membershipChanged && newInGroup) {
         showToast(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), 'success');
       } else if (membershipChanged && !newInGroup && prevInGroup) {
-        showToast(tf('relation.toast.field_unassigned', { col: fromName }), 'success');
+        showRemoveFromContainerUndo(fromName, prevInGroup, prevOrder);
       } else {
         showToast(t('relation.toast.columns_reordered'), 'success');
       }
@@ -2788,23 +2831,12 @@ export function renderStructure(st = state) {
           unlinkBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             const colName = row.name;
+            const prevInGroup = getColInGroup(st, colName);
+            const prevOrder = Object.keys(st.relation.columns);
             const membershipChanged = setColInGroup(st, colName, '');
             if (!membershipChanged) return;
-            const resolved = resolveAttColumns(st.relation.columns);
-            st.columnNames = resolved.names;
-            st.columnTypes = resolved.types;
-            st.columnAtts = resolved.atts;
-            buildColumnDependencies(st);
-            resolveGroupDynamicItems(st);
-            structureRows = buildStructureColumnRows(st);
-            pendingChanges = {};
-            selectedIdx = null;
-            editingIdx = null;
-            detailIdx = null;
-            render();
-            renderTable(st);
-            updateJsonOutput(st);
-            showToast(tf('relation.toast.field_unassigned', { col: colName }), 'success');
+            refreshAfterMembershipChange();
+            showRemoveFromContainerUndo(colName, prevInGroup, prevOrder);
           });
           tdName2.appendChild(unlinkBtn);
         }

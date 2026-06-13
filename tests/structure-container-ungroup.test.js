@@ -24,6 +24,7 @@ import {
   setStructureDeps,
   getColInGroup,
   setColInGroup,
+  rebuildColumnsOrder,
 } from '../client/src/views/structure.js';
 
 setStructureDeps({
@@ -130,6 +131,56 @@ test('a deeply nested member can be pulled out to top-level and re-resolves', ()
   // The inner container stays nested under outer; only the leaf moved out.
   assert.deepEqual(itemsOf(st, 'outer'), ['inner']);
   assert.equal(getColInGroup(st, 'inner'), 'outer');
+});
+
+test('undo restores a removed field\'s in_group membership and re-resolves', () => {
+  // The unlink/drag-out paths offer an Undo affordance that restores the
+  // field's previous in_group. Verify the round-trip using the same primitives
+  // the undo handler relies on (setColInGroup back to the captured group).
+  const st = makeSt({ grp: container('group'), a: attField('grp'), b: attField('grp') });
+  resolveGroupDynamicItems(st);
+  assert.deepEqual(itemsOf(st, 'grp'), ['a', 'b']);
+
+  // Capture state before removal (as the handler does), then remove 'a'.
+  const prevInGroup = getColInGroup(st, 'a');
+  assert.equal(setColInGroup(st, 'a', ''), true);
+  resolveGroupDynamicItems(st);
+  assert.deepEqual(itemsOf(st, 'grp'), ['b']);
+  assert.equal(getColInGroup(st, 'a'), '');
+
+  // Undo: restore the captured membership and re-resolve.
+  setColInGroup(st, 'a', prevInGroup);
+  resolveGroupDynamicItems(st);
+  assert.equal(getColInGroup(st, 'a'), 'grp');
+  assert.deepEqual(itemsOf(st, 'grp'), ['a', 'b']);
+});
+
+test('undo restores the column order captured before a drag-out', () => {
+  // Dragging a field out of a container also reorders columns. The undo handler
+  // rebuilds the captured order, so the round-trip must end at the original
+  // column sequence and membership.
+  const st = makeSt({
+    grp: container('group'),
+    a: attField('grp'),
+    b: attField('grp'),
+    z: attField(),
+  });
+  const prevOrder = Object.keys(st.relation.columns);
+  const prevInGroup = getColInGroup(st, 'a');
+
+  // Simulate drag-out: clear membership and move 'a' to the end (after 'z').
+  setColInGroup(st, 'a', '');
+  const reordered = Object.keys(st.relation.columns).filter((n) => n !== 'a');
+  reordered.push('a');
+  rebuildColumnsOrder(st, reordered);
+  assert.deepEqual(Object.keys(st.relation.columns), ['grp', 'b', 'z', 'a']);
+  assert.equal(getColInGroup(st, 'a'), '');
+
+  // Undo: restore membership and the original order.
+  setColInGroup(st, 'a', prevInGroup);
+  rebuildColumnsOrder(st, prevOrder);
+  assert.deepEqual(Object.keys(st.relation.columns), ['grp', 'a', 'b', 'z']);
+  assert.equal(getColInGroup(st, 'a'), 'grp');
 });
 
 test('a nested container itself can be removed from its parent container', () => {
