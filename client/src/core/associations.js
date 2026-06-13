@@ -500,3 +500,81 @@ export function getNextAssociationId(assocRelation) {
   const minId = Math.min(...ids);
   return String(minId <= 0 ? minId - 1 : -1);
 }
+
+/**
+ * Resolves the column index of the `id` attribute in an entity's column map.
+ * Recognizes both the bare `'id'` kind string and an object att flagged as an id
+ * (via `kind === 'id'` or `attribute_kind` including `'id'`).
+ *
+ * @param {Object} entityJson - The entity JSON definition (with `.columns`).
+ * @returns {number} The id column index, or `-1` when absent.
+ */
+function findEntityIdColIdx(entityJson) {
+  if (!entityJson || !entityJson.columns) return -1;
+  const colNames = Object.keys(entityJson.columns);
+  return colNames.findIndex(n => {
+    const ct = entityJson.columns[n];
+    return ct === 'id'
+      || (ct && typeof ct === 'object'
+        && (ct.kind === 'id' || (Array.isArray(ct.attribute_kind) && ct.attribute_kind.includes('id'))));
+  });
+}
+
+/**
+ * Builds a first-class association relation object for a single foreign-key id,
+ * matching the shape produced by the main edit form (openAssociationSelect /
+ * addAssociationBidirectional): a fresh association relation holding one item
+ * `[localId, counterpartEntity, foreignKey]`.
+ *
+ * Used by the data-import path to turn a picked/typed counterpart id (otherwise
+ * stored as a plain string) into a proper association object, so imported links
+ * behave and render like associations created through the UI.
+ *
+ * Counterpart resolution mirrors the edit form for the common single-counterpart
+ * case; with multiple counterparts it picks the counterpart entity that actually
+ * contains a record with the given id (falling back to the first counterpart),
+ * since the import id alone does not carry its entity.
+ *
+ * @param {Object} att - The association attribute definition.
+ * @param {string|number} foreignKeyId - The counterpart record id.
+ * @returns {{relation:Object, counterpartName:string, counterpartAttName:(string|null), foreignKey:string}|null}
+ *   The built association relation plus counterpart metadata for bidirectional
+ *   sync, or `null` when `att` is not an association, has no counterparts, or the
+ *   id is empty.
+ */
+export function buildImportedAssociation(att, foreignKeyId) {
+  if (!isAssociationAtt(att)) return null;
+  const fk = foreignKeyId == null ? '' : String(foreignKeyId).trim();
+  if (fk === '') return null;
+
+  const config = getAssociationConfig(att);
+  const counterparts = (config && Array.isArray(config.counterparts)) ? config.counterparts : [];
+  if (counterparts.length === 0) return null;
+
+  const all = getAllEntities();
+  let chosen;
+  if (counterparts.length === 1) {
+    chosen = counterparts[0];
+  } else {
+    chosen = counterparts.find(cp => {
+      const name = typeof cp === 'string' ? cp : (cp && cp.counterpart_entity);
+      const cpJson = name ? all[name] : null;
+      if (!cpJson || !Array.isArray(cpJson.items)) return false;
+      const idIdx = findEntityIdColIdx(cpJson);
+      if (idIdx < 0) return false;
+      return cpJson.items.some(r => String(r[idIdx]) === fk);
+    }) || counterparts[0];
+  }
+
+  const counterpartName = typeof chosen === 'string' ? chosen : (chosen && chosen.counterpart_entity);
+  if (!counterpartName) return null;
+  const counterpartAttName = (chosen && typeof chosen === 'object')
+    ? (chosen.counterpart_association_att || null)
+    : null;
+
+  const assocRelation = createEmptyAssociationRelation();
+  const newId = getNextAssociationId(assocRelation);
+  assocRelation.items.push([newId, counterpartName, fk]);
+
+  return { relation: assocRelation, counterpartName, counterpartAttName, foreignKey: fk };
+}

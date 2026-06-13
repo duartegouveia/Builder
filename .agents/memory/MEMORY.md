@@ -42,3 +42,4 @@
 - [Server store durability](server-store-durability.md) — decks/progress/feedback are Drizzle/Postgres; sync stays in-memory (sync ingestBatch is called synchronously by a test + client localStorage is its source of truth).
 - [DataPot i18n coverage test](datapot-i18n-coverage-test.md) — concatenated relation.datapot.* keys scan as the bare prefix; register them in the test's DYNAMIC_KEY_FAMILIES or it fails MISSING KEY.
 - [Import-retry editor read-back](import-retry-editors.md) — captureEdits reads `.import-retry-input` `.value`; searchable assoc picker keeps id on a hidden carrier + visible search input, wired post-render by idempotent wireRetryAssocPickers.
+- [Imported association resolution](imported-association-resolution.md) — import converts picked counterpart id→assoc object via buildImportedAssociation; convert AFTER validation + id assignment (sync needs row id); dual path.

@@ -6,7 +6,7 @@ import { getAtt } from '../core/column-introspection.js';
 import { getAttDisplayName } from '../core/attribute-display.js';
 import { getValueOptionsForColumn, getAssociationRecordOptions } from '../core/options.js';
 import { isLookupAtt } from '../core/lookups.js';
-import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
+import { isAssociationAtt, getAssociationConfig, buildImportedAssociation } from '../core/associations.js';
 import { resolveKindType } from '../core/kind-registry.js';
 
 /**
@@ -33,6 +33,68 @@ export function validateImportedRow(st, row) {
 }
 
 /**
+ * Turns plain-string association cells in a freshly-built import row into
+ * first-class association relation objects (see {@link buildImportedAssociation}),
+ * so imported links behave and render like associations created through the main
+ * edit form (resolved display label, bidirectional counterpart sync).
+ *
+ * Mutates `row` in place. The row is converted only after it has passed
+ * validation (the dropdown/typed value validates as the raw counterpart id, the
+ * same path a typed id takes), and the row id must already be assigned so the
+ * returned metadata can drive a correct bidirectional sync.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} row - The import row (mutated: association cells become objects).
+ * @returns {Array<{colIdx:number, counterpartName:string, counterpartAttName:(string|null), foreignKey:string}>}
+ *   Per-column association metadata for post-append bidirectional counterpart sync.
+ */
+export function resolveImportAssociationCells(st, row) {
+  const out = [];
+  if (!st || !Array.isArray(row)) return out;
+  const colCount = Array.isArray(st.columnNames) ? st.columnNames.length : row.length;
+  for (let colIdx = 0; colIdx < colCount; colIdx++) {
+    const val = row[colIdx];
+    // Already an object (existing association / nothing to convert).
+    if (val == null || typeof val === 'object') continue;
+    const att = getAtt(st, colIdx);
+    if (!isAssociationAtt(att)) continue;
+    const built = buildImportedAssociation(att, val);
+    if (!built) {
+      // Association column with an empty/unresolvable id → store no link.
+      if (String(val).trim() === '') row[colIdx] = '';
+      continue;
+    }
+    row[colIdx] = built.relation;
+    out.push({
+      colIdx,
+      counterpartName: built.counterpartName,
+      counterpartAttName: built.counterpartAttName,
+      foreignKey: built.foreignKey,
+    });
+  }
+  return out;
+}
+
+/**
+ * Bidirectionally syncs the counterpart side of each association created on an
+ * imported row, mirroring the new-row save path in the edit form. No-op when no
+ * `syncCounterpartAssociation` hook is injected (e.g. pure unit tests).
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} row - The committed import row (id already assigned, in items).
+ * @param {Array} assocMeta - Output of {@link resolveImportAssociationCells}.
+ * @param {Function} [syncCounterpartAssociation] - DOM-side counterpart sync hook.
+ */
+export function syncImportedAssociations(st, row, assocMeta, syncCounterpartAssociation) {
+  if (typeof syncCounterpartAssociation !== 'function' || !assocMeta || assocMeta.length === 0) return;
+  const myEntityName = (st.relation && st.relation.name) || '';
+  const myRowId = String(row[0]);
+  assocMeta.forEach(meta => {
+    syncCounterpartAssociation(meta.counterpartName, meta.foreignKey, myEntityName, myRowId, 'add', meta.counterpartAttName);
+  });
+}
+
+/**
  * Imports parsed rows into a regular (non-virtual) relation.
  *
  * For each source row it maps source columns to destination columns, converts
@@ -45,11 +107,13 @@ export function validateImportedRow(st, row) {
  * @param {{rows:Array<Array>}} table - Parsed table whose `rows` are imported.
  * @param {Array<{srcIdx:number, destSelect:{value:string}}>} columnMapping -
  *   Source-column → destination-column mapping (destSelect.value is the dest name).
- * @param {{convertValue?:Function}} [deps] - `convertValue(value, kind)` hook.
+ * @param {{convertValue?:Function, syncCounterpartAssociation?:Function}} [deps]
+ *   `convertValue(value, kind)` and optional `syncCounterpartAssociation(...)` hooks.
  * @returns {{imported:number, corrected:number, warned:number, rejected:number, sampleErrors:Array, sampleWarnings:Array}}
  */
 export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const convertValue = deps && deps.convertValue;
+  const syncCounterpartAssociation = deps && deps.syncCounterpartAssociation;
   const destCols = Object.keys(st.relation.columns);
   const destKinds = Object.values(st.relation.columns);
   const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
@@ -100,7 +164,11 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
     // Assign the id only after validation passes so ids stay contiguous.
     if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
 
+    // Turn picked/typed counterpart ids on association columns into proper
+    // association relation objects, then sync the counterpart side bidirectionally.
+    const assocMeta = resolveImportAssociationCells(st, newRow);
     st.relation.items.push(newRow);
+    syncImportedAssociations(st, newRow, assocMeta, syncCounterpartAssociation);
     imported++;
   });
 
@@ -1863,6 +1931,7 @@ export function showImportDialog(st) {
       /** Commit prepared rows: assign contiguous ids and append them. */
       commit(prepared) {
         const buildRowRecord = _rb('buildRowRecord');
+        const syncCounterpartAssociation = _rb('syncCounterpartAssociation');
         let nextId = st.relation.items.reduce((max, row) => {
           if (idColIdx < 0) return max;
           const val = parseInt(row[idColIdx]);
@@ -1875,7 +1944,11 @@ export function showImportDialog(st) {
         prepared.forEach(p => {
           const newRow = p.payload;
           if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
+          // Turn picked/typed counterpart ids on association columns into proper
+          // association relation objects, then sync the counterpart side.
+          const assocMeta = resolveImportAssociationCells(st, newRow);
           st.relation.items.push(newRow);
+          syncImportedAssociations(st, newRow, assocMeta, syncCounterpartAssociation);
           if (p.corrected) corrected++;
           if (p.warned) {
             warned++;
