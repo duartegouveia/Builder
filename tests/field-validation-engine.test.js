@@ -602,3 +602,95 @@ test('unique_in_relation: the edited row is excluded via excludeRowIdx', () => {
   const summary = evaluateRow(st, ['A001'], optsFor(columns, { excludeRowIdx: 0 }));
   assert.equal(summary.hasErrors, false);
 });
+
+/* ================================================================== *
+ * Built-in attribute-level check: legacy per-attribute regex
+ * (`att.validation_regex`, reused from validation.js — distinct from the
+ *  configurable `regex` rule which lives under att.validations)
+ * ================================================================== */
+
+test('validation_regex: a value matching the pattern passes', () => {
+  const { summary } = evalSingle({ validation_regex: '^[A-Z]{3}$' }, 'ABC');
+  assert.equal(summary.hasErrors, false);
+});
+
+test('validation_regex: a value violating the pattern is a blocking error', () => {
+  const { summary } = evalSingle({ validation_regex: '^[A-Z]{3}$' }, 'abc');
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+  assert.equal(summary.errors[0].field, 'field');
+});
+
+test('validation_regex: an empty value is skipped (presence enforced separately)', () => {
+  const { summary } = evalSingle({ validation_regex: '^[A-Z]{3}$' }, '');
+  assert.equal(summary.hasErrors, false);
+});
+
+/* ================================================================== *
+ * Built-in attribute-level check: unique_in_multiple
+ * (array values whose own elements must be internally unique;
+ *  reused from validation.js via att.unique_in_multiple)
+ * ================================================================== */
+
+test('unique_in_multiple: an array containing duplicates is a blocking error', () => {
+  const columns = [{ name: 'tags', type: 'text', att: { unique_in_multiple: true } }];
+  const st = makeState(columns);
+  const summary = evaluateRow(st, [['a', 'b', 'a']], optsFor(columns));
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+  assert.equal(summary.errors[0].field, 'tags');
+});
+
+test('unique_in_multiple: an array of distinct values passes', () => {
+  const columns = [{ name: 'tags', type: 'text', att: { unique_in_multiple: true } }];
+  const st = makeState(columns);
+  const summary = evaluateRow(st, [['a', 'b', 'c']], optsFor(columns));
+  assert.equal(summary.hasErrors, false);
+});
+
+/* ================================================================== *
+ * Row-level check: composite candidate keys
+ * (relation.rel_options.unique_candidate_keys — a row colliding with an
+ *  existing row across ALL columns of a key group is a blocking error;
+ *  validated once per row in evaluateRow via validateCandidateKeys)
+ * ================================================================== */
+
+function makeCandidateKeyState(columns, keyGroups, items) {
+  const st = makeState(columns);
+  st.relation.items = items;
+  st.relation.rel_options = { unique_candidate_keys: keyGroups };
+  return st;
+}
+
+test('candidate_key: a row colliding on all key columns is a blocking error', () => {
+  const columns = [
+    { name: 'first', type: 'text', att: null },
+    { name: 'last', type: 'text', att: null },
+  ];
+  const st = makeCandidateKeyState(columns, [['first', 'last']], [['Ada', 'Lovelace']]);
+  const summary = evaluateRow(st, ['Ada', 'Lovelace'], optsFor(columns));
+  assert.equal(summary.hasErrors, true);
+  assert.equal(summary.errors.length, 1);
+});
+
+test('candidate_key: matching only one of the key columns passes', () => {
+  const columns = [
+    { name: 'first', type: 'text', att: null },
+    { name: 'last', type: 'text', att: null },
+  ];
+  const st = makeCandidateKeyState(columns, [['first', 'last']], [['Ada', 'Lovelace']]);
+  // Shares the first name but not the last → no full-key collision.
+  const summary = evaluateRow(st, ['Ada', 'Byron'], optsFor(columns));
+  assert.equal(summary.hasErrors, false);
+});
+
+test('candidate_key: excludeRowIdx excludes the edited row from the collision check', () => {
+  const columns = [
+    { name: 'first', type: 'text', att: null },
+    { name: 'last', type: 'text', att: null },
+  ];
+  const st = makeCandidateKeyState(columns, [['first', 'last']], [['Ada', 'Lovelace']]);
+  // Re-saving row 0 unchanged must not collide with itself.
+  const summary = evaluateRow(st, ['Ada', 'Lovelace'], optsFor(columns, { excludeRowIdx: 0 }));
+  assert.equal(summary.hasErrors, false);
+});
