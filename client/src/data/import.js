@@ -4,8 +4,9 @@ import { exportToCSV, downloadFile } from './export.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { getAtt } from '../core/column-introspection.js';
 import { getAttDisplayName } from '../core/attribute-display.js';
-import { getValueOptionsForColumn } from '../core/options.js';
+import { getValueOptionsForColumn, getAssociationRecordOptions } from '../core/options.js';
 import { isLookupAtt } from '../core/lookups.js';
+import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
 import { resolveKindType } from '../core/kind-registry.js';
 
 /**
@@ -403,6 +404,33 @@ export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
       html += `<option value="${escapeAttr(rawStr)}" selected>${escapeAttr(rawStr)}</option>`;
     }
     options.forEach(o => {
+      const val = String(o.value);
+      const sel = val === rawStr ? ' selected' : '';
+      html += `<option value="${escapeAttr(val)}"${sel}>${escapeAttr(o.label)}</option>`;
+    });
+    html += `</select>`;
+    return html;
+  }
+
+  // Association / relation columns → a dropdown of existing source records so the
+  // user picks a linked record instead of free-typing its id. The option value
+  // is the counterpart record's id (the foreign key an association stores), so a
+  // picked value converts/validates through the same path as a typed one. Falls
+  // back to a text input when the column has no available source records.
+  let assocRecords = null;
+  try {
+    assocRecords = getAssociationRecordOptions(st, field.destCol, { getAtt, isAssociationAtt, getAssociationConfig });
+  } catch (e) {
+    assocRecords = null;
+  }
+  if (Array.isArray(assocRecords) && assocRecords.length) {
+    const hasCurrent = assocRecords.some(o => String(o.value) === rawStr);
+    let html = `<select ${idAttrs}>`;
+    html += `<option value=""${rawStr === '' ? ' selected' : ''}></option>`;
+    if (!hasCurrent && rawStr !== '') {
+      html += `<option value="${escapeAttr(rawStr)}" selected>${escapeAttr(rawStr)}</option>`;
+    }
+    assocRecords.forEach(o => {
       const val = String(o.value);
       const sel = val === rawStr ? ' selected' : '';
       html += `<option value="${escapeAttr(val)}"${sel}>${escapeAttr(o.label)}</option>`;

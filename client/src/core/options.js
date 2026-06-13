@@ -231,6 +231,92 @@ export function getValueOptionsForColumn(st, colName, deps = {}) {
 }
 
 /**
+ * Resolves the list of existing source records that an association column can
+ * link to, so the import review/retry step can offer a picker instead of a free
+ * text input.
+ *
+ * Each counterpart entity of the association is scanned and its records are
+ * returned as `{ value, label }` pairs where `value` is the record's id (the
+ * foreign key an association stores) and `label` is a human-readable display
+ * built from `counterpart_display_atts` when configured, falling back to a
+ * `#id` / `entity #id` form. Records without a resolvable id are skipped and
+ * duplicates (same entity + id) are de-duplicated.
+ *
+ * @param {Object} st - Relation state (uses columnNames).
+ * @param {string} colName - The association column to resolve records for.
+ * @param {Object} [deps] - Injected accessors to avoid import cycles.
+ * @param {function(Object, number):(Object|null)} [deps.getAtt] - Returns the att config for a column index.
+ * @param {function(Object):boolean} [deps.isAssociationAtt] - True when an att is an association kind.
+ * @param {function(Object):(Object|null)} [deps.getAssociationConfig] - Returns the association sub-config of an att.
+ * @returns {Array<{value: string, label: string}>|null} Source records, an empty
+ *   array when the column is an association with no available records, or `null`
+ *   when the column is not an association (so callers fall back to text input).
+ */
+export function getAssociationRecordOptions(st, colName, deps = {}) {
+  if (!st || !Array.isArray(st.columnNames)) return null;
+  const getAtt = typeof deps.getAtt === 'function' ? deps.getAtt : null;
+  const isAssociationAtt = typeof deps.isAssociationAtt === 'function' ? deps.isAssociationAtt : null;
+  const getAssociationConfig = typeof deps.getAssociationConfig === 'function' ? deps.getAssociationConfig : null;
+  if (!getAtt || !isAssociationAtt || !getAssociationConfig) return null;
+
+  const colIdx = st.columnNames.indexOf(colName);
+  if (colIdx < 0) return null;
+  const att = getAtt(st, colIdx);
+  if (!isAssociationAtt(att)) return null;
+
+  const config = getAssociationConfig(att);
+  const counterparts = (config && Array.isArray(config.counterparts)) ? config.counterparts : [];
+  if (counterparts.length === 0) return [];
+  const single = counterparts.length === 1;
+
+  const all = getAllEntities();
+  const out = [];
+  const seen = new Set();
+
+  counterparts.forEach(cp => {
+    const cpName = typeof cp === 'string' ? cp : (cp && cp.counterpart_entity);
+    if (!cpName) return;
+    const cpJson = all[cpName];
+    if (!cpJson || !cpJson.columns || !Array.isArray(cpJson.items)) return;
+    const cpColNames = Object.keys(cpJson.columns);
+    const idIdx = cpColNames.findIndex(n => {
+      const ct = cpJson.columns[n];
+      return ct === 'id'
+        || (ct && typeof ct === 'object'
+          && (ct.kind === 'id' || (Array.isArray(ct.attribute_kind) && ct.attribute_kind.includes('id'))));
+    });
+    if (idIdx < 0) return;
+
+    const displayAtts = (!single || (cp && typeof cp === 'object'))
+      && Array.isArray(cp && cp.counterpart_display_atts)
+      ? cp.counterpart_display_atts
+      : [];
+
+    cpJson.items.forEach(row => {
+      const id = row[idIdx];
+      if (id == null || String(id) === '') return;
+      const key = cpName + '\u0000' + String(id);
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      let label = '';
+      if (displayAtts.length > 0) {
+        const vals = displayAtts.map(name => {
+          const idx = cpColNames.indexOf(name);
+          return idx >= 0 && row[idx] != null ? String(row[idx]) : '';
+        }).filter(v => v !== '');
+        if (vals.length > 0) label = vals.join('; ');
+      }
+      if (!label) label = single ? '#' + id : cpName + ' #' + id;
+
+      out.push({ value: String(id), label });
+    });
+  });
+
+  return out;
+}
+
+/**
  * Resolves raw option values for display, handling i18n objects and array values.
  *
  * Supports three value formats:

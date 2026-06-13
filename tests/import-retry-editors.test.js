@@ -27,6 +27,31 @@ globalThis.window.t = (k) => {
 };
 
 const { buildRetryInputHtml } = await import('../client/src/data/import.js');
+const { setOptionsDeps } = await import('../client/src/core/options.js');
+
+// getAssociationRecordOptions reads existing source records from the injected
+// all_entities map. A shared registry lets each test populate counterpart data.
+const entityRegistry = {};
+setOptionsDeps({
+  isAttObject: (v) => !!(v && typeof v === 'object' && Array.isArray(v.attribute_kind)),
+  all_entities: entityRegistry,
+});
+
+/** Replaces the injected entity registry contents for an association test. */
+function setEntities(entities) {
+  Object.keys(entityRegistry).forEach((k) => delete entityRegistry[k]);
+  Object.assign(entityRegistry, entities);
+}
+
+/** Builds an association att pointing at a single counterpart entity. */
+function assocAtt(counterpartEntity, displayAtts) {
+  return {
+    attribute_kind: ['association'],
+    association: {
+      counterparts: [{ counterpart_entity: counterpartEntity, counterpart_display_atts: displayAtts || [] }],
+    },
+  };
+}
 
 /**
  * Builds a minimal relation state with the given column definitions. `columns`
@@ -128,6 +153,58 @@ test('boolean column → yes/no dropdown', () => {
   assert.match(html, /<select/);
   assert.match(html, /<option value="true" selected>Yes<\/option>/);
   assert.match(html, /<option value="false">No<\/option>/);
+});
+
+test('association column with source records → dropdown of those records (value = record id)', () => {
+  setEntities({
+    Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice'], [2, 'Bob']] },
+  });
+  const st = makeState({ owner: assocAtt('Person', ['name']) });
+  const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '', 1);
+  assert.match(html, /<select/);
+  assert.match(html, /class="import-retry-input"/);
+  assert.match(html, /data-field-idx="0"/);
+  // Option value is the counterpart record's id (the foreign key the import
+  // match path expects); the label is the friendly display.
+  assert.match(html, /<option value="1">Alice<\/option>/);
+  assert.match(html, /<option value="2">Bob<\/option>/);
+});
+
+test('association dropdown marks the current value (record id) as selected', () => {
+  setEntities({
+    Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice'], [2, 'Bob']] },
+  });
+  const st = makeState({ owner: assocAtt('Person', ['name']) });
+  const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '2', 1);
+  assert.match(html, /<option value="2" selected>Bob<\/option>/);
+});
+
+test('association dropdown preserves an out-of-list current value', () => {
+  setEntities({
+    Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice']] },
+  });
+  const st = makeState({ owner: assocAtt('Person', ['name']) });
+  const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '99', 1);
+  assert.match(html, /<option value="99" selected>99<\/option>/);
+});
+
+test('association column with NO source records → text input fallback (value preserved)', () => {
+  setEntities({
+    Person: { columns: { id: 'id', name: 'text' }, items: [] },
+  });
+  const st = makeState({ owner: assocAtt('Person', ['name']) });
+  const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, 'keep-me', 1);
+  assert.doesNotMatch(html, /<select/);
+  assert.match(html, /<input type="text"/);
+  assert.match(html, /value="keep-me"/);
+});
+
+test('association column whose counterpart entity is missing → text input fallback', () => {
+  setEntities({});
+  const st = makeState({ owner: assocAtt('Person', ['name']) });
+  const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '', 1);
+  assert.doesNotMatch(html, /<select/);
+  assert.match(html, /<input type="text"/);
 });
 
 test('every variant carries the import-retry-input class and data-field-idx for captureEdits', () => {
