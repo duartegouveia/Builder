@@ -2563,11 +2563,8 @@ export function renderStructure(st = state) {
       applyAllBtn.className = 'structure-btn-apply';
       applyAllBtn.textContent = t('relation.structure.apply_all_btn');
       applyAllBtn.addEventListener('click', () => {
-        for (const c of Object.values(pendingChanges)) {
-          const errs = getDerivedSaveErrors(c);
-          if (errs.length) { showToast(errs[0], 'error', 6000); return; }
-        }
-        applyAllStructureChanges(st, structureRows, pendingChanges);
+        const result = applyValidatedAllChanges(st, structureRows, pendingChanges);
+        if (!result.applied) { showToast(result.errors[0], 'error', 6000); return; }
         pendingChanges = {};
         structureRows = buildStructureColumnRows(st);
         render();
@@ -5689,6 +5686,34 @@ export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) 
   const errors = getDerivedSaveErrorsFor(rowChanges.att, colNames);
   if (errors.length) return { applied: false, errors };
   applyAllStructureChanges(st, structureRows, { [rowIdx]: rowChanges });
+  return { applied: true, errors: [] };
+}
+
+/**
+ * Gates the bulk "Apply all" path on the derived-column save check, then applies
+ * every pending change together only when ALL of them are valid. When ANY pending
+ * change targets a broken derived (calculated) attribute — an unparseable
+ * expression/function body, an empty formula, or declared dependency
+ * atts/relations that don't exist — the whole batch is refused and NOTHING is
+ * written to the relation; the errors are returned instead.
+ *
+ * This mirrors applyValidatedRowChanges for the single-row gate and is the single
+ * source of truth for the bulk apply gate, so the all-or-nothing block can be
+ * unit-tested without standing up the editor DOM.
+ *
+ * @param {Object} st - The relation state object to mutate on success.
+ * @param {Array} structureRows - Current structure row descriptors.
+ * @param {Object} pendingChanges - Map of row index (string) to change objects.
+ * @returns {{applied: boolean, errors: string[]}} applied=false (with errors) when any change is blocked; applied=true (errors=[]) when all are written.
+ */
+export function applyValidatedAllChanges(st, structureRows, pendingChanges) {
+  const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
+  for (const changes of Object.values(pendingChanges || {})) {
+    if (!changes) continue;
+    const errors = getDerivedSaveErrorsFor(changes.att, colNames);
+    if (errors.length) return { applied: false, errors };
+  }
+  applyAllStructureChanges(st, structureRows, pendingChanges);
   return { applied: true, errors: [] };
 }
 

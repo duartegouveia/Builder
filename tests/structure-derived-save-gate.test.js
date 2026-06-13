@@ -25,6 +25,7 @@ import assert from 'node:assert/strict';
 import {
   getDerivedSaveErrorsFor,
   applyValidatedRowChanges,
+  applyValidatedAllChanges,
   setStructureDeps,
 } from '../client/src/views/structure.js';
 import { isAttObject } from '../client/src/core/column-introspection.js';
@@ -200,4 +201,89 @@ test('a non-derived change is not gated and applies normally', () => {
   });
   assert.equal(result.applied, true);
   assert.equal(st.relation.columns.note.name, 'Renamed');
+});
+
+/* ================================================================== *
+ * applyValidatedAllChanges — the bulk "Apply all" gate (all-or-nothing)
+ *
+ * The structure editor's "Apply all" button loops over every pending column
+ * change and applies them together. It must refuse the WHOLE batch when any one
+ * pending change is a broken calculated column — so a single bad column can't
+ * slip through just because it was saved alongside good ones.
+ * ================================================================== */
+
+/** Builds a state with one base column `qty` and two derived columns `calcA`/`calcB`. */
+function makeBulkState(exprA, exprB) {
+  return {
+    relation: {
+      columns: {
+        qty: 'int',
+        calcA: {
+          attribute_kind: ['derived'],
+          derived: { mode: 'expression', expression: exprA },
+        },
+        calcB: {
+          attribute_kind: ['derived'],
+          derived: { mode: 'expression', expression: exprB },
+        },
+      },
+      items: [],
+    },
+  };
+}
+
+/** Structure rows for the bulk state: qty (0), calcA (1), calcB (2). */
+const BULK_STRUCTURE_ROWS = [
+  { name: 'qty', originalKind: 'int' },
+  { name: 'calcA', originalKind: 'derived' },
+  { name: 'calcB', originalKind: 'derived' },
+];
+
+test('bulk apply is REFUSED when ANY pending change is a broken calculated column, and NOTHING is written', () => {
+  const st = makeBulkState('1', '2');
+  // Two pending changes saved together: calcA rewritten to a valid expression,
+  // calcB rewritten to an unparseable one. The whole batch must be refused.
+  const pendingChanges = {
+    1: changeWith({ mode: 'expression', expression: 'qty * 2', dependencies: { atts: ['qty'] } }),
+    2: changeWith({ mode: 'expression', expression: '1 + * 2' }),
+  };
+  const result = applyValidatedAllChanges(st, BULK_STRUCTURE_ROWS, pendingChanges);
+  assert.equal(result.applied, false);
+  assert.ok(result.errors.length > 0);
+  // Neither column was touched — the valid one did not land either.
+  assert.equal(st.relation.columns.calcA.derived.expression, '1');
+  assert.equal(st.relation.columns.calcB.derived.expression, '2');
+});
+
+test('bulk apply is REFUSED for a missing dependency in one change, blocking the batch', () => {
+  const st = makeBulkState('1', '2');
+  const pendingChanges = {
+    1: changeWith({ mode: 'expression', expression: 'qty + 1', dependencies: { atts: ['qty'] } }),
+    2: changeWith({ mode: 'expression', expression: 'ghost + 1', dependencies: { atts: ['ghost'] } }),
+  };
+  const result = applyValidatedAllChanges(st, BULK_STRUCTURE_ROWS, pendingChanges);
+  assert.equal(result.applied, false);
+  assert.ok(result.errors.length > 0);
+  assert.equal(st.relation.columns.calcA.derived.expression, '1');
+  assert.equal(st.relation.columns.calcB.derived.expression, '2');
+});
+
+test('bulk apply writes ALL changes when every calculated column is valid', () => {
+  const st = makeBulkState('1', '2');
+  const pendingChanges = {
+    1: changeWith({ mode: 'expression', expression: 'qty * 2', dependencies: { atts: ['qty'] } }),
+    2: changeWith({ mode: 'expression', expression: 'qty + 5', dependencies: { atts: ['qty'] } }),
+  };
+  const result = applyValidatedAllChanges(st, BULK_STRUCTURE_ROWS, pendingChanges);
+  assert.equal(result.applied, true);
+  assert.deepEqual(result.errors, []);
+  assert.equal(st.relation.columns.calcA.derived.expression, 'qty * 2');
+  assert.equal(st.relation.columns.calcB.derived.expression, 'qty + 5');
+});
+
+test('bulk apply with no pending changes applies cleanly', () => {
+  const st = makeBulkState('1', '2');
+  const result = applyValidatedAllChanges(st, BULK_STRUCTURE_ROWS, {});
+  assert.equal(result.applied, true);
+  assert.deepEqual(result.errors, []);
 });
