@@ -300,11 +300,14 @@ export function resolveDerivedCell(st, rowIdx, colIdx) {
   if (kind === 'lookup') {
     const cfg = _deps.getLookupConfig(att);
     const resolved = _deps.resolveLookupPath(st, rowIdx, (cfg && cfg.path) || '');
+    const lkErr = resolved.error || null;
+    const showable = lkErr && (lkErr.severity === 'error' || lkErr.severity === 'warning');
     return {
       kind: 'lookup',
       value: resolved.value,
       type: resolved.targetType || 'string',
       error: null,
+      errorInfo: showable ? lkErr : null,
       readonly: true
     };
   }

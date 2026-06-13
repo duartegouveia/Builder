@@ -556,6 +556,29 @@
   background: var(--color-error-bg, rgba(210, 15, 57, 0.08));
 }
 
+.relation-cell-lookup-error {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm, 0.85em);
+  color: var(--color-error, #d20f39);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relation-cell-lookup-error.relation-cell-lookup-warning {
+  color: var(--color-warning, #df8e1d);
+}
+
+.relation-cell-has-lookup-error {
+  background: var(--color-error-bg, rgba(210, 15, 57, 0.08));
+}
+
+.relation-cell-has-lookup-warning {
+  background: var(--color-warning-bg, rgba(223, 142, 29, 0.08));
+}
+
 .relation-bool-true {
   color: var(--green-600);
   font-weight: var(--font-semibold);

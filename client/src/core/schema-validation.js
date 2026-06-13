@@ -21,6 +21,7 @@
 export const SCHEMA_SEVERITY = {
   ERROR: 'error',
   WARNING: 'warning',
+  INFO: 'info',
 };
 
 /**

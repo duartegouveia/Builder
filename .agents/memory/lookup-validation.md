@@ -11,3 +11,8 @@ description: How lookup references resolve and how cycle/eligibility validation 
 - `core/lookups.js` exports `detectLookupCycle`, `getLookupEligibility`, `validateLookupConstraints` (returns i18n-agnostic `{key,params}` descriptors translated by caller). Wired into `runRowValidations` in `core/validation.js`.
 
 **Gotcha:** `runRowValidations` (validation.js) is the central row validator but was historically imported into relation-builder.js without being called in the save flow (save in `ui/row-operations.js`). Adding a check to `runRowValidations` only takes effect wherever that function is actually invoked — verify the call site if a new validation seems to not fire on save.
+
+## Runtime resolution errors (resolveLookupPath)
+- `resolveLookupPath` returns EMPTY with a structured `.error` (built via `makeSchemaError`, code+severity) instead of a bare blank. Three classes: ERROR = path misconfigured (no_path/attr_not_found/not_association/cardinality/no_counterpart/counterpart_missing/no_id), INFO = `lookup_resolve_no_value` (row has no association value — normal empty, NO indicator), WARNING = `lookup_resolve_target_deleted` (FK points to a now-missing row).
+- Display path: `resolveDerivedCell` (core/derived.js) lookup branch promotes the error to `errorInfo` ONLY for error/warning severity; `appendDerivedCellInput` (relation-builder.js) renders an inline `⚠ msg` indicator (red = error, amber = warning) and tooltip. Other callers (cards.js, conditional.js) read only `.value`, so adding `.error` is backward-compatible.
+- **Why:** silent EMPTY made misconfigured vs unfilled vs deleted-target indistinguishable to users. i18n keys: `relation.lookup.resolve_*`. Severity INFO added to `SCHEMA_SEVERITY` in schema-validation.js.

@@ -132,6 +132,18 @@ function appendDerivedCellInput(cellEl, st, rowIdx, colIdx, applyCond) {
     cellEl.appendChild(span);
     return true;
   }
+  if (result.errorInfo) {
+    const info = result.errorInfo;
+    const msg = (info.messageKey ? tf(info.messageKey, info.params) : info.message) || info.message;
+    const isWarning = info.severity === 'warning';
+    const span = document.createElement('span');
+    span.className = 'relation-cell-lookup-error' + (isWarning ? ' relation-cell-lookup-warning' : '');
+    span.textContent = '⚠ ' + msg;
+    span.title = msg;
+    cellEl.classList.add(isWarning ? 'relation-cell-has-lookup-warning' : 'relation-cell-has-lookup-error');
+    cellEl.appendChild(span);
+    return true;
+  }
   cellEl.appendChild(createInputForType(result.type || 'string', result.value, rowIdx, colIdx, false, st));
   if (applyCond) applyConditionalFormatting(result.value, colIdx, cellEl, rowIdx, st);
   return true;

@@ -20,13 +20,16 @@
  *   (see core/schema-validation.js); it no longer logs to `console.error`.
  * - Foreign key extraction goes through `getAssociationForeignKey` (core/associations.js),
  *   which resolves the FK position by column name instead of a hardcoded tuple index.
- * - `resolveLookupPath` silently returns EMPTY on any resolution failure — no distinction
- *   between "path misconfigured" vs "row has no association value" vs "target row deleted".
+ * - `resolveLookupPath` returns EMPTY on any resolution failure, but the EMPTY result now
+ *   carries a structured `error` (see core/schema-validation.js) that distinguishes the cause:
+ *   "path misconfigured" (severity error) vs "row has no association value" (severity info)
+ *   vs "target row deleted" (severity warning). The cell renderer reads this to show a
+ *   meaningful indicator/tooltip.
  */
 
 import { DEFAULT_ATT, DEFAULT_LOOKUP_ELIGIBILITY } from './constants.js';
 import { getAssociationForeignKey } from './associations.js';
-import { makeSchemaError } from './schema-validation.js';
+import { makeSchemaError, SCHEMA_SEVERITY } from './schema-validation.js';
 
 /**
  * @private
@@ -249,8 +252,27 @@ export function validateLookupPaths(relationName, columnNames, columns) {
  */
 export function resolveLookupPath(st, rowIdx, path) {
   const all_entities = _allEntities();
-  const EMPTY = { value: '', targetEntity: null, targetRow: null, targetColIdx: -1, targetColDef: null, targetType: null };
-  if (!path || typeof path !== 'string') return EMPTY;
+  const relName = (st && st.relation && st.relation.name) || '';
+  const EMPTY = { value: '', targetEntity: null, targetRow: null, targetColIdx: -1, targetColDef: null, targetType: null, error: null };
+  /**
+   * @private Builds an EMPTY result carrying a structured resolution error.
+   * @param {string} code - Stable machine code.
+   * @param {string} severity - One of SCHEMA_SEVERITY.
+   * @param {string} messageKey - i18n key.
+   * @param {Object} params - Interpolation params.
+   * @param {string} message - Plain fallback message.
+   * @returns {Object} EMPTY result with `.error` set.
+   */
+  const fail = (code, severity, messageKey, params, message) => ({
+    ...EMPTY,
+    error: makeSchemaError({ code, severity, relation: relName, attribute: '', messageKey, params, message }),
+  });
+
+  if (!path || typeof path !== 'string') {
+    return fail('lookup_resolve_no_path', SCHEMA_SEVERITY.ERROR,
+      'relation.lookup.resolve_no_path', { path: String(path) },
+      'Lookup not resolvable: no path configured.');
+  }
 
   const segments = path.split('.');
   let currentEntity = st.relation;
@@ -260,10 +282,15 @@ export function resolveLookupPath(st, rowIdx, path) {
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
     const isLast = i === segments.length - 1;
+    const entityName = currentEntity.name || relName;
 
     const colNames = Object.keys(currentEntity.columns);
     const segColIdx = colNames.indexOf(seg);
-    if (segColIdx < 0) return EMPTY;
+    if (segColIdx < 0) {
+      return fail('lookup_resolve_attr_not_found', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_attr_not_found', { seg, entity: entityName, path },
+        `Lookup not resolvable: attribute "${seg}" not found in "${entityName}" (path: "${path}").`);
+    }
 
     const colDef = currentEntity.columns[seg];
     const colType = _resolveColumnKind(colDef);
@@ -276,25 +303,46 @@ export function resolveLookupPath(st, rowIdx, path) {
         targetColIdx: segColIdx,
         targetColDef: colDef,
         targetType: colType,
-        targetColName: seg
+        targetColName: seg,
+        error: null
       };
     }
 
     const att = _isAttObject(colDef) ? { ...DEFAULT_ATT, ...colDef } : null;
-    if (!_isAssociationAtt(att)) return EMPTY;
+    if (!_isAssociationAtt(att)) {
+      return fail('lookup_resolve_not_association', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_not_association', { seg, entity: entityName, path },
+        `Lookup not resolvable: segment "${seg}" in "${entityName}" is not an association (path: "${path}").`);
+    }
     const cfg = _getAssociationConfig(att);
-    if (!cfg || cfg.cardinality_max !== 1) return EMPTY;
+    if (!cfg || cfg.cardinality_max !== 1) {
+      return fail('lookup_resolve_cardinality', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_cardinality', { seg, entity: entityName, path },
+        `Lookup not resolvable: association "${seg}" in "${entityName}" must have cardinality_max=1 (path: "${path}").`);
+    }
 
     const assocVal = currentRow[segColIdx];
-    if (!assocVal || !assocVal.items || assocVal.items.length === 0) return EMPTY;
+    if (!assocVal || !assocVal.items || assocVal.items.length === 0) {
+      return fail('lookup_resolve_no_value', SCHEMA_SEVERITY.INFO,
+        'relation.lookup.resolve_no_value', { seg, entity: entityName, path },
+        'No related record selected.');
+    }
 
     const foreignKey = String(getAssociationForeignKey(assocVal.items[0], assocVal));
     const counterpartDef = cfg.counterparts && cfg.counterparts[0];
-    if (!counterpartDef) return EMPTY;
+    if (!counterpartDef) {
+      return fail('lookup_resolve_no_counterpart', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_no_counterpart', { seg, entity: entityName, path },
+        `Lookup not resolvable: association "${seg}" in "${entityName}" has no counterpart defined (path: "${path}").`);
+    }
 
     const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
     const counterpartJson = all_entities[counterpartName];
-    if (!counterpartJson) return EMPTY;
+    if (!counterpartJson) {
+      return fail('lookup_resolve_counterpart_missing', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_counterpart_missing', { entity: counterpartName, seg, path },
+        `Lookup not resolvable: counterpart entity "${counterpartName}" not found (path: "${path}").`);
+    }
 
     const cpColEntries = Object.entries(counterpartJson.columns);
     const cpIdColIdx = cpColEntries.findIndex(([n, t]) => {
@@ -302,10 +350,18 @@ export function resolveLookupPath(st, rowIdx, path) {
       if (typeof t === 'object' && t !== null && Array.isArray(t.attribute_kind) && t.attribute_kind.includes('id')) return true;
       return false;
     });
-    if (cpIdColIdx < 0) return EMPTY;
+    if (cpIdColIdx < 0) {
+      return fail('lookup_resolve_no_id', SCHEMA_SEVERITY.ERROR,
+        'relation.lookup.resolve_no_id', { entity: counterpartName, path },
+        `Lookup not resolvable: counterpart entity "${counterpartName}" has no id attribute (path: "${path}").`);
+    }
 
     const targetRow = (counterpartJson.items || []).find(r => String(r[cpIdColIdx]) === foreignKey);
-    if (!targetRow) return EMPTY;
+    if (!targetRow) {
+      return fail('lookup_resolve_target_deleted', SCHEMA_SEVERITY.WARNING,
+        'relation.lookup.resolve_target_deleted', { entity: counterpartName, id: foreignKey, path },
+        `Referenced ${counterpartName} record "${foreignKey}" was not found (it may have been deleted).`);
+    }
 
     currentEntity = counterpartJson;
     currentRow = targetRow;
