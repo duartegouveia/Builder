@@ -1,4 +1,13 @@
 import { CARDINALITY_BLOCKED_ALWAYS_VISIBLE } from '../core/constants.js';
+import {
+  createFieldTreeSelector,
+  getFieldRefType,
+  getFieldRefValue,
+  getFieldRefName,
+  fieldRefToPortable,
+  fieldRefFromPortable,
+  firstLeafRef
+} from './field-tree-selector.js';
 
 let _deps = {};
 
@@ -239,16 +248,22 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   row.className = 'adv-search-criterion';
   row.setAttribute('data-testid', 'adv-search-criterion');
 
-  const colSelect = document.createElement('select');
-  colSelect.className = 'col-select';
-  colSelect.setAttribute('data-testid', 'adv-criterion-col');
-  st.columnNames.forEach((name, idx) => {
-    const opt = document.createElement('option');
-    opt.value = idx;
-    opt.textContent = getAttDisplayName(st, idx);
-    if (idx === criterion.col) opt.selected = true;
-    colSelect.appendChild(opt);
+  const colSelect = createFieldTreeSelector(st, {
+    value: criterion.col,
+    getAttDisplayName: (s, i) => getAttDisplayName(s, i),
+    t,
+    testid: 'adv-criterion-col',
+    onSelect: (ref) => {
+      criterion.col = ref;
+      populateOps();
+      criterion.op = opSelect.value;
+      criterion.value = '';
+      criterion.value2 = '';
+      buildValueInputs();
+      onChange();
+    }
   });
+  colSelect.classList.add('col-select');
 
   const opSelect = document.createElement('select');
   opSelect.className = 'op-select';
@@ -256,7 +271,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
 
   /** Rebuilds the operator `<select>` dropdown based on the currently selected column's type. Resets the operator if the current one is invalid for the new type. */
   function populateOps() {
-    const colType = st.columnTypes[criterion.col] || 'string';
+    const colType = getFieldRefType(st, criterion.col) || 'string';
     const ops = getOperatorsForType(colType);
     opSelect.innerHTML = '';
     ops.forEach(o => {
@@ -285,7 +300,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
     const noValueOps = ['is_null', 'is_not_null', 'is_true', 'is_false'];
     if (noValueOps.includes(op)) return;
 
-    const colType = st.columnTypes[criterion.col] || 'string';
+    const colType = getFieldRefType(st, criterion.col) || 'string';
     const inputType = getInputTypeForColumn(colType, op);
 
     const inp = document.createElement('input');
@@ -337,16 +352,6 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   removeBtn.setAttribute('data-testid', 'adv-criterion-remove');
   removeBtn.addEventListener('click', onRemove);
 
-  colSelect.addEventListener('change', () => {
-    criterion.col = parseInt(colSelect.value);
-    populateOps();
-    criterion.op = opSelect.value;
-    criterion.value = '';
-    criterion.value2 = '';
-    buildValueInputs();
-    onChange();
-  });
-
   opSelect.addEventListener('change', () => {
     criterion.op = opSelect.value;
     criterion.value = '';
@@ -391,10 +396,9 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
  *   fallback, which may cause incorrect comparisons for the 'number' att kind.
  */
 export function evaluateCriterion(row, criterion, st) {
-  const colIdx = criterion.col;
-  const value = row[colIdx];
+  const value = getFieldRefValue(row, criterion.col, st);
   const op = criterion.op;
-  const colType = st.columnTypes[colIdx] || 'string';
+  const colType = getFieldRefType(st, criterion.col) || 'string';
   let result = false;
 
   if (op === 'is_null') {
@@ -627,12 +631,13 @@ export function executeJoinOp(st, op, currentIndices) {
 
   if (op.joinType === 'inner' || op.joinType === 'right') {
     if (onColumns.length === 0) return currentIndices;
+    const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation.columns } };
     return currentIndices.filter(i => {
       const row = st.relation.items[i];
       return otherRelation.items.some(oRow => {
         return onColumns.every(mapping => {
-          const lv = String(row[mapping.left] ?? '');
-          const rv = String(oRow[mapping.right] ?? '');
+          const lv = String(getFieldRefValue(row, mapping.left, st) ?? '');
+          const rv = String(getFieldRefValue(oRow, mapping.right, otherSt) ?? '');
           return lv === rv;
         });
       });
@@ -677,7 +682,7 @@ export function executeGroupByOp(st, op, currentIndices) {
   const groups = new Map();
   for (const idx of currentIndices) {
     const row = st.relation.items[idx];
-    const key = groupColumns.map(c => String(row[c] ?? '')).join('\x00');
+    const key = groupColumns.map(c => String(getFieldRefValue(row, c, st) ?? '')).join('\x00');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(idx);
   }
@@ -692,7 +697,7 @@ export function executeGroupByOp(st, op, currentIndices) {
     for (let ai = 0; ai < aggregations.length; ai++) {
       const agg = aggregations[ai];
       const vals = indices.map(i => {
-        const v = st.relation.items[i][agg.col];
+        const v = getFieldRefValue(st.relation.items[i], agg.col, st);
         return v !== null && v !== undefined && v !== '' ? parseFloat(v) : NaN;
       }).filter(v => !isNaN(v));
 
@@ -704,7 +709,7 @@ export function executeGroupByOp(st, op, currentIndices) {
         case 'min': computed = vals.length > 0 ? Math.min(...vals) : 0; break;
         case 'max': computed = vals.length > 0 ? Math.max(...vals) : 0; break;
       }
-      const label = agg.as || (agg.fn + '_' + agg.col);
+      const label = agg.as || (agg.fn + '_' + getFieldRefName(st, agg.col));
       aggResults.push({ index: ai, label, value: computed });
     }
 
@@ -782,7 +787,7 @@ export function executeAdvancedSearch(st, pipeline, mode) {
  */
 export function criteriaToPortable(criteria, st) {
   return criteria.map(c => ({
-    col: st.columnNames[c.col] || c.col,
+    col: fieldRefToPortable(c.col, st),
     op: c.op,
     value: c.value,
     value2: c.value2,
@@ -804,9 +809,7 @@ export function criteriaToPortable(criteria, st) {
  */
 export function criteriaFromPortable(criteria, st) {
   return criteria.map(c => {
-    let colIdx = typeof c.col === 'string' ? st.columnNames.indexOf(c.col) : c.col;
-    if (colIdx < 0) colIdx = 0;
-    return { col: colIdx, op: c.op, value: c.value, value2: c.value2, not: !!c.not };
+    return { col: fieldRefFromPortable(c.col, st), op: c.op, value: c.value, value2: c.value2, not: !!c.not };
   });
 }
 
@@ -829,21 +832,22 @@ export function pipelineToPortable(pipeline, st) {
     }
     if (op.type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
-      const otherNames = otherRelation ? resolveAttColumns(otherRelation.columns).names : [];
+      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
+      const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
       return {
         type: 'join', joinType: op.joinType, withRelation: op.withRelation,
         onColumns: (op.onColumns || []).map(m => ({
-          left: st.columnNames[m.left] || m.left,
-          right: otherNames[m.right] || m.right
+          left: fieldRefToPortable(m.left, st),
+          right: fieldRefToPortable(m.right, otherSt)
         }))
       };
     }
     if (op.type === 'groupby') {
       return {
         type: 'groupby',
-        groupColumns: (op.groupColumns || []).map(c => st.columnNames[c] || c),
+        groupColumns: (op.groupColumns || []).map(c => fieldRefToPortable(c, st)),
         aggregations: (op.aggregations || []).map(a => ({
-          col: st.columnNames[a.col] || a.col,
+          col: fieldRefToPortable(a.col, st),
           fn: a.fn, as: a.as
         })),
         having: op.having ? { logic: op.having.logic, criteria: criteriaToPortable(op.having.criteria || [], st) } : null
@@ -875,21 +879,22 @@ export function pipelineFromPortable(pipeline, st) {
     }
     if (op.type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
-      const otherNames = otherRelation ? resolveAttColumns(otherRelation.columns).names : [];
+      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
+      const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
       return {
         type: 'join', joinType: op.joinType, withRelation: op.withRelation,
         onColumns: (op.onColumns || []).map(m => ({
-          left: typeof m.left === 'string' ? Math.max(0, st.columnNames.indexOf(m.left)) : m.left,
-          right: typeof m.right === 'string' ? Math.max(0, otherNames.indexOf(m.right)) : m.right
+          left: fieldRefFromPortable(m.left, st),
+          right: fieldRefFromPortable(m.right, otherSt)
         }))
       };
     }
     if (op.type === 'groupby') {
       return {
         type: 'groupby',
-        groupColumns: (op.groupColumns || []).map(c => typeof c === 'string' ? Math.max(0, st.columnNames.indexOf(c)) : c),
+        groupColumns: (op.groupColumns || []).map(c => fieldRefFromPortable(c, st)),
         aggregations: (op.aggregations || []).map(a => ({
-          col: typeof a.col === 'string' ? Math.max(0, st.columnNames.indexOf(a.col)) : a.col,
+          col: fieldRefFromPortable(a.col, st),
           fn: a.fn, as: a.as
         })),
         having: op.having ? { logic: op.having.logic, criteria: criteriaFromPortable(op.having.criteria || [], st) } : null
@@ -1314,7 +1319,9 @@ export function showAdvancedSearchPanel(st) {
     addCritBtn.textContent = t('relation.advsearch.add_criterion');
     addCritBtn.setAttribute('data-testid', 'adv-add-criterion-' + gIdx);
     addCritBtn.addEventListener('click', () => {
-      group.criteria.push({ col: 0, op: getOperatorsForType(st.columnTypes[0] || 'string')[0].value, value: '', value2: '', not: false });
+      const defRef = firstLeafRef(st, { getAttDisplayName: (s, i) => getAttDisplayName(s, i) });
+      const col = defRef == null ? 0 : defRef;
+      group.criteria.push({ col, op: getOperatorsForType(getFieldRefType(st, col) || 'string')[0].value, value: '', value2: '', not: false });
       persistState();
       rebuildPipeline(body);
     });
@@ -1522,35 +1529,34 @@ export function showAdvancedSearchPanel(st) {
       mappingLabel.textContent = t('relation.advsearch.column_mappings');
       mappingContainer.appendChild(mappingLabel);
 
+      const otherEntity = op.withRelation ? getAllEntities()[op.withRelation] : null;
+      const otherResolved = otherEntity ? resolveAttColumns(otherEntity.columns) : { names: [], types: [], atts: [] };
+      const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherEntity ? otherEntity.columns : {} } };
+
       op.onColumns.forEach((mapping, mIdx) => {
         const mRow = document.createElement('div');
         mRow.className = 'adv-join-mapping-row';
 
-        const leftSel = document.createElement('select');
-        leftSel.className = 'adv-op-select';
-        st.columnNames.forEach((name, i) => {
-          const o = document.createElement('option');
-          o.value = i;
-          o.textContent = getAttDisplayName(st, i);
-          if (mapping.left === i) o.selected = true;
-          leftSel.appendChild(o);
+        const leftSel = createFieldTreeSelector(st, {
+          value: mapping.left,
+          getAttDisplayName: (s, i) => getAttDisplayName(s, i),
+          t,
+          testid: 'adv-join-left-' + gIdx + '-' + mIdx,
+          onSelect: (ref) => { mapping.left = ref; persistState(); }
         });
-        leftSel.addEventListener('change', () => { mapping.left = parseInt(leftSel.value); persistState(); });
+        leftSel.classList.add('adv-op-select');
 
         const arrow = document.createElement('span');
         arrow.className = 'adv-join-arrow';
         arrow.textContent = '→';
 
-        const rightSel = document.createElement('select');
-        rightSel.className = 'adv-op-select';
-        otherNames.forEach((name, i) => {
-          const o = document.createElement('option');
-          o.value = i;
-          o.textContent = name;
-          if (mapping.right === i) o.selected = true;
-          rightSel.appendChild(o);
+        const rightSel = createFieldTreeSelector(otherSt, {
+          value: mapping.right,
+          t,
+          testid: 'adv-join-right-' + gIdx + '-' + mIdx,
+          onSelect: (ref) => { mapping.right = ref; persistState(); }
         });
-        rightSel.addEventListener('change', () => { mapping.right = parseInt(rightSel.value); persistState(); });
+        rightSel.classList.add('adv-op-select');
 
         const rmBtn = document.createElement('button');
         rmBtn.className = 'btn-remove-criterion';
@@ -1704,28 +1710,25 @@ export function showAdvancedSearchPanel(st) {
     gcLabel.textContent = t('relation.advsearch.group_columns');
     gcSection.appendChild(gcLabel);
 
-    const gcCheckboxes = document.createElement('div');
-    gcCheckboxes.className = 'adv-groupby-columns';
     if (!op.groupColumns) op.groupColumns = [];
-    st.columnNames.forEach((name, i) => {
-      const cbWrap = document.createElement('label');
-      cbWrap.className = 'adv-groupby-col-label';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = op.groupColumns.includes(i);
-      cb.addEventListener('change', () => {
-        if (cb.checked) {
-          if (!op.groupColumns.includes(i)) op.groupColumns.push(i);
+    const gcTree = createFieldTreeSelector(st, {
+      multiple: true,
+      values: op.groupColumns,
+      getAttDisplayName: (s, i) => getAttDisplayName(s, i),
+      t,
+      testid: 'adv-groupby-columns-' + gIdx,
+      onToggle: (ref, checked) => {
+        if (checked) {
+          if (!op.groupColumns.includes(ref)) op.groupColumns.push(ref);
         } else {
-          op.groupColumns = op.groupColumns.filter(c => c !== i);
+          const idx = op.groupColumns.indexOf(ref);
+          if (idx >= 0) op.groupColumns.splice(idx, 1);
         }
         persistState();
-      });
-      cbWrap.appendChild(cb);
-      cbWrap.appendChild(document.createTextNode(' ' + getAttDisplayName(st, i)));
-      gcCheckboxes.appendChild(cbWrap);
+      }
     });
-    gcSection.appendChild(gcCheckboxes);
+    gcTree.classList.add('adv-groupby-columns');
+    gcSection.appendChild(gcTree);
     cardBody.appendChild(gcSection);
 
     const aggSection = document.createElement('div');
@@ -1746,16 +1749,14 @@ export function showAdvancedSearchPanel(st) {
         const aggRow = document.createElement('div');
         aggRow.className = 'adv-groupby-agg';
 
-        const colSel = document.createElement('select');
-        colSel.className = 'adv-op-select';
-        st.columnNames.forEach((name, i) => {
-          const o = document.createElement('option');
-          o.value = i;
-          o.textContent = getAttDisplayName(st, i);
-          if (agg.col === i) o.selected = true;
-          colSel.appendChild(o);
+        const colSel = createFieldTreeSelector(st, {
+          value: agg.col,
+          getAttDisplayName: (s, i) => getAttDisplayName(s, i),
+          t,
+          testid: 'adv-agg-col-' + gIdx + '-' + aIdx,
+          onSelect: (ref) => { agg.col = ref; persistState(); rebuildHaving(); }
         });
-        colSel.addEventListener('change', () => { agg.col = parseInt(colSel.value); persistState(); });
+        colSel.classList.add('adv-op-select');
 
         const fnSel = document.createElement('select');
         fnSel.className = 'adv-op-select';
@@ -1795,7 +1796,7 @@ export function showAdvancedSearchPanel(st) {
       addAggBtn.className = 'btn-add-criterion';
       addAggBtn.textContent = t('relation.advsearch.add_aggregation');
       addAggBtn.addEventListener('click', () => {
-        op.aggregations.push({ col: 0, fn: 'count', as: '' });
+        op.aggregations.push({ col: (firstLeafRef(st, { getAttDisplayName: (s, i) => getAttDisplayName(s, i) }) ?? 0), fn: 'count', as: '' });
         persistState();
         rebuildAggregations();
       });
@@ -2208,7 +2209,7 @@ export function showAdvancedSearchPanel(st) {
           pipeline.push({
             type: 'filter',
             logic: 'and',
-            criteria: [{ col: 0, op: getOperatorsForType(st.columnTypes[0] || 'string')[0].value, value: '', value2: '', not: false }]
+            criteria: [(() => { const defRef = firstLeafRef(st, { getAttDisplayName: (s, i) => getAttDisplayName(s, i) }); const col = defRef == null ? 0 : defRef; return { col, op: getOperatorsForType(getFieldRefType(st, col) || 'string')[0].value, value: '', value2: '', not: false }; })()]
           });
         } else if (mi.type === 'set') {
           pipeline.push({ type: 'set', setOp: 'intersection', withRelation: '' });
