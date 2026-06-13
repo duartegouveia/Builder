@@ -27,7 +27,8 @@ import {
   buildTimelineModel,
   formatInstant,
   hasTimelineData,
-  renderDatapotTimeline
+  renderDatapotTimeline,
+  mountDatapotTimeline
 } from '../client/src/ui/datapot-timeline.js';
 
 const TEMPORAL = { datapot_temporal: true, datapot_objective: true };
@@ -513,4 +514,155 @@ test('renderDatapotTimeline: a no-data datapot still renders controls and an emp
     'no value segments without data');
   assert.equal(container.querySelector('[data-testid="slider-tl-time-travel"]'), null,
     'no time-travel slider without recorded ops');
+});
+
+/* ========================================================================== *
+ * Collapsible section (`mountDatapotTimeline`) + keyboard segment access.
+ *
+ * These lock in the two interactive paths not covered above: the lazy-render
+ * collapsible "Timeline" section (caret ▸/▾, aria-expanded, render-once) and
+ * keyboard activation of a focused segment (Enter / Space → details panel),
+ * which must mirror the click path.
+ * ========================================================================== */
+
+/* --------------------------- collapsible section -------------------------- */
+
+test('mountDatapotTimeline: starts collapsed and unrendered, expands lazily once', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const section = mountDatapotTimeline({ log, record: 1, attribute: 'status' });
+  freshContainer().appendChild(section);
+
+  const toggle = section.querySelector('[data-testid="button-datapot-tl-toggle-status"]');
+  const body = section.querySelector('.datapot-tl-body');
+  assert.ok(toggle, 'toggle button rendered');
+  assert.ok(body, 'body element rendered');
+
+  // Collapsed + unrendered to start. (renderDatapotTimeline renders INTO the
+  // body and sets the body's own class to 'datapot-timeline', so the marker of
+  // a render is a rendered child — here the zoom-in control — not a descendant
+  // with the timeline class.)
+  assert.equal(body.hasAttribute('hidden'), true, 'body starts hidden');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false', 'aria-expanded false initially');
+  assert.equal(toggle.querySelector('.datapot-caret').textContent, '▸', 'caret points right when collapsed');
+  assert.equal(body.classList.contains('datapot-timeline'), false, 'body not yet rendered into');
+  assert.equal(body.children.length, 0, 'body empty before first expand');
+  assert.equal(body.querySelector('[data-testid="button-tl-zoom-in"]'), null,
+    'no timeline controls before first expand');
+
+  // First expand → renders + updates caret/aria.
+  toggle.click();
+  assert.equal(body.hasAttribute('hidden'), false, 'body shown after expand');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'aria-expanded true when open');
+  assert.equal(toggle.querySelector('.datapot-caret').textContent, '▾', 'caret points down when open');
+  assert.equal(body.classList.contains('datapot-timeline'), true, 'body rendered into on first expand');
+  assert.ok(body.querySelector('[data-testid="button-tl-zoom-in"]'), 'timeline controls present in body');
+});
+
+test('mountDatapotTimeline: collapse then re-expand reuses the first render (no re-render)', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+
+  const section = mountDatapotTimeline({ log, record: 1, attribute: 'status' });
+  freshContainer().appendChild(section);
+
+  const toggle = section.querySelector('[data-testid="button-datapot-tl-toggle-status"]');
+  const body = section.querySelector('.datapot-tl-body');
+
+  toggle.click();                                    // expand (renders once)
+  // `render()` clears and rebuilds the body's children on every call, so the
+  // controls node's identity is a reliable witness of whether a re-render
+  // happened.
+  const firstControls = body.querySelector('.datapot-tl-controls');
+  assert.ok(firstControls, 'rendered on first expand');
+
+  toggle.click();                                    // collapse
+  assert.equal(body.hasAttribute('hidden'), true, 'body hidden after collapse');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false', 'aria-expanded false after collapse');
+  assert.equal(toggle.querySelector('.datapot-caret').textContent, '▸', 'caret back to right when collapsed');
+  // Body retains the already-rendered nodes even while hidden.
+  assert.equal(body.querySelector('.datapot-tl-controls'), firstControls,
+    'rendered timeline persists in the collapsed body');
+
+  toggle.click();                                    // re-expand
+  assert.equal(body.hasAttribute('hidden'), false, 'body shown again after re-expand');
+  // Same DOM node → it was not re-rendered.
+  assert.equal(body.querySelector('.datapot-tl-controls'), firstControls,
+    're-expand reuses the original render rather than rebuilding it');
+});
+
+/* --------------------------- keyboard segment access ---------------------- */
+
+/** Dispatches a keydown of `key` on `el` (bubbling, cancelable). */
+function fireKey(el, key) {
+  el.dispatchEvent(new dom.window.KeyboardEvent('keydown',
+    { key, bubbles: true, cancelable: true }));
+}
+
+/** Finds the clickable segment whose visible label equals `val`. */
+function clickableSeg(container, val) {
+  return Array.from(container.querySelectorAll('.datapot-tl-seg-clickable')).find(s => {
+    const lbl = s.querySelector('.datapot-tl-seg-label');
+    return lbl && lbl.textContent === val;
+  });
+}
+
+test('renderDatapotTimeline: pressing Enter on a focused segment opens its details', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  assert.equal(container.querySelector('[data-testid="tl-details"]'), null,
+    'no details panel before any interaction');
+
+  const openSeg = clickableSeg(container, 'open');
+  assert.ok(openSeg, 'a clickable "open" segment is rendered');
+  assert.equal(openSeg.tabIndex, 0, 'segment is focusable');
+  assert.equal(openSeg.getAttribute('role'), 'button', 'segment has button role');
+
+  fireKey(openSeg, 'Enter');
+
+  const details = container.querySelector('[data-testid="tl-details"]');
+  assert.ok(details, 'details panel opened after Enter');
+  const values = Array.from(details.querySelectorAll('.datapot-tl-di-value')).map(s => s.textContent);
+  assert.deepEqual(values, ['open'], 'only the contributing "open" set op is listed');
+});
+
+test('renderDatapotTimeline: pressing Space on a focused segment opens its details', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const closedSeg = clickableSeg(container, 'closed');
+  assert.ok(closedSeg, 'a clickable "closed" segment is rendered');
+
+  fireKey(closedSeg, ' ');
+
+  const details = container.querySelector('[data-testid="tl-details"]');
+  assert.ok(details, 'details panel opened after Space');
+  const values = Array.from(details.querySelectorAll('.datapot-tl-di-value')).map(s => s.textContent);
+  assert.deepEqual(values, ['closed'], 'Space mirrors the click path for the "closed" segment');
+});
+
+test('renderDatapotTimeline: an unrelated key on a focused segment does not open details', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const openSeg = clickableSeg(container, 'open');
+  assert.ok(openSeg, 'a clickable "open" segment is rendered');
+
+  fireKey(openSeg, 'a');
+  assert.equal(container.querySelector('[data-testid="tl-details"]'), null,
+    'a non-activating key leaves the details panel closed');
 });
