@@ -20,6 +20,7 @@ import {
   getPaperFormFieldOrder,
   getPaperFormContainerKind,
   buildPaperFormSectionHtml,
+  collectPaperFormNestedSubTableFields,
 } from '../client/src/ui/row-operations.js';
 
 /* ------------------------------------------------------------------ *
@@ -87,6 +88,16 @@ function tabsheet(name, members, extra = {}) {
   return {
     name,
     att: { attribute_kind: ['tabsheet'], tabsheet: { dynamic_items: members }, ...extra },
+  };
+}
+function assoc(name, extra = {}) {
+  return {
+    name,
+    att: {
+      attribute_kind: ['association'],
+      association: { cardinality_min: 0, cardinality_max: null, counterparts: [] },
+      ...extra,
+    },
   };
 }
 
@@ -197,4 +208,52 @@ test('buildPaperFormSectionHtml guards against self-referential container cycles
   // Should not throw / infinite loop; the self-reference is skipped by the visited guard.
   const html = buildPaperFormSectionHtml(st, 0, 'group');
   assert.match(html, /Leaf/);
+});
+
+/* ------------------------------------------------------------------ *
+ * Nested sub-table field collection (row-count / row-height config for
+ * fields living inside a container section)
+ * ------------------------------------------------------------------ */
+
+test('collectPaperFormNestedSubTableFields finds multi-value association members inside a section', () => {
+  const st = makeSt([
+    group('addr', ['street', 'tags'], { label: 'Address' }),
+    field('street', { in_group: 'addr' }),
+    assoc('tags', { in_group: 'addr' }),
+  ]);
+  const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['addr']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['tags']);
+  assert.equal(nested[0].depth, 1);
+});
+
+test('collectPaperFormNestedSubTableFields skips plain and hidden members', () => {
+  const st = makeSt([
+    group('g', ['plain', 'hidden_assoc', 'visible_assoc']),
+    field('plain', { in_group: 'g' }),
+    assoc('hidden_assoc', { in_group: 'g', visible_in_new: false }),
+    assoc('visible_assoc', { in_group: 'g' }),
+  ]);
+  const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1);
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['visible_assoc']);
+});
+
+test('collectPaperFormNestedSubTableFields recurses into nested containers and tracks depth', () => {
+  const st = makeSt([
+    group('outer', ['inner'], { label: 'Outer' }),
+    group('inner', ['deep_assoc'], { in_group: 'outer', label: 'Inner' }),
+    assoc('deep_assoc', { in_group: 'inner' }),
+  ]);
+  const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['outer']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['deep_assoc']);
+  // one level deeper than a direct member.
+  assert.equal(nested[0].depth, 2);
+});
+
+test('collectPaperFormNestedSubTableFields guards against self-referential cycles', () => {
+  const st = makeSt([
+    group('g', ['g', 'tags']),
+    assoc('tags', { in_group: 'g' }),
+  ]);
+  const nested = collectPaperFormNestedSubTableFields(st, 0, 'group', 1, new Set(['g']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['tags']);
 });

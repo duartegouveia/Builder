@@ -4688,38 +4688,27 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     const isFirst = includedPos === 0;
     const isLast = includedPos === includedOrder.length - 1;
     const subMeta = getPaperFormSubTableMeta(st, ci);
+    const containerKind = getPaperFormContainerKind(st, ci);
     html += `<div class="paper-form-config-row" data-col="${ci}">`;
     html += `<label class="paper-form-config-check"><input type="checkbox" class="pf-include" data-col="${ci}" data-testid="checkbox-paper-field-${ci}" ${included ? 'checked' : ''}> ${escapeHtml(label)}</label>`;
     html += `<span class="paper-form-config-actions">`;
     if (subMeta) {
-      const rowCount = getPaperFormConfiguredRowCount(st, ci, subMeta);
-      html += `<label class="paper-form-config-rows" title="${escapeHtml(t('relation.paper_form.row_count'))}">${escapeHtml(t('relation.paper_form.row_count'))} <input type="number" min="1" max="100" step="1" class="pf-rows" data-col="${ci}" data-testid="input-paper-rows-${ci}" value="${rowCount}" ${included ? '' : 'disabled'}></label>`;
-      const rowHeight = getPaperFormConfiguredRowHeight(st, ci);
-      html += `<label class="paper-form-config-height" title="${escapeHtml(t('relation.paper_form.row_height'))}">${escapeHtml(t('relation.paper_form.row_height'))} <select class="pf-row-height" data-col="${ci}" data-testid="select-paper-row-height-${ci}" ${included ? '' : 'disabled'}>`;
-      ['small', 'medium', 'large'].forEach(sz => {
-        html += `<option value="${sz}" ${rowHeight === sz ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.row_height_' + sz))}</option>`;
-      });
-      html += `</select></label>`;
-      const colWidthCfg = getPaperFormConfiguredColWidths(st, ci);
-      const widthUnit = colWidthCfg ? colWidthCfg.unit : PAPER_FORM_DEFAULT_COL_WIDTH_UNIT;
-      const widthVals = (colWidthCfg && colWidthCfg.widths) || {};
-      html += `<span class="paper-form-config-widths" title="${escapeHtml(t('relation.paper_form.col_widths'))}">`;
-      html += `<span class="paper-form-config-widths-label">${escapeHtml(t('relation.paper_form.col_widths'))}</span>`;
-      html += `<select class="pf-width-unit" data-col="${ci}" data-testid="select-paper-width-unit-${ci}" ${included ? '' : 'disabled'} title="${escapeHtml(t('relation.paper_form.col_width_unit'))}">`;
-      ['relative', 'mm'].forEach(u => {
-        html += `<option value="${u}" ${widthUnit === u ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.col_width_unit_' + u))}</option>`;
-      });
-      html += `</select>`;
-      subMeta.headers.forEach((hd, hi) => {
-        const wv = widthVals[hi];
-        const wval = (wv == null) ? '' : wv;
-        html += `<label class="paper-form-config-width" title="${escapeHtml(hd)}"><span class="paper-form-config-width-hd">${escapeHtml(hd)}</span><input type="number" min="0" step="1" class="pf-col-width" data-col="${ci}" data-header="${hi}" data-testid="input-paper-col-width-${ci}-${hi}" value="${wval}" ${included ? '' : 'disabled'}></label>`;
-      });
-      html += `</span>`;
+      html += paperFormRowControlsHtml(st, ci, subMeta, included);
     }
     html += `<button type="button" class="pf-up" data-col="${ci}" data-testid="button-paper-up-${ci}" ${(!included || isFirst) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_up'))}">▲</button>`;
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
     html += `</span></div>`;
+    if (containerKind) {
+      const nested = collectPaperFormNestedSubTableFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]));
+      nested.forEach(n => {
+        const nLabel = getAttFullName(st, n.idx) || st.columnNames[n.idx];
+        html += `<div class="paper-form-config-row paper-form-config-subrow" data-col="${n.idx}" style="padding-left:${8 + n.depth * 16}px">`;
+        html += `<span class="paper-form-config-check paper-form-config-subrow-label" title="${escapeHtml(nLabel)}">↳ ${escapeHtml(nLabel)}</span>`;
+        html += `<span class="paper-form-config-actions">`;
+        html += paperFormRowControlsHtml(st, n.idx, n.meta, included);
+        html += `</span></div>`;
+      });
+    }
   });
   html += `</div></details>`;
   configEl.innerHTML = html;
@@ -4848,6 +4837,83 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
       renderPaperFormPages(st, pagesEl, relationTitle);
     });
   });
+}
+
+/**
+ * @function paperFormRowControlsHtml
+ * @description Builds the inline blank-row-count, row-height and per-column-width controls shown in the
+ * config panel for a sub-table field (multi-value association/pointer). Reused for both top-level fields
+ * and fields nested inside a layout container's section. The controls are keyed by column index so the
+ * existing `.pf-rows` / `.pf-row-height` / `.pf-width-unit` / `.pf-col-width` change handlers persist
+ * them by column name regardless of nesting.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index of the sub-table field
+ * @param {{min: number, max: number|null, headers: string[]}} subMeta - Sub-table metadata (row-count default + headers)
+ * @param {boolean} enabled - Whether the controls are interactive (false when the field won't print)
+ * @returns {string} Controls HTML
+ */
+function paperFormRowControlsHtml(st, colIdx, subMeta, enabled) {
+  const rowCount = getPaperFormConfiguredRowCount(st, colIdx, subMeta);
+  let h = `<label class="paper-form-config-rows" title="${escapeHtml(t('relation.paper_form.row_count'))}">${escapeHtml(t('relation.paper_form.row_count'))} <input type="number" min="1" max="100" step="1" class="pf-rows" data-col="${colIdx}" data-testid="input-paper-rows-${colIdx}" value="${rowCount}" ${enabled ? '' : 'disabled'}></label>`;
+  const rowHeight = getPaperFormConfiguredRowHeight(st, colIdx);
+  h += `<label class="paper-form-config-height" title="${escapeHtml(t('relation.paper_form.row_height'))}">${escapeHtml(t('relation.paper_form.row_height'))} <select class="pf-row-height" data-col="${colIdx}" data-testid="select-paper-row-height-${colIdx}" ${enabled ? '' : 'disabled'}>`;
+  ['small', 'medium', 'large'].forEach(sz => {
+    h += `<option value="${sz}" ${rowHeight === sz ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.row_height_' + sz))}</option>`;
+  });
+  h += `</select></label>`;
+  const colWidthCfg = getPaperFormConfiguredColWidths(st, colIdx);
+  const widthUnit = colWidthCfg ? colWidthCfg.unit : PAPER_FORM_DEFAULT_COL_WIDTH_UNIT;
+  const widthVals = (colWidthCfg && colWidthCfg.widths) || {};
+  const headers = (subMeta && Array.isArray(subMeta.headers)) ? subMeta.headers : [];
+  h += `<span class="paper-form-config-widths" title="${escapeHtml(t('relation.paper_form.col_widths'))}">`;
+  h += `<span class="paper-form-config-widths-label">${escapeHtml(t('relation.paper_form.col_widths'))}</span>`;
+  h += `<select class="pf-width-unit" data-col="${colIdx}" data-testid="select-paper-width-unit-${colIdx}" ${enabled ? '' : 'disabled'} title="${escapeHtml(t('relation.paper_form.col_width_unit'))}">`;
+  ['relative', 'mm'].forEach(u => {
+    h += `<option value="${u}" ${widthUnit === u ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.col_width_unit_' + u))}</option>`;
+  });
+  h += `</select>`;
+  headers.forEach((hd, hi) => {
+    const wv = widthVals[hi];
+    const wval = (wv == null) ? '' : wv;
+    h += `<label class="paper-form-config-width" title="${escapeHtml(hd)}"><span class="paper-form-config-width-hd">${escapeHtml(hd)}</span><input type="number" min="0" step="1" class="pf-col-width" data-col="${colIdx}" data-header="${hi}" data-testid="input-paper-col-width-${colIdx}-${hi}" value="${wval}" ${enabled ? '' : 'disabled'}></label>`;
+  });
+  h += `</span>`;
+  return h;
+}
+
+/**
+ * @function collectPaperFormNestedSubTableFields
+ * @description Recursively walks a layout container's members (and nested containers) and returns the
+ * sub-table fields (multi-value association/pointer) found within, each with the depth at which it sits.
+ * Mirrors the visibility/skip rules of `buildPaperFormSectionHtml` (skips id columns and members hidden
+ * in the `new` operation) and guards against self-referential container cycles.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index of the container
+ * @param {string} kind - Container kind (`group`/`tabsheet`/`accordion`)
+ * @param {number} depth - Nesting depth (1 for direct members)
+ * @param {Set} [visited] - Cycle-detection set of visited container column names
+ * @returns {Array<{idx: number, meta: Object, depth: number}>} Nested sub-table fields
+ */
+export function collectPaperFormNestedSubTableFields(st, colIdx, kind, depth, visited) {
+  visited = visited || new Set();
+  const out = [];
+  const memberNames = getPaperFormContainerMemberNames(st, colIdx, kind);
+  memberNames.forEach(mName => {
+    const mIdx = st.columnNames.indexOf(mName);
+    if (mIdx === -1) return;
+    if (st.columnTypes[mIdx] === 'id') return;
+    if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    const mKind = getPaperFormContainerKind(st, mIdx);
+    if (mKind) {
+      if (visited.has(mName)) return;
+      visited.add(mName);
+      out.push(...collectPaperFormNestedSubTableFields(st, mIdx, mKind, depth + 1, visited));
+    } else {
+      const subMeta = getPaperFormSubTableMeta(st, mIdx);
+      if (subMeta) out.push({ idx: mIdx, meta: subMeta, depth });
+    }
+  });
+  return out;
 }
 
 /**
