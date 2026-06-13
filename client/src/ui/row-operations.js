@@ -2272,9 +2272,12 @@ function buildBundleLeafInput(kind, val, editable, m, onChange) {
     el = document.createElement('input');
     el.type = kind === 'datetime' ? 'datetime-local' : (kind === 'time' ? 'time' : 'date');
     el.className = 'relation-input input-size-medium';
-    el.value = val != null ? String(val) : '';
+    // The datetime-local input expects "YYYY-MM-DDTHH:MM[:SS]"; stored datetimes are
+    // space-separated ("YYYY-MM-DD HH:MM:SS"), so swap the separator for display.
+    el.value = val != null ? (kind === 'datetime' ? String(val).replace(' ', 'T') : String(val)) : '';
     el.disabled = !editable;
-    el.addEventListener('input', () => onChange(el.value || null));
+    // Persist datetimes in the canonical space-separated form used elsewhere.
+    el.addEventListener('input', () => onChange(el.value ? (kind === 'datetime' ? el.value.replace('T', ' ') : el.value) : null));
   } else if (kind === 'textarea') {
     el = document.createElement('textarea');
     el.className = 'relation-textarea';
