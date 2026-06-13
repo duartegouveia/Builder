@@ -245,6 +245,11 @@ export function el(tag, attrs = {}, children = []) {
     set value(v) { value = v; },
     get checked() { return checked; },
     set checked(v) { checked = !!v; },
+    get className() { return [...classes].join(' '); },
+    set className(v) {
+      classes.clear();
+      String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+    },
     classList: {
       add(n) { classes.add(n); },
       remove(n) { classes.delete(n); },
