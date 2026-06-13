@@ -610,6 +610,25 @@ export const DEFAULT_NUMBER_CONFIG = {
 };
 
 /**
+ * @constant {Object} DEFAULT_LOOKUP_ELIGIBILITY
+ * Default eligibility rules for lookup attributes, controlling which target records
+ * are valid choices for a lookup reference. Stored under `att.lookup.eligibility`.
+ *   - prevent_cycles: reject a target that would make a record its own ancestor
+ *     (e.g. Pessoa.pai → Pessoa.pai → … looping back). Reuses Set-based protection.
+ *   - exclude_self: reject a target that is the same record as the one being edited
+ *     (a direct one-step self-reference).
+ *   - target_filters: array of `{ column, op, value }` conditions the target record must
+ *     satisfy to be eligible. Supported ops: 'eq', 'ne', 'in', 'not_in', 'truthy', 'falsy'.
+ * Consumed by: core/lookups.js (getLookupEligibility, validateLookupConstraints),
+ * validation.js (runRowValidations integration), structure.js (config editor).
+ */
+export const DEFAULT_LOOKUP_ELIGIBILITY = {
+  prevent_cycles: true,
+  exclude_self: true,
+  target_filters: []
+};
+
+/**
  * @constant {string[]} NUMBER_GROUPS
  * Valid mathematical number set identifiers for the number kind's `group` property.
  * Covers: Natural (N, N0), Integer (Z and variants), Rational (Q and variants),

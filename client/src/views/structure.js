@@ -1926,6 +1926,11 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         { key: 'entity', label: 'Entity', type: 'text' },
         { key: 'display_atts', label: 'Display Atts', type: 'json' }
       ],
+      lookup: [
+        { key: 'path', label: 'Path', type: 'text' },
+        { key: 'editable', label: 'Editable', type: 'checkbox' },
+        { key: 'eligibility', label: 'Eligibility Rules', type: 'json' }
+      ],
       select: [
         { key: 'options', label: 'Options', type: 'json' }
       ],

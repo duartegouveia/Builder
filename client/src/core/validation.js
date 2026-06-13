@@ -4,6 +4,7 @@ import { validateUlid } from '../kinds/ulid.js';
 import { validateISBN } from '../kinds/isbn.js';
 import { parseCreditCardValue } from '../kinds/credit-card.js';
 import { validateIBAN, validateBIC, parseBankAccountValue } from '../kinds/bank-account.js';
+import { isLookupAtt, validateLookupConstraints } from './lookups.js';
 
 const t = (k) => (window.t ? window.t(k) : k);
 const tf = (k, v) => (window.tf ? window.tf(k, v) : k);
@@ -166,6 +167,10 @@ function runRowValidations(st, row, excludeRowIdx, getAttFn) {
       const ba = parseBankAccountValue(value);
       if (ba.iban && !validateIBAN(ba.iban)) errors.push(t('relation.bank_account.invalid_iban') || 'Invalid IBAN');
       if (ba.bic_swift && !validateBIC(ba.bic_swift)) errors.push(t('relation.bank_account.invalid_bic') || 'Invalid BIC/SWIFT');
+    }
+    if (att && isLookupAtt(att)) {
+      const lookupErrors = validateLookupConstraints(st, row, colIdx, att);
+      for (const e of lookupErrors) errors.push(tf(e.key, e.params));
     }
   });
   const ckViolation = validateCandidateKeys(st, row, excludeRowIdx);

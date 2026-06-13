@@ -25,7 +25,7 @@
  * - The `[n, t]` destructuring in `cpColEntries.findIndex` leaves `n` unused (lint warning).
  */
 
-import { DEFAULT_ATT } from './constants.js';
+import { DEFAULT_ATT, DEFAULT_LOOKUP_ELIGIBILITY } from './constants.js';
 
 /**
  * @private
@@ -338,4 +338,266 @@ export function resolveLookupColumnDef(st, path) {
   }
 
   return EMPTY_DEF;
+}
+
+/**
+ * @private
+ * Finds the column index of the id attribute within a column-definitions map.
+ * An id column is either the plain kind string 'id' or an att-object whose
+ * `attribute_kind` array includes 'id'.
+ * @param {Object} columns - Column definitions keyed by name
+ * @returns {number} Index of the id column, or -1 if none
+ */
+function _idColumnIndex(columns) {
+  const entries = Object.entries(columns || {});
+  return entries.findIndex(([, t]) => {
+    if (typeof t === 'string' && t === 'id') return true;
+    if (typeof t === 'object' && t !== null && Array.isArray(t.attribute_kind) && t.attribute_kind.includes('id')) return true;
+    return false;
+  });
+}
+
+/**
+ * Returns the effective eligibility rules for a lookup attribute, merging any
+ * configured `att.lookup.eligibility` over {@link DEFAULT_LOOKUP_ELIGIBILITY}.
+ *
+ * @param {Object} att - Attribute definition
+ * @returns {Object|null} `{ prevent_cycles, exclude_self, target_filters }`, or null if not a lookup att
+ */
+export function getLookupEligibility(att) {
+  const cfg = getLookupConfig(att);
+  if (!cfg) return null;
+  const e = (cfg.eligibility && typeof cfg.eligibility === 'object') ? cfg.eligibility : {};
+  return {
+    prevent_cycles: e.prevent_cycles !== false,
+    exclude_self: e.exclude_self !== false,
+    target_filters: Array.isArray(e.target_filters) ? e.target_filters : DEFAULT_LOOKUP_ELIGIBILITY.target_filters
+  };
+}
+
+/**
+ * Returns the immediate (first-hop) target of a lookup for a given row.
+ *
+ * Reads the first path segment (an association with cardinality_max=1), extracts
+ * the foreign key from its first item tuple (`items[0][2]`), and resolves the
+ * counterpart entity name. Used by cycle/self-reference and eligibility checks.
+ *
+ * @param {Object} st - Relation state object (`st.relation` has columns + name)
+ * @param {Array} row - Row data array (works for both saved and unsaved rows)
+ * @param {string} path - Dot-separated lookup path
+ * @returns {Object|null} `{ entityName, id }` of the referenced record, or null if unresolved
+ */
+export function getLookupImmediateTarget(st, row, path) {
+  if (!row || !path || typeof path !== 'string') return null;
+  const segments = path.split('.');
+  if (segments.length < 2) return null;
+  const assocName = segments[0];
+  const colNames = Object.keys(st.relation.columns);
+  const segColIdx = colNames.indexOf(assocName);
+  if (segColIdx < 0) return null;
+  const colDef = st.relation.columns[assocName];
+  const att = _isAttObject(colDef) ? { ...DEFAULT_ATT, ...colDef } : null;
+  if (!_isAssociationAtt(att)) return null;
+  const cfg = _getAssociationConfig(att);
+  if (!cfg) return null;
+  const assocVal = row[segColIdx];
+  if (!assocVal || !assocVal.items || assocVal.items.length === 0) return null;
+  const foreignKey = String(assocVal.items[0][2]);
+  const counterpartDef = cfg.counterparts && cfg.counterparts[0];
+  if (!counterpartDef) return null;
+  const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
+  return { entityName: counterpartName, id: foreignKey };
+}
+
+/**
+ * Detects a circular reference along a lookup's underlying association chain.
+ *
+ * Starting from `row`, it repeatedly follows the same-named association (the lookup
+ * path's first segment) across entities, collecting each visited record as an
+ * `entity#id` key in a Set — the same Set-based ancestor-protection pattern used by
+ * inheritance.js (getIsAChain). A cycle exists when a record is reached that has
+ * already been visited (which includes the starting record becoming its own ancestor).
+ *
+ * Keys are qualified by entity name so id collisions across different entities never
+ * produce a false positive.
+ *
+ * @param {Object} st - Relation state object (`st.relation` has columns, items, name)
+ * @param {Array} row - Starting row data array (saved or unsaved)
+ * @param {string} path - Dot-separated lookup path
+ * @returns {Object} `{ hasCycle: boolean, chain: string[] }` where chain is the list of
+ *   `entity#id` keys visited up to and including the repeated node
+ */
+export function detectLookupCycle(st, row, path) {
+  const all_entities = _allEntities();
+  const result = { hasCycle: false, chain: [] };
+  if (!row || !path || typeof path !== 'string') return result;
+  const segments = path.split('.');
+  if (segments.length < 2) return result;
+  const assocName = segments[0];
+
+  let currentEntity = st.relation;
+  let currentEntityName = st.relation.name || '';
+  let currentRow = row;
+
+  const startIdIdx = _idColumnIndex(currentEntity.columns);
+  const startId = startIdIdx >= 0 ? String(currentRow[startIdIdx]) : null;
+  const visited = new Set();
+  if (startId !== null) {
+    const startKey = currentEntityName + '#' + startId;
+    visited.add(startKey);
+    result.chain.push(startKey);
+  }
+
+  let guard = 0;
+  while (guard++ < 100000) {
+    const colNames = Object.keys(currentEntity.columns);
+    const segColIdx = colNames.indexOf(assocName);
+    if (segColIdx < 0) break;
+    const colDef = currentEntity.columns[assocName];
+    const att = _isAttObject(colDef) ? { ...DEFAULT_ATT, ...colDef } : null;
+    if (!_isAssociationAtt(att)) break;
+    const cfg = _getAssociationConfig(att);
+    if (!cfg || cfg.cardinality_max !== 1) break;
+
+    const assocVal = currentRow[segColIdx];
+    if (!assocVal || !assocVal.items || assocVal.items.length === 0) break;
+    const foreignKey = String(assocVal.items[0][2]);
+
+    const counterpartDef = cfg.counterparts && cfg.counterparts[0];
+    if (!counterpartDef) break;
+    const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
+    const counterpartJson = all_entities[counterpartName];
+    if (!counterpartJson) break;
+
+    const key = counterpartName + '#' + foreignKey;
+    if (visited.has(key)) {
+      result.chain.push(key);
+      result.hasCycle = true;
+      return result;
+    }
+    visited.add(key);
+    result.chain.push(key);
+
+    const cpIdIdx = _idColumnIndex(counterpartJson.columns);
+    if (cpIdIdx < 0) break;
+    const targetRow = (counterpartJson.items || []).find(r => String(r[cpIdIdx]) === foreignKey);
+    if (!targetRow) break;
+
+    currentEntity = counterpartJson;
+    currentEntityName = counterpartName;
+    currentRow = targetRow;
+  }
+  return result;
+}
+
+/**
+ * @private
+ * Resolves the immediate (first-hop) target record of a lookup to its row data and
+ * column metadata, for evaluating target_filters eligibility conditions.
+ * @param {Object} st - Relation state
+ * @param {Array} row - Starting row
+ * @param {string} path - Lookup path
+ * @returns {Object|null} `{ columns, colNames, row }` of the referenced record, or null
+ */
+function _resolveImmediateTargetRow(st, row, path) {
+  const all_entities = _allEntities();
+  const tgt = getLookupImmediateTarget(st, row, path);
+  if (!tgt) return null;
+  const cpJson = all_entities[tgt.entityName];
+  if (!cpJson) return null;
+  const idIdx = _idColumnIndex(cpJson.columns);
+  if (idIdx < 0) return null;
+  const r = (cpJson.items || []).find(rr => String(rr[idIdx]) === tgt.id);
+  if (!r) return null;
+  return { columns: cpJson.columns, colNames: Object.keys(cpJson.columns), row: r };
+}
+
+/**
+ * @private
+ * Evaluates a single target_filter condition against a cell value.
+ * @param {*} val - The target record's cell value
+ * @param {string} op - One of 'eq', 'ne', 'in', 'not_in', 'truthy', 'falsy'
+ * @param {*} expected - Expected value (array for 'in'/'not_in')
+ * @returns {boolean} True if the condition is satisfied
+ */
+function _matchFilter(val, op, expected) {
+  const sv = val == null ? '' : String(val);
+  switch (op) {
+    case 'ne': return sv !== String(expected);
+    case 'in': return Array.isArray(expected) ? expected.map(String).includes(sv) : false;
+    case 'not_in': return Array.isArray(expected) ? !expected.map(String).includes(sv) : true;
+    case 'truthy': return !!val;
+    case 'falsy': return !val;
+    case 'eq':
+    default: return sv === String(expected);
+  }
+}
+
+/**
+ * Validates a lookup attribute's value for a row against its eligibility rules.
+ *
+ * Runs the configured checks (see {@link getLookupEligibility}):
+ *  - exclude_self: flags a direct one-step self-reference (record points at itself)
+ *  - prevent_cycles: flags any circular ancestor chain via {@link detectLookupCycle}
+ *  - target_filters: flags a referenced record that fails any configured condition
+ *
+ * Returns i18n-agnostic descriptors `{ key, params }` so the caller (validation.js)
+ * can translate them with the active language. Returns an empty array when valid or
+ * when the attribute is not an editable/resolvable lookup.
+ *
+ * @param {Object} st - Relation state object
+ * @param {Array} row - Row data array to validate (saved or unsaved)
+ * @param {number} colIdx - Column index of the lookup attribute
+ * @param {Object} att - The lookup attribute definition
+ * @returns {Array<{key: string, params: Object}>} Validation error descriptors
+ */
+export function validateLookupConstraints(st, row, colIdx, att) {
+  const errors = [];
+  if (!isLookupAtt(att)) return errors;
+  const cfg = getLookupConfig(att);
+  if (!cfg || !cfg.path) return errors;
+  const elig = getLookupEligibility(att);
+  if (!elig) return errors;
+
+  const colName = Object.keys(st.relation.columns)[colIdx];
+
+  let flaggedSelf = false;
+  if (elig.exclude_self) {
+    const tgt = getLookupImmediateTarget(st, row, cfg.path);
+    if (tgt) {
+      const startIdIdx = _idColumnIndex(st.relation.columns);
+      const startId = startIdIdx >= 0 ? String(row[startIdIdx]) : null;
+      const startEntity = st.relation.name || '';
+      if (startId !== null && tgt.entityName === startEntity && tgt.id === startId) {
+        errors.push({ key: 'relation.lookup.self_reference', params: { col: colName } });
+        flaggedSelf = true;
+      }
+    }
+  }
+
+  if (elig.prevent_cycles) {
+    const cyc = detectLookupCycle(st, row, cfg.path);
+    if (cyc.hasCycle) {
+      const isPureSelf = cyc.chain.length === 2 && cyc.chain[0] === cyc.chain[1];
+      if (!(isPureSelf && flaggedSelf)) {
+        errors.push({ key: 'relation.lookup.cycle_detected', params: { col: colName, chain: cyc.chain.join(' \u2192 ') } });
+      }
+    }
+  }
+
+  if (elig.target_filters && elig.target_filters.length > 0) {
+    const tgtRow = _resolveImmediateTargetRow(st, row, cfg.path);
+    if (tgtRow) {
+      for (const f of elig.target_filters) {
+        if (!f || !f.column) continue;
+        const ci = tgtRow.colNames.indexOf(f.column);
+        if (ci < 0) continue;
+        if (!_matchFilter(tgtRow.row[ci], f.op, f.value)) {
+          errors.push({ key: 'relation.lookup.ineligible_target', params: { col: colName, rule: f.column } });
+        }
+      }
+    }
+  }
+
+  return errors;
 }
