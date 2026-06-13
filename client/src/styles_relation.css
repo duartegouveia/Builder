@@ -6104,6 +6104,25 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   border-color: var(--blue-400, var(--primary-400));
 }
 
+.import-retry-input-error {
+  border-color: var(--danger, var(--red-500, #e53935));
+  background: var(--danger-bg, rgba(229, 57, 53, 0.08));
+}
+
+.import-retry-input-error:focus {
+  border-color: var(--danger, var(--red-500, #e53935));
+  box-shadow: 0 0 0 2px var(--danger-bg, rgba(229, 57, 53, 0.25));
+}
+
+.import-retry-field-invalid .import-retry-field-label {
+  color: var(--danger, var(--red-500, #e53935));
+}
+
+.import-retry-field-error {
+  font-size: var(--text-sm, 0.75rem);
+  color: var(--danger, var(--red-500, #e53935));
+}
+
 .import-dropzone {
   border: 2px dashed var(--border-color, var(--slate-600));
   border-radius: 8px;

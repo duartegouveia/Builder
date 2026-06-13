@@ -230,6 +230,38 @@ function firstErrorColumn(errors) {
 }
 
 /**
+ * Splits an import failure's reasons into per-field messages (keyed by the
+ * destination column name) and row-level messages (not attributable to a single
+ * field, e.g. composite candidate-key violations or match/unknown failures), so
+ * the review UI can flag the exact offending input(s) instead of one combined
+ * line.
+ * @param {{reason?:string, detail?:string, column?:string, errors?:Array<{field?:string, message?:string}>}} failure
+ * @param {Function} reasonText - `(failure) => string` friendly, translated reason.
+ * @returns {{byCol: Map<string, string[]>, rowLevel: string[]}}
+ */
+export function collectFailureMessages(failure, reasonText) {
+  const byCol = new Map();
+  const rowLevel = [];
+  const addCol = (col, msg) => {
+    if (!col || !msg) return;
+    if (!byCol.has(col)) byCol.set(col, []);
+    byCol.get(col).push(msg);
+  };
+  if (failure && Array.isArray(failure.errors) && failure.errors.length > 0) {
+    failure.errors.forEach((e) => {
+      if (!e) return;
+      const msg = e.message || '';
+      if (e.field) addCol(e.field, msg);
+      else if (msg) rowLevel.push(msg);
+    });
+  } else if (failure && failure.reason === 'conversion_error' && failure.column) {
+    // Conversion failures carry the offending destination column on `column`.
+    addCol(failure.column, typeof reasonText === 'function' ? reasonText(failure) : (failure.detail || ''));
+  }
+  return { byCol, rowLevel };
+}
+
+/**
  * Escapes a value for safe insertion into an HTML attribute (double-quoted).
  * @param {*} s
  * @returns {string}
@@ -1143,22 +1175,40 @@ export function showImportDialog(st) {
       }
 
       const rowsHtml = currentFailures.map((f, fi) => {
+        // Split the failure into per-field messages and row-level messages so the
+        // exact offending input(s) can be flagged instead of one combined line.
+        const { byCol, rowLevel } = collectFailureMessages(f, reasonText);
         const inputs = fields.map(field => {
           const raw = field.srcIdx < f.srcRow.length ? f.srcRow[field.srcIdx] : '';
-          // Mark the offending field so the shared scroll/focus helper can jump to it.
-          const isBad = f.column && field.destCol === f.column;
+          const msgs = byCol.get(field.destCol) || [];
+          const invalid = msgs.length > 0;
+          const errId = `text-retry-error-${f.index}-${field.srcIdx}`;
+          const errHtml = invalid
+            ? `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${msgs.map(escapeAttr).join(' ')}</span>`
+            : '';
+          // `row-field-validation-error` keeps the shared scroll/focus helper able
+          // to jump to the offending field(s); `import-retry-field-invalid` drives
+          // the per-field error styling.
           return `
-            <label class="import-retry-field${isBad ? ' row-field-validation-error' : ''}">
+            <label class="import-retry-field${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">
               <span class="import-retry-field-label">${escapeAttr(field.destCol)}</span>
-              <input type="text" class="import-retry-input" data-field-idx="${field.srcIdx}" value="${escapeAttr(raw)}" data-testid="input-retry-${f.index}-${field.srcIdx}">
+              <input type="text" class="import-retry-input${invalid ? ' import-retry-input-error' : ''}" data-field-idx="${field.srcIdx}" value="${escapeAttr(raw)}"${invalid ? ` aria-invalid="true" aria-describedby="${errId}"` : ''} data-testid="input-retry-${f.index}-${field.srcIdx}">
+              ${errHtml}
             </label>`;
         }).join('');
+        // Row-level reasons (no single offending field). When NOTHING ties to a
+        // field (e.g. match/unknown failures) fall back to the friendly reason.
+        const headReasons = rowLevel.length > 0
+          ? rowLevel
+          : (byCol.size === 0 ? [reasonText(f)] : []);
+        const reasonHtml = headReasons.length > 0
+          ? `<span class="import-results-reason" data-testid="text-import-failure-reason-${f.index}">${headReasons.map(escapeAttr).join(' ')}</span>`
+          : '';
         return `
           <li class="import-results-row" data-fi="${fi}" data-testid="row-import-failure-${f.index}">
             <div class="import-results-rowhead">
               <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
-              <span class="import-results-reason">${reasonText(f)}</span>
-              ${f.column ? `<span class="import-results-col" data-testid="text-import-failure-col-${f.index}">${tf('relation.import.failure_column_label', { column: escapeAttr(f.column) })}</span>` : ''}
+              ${reasonHtml}
             </div>
             <div class="import-retry-fields">${inputs}</div>
           </li>`;
