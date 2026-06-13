@@ -169,6 +169,67 @@
   min-height: 300px;
 }
 
+.virtual-provenance-banner {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent, var(--primary, #7287fd));
+  background: var(--surface-2, var(--card, rgba(114, 135, 253, 0.06)));
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.virtual-banner-sources {
+  font-weight: 600;
+  color: var(--text, inherit);
+}
+
+.virtual-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.virtual-banner-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.virtual-banner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px);
+}
+
+.virtual-banner-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card, #fff);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs, 0.78em);
+}
+
+.virtual-banner-editable .virtual-banner-chip {
+  border-color: var(--success, #40a02b);
+  color: var(--success, #40a02b);
+}
+
+.virtual-banner-readonly .virtual-banner-chip {
+  border-color: var(--muted, #9ca0b0);
+  color: var(--muted-fg, var(--muted, #6c6f85));
+}
+
+.virtual-banner-none {
+  font-style: italic;
+  opacity: 0.7;
+}
+
 .nested-relation-full-builder {
   display: flex;
   flex-direction: column;

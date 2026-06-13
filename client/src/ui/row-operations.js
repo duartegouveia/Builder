@@ -5,7 +5,7 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
-import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact } from '../core/virtual-relations.js';
+import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
@@ -4523,11 +4523,47 @@ export function showNestedRelationDialog(rowIdx, colIdx, st = state) {
 }
 
 /**
+ * @function buildVirtualProvenanceBanner
+ * @description Builds an informational banner (HTML string) for a virtual relation, listing the
+ * source tables it was joined from and which columns write back (editable) vs which are read-only
+ * (id, grouped, derived, or provenance-lost columns). Returns an empty string for non-virtual
+ * relations. Uses the `relation.virtual.*` i18n keys.
+ * @param {Object} relationData - The relation data object to inspect.
+ * @returns {string} Banner HTML, or '' when the relation is not virtual.
+ */
+function buildVirtualProvenanceBanner(relationData) {
+  if (!relationData || !relationData._virtual) return '';
+  const prov = describeVirtualProvenance(relationData);
+  const sources = (prov.sources || []).filter(Boolean);
+  const editable = prov.editableColumns || [];
+  const readonly = prov.readonlyColumns || [];
+  const none = t('relation.virtual.banner_none');
+  const chip = (name) => `<span class="virtual-banner-chip">${escapeHtml(name)}</span>`;
+  const editableHtml = editable.length ? editable.map(chip).join('') : `<span class="virtual-banner-none">${escapeHtml(none)}</span>`;
+  const readonlyHtml = readonly.length ? readonly.map(chip).join('') : `<span class="virtual-banner-none">${escapeHtml(none)}</span>`;
+  const sourcesText = sources.length ? sources.join(', ') : none;
+  return `
+    <div class="virtual-provenance-banner" data-testid="banner-virtual-provenance">
+      <div class="virtual-banner-sources">🔗 ${escapeHtml(tf('relation.virtual.banner_sources', { sources: sourcesText }))}</div>
+      <div class="virtual-banner-row virtual-banner-editable">
+        <span class="virtual-banner-label">✏️ ${escapeHtml(t('relation.virtual.banner_editable'))}</span>
+        <span class="virtual-banner-chips">${editableHtml}</span>
+      </div>
+      <div class="virtual-banner-row virtual-banner-readonly">
+        <span class="virtual-banner-label">🔒 ${escapeHtml(t('relation.virtual.banner_readonly'))}</span>
+        <span class="virtual-banner-chips">${readonlyHtml}</span>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * @function openNestedRelationDialog
  * @description Low-level function to open a nested relation in a modal dialog overlay. Creates the
  * overlay + dialog DOM structure, initializes a relation builder instance inside it, and sets up
  * close handlers (overlay click, close button, footer button). Cleans up the relation instance
- * on close by unregistering it from `relationInstances`.
+ * on close by unregistering it from `relationInstances`. For virtual relations, prepends a
+ * provenance banner explaining which columns are editable vs read-only.
  * Issue: Hardcoded Portuguese "Fechar" button text — should use `t()`.
  * @param {Object} relationData - The relation data object to display
  */
@@ -4548,6 +4584,7 @@ export function openNestedRelationDialog(relationData) {
       <button class="btn-close-dialog">✕</button>
     </div>
     <div class="nested-relation-content">
+      ${buildVirtualProvenanceBanner(relationData)}
       <div class="nested-relation-builder-container" id="${dialogId}-builder"></div>
     </div>
     <div class="filter-dialog-footer">
