@@ -33,6 +33,7 @@ import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, cal
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
 import { setConditionalDeps } from './core/conditional.js';
+import { setConditionalFormatDeps, matchesFormattingCondition } from './core/conditional-format.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId, getAssociationColumnIndices } from './core/associations.js';
 import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, wouldCreateHierarchyCycle, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
@@ -797,6 +798,10 @@ setConditionalDeps({
   getLookupConfig: getLookupConfig,
   formatValueForViewDisplay: formatValueForViewDisplay,
   showToast: showToast
+});
+
+setConditionalFormatDeps({
+  hasActiveFilter: hasActiveFilter
 });
 
 setAuditDeps({
@@ -1571,30 +1576,6 @@ function applyPersistedColor(colIdx, cell, rowIdx) {
     const textColor = getContrastTextColor(colorItem.color);
     if (textColor) cell.style.color = textColor;
   }
-}
-
-/**
- * Evaluates whether a cell value matches a conditional formatting rule.
- * Supports: equals, gt, gte, lt, lte, isNull, isNotNull, contains, and activeFilter.
- * All numeric comparisons are sequential (multiple conditions AND together).
- * @param {*} value - The cell value
- * @param {object} condition - The condition object with comparison operators
- * @param {string} type - Column type (currently unused but available for type-specific logic)
- * @returns {boolean} True if the value matches the condition
- */
-function matchesFormattingCondition(value, condition, type) {
-  if (condition.activeFilter) return hasActiveFilter();
-  if (condition.equals !== undefined) return value === condition.equals;
-  if (condition.gt !== undefined && value <= condition.gt) return false;
-  if (condition.gte !== undefined && value < condition.gte) return false;
-  if (condition.lt !== undefined && value >= condition.lt) return false;
-  if (condition.lte !== undefined && value > condition.lte) return false;
-  if (condition.isNull) return value === null || value === undefined;
-  if (condition.isNotNull) return value !== null && value !== undefined;
-  if (condition.contains && typeof value === 'string') {
-    return value.toLowerCase().includes(condition.contains.toLowerCase());
-  }
-  return true;
 }
 
 /**
