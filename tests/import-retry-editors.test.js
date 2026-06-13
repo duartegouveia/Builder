@@ -155,37 +155,46 @@ test('boolean column → yes/no dropdown', () => {
   assert.match(html, /<option value="false">No<\/option>/);
 });
 
-test('association column with source records → dropdown of those records (value = record id)', () => {
+test('association column with source records → searchable picker (hidden value = record id)', () => {
   setEntities({
     Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice'], [2, 'Bob']] },
   });
   const st = makeState({ owner: assocAtt('Person', ['name']) });
   const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '', 1);
-  assert.match(html, /<select/);
-  assert.match(html, /class="import-retry-input"/);
-  assert.match(html, /data-field-idx="0"/);
-  // Option value is the counterpart record's id (the foreign key the import
-  // match path expects); the label is the friendly display.
-  assert.match(html, /<option value="1">Alice<\/option>/);
-  assert.match(html, /<option value="2">Bob<\/option>/);
+  // A searchable combobox, not a native <select>.
+  assert.doesNotMatch(html, /<select/);
+  assert.match(html, /class="import-retry-assoc"/);
+  assert.match(html, /import-retry-assoc-search/);
+  // The hidden value carrier keeps the class + field-idx captureEdits reads.
+  assert.match(html, /<input type="hidden" class="import-retry-input" data-field-idx="0"/);
+  // Each record becomes an option whose data-value is the record id and whose
+  // visible/searchable label is the friendly display.
+  assert.match(html, /data-value="1" data-label="Alice">Alice<\/li>/);
+  assert.match(html, /data-value="2" data-label="Bob">Bob<\/li>/);
 });
 
-test('association dropdown marks the current value (record id) as selected', () => {
+test('association picker marks the current value (record id) and pre-fills its label', () => {
   setEntities({
     Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice'], [2, 'Bob']] },
   });
   const st = makeState({ owner: assocAtt('Person', ['name']) });
   const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '2', 1);
-  assert.match(html, /<option value="2" selected>Bob<\/option>/);
+  // Hidden id carries the current value; the search box shows the record label.
+  assert.match(html, /<input type="hidden" class="import-retry-input" data-field-idx="0"[^>]*value="2"/);
+  assert.match(html, /import-retry-assoc-search[^>]*value="Bob"/);
+  assert.match(html, /aria-selected="true" data-value="2" data-label="Bob"/);
 });
 
-test('association dropdown preserves an out-of-list current value', () => {
+test('association picker preserves an out-of-list current value', () => {
   setEntities({
     Person: { columns: { id: 'id', name: 'text' }, items: [[1, 'Alice']] },
   });
   const st = makeState({ owner: assocAtt('Person', ['name']) });
   const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '99', 1);
-  assert.match(html, /<option value="99" selected>99<\/option>/);
+  // The unknown id stays as the hidden value AND as a selected option so it
+  // isn't silently reset.
+  assert.match(html, /<input type="hidden" class="import-retry-input" data-field-idx="0"[^>]*value="99"/);
+  assert.match(html, /aria-selected="true" data-value="99" data-label="99">99<\/li>/);
 });
 
 test('association column with NO source records → text input fallback (value preserved)', () => {
@@ -194,7 +203,7 @@ test('association column with NO source records → text input fallback (value p
   });
   const st = makeState({ owner: assocAtt('Person', ['name']) });
   const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, 'keep-me', 1);
-  assert.doesNotMatch(html, /<select/);
+  assert.doesNotMatch(html, /import-retry-assoc/);
   assert.match(html, /<input type="text"/);
   assert.match(html, /value="keep-me"/);
 });
@@ -203,7 +212,7 @@ test('association column whose counterpart entity is missing → text input fall
   setEntities({});
   const st = makeState({ owner: assocAtt('Person', ['name']) });
   const html = buildRetryInputHtml(st, { srcIdx: 0, destCol: 'owner', kind: 'association' }, '', 1);
-  assert.doesNotMatch(html, /<select/);
+  assert.doesNotMatch(html, /import-retry-assoc/);
   assert.match(html, /<input type="text"/);
 });
 

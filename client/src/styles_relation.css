@@ -6250,6 +6250,74 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--danger, var(--red-500, #e53935));
 }
 
+/* Searchable association picker (import retry step) */
+.import-retry-assoc {
+  position: relative;
+  display: flex;
+}
+
+.import-retry-assoc-search {
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border-color, var(--slate-600));
+  border-radius: 6px;
+  background: var(--input-bg, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: var(--text-base);
+}
+
+.import-retry-assoc-search:focus {
+  outline: none;
+  border-color: var(--blue-400, var(--primary-400));
+}
+
+.import-retry-assoc-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--bg-secondary, var(--slate-800));
+  border: 1px solid var(--border-color, var(--slate-600));
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.import-retry-assoc-list[hidden] {
+  display: none;
+}
+
+.import-retry-assoc-option {
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.import-retry-assoc-option[hidden] {
+  display: none;
+}
+
+.import-retry-assoc-option:hover,
+.import-retry-assoc-option-active {
+  background: var(--hover-bg, var(--slate-700));
+}
+
+.import-retry-assoc-option[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--blue-400, var(--primary-400));
+}
+
 .import-dropzone {
   border: 2px dashed var(--border-color, var(--slate-600));
   border-radius: 8px;

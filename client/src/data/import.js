@@ -450,19 +450,41 @@ export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
     assocRecords = null;
   }
   if (Array.isArray(assocRecords) && assocRecords.length) {
-    const hasCurrent = assocRecords.some(o => String(o.value) === rawStr);
-    let html = `<select ${idAttrs}>`;
-    html += `<option value=""${rawStr === '' ? ' selected' : ''}></option>`;
-    if (!hasCurrent && rawStr !== '') {
-      html += `<option value="${escapeAttr(rawStr)}" selected>${escapeAttr(rawStr)}</option>`;
+    // Searchable combobox: a visible text input filters the record list by its
+    // display label, while a sibling hidden input carries the picked record id.
+    // The hidden input keeps the `import-retry-input` class + `data-field-idx` so
+    // captureEdits reads the id back exactly as it did from the old <select>.
+    const current = assocRecords.find(o => String(o.value) === rawStr);
+    // Pre-fill the search box with the current record's label (or the raw id when
+    // it isn't among the offered records) so an existing pick stays visible.
+    const currentLabel = current ? current.label : (rawStr !== '' ? rawStr : '');
+    const tt = (k, fb) => { try { const v = window.t && window.t(k); return v && v !== k ? v : fb; } catch (e) { return fb; } };
+    const placeholder = tt('relation.import.assoc_search_placeholder', 'Search record...');
+    const noneLabel = tt('relation.import.assoc_none', '(none)');
+    const noMatch = tt('relation.import.assoc_no_match', 'No matches');
+    const searchCls = `import-retry-assoc-search${invalid ? ' import-retry-input-error' : ''}`;
+    const searchId = `search-retry-${rowIndex}-${field.srcIdx}`;
+
+    let opts = `<li class="import-retry-assoc-option" role="option" data-value="" data-label="">${escapeAttr(noneLabel)}</li>`;
+    // Preserve a current value that isn't among the offered records so the user
+    // can still see (and keep) it rather than having it silently reset.
+    if (!current && rawStr !== '') {
+      opts += `<li class="import-retry-assoc-option" role="option" aria-selected="true" data-value="${escapeAttr(rawStr)}" data-label="${escapeAttr(rawStr)}">${escapeAttr(rawStr)}</li>`;
     }
     assocRecords.forEach(o => {
       const val = String(o.value);
-      const sel = val === rawStr ? ' selected' : '';
-      html += `<option value="${escapeAttr(val)}"${sel}>${escapeAttr(o.label)}</option>`;
+      const sel = val === rawStr ? ' aria-selected="true"' : '';
+      opts += `<li class="import-retry-assoc-option" role="option"${sel} data-value="${escapeAttr(val)}" data-label="${escapeAttr(o.label)}">${escapeAttr(o.label)}</li>`;
     });
-    html += `</select>`;
-    return html;
+
+    // The hidden input is the value carrier captureEdits reads; the search input
+    // carries the error styling + aria so the per-field error UI stays visible.
+    const ariaSearch = invalid ? ` aria-invalid="true" aria-describedby="${errId}"` : '';
+    return `<div class="import-retry-assoc" data-testid="picker-retry-${rowIndex}-${field.srcIdx}">`
+      + `<input type="text" class="${searchCls}" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(currentLabel)}" data-testid="${searchId}"${ariaSearch}>`
+      + `<input type="hidden" class="import-retry-input" data-field-idx="${field.srcIdx}" data-testid="input-retry-${rowIndex}-${field.srcIdx}" value="${escapeAttr(rawStr)}">`
+      + `<ul class="import-retry-assoc-list" role="listbox" data-empty-label="${escapeAttr(noMatch)}" hidden>${opts}</ul>`
+      + `</div>`;
   }
 
   // Type-specific inputs for kinds without an option set. `field.kind` is the
@@ -486,6 +508,109 @@ export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
     return `<input type="text" ${idAttrs} value="${escapeAttr(rawStr)}">`;
   }
   return `<input type="text" ${idAttrs} value="${escapeAttr(rawStr)}">`;
+}
+
+
+/**
+ * Wires up the searchable association combobox(es) emitted by
+ * {@link buildRetryInputHtml} inside a freshly-rendered review container.
+ *
+ * Each `.import-retry-assoc` holds a visible search input, a hidden value input
+ * (the `.import-retry-input` captureEdits reads), and a `<ul>` of options. This
+ * function makes the search input filter the options by their `data-label`,
+ * lets the user pick one with mouse or keyboard, and writes the chosen record's
+ * id into the hidden input. Typing a label that exactly matches an option also
+ * resolves the id, so a user can type-and-tab without an explicit click; any
+ * other typed text clears the id (so a stale pick is never silently kept).
+ *
+ * Idempotent: pickers already wired (flagged via `dataset.wired`) are skipped,
+ * so it is safe to call after every re-render.
+ *
+ * @param {HTMLElement} root - The container holding the rendered review rows.
+ */
+export function wireRetryAssocPickers(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  root.querySelectorAll('.import-retry-assoc').forEach(picker => {
+    if (picker.dataset && picker.dataset.wired === '1') return;
+    const search = picker.querySelector('.import-retry-assoc-search');
+    const hidden = picker.querySelector('.import-retry-input');
+    const list = picker.querySelector('.import-retry-assoc-list');
+    if (!search || !hidden || !list) return;
+    if (picker.dataset) picker.dataset.wired = '1';
+
+    const options = Array.from(list.querySelectorAll('.import-retry-assoc-option'));
+    let activeIdx = -1;
+
+    const visibleOptions = () => options.filter(o => !o.hidden);
+    function clearActive() {
+      options.forEach(o => o.classList.remove('import-retry-assoc-option-active'));
+    }
+    function setActive(idx) {
+      clearActive();
+      const vis = visibleOptions();
+      if (idx < 0 || idx >= vis.length) { activeIdx = -1; return; }
+      activeIdx = idx;
+      const el = vis[idx];
+      el.classList.add('import-retry-assoc-option-active');
+      if (typeof el.scrollIntoView === 'function') {
+        try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* jsdom */ }
+      }
+    }
+    function open() { list.hidden = false; search.setAttribute('aria-expanded', 'true'); }
+    function close() { list.hidden = true; search.setAttribute('aria-expanded', 'false'); activeIdx = -1; clearActive(); }
+
+    // Filters the option list by the current query and resolves the hidden id
+    // when the typed text exactly matches a label (case-insensitive). The
+    // "(none)" option is always shown so the user can clear the value.
+    function applyFilter() {
+      const q = search.value.trim().toLowerCase();
+      let exactVal = null;
+      let exactSeen = false;
+      options.forEach(o => {
+        const isNone = (o.getAttribute('data-value') || '') === '';
+        const label = (o.getAttribute('data-label') || '').toLowerCase();
+        const match = isNone || q === '' || label.includes(q);
+        o.hidden = !match;
+        if (!isNone && q !== '' && label === q && !exactSeen) { exactVal = o.getAttribute('data-value'); exactSeen = true; }
+      });
+      // Reflect the typed text in the hidden id: exact label → its id, blank →
+      // cleared, anything else → cleared (forces an explicit pick).
+      hidden.value = q === '' ? '' : (exactVal != null ? exactVal : '');
+    }
+
+    function choose(opt) {
+      if (!opt) return;
+      const val = opt.getAttribute('data-value') || '';
+      hidden.value = val;
+      search.value = val === '' ? '' : (opt.getAttribute('data-label') || '');
+      options.forEach(o => o.setAttribute('aria-selected', o === opt ? 'true' : 'false'));
+      close();
+    }
+
+    search.addEventListener('focus', () => { applyFilter(); open(); });
+    search.addEventListener('input', () => { applyFilter(); open(); setActive(-1); });
+    search.addEventListener('blur', () => { setTimeout(close, 150); });
+    search.addEventListener('keydown', (e) => {
+      const vis = visibleOptions();
+      if (e.key === 'ArrowDown') {
+        e.preventDefault(); if (list.hidden) open();
+        setActive(activeIdx < vis.length - 1 ? activeIdx + 1 : 0);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault(); if (list.hidden) open();
+        setActive(activeIdx > 0 ? activeIdx - 1 : vis.length - 1);
+      } else if (e.key === 'Enter') {
+        if (!list.hidden && activeIdx >= 0 && activeIdx < vis.length) { e.preventDefault(); choose(vis[activeIdx]); }
+      } else if (e.key === 'Escape') {
+        if (!list.hidden) { e.preventDefault(); close(); }
+      }
+    });
+
+    // mousedown (not click) so the option is chosen before the input's blur
+    // closes the list.
+    options.forEach(opt => {
+      opt.addEventListener('mousedown', (e) => { e.preventDefault(); choose(opt); });
+    });
+  });
 }
 
 
@@ -1604,6 +1729,10 @@ export function showImportDialog(st) {
         const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
         if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); finalizeImport(flow, readyRows, currentFailures.length); });
       }
+
+      // Make every searchable association picker in the freshly-rendered rows
+      // type-to-filter and pick-able (writing the record id into its hidden input).
+      wireRetryAssocPickers(body);
 
       // Jump to the first rejected row's offending field (mirrors the save flow),
       // scrolling it into view and focusing it so the user can fix it immediately.
