@@ -12,6 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { dataTable, sortFilter, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -85,6 +86,11 @@ const demonstrativo = {
         en: 'Start by relating the tool to the audience’s daily work before going into detail.',
       },
       method: { pt: 'Abra a relação de produtos do exemplo e mostre a tabela real.', en: 'Open the sample products relation and show the real table.' },
+      image: {
+        svg: dataTable,
+        alt: { pt: 'Tabela com cabeçalho e linhas de dados tipados.', en: 'Table with a header and rows of typed data.' },
+        caption: { pt: 'Dados em linhas e colunas tipadas.', en: 'Data in typed rows and columns.' },
+      },
       seconds: 60,
     },
     {
@@ -130,6 +136,11 @@ const demonstrativo = {
         en: 'Show the "In stock = true" filter live.',
       },
       method: { pt: 'Combine ordenação + filtro e comente o resultado em voz alta.', en: 'Combine sort + filter and narrate the result out loud.' },
+      image: {
+        svg: sortFilter,
+        alt: { pt: 'Barras ordenadas ao lado de um funil de filtragem.', en: 'Sorted bars next to a filtering funnel.' },
+        caption: { pt: 'Ordenar reorganiza; filtrar reduz ao que interessa.', en: 'Sorting reorders; filtering narrows to what matters.' },
+      },
       seconds: 90,
     },
     {
@@ -183,6 +194,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: dataTable,
+        alt: { pt: 'Tabela com cabeçalho e linhas de dados tipados.', en: 'Table with a header and rows of typed data.' },
+        caption: { pt: 'Linhas são registos; colunas são atributos tipados.', en: 'Rows are records; columns are typed attributes.' },
+      },
       seconds: 60,
     },
     {
@@ -261,6 +277,11 @@ const desafio = {
       notes: {
         pt: 'Resposta: Mochila (24,90). Peça que confirmem entre si.',
         en: 'Answer: Backpack (24.90). Ask them to confirm with each other.',
+      },
+      image: {
+        svg: target,
+        alt: { pt: 'Alvo com uma seta a apontar ao centro.', en: 'Target with an arrow pointing to the centre.' },
+        caption: { pt: 'Um desafio de cada vez, com objetivo claro.', en: 'One challenge at a time, with a clear goal.' },
       },
       seconds: 180,
     },
@@ -341,6 +362,11 @@ const grupo = {
         en: 'Assign a different category to each group (Stationery, Accessories, Electronics).',
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        caption: { pt: 'Piloto, Navegador e Relator em cada equipa.', en: 'Pilot, Navigator and Reporter in each team.' },
+      },
       seconds: 120,
     },
     {

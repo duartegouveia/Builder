@@ -138,10 +138,19 @@ export function mountDeck(deck, options) {
     }
     cols.append(bodyCol);
 
-    if (slide.image && slide.image.src) {
+    if (slide.image && (slide.image.svg || slide.image.src)) {
       const fig = el('figure', 'mat-slide__figure');
-      const img = el('img', 'mat-slide__image', { src: slide.image.src, alt: L(slide.image.alt, lang) || '' });
-      fig.append(img);
+      const altText = L(slide.image.alt, lang) || '';
+      if (slide.image.svg) {
+        const markup = typeof slide.image.svg === 'function' ? slide.image.svg() : slide.image.svg;
+        const wrapAttrs = { html: markup };
+        if (altText) { wrapAttrs.role = 'img'; wrapAttrs['aria-label'] = altText; }
+        else { wrapAttrs['aria-hidden'] = 'true'; }
+        fig.append(el('div', 'mat-slide__svg', wrapAttrs));
+      } else {
+        const img = el('img', 'mat-slide__image', { src: slide.image.src, alt: altText });
+        fig.append(img);
+      }
       if (slide.image.caption) fig.append(el('figcaption', null, { text: L(slide.image.caption, lang) }));
       cols.append(fig);
     }

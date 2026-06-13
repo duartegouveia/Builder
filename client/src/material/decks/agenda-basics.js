@@ -13,6 +13,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { calendarGrid, drilldown, multiCalendar, target, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -84,6 +85,11 @@ const demonstrativo = {
         en: 'Cycle through the five modes live and comment on what each is for.',
       },
       method: { pt: 'Alterne entre os cinco modos mostrando a mesma data em cada um.', en: 'Switch between the five modes showing the same date in each.' },
+      image: {
+        svg: calendarGrid,
+        alt: { pt: 'Calendário de mês com o dia atual destacado.', en: 'Month calendar with the current day highlighted.' },
+        caption: { pt: 'Do ano ao dia, com o dia atual destacado.', en: 'From the year to the day, with today highlighted.' },
+      },
       seconds: 120,
     },
     {
@@ -99,6 +105,11 @@ const demonstrativo = {
         en: 'Stress that drilling down always keeps the chosen date in focus.',
       },
       method: { pt: 'Parta do ano e desça até um dia concreto, clique a clique.', en: 'Start from the year and drill down to a specific day, click by click.' },
+      image: {
+        svg: drilldown,
+        alt: { pt: 'Três quadros do ano ao dia, com setas a aprofundar.', en: 'Three frames from year to day, with drill-down arrows.' },
+        caption: { pt: 'Ano → mês → dia, mantendo o contexto.', en: 'Year → month → day, keeping the context.' },
+      },
       seconds: 120,
     },
     {
@@ -129,6 +140,11 @@ const demonstrativo = {
         en: 'Switch the calendar system live and show how the date changes representation.',
       },
       method: { pt: 'Selecione dois ou três calendários e leia a mesma data em cada um.', en: 'Pick two or three calendars and read the same date in each.' },
+      image: {
+        svg: multiCalendar,
+        alt: { pt: 'Várias páginas de calendário sobrepostas a marcar a mesma data.', en: 'Several overlapping calendar pages marking the same date.' },
+        caption: { pt: 'A mesma data em 12 sistemas de calendário.', en: 'The same date across 12 calendar systems.' },
+      },
       seconds: 90,
     },
   ],
@@ -168,6 +184,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: calendarGrid,
+        alt: { pt: 'Calendário de mês com o dia atual destacado.', en: 'Month calendar with the current day highlighted.' },
+        caption: { pt: 'A vista certa para a escala certa.', en: 'The right view for the right scale.' },
+      },
       seconds: 60,
     },
     {
@@ -246,6 +267,11 @@ const desafio = {
       notes: {
         pt: 'Resposta: tipicamente 3 (ano → mês → dia, ou via semana). Peça que comparem caminhos.',
         en: 'Answer: typically 3 (year → month → day, or via week). Ask them to compare paths.',
+      },
+      image: {
+        svg: drilldown,
+        alt: { pt: 'Três quadros do ano ao dia, com setas a aprofundar.', en: 'Three frames from year to day, with drill-down arrows.' },
+        caption: { pt: 'Aprofunde do ano até ao dia escolhido.', en: 'Drill down from the year to the chosen day.' },
       },
       seconds: 240,
     },
@@ -326,6 +352,11 @@ const grupo = {
         en: 'Assign a different calendar system to each group and fix a common date.',
       },
       method: { pt: 'Defina papéis claros e a data comum antes de abrir a ferramenta.', en: 'Set clear roles and the common date before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        caption: { pt: 'Cada equipa analisa um calendário diferente.', en: 'Each team analyses a different calendar.' },
+      },
       seconds: 120,
     },
     {

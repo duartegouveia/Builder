@@ -12,6 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
+import { keyboardKeys, searchGlass, transliterate, team } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -68,6 +69,11 @@ const demonstrativo = {
         en: 'Ask the audience which characters they usually struggle to type (e.g. ©, €, π).',
       },
       method: { pt: 'Abra o Teclado Virtual do exemplo e mostre o ecrã principal.', en: 'Open the sample Virtual Keyboard and show the main screen.' },
+      image: {
+        svg: keyboardKeys,
+        alt: { pt: 'Teclado com teclas a mostrar símbolos Unicode.', en: 'Keyboard with keys showing Unicode symbols.' },
+        caption: { pt: 'Qualquer carácter Unicode à distância de um clique.', en: 'Any Unicode character one click away.' },
+      },
       seconds: 60,
     },
     {
@@ -113,6 +119,11 @@ const demonstrativo = {
         en: 'Demonstrate that "alpha" produces α and that the result is copyable.',
       },
       method: { pt: 'Escreva "alpha beta" em modo transliteração e copie o resultado.', en: 'Type "alpha beta" in transliteration mode and copy the result.' },
+      image: {
+        svg: transliterate,
+        alt: { pt: '"abc" em latim transformado em "αβγ" em grego.', en: 'Latin "abc" turning into Greek "αβγ".' },
+        caption: { pt: 'Escreva em latim, obtenha outro alfabeto.', en: 'Type in Latin, get another script.' },
+      },
       seconds: 90,
     },
     {
@@ -166,6 +177,11 @@ const expositivo = {
         en: 'Speak in a flowing way; leave details for the handout.',
       },
       method: { pt: 'Exponha sem interagir com a ferramenta; ritmo rápido.', en: 'Present without interacting with the tool; keep the pace quick.' },
+      image: {
+        svg: keyboardKeys,
+        alt: { pt: 'Teclado com teclas a mostrar símbolos Unicode.', en: 'Keyboard with keys showing Unicode symbols.' },
+        caption: { pt: 'Caracteres organizados em categorias e blocos.', en: 'Characters organised into categories and blocks.' },
+      },
       seconds: 60,
     },
     {
@@ -272,6 +288,11 @@ const desafio = {
         pt: 'Resposta exemplo: pesquisar "smiling" → 😀. Confirme que a cópia funciona.',
         en: 'Example answer: search "smiling" → 😀. Confirm copying works.',
       },
+      image: {
+        svg: searchGlass,
+        alt: { pt: 'Lupa a destacar um carácter entre vários.', en: 'Magnifier highlighting one character among many.' },
+        caption: { pt: 'Pesquise pelo nome para encontrar o carácter certo.', en: 'Search by name to find the right character.' },
+      },
       seconds: 180,
     },
     {
@@ -325,6 +346,11 @@ const grupo = {
         en: 'Assign a different script to each group (Greek, Cyrillic, Hebrew, Japanese…).',
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
+      image: {
+        svg: team,
+        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        caption: { pt: 'Cada equipa escreve num alfabeto diferente.', en: 'Each team writes in a different script.' },
+      },
       seconds: 120,
     },
     {

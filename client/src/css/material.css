@@ -325,7 +325,18 @@ body.mat-deck-open { overflow: hidden; }
 
 .mat-slide__figure { margin: 0; }
 .mat-slide__image { width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border); }
-.mat-slide__figure figcaption { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2); }
+.mat-slide__svg {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.mat-slide__svg .mat-illus { width: 100%; height: auto; max-height: 320px; }
+.mat-slide__figure figcaption { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2); text-align: center; }
 
 .mat-slide__method {
   display: flex;
