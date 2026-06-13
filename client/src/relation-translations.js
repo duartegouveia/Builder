@@ -40,13 +40,11 @@
  *   Notable conflict: `relation.rowops.view` — first occurrence has pt:"Visualizar",
  *   second (winner) has pt:"Ver".
  *
- * ### Missing languages (163 keys have pt-only, no en/es/fr/it/de)
- *   These are mostly newer entries added without full translation coverage.
- *   Affected namespaces include: integrity (error_count, warning_count, info_count),
- *   import (file_info), filter (dialog_title), multi (8+ keys), file, confirm,
- *   kind.*, analysis.*, structure.*, savedviews.*, cards.*, statistics.*, ai.*,
- *   hierarchy.*, advsearch.*, toast.*, and others.
- *   The fallback chain ensures these keys still resolve (pt is the last fallback).
+ * ### Missing languages (RESOLVED — every key now has all six languages)
+ *   Previously ~163 keys were pt-only and silently fell back to Portuguese for
+ *   non-pt users. All have since been filled in for en/es/fr/it/de.
+ *   A guard test locks this down: any key added without all six languages fails.
+ *   @see tests/translation-coverage-all.test.js
  *
  * ### Inconsistent key naming
  *   Some keys use singular nouns (`relation.dialog.record`) while others use
