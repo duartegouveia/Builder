@@ -14,19 +14,22 @@
  *   - pointer cells use positive auto-increment ids while association cells use
  *     the negative-id (local/unsaved) convention.
  *
- * Two entry points exercise the same reference helpers:
+ * Three entry points exercise the same reference helpers:
  *   - Top-level pointer columns flow through `generateDemoDataForEntity` directly
  *     (resolveColumnKind keeps `pointer` as its own kind).
  *   - Association columns resolve to the internal `relation` kind via ATT_KIND_MAP,
- *     so a *top-level* association column is classified/skipped as `relation`
- *     (locked in by the "top-level association" test below). The association branch
- *     of the reference generator is instead reached through a bundle member, whose
- *     kind is read straight from `attribute_kind` — that is the route exercised here.
+ *     so a *top-level* association column never resolves to the literal
+ *     `association`. The demo generator detects it structurally instead, via
+ *     `resolveReferenceKind` (kind `relation` + `isAssociationAtt(att)` →
+ *     `association`), so top-level association columns are generated as references
+ *     just like pointers.
+ *   - The same association branch is also reachable through a bundle member, whose
+ *     kind is read straight from `attribute_kind` (no structural detection needed).
  *
  * The reference resolution deps (`getPointerConfig`, `getAssociationConfig`,
- * `all_entities`) are injected via `setDemoDeps`, mirroring the pattern in
- * tests/demo-bundle-generation.test.js, so the same dependency path the Relation
- * Builder uses at runtime is exercised here.
+ * `isAssociationAtt`, `all_entities`) are injected via `setDemoDeps`, mirroring the
+ * pattern in tests/demo-bundle-generation.test.js, so the same dependency path the
+ * Relation Builder uses at runtime is exercised here.
  */
 
 import test from 'node:test';
@@ -55,7 +58,12 @@ const BASE_DEPS = {
   getMultiBaseType,
   isAuditAtt: () => false,
   getAuditKind: () => null,
-  getColumnOptions: () => ({})
+  getColumnOptions: () => ({}),
+  // Mirrors core/associations.js isAssociationAtt and the runtime setDemoDeps
+  // wiring, so a top-level association column (resolved kind `relation`) is
+  // detected structurally and generated as a reference instead of skipped.
+  isAssociationAtt: (att) =>
+    !!(att && Array.isArray(att.attribute_kind) && att.attribute_kind.includes('association'))
 };
 
 /** Installs the base deps plus any reference-resolution overrides for one test. */
@@ -246,9 +254,11 @@ test('a pointer column with multiple targets pulls foreign keys from every loade
 
 /* ===================== association (bundle-member route) ================== */
 /*
- * `association` resolves to the internal `relation` kind, so it only reaches the
- * reference generator through a bundle member (whose kind is read straight from
- * attribute_kind). These tests exercise that association branch.
+ * `association` resolves to the internal `relation` kind. Through a bundle member
+ * its kind is read straight from attribute_kind (no structural detection), so
+ * these tests exercise the association branch via that route. The top-level
+ * association route (structural detection via isAssociationAtt) is covered further
+ * below.
  */
 
 /** Builds a relation state with a bundle column `profile` holding one association member. */
@@ -391,9 +401,9 @@ test('getColumnGenerationInfo skips a pointer column with no loaded targets', ()
   }
 });
 
-test('a top-level association column resolves to the relation kind and is skipped', () => {
-  // association → relation via ATT_KIND_MAP, so a top-level association column is
-  // never generated as a reference; it is skipped like any other relation column.
+test('getColumnGenerationInfo generates a resolvable top-level association column', () => {
+  // association → relation via ATT_KIND_MAP, so it is detected structurally
+  // (isAssociationAtt) and classified generate/reference, just like a pointer.
   withDeps({
     all_entities: { Person: entityWithIds(['3']) },
     getAssociationConfig: () => ({
@@ -403,13 +413,145 @@ test('a top-level association column resolves to the relation kind and is skippe
     })
   });
   try {
-    const att = { attribute_kind: ['association'] };
-    const st = { relation: { columns: { id: 'id', ref: att }, items: [] }, columnAtts: [null, att] };
-    const rows = generateDemoDataForEntity(st, 1);
-    assert.equal(rows[0][1], null, 'top-level association cell is left empty');
-    const info = getColumnGenerationInfo(st);
-    assert.ok(info.skip.some((c) => c.name === 'ref'), 'top-level association column is skipped');
-    assert.ok(!info.generate.some((c) => c.name === 'ref'), 'not classified as generate');
+    const info = getColumnGenerationInfo(makeTopLevelAssocState());
+    const ref = info.generate.find((c) => c.name === 'ref');
+    assert.ok(ref && ref.reference === true, 'resolvable top-level association is classified generate/reference');
+    assert.ok(!info.skip.some((c) => c.name === 'ref'), 'not also marked skip');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('getColumnGenerationInfo skips a top-level association column with no loaded targets', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds([]) },
+    getAssociationConfig: () => ({
+      cardinality_min: 0,
+      cardinality_max: 1,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  });
+  try {
+    const info = getColumnGenerationInfo(makeTopLevelAssocState());
+    const skipped = info.skip.find((c) => c.name === 'ref');
+    assert.ok(skipped && skipped.reason === 'reference', 'unresolvable top-level association classified skip/reference');
+    assert.ok(!info.generate.some((c) => c.name === 'ref'), 'not also marked generate');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+/* ===================== association (top-level route) ====================== */
+/*
+ * A top-level association column resolves to the internal `relation` kind, so the
+ * demo generator detects it structurally (resolveReferenceKind: relation +
+ * isAssociationAtt → association) and generates it as a reference. These tests
+ * lock in that top-level association columns now get sample links — the bug fixed
+ * here was that they were previously skipped, leaving the cells empty.
+ */
+
+/** Builds a relation state with an id column plus one top-level association column `ref`. */
+function makeTopLevelAssocState() {
+  const att = { attribute_kind: ['association'] };
+  return {
+    relation: { columns: { id: 'id', ref: att }, items: [] },
+    columnAtts: [null, att]
+  };
+}
+
+/** Generate one row and return its top-level association cell (column index 1). */
+function generateTopLevelAssocCell() {
+  const rows = generateDemoDataForEntity(makeTopLevelAssocState(), 1);
+  assert.equal(rows.length, 1, 'one row generated');
+  return rows[0][1];
+}
+
+test('top-level association column is populated when counterpart entity has loaded records', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds(['3']) },
+    getAssociationConfig: () => ({
+      cardinality_min: 1,
+      cardinality_max: 1,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  });
+  try {
+    const cell = generateTopLevelAssocCell();
+    assert.ok(cell && typeof cell === 'object', 'association cell is a nested relation object');
+    assert.ok(Array.isArray(cell.items) && cell.items.length >= 1, 'has at least one reference');
+    const row = cell.items[0];
+    assert.ok(row.includes('Person'), 'reference points at the configured entity');
+    assert.ok(row.includes('3'), 'foreign key is a real loaded id');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('top-level association column is null when the counterpart entity has no loaded records', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds([]) },
+    getAssociationConfig: () => ({
+      cardinality_min: 0,
+      cardinality_max: 1,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  });
+  try {
+    assert.equal(generateTopLevelAssocCell(), null, 'no records → cell left null');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('top-level association column is null when no counterpart config is available', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds(['3']) },
+    getAssociationConfig: () => null
+  });
+  try {
+    assert.equal(generateTopLevelAssocCell(), null, 'no config → cell left null');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('top-level association reference count stays within cardinality_min/cardinality_max bounds', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds(['1', '2', '3', '4', '5']) },
+    getAssociationConfig: () => ({
+      cardinality_min: 2,
+      cardinality_max: 3,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  });
+  try {
+    const rows = generateDemoDataForEntity(makeTopLevelAssocState(), 60);
+    for (const row of rows) {
+      const cell = row[1];
+      assert.ok(cell && Array.isArray(cell.items), 'each cell is a populated relation');
+      assert.ok(cell.items.length >= 2 && cell.items.length <= 3,
+        `count ${cell.items.length} within [2,3]`);
+    }
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('top-level association items use the negative-id convention and a real counterpart fk', () => {
+  withDeps({
+    all_entities: { Person: entityWithIds(['1', '2', '3']) },
+    getAssociationConfig: () => ({
+      cardinality_min: 3,
+      cardinality_max: 3,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  });
+  try {
+    const cell = generateTopLevelAssocCell();
+    for (const it of cell.items) {
+      assert.ok(Number(it[0]) < 0, 'association row id is negative');
+      assert.ok(['1', '2', '3'].includes(it[2]), 'fk is a real loaded id');
+    }
   } finally {
     restoreBaseDeps();
   }
