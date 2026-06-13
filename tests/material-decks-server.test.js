@@ -75,6 +75,15 @@ async function del(base, username, id) {
   return res.json();
 }
 
+async function favorite(base, username, id, fav) {
+  const res = await fetch(base + '/api/decks/' + encodeURIComponent(id) + '/favorite', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, favorite: fav }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
 test('decks router: posted deck is persisted and returned on a later GET', async () => {
   const { server, base } = await startServer();
   try {
@@ -178,6 +187,111 @@ test('decks router: malformed deck payloads are rejected', async () => {
     const noSlides = await post(base, 'ana', { id: 'd1', title: { pt: 'x', en: 'x' }, slides: [] });
     assert.equal(noSlides.status, 400);
     assert.equal((await list(base, 'ana')).length, 0);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: a colleague can favorite a shared deck and the owner sees the count', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+
+    // Beo favorites Ana's shared deck.
+    const fav = await favorite(base, 'beo', 'shared1', true);
+    assert.equal(fav.status, 200);
+    assert.equal(fav.body.ok, true);
+    assert.equal(fav.body.count, 1);
+    assert.equal(fav.body.favorited, true);
+
+    // The owner sees the aggregate count but is not herself a favoriter.
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteCount, 1);
+    assert.equal(anaDecks[0]._favorited, false);
+
+    // Beo sees his own star reflected.
+    const beoDecks = await list(base, 'beo');
+    assert.equal(beoDecks[0]._favoriteCount, 1);
+    assert.equal(beoDecks[0]._favorited, true);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: favoriting is idempotent and counts distinct teachers', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+
+    await favorite(base, 'beo', 'shared1', true);
+    const again = await favorite(base, 'beo', 'shared1', true); // same teacher again
+    assert.equal(again.body.count, 1, 'a repeat star does not double-count');
+
+    const cyd = await favorite(base, 'cyd', 'shared1', true); // a second teacher
+    assert.equal(cyd.body.count, 2);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: un-favoriting removes the star and decrements the count', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+    await favorite(base, 'cyd', 'shared1', true);
+
+    const off = await favorite(base, 'beo', 'shared1', false);
+    assert.equal(off.body.count, 1);
+    assert.equal(off.body.favorited, false);
+
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteCount, 1);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: a deck not visible to the user cannot be favorited', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('priv')); // private, not shared
+    const fav = await favorite(base, 'beo', 'priv', true);
+    assert.equal(fav.status, 400);
+    assert.equal(fav.body.ok, false);
+    assert.equal(fav.body.error, 'not_found');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: deleting a deck clears its favorites (no stale count on re-create)', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+    await del(base, 'ana', 'shared1');
+
+    // Re-create the same id; the old favorite must not survive.
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteCount, 0);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: an owner re-saving the deck preserves existing stars', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+
+    // Owner edits/re-saves the deck.
+    await post(base, 'ana', makeDeck('shared1', { _shared: true, title: { pt: 'V2', en: 'V2' } }));
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0].title.pt, 'V2');
+    assert.equal(anaDecks[0]._favoriteCount, 1, 'stars survive a re-save');
   } finally {
     await stopServer(server);
   }

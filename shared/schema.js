@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, jsonb, bigint } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, jsonb, bigint, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 
 export const users = pgTable("users", {
@@ -25,3 +25,18 @@ export const decks = pgTable("decks", {
   data: jsonb("data").notNull(),
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
+
+/**
+ * Per-teacher favorites ("stars") on shared decks. One row per (deck, teacher):
+ * a teacher who stars a colleague's shared deck adds a row; un-starring removes
+ * it. The aggregate count a deck owner sees ("favorited by N colleagues") is
+ * just the number of rows for that deck id. Kept as its own table — rather than
+ * a counter on the deck — so favoriting is idempotent and survives the deck
+ * being re-saved by its owner. See server/decks/storage.js.
+ */
+export const deckFavorites = pgTable("deck_favorites", {
+  deckId: text("deck_id").notNull(),
+  username: text("username").notNull(),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.deckId, t.username] }),
+}));

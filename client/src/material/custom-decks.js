@@ -165,6 +165,15 @@ export function normalizeDeck(raw) {
     deck._owner = raw._owner.trim();
   }
 
+  // Favorite signals (runtime-only projections from the server's deck_favorites
+  // table): `_favoriteCount` is how many teachers starred the deck and
+  // `_favorited` is whether the current viewer has. Preserved through
+  // normalisation so the cache keeps them and the card can render the count /
+  // star state without a server round-trip.
+  const favCount = Number(raw._favoriteCount);
+  if (Number.isFinite(favCount) && favCount > 0) deck._favoriteCount = Math.round(favCount);
+  if (raw._favorited === true) deck._favorited = true;
+
   const subtitle = toBilingual(raw.subtitle);
   if (hasText(subtitle)) deck.subtitle = subtitle;
 
@@ -271,6 +280,42 @@ function pushDeckToServer(deck) {
   } catch (_) { /* offline: cache still holds the truth */ }
 }
 
+/**
+ * Posts a favorite toggle to the server and reconciles the cached count with the
+ * authoritative response. Fire-and-forget for the network leg (the cache was
+ * already updated optimistically), but when the server replies we trust its
+ * count/favorited and persist it so a refresh stays consistent.
+ * @param {string} id
+ * @param {boolean} favorite
+ */
+function pushFavoriteToServer(id, favorite) {
+  if (!canFetch()) return;
+  try {
+    fetch('/api/decks/' + encodeURIComponent(id) + '/favorite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: getUsername(), favorite }),
+    })
+      .then((res) => (res && res.ok) ? res.json() : null)
+      .then((data) => {
+        if (!data || data.ok !== true) return;
+        const decks = getCustomDecks();
+        const idx = decks.findIndex((d) => d.id === id);
+        if (idx < 0) return;
+        applyFavoriteState(decks[idx], data.count, data.favorited === true);
+        persist(decks);
+      })
+      .catch(() => {});
+  } catch (_) { /* offline: optimistic cache stands */ }
+}
+
+/** Writes a favorite count/flag onto a deck, dropping zero/false to stay tidy. */
+function applyFavoriteState(deck, count, favorited) {
+  const n = Math.max(0, Math.round(Number(count) || 0));
+  if (n > 0) deck._favoriteCount = n; else delete deck._favoriteCount;
+  if (favorited) deck._favorited = true; else delete deck._favorited;
+}
+
 /** Asks the server to delete a deck (fire-and-forget). */
 function deleteDeckOnServer(id) {
   if (!canFetch()) return;
@@ -363,6 +408,33 @@ export function setDeckShared(id, shared) {
   if (shared) deck._shared = true; else delete deck._shared;
   persist(decks);
   pushDeckToServer(deck);
+  return deck;
+}
+
+/**
+ * Toggles whether the current teacher has favorited ("starred") a deck. Updates
+ * the local cache optimistically (so the star and count flip instantly) and
+ * pushes the toggle to the server, which reconciles the authoritative count.
+ *
+ * The optimistic count nudge assumes the viewer's own star is reflected — it
+ * bumps the count by ±1 around their toggle — and the server response then
+ * corrects it to the true aggregate.
+ * @param {string} id
+ * @param {boolean} favorite
+ * @returns {object|null} The updated cached deck, or null when the id is unknown.
+ */
+export function setDeckFavorite(id, favorite) {
+  const decks = getCustomDecks();
+  const idx = decks.findIndex((d) => d.id === id);
+  if (idx < 0) return null;
+  const deck = decks[idx];
+  const was = deck._favorited === true;
+  let count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
+  if (favorite && !was) count += 1;
+  else if (!favorite && was) count = Math.max(0, count - 1);
+  applyFavoriteState(deck, count, !!favorite);
+  persist(decks);
+  pushFavoriteToServer(id, !!favorite);
   return deck;
 }
 

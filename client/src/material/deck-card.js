@@ -13,7 +13,7 @@ import { mountDeck } from './deck-engine.js';
 import { isCompleted, toggleCompleted } from './completion.js';
 import { launchExample } from './content-registry.js';
 import { openDeckEditor } from './deck-editor.js';
-import { deleteCustomDeck, setDeckShared } from './custom-decks.js';
+import { deleteCustomDeck, setDeckShared, setDeckFavorite } from './custom-decks.js';
 import { isColleagueDeck } from './deck-source.js';
 
 /**
@@ -141,6 +141,50 @@ export function buildDeckPreview(deck, lang) {
 }
 
 /**
+ * Builds the favorite (star) toggle shown on a colleague's shared deck. Clicking
+ * it flips the viewer's star and the running count optimistically, then re-renders
+ * the card (custom-decks notifies its listeners after persisting).
+ * @param {object} deck
+ * @returns {HTMLElement}
+ */
+function buildFavoriteToggle(deck) {
+  const favorited = deck._favorited === true;
+  const count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
+  const label = favorited ? tUI('material.favorite.remove') : tUI('material.favorite.add');
+  const btn = el('button', 'btn btn-outline btn-sm mat-card__favorite' + (favorited ? ' is-favorited' : ''), {
+    type: 'button',
+    'data-testid': 'button-favorite-' + deck.id,
+    'aria-pressed': favorited ? 'true' : 'false',
+    'aria-label': label,
+    title: label,
+  });
+  btn.append(el('span', 'mat-card__favorite-star', { 'aria-hidden': 'true', text: favorited ? '★' : '☆' }));
+  if (count > 0) {
+    btn.append(el('span', 'mat-card__favorite-num', { 'data-testid': 'favorite-count-' + deck.id, text: String(count) }));
+  }
+  btn.addEventListener('click', () => setDeckFavorite(deck.id, !favorited));
+  return btn;
+}
+
+/**
+ * Builds the "favorited by N colleagues" line shown to a deck's owner once the
+ * deck is shared and at least one colleague has starred it.
+ * @param {object} deck
+ * @returns {HTMLElement}
+ */
+function buildFavoriteCount(deck) {
+  const count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
+  const row = el('div', 'mat-card__favorite-count', { 'data-testid': 'favorite-summary-' + deck.id });
+  const key = count === 1 ? 'material.favorite.count_one' : 'material.favorite.count_other';
+  row.append(el('span', 'mat-card__favorite-star', { 'aria-hidden': 'true', text: count > 0 ? '★' : '☆' }));
+  row.append(el('span', null, {
+    'data-testid': 'favorite-summary-text-' + deck.id,
+    text: tUI(key).replace('{n}', String(count)),
+  }));
+  return row;
+}
+
+/**
  * Builds a full deck card: title, completed/level badges, meta row (minutes and
  * slide count), the first-slide preview, the Present/Handout/Example/Mark-done
  * action buttons, and — for custom decks — the custom/colleague/shared badges
@@ -216,8 +260,9 @@ export function buildDeckCard(deck) {
         }
       }
     }
-    // Decks shared by another teacher are read-only here: show attribution and a
-    // read-only note instead of edit/delete/share controls.
+    // Decks shared by another teacher are read-only here: show attribution, a
+    // read-only note, and a favorite (star) toggle so the viewer can signal the
+    // deck is useful. The count fed back to the owner is the sum of these stars.
     if (colleague) {
       const attrib = el('div', 'mat-card__attribution', { 'data-testid': 'attribution-' + deck.id });
       const owner = typeof deck._owner === 'string' ? deck._owner.trim() : '';
@@ -226,10 +271,14 @@ export function buildDeckCard(deck) {
         : tUI('material.editor.shared_by_unknown');
       attrib.append(el('span', 'mat-card__attribution-who', { text: who }));
       attrib.append(el('span', 'mat-card__attribution-note', { text: tUI('material.editor.readonly_note') }));
+      attrib.append(buildFavoriteToggle(deck));
       card.append(attrib);
     }
     // Decks shared by another teacher are read-only here: no edit/delete/share.
     if (deck._owned !== false) {
+      // A deck I shared shows how many colleagues have favorited it — the two-way
+      // signal that rewards sharing. Hidden until at least one star arrives.
+      if (deck._shared) card.append(buildFavoriteCount(deck));
       const ownerRow = el('div', 'mat-card__owner');
       const btnEdit = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-edit-' + deck.id, text: tUI('material.editor.edit') });
       btnEdit.addEventListener('click', () => openDeckEditor(deck));

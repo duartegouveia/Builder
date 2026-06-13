@@ -17,9 +17,9 @@
  * hide edit/delete controls on decks shared by other teachers.
  */
 
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { db } from "../db.js";
-import { decks } from "../../shared/schema.js";
+import { decks, deckFavorites } from "../../shared/schema.js";
 
 const SCHEMA_VERSION = 1;
 
@@ -44,17 +44,48 @@ function isValidDeck(deck) {
 }
 
 /**
- * Returns the deck decorated with the runtime `_owned` flag for a given viewer.
+ * Returns the deck decorated with the runtime flags a given viewer needs:
+ * `_owned` (whether they authored it), `_owner` (the author), plus the favorite
+ * signals — `_favoriteCount` (how many teachers have starred it) and
+ * `_favorited` (whether this viewer has starred it). The favorite fields are
+ * runtime-only projections of the `deck_favorites` table, never persisted into
+ * `data`.
  * @param {{data: object, owner: string}} rec
  * @param {string} viewer
+ * @param {{count?: number, mine?: boolean}} [fav]
  * @returns {object}
  */
-function decorate(rec, viewer) {
+function decorate(rec, viewer, fav) {
   return Object.assign({}, rec.data, {
     _custom: true,
     _owned: rec.owner === viewer,
     _owner: rec.owner,
+    _favoriteCount: (fav && fav.count) || 0,
+    _favorited: !!(fav && fav.mine),
   });
+}
+
+/**
+ * Aggregates the favorites for a set of deck ids into a lookup of
+ * `{ count, mine }` per id, where `mine` is whether `viewer` favorited it.
+ * @param {string[]} ids
+ * @param {string} viewer
+ * @returns {Promise<Map<string, {count:number, mine:boolean}>>}
+ */
+async function favoritesFor(ids, viewer) {
+  const byId = new Map();
+  if (!ids.length) return byId;
+  const favRows = await db
+    .select()
+    .from(deckFavorites)
+    .where(inArray(deckFavorites.deckId, ids));
+  for (const f of favRows) {
+    const entry = byId.get(f.deckId) || { count: 0, mine: false };
+    entry.count += 1;
+    if (f.username === viewer) entry.mine = true;
+    byId.set(f.deckId, entry);
+  }
+  return byId;
 }
 
 /**
@@ -65,13 +96,49 @@ function decorate(rec, viewer) {
 export async function listDecks(username) {
   const viewer = normalizeUsername(username);
   const rows = await db.select().from(decks);
-  const out = [];
-  for (const rec of rows) {
-    if (rec.owner === viewer || (rec.data && rec.data._shared === true)) {
-      out.push(decorate(rec, viewer));
-    }
+  const visible = rows.filter(
+    (rec) => rec.owner === viewer || (rec.data && rec.data._shared === true),
+  );
+  const favs = await favoritesFor(visible.map((r) => r.id), viewer);
+  return visible.map((rec) => decorate(rec, viewer, favs.get(rec.id)));
+}
+
+/**
+ * Toggles whether `username` has favorited deck `id`. A teacher may only
+ * favorite a deck that is visible to them (their own or one shared by a
+ * colleague); favoriting is idempotent. Returns the new aggregate count and
+ * whether the caller now favorites it.
+ * @param {string} username
+ * @param {string} id
+ * @param {boolean} favorite
+ * @returns {Promise<{ok:boolean, count:number, favorited:boolean, error?:string}>}
+ */
+export async function setDeckFavorite(username, id, favorite) {
+  const user = normalizeUsername(username);
+  if (!user) return { ok: false, count: 0, favorited: false, error: 'no_user' };
+  if (typeof id !== 'string' || !id) {
+    return { ok: false, count: 0, favorited: false, error: 'no_deck' };
   }
-  return out;
+
+  const rows = await db.select().from(decks).where(eq(decks.id, id));
+  const rec = rows[0];
+  const visible = rec && (rec.owner === user || (rec.data && rec.data._shared === true));
+  if (!visible) return { ok: false, count: 0, favorited: false, error: 'not_found' };
+
+  if (favorite) {
+    await db
+      .insert(deckFavorites)
+      .values({ deckId: id, username: user })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(deckFavorites)
+      .where(and(eq(deckFavorites.deckId, id), eq(deckFavorites.username, user)));
+  }
+
+  const favs = await favoritesFor([id], user);
+  const entry = favs.get(id) || { count: 0, mine: false };
+  return { ok: true, count: entry.count, favorited: entry.mine };
 }
 
 /**
@@ -94,6 +161,8 @@ export async function saveDeck(username, deck) {
   const stored = Object.assign({}, deck, { _custom: true });
   delete stored._owned; // runtime-only hint, never persisted
   delete stored._owner; // runtime-only attribution, derived from the record owner
+  delete stored._favoriteCount; // runtime-only projection of deck_favorites
+  delete stored._favorited; // runtime-only, per-viewer favorite state
 
   const now = Date.now();
   await db
@@ -104,7 +173,8 @@ export async function saveDeck(username, deck) {
       set: { owner, data: stored, updatedAt: now },
     });
 
-  return { ok: true, deck: decorate({ data: stored, owner }, owner) };
+  const favs = await favoritesFor([deck.id], owner);
+  return { ok: true, deck: decorate({ data: stored, owner }, owner, favs.get(deck.id)) };
 }
 
 /**
@@ -119,6 +189,11 @@ export async function deleteDeck(username, id) {
     .delete(decks)
     .where(and(eq(decks.id, id), eq(decks.owner, owner)))
     .returning({ id: decks.id });
+  if (removed.length > 0) {
+    // The deck is gone — drop the orphaned favorites so a re-created id never
+    // inherits a stale star count.
+    await db.delete(deckFavorites).where(eq(deckFavorites.deckId, id));
+  }
   return removed.length > 0;
 }
 
@@ -126,6 +201,7 @@ export async function deleteDeck(username, id) {
 export async function resetDecksStorage() {
   if (process.env.NODE_ENV === 'production') return;
   await db.delete(decks);
+  await db.delete(deckFavorites);
 }
 
 export { SCHEMA_VERSION };

@@ -25,6 +25,7 @@ const {
   getCustomDecks,
   saveCustomDeck,
   deleteCustomDeck,
+  setDeckFavorite,
 } = await import('../client/src/material/custom-decks.js');
 
 function reset() { store.clear(); }
@@ -237,6 +238,43 @@ test('deleteCustomDeck: removes by id', () => {
   assert.equal(deleteCustomDeck(a.deck.id), true);
   assert.equal(getCustomDecks().length, 1);
   assert.equal(deleteCustomDeck('nope'), false);
+});
+
+test('normalizeDeck: preserves favorite count and viewer favorite flag', () => {
+  const r = normalizeDeck({
+    id: 'd1', title: 'A', slides: [{ title: 'S' }],
+    _favoriteCount: 4, _favorited: true,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.deck._favoriteCount, 4);
+  assert.equal(r.deck._favorited, true);
+
+  // Zero / false favorites are dropped (kept tidy, treated as absent).
+  const r2 = normalizeDeck({ id: 'd2', title: 'B', slides: [{ title: 'S' }], _favoriteCount: 0 });
+  assert.equal('_favoriteCount' in r2.deck, false);
+  assert.equal('_favorited' in r2.deck, false);
+});
+
+test('setDeckFavorite: optimistically toggles the star and nudges the count', () => {
+  reset();
+  // A colleague's shared deck already favorited by one other teacher.
+  localStorage.setItem('relbuilder_material_custom_decks_v1', JSON.stringify([
+    { id: 'c1', title: 'Shared', slides: [{ title: 'S' }], _owned: false, _owner: 'Ana', _shared: true, _favoriteCount: 1 },
+  ]));
+
+  const on = setDeckFavorite('c1', true);
+  assert.equal(on._favorited, true);
+  assert.equal(on._favoriteCount, 2, 'my star bumps the count');
+  assert.equal(getCustomDecks()[0]._favoriteCount, 2, 'persisted to the cache');
+
+  const off = setDeckFavorite('c1', false);
+  assert.equal(off._favorited, undefined, 'un-favorited flag dropped');
+  assert.equal(off._favoriteCount, 1, 'count drops back');
+});
+
+test('setDeckFavorite: unknown id is a no-op', () => {
+  reset();
+  assert.equal(setDeckFavorite('nope', true), null);
 });
 
 test('getCustomDecks: drops corrupt entries gracefully', () => {

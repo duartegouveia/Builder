@@ -185,3 +185,44 @@ test('a deck shared by another teacher renders no Edit/Delete/Share controls', (
   assert.equal(card.querySelector('[data-testid="button-delete-deck-theirs"]'), null);
   assert.equal(card.querySelector('[data-testid="button-share-deck-theirs"]'), null);
 });
+
+test('a colleague deck renders a favorite toggle, owned decks do not', () => {
+  const colleague = makeColleagueDeck();
+  colleague._favoriteCount = 3;
+  const card = buildDeckCard(colleague);
+
+  const favBtn = card.querySelector('[data-testid="button-favorite-deck-theirs"]');
+  assert.ok(favBtn, 'colleague deck has a favorite toggle');
+  assert.equal(favBtn.getAttribute('aria-pressed'), 'false', 'not yet favorited by me');
+  // The running count appears next to the star.
+  assert.equal(card.querySelector('[data-testid="favorite-count-deck-theirs"]').textContent, '3');
+
+  // An owned (non-colleague) deck has no favorite toggle — you do not star your own.
+  const mine = buildDeckCard(makeOwnedCustomDeck());
+  assert.equal(mine.querySelector('[data-testid="button-favorite-deck-mine"]'), null);
+});
+
+test('a favorited colleague deck shows a pressed star', () => {
+  const colleague = makeColleagueDeck();
+  colleague._favorited = true;
+  colleague._favoriteCount = 1;
+  const card = buildDeckCard(colleague);
+  const favBtn = card.querySelector('[data-testid="button-favorite-deck-theirs"]');
+  assert.equal(favBtn.getAttribute('aria-pressed'), 'true');
+  assert.ok(favBtn.classList.contains('is-favorited'), 'favorited style applied');
+});
+
+test('an owned shared deck shows the colleague favorite count, private decks do not', () => {
+  // A shared deck I own, favorited by two colleagues.
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 2;
+  const card = buildDeckCard(shared);
+  const summary = card.querySelector('[data-testid="favorite-summary-deck-mine"]');
+  assert.ok(summary, 'owner sees the favorite summary');
+  assert.match(card.querySelector('[data-testid="favorite-summary-text-deck-mine"]').textContent, /2/);
+
+  // A private (unshared) deck shows no favorite summary.
+  const priv = buildDeckCard(makeOwnedCustomDeck());
+  assert.equal(priv.querySelector('[data-testid="favorite-summary-deck-mine"]'), null);
+});

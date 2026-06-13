@@ -135,6 +135,11 @@ export const UI_STRINGS = {
   'material.editor.readonly_note': { pt: 'Só leitura — pode apresentar e usar, mas não editar.', en: 'Read-only — you can present and use it, but not edit.' },
   'material.editor.share': { pt: 'Partilhar', en: 'Share' },
   'material.editor.unshare': { pt: 'Não partilhar', en: 'Unshare' },
+  // Favorites (stars) on shared decks
+  'material.favorite.add': { pt: 'Marcar como favorito', en: 'Add to favorites' },
+  'material.favorite.remove': { pt: 'Remover dos favoritos', en: 'Remove from favorites' },
+  'material.favorite.count_one': { pt: 'Favorito de 1 colega', en: 'Favorited by 1 colleague' },
+  'material.favorite.count_other': { pt: 'Favorito de {n} colegas', en: 'Favorited by {n} colleagues' },
   'material.editor.deck_title': { pt: 'Título', en: 'Title' },
   'material.editor.deck_subtitle': { pt: 'Subtítulo', en: 'Subtitle' },
   'material.editor.interface': { pt: 'Ferramenta', en: 'Tool' },
