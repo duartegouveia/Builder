@@ -18,34 +18,17 @@ import { openDeckEditor } from './material/deck-editor.js';
 import { saveCustomDeck, onCustomDecksChange, syncCustomDecksFromServer } from './material/custom-decks.js';
 import { buildDeckCard, setDeckCardDeps } from './material/deck-card.js';
 import { FILTERS, saveFilter, applyFilter as applyCompletionFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
-import { SOURCES, filterBySource, countColleagueDecks } from './material/deck-source.js';
+import { renderSourceFilter, applySourceFilter } from './material/source-filter.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
-
-const SOURCE_STORAGE_KEY = 'relbuilder_material_source_v1';
-
-function loadSource() {
-  try {
-    const v = localStorage.getItem(SOURCE_STORAGE_KEY);
-    return SOURCES.indexOf(v) >= 0 ? v : 'all';
-  } catch (_) {
-    return 'all';
-  }
-}
-
-function saveSource(value) {
-  try { localStorage.setItem(SOURCE_STORAGE_KEY, value); } catch (_) { /* ignore */ }
-}
-
-let activeSource = loadSource();
 
 /**
  * Filters a list of decks by the active source selector and the active
  * completion filter (the latter owned by the shared filter module).
  */
 function applyFilter(decks) {
-  return applyCompletionFilter(filterBySource(decks, activeSource));
+  return applyCompletionFilter(applySourceFilter(decks));
 }
 
 function el(tag, className, attrs) {
@@ -264,47 +247,7 @@ function renderFilter() {
   });
   host.append(group);
 
-  renderSourceFilter(host);
-}
-
-/**
- * Renders the deck-source selector (All / Mine / Shared by colleagues), but only
- * when at least one colleague-shared deck is present — there is nothing to
- * disambiguate in the common solo case, so the control stays out of the way.
- * @param {HTMLElement} host
- */
-function renderSourceFilter(host) {
-  const colleagueCount = countColleagueDecks(getAllDecks());
-  if (!colleagueCount) {
-    // Nothing shared by colleagues: keep the source filter hidden and never let a
-    // stale "colleagues" selection hide everything.
-    if (activeSource !== 'all') { activeSource = 'all'; saveSource('all'); }
-    return;
-  }
-
-  host.append(el('span', 'mat-filter__label', { text: tUI('material.source.label') + ':' }));
-  const group = el('div', 'mat-filter__group', { role: 'group', 'aria-label': tUI('material.source.label') });
-  SOURCES.forEach((source) => {
-    const active = source === activeSource;
-    const label = source === 'colleagues'
-      ? tUI('material.source.colleagues') + ' (' + colleagueCount + ')'
-      : tUI('material.source.' + source);
-    const btn = el('button', 'mat-filter__btn' + (active ? ' is-active' : ''), {
-      type: 'button',
-      'data-testid': 'source-' + source,
-      'aria-pressed': active ? 'true' : 'false',
-      text: label,
-    });
-    btn.addEventListener('click', () => {
-      if (activeSource === source) return;
-      activeSource = source;
-      saveSource(source);
-      renderFilter();
-      renderHub();
-    });
-    group.append(btn);
-  });
-  host.append(group);
+  renderSourceFilter(host, getAllDecks(), () => { renderFilter(); renderHub(); });
 }
 
 function renderLensTabs() {
