@@ -1,0 +1,286 @@
+/**
+ * jsdom tests for the import overwrite-warning WIRING inside
+ * client/src/data/import.js `showImportDialog` (Task #295 follow-up).
+ *
+ * The pure dry-run that backs the warning (`previewVirtualUpdate`) is unit-tested
+ * in virtual-relations-import-overwrite-preview.test.js. This harness instead
+ * drives the REAL import dialog UI through a jsdom DOM — uploading a small JSON
+ * file, letting the auto-mapping pick destination columns, configuring a
+ * per-segment "Link and update fields" match, and clicking "Confirm" — to lock
+ * down the closures that surface the warning:
+ *   - buildJoinFlow().previewUpdates(prepared) de-dupes records touched by
+ *     several import rows (merging per-column, last value wins);
+ *   - finalizeImport opens the confirmation overlay (data-testid
+ *     "import-overwrite-overlay") ONLY for update-mode imports that would
+ *     actually change a record (not link-only, not no-op updates);
+ *   - Cancel commits NOTHING (source relations untouched, dialog stays open)
+ *     while Confirm commits the batch (the matched record is overwritten).
+ *
+ * Because these pieces live in closures and build their markup with innerHTML,
+ * only a real DOM (not the fake-dom doubles) can exercise them.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { JSDOM } from 'jsdom';
+
+/* ------------------------------------------------------------------ *
+ * jsdom bootstrap + the globals import.js reaches for at call time.
+ * ------------------------------------------------------------------ */
+const dom = new JSDOM('<!DOCTYPE html><body></body>');
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.Event = dom.window.Event;
+globalThis.Node = dom.window.Node;
+
+const t = (k) => k;
+const tf = (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k);
+globalThis.t = t;
+globalThis.tf = tf;
+window.t = t;
+window.tf = tf;
+
+// Load the modules under test only after the DOM globals exist.
+const { showImportDialog } = await import('../client/src/data/import.js');
+const {
+  setVirtualRelationsDeps,
+  buildVirtualRelationFromPipeline,
+  createVirtualRecord,
+  previewVirtualUpdate,
+  isVirtualRelation,
+} = await import('../client/src/core/virtual-relations.js');
+
+/** Minimal resolveAttColumns: a column def is either a kind string or an att obj. */
+function resolveAttColumns(cols) {
+  const names = Object.keys(cols || {});
+  const types = names.map((n) => {
+    const def = cols[n];
+    if (typeof def === 'string') return def;
+    if (def && def.attribute_kind) return def.attribute_kind[0];
+    return 'string';
+  });
+  const atts = names.map((n) => (cols[n] && typeof cols[n] === 'object' ? cols[n] : null));
+  return { names, types, atts };
+}
+
+function makeBaseState(rel) {
+  const r = resolveAttColumns(rel.columns);
+  return { relation: rel, columnNames: r.names, columnTypes: r.types, columnAtts: r.atts };
+}
+
+/**
+ * Builds a fresh Customer ⋈ Order virtual relation (Customer.name == Order.customer)
+ * with its own source entities, so each test mutates an isolated world.
+ */
+function makeWorld() {
+  const Customer = {
+    pot: 'relation', name: 'Customer',
+    columns: { id: 'id', name: 'string', city: 'string' },
+    items: [[1, 'Alice', 'Lisbon'], [2, 'Bob', 'Porto']],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation', name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [[10, 'Alice', 100], [20, 'Bob', 200]],
+    log: [],
+  };
+  const entities = { Customer, Order };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  const pipeline = [{ type: 'join', joinType: 'inner', withRelation: 'Order', onColumns: [{ left: 1, right: 1 }] }];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/** convertValue stand-in mirroring the relation-builder contract. */
+function convertValue(v, kind) {
+  if (kind === 'number') {
+    if (v === '' || v == null) return '';
+    const n = Number(String(v).trim());
+    if (isNaN(n)) throw new Error('bad number');
+    return n;
+  }
+  return v == null ? '' : v;
+}
+
+/** Recording relation-builder deps the join import flow looks up via `window._rb`. */
+function installRb() {
+  const calls = { toasts: [], renders: 0, logs: [] };
+  window._rb = {
+    isVirtualRelation,
+    createVirtualRecord,
+    previewVirtualUpdate,
+    convertValue,
+    resolveColumnKind: (k) => (typeof k === 'string' ? k : 'string'),
+    showToast: (msg, type) => calls.toasts.push({ msg, type }),
+    renderTable: () => { calls.renders++; },
+    logOperation: () => {},
+    buildRowRecord: () => ({}),
+    scrollFirstErrorIntoView: () => {},
+  };
+  return calls;
+}
+
+const q = (sel) => document.body.querySelector(sel);
+const byId = (id) => document.body.querySelector(`[data-testid="${id}"]`);
+
+/**
+ * Opens the dialog on the given virtual relation, uploads `rows` as JSON, lets
+ * the preview + auto-mapping settle, then configures the Customer segment's match
+ * mode. `mode` is 'update' (link and update), 'link' (link only), or null (create
+ * new). Returns once the Confirm button is ready to click.
+ */
+async function openJoinDialog(st, rows, mode) {
+  document.body.innerHTML = '';
+  showImportDialog(st);
+  const json = JSON.stringify(rows);
+  const fileInput = q('.import-file-input');
+  const file = { name: 'data.json', size: json.length, text: async () => json };
+  Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+  fileInput.dispatchEvent(new window.Event('change'));
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+
+  if (mode) {
+    // Match the Customer segment (id 0) by its `name` column (source idx 1).
+    const matchSelect = byId('import-match-select-0');
+    assert.ok(matchSelect, 'Customer segment match select rendered');
+    matchSelect.value = '1';
+    matchSelect.dispatchEvent(new window.Event('change'));
+    const updateSelect = byId('import-match-update-select-0');
+    assert.ok(updateSelect, 'link/update select rendered after picking a match column');
+    updateSelect.value = mode === 'update' ? 'update' : 'link';
+    updateSelect.dispatchEvent(new window.Event('change'));
+  }
+}
+
+/* ===================================================================== *
+ * previewUpdates de-dup / aggregation across rows hitting one record.
+ * ===================================================================== */
+
+test('previewUpdates: several rows hitting the same record collapse into one overwrite entry', async () => {
+  installRb();
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  // Two import rows both match Customer "Alice" but set different cities. The
+  // de-dup must report ONE record, last value winning the per-column merge.
+  await openJoinDialog(st, [
+    { name: 'Alice', city: 'Coimbra' },
+    { name: 'Alice', city: 'Braga' },
+  ], 'update');
+
+  q('.import-confirm').click();
+
+  // The overwrite confirmation opens (real changes in update mode).
+  const overlay = byId('import-overwrite-overlay');
+  assert.ok(overlay, 'overwrite overlay opened for an update-mode import with changes');
+
+  // De-dup: exactly one record entry despite two import rows hitting Alice.
+  const records = overlay.querySelectorAll('.import-overwrite-record');
+  assert.equal(records.length, 1, 'two rows on the same record collapse to one entry');
+  assert.ok(byId('import-overwrite-record-1'), 'the single entry is Customer record #1 (Alice)');
+
+  // Last value wins the per-column merge: city → Braga, reported once.
+  const changes = overlay.querySelectorAll('.import-overwrite-change');
+  assert.equal(changes.length, 1, 'the city column is reported once, not per row');
+  assert.equal(overlay.querySelector('.import-overwrite-old').textContent, 'Lisbon');
+  assert.equal(overlay.querySelector('.import-overwrite-new').textContent, 'Braga',
+    'merged change keeps the last row value');
+
+  // Summary reflects 1 record / 1 field.
+  const summary = byId('text-import-overwrite-summary');
+  assert.match(summary.textContent, /"records":1/);
+  assert.match(summary.textContent, /"fields":1/);
+
+  // Strictly a dry-run so far: nothing committed to the source relations.
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Lisbon'],
+    'previewing never mutates the source record');
+});
+
+/* ===================================================================== *
+ * finalizeImport gating: overlay only for real, update-mode changes.
+ * ===================================================================== */
+
+test('finalizeImport: link-only match never opens the overwrite overlay', async () => {
+  const calls = installRb();
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  // A real city change, but the segment is "link only" (update:false).
+  await openJoinDialog(st, [{ name: 'Alice', city: 'Coimbra' }], 'link');
+  q('.import-confirm').click();
+
+  assert.equal(byId('import-overwrite-overlay'), null,
+    'no overwrite overlay when the match is link-only');
+  // Committed straight away; link-only does not overwrite the matched record.
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Lisbon'],
+    'link-only leaves the matched record untouched');
+  assert.equal(q('.import-dialog'), null, 'import dialog closed after a direct commit');
+  assert.ok(calls.renders > 0, 'table re-rendered after the commit');
+});
+
+test('finalizeImport: an update-mode match with no value difference opens no overlay', async () => {
+  installRb();
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  // Update mode, but the imported city equals the stored value → no real change.
+  await openJoinDialog(st, [{ name: 'Alice', city: 'Lisbon' }], 'update');
+  q('.import-confirm').click();
+
+  assert.equal(byId('import-overwrite-overlay'), null,
+    'no overlay when an update-mode row would change nothing');
+  assert.equal(q('.import-dialog'), null, 'import dialog closed (committed directly)');
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Lisbon'],
+    'a no-op update leaves the record as it was');
+});
+
+/* ===================================================================== *
+ * Cancel vs Confirm on the overwrite overlay.
+ * ===================================================================== */
+
+test('overwrite overlay: Cancel commits nothing and leaves the import dialog open', async () => {
+  installRb();
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+  const customerBefore = entities.Customer.items.map((r) => r.slice());
+  const orderBefore = entities.Order.items.map((r) => r.slice());
+
+  await openJoinDialog(st, [{ name: 'Alice', city: 'Coimbra' }], 'update');
+  q('.import-confirm').click();
+
+  const overlay = byId('import-overwrite-overlay');
+  assert.ok(overlay, 'overlay opened');
+
+  byId('button-import-overwrite-cancel').click();
+
+  assert.equal(byId('import-overwrite-overlay'), null, 'overlay dismissed on Cancel');
+  assert.ok(q('.import-dialog'), 'underlying import dialog stays open after Cancel');
+  // Absolutely nothing was written to either source relation.
+  assert.deepEqual(entities.Customer.items, customerBefore, 'Customer untouched after Cancel');
+  assert.deepEqual(entities.Order.items, orderBefore, 'Order untouched after Cancel');
+});
+
+test('overwrite overlay: Confirm writes the batch (the matched record is overwritten)', async () => {
+  installRb();
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  await openJoinDialog(st, [{ name: 'Alice', city: 'Coimbra' }], 'update');
+  q('.import-confirm').click();
+
+  assert.ok(byId('import-overwrite-overlay'), 'overlay opened before confirming');
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Lisbon'],
+    'still untouched until the user confirms');
+
+  byId('button-import-overwrite-confirm').click();
+
+  assert.equal(byId('import-overwrite-overlay'), null, 'overlay closes on Confirm');
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 1), [1, 'Alice', 'Coimbra'],
+    'the matched Customer record is overwritten with the imported city');
+  assert.equal(q('.import-dialog'), null, 'import dialog closes after a successful commit');
+});
