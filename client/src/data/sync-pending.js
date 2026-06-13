@@ -363,6 +363,50 @@ export function setSyncError(relName, error) {
 }
 
 /**
+ * Remaps the foreign key of a single association/pointer cell in place when it
+ * references the given entity by an old (negative) local id that now has a
+ * server-assigned id. Tolerant of malformed cells (graceful no-op).
+ *
+ * @param {*} cell - A candidate cell value (only relation-shaped cells act).
+ * @param {string} entityName - Source entity whose back-links must be repaired.
+ * @param {Map<string, *>} remapByOld - old localId (string) -> new serverId.
+ */
+function remapAssociationCellFk(cell, entityName, remapByOld) {
+  if (!cell || cell.pot !== 'relation' || !cell.columns || !Array.isArray(cell.items)) return;
+  const colNames = Object.keys(cell.columns);
+  const entIdx = colNames.indexOf('entity');
+  const fkIdx = colNames.indexOf('foreign_key');
+  if (entIdx < 0 || fkIdx < 0) return;
+  for (const item of cell.items) {
+    if (!Array.isArray(item)) continue;
+    if (String(item[entIdx]) !== String(entityName)) continue;
+    const newId = remapByOld.get(String(item[fkIdx]));
+    if (newId != null) item[fkIdx] = String(newId);
+  }
+}
+
+/**
+ * Scans every registered relation's rows for reciprocal back-links that still
+ * reference `entityName` by an old negative local id and remaps those foreign
+ * keys to the assigned server id. This keeps two-way (reciprocal) associations
+ * intact after the source row is saved and its local id is reassigned.
+ *
+ * @param {string} entityName - Source entity whose rows were just acked.
+ * @param {Map<string, *>} remapByOld - old localId (string) -> new serverId.
+ */
+function remapReciprocalForeignKeys(entityName, remapByOld) {
+  for (const targetSt of relationsRegistry) {
+    if (!targetSt || !targetSt.relation || !Array.isArray(targetSt.relation.items)) continue;
+    for (const row of targetSt.relation.items) {
+      if (!Array.isArray(row)) continue;
+      for (const cell of row) {
+        remapAssociationCellFk(cell, entityName, remapByOld);
+      }
+    }
+  }
+}
+
+/**
  * Apply server acks: remap created localIds → serverIds in `state.relation.items`,
  * remove acked ops from the queue, mark acked DataPot ops, and advance the
  * baseline to reflect the now-synced state.
@@ -381,6 +425,9 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
 
   // Remap created records: localId -> serverId in live state + queue cleanup.
   const ackedCreateLocalIds = new Set();
+  // Map of old negative localId -> assigned serverId, used to repair reciprocal
+  // back-links on OTHER records that referenced the source row's old local id.
+  const createIdRemap = new Map();
   for (const a of (recordAcks && recordAcks.created) || []) {
     if (!a) continue;
     // Both `ok` and `duplicate` mean "the server has accepted this create";
@@ -394,6 +441,20 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
         }
       }
     }
+    if (a.serverId != null && a.localId != null && String(a.serverId) !== String(a.localId)) {
+      createIdRemap.set(String(a.localId), a.serverId);
+    }
+  }
+
+  // Repair two-way links: any reciprocal back-link whose foreign key still
+  // points at this row's old negative localId must now point at the assigned
+  // serverId, otherwise the mirrored link on the target record is broken after
+  // the source row is saved. Scan every open relation (and the source itself,
+  // for self-references) for association/pointer cells that reference this
+  // entity by the stale local id and remap them in place.
+  if (createIdRemap.size > 0) {
+    const entityName = (st.relation && st.relation.name) || relName;
+    remapReciprocalForeignKeys(entityName, createIdRemap);
   }
 
   const ackedUpdateIds = new Set();

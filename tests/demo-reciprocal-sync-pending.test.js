@@ -71,6 +71,7 @@ const {
   computeAllPending,
   buildClientOpId,
   clearAllSyncState,
+  applyAcks,
 } = await import('../client/src/data/sync-pending.js');
 
 const { ingestBatch, resetSyncStorage } = await import('../server/sync/storage.js');
@@ -332,4 +333,95 @@ test('syncing both sides persists the reciprocal link on the server module', asy
   const replay = ingestBatch('Project', payload);
   assert.equal(replay.recordAcks.updated[0].status, 'duplicate',
     'replayed reciprocal update is deduped, not double-applied');
+});
+
+test('create ack remaps the reciprocal back-link FK so the two-way link survives saving', async () => {
+  resetWorld();
+
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+
+  const personState = makePersonState(personAtt);
+  const projectState = makeProjectState(projectBackAtt, [1]);
+  entities = { Project: projectState.relation };
+  relationsRegistry.push(personState, projectState);
+
+  recomputeRelation(personState);
+  recomputeRelation(projectState);
+
+  // Generate one Person row linking the existing Project #1; the reciprocal
+  // back-link is mirrored onto Project #1 carrying the Person row's NEGATIVE
+  // local id as its foreign key.
+  const rows = generateDemoDataForEntity(personState, 1);
+  personState.relation.items = rows;
+  const personRowId = String(rows[0][0]);
+  assert.ok(Number(personRowId) < 0, 'generated source row has a negative local id');
+
+  const back = projectState.relation.items[0][1];
+  const bIdx = getAssociationColumnIndices(back);
+  assert.equal(String(back.items[0][bIdx.foreignKey]), personRowId,
+    'reciprocal back-link initially points at the negative local id');
+
+  // Sync the Person create to the server, which assigns a positive server id.
+  const personPending = recomputeRelation(personState);
+  const createOp = personPending.queue.find((op) => op.kind === 'create');
+  const personPayload = {
+    records: {
+      created: [{
+        clientOpId: buildClientOpId('Person', createOp.localOpId),
+        localId: createOp.localId,
+        record: createOp.record,
+      }],
+      updated: [],
+      deleted: [],
+    },
+    datapot: { all: [] },
+  };
+  const personAck = ingestBatch('Person', personPayload);
+  const serverId = personAck.recordAcks.created[0].serverId;
+  assert.ok(serverId != null && Number(serverId) > 0, 'server assigned a positive id');
+  assert.notEqual(String(serverId), personRowId, 'server id differs from local id');
+
+  // Apply the ack: the source row id is remapped AND the reciprocal back-link
+  // foreign key on Project #1 is repaired to the assigned server id.
+  applyAcks('Person', personState, personAck.recordAcks, [], []);
+
+  // Source side: the generated row now carries its server id.
+  assert.equal(String(personState.relation.items[0][0]), String(serverId),
+    'source row id remapped to server id');
+
+  // Target side: the reciprocal back-link foreign key now points at the server
+  // id, not the stale negative local id — the two-way link is intact.
+  const repaired = projectState.relation.items[0][1];
+  const rIdx = getAssociationColumnIndices(repaired);
+  assert.equal(String(repaired.items[0][rIdx.foreignKey]), String(serverId),
+    'reciprocal back-link FK remapped from local id to server id');
+  assert.equal(String(repaired.items[0][rIdx.entity]), 'Person',
+    'reciprocal back-link still points at Person');
+
+  // The repaired back-link now surfaces as a pending UPDATE so the corrected
+  // foreign key propagates to the server on the next sync.
+  const projPending = recomputeRelation(projectState);
+  const update = projPending.queue.find((op) => op.kind === 'update' && String(op.recordId) === '1');
+  assert.ok(update, 'repaired target surfaces as a pending update');
+  const sentMembers = update.record.members;
+  const sIdx = getAssociationColumnIndices(sentMembers);
+  assert.equal(String(sentMembers.items[0][sIdx.foreignKey]), String(serverId),
+    'pending update carries the corrected (server-id) reciprocal link');
+
+  // Syncing that update persists the consistent link on the server side.
+  ingestBatch('Project', {
+    records: { created: [{ clientOpId: 'seed:project:1', localId: 1, record: { id: 1, members: null } }], updated: [], deleted: [] },
+    datapot: { all: [] },
+  });
+  const projAck = ingestBatch('Project', {
+    records: {
+      created: [],
+      updated: [{ clientOpId: buildClientOpId('Project', update.localOpId), id: 1, record: update.record }],
+      deleted: [],
+    },
+    datapot: { all: [] },
+  });
+  assert.equal(projAck.recordAcks.updated[0].status, 'ok',
+    'reciprocal update applied against the server record');
 });
