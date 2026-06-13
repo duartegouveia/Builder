@@ -213,3 +213,304 @@ test('switchViewForInstance: search/actions toolbar is only visible for table/ca
   switchViewForInstance(st, 'table');
   assert.equal(searchWrapper.style.display, '', 'search shown on table view');
 });
+
+/* ===================================================================== *
+ * Cards / Agenda / Structure render functions
+ *
+ * relation-instance.js hard-imports renderCardsView, renderAgendaView and
+ * renderStructure, so importing the instance module above already loaded all
+ * three. Each takes its host helpers through its own setXDeps; below we wire
+ * the minimum stubs that produce real DOM, then (a) exercise every render
+ * function directly against a hand-built container, and (b) prove
+ * switchViewForInstance dispatches into each of them by mounting an instance
+ * configured with every view and asserting the matching container fills in.
+ * ===================================================================== */
+
+const { setCardsDeps, renderCardsView } = await import('../client/src/views/cards.js');
+const { setAgendaDeps, renderAgendaView, extractAgendaDates } =
+  await import('../client/src/views/agenda.js');
+const { setStructureDeps, renderStructure } =
+  await import('../client/src/views/structure.js');
+const { DEFAULT_REL_OPTIONS } = await import('../client/src/core/constants.js');
+
+/** Minimal HTML escape good enough for the markup these views emit. */
+function escapeHtmlStub(s) {
+  return String(s ?? '').replace(/[&<>"]/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+setCardsDeps({
+  t: (k) => k,
+  el: (sel) => document.querySelector(sel),
+  escapeHtml: escapeHtmlStub,
+  getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+  getAttDisplayName: (st, i) => st.columnNames[i],
+  formatCellValue: (v) => String(v ?? ''),
+  getColumnOptions: () => ({}),
+  buildMultiOptionsMenuHtml: () => '',
+  handleMultiAction: noop,
+  shouldShowHierarchy: () => false,
+  showNestedRelationDialog: noop,
+  closeAllMenus: noop,
+  showGenericDialog: noop,
+  renderQrToCanvas: noop,
+  applyFilters: noop,
+  applySorting: noop,
+  handleRowOperation: noop,
+});
+
+setAgendaDeps({
+  elMain: (sel) => document.querySelector(sel),
+  numericToGregorianDisplay: (n) => String(n),
+});
+
+setStructureDeps({
+  el: (sel, st) => (st && st.container ? st.container.querySelector(sel) : document.querySelector(sel)),
+  elMain: (sel) => document.querySelector(sel),
+  getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+  isAttObject: (v) => !!(v && typeof v === 'object'),
+  getAttDisplayName: (st, i) => st.columnNames[i],
+  translateKind: (k) => k,
+  resolveAttColumns,
+  buildColumnDependencies: noop,
+  updateJsonOutput: noop,
+  renderTable: noop,
+  showToast: noop,
+  showConfirmDialog: (_msg, onConfirm) => onConfirm && onConfirm(),
+  buildObjectEditor: () => document.createElement('div'),
+  all_entities: {},
+  isAssociationAtt: () => false,
+  getAssociationConfig: () => null,
+  getColumnOptions: () => ({}),
+  isLookupAtt: () => false,
+});
+
+/* ------------------------------- cards ----------------------------------- */
+
+/** Hand-builds the container + state the cards renderer expects. */
+function buildCardsState() {
+  document.body.innerHTML = '';
+  const container = document.createElement('div');
+  container.innerHTML =
+    '<div class="cards-view-wrapper"><div class="cards-content"></div>' +
+    '<div class="cards-navigation"></div></div>';
+  document.body.appendChild(container);
+  const st = {
+    container,
+    relation: { name: 'People', items: [['Alice', 30], ['Bob', 25]] },
+    columnNames: ['name', 'age'],
+    columnTypes: ['string', 'number'],
+    columnAtts: [att('string'), att('number')],
+    rel_options: { ...DEFAULT_REL_OPTIONS },
+  };
+  return { st, container };
+}
+
+test('renderCardsView: builds one data-card per row inside the grid', () => {
+  const { st, container } = buildCardsState();
+  renderCardsView(st);
+  const cards = container.querySelectorAll('.cards-content .data-card');
+  assert.equal(cards.length, 2, 'one card per item');
+  assert.ok(container.querySelector('.cards-grid'), 'a cards grid wrapper exists');
+});
+
+test('renderCardsView: renders each visible field as a card value', () => {
+  const { st, container } = buildCardsState();
+  renderCardsView(st);
+  const firstCard = container.querySelector('.data-card');
+  const values = Array.from(firstCard.querySelectorAll('.data-card-value')).map((e) => e.textContent);
+  assert.ok(values.includes('Alice'), 'string field rendered');
+  assert.ok(values.includes('30'), 'number field rendered');
+});
+
+test('renderCardsView: builds the pagination/navigation bar', () => {
+  const { st, container } = buildCardsState();
+  renderCardsView(st);
+  assert.ok(container.querySelector('.cards-navigation .cards-page-size'),
+    'page-size selector present');
+  assert.ok(container.querySelector('.cards-navigation .cards-pagination'),
+    'pagination buttons present');
+});
+
+test('renderCardsView: shows an empty-state message when there are no items', () => {
+  const { st, container } = buildCardsState();
+  st.relation.items = [];
+  renderCardsView(st);
+  assert.equal(container.querySelectorAll('.data-card').length, 0, 'no cards');
+  assert.ok(container.querySelector('.cards-content p'), 'empty-state message shown');
+});
+
+/* ------------------------------- agenda ---------------------------------- */
+
+/** Hand-builds the container + state the agenda renderer expects. */
+function buildAgendaState() {
+  document.body.innerHTML = '';
+  const container = document.createElement('div');
+  container.innerHTML = '<div class="view-agenda"></div>';
+  document.body.appendChild(container);
+  const st = {
+    container,
+    relation: {
+      name: 'Events',
+      items: [['Launch', '2026-01-15'], ['Review', '2026-02-20']],
+    },
+    columnNames: ['title', 'when'],
+    columnTypes: ['string', 'date'],
+    columnAtts: [att('string'), att('date')],
+    rel_options: { ...DEFAULT_REL_OPTIONS },
+  };
+  return { st, container };
+}
+
+test('extractAgendaDates: collects one date-set per date column', () => {
+  const { st } = buildAgendaState();
+  const sets = extractAgendaDates(st);
+  assert.equal(sets.length, 1, 'only the date column yields a set');
+  assert.equal(sets[0].colIdx, 1, 'set points at the date column');
+  assert.equal(sets[0].dates.length, 2, 'both row dates extracted');
+  assert.equal(sets[0].dates[0].date, '2026-01-15');
+});
+
+test('renderAgendaView: mounts the calendar/legend/drill scaffold', () => {
+  const { st, container } = buildAgendaState();
+  const prevCreate = window.createAgendaView;
+  const prevLegend = window.renderAgendaLegend;
+  let receivedDateSets = null;
+  window.createAgendaView = (el, cfg) => { receivedDateSets = cfg.dateSets; return {}; };
+  window.renderAgendaLegend = noop;
+  try {
+    renderAgendaView(st);
+    const view = container.querySelector('.view-agenda');
+    assert.ok(view.querySelector('.rel-agenda-calendar-wrap'), 'calendar wrap mounted');
+    assert.ok(view.querySelector('.rel-agenda-legend-wrap'), 'legend wrap mounted');
+    assert.ok(view.querySelector('.rel-agenda-drill-area'), 'drill area mounted');
+    assert.ok(Array.isArray(receivedDateSets) && receivedDateSets.length === 1,
+      'extracted date-sets were forwarded to the calendar widget');
+  } finally {
+    window.createAgendaView = prevCreate;
+    window.renderAgendaLegend = prevLegend;
+  }
+});
+
+test('renderAgendaView: falls back to a message when the calendar widget is absent', () => {
+  const { st, container } = buildAgendaState();
+  const prevCreate = window.createAgendaView;
+  delete window.createAgendaView;
+  try {
+    renderAgendaView(st);
+    const view = container.querySelector('.view-agenda');
+    assert.ok(/not loaded/i.test(view.textContent), 'absent-widget fallback shown');
+  } finally {
+    window.createAgendaView = prevCreate;
+  }
+});
+
+/* ----------------------------- structure --------------------------------- */
+
+/** Hand-builds the container + state the structure renderer expects. */
+function buildStructureState() {
+  document.body.innerHTML = '';
+  const container = document.createElement('div');
+  container.innerHTML = '<div class="structure-panel"></div>';
+  document.body.appendChild(container);
+  const columns = { name: 'string', age: 'number' };
+  const { names, types, atts } = resolveAttColumns(columns);
+  const st = {
+    container,
+    relation: { name: 'People', columns, items: [{ name: 'Alice', age: 30 }] },
+    columnNames: names,
+    columnTypes: types,
+    columnAtts: atts,
+    rel_options: { ...DEFAULT_REL_OPTIONS },
+  };
+  return { st, container };
+}
+
+test('renderStructure: builds a columns table with one row per column', () => {
+  const { st, container } = buildStructureState();
+  renderStructure(st);
+  const rows = container.querySelectorAll('.structure-panel .structure-columns-table tbody tr');
+  assert.equal(rows.length, 2, 'one structure row per column');
+});
+
+test('renderStructure: renders the toolbar with the new-column button', () => {
+  const { st, container } = buildStructureState();
+  renderStructure(st);
+  assert.ok(container.querySelector('.structure-panel .structure-toolbar'),
+    'toolbar present');
+  assert.ok(container.querySelector('.structure-panel .structure-btn-new'),
+    'new-column button present');
+});
+
+test('renderStructure: shows a placeholder when no relation is loaded', () => {
+  const { st, container } = buildStructureState();
+  st.relation = null;
+  renderStructure(st);
+  const panel = container.querySelector('.structure-panel');
+  assert.equal(panel.querySelectorAll('.structure-columns-table').length, 0,
+    'no columns table without a relation');
+  assert.ok(panel.querySelector('p'), 'placeholder message shown');
+});
+
+/* ----------------------- dispatch through switchView --------------------- */
+
+/**
+ * Mounts an instance configured with every built-in view so switchViewForInstance
+ * has a real container to dispatch into for each one.
+ */
+function mountFullInstance() {
+  document.body.innerHTML = '';
+  rendered.length = 0;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const relationData = {
+    name: 'Events',
+    columns: { title: att('string'), when: att('date') },
+    items: [['Launch', '2026-01-15'], ['Review', '2026-02-20']],
+    rel_options: {
+      editable: false,
+      general_view_options: ['Table', 'Cards', 'Agenda', 'Structure', 'Pivot'],
+      general_always_visible_options: [],
+      general_superadmin_options: [],
+      show_stats: true,
+    },
+  };
+  const st = initRelationInstance(container, relationData);
+  return { st, container };
+}
+
+test('switchViewForInstance: dispatches into the cards renderer', () => {
+  const { st, container } = mountFullInstance();
+  switchViewForInstance(st, 'cards');
+  const cardsView = container.querySelector('.view-cards');
+  assert.equal(cardsView.style.display, 'block', 'cards container shown');
+  assert.equal(cardsView.querySelectorAll('.data-card').length, 2,
+    'cards renderer produced a card per row');
+});
+
+test('switchViewForInstance: dispatches into the agenda renderer', () => {
+  const prevCreate = window.createAgendaView;
+  const prevLegend = window.renderAgendaLegend;
+  window.createAgendaView = () => ({});
+  window.renderAgendaLegend = noop;
+  try {
+    const { st, container } = mountFullInstance();
+    switchViewForInstance(st, 'agenda');
+    const agendaView = container.querySelector('.view-agenda');
+    assert.equal(agendaView.style.display, 'block', 'agenda container shown');
+    assert.ok(agendaView.querySelector('.rel-agenda-calendar-wrap'),
+      'agenda renderer mounted its calendar scaffold');
+  } finally {
+    window.createAgendaView = prevCreate;
+    window.renderAgendaLegend = prevLegend;
+  }
+});
+
+test('switchViewForInstance: dispatches into the structure renderer', () => {
+  const { st, container } = mountFullInstance();
+  switchViewForInstance(st, 'structure');
+  const structureView = container.querySelector('.view-structure');
+  assert.equal(structureView.style.display, 'block', 'structure container shown');
+  assert.ok(structureView.querySelector('.structure-columns-table'),
+    'structure renderer built its columns table');
+});
