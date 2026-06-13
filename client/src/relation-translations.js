@@ -2890,6 +2890,13 @@ window.RELATION_TRANSLATIONS = {
   "relation.entity.completed_date": { pt: "Data de Conclusão", en: "CompletedDate", es: "Fecha de Conclusión", fr: "Date de Fin", it: "Data di Completamento", de: "Abschlussdatum" },
   "relation.entity.content": { pt: "Conteúdo", en: "Content", es: "Contenido", fr: "Contenu", it: "Contenuto", de: "Inhalt" },
   "relation.entity.type": { pt: "Tipo", en: "Type", es: "Tipo", fr: "Type", it: "Tipo", de: "Typ" },
+  "relation.paper_form.config": { pt: "Configurar formulário", en: "Configure form", es: "Configurar formulario", fr: "Configurer le formulaire", it: "Configura modulo", de: "Formular konfigurieren" },
+  "relation.paper_form.config_hint": { pt: "Escolha os campos a incluir e a sua ordem.", en: "Choose which fields to include and their order.", es: "Elija los campos a incluir y su orden.", fr: "Choisissez les champs à inclure et leur ordre.", it: "Scegli i campi da includere e il loro ordine.", de: "Wählen Sie die einzuschließenden Felder und deren Reihenfolge." },
+  "relation.paper_form.move_up": { pt: "Mover para cima", en: "Move up", es: "Mover arriba", fr: "Monter", it: "Sposta su", de: "Nach oben" },
+  "relation.paper_form.move_down": { pt: "Mover para baixo", en: "Move down", es: "Mover abajo", fr: "Descendre", it: "Sposta giù", de: "Nach unten" },
+  "relation.paper_form.reference": { pt: "Referência", en: "Reference", es: "Referencia", fr: "Référence", it: "Riferimento", de: "Referenz" },
+  "relation.paper_form.entity": { pt: "Entidade", en: "Entity", es: "Entidad", fr: "Entité", it: "Entità", de: "Entität" },
+  "relation.paper_form.no_fields": { pt: "Nenhum campo selecionado.", en: "No fields selected.", es: "Ningún campo seleccionado.", fr: "Aucun champ sélectionné.", it: "Nessun campo selezionato.", de: "Keine Felder ausgewählt." },
 };
 
 /**

@@ -3224,58 +3224,49 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
  */
 export function showRowPaperFormDialog(st, rowIdx) {
   closeAllMenus();
-  
-  const defaultRow = st.columnTypes.map((type, idx) => {
-    if (type === 'id') return '____';
-    if (type === 'boolean') return false;
-    return '';
-  });
-  
+
   const title = t('relation.dialog.paper_form');
   const footerButtons = `<button class="btn btn-primary print-form">${t('relation.dialog.print')}</button>`;
-  
+
+  const rel = st.relation || {};
+  const lang = window.currentLang || 'pt';
+  let relationTitle = '';
+  if (rel.title && typeof rel.title === 'object') {
+    relationTitle = rel.title[lang] || rel.title.en || rel.title.pt || rel.name || '';
+  } else {
+    relationTitle = rel.name || '';
+  }
+
   showContentBasedOnMode(st, (container) => {
-    let html = '<div class="paper-form-content" style="width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; background: white; color: #000;">';
+    container.innerHTML =
+      '<div class="paper-form-config" data-testid="paper-form-config"></div>' +
+      '<div class="paper-form-pages" data-testid="paper-form-pages"></div>';
 
-    const rel = st.relation || {};
-    const lang = window.currentLang || 'pt';
-    let relationTitle = '';
-    if (rel.title && typeof rel.title === 'object') {
-      relationTitle = rel.title[lang] || rel.title.en || rel.title.pt || rel.name || '';
-    } else {
-      relationTitle = rel.name || '';
-    }
-    if (relationTitle.trim()) {
-      html += `<h1 class="paper-form-title" style="text-align: center; margin: 0 0 10mm 0; font-size: 16pt;">${escapeHtml(relationTitle)}</h1>`;
-    }
+    const configEl = container.querySelector('.paper-form-config');
+    const pagesEl = container.querySelector('.paper-form-pages');
 
-    st.columnNames.forEach((name, colIdx) => {
-      const type = st.columnTypes[colIdx];
-      if (type === 'id') return;
-
-      const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : name;
-      const fieldHtml = buildPaperFormFieldHtml(st, colIdx, type, labelText);
-      if (fieldHtml) html += fieldHtml;
-    });
-
-    html += '</div>';
-    container.innerHTML = html;
+    renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
+    renderPaperFormPages(st, pagesEl, relationTitle);
 
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
       if (footer) {
         footer.querySelector('.print-form')?.addEventListener('click', () => {
-          const printContent = container.querySelector('.paper-form-content');
+          const printContent = container.querySelector('.paper-form-pages');
+          if (!printContent) return;
           const printWindow = window.open('', '_blank');
           printWindow.document.write(`
             <html>
             <head>
               <title>${escapeHtml(relationTitle || t('relation.dialog.form_title'))}</title>
               <style>
-                @page { size: A4; margin: 12mm 14mm; }
-                body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; }
+                @page { size: A4; margin: 0; }
+                body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; background: #fff; }
+                .paper-form-page { width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; background: #fff; color: #000; page-break-after: always; }
+                .paper-form-page:last-child { page-break-after: auto; }
                 .paper-form-title { text-align: center; margin: 0 0 8mm 0; font-size: 16pt; }
                 .paper-form-field { margin-bottom: 4mm; page-break-inside: avoid; }
+                .paper-form-field.has-subtable { page-break-inside: auto; }
                 .paper-form-label { display: block; font-weight: bold; margin-bottom: 1.5mm; font-size: 10pt; }
                 .paper-form-input-placeholder { border-bottom: 1px solid #000; }
                 .paper-form-textarea-placeholder { border: 1px solid #000; }
@@ -3289,6 +3280,11 @@ export function showRowPaperFormDialog(st, rowIdx) {
                 .paper-form-date-row { display: flex; gap: 2mm; align-items: center; font-size: 10pt; }
                 .paper-form-date-row .paper-form-boxes-group { display: flex; gap: 1mm; }
                 .paper-form-hint { font-size: 8pt; color: #555; margin-left: 2mm; font-style: italic; }
+                .paper-form-subtable { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+                .paper-form-subtable th { border: 1px solid #000; font-size: 9pt; padding: 1mm 2mm; text-align: left; font-weight: bold; }
+                .paper-form-subtable td { border: 1px solid #000; height: 9mm; }
+                .paper-form-subtable tr { page-break-inside: avoid; }
+                .paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
               </style>
             </head>
             <body>${printContent.innerHTML}</body>
@@ -3300,6 +3296,317 @@ export function showRowPaperFormDialog(st, rowIdx) {
       }
     }, 0);
   }, title, footerButtons, { skipFocus: true });
+}
+
+/**
+ * @function getPaperFormCandidates
+ * @description Returns the column indices eligible for the paper form (all non-id columns).
+ * @param {Object} st - Relation state object
+ * @returns {number[]} Column indices
+ */
+function getPaperFormCandidates(st) {
+  const out = [];
+  st.columnNames.forEach((name, colIdx) => {
+    if (st.columnTypes[colIdx] === 'id') return;
+    out.push(colIdx);
+  });
+  return out;
+}
+
+/**
+ * @function getPaperFormFieldOrder
+ * @description Resolves the ordered list of column indices to include in the paper form.
+ * Uses the per-relation config (`st.rel_options.paper_form.fields` — array of column names in order)
+ * when present; otherwise defaults to all non-id columns visible in the `new` operation.
+ * @param {Object} st - Relation state object
+ * @returns {number[]} Ordered, included column indices
+ */
+function getPaperFormFieldOrder(st) {
+  const candidates = getPaperFormCandidates(st);
+  const cfg = st.rel_options && st.rel_options.paper_form;
+  if (cfg && Array.isArray(cfg.fields)) {
+    const byName = {};
+    candidates.forEach(ci => { byName[st.columnNames[ci]] = ci; });
+    const ordered = [];
+    const seen = new Set();
+    cfg.fields.forEach(fname => {
+      const ci = byName[fname];
+      if (ci !== undefined && !seen.has(ci)) { ordered.push(ci); seen.add(ci); }
+    });
+    return ordered;
+  }
+  return candidates.filter(ci => isAttVisibleInOperation(st, ci, 'new'));
+}
+
+/**
+ * @function renderPaperFormConfig
+ * @description Renders the (non-printed) per-relation configuration panel for the paper form:
+ * a collapsible list of all candidate fields with include checkboxes and up/down reorder controls.
+ * Changes are persisted to `st.rel_options.paper_form.fields` and trigger a live re-render of both
+ * the config panel and the page preview.
+ * @param {Object} st - Relation state object
+ * @param {HTMLElement} configEl - Container for the config panel
+ * @param {HTMLElement} pagesEl - Container for the rendered pages (re-rendered on change)
+ * @param {string} relationTitle - Title shown at the top of the form
+ */
+function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
+  const candidates = getPaperFormCandidates(st);
+  const includedOrder = getPaperFormFieldOrder(st);
+  const includedSet = new Set(includedOrder);
+  const ordered = includedOrder.slice();
+  candidates.forEach(ci => { if (!includedSet.has(ci)) ordered.push(ci); });
+
+  const open = configEl.dataset.open === 'true';
+
+  let html = `<details class="paper-form-config-details"${open ? ' open' : ''}>`;
+  html += `<summary class="paper-form-config-summary">⚙ ${escapeHtml(t('relation.paper_form.config'))}</summary>`;
+  html += `<div class="paper-form-config-hint">${escapeHtml(t('relation.paper_form.config_hint'))}</div>`;
+  html += `<div class="paper-form-config-list">`;
+  ordered.forEach((ci, pos) => {
+    const included = includedSet.has(ci);
+    const includedPos = includedOrder.indexOf(ci);
+    const label = getAttFullName(st, ci) || st.columnNames[ci];
+    const isFirst = includedPos === 0;
+    const isLast = includedPos === includedOrder.length - 1;
+    html += `<div class="paper-form-config-row" data-col="${ci}">`;
+    html += `<label class="paper-form-config-check"><input type="checkbox" class="pf-include" data-col="${ci}" data-testid="checkbox-paper-field-${ci}" ${included ? 'checked' : ''}> ${escapeHtml(label)}</label>`;
+    html += `<span class="paper-form-config-actions">`;
+    html += `<button type="button" class="pf-up" data-col="${ci}" data-testid="button-paper-up-${ci}" ${(!included || isFirst) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_up'))}">▲</button>`;
+    html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
+    html += `</span></div>`;
+  });
+  html += `</div></details>`;
+  configEl.innerHTML = html;
+
+  const detailsEl = configEl.querySelector('details');
+  if (detailsEl) {
+    detailsEl.addEventListener('toggle', () => {
+      configEl.dataset.open = detailsEl.open ? 'true' : 'false';
+    });
+  }
+
+  const currentFieldNames = () => getPaperFormFieldOrder(st).map(i => st.columnNames[i]);
+  const persist = (fields) => {
+    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+    st.rel_options.paper_form.fields = fields;
+    if (typeof outputRelationState === 'function') outputRelationState(st);
+  };
+  const refresh = () => {
+    renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
+    renderPaperFormPages(st, pagesEl, relationTitle);
+  };
+
+  configEl.querySelectorAll('.pf-include').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(cb.dataset.col)];
+      let fields = currentFieldNames();
+      if (cb.checked) {
+        if (!fields.includes(name)) fields.push(name);
+      } else {
+        fields = fields.filter(n => n !== name);
+      }
+      persist(fields);
+      refresh();
+    });
+  });
+  configEl.querySelectorAll('.pf-up').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = st.columnNames[parseInt(btn.dataset.col)];
+      const fields = currentFieldNames();
+      const idx = fields.indexOf(name);
+      if (idx > 0) {
+        fields.splice(idx - 1, 0, fields.splice(idx, 1)[0]);
+        persist(fields);
+        refresh();
+      }
+    });
+  });
+  configEl.querySelectorAll('.pf-down').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = st.columnNames[parseInt(btn.dataset.col)];
+      const fields = currentFieldNames();
+      const idx = fields.indexOf(name);
+      if (idx >= 0 && idx < fields.length - 1) {
+        fields.splice(idx + 1, 0, fields.splice(idx, 1)[0]);
+        persist(fields);
+        refresh();
+      }
+    });
+  });
+}
+
+/**
+ * @function renderPaperFormPages
+ * @description Builds the paper form field blocks (title + configured fields) into a flowing
+ * `.paper-form-content` container inside `pagesEl`, then paginates them into A4 `.paper-form-page`
+ * sheets via `paginatePaperForm`.
+ * @param {Object} st - Relation state object
+ * @param {HTMLElement} pagesEl - Container for the rendered pages
+ * @param {string} relationTitle - Title shown at the top of the form
+ */
+function renderPaperFormPages(st, pagesEl, relationTitle) {
+  const blocks = [];
+  if (relationTitle && relationTitle.trim()) {
+    blocks.push(`<h1 class="paper-form-title">${escapeHtml(relationTitle)}</h1>`);
+  }
+  const order = getPaperFormFieldOrder(st);
+  order.forEach(colIdx => {
+    const type = st.columnTypes[colIdx];
+    if (type === 'id') return;
+    const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : st.columnNames[colIdx];
+    const fieldHtml = buildPaperFormFieldHtml(st, colIdx, type, labelText);
+    if (fieldHtml) blocks.push(fieldHtml);
+  });
+
+  if (blocks.length === 0) {
+    pagesEl.innerHTML = `<div class="paper-form-page"><div class="paper-form-empty">${escapeHtml(t('relation.paper_form.no_fields'))}</div></div>`;
+    return;
+  }
+
+  pagesEl.innerHTML = `<div class="paper-form-content">${blocks.join('')}</div>`;
+  requestAnimationFrame(() => paginatePaperForm(pagesEl));
+}
+
+/**
+ * @function paginatePaperForm
+ * @description Measures each rendered field block and distributes them across A4 `.paper-form-page`
+ * sheets so that no page exceeds the printable A4 height. A block taller than a full page is left
+ * alone on its own page (the browser breaks it across sheets when printing).
+ * @param {HTMLElement} pagesEl - Container holding a single `.paper-form-content` block flow
+ */
+function paginatePaperForm(pagesEl) {
+  const content = pagesEl.querySelector('.paper-form-content');
+  if (!content) return;
+  const blocks = Array.from(content.children);
+  if (blocks.length === 0) return;
+
+  const MM = 3.7795275591;
+  const budget = (297 - 30) * MM;
+
+  const frag = document.createDocumentFragment();
+  let page = document.createElement('div');
+  page.className = 'paper-form-page';
+  frag.appendChild(page);
+  let used = 0;
+
+  blocks.forEach(block => {
+    page.appendChild(block);
+    const rect = block.getBoundingClientRect();
+    const style = window.getComputedStyle(block);
+    const total = rect.height + (parseFloat(style.marginBottom) || 0);
+    if (used > 0 && used + total > budget) {
+      page.removeChild(block);
+      page = document.createElement('div');
+      page.className = 'paper-form-page';
+      frag.appendChild(page);
+      page.appendChild(block);
+      used = total;
+    } else {
+      used += total;
+    }
+  });
+
+  pagesEl.innerHTML = '';
+  pagesEl.appendChild(frag);
+}
+
+/**
+ * @function paperFormRowCount
+ * @description Computes how many blank rows a 1:N / N:M sub-table should offer for manual filling,
+ * based on the association/pointer cardinality bounds. Caps at 8 rows to keep the form compact.
+ * @param {number} [min] - Minimum cardinality
+ * @param {number|null} [max] - Maximum cardinality (null/undefined = unlimited)
+ * @returns {number} Number of blank rows
+ */
+function paperFormRowCount(min, max) {
+  let rows = 5;
+  if (typeof max === 'number' && max > 0) rows = Math.min(max, 8);
+  if (typeof min === 'number' && min > rows) rows = Math.min(min, 8);
+  return Math.max(rows, 1);
+}
+
+/**
+ * @function paperFormHumanize
+ * @description Converts a raw attribute/identifier name into a human-friendly label for sub-table
+ * headers (snake/camel case → spaced words, capitalized).
+ * @param {string} name - Raw name
+ * @returns {string} Humanized label
+ */
+function paperFormHumanize(name) {
+  if (!name) return '';
+  return String(name)
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^./, c => c.toUpperCase());
+}
+
+/**
+ * @function buildPaperFormSubTableHtml
+ * @description Builds a blank sub-table (numbered rows + given header columns) for 1:N / N:M
+ * associations and multi-target pointers, sized for handwriting.
+ * @param {string[]} headers - Column header labels
+ * @param {number} rowCount - Number of blank rows
+ * @returns {string} Sub-table HTML
+ */
+function buildPaperFormSubTableHtml(headers, rowCount) {
+  let h = '<table class="paper-form-subtable"><thead><tr>';
+  h += '<th class="paper-form-subtable-num">#</th>';
+  headers.forEach(hd => { h += `<th>${escapeHtml(hd)}</th>`; });
+  h += '</tr></thead><tbody>';
+  for (let i = 0; i < rowCount; i++) {
+    h += `<tr><td class="paper-form-subtable-num">${i + 1}</td>`;
+    headers.forEach(() => { h += '<td></td>'; });
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  return h;
+}
+
+/**
+ * @function getPaperFormAssociationMeta
+ * @description Derives the sub-table header columns and cardinality bounds for an association
+ * attribute: an "Entity" column when several counterpart entities are possible, the configured
+ * `counterpart_display_atts` (humanized) or a generic "Reference" column otherwise.
+ * @param {Object} att - Association attribute config
+ * @returns {{headers: string[], min: number, max: number|null}}
+ */
+function getPaperFormAssociationMeta(att) {
+  const cfg = getAssociationConfig(att);
+  const counterparts = (cfg && cfg.counterparts) || [];
+  const multiCp = counterparts.length > 1;
+  const displayAtts = [];
+  const seen = new Set();
+  counterparts.forEach(cp => {
+    if (cp && typeof cp === 'object' && Array.isArray(cp.counterpart_display_atts)) {
+      cp.counterpart_display_atts.forEach(a => { if (!seen.has(a)) { seen.add(a); displayAtts.push(a); } });
+    }
+  });
+  const headers = [];
+  if (multiCp) headers.push(t('relation.paper_form.entity'));
+  if (displayAtts.length) {
+    displayAtts.forEach(a => headers.push(paperFormHumanize(a)));
+  } else {
+    headers.push(t('relation.paper_form.reference'));
+  }
+  return { headers, min: cfg ? cfg.cardinality_min : 0, max: cfg ? cfg.cardinality_max : null };
+}
+
+/**
+ * @function getPaperFormPointerMeta
+ * @description Derives the sub-table header columns and cardinality bounds for a pointer attribute:
+ * an optional "Entity" column when multiple target entities are possible, plus a "Reference" column.
+ * @param {Object} att - Pointer attribute config
+ * @returns {{headers: string[], min: number, max: number|null}}
+ */
+function getPaperFormPointerMeta(att) {
+  const cfg = getPointerConfig(att);
+  const multiTarget = ((cfg && cfg.targets) || []).length > 1;
+  const headers = [];
+  if (multiTarget) headers.push(t('relation.paper_form.entity'));
+  headers.push(t('relation.paper_form.reference'));
+  return { headers, min: cfg ? cfg.cardinality_min : 0, max: cfg ? cfg.cardinality_max : 1 };
 }
 
 /**
@@ -3319,6 +3626,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
   const safeLabel = escapeHtml(labelText || colName || '');
   let inner = '';
   let hint = '';
+  let isSubTable = false;
 
   if ((type === 'select' || type === 'radio') && st.options && st.options[colName]) {
     const options = st.options[colName];
@@ -3363,13 +3671,29 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
   } else if (type === 'file') {
     inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     hint = ' (' + escapeHtml(t('relation.common.file') || 'file') + ')';
-  } else if (att && (isAssociationAtt(att) || isPointerAtt(att))) {
-    inner = '<div class="paper-form-textarea-lines" style="height: 16mm;"></div>';
+  } else if (att && isAssociationAtt(att)) {
+    const meta = getPaperFormAssociationMeta(att);
+    const multiple = (meta.max == null || meta.max > 1);
+    if (multiple) {
+      isSubTable = true;
+      inner = buildPaperFormSubTableHtml(meta.headers, paperFormRowCount(meta.min, meta.max));
+    } else {
+      inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+    }
+  } else if (att && isPointerAtt(att)) {
+    const meta = getPaperFormPointerMeta(att);
+    const multiple = (meta.max == null || meta.max > 1);
+    if (multiple) {
+      isSubTable = true;
+      inner = buildPaperFormSubTableHtml(meta.headers, paperFormRowCount(meta.min, meta.max));
+    } else {
+      inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
+    }
   } else {
     inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
   }
 
-  return `<div class="paper-form-field">` +
+  return `<div class="paper-form-field${isSubTable ? ' has-subtable' : ''}">` +
     `<label class="paper-form-label">${safeLabel}${hint ? `<span class="paper-form-hint">${hint}</span>` : ''}</label>` +
     inner +
     `</div>`;
