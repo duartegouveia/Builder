@@ -19,18 +19,33 @@
 import { stampAuditFields } from './audit.js';
 import { logOperation } from './utils.js';
 import { relationsRegistry } from './state.js';
+import { checkPermission as rbacCheckPermission } from './rbac.js';
 
 let _deps = {};
 
 /**
  * Injects dependencies from the main relation-builder module.
- * @param {Object} deps - { getAllEntities, resolveAttColumns, renderTable, recomputeRelation, t, tf, showToast }
+ * @param {Object} deps - { getAllEntities, resolveAttColumns, renderTable, recomputeRelation, t, tf, showToast, checkPermission }
  */
 export function setVirtualRelationsDeps(deps) {
   _deps = deps || {};
 }
 
 function getAllEntities() { return _deps.getAllEntities ? _deps.getAllEntities() : {}; }
+/**
+ * RBAC permission gate. Uses the injected checkPermission when provided (tests),
+ * otherwise the real RBAC engine (which fails open when no RBAC is configured).
+ */
+function checkPermission(resourceType, resourceId, action, username) {
+  const fn = _deps.checkPermission || rbacCheckPermission;
+  try { return fn(resourceType, resourceId, action, username); } catch (_) { return true; }
+}
+/** @returns {string|undefined} The current user, for RBAC checks. */
+function currentUser() { return (typeof window !== 'undefined' && window.currentUser) || undefined; }
+/** @returns {boolean} Whether a source relation is configured read-only. */
+function isSourceReadOnly(srcRel) {
+  return !!(srcRel && srcRel.rel_options && srcRel.rel_options.editable === false);
+}
 function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolveAttColumns(cols) : { names: [], types: [], atts: [] }; }
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
 function recomputeRelation(st) { if (_deps.recomputeRelation) try { _deps.recomputeRelation(st); } catch (_) {} }
@@ -965,9 +980,15 @@ export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
  * are left intact (disassociated). Records referenced by no other virtual row are
  * also removed.
  *
+ * Before mutating anything, every source record that WOULD be deleted is checked
+ * against RBAC (the current user must hold `delete` permission on the source
+ * relation) and against the source relation's read-only flag. If any target is
+ * not permitted, the whole delete is refused — nothing is mutated and an
+ * `{ ok:false, reason }` is returned so the caller can surface an error.
+ *
  * @param {Object} rel - Virtual relation.
  * @param {number} rowIdx
- * @returns {{ok:boolean, reason?:string, deleted?:Array<{relationName:string,recordId:*}>}}
+ * @returns {{ok:boolean, reason?:string, relationName?:string, deleted?:Array<{relationName:string,recordId:*}>}}
  */
 export function deleteVirtualRecord(rel, rowIdx) {
   const v = rel && rel._virtual;
@@ -975,10 +996,14 @@ export function deleteVirtualRecord(rel, rowIdx) {
   const rowProv = v.rowProv[rowIdx];
   if (!rowProv) return { ok: false, reason: 'no_row' };
 
-  const deleted = [];
-  v.segments.forEach((seg, segIdx) => {
+  const user = currentUser();
+
+  // Pass 1: resolve which source records WOULD be deleted and verify each is
+  // permitted (no mutation yet, so a denial leaves everything untouched).
+  const targets = [];
+  for (let segIdx = 0; segIdx < v.segments.length; segIdx++) {
     const prov = rowProv[segIdx];
-    if (!prov || prov.recordId == null) return;
+    if (!prov || prov.recordId == null) continue;
 
     // Count how many OTHER virtual rows reference this same record.
     let others = 0;
@@ -988,20 +1013,36 @@ export function deleteVirtualRecord(rel, rowIdx) {
       if (p && p.relationName === prov.relationName && String(p.recordId) === String(prov.recordId)) others++;
     }
     // Delete base segment always; delete other segments only when not shared.
-    if (segIdx === 0 || others === 0) {
-      const srcRel = getAllEntities()[prov.relationName];
-      if (!srcRel || !srcRel.items) return;
-      const resolved = resolveAttColumns(srcRel.columns || {});
-      const idIdx = idColumnIndex(resolved);
-      const at = srcRel.items.findIndex(r => idIdx >= 0 && String(r[idIdx]) === String(prov.recordId));
-      if (at >= 0) {
-        srcRel.items.splice(at, 1);
-        const srcSt = makeSourceState(prov.relationName, srcRel, resolved);
-        logOperation(srcSt, { op: 'virtual_delete', id: prov.recordId });
-        deleted.push({ relationName: prov.relationName, recordId: prov.recordId });
-        const open = findOpenInstance(prov.relationName);
-        if (open) { renderTable(open); recomputeRelation(open); }
-      }
+    if (!(segIdx === 0 || others === 0)) continue;
+
+    const srcRel = getAllEntities()[prov.relationName];
+    if (!srcRel || !srcRel.items) continue;
+
+    // A read-only source relation cannot have records removed through the join.
+    if (isSourceReadOnly(srcRel)) {
+      return { ok: false, reason: 'source_readonly', relationName: prov.relationName };
+    }
+    // RBAC: the current user/role must be allowed to delete from this relation.
+    if (!checkPermission('relation', prov.relationName, 'delete', user)) {
+      return { ok: false, reason: 'permission_denied', relationName: prov.relationName };
+    }
+
+    targets.push({ prov, srcRel });
+  }
+
+  // Pass 2: every target is permitted — perform the deletions.
+  const deleted = [];
+  targets.forEach(({ prov, srcRel }) => {
+    const resolved = resolveAttColumns(srcRel.columns || {});
+    const idIdx = idColumnIndex(resolved);
+    const at = srcRel.items.findIndex(r => idIdx >= 0 && String(r[idIdx]) === String(prov.recordId));
+    if (at >= 0) {
+      srcRel.items.splice(at, 1);
+      const srcSt = makeSourceState(prov.relationName, srcRel, resolved);
+      logOperation(srcSt, { op: 'virtual_delete', id: prov.recordId });
+      deleted.push({ relationName: prov.relationName, recordId: prov.recordId });
+      const open = findOpenInstance(prov.relationName);
+      if (open) { renderTable(open); recomputeRelation(open); }
     }
   });
 

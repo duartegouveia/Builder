@@ -66,7 +66,7 @@ function resolveAttColumns(cols) {
  *   row1: Book Y(11) ⋈ Author Ana(1)   ← shares Ana
  *   row2: Book Z(12) ⋈ Author Bob(2)
  */
-function makeWorld() {
+function makeWorld(opts = {}) {
   const entities = {
     Book: {
       name: 'Book',
@@ -79,12 +79,19 @@ function makeWorld() {
       items: [[1, 'Ana'], [2, 'Bob']],
     },
   };
-  setVirtualRelationsDeps({
+  if (opts.readOnly) {
+    for (const name of opts.readOnly) {
+      entities[name].rel_options = { editable: false };
+    }
+  }
+  const deps = {
     getAllEntities: () => entities,
     resolveAttColumns,
     renderTable() {},
     recomputeRelation() {},
-  });
+  };
+  if (opts.checkPermission) deps.checkPermission = opts.checkPermission;
+  setVirtualRelationsDeps(deps);
   return entities;
 }
 
@@ -329,6 +336,103 @@ test('virtual delete FAILURE: a missing source record id also aborts cleanly', (
     assert.equal(success.msg, 'relation.virtual.deleted:0');
     assert.equal(st.relation.items.length, 2);
     assert.equal(st.relation._virtual.rowProv.length, 2);
+  } finally {
+    dom.restore();
+  }
+});
+
+test('virtual delete DENIED: no delete permission on a source aborts and changes nothing', () => {
+  const dom = installElDocument(tOpts);
+  try {
+    // Deny delete on the base relation (Book); allow everything else.
+    const entities = makeWorld({
+      checkPermission: (type, id, action) =>
+        !(type === 'relation' && id === 'Book' && action === 'delete'),
+    });
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    showRowDeleteDialog(st, 0);
+    fireClick(dom.query('.btn-danger'));
+
+    // An ERROR toast is shown; no success toast.
+    const error = calls.toasts.find(t => t.type === 'error');
+    assert.ok(error, 'error toast shown');
+    assert.equal(error.msg, 'relation.virtual.err_delete');
+    assert.equal(calls.toasts.find(t => t.type === 'success'), undefined);
+
+    // The source relations are left completely unchanged — nothing deleted.
+    assert.deepEqual(bookIds(entities), [10, 11, 12]);
+    assert.deepEqual(authorIds(entities), [1, 2]);
+    assert.equal((entities.Book.log || []).length, 0);
+    assert.equal((entities.Author.log || []).length, 0);
+
+    // The virtual view is untouched.
+    assert.equal(st.relation.items.length, 3);
+    assert.equal(st.relation._virtual.rowProv.length, 3);
+    assert.deepEqual(st.relation.items[0], [10, 'X', 'Ana']);
+
+    // The dialog still closed.
+    assert.equal(dom.query('.confirm-dialog-overlay'), null);
+  } finally {
+    dom.restore();
+  }
+});
+
+test('virtual delete DENIED: a denied RELATED source blocks the base delete too', () => {
+  const dom = installElDocument(tOpts);
+  try {
+    // Row 2 = Book Z(12) ⋈ Author Bob(2). Bob is unshared, so he would be
+    // deleted — but deleting from Author is denied, so the whole op must abort
+    // (the base Book 12 must NOT be removed either).
+    const entities = makeWorld({
+      checkPermission: (type, id, action) =>
+        !(type === 'relation' && id === 'Author' && action === 'delete'),
+    });
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    showRowDeleteDialog(st, 2);
+    fireClick(dom.query('.btn-danger'));
+
+    const error = calls.toasts.find(t => t.type === 'error');
+    assert.ok(error, 'error toast shown');
+    assert.equal(calls.toasts.find(t => t.type === 'success'), undefined);
+
+    // Nothing changed in either source relation.
+    assert.deepEqual(bookIds(entities), [10, 11, 12]);
+    assert.deepEqual(authorIds(entities), [1, 2]);
+    assert.equal((entities.Book.log || []).length, 0);
+    assert.equal((entities.Author.log || []).length, 0);
+    assert.equal(st.relation.items.length, 3);
+    assert.equal(st.relation._virtual.rowProv.length, 3);
+  } finally {
+    dom.restore();
+  }
+});
+
+test('virtual delete DENIED: a read-only source relation aborts and changes nothing', () => {
+  const dom = installElDocument(tOpts);
+  try {
+    // The base relation (Book) is read-only.
+    const entities = makeWorld({ readOnly: ['Book'] });
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    showRowDeleteDialog(st, 0);
+    fireClick(dom.query('.btn-danger'));
+
+    const error = calls.toasts.find(t => t.type === 'error');
+    assert.ok(error, 'error toast shown');
+    assert.equal(error.msg, 'relation.virtual.err_delete');
+    assert.equal(calls.toasts.find(t => t.type === 'success'), undefined);
+
+    // Sources and the virtual view are untouched.
+    assert.deepEqual(bookIds(entities), [10, 11, 12]);
+    assert.deepEqual(authorIds(entities), [1, 2]);
+    assert.equal((entities.Book.log || []).length, 0);
+    assert.equal(st.relation.items.length, 3);
+    assert.equal(st.relation._virtual.rowProv.length, 3);
   } finally {
     dom.restore();
   }
