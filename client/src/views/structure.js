@@ -694,6 +694,59 @@ export function lastMemberOf(st, containerName, excludeName) {
 }
 
 /**
+ * Pure decision + reorder logic for dropping a column (`fromName`) onto another
+ * column (`toName`) in the structure view. This is the side-effect-free core of
+ * `performColumnDrop`: it resolves the target membership, guards against cycles,
+ * updates `in_group` membership, and reorders `st.relation.columns` in place. It
+ * performs no DOM/render work and shows no toasts, so it can be unit-tested
+ * directly.
+ *
+ * @param {Object} st - The relation state (mutated in place: columns, membership, order).
+ * @param {string} fromName - The column being moved.
+ * @param {string} toName - The drop target column.
+ * @returns {{blocked: boolean, membershipChanged: boolean, newInGroup: string, prevInGroup: string, dropIntoContainer: boolean}}
+ *   `blocked` is true (and nothing is changed) when the move would create an
+ *   in-group cycle. Otherwise `membershipChanged` reports whether `fromName`'s
+ *   container membership changed, with `prevInGroup`/`newInGroup` capturing the
+ *   before/after membership.
+ */
+export function computeColumnDrop(st, fromName, toName) {
+  const targetContainerKind = getColContainerKind(st, toName);
+  let newInGroup;
+  let dropIntoContainer;
+  if (targetContainerKind) {
+    newInGroup = toName;
+    dropIntoContainer = true;
+  } else {
+    newInGroup = getColInGroup(st, toName);
+    dropIntoContainer = false;
+  }
+
+  if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
+    return { blocked: true, membershipChanged: false, newInGroup, prevInGroup: getColInGroup(st, fromName), dropIntoContainer };
+  }
+
+  const prevInGroup = getColInGroup(st, fromName);
+  const membershipChanged = setColInGroup(st, fromName, newInGroup);
+
+  const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
+  let insertAt;
+  if (dropIntoContainer) {
+    const anchor = lastMemberOf(st, toName, fromName);
+    const anchorPos = reordered.indexOf(anchor);
+    insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
+  } else {
+    const toPos = reordered.indexOf(toName);
+    insertAt = toPos >= 0 ? toPos : reordered.length;
+  }
+  if (insertAt < 0) insertAt = reordered.length;
+  reordered.splice(insertAt, 0, fromName);
+  rebuildColumnsOrder(st, reordered);
+
+  return { blocked: false, membershipChanged, newInGroup, prevInGroup, dropIntoContainer };
+}
+
+/**
  * Builds an array of row descriptor objects for the structure view table.
  * Each row captures column metadata: order index, internal name, resolved kind,
  * whether it is an att object, display name, short name, a shallow copy of
@@ -2333,39 +2386,12 @@ export function renderStructure(st = state) {
       const fromName = fromRow.name;
       const toName = toRow.name;
 
-      const targetContainerKind = getColContainerKind(st, toName);
-      let newInGroup;
-      let dropIntoContainer;
-      if (targetContainerKind) {
-        newInGroup = toName;
-        dropIntoContainer = true;
-      } else {
-        newInGroup = getColInGroup(st, toName);
-        dropIntoContainer = false;
-      }
-
-      if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
+      const prevOrder = Object.keys(st.relation.columns);
+      const { blocked, membershipChanged, newInGroup, prevInGroup } = computeColumnDrop(st, fromName, toName);
+      if (blocked) {
         showToast(t('relation.toast.cannot_nest_self'), 'error');
         return;
       }
-
-      const prevInGroup = getColInGroup(st, fromName);
-      const prevOrder = Object.keys(st.relation.columns);
-      const membershipChanged = setColInGroup(st, fromName, newInGroup);
-
-      const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
-      let insertAt;
-      if (dropIntoContainer) {
-        const anchor = lastMemberOf(st, toName, fromName);
-        const anchorPos = reordered.indexOf(anchor);
-        insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
-      } else {
-        const toPos = reordered.indexOf(toName);
-        insertAt = toPos >= 0 ? toPos : reordered.length;
-      }
-      if (insertAt < 0) insertAt = reordered.length;
-      reordered.splice(insertAt, 0, fromName);
-      rebuildColumnsOrder(st, reordered);
 
       const resolved = resolveAttColumns(st.relation.columns);
       st.columnNames = resolved.names;

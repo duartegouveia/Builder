@@ -3,16 +3,14 @@
  * client/src/views/structure.js.
  *
  * The structure view's `performColumnDrop` (shared by pointer and touch drag)
- * is a DOM-bound inner function, but its decision logic is built entirely from
- * the exported pure helpers:
- *  - getColContainerKind: is the drop target a container?
- *  - getColInGroup: what container does the target belong to?
- *  - wouldCreateInGroupCycle: would the move nest a container in itself?
- *  - setColInGroup: assign/clear membership (promoting plain cols to atts)
- *  - lastMemberOf + rebuildColumnsOrder: place the moved column in order
+ * is a DOM-bound inner function, but its decision + reorder logic lives in the
+ * exported, side-effect-free `computeColumnDrop`, which `performColumnDrop` calls
+ * before doing its DOM/render work. It resolves the target membership, guards
+ * against in-group cycles, assigns/clears membership, and reorders the columns.
  *
- * These tests replicate that exact composition (mirroring performColumnDrop)
- * and assert the observable outcomes for the three drop targets:
+ * These tests call the real exported `computeColumnDrop` (the side-effect-free
+ * core that `performColumnDrop` itself uses) and assert the observable outcomes
+ * for the three drop targets:
  *  1. drop onto a container -> join it, inserted after its last member
  *  2. drop onto a top-level field -> move out (membership cleared)
  *  3. drop that would create a cycle -> blocked, nothing changes
@@ -23,12 +21,8 @@ import assert from 'node:assert/strict';
 
 import {
   setStructureDeps,
-  getColContainerKind,
+  computeColumnDrop,
   getColInGroup,
-  wouldCreateInGroupCycle,
-  setColInGroup,
-  rebuildColumnsOrder,
-  lastMemberOf,
 } from '../client/src/views/structure.js';
 
 setStructureDeps({
@@ -61,52 +55,13 @@ function attField(inGroup) {
   return a;
 }
 
-/**
- * Pure replica of performColumnDrop's logic (without DOM/render side-effects).
- * Returns { blocked, membershipChanged } and mutates `st` in place.
- */
-function simulateDrop(st, fromName, toName) {
-  const targetContainerKind = getColContainerKind(st, toName);
-  let newInGroup;
-  let dropIntoContainer;
-  if (targetContainerKind) {
-    newInGroup = toName;
-    dropIntoContainer = true;
-  } else {
-    newInGroup = getColInGroup(st, toName);
-    dropIntoContainer = false;
-  }
-
-  if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
-    return { blocked: true, membershipChanged: false };
-  }
-
-  const membershipChanged = setColInGroup(st, fromName, newInGroup);
-
-  const reordered = Object.keys(st.relation.columns).filter((n) => n !== fromName);
-  let insertAt;
-  if (dropIntoContainer) {
-    const anchor = lastMemberOf(st, toName, fromName);
-    const anchorPos = reordered.indexOf(anchor);
-    insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
-  } else {
-    const toPos = reordered.indexOf(toName);
-    insertAt = toPos >= 0 ? toPos : reordered.length;
-  }
-  if (insertAt < 0) insertAt = reordered.length;
-  reordered.splice(insertAt, 0, fromName);
-  rebuildColumnsOrder(st, reordered);
-
-  return { blocked: false, membershipChanged };
-}
-
 test('drop onto an empty container joins it and places the field right after the container', () => {
   const st = makeSt({
     grp: container('group'),
     other: attField(),
     free: attField(),
   });
-  const res = simulateDrop(st, 'free', 'grp');
+  const res = computeColumnDrop(st, 'free', 'grp');
   assert.equal(res.blocked, false);
   assert.equal(res.membershipChanged, true);
   assert.equal(getColInGroup(st, 'free'), 'grp');
@@ -121,7 +76,7 @@ test('drop onto a container with members inserts after the last member', () => {
     m2: attField('grp'),
     tail: attField(),
   });
-  const res = simulateDrop(st, 'tail', 'grp');
+  const res = computeColumnDrop(st, 'tail', 'grp');
   assert.equal(res.blocked, false);
   assert.equal(getColInGroup(st, 'tail'), 'grp');
   // Inserted after the last existing member (m2), not after the container head.
@@ -135,7 +90,7 @@ test('drop onto a member of a container joins that same container', () => {
     m2: attField('grp'),
     free: attField(),
   });
-  const res = simulateDrop(st, 'free', 'm1');
+  const res = computeColumnDrop(st, 'free', 'm1');
   assert.equal(res.blocked, false);
   assert.equal(getColInGroup(st, 'free'), 'grp');
   // Dropping onto a member places the field at that member's position.
@@ -148,7 +103,7 @@ test('drop onto a top-level field clears membership (moves the field out)', () =
     member: attField('grp'),
     toplevel: attField(),
   });
-  const res = simulateDrop(st, 'member', 'toplevel');
+  const res = computeColumnDrop(st, 'member', 'toplevel');
   assert.equal(res.blocked, false);
   assert.equal(res.membershipChanged, true);
   assert.equal(getColInGroup(st, 'member'), '');
@@ -161,7 +116,7 @@ test('dropping a plain top-level field onto another top-level field leaves it to
     b: attField(),
     c: attField(),
   });
-  const res = simulateDrop(st, 'c', 'a');
+  const res = computeColumnDrop(st, 'c', 'a');
   assert.equal(res.blocked, false);
   // Both already top-level: membership stays '' and nothing changes membership-wise.
   assert.equal(getColInGroup(st, 'c'), '');
@@ -178,7 +133,7 @@ test('cycle guard blocks nesting a container inside its own descendant', () => {
   });
   const before = Object.keys(st.relation.columns);
   // Try to drop 'outer' into 'inner' (which is outer's own descendant).
-  const res = simulateDrop(st, 'outer', 'inner');
+  const res = computeColumnDrop(st, 'outer', 'inner');
   assert.equal(res.blocked, true);
   assert.equal(res.membershipChanged, false);
   // outer stays top-level and column order is untouched.
@@ -193,7 +148,7 @@ test('cycle guard blocks dropping a container onto a member of its own subtree',
     leaf: attField('inner'),
   });
   // Dropping 'outer' onto 'leaf' resolves to newInGroup='inner' -> still a cycle.
-  const res = simulateDrop(st, 'outer', 'leaf');
+  const res = computeColumnDrop(st, 'outer', 'leaf');
   assert.equal(res.blocked, true);
   assert.equal(getColInGroup(st, 'outer'), '');
 });
@@ -204,7 +159,7 @@ test('a container can be moved into a sibling container (no cycle)', () => {
     boxB: container('accordion'),
     field: attField('boxB'),
   });
-  const res = simulateDrop(st, 'boxA', 'boxB');
+  const res = computeColumnDrop(st, 'boxA', 'boxB');
   assert.equal(res.blocked, false);
   assert.equal(getColInGroup(st, 'boxA'), 'boxB');
   // Inserted after boxB's last existing member (field).
@@ -216,7 +171,7 @@ test('moving a plain (non-att) column into a container promotes it and assigns m
     grp: container('group'),
     plain: 'int',
   });
-  const res = simulateDrop(st, 'plain', 'grp');
+  const res = computeColumnDrop(st, 'plain', 'grp');
   assert.equal(res.blocked, false);
   assert.equal(res.membershipChanged, true);
   const promoted = st.relation.columns.plain;
