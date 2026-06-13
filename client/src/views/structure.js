@@ -16,6 +16,10 @@ import { createInputForType } from '../ui/cell-editors.js';
 const TOUCH_DRAG_LONG_PRESS_MS = 400;
 /** @const {number} Max finger travel (px) before the long-press is cancelled (treated as scroll). */
 const TOUCH_DRAG_MOVE_THRESHOLD = 10;
+/** @const {number} Distance (px) from a scroll edge that triggers auto-scroll during a touch drag. */
+const TOUCH_DRAG_EDGE_ZONE = 56;
+/** @const {number} Maximum auto-scroll speed (px per animation frame) at the very edge. */
+const TOUCH_DRAG_MAX_SCROLL_SPEED = 18;
 
 let _deps = {};
 
@@ -1807,6 +1811,107 @@ export function renderStructure(st = state) {
         .forEach(el => { el.classList.remove('drag-over'); el.classList.remove('drag-into'); });
     }
 
+    // --- Shared touch-drag auto-scroll state (only one drag is active at a time) ---
+    // The structure list scrolls with the page (no inner scroll container), but
+    // while a touch drag is active html/body get `overflow:hidden`, so native
+    // scrolling is disabled. We drive the scroll programmatically: when the finger
+    // nears the top/bottom edge of the visible list we step the scroll position on
+    // each animation frame, re-running the highlight logic so freshly revealed rows
+    // light up correctly.
+    let activeSourceTr = null;   // the row being dragged
+    let activeLastTarget = null; // last row highlighted under the finger
+    let autoScrollRAF = null;
+    let autoScrollDir = 0;       // -1 = up, 1 = down, 0 = idle
+    let autoScrollSpeed = 0;     // px per frame
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+
+    /**
+     * Finds the element that actually scrolls the structure list. Walks up from the
+     * table looking for a scrollable ancestor, falling back to the document.
+     * @returns {HTMLElement} The scroll container.
+     */
+    function getStructureScrollEl() {
+      let el = table.parentElement;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const style = window.getComputedStyle(el);
+        const oy = style.overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) return el;
+        el = el.parentElement;
+      }
+      return document.scrollingElement || document.documentElement;
+    }
+
+    /**
+     * Returns the visible top/bottom viewport bounds (in client coords) of the
+     * structure list's scroll container, used to detect edge proximity.
+     * @returns {{top:number, bottom:number}}
+     */
+    function getStructureScrollBounds() {
+      const scrollEl = getStructureScrollEl();
+      if (scrollEl === document.scrollingElement || scrollEl === document.documentElement || scrollEl === document.body) {
+        return { top: 0, bottom: window.innerHeight };
+      }
+      const r = scrollEl.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    }
+
+    /** Re-applies the drag-over / drag-into highlight for the row under (x, y). */
+    function updateTouchHighlight(x, y) {
+      const targetTr = rowFromPoint(x, y);
+      if (targetTr === activeLastTarget) return;
+      clearTouchDragHighlights();
+      activeLastTarget = targetTr;
+      if (targetTr && targetTr !== activeSourceTr) {
+        const toIdx = parseInt(targetTr.dataset.idx);
+        const toRow = structureRows[toIdx];
+        if (toRow) {
+          if (getColContainerKind(st, toRow.name)) targetTr.classList.add('drag-into');
+          else targetTr.classList.add('drag-over');
+        }
+      }
+    }
+
+    /** Animation-frame loop that scrolls the list and refreshes the highlight. */
+    function autoScrollStep() {
+      if (!autoScrollDir) { autoScrollRAF = null; return; }
+      const scrollEl = getStructureScrollEl();
+      const before = scrollEl.scrollTop;
+      scrollEl.scrollTop = before + autoScrollDir * autoScrollSpeed;
+      // Rows shifted under a stationary finger, so re-evaluate the drop target.
+      if (scrollEl.scrollTop !== before) updateTouchHighlight(lastTouchX, lastTouchY);
+      autoScrollRAF = requestAnimationFrame(autoScrollStep);
+    }
+
+    /** Stops any in-progress auto-scroll loop. */
+    function stopAutoScroll() {
+      if (autoScrollRAF) { cancelAnimationFrame(autoScrollRAF); autoScrollRAF = null; }
+      autoScrollDir = 0;
+      autoScrollSpeed = 0;
+    }
+
+    /**
+     * Updates auto-scroll direction/speed from the finger's distance to the list
+     * edges, starting or stopping the loop as needed.
+     * @param {number} y - Current finger clientY.
+     */
+    function updateAutoScroll(y) {
+      const bounds = getStructureScrollBounds();
+      const topGap = (bounds.top + TOUCH_DRAG_EDGE_ZONE) - y;
+      const bottomGap = y - (bounds.bottom - TOUCH_DRAG_EDGE_ZONE);
+      if (topGap > 0) {
+        autoScrollDir = -1;
+        autoScrollSpeed = Math.max(2, Math.min(1, topGap / TOUCH_DRAG_EDGE_ZONE) * TOUCH_DRAG_MAX_SCROLL_SPEED);
+      } else if (bottomGap > 0) {
+        autoScrollDir = 1;
+        autoScrollSpeed = Math.max(2, Math.min(1, bottomGap / TOUCH_DRAG_EDGE_ZONE) * TOUCH_DRAG_MAX_SCROLL_SPEED);
+      } else {
+        stopAutoScroll();
+        return;
+      }
+      if (!autoScrollRAF) autoScrollRAF = requestAnimationFrame(autoScrollStep);
+    }
+
     structureRows.forEach((row, idx) => {
       const changes = pendingChanges[idx] || {};
       const isEditing = editingIdx === idx;
@@ -1853,17 +1958,18 @@ export function renderStructure(st = state) {
       let touchDragging = false;
       let touchStartX = 0;
       let touchStartY = 0;
-      let touchLastTarget = null;
 
       /** Ends an in-progress touch drag; optionally commits the drop at (x,y). */
       function endTouchDrag(commit, x, y) {
         if (touchPressTimer) { clearTimeout(touchPressTimer); touchPressTimer = null; }
         if (!touchDragging) return;
         touchDragging = false;
+        stopAutoScroll();
         tr.classList.remove('dragging');
         document.documentElement.classList.remove('structure-touch-dragging');
         clearTouchDragHighlights();
-        touchLastTarget = null;
+        activeSourceTr = null;
+        activeLastTarget = null;
         suppressRowClick = true;
         setTimeout(() => { suppressRowClick = false; }, 400);
         if (commit) {
@@ -1885,6 +1991,10 @@ export function renderStructure(st = state) {
         touchPressTimer = setTimeout(() => {
           touchPressTimer = null;
           touchDragging = true;
+          activeSourceTr = tr;
+          activeLastTarget = null;
+          lastTouchX = touchStartX;
+          lastTouchY = touchStartY;
           tr.classList.add('dragging');
           document.documentElement.classList.add('structure-touch-dragging');
           if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
@@ -1906,19 +2016,10 @@ export function renderStructure(st = state) {
           return;
         }
         e.preventDefault();
-        const targetTr = rowFromPoint(t0.clientX, t0.clientY);
-        if (targetTr !== touchLastTarget) {
-          clearTouchDragHighlights();
-          touchLastTarget = targetTr;
-          if (targetTr && targetTr !== tr) {
-            const toIdx = parseInt(targetTr.dataset.idx);
-            const toRow = structureRows[toIdx];
-            if (toRow) {
-              if (getColContainerKind(st, toRow.name)) targetTr.classList.add('drag-into');
-              else targetTr.classList.add('drag-over');
-            }
-          }
-        }
+        lastTouchX = t0.clientX;
+        lastTouchY = t0.clientY;
+        updateTouchHighlight(t0.clientX, t0.clientY);
+        updateAutoScroll(t0.clientY);
       }, { passive: false });
 
       tr.addEventListener('touchend', (e) => {
