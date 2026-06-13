@@ -262,6 +262,25 @@ function firstErrorColumn(errors) {
 }
 
 /**
+ * Resolves the user-facing display name (i18n-aware, as shown in the table
+ * header) for a destination column given its raw internal name. Falls back to
+ * the raw name when the column can't be located or has no display name.
+ * @param {Object} st - Relation state.
+ * @param {string} colName - Raw destination column name.
+ * @returns {string}
+ */
+function columnDisplayName(st, colName) {
+  if (!colName) return colName || '';
+  const cols = (st && st.relation && st.relation.columns) ? Object.keys(st.relation.columns) : [];
+  const idx = cols.indexOf(colName);
+  if (idx >= 0) {
+    const disp = getAttDisplayName(st, idx);
+    if (disp) return disp;
+  }
+  return colName;
+}
+
+/**
  * Splits an import failure's reasons into per-field messages (keyed by the
  * destination column name) and row-level messages (not attributable to a single
  * field, e.g. composite candidate-key violations or match/unknown failures), so
@@ -1344,7 +1363,7 @@ export function showImportDialog(st) {
           // the per-field error styling.
           return `
             <label class="import-retry-field${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">
-              <span class="import-retry-field-label">${escapeAttr(field.destCol)}</span>
+              <span class="import-retry-field-label">${escapeAttr(getAttDisplayName(st, field.destIdx) || field.destCol)}</span>
               ${buildRetryInputHtml(st, field, raw, f.index, { invalid, errId })}
               ${errHtml}
             </label>`;
@@ -1423,7 +1442,7 @@ export function showImportDialog(st) {
       // Prefer the failure's own (possibly inline-edited) source row; fall back
       // to the originally parsed row when no edited copy is available.
       const original = (Array.isArray(f.srcRow) ? f.srcRow : srcRows[f.index - 1]) || [];
-      return [f.index, reasonText(f), f.column || '', ...srcHeaders.map((_, i) => original[i])];
+      return [f.index, reasonText(f), columnDisplayName(st, f.column), ...srcHeaders.map((_, i) => original[i])];
     });
     const csv = exportToCSV(items, columnNames);
     const relName = (st.relation && st.relation.name) ? st.relation.name : 'import';
