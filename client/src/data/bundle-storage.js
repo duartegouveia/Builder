@@ -20,6 +20,9 @@ let _bundleStorageMode = 'object';
 /** Default separator for flattened dot-path keys. */
 const SEP = '.';
 
+/** localStorage key persisting the user-selected bundle storage mode. */
+export const BUNDLE_STORAGE_PREF_KEY = 'relation_bundle_storage';
+
 /**
  * Returns the active bundle storage mode.
  * @returns {('object'|'relational')}
@@ -36,6 +39,26 @@ export function setBundleStorageMode(mode) {
   if (mode === 'object' || mode === 'relational') {
     _bundleStorageMode = mode;
   }
+}
+
+/**
+ * Initializes the active bundle storage mode from the persisted user preference
+ * in `localStorage`. Safe to call in non-browser contexts (no-op if localStorage
+ * is unavailable). Invalid/missing values leave the default (`'object'`) intact.
+ * @returns {('object'|'relational')} The resolved active mode.
+ */
+export function initBundleStorageModeFromStorage() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(BUNDLE_STORAGE_PREF_KEY);
+      if (saved === 'object' || saved === 'relational') {
+        _bundleStorageMode = saved;
+      }
+    }
+  } catch (_e) {
+    /* localStorage may be unavailable (private mode, SSR, tests) — keep default. */
+  }
+  return _bundleStorageMode;
 }
 
 /**
@@ -144,6 +167,34 @@ export function applyBundleStorageToOutput(output, mode) {
     bundleCols.forEach((ci) => {
       if (row[ci] && typeof row[ci] === 'object' && !Array.isArray(row[ci])) {
         row[ci] = bundleToStorage(row[ci], m);
+      }
+    });
+  });
+}
+
+/**
+ * Applies the active bundle storage mode to a relation *input* object in-place — the inverse of
+ * {@link applyBundleStorageToOutput}. When loading data that was persisted in `'relational'` mode,
+ * every bundle cell is a flat dot-path map; this reconstructs the uniform nested object the UI,
+ * render layer, and editors expect. In `'object'` mode it is a no-op, so it is always safe to call.
+ * @param {Object} input - A relation input object (`{columns, items}`)
+ * @param {('object'|'relational')} [mode] - Override mode (defaults to active mode)
+ */
+export function applyBundleStorageFromInput(input, mode) {
+  const m = mode || _bundleStorageMode;
+  if (m !== 'relational') return;
+  if (!input || !input.columns || !Array.isArray(input.items)) return;
+  const colNames = Object.keys(input.columns);
+  const bundleCols = [];
+  colNames.forEach((name, idx) => {
+    if (isBundleAtt(input.columns[name])) bundleCols.push(idx);
+  });
+  if (bundleCols.length === 0) return;
+  input.items.forEach((row) => {
+    if (!Array.isArray(row)) return;
+    bundleCols.forEach((ci) => {
+      if (row[ci] && typeof row[ci] === 'object' && !Array.isArray(row[ci])) {
+        row[ci] = bundleFromStorage(row[ci], m);
       }
     });
   });

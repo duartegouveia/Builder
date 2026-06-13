@@ -2897,6 +2897,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.preferences.color_wheel": { pt: "Roda de Cores e Tipos de Letra", en: "Color Wheel & Fonts", es: "Rueda de Colores y Fuentes", fr: "Roue des Couleurs et Polices", it: "Ruota dei Colori e Caratteri", de: "Farbrad & Schriftarten" },
   "relation.preferences.section_regional": { pt: "Idioma e Regional", en: "Language & Regional", es: "Idioma y Regional", fr: "Langue et Régional", it: "Lingua e Regionale", de: "Sprache & Regional" },
   "relation.preferences.section_appearance": { pt: "Aparência", en: "Appearance", es: "Apariencia", fr: "Apparence", it: "Aspetto", de: "Erscheinungsbild" },
+  "relation.preferences.section_data": { pt: "Dados", en: "Data", es: "Datos", fr: "Données", it: "Dati", de: "Daten" },
+  "relation.preferences.bundle_storage": { pt: "Armazenamento de Compostos", en: "Composite Storage", es: "Almacenamiento de Compuestos", fr: "Stockage Composite", it: "Archiviazione Composita", de: "Verbund-Speicherung" },
+  "relation.preferences.bundle_storage_object": { pt: "Objeto aninhado", en: "Nested object", es: "Objeto anidado", fr: "Objet imbriqué", it: "Oggetto annidato", de: "Verschachteltes Objekt" },
+  "relation.preferences.bundle_storage_relational": { pt: "Colunas planas", en: "Flat columns", es: "Columnas planas", fr: "Colonnes plates", it: "Colonne piatte", de: "Flache Spalten" },
 
   // ─── LESSON LEVELS ────────────────────────────────────────
   "relation.lessons.initiation": { pt: "Aulas de Iniciação", en: "Initiation Lessons", es: "Lecciones de Iniciación", fr: "Leçons d'Initiation", it: "Lezioni di Iniziazione", de: "Einführungslektionen" },

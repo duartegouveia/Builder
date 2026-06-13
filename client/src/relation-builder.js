@@ -50,6 +50,7 @@ import { setSelectionDeps, cloneRelationForSelection, sortItemsForSelection, get
 import { setCellRendererDeps, buildAssociationCell, createEmptyPointerRelation, getNextPointerId, getColumnDateConfig, isAttDateColumn, getAttDateNumeric, numericToGregorianDisplay, componentsToNumeric, buildCalendarPanel, buildCalendarDateInput, buildMultiInput, buildPointerCell, openPointerSelect, addPointerRecord, removePointerRecord, openAssociationSelect, addAssociationBidirectional, removeAssociationRecord, syncCounterpartAssociation, handleAssocAddFromToolbar, showCounterpartPicker, getAssociatedForeignKeys, findIdColIdx, getCounterpartOccupiedIds, performAssocAdd, rebuildAssociations, openAssocSelectManyDialog, resolveAssociationFkLabel, buildAssociationCompanionDropdown, openRelationInNewTab } from './ui/cell-renderers.js';
 import { setStructureDeps, getAllKindTypes, getAttKindFromType, buildStructureColumnRows, convertValueForKindChange, canConvertKind, buildKindSelect, buildRelOptionsPanel, buildRelationInfoPanel, renderStructure, renderColumnEditor, applySingleStructureChange, applyAllStructureChanges, initDiagramView } from './views/structure.js';
 import { setSchemaDeps, filterRelOptionsDefaults, expandRelOptionsWithDefaults, cleanRelationOutputFull, cleanRelationOutput, filterAttDefaults, expandAttToFull, cleanColumnsCompact, cleanColumnsFull, resolveRelOptionsNamedReferences, unresolveRelOptionsNamedReferences, prepareRelationForOutput, outputRelationState, outputRelationStateFull, outputToConsoleAndElements } from './data/schema.js';
+import { setBundleStorageMode, getBundleStorageMode, initBundleStorageModeFromStorage, applyBundleStorageFromInput, BUNDLE_STORAGE_PREF_KEY } from './data/bundle-storage.js';
 import { setOptionsDeps, loadOptionsFromSource, invalidateOptionsSourceCache, getResolvedOptions, getColumnOptions, resolveOptionsForDisplay, getRawOptions, getFixedOptions, getRecentlyUsedOptions, getMostUsedOptions, getSelectSupplementaryOptions, getAssociationSupplementaryOptions, updateRecentlyUsed, recalcMostUsed, updateSelectSupplementaryOnSave, recalcMostUsedForAllSelectColumns } from './core/options.js';
 import { setStatisticsDeps, calculateStatistics } from './core/statistics.js';
 import { setFilteringDeps, applyFilters, matchesCriteria, getUniqueValuesForColumn, parseTimeToMs, applyQuickSearch, filterByQuickSearch, buildSearchInputHtml } from './core/filtering.js';
@@ -649,7 +650,9 @@ function parseRelation(jsonStr) {
       data.options = {};
     }
     if (!data.log) data.log = [];
-    
+
+    applyBundleStorageFromInput(data);
+
     return { success: true, data };
   } catch (e) {
     return { success: false, error: e.message };
@@ -5790,6 +5793,17 @@ function init() {
     thousandsSepInput.addEventListener('change', function() {
       window.thousandsSeparator = thousandsSepInput.value || ',';
       localStorage.setItem('relation_thousands_sep', thousandsSepInput.value || ',');
+    });
+  }
+
+  var bundleStorageSelector = document.getElementById('bundle-storage-selector');
+  if (bundleStorageSelector) {
+    initBundleStorageModeFromStorage();
+    bundleStorageSelector.value = getBundleStorageMode();
+    bundleStorageSelector.addEventListener('change', function() {
+      var mode = bundleStorageSelector.value === 'relational' ? 'relational' : 'object';
+      setBundleStorageMode(mode);
+      localStorage.setItem(BUNDLE_STORAGE_PREF_KEY, mode);
     });
   }
 
