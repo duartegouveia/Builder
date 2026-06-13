@@ -29,3 +29,4 @@
 - [Import dual path](import-dual-path.md) — import.js validates/aggregates in two parallel places (pure importRowsInto* + dialog build*Flow); severity changes must touch both or tests pass while UI diverges.
 - [rel_options merge dual path](rel-options-merge-dual-path.md) — parseRelation + initRelationInstance both merge rel_options; use shared mergeRelOptions(constants.js) keyed off DEFAULT_REL_OPTIONS so no path drops a saved field.
 - [Validation report localization](validate-report-i18n.md) — harness pins window.currentLang; validator must set it per-request from payload language/idioma before any t()/tf() message, default pt.
+- [Deck card preview testing](deck-card-preview-testing.md) — material.js isn't node-importable (CSS imports); preview/thumbnail builders extracted to material/deck-card.js so they're unit-testable; mounted decks must be destroyed (exit button) to clear the engine's 1s timer or the test process hangs.
