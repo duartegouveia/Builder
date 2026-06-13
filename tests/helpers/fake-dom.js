@@ -452,6 +452,16 @@ function makeFakeElement(tag, sink) {
       (listeners[(ev && ev.type) || ''] || []).forEach(fn => fn(ev));
       return true;
     },
+    /**
+     * Invokes the element's registered `click` listeners directly, the way a
+     * real `HTMLElement.click()` does. Unlike `dispatchEvent`, this does NOT
+     * record into the dispatch sink — it models a user pressing one of the
+     * "your turn" prompt buttons (Repeat / OK), not the demo firing a synthetic
+     * event on one of its targets.
+     */
+    click() {
+      (listeners['click'] || []).slice().forEach(fn => fn({ type: 'click', target: el }));
+    },
     getBoundingClientRect() {
       return { left: 100, top: 100, width: 40, height: 20, right: 140, bottom: 120, x: 100, y: 100 };
     },
@@ -472,7 +482,9 @@ function makeFakeElement(tag, sink) {
       }
       // Buttons in the "your turn" prompt are injected via innerHTML, never as
       // real child nodes; return a stable stub when the markup mentions them so
-      // the demo's addEventListener wiring doesn't throw.
+      // the demo's addEventListener wiring doesn't throw. The cached stub is
+      // returned for every lookup of the same selector, so a test can fetch the
+      // same button the demo wired a listener onto and invoke it via `click()`.
       const token = sel.replace(/^[.#]/, '');
       if (el._innerHTML && el._innerHTML.indexOf(token) !== -1) {
         return stubCache[sel] || (stubCache[sel] = makeFakeElement('button', sink));

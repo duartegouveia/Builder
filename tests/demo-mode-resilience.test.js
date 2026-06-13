@@ -199,3 +199,138 @@ test('enterDemoMode is ignored while a demo is already active', async () => {
   assert.equal(isDemoActive(), false);
   browser.restore();
 });
+
+/* ---------------------------------------------------------------------------
+ * Post-demo "your turn" prompt: the Repeat and OK/Continue buttons.
+ *
+ * After a demo finishes, showYourTurnPrompt renders a small panel with an
+ * (optional) Repeat button and an always-present OK button. The buttons are
+ * injected via innerHTML, so the fake browser resolves them to stable stub
+ * elements; `stub.click()` invokes the listener the demo wired onto them.
+ * ------------------------------------------------------------------------- */
+
+/** Counts the demo's "target not found" skip warnings seen so far. */
+function countSkips(warnings) {
+  return warnings.filter(w => w.indexOf('demo step target not found') !== -1).length;
+}
+
+test('clicking Repeat re-runs the demo (re-enters and replays steps)', async () => {
+  const browser = installFakeBrowser();
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast() {} });
+
+  try {
+    // A single missing-target step: each run logs exactly one skip warning, so
+    // the warning count is a precise witness that the steps actually replayed.
+    enterDemoMode(makeAction([{ target: '#missing', click: true }]), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+
+    assert.equal(countSkips(warnings), 1, 'first run walked the (missing) step once');
+    assert.equal(isDemoActive(), false, 'demo finished after the first run');
+
+    const prompt = browser.document.querySelector('.demo-your-turn');
+    assert.ok(prompt, 'the "your turn" prompt was shown');
+    const repeatBtn = prompt.querySelector('.demo-repeat-btn');
+    assert.ok(repeatBtn, 'a repeatable demo with steps renders the Repeat button');
+
+    repeatBtn.click();
+    assert.equal(isDemoActive(), true, 'clicking Repeat re-enters demo mode');
+
+    await browser.idle();
+    assert.equal(countSkips(warnings), 2, 'Repeat replayed the step (a second skip warning)');
+    assert.equal(isDemoActive(), false, 'the replayed demo finished too');
+    assert.ok(browser.document.querySelector('.demo-your-turn'), 'a fresh prompt is shown after the replay');
+  } finally {
+    console.warn = realWarn;
+    browser.restore();
+  }
+});
+
+test('clicking OK reopens the lesson panel via reopenLessonPanel', async () => {
+  const browser = installFakeBrowser();
+  const reopenCalls = [];
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    reopenLessonPanel(lessonId, st) { reopenCalls.push({ lessonId, st }); },
+    showToast() {}
+  });
+
+  try {
+    const st = { sortCriteria: [] };
+    enterDemoMode(makeAction([]), COLS, 'lesson-7', st);
+    await browser.idle();
+
+    const okBtn = browser.document.querySelector('.demo-your-turn').querySelector('.demo-continue-btn');
+    assert.ok(okBtn, 'the OK/Continue button is always rendered');
+
+    okBtn.click();
+    assert.equal(reopenCalls.length, 1, 'reopenLessonPanel was called once');
+    assert.equal(reopenCalls[0].lessonId, 'lesson-7', 'with the demo\'s lessonId');
+    assert.equal(reopenCalls[0].st, st, 'and the relation state');
+  } finally {
+    browser.restore();
+  }
+});
+
+test('clicking OK falls back to showLessonPanel when reopenLessonPanel is absent', async () => {
+  const browser = installFakeBrowser();
+  const showCalls = [];
+  // No reopenLessonPanel dep: the OK handler must fall back to showLessonPanel.
+  setDemoModeDeps({
+    closeLessonPanel() {},
+    showLessonPanel(st) { showCalls.push(st); },
+    showToast() {}
+  });
+
+  try {
+    const st = { sortCriteria: [] };
+    enterDemoMode(makeAction([]), COLS, 'lesson-9', st);
+    await browser.idle();
+
+    const okBtn = browser.document.querySelector('.demo-your-turn').querySelector('.demo-continue-btn');
+    okBtn.click();
+
+    assert.equal(showCalls.length, 1, 'showLessonPanel was used as the fallback');
+    assert.equal(showCalls[0], st, 'with the relation state');
+  } finally {
+    browser.restore();
+  }
+});
+
+test('the Repeat button is absent for a non-repeatable guide', async () => {
+  const browser = installFakeBrowser();
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast() {} });
+
+  try {
+    // repeatable === false, even though there is a (present) step → a clean run.
+    browser.makeTarget('#real');
+    enterDemoMode(makeAction([{ target: '#real', click: true }], false), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+
+    const prompt = browser.document.querySelector('.demo-your-turn');
+    assert.ok(prompt, 'the prompt is still shown');
+    assert.equal(prompt.querySelector('.demo-repeat-btn'), null, 'no Repeat button for a non-repeatable demo');
+    assert.ok(prompt.querySelector('.demo-continue-btn'), 'but the OK button remains');
+  } finally {
+    browser.restore();
+  }
+});
+
+test('the Repeat button is absent for an empty-step guide', async () => {
+  const browser = installFakeBrowser();
+  setDemoModeDeps({ closeLessonPanel() {}, reopenLessonPanel() {}, showToast() {} });
+
+  try {
+    enterDemoMode(makeAction([]), COLS, 'lesson-1', { sortCriteria: [] });
+    await browser.idle();
+
+    const prompt = browser.document.querySelector('.demo-your-turn');
+    assert.ok(prompt, 'the prompt is still shown for an empty-step guide');
+    assert.equal(prompt.querySelector('.demo-repeat-btn'), null, 'nothing to repeat → no Repeat button');
+    assert.ok(prompt.querySelector('.demo-continue-btn'), 'but the OK button remains');
+  } finally {
+    browser.restore();
+  }
+});
