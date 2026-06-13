@@ -77,6 +77,102 @@ function bilingualField(labelKey, value, opts) {
   return { wrap, ptInput: pt.input, enInput: en.input, get: () => ({ pt: pt.input.value, en: en.input.value }) };
 }
 
+/* -------------------------------------------------------------- Slide image */
+
+/** Max upload size for an inlined (data URL) slide image. */
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Builds the optional per-slide image editor: a URL field (or upload that inlines
+ * the file as a data URL), bilingual alt text, an optional caption and a live preview.
+ *
+ * Teacher decks only carry a raster `src` (rendered via `<img>`, where embedded SVG
+ * scripts are inert). Raw `svg` markup is intentionally unsupported here — see
+ * {@link module:material/custom-decks~normalizeImage} for the security rationale.
+ * @param {object} [img] - Existing `slide.image`.
+ * @returns {{wrap:HTMLElement, get:()=>object|undefined}}
+ */
+function buildImageEditor(img) {
+  img = img && typeof img === 'object' ? img : {};
+  const wrap = el('div', 'mat-ed__field mat-ed__image', { 'data-testid': 'editor-slide-image' });
+  wrap.append(el('label', 'mat-ed__label', { text: tUI('material.editor.slide_image') }));
+
+  const srcRow = el('div', 'mat-ed__image-src');
+  const srcInput = el('input', 'mat-ed__input', { type: 'text', 'data-testid': 'input-slide-image-src', placeholder: 'https://… / /assets/…' });
+  if (typeof img.src === 'string') srcInput.value = img.src;
+  const fileInput = el('input', 'mat-ed__image-file', { type: 'file', accept: 'image/*', 'data-testid': 'input-slide-image-file' });
+  const btnUpload = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-slide-image-upload', text: tUI('material.editor.image_upload') });
+  const btnClear = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-slide-image-clear', text: tUI('material.editor.image_clear') });
+  btnUpload.addEventListener('click', () => fileInput.click());
+  srcRow.append(srcInput, btnUpload, btnClear, fileInput);
+  wrap.append(srcRow);
+
+  const errLine = el('p', 'mat-ed__image-err', { style: 'display:none' });
+  wrap.append(errLine);
+
+  const preview = el('img', 'mat-ed__image-preview', { alt: '', style: 'display:none' });
+  wrap.append(preview);
+
+  function refreshPreview() {
+    const src = srcInput.value.trim();
+    if (src) {
+      preview.src = src;
+      preview.style.display = '';
+    } else {
+      preview.removeAttribute('src');
+      preview.style.display = 'none';
+    }
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (file.size > MAX_IMAGE_BYTES) {
+      errLine.textContent = tUI('material.editor.image_too_large');
+      errLine.style.display = '';
+      fileInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      srcInput.value = String(reader.result || '');
+      errLine.style.display = 'none';
+      refreshPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  btnClear.addEventListener('click', () => {
+    srcInput.value = '';
+    fileInput.value = '';
+    errLine.style.display = 'none';
+    refreshPreview();
+  });
+
+  srcInput.addEventListener('input', refreshPreview);
+
+  const altField = bilingualField('material.editor.image_alt', img.alt);
+  wrap.append(altField.wrap);
+  const capField = bilingualField('material.editor.image_caption', img.caption);
+  wrap.append(capField.wrap);
+
+  refreshPreview();
+
+  return {
+    wrap,
+    get() {
+      const src = srcInput.value.trim();
+      if (!src) return undefined;
+      const out = { src };
+      const alt = altField.get();
+      if (alt.pt || alt.en) out.alt = alt;
+      const cap = capField.get();
+      if (cap.pt || cap.en) out.caption = cap;
+      return out;
+    },
+  };
+}
+
 /* ---------------------------------------------------------------- Slide row */
 
 function buildSlideEditor(slide, lang, handlers) {
@@ -111,6 +207,9 @@ function buildSlideEditor(slide, lang, handlers) {
   const methodField = bilingualField('material.editor.slide_method', slide.method, { multiline: true, rows: 2 });
   card.append(methodField.wrap);
 
+  const image = buildImageEditor(slide.image);
+  card.append(image.wrap);
+
   const secWrap = el('div', 'mat-ed__field mat-ed__field--inline');
   secWrap.append(el('label', 'mat-ed__label', { text: tUI('material.editor.slide_seconds') }));
   const secInput = el('input', 'mat-ed__input mat-ed__input--num', { type: 'number', min: '0', step: '5' });
@@ -125,6 +224,8 @@ function buildSlideEditor(slide, lang, handlers) {
     if (notes.pt || notes.en) out.notes = notes;
     const method = methodField.get();
     if (method.pt || method.en) out.method = method;
+    const img = image.get();
+    if (img) out.image = img;
     const sec = Number(secInput.value);
     if (Number.isFinite(sec) && sec > 0) out.seconds = sec;
     if (slide.id) out.id = slide.id;

@@ -121,6 +121,85 @@ test('normalizeDeck: example href is kept, label optional', () => {
   assert.equal('example' in r2.deck, false);
 });
 
+test('normalizeDeck: slide image src round-trips with bilingual alt + caption', () => {
+  const r = normalizeDeck({
+    title: 'D',
+    slides: [{
+      title: 'S',
+      image: {
+        src: '  https://x/y.png  ',
+        alt: { pt: 'um gráfico', en: 'a chart' },
+        caption: 'Fonte: X',
+      },
+    }],
+  });
+  const img = r.deck.slides[0].image;
+  assert.equal(img.src, 'https://x/y.png');
+  assert.deepEqual(img.alt, { pt: 'um gráfico', en: 'a chart' });
+  assert.deepEqual(img.caption, { pt: 'Fonte: X', en: 'Fonte: X' });
+});
+
+test('normalizeDeck: svg-only image is dropped (no raster src)', () => {
+  const r = normalizeDeck({
+    title: 'D',
+    slides: [{ title: 'S', image: { svg: '<svg></svg>', alt: 'shape' } }],
+  });
+  assert.equal('image' in r.deck.slides[0], false);
+});
+
+test('normalizeDeck: image with no usable source is dropped', () => {
+  const r = normalizeDeck({
+    title: 'D',
+    slides: [{ title: 'S', image: { alt: 'orphan caption only' } }],
+  });
+  assert.equal('image' in r.deck.slides[0], false);
+});
+
+test('normalizeDeck: src kept, sibling svg stripped, empty alt/caption omitted', () => {
+  const r = normalizeDeck({
+    title: 'D',
+    slides: [{ title: 'S', image: { src: 'a.png', svg: '<svg/>', alt: '', caption: '   ' } }],
+  });
+  const img = r.deck.slides[0].image;
+  assert.equal(img.src, 'a.png');
+  assert.equal('svg' in img, false);
+  assert.equal('alt' in img, false);
+  assert.equal('caption' in img, false);
+});
+
+test('normalizeDeck: malicious svg payload from imported JSON never survives', () => {
+  // Imported deck JSON is untrusted; raw svg/html must be dropped so it can never
+  // reach an innerHTML sink (stored-XSS guard). Only a raster src is preserved.
+  const r = normalizeDeck({
+    title: 'D',
+    slides: [{
+      title: 'S',
+      image: {
+        svg: '<svg onload="alert(1)"><script>alert(2)</script></svg>',
+        src: 'safe.png',
+        alt: 'a',
+      },
+    }],
+  });
+  const img = r.deck.slides[0].image;
+  assert.equal(img.src, 'safe.png');
+  assert.equal('svg' in img, false);
+  assert.equal(JSON.stringify(img).includes('<script'), false);
+  assert.equal(JSON.stringify(img).includes('onload'), false);
+});
+
+test('saveCustomDeck: slide image survives the localStorage round-trip', () => {
+  reset();
+  const res = saveCustomDeck({
+    title: 'Pics',
+    slides: [{ title: 'S', image: { src: 'pic.png', alt: { pt: 'a', en: 'b' } } }],
+  });
+  assert.equal(res.ok, true);
+  const all = getCustomDecks();
+  assert.equal(all[0].slides[0].image.src, 'pic.png');
+  assert.deepEqual(all[0].slides[0].image.alt, { pt: 'a', en: 'b' });
+});
+
 /* ------------------------------------------------------------------- CRUD */
 
 test('saveCustomDeck + getCustomDecks: round-trip persists', () => {

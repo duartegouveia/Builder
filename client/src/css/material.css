@@ -651,6 +651,9 @@ body.mat-handout-open { overflow: hidden; }
 .mat-handout__doc li { margin-bottom: var(--space-1); }
 .mat-handout__slide { border-top: 1px solid var(--border-light); padding-top: var(--space-3); }
 .mat-handout__note { color: var(--text-secondary); font-size: var(--text-sm); margin: var(--space-2) 0 0; font-style: italic; }
+.mat-handout__figure { margin: var(--space-3) 0 0; }
+.mat-handout__image { max-width: 100%; max-height: 16rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.mat-handout__figure figcaption { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-1); }
 
 /* ------------------------------------------------------------ Responsive */
 @media (max-width: 640px) {
@@ -685,6 +688,8 @@ body.mat-handout-open { overflow: hidden; }
   .mat-handout__doc li,
   .mat-handout__doc p { color: #000 !important; }
   .mat-handout__slide { break-inside: avoid; border-top: 1px solid #ccc; }
+  .mat-handout__figure { break-inside: avoid; }
+  .mat-handout__figure figcaption { color: #000 !important; }
 }
 
 /* ----------------------------------------------------------- Author tools */
@@ -777,6 +782,20 @@ body.mat-ed-open { overflow: hidden; }
 .mat-ed__input:focus { outline: 2px solid var(--primary-300, var(--primary-100)); outline-offset: 1px; }
 .mat-ed__textarea { resize: vertical; line-height: 1.5; }
 .mat-ed__input--num { width: 8rem; }
+
+.mat-ed__image { border-top: 1px dashed var(--border); padding-top: var(--space-3); }
+.mat-ed__image-src { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.mat-ed__image-src .mat-ed__input { flex: 1 1 12rem; }
+.mat-ed__image-file { display: none; }
+.mat-ed__image-err { color: var(--danger, #d33); font-size: var(--text-sm); margin: var(--space-1) 0 0; }
+.mat-ed__image-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 12rem;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
 
 .mat-ed__bilingual { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .mat-ed__lng { position: relative; }

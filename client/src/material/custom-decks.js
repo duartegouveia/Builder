@@ -65,6 +65,30 @@ function normalizeBody(body) {
   return hasText(single) ? single : undefined;
 }
 
+/**
+ * Normalises an optional slide image for a teacher-authored deck.
+ *
+ * Only a raster `src` is accepted — a URL or an inlined data URL (which is rendered
+ * through an `<img>` element, where any embedded SVG script is inert). Raw `svg`
+ * markup is deliberately dropped: custom decks come from untrusted imported JSON and
+ * the built-in decks inject `svg` via `innerHTML`, so allowing it here would open a
+ * stored-XSS hole. Optional bilingual `alt` and `caption` are kept.
+ * Returns undefined when there is no usable image source.
+ * @param {*} image
+ * @returns {{src:string, alt?:object, caption?:object}|undefined}
+ */
+function normalizeImage(image) {
+  if (!image || typeof image !== 'object' || Array.isArray(image)) return undefined;
+  const src = typeof image.src === 'string' ? image.src.trim() : '';
+  if (!src) return undefined;
+  const out = { src };
+  const alt = toBilingual(image.alt);
+  if (hasText(alt)) out.alt = alt;
+  const caption = toBilingual(image.caption);
+  if (hasText(caption)) out.caption = caption;
+  return out;
+}
+
 /* --------------------------------------------------------------- Normalise */
 
 let idCounter = 0;
@@ -110,6 +134,8 @@ export function normalizeDeck(raw) {
     if (hasText(notes)) slide.notes = notes;
     const method = toBilingual(s.method);
     if (hasText(method)) slide.method = method;
+    const image = normalizeImage(s.image);
+    if (image) slide.image = image;
     const seconds = Number(s.seconds);
     if (Number.isFinite(seconds) && seconds > 0) slide.seconds = Math.round(seconds);
     slides.push(slide);

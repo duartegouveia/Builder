@@ -111,6 +111,16 @@ function openHandout(deck) {
     } else if (body) {
       sec.append(el('p', null, { text: L(body, lang) }));
     }
+    // Render a raster image only (via <img>, where embedded SVG scripts are inert).
+    // Built-in `svg` markup is not injected here to keep the handout free of any
+    // innerHTML sink that imported deck JSON could reach.
+    if (slide.image && slide.image.src) {
+      const fig = el('figure', 'mat-handout__figure');
+      const altText = L(slide.image.alt, lang) || '';
+      fig.append(el('img', 'mat-handout__image', { src: slide.image.src, alt: altText }));
+      if (slide.image.caption) fig.append(el('figcaption', null, { text: L(slide.image.caption, lang) }));
+      sec.append(fig);
+    }
     if (slide.method) {
       sec.append(el('p', 'mat-handout__note', { text: tUI('material.handout.method') + ': ' + L(slide.method, lang) }));
     }
