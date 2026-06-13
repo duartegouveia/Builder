@@ -88,6 +88,42 @@ function openSelectOneDialog(st, opts) {
 }
 
 /**
+ * @description Checks whether setting `candidateParentValue` as the parent of the row
+ * identified by `itemId` would create a hierarchy cycle (self or descendant). Delegates
+ * to `_deps.wouldCreateHierarchyCycle`. Returns false when the helper is unavailable.
+ * @param {Object} st - Relation instance state.
+ * @param {*} itemId - The ID of the row whose parent is being set.
+ * @param {*} candidateParentValue - The candidate parent ID.
+ * @returns {boolean} True if the choice would create a cycle.
+ */
+function wouldCreateHierarchyCycle(st, itemId, candidateParentValue) {
+  return _deps.wouldCreateHierarchyCycle
+    ? _deps.wouldCreateHierarchyCycle(st, itemId, candidateParentValue)
+    : false;
+}
+
+/**
+ * @description Guards an association-based parent selection against creating a hierarchy
+ * cycle. Only applies when the target column is the configured hierarchy column. When the
+ * candidate parent is the row itself or one of its descendants, shows the standard cycle
+ * error toast and returns false (rejecting the selection).
+ * @param {Object} st - Relation instance state.
+ * @param {number} colIdx - Column index of the association attribute being set.
+ * @param {Array} row - The row data array whose parent is being set.
+ * @param {*} candidateParentValue - The candidate parent ID selected in the picker.
+ * @returns {boolean} True if the selection is allowed; false if it would create a cycle.
+ */
+function guardAssocHierarchyCycle(st, colIdx, row, candidateParentValue) {
+  const hierarchyColumn = st && st.rel_options && st.rel_options.hierarchy_column;
+  if (!hierarchyColumn) return true;
+  if (st.columnNames[colIdx] !== hierarchyColumn) return true;
+  if (!row) return true;
+  if (!wouldCreateHierarchyCycle(st, row[0], candidateParentValue)) return true;
+  showToast(t('relation.hierarchy.cycle_error'), 'error');
+  return false;
+}
+
+/**
  * @description Initializes a new relation instance inside a container element.
  * Delegates to `_deps.initRelationInstance`.
  * @param {HTMLElement} container - DOM container for the relation.
@@ -1326,6 +1362,8 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
     allow_new_fast: config.allow_new_fast,
     onSelect: (selectedId) => {
       if (selectedId !== null && selectedId !== undefined) {
+        const row = rowRef || st.relation.items[rowIdx];
+        if (!guardAssocHierarchyCycle(st, colIdx, row, String(selectedId))) return;
         addAssociationBidirectional(rowIdx, colIdx, counterpartName, String(selectedId), counterpartAttName, st, rowRef);
         if (onCellRebuild) onCellRebuild();
       }
@@ -1699,6 +1737,7 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
       title: tf('relation.dialog.associate_from', {name: counterpartName, count: filteredJson.items.length}),
       onSelect: (selectedId) => {
         if (selectedId !== null && selectedId !== undefined) {
+          if (!guardAssocHierarchyCycle(parentSt, parentColIdx, parentRow, String(selectedId))) return;
           addAssociationBidirectional(parentRowIdx, parentColIdx, counterpartName, String(selectedId), counterpartAttName, parentSt, parentRow);
           syncAssociationDisplay(nestedSt);
           renderTable(nestedSt);

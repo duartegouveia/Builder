@@ -20,7 +20,12 @@ is called by a `guardHierarchyCycle` wrapper at the two inline-edit `change` han
 **Why:** broader plan item "Atributos com variantes" calls for validation rules that
 "evitar circularidades" when choosing a parent.
 
-**Gap / how to apply:** the association/att-lookup parent *picker* path (openAssociationSelect /
-performAssocAdd) is NOT yet guarded — only plain inline text/int/select edits of the
-hierarchy column are. Any future parent-selection UI must call `wouldCreateHierarchyCycle`
-before committing.
+**Picker path now guarded too:** `cell-renderers.js` has `guardAssocHierarchyCycle(st, colIdx, row, candidateValue)`
+(mirrors `guardHierarchyCycle`), wired via the new `wouldCreateHierarchyCycle` dep in `setCellRendererDeps`.
+It runs only when `st.columnNames[colIdx] === rel_options.hierarchy_column`, and is called in both
+`openAssociationSelect` onSelect and `performAssocAdd` ('one' mode) onSelect before `addAssociationBidirectional`.
+Uses `row[0]` as the row id (consistent with how association code derives `myRowId`).
+
+**Still open:** invalid descendants are NOT hidden/disabled in the picker list (rejection-on-select only).
+Select-many association path (rebuildAssociations) is unguarded, but hierarchy parents are cardinality_max=1
+so that path doesn't apply to single-parent hierarchies.

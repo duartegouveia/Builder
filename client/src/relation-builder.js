@@ -1242,7 +1242,8 @@ setCellRendererDeps({
   getAssociationSupplementaryOptions: getAssociationSupplementaryOptions,
   updateRecentlyUsed: updateRecentlyUsed,
   recalcMostUsed: recalcMostUsed,
-  syncAssociationDisplay: syncAssociationDisplay
+  syncAssociationDisplay: syncAssociationDisplay,
+  wouldCreateHierarchyCycle: wouldCreateHierarchyCycle
 });
 
 setRowOpsDeps({
