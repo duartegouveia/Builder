@@ -164,6 +164,12 @@ export function recomputeRelation(st) {
   if (!st || !st.relation) {
     return { queue: [], datapotOps: [], total: 0, error: null };
   }
+  // Virtual (editable join) relations store no own data — their edits write back
+  // to the source relations, which are synced on their own. Skip diffing them so
+  // they never produce spurious pending ops.
+  if (st.relation._virtual) {
+    return { queue: [], datapotOps: [], total: 0, error: null, virtual: true };
+  }
   const relName = getRelationKey(st);
   const store = readStore();
   const entry = getEntry(store, relName);

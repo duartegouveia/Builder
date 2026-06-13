@@ -38,6 +38,8 @@ import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
 import { setAIDeps, renderAiPromptsList, ensureAiHistoryRelation, renderAiHistoryRelation, addAiHistoryEntry, fetchAIModels, populateModelSelect, initAIView } from './views/ai.js';
+import { setVirtualRelationsDeps, buildVirtualRelationFromPipeline, isVirtualRelation } from './core/virtual-relations.js';
+import { recomputeRelation } from './data/sync-pending.js';
 import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluateCriterion, evaluateGroup, executePipelineOp, executeSetOp, executeJoinOp, executeGroupByOp, executeAdvancedSearch, pipelineToPortable, pipelineFromPortable, saveAdvancedSearch, loadAdvancedSearch, deleteAdvancedSearch, showSaveSearchDialog, showAdvancedSearchPanel, buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction, getInputTypeForColumn, criteriaToPortable, criteriaFromPortable, findSharedColumns, rowMatchesOnColumns } from './ui/advanced-search.js';
 import { setPivotDeps, getCategoricalOrNumericColumns, initPivotConfig, renderPivotValuesConfig, computePivotData, generatePivotTable, renderPivotChart, downloadPivotChart, getAggLabels, getAggShortLabels, CHART_COLORS } from './views/pivot.js';
 import { setMultiOpsDeps, getMultiOperationsList, buildMultiOptionsHtml, buildMultiOptionsMenuHtml, handleMultiAction, buildMultiPanelNavigationHtml, alignMultiPanelFieldHeights, renderMultiPanelContent, setupMultiPanelSyncScroll, setupMergeRadioEvents, setupMultiPanelNavEvents, findNextAvailablePos, showMultiEditDialog, showGroupEditDialog, showMergeDialog, showMultiCopyDialog, showMultiDeleteDialog } from './ui/multi-operations.js';
@@ -2764,7 +2766,20 @@ function renderTable(st = state) {
         applyConditionalFormatting(resolvedValue, colIdx, td, rowIdx, st);
       } else {
         const value = row[colIdx];
-        const cellEditable = colAtt && colAtt.readonly ? false : st.rel_options.editable;
+        let cellEditable = colAtt && colAtt.readonly ? false : st.rel_options.editable;
+        if (st.relation._virtual) {
+          const vcp = st.relation._virtual.colProv && st.relation._virtual.colProv[colIdx];
+          const vprov = vcp && st.relation._virtual.rowProv[rowIdx] && st.relation._virtual.rowProv[rowIdx][vcp.segmentId];
+          const cellHasRecord = !!(vprov && vprov.recordId != null);
+          const colEditable = !!(vcp && vcp.editable);
+          if (!colEditable || !cellHasRecord) {
+            cellEditable = false;
+            td.classList.add('virtual-cell-readonly');
+            if (vcp) td.title = t('relation.virtual.readonly_reason_' + (vcp.reason || (cellHasRecord ? 'readonly' : 'no_record'))) || t('relation.virtual.readonly');
+          } else {
+            td.classList.add('virtual-cell-editable');
+          }
+        }
         td.appendChild(createInputForType(type, value, rowIdx, colIdx, cellEditable, st));
         applyConditionalFormatting(value, colIdx, td, rowIdx, st);
       }
@@ -5043,7 +5058,20 @@ setAdvancedSearchDeps({
   resolveColumnKind: resolveColumnKind,
   showFeedbackDialog: showFeedbackDialog,
   showLessonPanel: showLessonPanel,
-  toggleCdmMenu: toggleCdmMenu
+  toggleCdmMenu: toggleCdmMenu,
+  openNestedRelationDialog: openNestedRelationDialog,
+  buildVirtualRelationFromPipeline: buildVirtualRelationFromPipeline
+});
+
+setVirtualRelationsDeps({
+  getAllEntities: function() { return all_entities; },
+  resolveAttColumns: resolveAttColumns,
+  renderTable: renderTable,
+  recomputeRelation: recomputeRelation,
+  executePipelineOp: executePipelineOp,
+  t: function(k) { return (window.t || function(x) { return x; })(k); },
+  tf: function(k, p) { return (window.tf || function(x) { return x; })(k, p); },
+  showToast: showToast
 });
 
 setFeedbackDeps({

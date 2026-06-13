@@ -1,0 +1,1 @@
+- [Virtual relations](virtual-relations.md) — advanced-search joins → editable composite relations that write back to source relations; deps-injection avoids import cycle; sync skips _virtual.

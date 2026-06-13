@@ -10593,3 +10593,10 @@ tr.drag-over-bottom {
 .rbac-sod-warning { padding: 8px 12px; margin: 4px 0; border-radius: 4px; background: rgba(250, 179, 135, 0.1); border-left: 3px solid var(--warning, #fe640b); }
 .rbac-sod-warning-title { color: var(--warning, #fe640b); margin: 12px 0 8px; }
 .rbac-sod-violations { margin-top: 8px; }
+
+/* Virtual (editable join) relation cell cues */
+.ln td.virtual-cell-editable { box-shadow: inset 3px 0 0 var(--success, #40a02b); }
+.ln td.virtual-cell-readonly { background: var(--bg-secondary, rgba(108, 112, 134, 0.08)); }
+.ln td.virtual-cell-readonly input,
+.ln td.virtual-cell-readonly select,
+.ln td.virtual-cell-readonly textarea { color: var(--text-secondary, #6c7086); font-style: italic; cursor: not-allowed; }

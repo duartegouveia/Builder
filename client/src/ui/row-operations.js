@@ -5,6 +5,7 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
+import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
 import { generateGuid } from '../kinds/guid.js';
@@ -2840,6 +2841,27 @@ export function showRowDeleteDialog(st, rowIdx) {
   const rowToDelete = st.relation.items[rowIdx];
   const deleteId = getRowId(st, rowToDelete);
   const deleteRecord = buildRowRecord(st, rowToDelete);
+
+  // Virtual (editable join) relation: deletion removes records from source relations.
+  if (isVirtualRelation(st.relation)) {
+    const v = st.relation._virtual;
+    const rowProv = (v.rowProv[rowIdx] || []).filter(p => p && p.recordId != null);
+    const sourceList = rowProv.map(p => p.relationName).join(', ');
+    showConfirmDialog(tf('relation.virtual.confirm_delete', { sources: sourceList || st.relation.name }), () => {
+      const res = deleteVirtualRecord(st.relation, rowIdx);
+      if (!res.ok) {
+        showToast(t('relation.virtual.err_delete'), 'error');
+        return;
+      }
+      getSelectedRows(st).delete(rowIdx);
+      setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
+      setSortedIndices(st, [...getFilteredIndices(st)]);
+      renderTable(st);
+      showToast(tf('relation.virtual.deleted', { count: (res.deleted || []).length }), 'success');
+    }, { confirmText: t('relation.common.delete') });
+    return;
+  }
+
   showConfirmDialog(tf('relation.multiops.confirm_delete_all', {count: 1}), () => {
     st.relation.items.splice(rowIdx, 1);
     getSelectedRows(st).delete(rowIdx);
@@ -3086,6 +3108,22 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = () => {
       const newRow = collectFormData();
+
+      // Virtual (editable join) relation: create records in each source segment.
+      if (isVirtualRelation(st.relation)) {
+        const res = createVirtualRecord(st.relation, newRow);
+        if (!res.ok) {
+          showToast(t('relation.virtual.err_create_' + (res.reason || 'failed')) || t('relation.virtual.err_create'), 'error');
+          return;
+        }
+        setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
+        setSortedIndices(st, [...getFilteredIndices(st)]);
+        renderTable(st);
+        updateJsonOutput(st);
+        showToast(tf('relation.virtual.created', { count: (res.created || []).length }), 'success');
+        return;
+      }
+
       let _datapotState = null;
       if (_datapotAttrs && _datapotAttrs.length > 0) {
         try { _datapotState = collectDatapotState(container, _datapotAttrs); } catch (_) { _datapotState = null; }
@@ -3527,7 +3565,24 @@ export function showRowEditDialog(st, rowIdx) {
               }
             }
           });
-          if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
+          if (isVirtualRelation(st.relation)) {
+            // Route each changed cell back to its source record; warn on shared impact.
+            let maxImpact = 0;
+            const touchedRelations = new Set();
+            Object.keys(changes).forEach(cName => {
+              const ci = st.columnNames.indexOf(cName);
+              if (ci < 0) return;
+              const impact = countVirtualSharedImpact(st.relation, targetRowIdx, ci);
+              const res = writeBackVirtualCell(st.relation, targetRowIdx, ci, changes[cName].new);
+              if (res.ok && res.relationName) {
+                touchedRelations.add(res.relationName);
+                if (impact > maxImpact) maxImpact = impact;
+              }
+            });
+            if (maxImpact > 1) {
+              showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
+            }
+          } else if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
             stampAuditFields(st, st.relation.items[targetRowIdx], false);
             const logEntry = { op: 'edit_row', id: rowId, changes };
             if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
@@ -3880,10 +3935,11 @@ export function showNestedRelationDialogFromData(relation) {
  * the rest of the module. This means inline editing only works on the primary relation instance.
  * @param {HTMLElement} input - The input element that changed
  */
-export function updateRelationFromInput(input) {
+export function updateRelationFromInput(input, stArg) {
+  const st = stArg || state;
   const rowIdx = parseInt(input.dataset.row);
   const colIdx = parseInt(input.dataset.col);
-  const type = state.columnTypes[colIdx];
+  const type = st.columnTypes[colIdx];
   
   let value;
   if (type === 'boolean') {
@@ -3893,7 +3949,7 @@ export function updateRelationFromInput(input) {
   } else if (type === 'float' || type === 'range') {
     value = parseFloat(input.value) || 0;
   } else if (type === 'number') {
-    const att = getAtt(state, colIdx);
+    const att = getAtt(st, colIdx);
     const cfg = getNumberConfig(att);
     value = parseNumberInput(input.value, cfg);
   } else if (type === 'datetime') {
@@ -3903,21 +3959,35 @@ export function updateRelationFromInput(input) {
   } else {
     value = input.value;
   }
-  
-  const oldValue = state.relation.items[rowIdx][colIdx];
-  state.relation.items[rowIdx][colIdx] = value;
+
+  // Virtual (editable join) relation: route the edit back to the source record.
+  if (isVirtualRelation(st.relation)) {
+    const impact = countVirtualSharedImpact(st.relation, rowIdx, colIdx);
+    const res = writeBackVirtualCell(st.relation, rowIdx, colIdx, value);
+    if (!res.ok) {
+      input.value = st.relation.items[rowIdx][colIdx];
+      return;
+    }
+    if (impact > 1) {
+      showToast(tf('relation.virtual.shared_edit_warn', { count: impact, relation: res.relationName }), 'info');
+    }
+    return;
+  }
+
+  const oldValue = st.relation.items[rowIdx][colIdx];
+  st.relation.items[rowIdx][colIdx] = value;
   
   if (oldValue !== value) {
-    stampAuditFields(state, state.relation.items[rowIdx], false);
-    logOperation(state, {
+    stampAuditFields(st, st.relation.items[rowIdx], false);
+    logOperation(st, {
       op: 'inline_edit',
-      id: getRowId(state, state.relation.items[rowIdx]),
-      column: state.columnNames[colIdx],
+      id: getRowId(st, st.relation.items[rowIdx]),
+      column: st.columnNames[colIdx],
       old: oldValue,
       new: value
     });
   }
   
-  const textarea = el('.relation-json', state);
-  if (textarea) textarea.value = JSON.stringify(state.relation, null, 2);
+  const textarea = el('.relation-json', st);
+  if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
 }

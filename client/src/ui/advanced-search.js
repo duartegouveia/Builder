@@ -114,6 +114,10 @@ function outputRelationStateFull(st) { if (_deps.outputRelationStateFull) _deps.
 function getColumnOptions(st, name) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, name) : {}; }
 /** @returns {Object} Map of all available entity definitions (keyed by entity name). */
 function getAllEntities() { return _deps.all_entities || {}; }
+/** Builds an editable virtual relation object from a pipeline containing a join. */
+function buildVirtualRelationFromPipeline(st, pipeline, mode) { return _deps.buildVirtualRelationFromPipeline ? _deps.buildVirtualRelationFromPipeline(st, pipeline, mode) : { ok: false, error: 'unavailable' }; }
+/** Opens a relation object in a nested relation dialog. */
+function openNestedRelationDialog(relationData) { if (_deps.openNestedRelationDialog) _deps.openNestedRelationDialog(relationData); }
 /** Opens the template-enter dialog for `st`. */
 function showTemplateEnterDialog(st) { if (_deps.showTemplateEnterDialog) _deps.showTemplateEnterDialog(st); }
 /** Opens the template-apply dialog for `st`. */
@@ -2301,9 +2305,31 @@ export function showAdvancedSearchPanel(st) {
       showToast(tf('relation.toast.search_applied', {matched: resultIndices.length, total: st.relation.items.length}), 'info');
     });
 
+    const virtualBtn = document.createElement('button');
+    virtualBtn.className = 'adv-btn';
+    virtualBtn.textContent = t('relation.virtual.open_btn');
+    virtualBtn.title = t('relation.virtual.open_tooltip');
+    virtualBtn.setAttribute('data-testid', 'adv-open-virtual');
+    virtualBtn.addEventListener('click', () => {
+      const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
+      const hasJoin = validPipeline.some(o => o && o.type === 'join' && o.withRelation);
+      if (!hasJoin) {
+        showToast(t('relation.virtual.err_no_join'), 'error');
+        return;
+      }
+      const result = buildVirtualRelationFromPipeline(st, validPipeline, mode);
+      if (!result || !result.ok) {
+        showToast((result && result.error) || t('relation.virtual.err_build'), 'error');
+        return;
+      }
+      openNestedRelationDialog(result.relation);
+      showToast(t('relation.virtual.opened'), 'info');
+    });
+
     actions.appendChild(addOpWrapper);
     actions.appendChild(executeBtn);
     actions.appendChild(applyBtn);
+    actions.appendChild(virtualBtn);
     actions.appendChild(clearBtn);
     actions.appendChild(saveBtn);
     panel.appendChild(actions);

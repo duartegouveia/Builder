@@ -1,0 +1,601 @@
+/**
+ * Virtual (editable join) relations.
+ *
+ * An advanced-search join can produce a first-class VIRTUAL relation: a composite
+ * table whose rows place columns from several source relations side-by-side. The
+ * virtual relation stores NO own data — it mirrors the originals. Each virtual
+ * column and cell carries provenance (which source relation, which source record,
+ * which source field) so edits/creates/deletes write back to the ORIGINAL source
+ * relations and flow through the existing diff-based sync mechanism.
+ *
+ * Columns whose provenance is lost (group by, aggregations, derived) are rendered
+ * read-only. Editing a record that is shared across several composite rows warns
+ * how many rows are affected.
+ *
+ * Uses a dependency-injection pattern (`_deps`) to reach the heavy
+ * relation-builder helpers without creating circular imports.
+ */
+
+import { stampAuditFields } from './audit.js';
+import { logOperation } from './utils.js';
+import { relationsRegistry } from './state.js';
+
+let _deps = {};
+
+/**
+ * Injects dependencies from the main relation-builder module.
+ * @param {Object} deps - { getAllEntities, resolveAttColumns, renderTable, recomputeRelation, t, tf, showToast }
+ */
+export function setVirtualRelationsDeps(deps) {
+  _deps = deps || {};
+}
+
+function getAllEntities() { return _deps.getAllEntities ? _deps.getAllEntities() : {}; }
+function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolveAttColumns(cols) : { names: [], types: [], atts: [] }; }
+function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
+function recomputeRelation(st) { if (_deps.recomputeRelation) try { _deps.recomputeRelation(st); } catch (_) {} }
+function t(k) { return (_deps.t || (typeof window !== 'undefined' && window.t) || function (x) { return x; })(k); }
+function tf(k, p) { return (_deps.tf || (typeof window !== 'undefined' && window.tf) || function (x) { return x; })(k, p); }
+function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+
+/** Column kinds whose value can be safely written back to a source scalar cell. */
+const WRITABLE_KINDS = new Set([
+  'string', 'textarea', 'int', 'float', 'number', 'boolean', 'date', 'datetime',
+  'time', 'select', 'radio', 'color', 'password', 'email', 'tel', 'url', 'search',
+  'range', 'html', 'guid', 'ulid', 'isbn', 'fid'
+]);
+
+/**
+ * Builds a lightweight state-like object for a source relation so audit/log
+ * helpers (which expect st.columnNames / st.columnAtts / st.relation) work.
+ * @param {string} relationName
+ * @param {Object} srcRel - The source relation object from the entity registry.
+ * @param {Object} [resolved] - Pre-resolved column info; computed if omitted.
+ * @returns {Object} A minimal relation state.
+ */
+function makeSourceState(relationName, srcRel, resolved) {
+  const r = resolved || resolveAttColumns(srcRel.columns || {});
+  return {
+    uid: 'virtual-src:' + relationName,
+    relation: srcRel,
+    columnNames: r.names,
+    columnTypes: r.types,
+    columnAtts: r.atts
+  };
+}
+
+/** @returns {number} index of the 'id' column for a resolved relation, or -1. */
+function idColumnIndex(resolved) {
+  return resolved.types.indexOf('id');
+}
+
+/**
+ * Finds the currently-open relation instance (if any) for a relation name so it
+ * can be re-rendered and have its pending sync ops recomputed after write-back.
+ * @param {string} relationName
+ * @returns {Object|null} The open relation state, or null.
+ */
+function findOpenInstance(relationName) {
+  for (const st of relationsRegistry) {
+    if (st && st.relation && !st.relation._virtual && st.relation.name === relationName) return st;
+  }
+  return null;
+}
+
+/**
+ * Whether a source column at `srcColIdx` (resolved kind) can be edited via the
+ * virtual view. id and non-scalar/derived kinds are read-only.
+ * @param {string} kind
+ * @param {Object|null} att
+ * @returns {{editable:boolean, reason:string|null}}
+ */
+function columnEditability(kind, att) {
+  if (kind === 'id') return { editable: false, reason: 'id' };
+  if (att && att.readonly) return { editable: false, reason: 'source_readonly' };
+  if (att && (att.derived || att.expression || att.formula)) return { editable: false, reason: 'derived' };
+  if (!WRITABLE_KINDS.has(kind)) return { editable: false, reason: 'complex_type' };
+  return { editable: true, reason: null };
+}
+
+/**
+ * Clones a source column definition for the virtual relation, forcing read-only
+ * when provenance/editability is lost.
+ * @param {Object} srcRel - Source relation (for its `columns` map).
+ * @param {string} srcColName - Source column key.
+ * @param {boolean} editable - Whether the virtual column is editable.
+ * @returns {*} A column definition (att object or string kind).
+ */
+function cloneColumnDef(srcRel, srcColName, editable) {
+  const def = srcRel.columns ? srcRel.columns[srcColName] : null;
+  if (def && typeof def === 'object') {
+    const copy = { ...def };
+    if (!editable) copy.readonly = true;
+    return copy;
+  }
+  // Plain string kind. Wrap into an att object only when we must force read-only.
+  if (!editable) return { attribute_kind: [def || 'string'], readonly: true };
+  return def || 'string';
+}
+
+/**
+ * Joins the current virtual context with a target relation, producing composite
+ * rows and extended provenance.
+ *
+ * @param {Object} vctx - Current context:
+ *   { names, defs, items, colProv, rowProv, segments, usedNames }
+ * @param {Object} joinOp - { joinType, withRelation, onColumns:[{left,right}] }
+ * @returns {Object} A new virtual context.
+ */
+function joinContext(vctx, joinOp) {
+  const rightName = joinOp.withRelation;
+  const rightRel = getAllEntities()[rightName];
+  if (!rightRel || !rightRel.items) {
+    throw new Error(tf('relation.virtual.err_no_relation', { name: rightName || '?' }));
+  }
+  const rightResolved = resolveAttColumns(rightRel.columns || {});
+  const rightIdIdx = idColumnIndex(rightResolved);
+  const onColumns = (joinOp.onColumns || []).filter(m => m && m.left != null && m.right != null);
+  const joinType = joinOp.joinType || 'inner';
+  const segmentId = vctx.segments.length;
+
+  // Build right-side column metadata (names disambiguated against existing ones).
+  const rightCols = rightResolved.names.map((name, i) => {
+    const ed = columnEditability(rightResolved.types[i], rightResolved.atts[i]);
+    let vname = name;
+    if (vctx.usedNames.has(vname)) vname = rightName + '.' + name;
+    let guard = 2;
+    while (vctx.usedNames.has(vname)) { vname = rightName + '.' + name + '#' + guard; guard++; }
+    vctx.usedNames.add(vname);
+    return {
+      vname,
+      def: cloneColumnDef(rightRel, name, ed.editable),
+      prov: { segmentId, relationName: rightName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason }
+    };
+  });
+
+  const matchRight = (leftRow) => {
+    if (onColumns.length === 0) return [];
+    return rightRel.items.filter(rRow =>
+      onColumns.every(m => String(leftRow[m.left] ?? '') === String(rRow[m.right] ?? ''))
+    );
+  };
+
+  const emptyRight = rightResolved.names.map(() => null);
+  const newItems = [];
+  const newRowProv = [];
+
+  const pushCombined = (leftValues, leftProv, rRow) => {
+    const rId = (rRow && rightIdIdx >= 0) ? rRow[rightIdIdx] : null;
+    const rValues = rRow ? rightResolved.names.map((_, i) => rRow[i]) : emptyRight.slice();
+    newItems.push([...leftValues, ...rValues]);
+    const prov = leftProv.slice();
+    prov[segmentId] = rRow ? { relationName: rightName, recordId: rId } : null;
+    newRowProv.push(prov);
+  };
+
+  if (joinType === 'cross') {
+    vctx.items.forEach((leftValues, li) => {
+      rightRel.items.forEach(rRow => pushCombined(leftValues, vctx.rowProv[li], rRow));
+    });
+  } else if (joinType === 'right') {
+    // Emit one composite row per right record, attaching a matching left if any.
+    rightRel.items.forEach(rRow => {
+      const matchedLeft = vctx.items.filter((leftValues, li) =>
+        onColumns.length > 0 && onColumns.every(m => String(leftValues[m.left] ?? '') === String(rRow[m.right] ?? ''))
+      );
+      if (matchedLeft.length === 0) {
+        const nullLeftValues = vctx.names.map(() => null);
+        const nullLeftProv = vctx.segments.map(() => null);
+        pushCombined(nullLeftValues, nullLeftProv, rRow);
+      } else {
+        vctx.items.forEach((leftValues, li) => {
+          if (onColumns.every(m => String(leftValues[m.left] ?? '') === String(rRow[m.right] ?? ''))) {
+            pushCombined(leftValues, vctx.rowProv[li], rRow);
+          }
+        });
+      }
+    });
+  } else {
+    // inner / left
+    vctx.items.forEach((leftValues, li) => {
+      const matches = matchRight(leftValues);
+      if (matches.length > 0) {
+        matches.forEach(rRow => pushCombined(leftValues, vctx.rowProv[li], rRow));
+      } else if (joinType === 'left') {
+        pushCombined(leftValues, vctx.rowProv[li], null);
+      }
+    });
+  }
+
+  return {
+    names: [...vctx.names, ...rightCols.map(c => c.vname)],
+    defs: [...vctx.defs, ...rightCols.map(c => c.def)],
+    colProv: [...vctx.colProv, ...rightCols.map(c => c.prov)],
+    items: newItems,
+    rowProv: newRowProv,
+    segments: [...vctx.segments, { id: segmentId, relationName: rightName, idColIdx: rightIdIdx }],
+    usedNames: vctx.usedNames,
+    joinKeys: [...(vctx.joinKeys || []), { segmentId, onColumns, joinType }]
+  };
+}
+
+/**
+ * Builds an editable virtual relation from a pipeline that contains at least one
+ * join. Filters/sets preceding the first join narrow the left (base) side; each
+ * join op appends a source relation's columns as a new provenance segment. If a
+ * group-by op appears anywhere, the resulting columns lose provenance and the
+ * whole virtual relation is marked read-only.
+ *
+ * @param {Object} st - The base relation state.
+ * @param {Array} pipeline - Advanced-search pipeline ops.
+ * @param {string} mode - 'subtractive' | 'additive' (only subtractive narrowing supported for the base).
+ * @returns {{ ok:boolean, relation?:Object, error?:string }}
+ */
+export function buildVirtualRelationFromPipeline(st, pipeline, mode) {
+  const ops = pipeline || [];
+  const firstJoinIdx = ops.findIndex(o => o && o.type === 'join');
+  if (firstJoinIdx === -1) {
+    return { ok: false, error: t('relation.virtual.err_no_join') };
+  }
+
+  // 1) Narrow the base/left side using filter/set ops that precede the first join.
+  const preOps = ops.slice(0, firstJoinIdx).filter(o => o.type === 'filter' || o.type === 'set' || !o.type);
+  let leftIndices = st.relation.items.map((_, i) => i);
+  if (_deps.executePipelineOp && preOps.length > 0) {
+    for (const op of preOps) {
+      leftIndices = _deps.executePipelineOp(st, op, leftIndices);
+    }
+  }
+
+  const baseName = st.relation.name || t('relation.virtual.base');
+  const baseIdIdx = st.columnTypes.indexOf('id');
+  const usedNames = new Set();
+
+  const baseNames = [];
+  const baseDefs = [];
+  const baseColProv = [];
+  st.columnNames.forEach((name, i) => {
+    let vname = name;
+    while (usedNames.has(vname)) vname = baseName + '.' + vname;
+    usedNames.add(vname);
+    const ed = columnEditability(st.columnTypes[i], st.columnAtts ? st.columnAtts[i] : null);
+    baseNames.push(vname);
+    baseDefs.push(cloneColumnDef(st.relation, name, ed.editable));
+    baseColProv.push({ segmentId: 0, relationName: baseName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason });
+  });
+
+  let vctx = {
+    names: baseNames,
+    defs: baseDefs,
+    colProv: baseColProv,
+    items: leftIndices.map(i => st.relation.items[i].map(v => v)),
+    rowProv: leftIndices.map(i => [{ relationName: baseName, recordId: baseIdIdx >= 0 ? st.relation.items[i][baseIdIdx] : null }]),
+    segments: [{ id: 0, relationName: baseName, idColIdx: baseIdIdx }],
+    usedNames,
+    joinKeys: []
+  };
+
+  // 2) Apply each join (and detect provenance-losing group-by ops).
+  let provenanceLost = false;
+  try {
+    for (let k = firstJoinIdx; k < ops.length; k++) {
+      const op = ops[k];
+      if (op.type === 'join') {
+        vctx = joinContext(vctx, op);
+      } else if (op.type === 'groupby') {
+        provenanceLost = true;
+      }
+    }
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+
+  // 3) Assemble the relation object.
+  const columns = {};
+  vctx.names.forEach((name, i) => {
+    let def = vctx.defs[i];
+    if (provenanceLost) {
+      vctx.colProv[i].editable = false;
+      vctx.colProv[i].reason = vctx.colProv[i].reason || 'aggregation';
+      if (def && typeof def === 'object') def = { ...def, readonly: true };
+      else def = { attribute_kind: [def || 'string'], readonly: true };
+    }
+    columns[name] = def;
+  });
+
+  const relName = vctx.segments.map(s => s.relationName).join(' ⋈ ');
+  const relation = {
+    pot: 'relation',
+    name: relName,
+    columns,
+    items: vctx.items,
+    log: [],
+    rel_options: {
+      editable: true,
+      show_id: true,
+      general_view_options: ['Table', 'Cards'],
+      general_always_visible_options: ['New', 'Edit', 'Delete', 'View']
+    },
+    _virtual: {
+      base: baseName,
+      segments: vctx.segments,
+      colProv: vctx.colProv,
+      rowProv: vctx.rowProv,
+      joinKeys: vctx.joinKeys,
+      provenanceLost
+    }
+  };
+
+  return { ok: true, relation };
+}
+
+/** @returns {boolean} Whether `rel` is an editable virtual relation. */
+export function isVirtualRelation(rel) {
+  return !!(rel && rel._virtual);
+}
+
+/**
+ * Resolves the provenance of a virtual cell.
+ * @param {Object} rel - Virtual relation.
+ * @param {number} rowIdx
+ * @param {number} colIdx
+ * @returns {{editable:boolean, reason:string|null, relationName?:string, recordId?:*, sourceColIdx?:number, sourceColName?:string}}
+ */
+export function getVirtualCellProvenance(rel, rowIdx, colIdx) {
+  const v = rel && rel._virtual;
+  if (!v) return { editable: false, reason: 'not_virtual' };
+  const cp = v.colProv[colIdx];
+  if (!cp) return { editable: false, reason: 'no_column' };
+  if (!cp.editable) return { editable: false, reason: cp.reason || 'readonly' };
+  const prov = (v.rowProv[rowIdx] || [])[cp.segmentId];
+  if (!prov || prov.recordId == null) return { editable: false, reason: 'no_record' };
+  return {
+    editable: true, reason: null,
+    relationName: prov.relationName, recordId: prov.recordId,
+    sourceColIdx: cp.sourceColIdx, sourceColName: cp.sourceColName, segmentId: cp.segmentId
+  };
+}
+
+/**
+ * Counts how many composite rows reference the same source record as the cell at
+ * (rowIdx, colIdx) — i.e. how many virtual rows an edit to that record affects.
+ * @param {Object} rel - Virtual relation.
+ * @param {number} rowIdx
+ * @param {number} colIdx
+ * @returns {number}
+ */
+export function countVirtualSharedImpact(rel, rowIdx, colIdx) {
+  const prov = getVirtualCellProvenance(rel, rowIdx, colIdx);
+  if (!prov.editable) return 0;
+  const v = rel._virtual;
+  let count = 0;
+  for (let r = 0; r < v.rowProv.length; r++) {
+    const p = (v.rowProv[r] || [])[prov.segmentId];
+    if (p && p.relationName === prov.relationName && String(p.recordId) === String(prov.recordId)) count++;
+  }
+  return count;
+}
+
+/**
+ * Mirrors a written-back value into every virtual row/column that shares the same
+ * source record + source field, keeping the virtual view consistent.
+ * @returns {number} Number of virtual cells updated.
+ */
+function mirrorVirtualValue(rel, relationName, recordId, sourceColIdx, segmentId, newValue) {
+  const v = rel._virtual;
+  let updated = 0;
+  for (let r = 0; r < v.rowProv.length; r++) {
+    const p = (v.rowProv[r] || [])[segmentId];
+    if (!p || p.relationName !== relationName || String(p.recordId) !== String(recordId)) continue;
+    for (let c = 0; c < v.colProv.length; c++) {
+      const cp = v.colProv[c];
+      if (cp.segmentId === segmentId && cp.sourceColIdx === sourceColIdx) {
+        rel.items[r][c] = newValue;
+        updated++;
+      }
+    }
+  }
+  return updated;
+}
+
+/**
+ * Writes a single virtual cell value back to its source relation record, stamps
+ * audit fields, logs the operation, mirrors the value across shared virtual rows,
+ * and re-renders/recomputes any open source instance.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @param {number} rowIdx
+ * @param {number} colIdx
+ * @param {*} newValue
+ * @returns {{ok:boolean, reason?:string, relationName?:string, affectedRows?:number}}
+ */
+export function writeBackVirtualCell(rel, rowIdx, colIdx, newValue) {
+  const prov = getVirtualCellProvenance(rel, rowIdx, colIdx);
+  if (!prov.editable) return { ok: false, reason: prov.reason };
+
+  const srcRel = getAllEntities()[prov.relationName];
+  if (!srcRel || !srcRel.items) return { ok: false, reason: 'no_relation' };
+  const resolved = resolveAttColumns(srcRel.columns || {});
+  const idIdx = idColumnIndex(resolved);
+  const srcRow = srcRel.items.find(r => idIdx >= 0 && String(r[idIdx]) === String(prov.recordId));
+  if (!srcRow) return { ok: false, reason: 'record_missing' };
+
+  const oldValue = srcRow[prov.sourceColIdx];
+  if (oldValue === newValue) {
+    return { ok: true, relationName: prov.relationName, affectedRows: 0 };
+  }
+
+  srcRow[prov.sourceColIdx] = newValue;
+  const srcSt = makeSourceState(prov.relationName, srcRel, resolved);
+  try { stampAuditFields(srcSt, srcRow, false); } catch (_) {}
+  logOperation(srcSt, {
+    op: 'virtual_writeback', id: prov.recordId,
+    column: prov.sourceColName, old: oldValue, new: newValue
+  });
+
+  const affectedRows = mirrorVirtualValue(rel, prov.relationName, prov.recordId, prov.sourceColIdx, prov.segmentId, newValue);
+
+  const open = findOpenInstance(prov.relationName);
+  if (open) { renderTable(open); recomputeRelation(open); }
+
+  return { ok: true, relationName: prov.relationName, affectedRows };
+}
+
+/**
+ * Creates a new record in each source segment of a virtual relation from a full
+ * virtual row of values, links them through the stored join keys, appends a new
+ * composite row + provenance, and re-renders/recomputes open source instances.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
+ * @returns {{ok:boolean, reason?:string, created?:Array<{relationName:string,recordId:*}>}}
+ */
+export function createVirtualRecord(rel, virtualRow) {
+  const v = rel._virtual;
+  if (!v) return { ok: false, reason: 'not_virtual' };
+  if (v.provenanceLost) return { ok: false, reason: 'provenance_lost' };
+
+  const created = [];
+  const newRowProv = [];
+
+  // Build one new record per segment from that segment's editable columns.
+  for (const seg of v.segments) {
+    const srcRel = getAllEntities()[seg.relationName];
+    if (!srcRel || !srcRel.items) return { ok: false, reason: 'no_relation' };
+    const resolved = resolveAttColumns(srcRel.columns || {});
+    const idIdx = idColumnIndex(resolved);
+    const newRow = resolved.names.map(() => null);
+
+    // Negative local id (mirrors getNextNegativeId semantics).
+    if (idIdx >= 0) {
+      let minId = 0;
+      srcRel.items.forEach(r => { const n = parseInt(r[idIdx]); if (!isNaN(n) && n < minId) minId = n; });
+      newRow[idIdx] = minId - 1;
+    }
+
+    // Copy editable virtual cell values into the matching source columns.
+    v.colProv.forEach((cp, c) => {
+      if (cp.segmentId === seg.id && cp.editable) {
+        newRow[cp.sourceColIdx] = virtualRow[c];
+      }
+    });
+
+    srcRel.items.push(newRow);
+    const srcSt = makeSourceState(seg.relationName, srcRel, resolved);
+    try { stampAuditFields(srcSt, newRow, true); } catch (_) {}
+    logOperation(srcSt, { op: 'virtual_create', id: idIdx >= 0 ? newRow[idIdx] : null });
+
+    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx });
+    newRowProv.push(seg.id);
+  }
+
+  // Link segments through join keys: set right join column = matching left value.
+  (v.joinKeys || []).forEach(jk => {
+    const rightCreated = created.find(c => c.relationName === v.segments[jk.segmentId].relationName);
+    if (!rightCreated) return;
+    (jk.onColumns || []).forEach(m => {
+      // left index refers to the base relation segment (segment 0) source columns.
+      const baseCreated = created[0];
+      if (baseCreated && baseCreated.row[m.left] != null) {
+        rightCreated.row[m.right] = baseCreated.row[m.left];
+      }
+    });
+  });
+
+  // Append the composite row + provenance to the virtual view.
+  const compositeRow = [];
+  const provByseg = {};
+  created.forEach(c => { provByseg[v.segments.findIndex(s => s.relationName === c.relationName)] = c; });
+  v.colProv.forEach((cp) => {
+    const c = created.find(cc => v.segments[cp.segmentId].relationName === cc.relationName);
+    compositeRow.push(c ? c.row[cp.sourceColIdx] : null);
+  });
+  rel.items.push(compositeRow);
+  const rowProv = v.segments.map(seg => {
+    const c = created.find(cc => cc.relationName === seg.relationName);
+    return c ? { relationName: seg.relationName, recordId: c.recordId } : null;
+  });
+  v.rowProv.push(rowProv);
+
+  // Re-render any open source instances.
+  v.segments.forEach(seg => {
+    const open = findOpenInstance(seg.relationName);
+    if (open) { renderTable(open); recomputeRelation(open); }
+  });
+
+  return { ok: true, created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId })) };
+}
+
+/**
+ * Deletes the composite row's records from the source relations. By default only
+ * the base (segment 0) record is deleted; related records shared by other rows
+ * are left intact (disassociated). Records referenced by no other virtual row are
+ * also removed.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @param {number} rowIdx
+ * @returns {{ok:boolean, reason?:string, deleted?:Array<{relationName:string,recordId:*}>}}
+ */
+export function deleteVirtualRecord(rel, rowIdx) {
+  const v = rel && rel._virtual;
+  if (!v) return { ok: false, reason: 'not_virtual' };
+  const rowProv = v.rowProv[rowIdx];
+  if (!rowProv) return { ok: false, reason: 'no_row' };
+
+  const deleted = [];
+  v.segments.forEach((seg, segIdx) => {
+    const prov = rowProv[segIdx];
+    if (!prov || prov.recordId == null) return;
+
+    // Count how many OTHER virtual rows reference this same record.
+    let others = 0;
+    for (let r = 0; r < v.rowProv.length; r++) {
+      if (r === rowIdx) continue;
+      const p = (v.rowProv[r] || [])[segIdx];
+      if (p && p.relationName === prov.relationName && String(p.recordId) === String(prov.recordId)) others++;
+    }
+    // Delete base segment always; delete other segments only when not shared.
+    if (segIdx === 0 || others === 0) {
+      const srcRel = getAllEntities()[prov.relationName];
+      if (!srcRel || !srcRel.items) return;
+      const resolved = resolveAttColumns(srcRel.columns || {});
+      const idIdx = idColumnIndex(resolved);
+      const at = srcRel.items.findIndex(r => idIdx >= 0 && String(r[idIdx]) === String(prov.recordId));
+      if (at >= 0) {
+        srcRel.items.splice(at, 1);
+        const srcSt = makeSourceState(prov.relationName, srcRel, resolved);
+        logOperation(srcSt, { op: 'virtual_delete', id: prov.recordId });
+        deleted.push({ relationName: prov.relationName, recordId: prov.recordId });
+        const open = findOpenInstance(prov.relationName);
+        if (open) { renderTable(open); recomputeRelation(open); }
+      }
+    }
+  });
+
+  // Remove the composite row + provenance from the virtual view.
+  rel.items.splice(rowIdx, 1);
+  v.rowProv.splice(rowIdx, 1);
+
+  return { ok: true, deleted };
+}
+
+/**
+ * Produces a human-readable summary of a virtual relation's provenance for UI.
+ * @param {Object} rel - Virtual relation.
+ * @returns {{sources:string[], readonlyColumns:string[], editableColumns:string[]}}
+ */
+export function describeVirtualProvenance(rel) {
+  const v = rel && rel._virtual;
+  if (!v) return { sources: [], readonlyColumns: [], editableColumns: [] };
+  const names = Object.keys(rel.columns);
+  const readonlyColumns = [];
+  const editableColumns = [];
+  v.colProv.forEach((cp, i) => {
+    (cp.editable ? editableColumns : readonlyColumns).push(names[i]);
+  });
+  return {
+    sources: v.segments.map(s => s.relationName),
+    readonlyColumns,
+    editableColumns
+  };
+}
