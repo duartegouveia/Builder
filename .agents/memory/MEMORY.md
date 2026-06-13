@@ -34,3 +34,4 @@
 - [Decks store needs Postgres](decks-store-postgres.md) — material-decks-server tests 500 with "relation decks does not exist" until `npm run db:push`; deck store moved from in-memory to Drizzle/Postgres.
 - [escapeHtml vs fake-dom](escapehtml-fake-dom.md) — escapeHtml round-trips textContent→innerHTML through a DOM node; fake-dom doesn't reflect it (returns ''), so extracted render modules must inject escapeHtml as a dep.
 - [Derived section inline-validation testing](derived-section-testing.md) — buildDerivedSectionImpl ctx-extraction for jsdom tests; empty formula stays silent inline (only save-time rejects).
+- [NUL keys in DOM attributes](nul-key-dom-attribute.md) — overwriteKey/allowlist keys use \u0000 separators; round-tripping them through an HTML attribute via innerHTML rewrites NUL→U+FFFD, silently breaking key matches. Rebuild keys in JS, don't read them back from data-*.

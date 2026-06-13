@@ -1257,11 +1257,10 @@ export function showImportDialog(st) {
 
     const rowsHtml = updates.map((u, ri) => {
       const changesHtml = u.changes.map((ch, ci) => {
-        const key = mkKey(u.relationName, u.recordId, ch.column);
         return `
         <li class="import-overwrite-change">
           <label class="import-overwrite-fieldlabel">
-            <input type="checkbox" class="import-overwrite-field-cb" data-rec="${ri}" data-key="${escapeAttr(key)}" checked data-testid="checkbox-import-overwrite-field-${ri}-${ci}">
+            <input type="checkbox" class="import-overwrite-field-cb" data-rec="${ri}" data-ci="${ci}" checked data-testid="checkbox-import-overwrite-field-${ri}-${ci}">
             <span class="import-overwrite-col">${escapeAttr(ch.column)}</span>
             <span class="import-overwrite-old">${escapeAttr(ch.old == null ? '' : ch.old)}</span>
             <span class="import-overwrite-arrow">→</span>
@@ -1356,7 +1355,19 @@ export function showImportDialog(st) {
     dialog.querySelector('.import-overwrite-cancel').addEventListener('click', close);
     confirmBtn.addEventListener('click', () => {
       if (confirmBtn.disabled) return;
-      const allow = new Set(fieldCbs.filter(c => c.checked).map(c => c.getAttribute('data-key')));
+      // Rebuild each allow key in JS from the in-memory `updates` data rather than
+      // reading it back from a DOM attribute: the key contains NUL (\u0000)
+      // separators (see overwriteKey), and the HTML parser rewrites NUL to U+FFFD
+      // when a string carrying it is round-tripped through an attribute via
+      // innerHTML — which would make the allowlist never match the write-back keys
+      // and silently skip every overwrite.
+      const allow = new Set(fieldCbs.filter(c => c.checked).map(c => {
+        const ri = parseInt(c.getAttribute('data-rec'), 10);
+        const ci = parseInt(c.getAttribute('data-ci'), 10);
+        const u = updates[ri];
+        const ch = u && u.changes[ci];
+        return ch ? mkKey(u.relationName, u.recordId, ch.column) : null;
+      }).filter(Boolean));
       close();
       onConfirm(allow);
     });
