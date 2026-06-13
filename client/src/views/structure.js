@@ -697,9 +697,35 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         warnMsg.className = 'structure-lookup-filter-warn-msg';
         warnMsg.textContent = tf('relation.structure.lookup_filter_column_missing', { col: f.column });
         warn.appendChild(warnMsg);
+        // Quick re-point: a picker that lists the still-valid target columns.
+        // Choosing one reassigns this filter's column in place — keeping the
+        // operator and value the user already configured — and clears the
+        // warning. Only offered when there are live columns to point at.
+        if (targetCols.length > 0) {
+          const repoint = document.createElement('select');
+          repoint.className = 'structure-lookup-filter-warn-repoint';
+          repoint.title = t('relation.structure.lookup_filter_repoint');
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = t('relation.structure.lookup_filter_repoint');
+          repoint.appendChild(placeholder);
+          targetCols.forEach(cn => {
+            const o = document.createElement('option');
+            o.value = cn; o.textContent = cn;
+            repoint.appendChild(o);
+          });
+          repoint.addEventListener('change', () => {
+            const pick = repoint.value;
+            if (!pick) return;
+            // Re-point only the column; op/value are preserved as-is so the
+            // user keeps the rule they configured.
+            elig.target_filters[fi].column = pick;
+            save(); renderFilters();
+          });
+          warn.appendChild(repoint);
+        }
         // One-click cleanup: drop this dead rule and re-render so the warning
-        // clears. Re-pointing to a valid column is still possible via the column
-        // dropdown above (which lists the live target columns).
+        // clears.
         const fix = document.createElement('button');
         fix.type = 'button';
         fix.className = 'structure-lookup-filter-warn-fix';

@@ -467,6 +467,55 @@ test('the dead-column warning offers a one-click remove action that drops the ru
   } finally { restore(); }
 });
 
+test('the dead-column warning offers a re-point picker that reassigns the column while keeping op/value', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(SUPPLIER_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'ghost_col', op: 'ne', value: 'x' }] },
+        { path: 'supplier.city', st: SUPPLIER_ST }
+      );
+      let rows = filterRows(ed.parent);
+      const deadRow = rows[0];
+      const warn = queryAll(deadRow, '.structure-lookup-filter-warn')[0];
+      const repoint = queryAll(warn, '.structure-lookup-filter-warn-repoint')[0];
+      assert.ok(repoint, 'the warning offers a re-point picker');
+
+      // The picker lists the live target columns (id, city) plus a placeholder.
+      const pickerCols = queryAll(repoint, 'option').map(o => o.value);
+      assert.ok(pickerCols.includes('id') && pickerCols.includes('city'),
+        'the picker lists the live target columns');
+      assert.ok(!pickerCols.includes('ghost_col'),
+        'the dead column is not offered as a re-point target');
+
+      // Choosing a valid column re-points this filter in place.
+      repoint.value = 'city';
+      repoint._fire('change');
+
+      const persisted = ed.last().target_filters;
+      assert.equal(persisted.length, 1, 'the rule is kept, not dropped');
+      assert.equal(persisted[0].column, 'city', 'the column is re-pointed to the picked one');
+      assert.equal(persisted[0].op, 'ne', 'the operator is preserved');
+      assert.equal(persisted[0].value, 'x', 'the value is preserved');
+
+      rows = filterRows(ed.parent);
+      assert.equal(queryAll(ed.parent, '.structure-lookup-filter-warn').length, 0,
+        'the warning clears after re-pointing to a valid column');
+    });
+  } finally { restore(); }
+});
+
+test('the re-point picker is not offered when no live target columns can be resolved', () => {
+  const restore = installDom();
+  try {
+    // Unresolvable path → resolveLookupTargetColumns returns []. With no live
+    // columns there is nothing to re-point to (and no warning either).
+    const { parent } = renderEditor({ target_filters: [{ column: 'whatever', op: 'eq', value: 'x' }] });
+    assert.equal(queryAll(parent, '.structure-lookup-filter-warn-repoint').length, 0,
+      'no re-point picker when target columns are unknown');
+  } finally { restore(); }
+});
+
 test('does NOT flag a filter whose column is still present on the target entity', () => {
   const restore = installDom();
   try {

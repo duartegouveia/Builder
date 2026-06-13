@@ -2806,6 +2806,17 @@
   background: var(--destructive, #d20f39);
   color: var(--white, #fff);
 }
+.structure-lookup-filter-warn-repoint {
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--destructive, #d20f39);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--destructive, #d20f39);
+  font-size: var(--text-xs);
+  font-family: inherit;
+  cursor: pointer;
+}
 
 .structure-bundle-member-list {
   grid-column: 1 / -1;
