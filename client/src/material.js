@@ -17,6 +17,7 @@ import { onCompletionChange, countCompleted } from './material/completion.js';
 import { openDeckEditor } from './material/deck-editor.js';
 import { saveCustomDeck, onCustomDecksChange, syncCustomDecksFromServer } from './material/custom-decks.js';
 import { buildDeckCard, setDeckCardDeps } from './material/deck-card.js';
+import { openHandout } from './material/handout.js';
 import { FILTERS, saveFilter, applyFilter as applyCompletionFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
 import { renderSourceFilter, applySourceFilter } from './material/source-filter.js';
 
@@ -51,93 +52,11 @@ function groupLabel(label) {
   return raw;
 }
 
-/* ------------------------------------------------------------------ Handout */
-
-/**
- * Opens a printable handout overlay for a deck.
- * @param {object} deck
- */
-function openHandout(deck) {
-  const lang = getLang();
-  const overlay = el('div', 'mat-handout-overlay', { 'data-testid': 'handout-overlay' });
-  const sheet = el('div', 'mat-handout', { 'data-testid': 'handout' });
-
-  const bar = el('div', 'mat-handout__bar');
-  const btnPrint = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-handout-print', text: tUI('material.handout.print') });
-  const btnClose = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-handout-close', text: tUI('material.deck.exit') });
-  bar.append(btnPrint, btnClose);
-
-  const doc = el('div', 'mat-handout__doc');
-  doc.append(el('h1', 'mat-handout__title', { text: L(deck.title, lang) }));
-  if (deck.subtitle) doc.append(el('p', 'mat-handout__subtitle', { text: L(deck.subtitle, lang) }));
-
-  const meta = el('p', 'mat-handout__meta');
-  meta.textContent = tUI('material.handout.estimated') + ': ~' + (deck.estimatedMinutes || 0) + ' ' + tUI('material.card.minutes');
-  doc.append(meta);
-
-  // Summary bullets
-  const handout = deck.handout && (deck.handout[lang] || deck.handout.pt || deck.handout.en);
-  if (Array.isArray(handout) && handout.length) {
-    doc.append(el('h2', 'mat-handout__h2', { text: tUI('material.handout.summary') }));
-    const ul = el('ul');
-    handout.forEach((b) => ul.append(el('li', null, { text: b })));
-    doc.append(ul);
-  }
-
-  // Per-slide content
-  (deck.slides || []).forEach((slide, i) => {
-    const sec = el('section', 'mat-handout__slide');
-    sec.append(el('h2', 'mat-handout__h2', { text: (i + 1) + '. ' + L(slide.title, lang) }));
-    const body = slide.body;
-    if (Array.isArray(body)) {
-      const ul = el('ul');
-      body.forEach((b) => ul.append(el('li', null, { text: L(b, lang) })));
-      sec.append(ul);
-    } else if (body) {
-      sec.append(el('p', null, { text: L(body, lang) }));
-    }
-    // Render a raster image only (via <img>, where embedded SVG scripts are inert).
-    // Built-in `svg` markup is not injected here to keep the handout free of any
-    // innerHTML sink that imported deck JSON could reach.
-    if (slide.image && slide.image.src) {
-      const fig = el('figure', 'mat-handout__figure');
-      const altText = L(slide.image.alt, lang) || '';
-      fig.append(el('img', 'mat-handout__image', { src: slide.image.src, alt: altText }));
-      if (slide.image.caption) fig.append(el('figcaption', null, { text: L(slide.image.caption, lang) }));
-      sec.append(fig);
-    }
-    if (slide.method) {
-      sec.append(el('p', 'mat-handout__note', { text: tUI('material.handout.method') + ': ' + L(slide.method, lang) }));
-    }
-    if (slide.notes) {
-      sec.append(el('p', 'mat-handout__note', { text: tUI('material.handout.notes') + ': ' + L(slide.notes, lang) }));
-    }
-    doc.append(sec);
-  });
-
-  sheet.append(bar, doc);
-  overlay.append(sheet);
-  document.body.appendChild(overlay);
-  document.body.classList.add('mat-handout-open');
-
-  function close() {
-    overlay.remove();
-    document.body.classList.remove('mat-handout-open');
-    document.removeEventListener('keydown', onKey);
-  }
-  function onKey(e) { if (e.key === 'Escape') close(); }
-
-  btnPrint.addEventListener('click', () => window.print());
-  btnClose.addEventListener('click', close);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', onKey);
-}
-
 /* ---------------------------------------------------------------- Deck card */
 
 // `buildDeckCard` was extracted into material/deck-card.js so its layout can be
-// unit-tested without the hub's CSS imports. The handout overlay it opens still
-// lives here, so inject it.
+// unit-tested without the hub's CSS imports. The handout overlay it opens was
+// likewise extracted into material/handout.js; inject it into the card builder.
 setDeckCardDeps({ openHandout });
 
 /* ---------------------------------------------------------------------- Hub */
