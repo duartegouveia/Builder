@@ -38,8 +38,35 @@ import { RELATION_BASICS } from './decks/relation-basics.js';
 import { ERROR_PROPAGATION } from './decks/error-propagation.js';
 import { ADVANCED_FEATURES } from './decks/advanced-features.js';
 
-/** @type {Array<object>} All registered decks. */
-export const DECKS = [RELATION_BASICS, ERROR_PROPAGATION, ADVANCED_FEATURES];
+// Commercial topics — each expands into four time-variant decks (2/5/10/20 min).
+import { RELATION_TOUR } from './topics/relation-tour.js';
+import { RELATION_FORMULAS } from './topics/relation-formulas.js';
+import { RELATION_ANALYSIS } from './topics/relation-analysis.js';
+import { RELATION_RBAC } from './topics/relation-rbac.js';
+import { ERROR_PROPAGATOR_TOPIC } from './topics/error-propagator.js';
+import { AGENDA_TOPIC } from './topics/agenda.js';
+import { KEYBOARD_TOPIC } from './topics/keyboard.js';
+import { LOGIC_BUILDER_TOPIC } from './topics/logic-builder.js';
+
+/** @type {Array<Array<object>>} Commercial topic decks, grouped by topic. */
+const TOPIC_DECKS = [
+  RELATION_TOUR,
+  RELATION_FORMULAS,
+  RELATION_ANALYSIS,
+  RELATION_RBAC,
+  ERROR_PROPAGATOR_TOPIC,
+  AGENDA_TOPIC,
+  KEYBOARD_TOPIC,
+  LOGIC_BUILDER_TOPIC,
+];
+
+/** @type {Array<object>} All registered decks (foundation samples + commercial variants). */
+export const DECKS = [
+  RELATION_BASICS,
+  ERROR_PROPAGATION,
+  ADVANCED_FEATURES,
+  ...TOPIC_DECKS.flat(),
+];
 
 /** Human-readable, bilingual labels for interface keys. */
 export const INTERFACE_LABELS = {
@@ -56,8 +83,14 @@ export const FEATURE_LABELS = {
   filter: { pt: 'Filtros', en: 'Filters' },
   formula: { pt: 'Fórmulas', en: 'Formulas' },
   pivot: { pt: 'Pivot', en: 'Pivot' },
+  correlation: { pt: 'Correlação', en: 'Correlation' },
+  clustering: { pt: 'Agrupamento', en: 'Clustering' },
+  matrix: { pt: 'Matriz', en: 'Matrix' },
   analysis: { pt: 'Análise', en: 'Analysis' },
   rbac: { pt: 'Controlo de acesso', en: 'Access control' },
+  calendar: { pt: 'Calendário', en: 'Calendar' },
+  keyboard: { pt: 'Teclado', en: 'Keyboard' },
+  logic: { pt: 'Lógica', en: 'Logic' },
 };
 
 /** Ordered level keys. */

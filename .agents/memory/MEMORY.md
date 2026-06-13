@@ -11,3 +11,4 @@
 - [Lessons milestone engine](lessons-milestone-engine.md) — declarative Guide cells; capture-phase detector must defer ~40ms to read live st.sortCriteria; demo never fires real events; server /api/progress union-merge + version-keyed migration.
 - [Kind capability layer](kind-capability-layer.md) — getKindCapabilities() in kind-registry.js is canonical render/edit/validate/calculate source; ATT_KIND_MAP=known kinds, KIND_REGISTRY=specialized only.
 - [Server-side integrity reuse](server-side-integrity-reuse.md) — expose checkRelationIntegrity over HTTP via a globals-shimming harness; engine keys entities by name so send the whole model; error=invalid, warning/info don't.
+- [Material commercial decks](material-commercial-decks.md) — defineTopic(spec) expands one topic into 4 time-variant decks (2/5/10/20min); registry flattens; groupByLens reuses each deck across all 3 lenses.
