@@ -3809,14 +3809,15 @@ export function showRowDeleteDialog(st, rowIdx) {
  */
 function getIsADeleteInfo(st, row) {
   if (!st || !st.rel_options || !st.rel_options.show_is_a) return null;
-  if (!_deps.countLinkedAncestorRows || !_deps.cascadeDelete) return null;
+  const countLinked = _deps.countLinkedTypeRows || _deps.countLinkedAncestorRows;
+  if (!countLinked || !_deps.cascadeDelete) return null;
   const cols = st.relation && st.relation.columns;
   if (!cols) return null;
   const iiIdx = Object.keys(cols).indexOf('_instance_id');
   if (iiIdx === -1 || !Array.isArray(row)) return null;
   const instanceId = row[iiIdx];
   if (instanceId === null || instanceId === undefined || instanceId === '') return null;
-  const linked = _deps.countLinkedAncestorRows(instanceId, st.relation.name);
+  const linked = countLinked(instanceId, st.relation.name);
   return { instanceId, linked };
 }
 

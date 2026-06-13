@@ -21,6 +21,7 @@ import {
   setInheritanceDeps,
   getIsAChain,
   countLinkedAncestorRows,
+  countLinkedTypeRows,
   cascadeDelete,
 } from '../client/src/core/inheritance.js';
 
@@ -150,6 +151,113 @@ test('cascadeDelete: only touches the is_a ancestor chain, not unrelated entitie
   setInheritanceDeps({ all_entities: entities });
 
   cascadeDelete(null, 'iid-1', 'Student', 'delete');
+  assert.equal(entities.Unrelated.relation.items.length, 1, 'unrelated entity untouched');
+  assert.equal(entities.Unrelated.relation.items[0][1], 'iid-1');
+});
+
+/* ------------------------------- mixin world ------------------------------ */
+
+/**
+ * Builds a world where a record can also gain a *mixin* type (can_be):
+ *   Person is_a Agent, and Employee is_a Person (so Employee is a can_be
+ *   descendant of Person — a valid mixin target for a Person instance).
+ *
+ * The Person "Alice" record (iid-1) is mirrored into its ancestor Agent and has
+ * a mixin row in Employee, all sharing iid-1. Standalone/base rows (no instance
+ * id) and unrelated employees must survive a cascade delete.
+ */
+function makeMixinWorld() {
+  const entities = {
+    Agent: entity('Agent',
+      { id: col(), name: col(), _instance_id: col() },
+      [[-10, 'Alice', 'iid-1'], [-11, 'Standalone', null]],
+      { /* root: no show_is_a */ }),
+    Person: entity('Person',
+      {
+        id: col(), name: col(),
+        is_a: { attribute_kind: ['string'], default_value: 'Agent' },
+        _instance_id: col(),
+      },
+      [[-20, 'Alice', 'Agent', 'iid-1'], [-21, 'BasePerson', 'Agent', null]],
+      { show_is_a: true, is_a_column: 'is_a' }),
+    Employee: entity('Employee',
+      {
+        id: col(), name: col(),
+        is_a: { attribute_kind: ['string'], default_value: 'Person' },
+        _instance_id: col(),
+      },
+      [[-40, 'Alice', 'Person', 'iid-1'], [-41, 'OtherEmployee', 'Person', null]],
+      { show_is_a: true, is_a_column: 'is_a' }),
+  };
+  setInheritanceDeps({ all_entities: entities });
+  return entities;
+}
+
+/* -------------------------- countLinkedTypeRows --------------------------- */
+
+test('countLinkedTypeRows: counts ancestor AND mixin rows sharing the instance id', () => {
+  makeMixinWorld();
+  const info = countLinkedTypeRows('iid-1', 'Person');
+  assert.equal(info.total, 2);
+  assert.deepEqual(info.byEntity, [
+    { entity: 'Agent', count: 1 },     // is_a ancestor
+    { entity: 'Employee', count: 1 },  // can_be mixin
+  ]);
+});
+
+test('countLinkedTypeRows: ancestor-only world still reports just the ancestors', () => {
+  makeWorld();
+  const info = countLinkedTypeRows('iid-1', 'Student');
+  assert.equal(info.total, 2);
+  assert.deepEqual(info.byEntity, [
+    { entity: 'Person', count: 1 },
+    { entity: 'Agent', count: 1 },
+  ]);
+});
+
+/* ----------------------- cascadeDelete with mixins ------------------------ */
+
+test('cascadeDelete (delete): removes mixin rows too, leaving no orphans', () => {
+  const entities = makeMixinWorld();
+  const res = cascadeDelete(null, 'iid-1', 'Person', 'delete');
+  assert.equal(res.deleted, 2);
+  assert.equal(res.detached, 0);
+
+  // The mixin Employee row for iid-1 is gone; the unrelated employee survives.
+  const employeeIds = entities.Employee.relation.items.map(r => r[3]);
+  assert.ok(!employeeIds.includes('iid-1'), 'Employee mixin row removed');
+  assert.equal(entities.Employee.relation.items.length, 1);
+
+  // The ancestor Agent row is gone too; standalone survives.
+  const agentIds = entities.Agent.relation.items.map(r => r[2]);
+  assert.ok(!agentIds.includes('iid-1'), 'Agent ancestor row removed');
+  assert.equal(entities.Agent.relation.items.length, 1);
+
+  // No orphaned _instance_id remains in any linked (ancestor or mixin) entity.
+  assert.equal(countLinkedTypeRows('iid-1', 'Person').total, 0);
+});
+
+test('cascadeDelete (detach): keeps mixin rows but clears their instance id', () => {
+  const entities = makeMixinWorld();
+  const res = cascadeDelete(null, 'iid-1', 'Person', 'detach');
+  assert.equal(res.detached, 2);
+  assert.equal(res.deleted, 0);
+
+  // Rows are still present (none removed)...
+  assert.equal(entities.Employee.relation.items.length, 2);
+  assert.equal(entities.Agent.relation.items.length, 2);
+  // ...but their _instance_id is now null, so nothing is linked anymore.
+  assert.equal(countLinkedTypeRows('iid-1', 'Person').total, 0);
+});
+
+test('cascadeDelete: mixin cleanup ignores unrelated entities reusing the id', () => {
+  const entities = makeMixinWorld();
+  entities.Unrelated = entity('Unrelated',
+    { id: col(), _instance_id: col() },
+    [[-99, 'iid-1']], {});
+  setInheritanceDeps({ all_entities: entities });
+
+  cascadeDelete(null, 'iid-1', 'Person', 'delete');
   assert.equal(entities.Unrelated.relation.items.length, 1, 'unrelated entity untouched');
   assert.equal(entities.Unrelated.relation.items[0][1], 'iid-1');
 });

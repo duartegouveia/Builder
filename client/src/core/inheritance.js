@@ -551,31 +551,116 @@ export function countLinkedAncestorRows(instanceId, entityName) {
 }
 
 /**
- * @function cascadeDelete
- * @description Keeps ancestor entities in sync when an inherited (is_a) record is deleted.
- * Walks the is_a chain of `entityName` and, for every ancestor row sharing the given
- * `_instance_id`, either removes the row (`mode === 'delete'`) or unlinks it by clearing
- * its `_instance_id` (`mode === 'detach'`). This prevents orphaned parent rows after a
- * child record is deleted.
+ * @function collectCanBeDescendants
+ * @description Flattens the can_be tree of `entityName` into a set of descendant
+ * entity names (the root itself is excluded). These are the entities an instance can
+ * legitimately gain as *mixin* types via {@link addMixinType}, so they are the safe
+ * scope for mixin cleanup — unrelated entities that merely happen to reuse an
+ * `_instance_id` are never included.
  *
- * Unlike {@link cascadeUpDelete} (which scans every registered entity, including mixins),
- * `cascadeDelete` is scoped to the strict is_a ancestor chain so the caller can offer a
- * targeted "also remove/detach parent rows" choice.
+ * @param {string} entityName - Root entity whose can_be descendants to collect
+ * @returns {Set<string>} Set of descendant entity names (excluding `entityName`)
+ */
+function collectCanBeDescendants(entityName) {
+  const set = new Set();
+  const tree = getCanBeTree(entityName);
+  if (!tree) return set;
+  (function walk(node) {
+    for (const child of node.children) {
+      set.add(child.name);
+      walk(child);
+    }
+  })(tree);
+  return set;
+}
+
+/**
+ * @function collectLinkedTypeTargets
+ * @description Builds the ordered list of entities whose rows may be linked to a record
+ * in `entityName` via a shared `_instance_id`: first every is_a ancestor (so parent rows
+ * stay in sync), then every can_be descendant (so mixin rows are not orphaned). The
+ * current entity itself is excluded — its row is removed by the caller. Unrelated
+ * entities that coincidentally reuse an `_instance_id` are never included.
+ *
+ * @param {string} entityName - Current (child) entity name
+ * @returns {string[]} Ordered target entity names (ancestors first, then mixins)
+ */
+function collectLinkedTypeTargets(entityName) {
+  const chain = getIsAChain(entityName);
+  const targets = [...chain];
+  const mixinDescendants = collectCanBeDescendants(entityName);
+  for (const name of mixinDescendants) {
+    if (name === entityName || targets.includes(name)) continue;
+    targets.push(name);
+  }
+  return targets;
+}
+
+/**
+ * @function countLinkedTypeRows
+ * @description Counts the rows that share the given `_instance_id` across every entity
+ * linked to `entityName` — both is_a ancestors and can_be mixin descendants. Used by the
+ * delete flow to decide whether to offer cascading the deletion to linked parent/mixin
+ * rows and to report which entities are affected.
+ *
+ * Superset of {@link countLinkedAncestorRows}: that function reports only ancestors,
+ * while this one also reports mixin rows so a record with mixins (but no ancestors) still
+ * triggers the cleanup choice instead of leaving orphans behind.
+ *
+ * @param {string} instanceId - Shared instance identifier of the record being deleted
+ * @param {string} entityName - Current (child) entity name
+ * @returns {{total: number, byEntity: Array<{entity: string, count: number}>}}
+ *   Total linked rows and a per-entity breakdown (ancestors first, then mixins).
+ */
+export function countLinkedTypeRows(instanceId, entityName) {
+  const result = { total: 0, byEntity: [] };
+  if (!instanceId) return result;
+  const targets = collectLinkedTypeTargets(entityName);
+  for (const targetName of targets) {
+    const targetSt = getEntityState(targetName);
+    if (!targetSt) continue;
+    const rel = targetSt.relation || targetSt;
+    if (!rel || !rel.columns || !Array.isArray(rel.items)) continue;
+    const colNames = Object.keys(rel.columns);
+    const iiIdx = colNames.indexOf('_instance_id');
+    if (iiIdx === -1) continue;
+    const count = rel.items.filter(row => Array.isArray(row) && row[iiIdx] === instanceId).length;
+    if (count > 0) {
+      result.total += count;
+      result.byEntity.push({ entity: targetName, count });
+    }
+  }
+  return result;
+}
+
+/**
+ * @function cascadeDelete
+ * @description Keeps linked entities in sync when an inherited/mixed record is deleted.
+ * Walks both the is_a ancestor chain *and* the can_be mixin descendants of `entityName`
+ * and, for every linked row sharing the given `_instance_id`, either removes the row
+ * (`mode === 'delete'`) or unlinks it by clearing its `_instance_id` (`mode === 'detach'`).
+ * This prevents orphaned parent rows (is_a) and orphaned mixin rows (can_be) after a
+ * record is deleted.
+ *
+ * Unlike {@link cascadeUpDelete} (which scans every registered entity), `cascadeDelete`
+ * is scoped to entities genuinely linked to `entityName` through the is_a/can_be graph,
+ * so unrelated entities that merely reuse an `_instance_id` are left untouched and the
+ * caller can offer a targeted "also remove/detach linked rows" choice.
  *
  * @param {Object} st - Current entity's relation state (unused; kept for API symmetry)
  * @param {string} instanceId - Shared instance identifier of the deleted record
  * @param {string} entityName - Current (child) entity name
- * @param {('delete'|'detach')} [mode='delete'] - Whether to remove or unlink ancestor rows
+ * @param {('delete'|'detach')} [mode='delete'] - Whether to remove or unlink linked rows
  * @returns {{deleted: number, detached: number, affected: Array<{entity: string, deleted?: number, detached?: number}>}}
  */
 export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
   const result = { deleted: 0, detached: 0, affected: [] };
   if (!instanceId) return result;
-  const chain = getIsAChain(entityName);
-  for (const parentName of chain) {
-    const parentSt = getEntityState(parentName);
-    if (!parentSt) continue;
-    const rel = parentSt.relation || parentSt;
+  const targets = collectLinkedTypeTargets(entityName);
+  for (const targetName of targets) {
+    const targetSt = getEntityState(targetName);
+    if (!targetSt) continue;
+    const rel = targetSt.relation || targetSt;
     if (!rel || !rel.columns || !Array.isArray(rel.items)) continue;
     const colNames = Object.keys(rel.columns);
     const iiIdx = colNames.indexOf('_instance_id');
@@ -590,7 +675,7 @@ export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
       }
       if (count > 0) {
         result.detached += count;
-        result.affected.push({ entity: parentName, detached: count });
+        result.affected.push({ entity: targetName, detached: count });
       }
     } else {
       const before = rel.items.length;
@@ -598,7 +683,7 @@ export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
       const count = before - rel.items.length;
       if (count > 0) {
         result.deleted += count;
-        result.affected.push({ entity: parentName, deleted: count });
+        result.affected.push({ entity: targetName, deleted: count });
       }
     }
   }
