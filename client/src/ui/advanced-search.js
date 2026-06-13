@@ -2884,110 +2884,262 @@ function showDemoDataDialog(st) {
       nameSpan.textContent = col.name + ' (' + kindLabel + ')';
       item.appendChild(nameSpan);
 
-      // Parameter inputs container (numeric columns only); populated on distribution change.
-      const paramsBox = document.createElement('div');
-      paramsBox.style.cssText = 'display:none;flex-wrap:wrap;gap:10px;padding:6px 0 8px 24px;';
-      // Inline advisory warning shown when entered params fall outside the column's min/max.
-      const warnBox = document.createElement('div');
-      warnBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:4px 8px 8px 24px;color:var(--color-warning,#e67e22);';
-      // colName -> { input, spec } registry for the currently shown distribution.
-      let paramInputs = {};
+      // Skip checkbox (shared by numeric and string-like columns).
+      const skipLabel = document.createElement('label');
+      skipLabel.style.cssText = 'display:flex;align-items:center;gap:3px;color:var(--text-muted,#999);cursor:pointer;';
+      const skipBox = document.createElement('input');
+      skipBox.type = 'checkbox';
+      skipBox.style.cssText = 'margin:0;cursor:pointer;';
+      skipLabel.appendChild(skipBox);
+      const skipText = document.createElement('span');
+      skipText.textContent = t('relation.demo.skip_column');
+      skipLabel.appendChild(skipText);
 
-      function updateRangeWarning() {
-        const dist = selectEl ? selectEl.value : '';
-        if (!dist || (skipBox && skipBox.checked) || !col.numeric) {
-          warnBox.style.display = 'none';
-          warnBox.textContent = '';
-          return;
-        }
-        const params = {};
-        for (const key in paramInputs) {
-          const v = parseFloat(paramInputs[key].input.value);
-          if (!isNaN(v) && isFinite(v)) params[key] = v;
-        }
-        const w = getDistributionRangeWarning(dist, params, col.numberMin, col.numberMax);
-        if (!w) {
-          warnBox.style.display = 'none';
-          warnBox.textContent = '';
-          return;
-        }
-        let msg;
-        if (w.belowMin && w.aboveMax) {
-          msg = tf('relation.demo.range_warning_both', { min: w.colMin, max: w.colMax });
-        } else if (w.aboveMax) {
-          msg = tf('relation.demo.range_warning_above', { max: w.colMax });
-        } else {
-          msg = tf('relation.demo.range_warning_below', { min: w.colMin });
-        }
-        warnBox.textContent = '⚠ ' + msg;
-        warnBox.style.display = 'block';
-      }
-
-      function renderParams() {
-        paramsBox.innerHTML = '';
-        paramInputs = {};
-        const dist = selectEl ? selectEl.value : '';
-        if (!dist || (skipBox && skipBox.checked)) {
-          paramsBox.style.display = 'none';
-          updateRangeWarning();
-          return;
-        }
-        const specs = getDistributionParams(dist);
-        if (!specs || specs.length === 0) {
-          paramsBox.style.display = 'none';
-          updateRangeWarning();
-          return;
-        }
-        paramsBox.style.display = 'flex';
-        for (const spec of specs) {
-          const field = document.createElement('label');
-          field.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-muted,#888);';
-          const lblSpan = document.createElement('span');
-          const lblKey = 'relation.demo.param_' + spec.key;
-          const lblText = t(lblKey);
-          lblSpan.textContent = (lblText && lblText !== lblKey) ? lblText : spec.key;
-          field.appendChild(lblSpan);
-
-          const inp = document.createElement('input');
-          if (spec.array) {
-            inp.type = 'text';
-            inp.value = (Array.isArray(spec.default) ? spec.default : []).join(', ');
-            inp.style.cssText = 'width:130px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
-          } else {
-            inp.type = 'number';
-            inp.value = String(spec.default);
-            inp.step = spec.integer ? '1' : 'any';
-            if (spec.min != null) inp.min = String(spec.min);
-            if (spec.max != null) inp.max = String(spec.max);
-            inp.style.cssText = 'width:84px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
-          }
-          inp.addEventListener('input', updateRangeWarning);
-          field.appendChild(inp);
-          paramInputs[spec.key] = { input: inp, spec };
-          paramsBox.appendChild(field);
-        }
-        updateRangeWarning();
-      }
-
-      let selectEl = null;
       if (col.numeric && distNames.length > 0) {
-        selectEl = document.createElement('select');
-        selectEl.style.cssText = 'font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;';
-        selectEl.title = t('relation.demo.distribution_label');
-        const optDefault = document.createElement('option');
-        optDefault.value = '';
-        optDefault.textContent = t('relation.demo.distribution_default');
-        selectEl.appendChild(optDefault);
-        for (const d of distNames) {
-          const o = document.createElement('option');
-          o.value = d;
-          const label = t('relation.demo.distribution_' + d);
-          o.textContent = (label && label !== 'relation.demo.distribution_' + d) ? label : d;
-          selectEl.appendChild(o);
+        // Multi-distribution UI: each numeric column can carry several weighted
+        // distribution rows that are blended via generateNumberFromDistributions.
+        item.appendChild(skipLabel);
+
+        const distContainer = document.createElement('div');
+        distContainer.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:4px 0 8px 24px;';
+
+        // Each entry: { getConfig(): {type, params, weight}|null, remove(), setDisabled(bool) }
+        const distRows = [];
+
+        function updateRowChrome() {
+          // Show remove buttons only when more than one row exists.
+          for (const r of distRows) r.updateRemoveVisible(distRows.length > 1);
         }
-        selectEl.addEventListener('change', renderParams);
-        item.appendChild(selectEl);
-      } else if (col.stringish && genNames.length > 0) {
+
+        function buildDistRow() {
+          const rowDiv = document.createElement('div');
+          rowDiv.style.cssText = 'display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--border-subtle,#eee);padding-left:8px;';
+
+          const topLine = document.createElement('div');
+          topLine.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;';
+
+          const sel = document.createElement('select');
+          sel.style.cssText = 'font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;';
+          sel.title = t('relation.demo.distribution_label');
+          const optDefault = document.createElement('option');
+          optDefault.value = '';
+          optDefault.textContent = t('relation.demo.distribution_default');
+          sel.appendChild(optDefault);
+          for (const d of distNames) {
+            const o = document.createElement('option');
+            o.value = d;
+            const label = t('relation.demo.distribution_' + d);
+            o.textContent = (label && label !== 'relation.demo.distribution_' + d) ? label : d;
+            sel.appendChild(o);
+          }
+          topLine.appendChild(sel);
+
+          const weightWrap = document.createElement('label');
+          weightWrap.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-muted,#888);';
+          const weightSpan = document.createElement('span');
+          weightSpan.textContent = t('relation.demo.weight_label');
+          weightWrap.appendChild(weightSpan);
+          const weightInp = document.createElement('input');
+          weightInp.type = 'number';
+          weightInp.min = '0';
+          weightInp.step = 'any';
+          weightInp.value = '1';
+          weightInp.style.cssText = 'width:64px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+          weightWrap.appendChild(weightInp);
+          topLine.appendChild(weightWrap);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.textContent = '✕';
+          removeBtn.title = t('relation.demo.remove_distribution');
+          removeBtn.style.cssText = 'font-size:12px;line-height:1;padding:2px 6px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;background:var(--surface-base,#fff);cursor:pointer;color:var(--text-muted,#999);';
+          topLine.appendChild(removeBtn);
+
+          const paramsBox = document.createElement('div');
+          paramsBox.style.cssText = 'display:none;flex-wrap:wrap;gap:10px;padding:2px 0 0 0;';
+          // Inline advisory warning shown when this row's params fall outside the column's min/max.
+          const warnBox = document.createElement('div');
+          warnBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:4px 0 0 0;color:var(--color-warning,#e67e22);';
+          let paramInputs = {};
+
+          function updateRangeWarning() {
+            const dist = sel.value;
+            if (!dist || skipBox.checked) {
+              warnBox.style.display = 'none';
+              warnBox.textContent = '';
+              return;
+            }
+            const params = {};
+            for (const key in paramInputs) {
+              const v = parseFloat(paramInputs[key].input.value);
+              if (!isNaN(v) && isFinite(v)) params[key] = v;
+            }
+            const w = getDistributionRangeWarning(dist, params, col.numberMin, col.numberMax);
+            if (!w) {
+              warnBox.style.display = 'none';
+              warnBox.textContent = '';
+              return;
+            }
+            let msg;
+            if (w.belowMin && w.aboveMax) {
+              msg = tf('relation.demo.range_warning_both', { min: w.colMin, max: w.colMax });
+            } else if (w.aboveMax) {
+              msg = tf('relation.demo.range_warning_above', { max: w.colMax });
+            } else {
+              msg = tf('relation.demo.range_warning_below', { min: w.colMin });
+            }
+            warnBox.textContent = '⚠ ' + msg;
+            warnBox.style.display = 'block';
+          }
+
+          function renderParams() {
+            paramsBox.innerHTML = '';
+            paramInputs = {};
+            const dist = sel.value;
+            if (!dist || skipBox.checked) {
+              paramsBox.style.display = 'none';
+              updateRangeWarning();
+              return;
+            }
+            const specs = getDistributionParams(dist);
+            if (!specs || specs.length === 0) {
+              paramsBox.style.display = 'none';
+              updateRangeWarning();
+              return;
+            }
+            paramsBox.style.display = 'flex';
+            for (const spec of specs) {
+              const field = document.createElement('label');
+              field.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-muted,#888);';
+              const lblSpan = document.createElement('span');
+              const lblKey = 'relation.demo.param_' + spec.key;
+              const lblText = t(lblKey);
+              lblSpan.textContent = (lblText && lblText !== lblKey) ? lblText : spec.key;
+              field.appendChild(lblSpan);
+
+              const inp = document.createElement('input');
+              if (spec.array) {
+                inp.type = 'text';
+                inp.value = (Array.isArray(spec.default) ? spec.default : []).join(', ');
+                inp.style.cssText = 'width:130px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+              } else {
+                inp.type = 'number';
+                inp.value = String(spec.default);
+                inp.step = spec.integer ? '1' : 'any';
+                if (spec.min != null) inp.min = String(spec.min);
+                if (spec.max != null) inp.max = String(spec.max);
+                inp.style.cssText = 'width:84px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+              }
+              inp.addEventListener('input', updateRangeWarning);
+              field.appendChild(inp);
+              paramInputs[spec.key] = { input: inp, spec };
+              paramsBox.appendChild(field);
+            }
+            updateRangeWarning();
+          }
+
+          sel.addEventListener('change', renderParams);
+
+          rowDiv.appendChild(topLine);
+          rowDiv.appendChild(paramsBox);
+          rowDiv.appendChild(warnBox);
+
+          const entry = {
+            updateRemoveVisible(visible) {
+              removeBtn.style.display = visible ? '' : 'none';
+            },
+            setDisabled(disabled) {
+              sel.disabled = disabled;
+              weightInp.disabled = disabled;
+              removeBtn.disabled = disabled;
+              renderParams();
+            },
+            getConfig() {
+              if (!sel.value) return null;
+              const out = { type: sel.value };
+              let w = parseFloat(weightInp.value);
+              if (isNaN(w) || !isFinite(w) || w < 0) w = 1;
+              out.weight = w;
+              const params = {};
+              let hasParams = false;
+              for (const key in paramInputs) {
+                const { input, spec } = paramInputs[key];
+                if (spec.array) {
+                  const arr = String(input.value).split(',')
+                    .map(s => parseFloat(s.trim()))
+                    .filter(n => !isNaN(n) && isFinite(n));
+                  params[key] = arr.length > 0 ? arr : (Array.isArray(spec.default) ? spec.default.slice() : []);
+                } else {
+                  let v = parseFloat(input.value);
+                  if (isNaN(v) || !isFinite(v)) v = spec.default;
+                  if (spec.min != null && v < spec.min) v = spec.min;
+                  if (spec.max != null && v > spec.max) v = spec.max;
+                  if (spec.integer) v = Math.round(v);
+                  params[key] = v;
+                }
+                hasParams = true;
+              }
+              if (hasParams) out.params = params;
+              return out;
+            }
+          };
+
+          removeBtn.addEventListener('click', () => {
+            if (skipBox.checked) return;
+            const idx = distRows.indexOf(entry);
+            if (idx !== -1 && distRows.length > 1) {
+              distRows.splice(idx, 1);
+              rowDiv.remove();
+              updateRowChrome();
+            }
+          });
+
+          renderParams();
+          distRows.push(entry);
+          distContainer.appendChild(rowDiv);
+          return entry;
+        }
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.textContent = t('relation.demo.add_distribution');
+        addBtn.style.cssText = 'align-self:flex-start;font-size:12px;padding:3px 8px;border:1px dashed var(--border-subtle,#ccc);border-radius:4px;background:var(--surface-base,#fff);cursor:pointer;color:var(--color-1,#4a90d9);';
+        addBtn.addEventListener('click', () => {
+          if (skipBox.checked) return;
+          buildDistRow();
+          updateRowChrome();
+        });
+
+        buildDistRow();
+        updateRowChrome();
+        distContainer.appendChild(addBtn);
+
+        skipBox.addEventListener('change', () => {
+          const disabled = skipBox.checked;
+          addBtn.disabled = disabled;
+          for (const r of distRows) r.setDisabled(disabled);
+        });
+
+        colControls[col.name] = function getConfig() {
+          if (skipBox.checked) return { skip: true };
+          const distributions = [];
+          for (const r of distRows) {
+            const c = r.getConfig();
+            if (c) distributions.push(c);
+          }
+          if (distributions.length === 0) return null;
+          return { distributions };
+        };
+
+        colWrap.appendChild(item);
+        colWrap.appendChild(distContainer);
+        genSection.appendChild(colWrap);
+        continue;
+      }
+
+      // String-like columns: single named-generator selector.
+      let selectEl = null;
+      if (col.stringish && genNames.length > 0) {
         selectEl = document.createElement('select');
         selectEl.style.cssText = 'font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;';
         selectEl.title = t('relation.demo.generator_label');
@@ -3005,55 +3157,19 @@ function showDemoDataDialog(st) {
         item.appendChild(selectEl);
       }
 
-      const skipLabel = document.createElement('label');
-      skipLabel.style.cssText = 'display:flex;align-items:center;gap:3px;color:var(--text-muted,#999);cursor:pointer;';
-      const skipBox = document.createElement('input');
-      skipBox.type = 'checkbox';
-      skipBox.style.cssText = 'margin:0;cursor:pointer;';
-      skipLabel.appendChild(skipBox);
-      const skipText = document.createElement('span');
-      skipText.textContent = t('relation.demo.skip_column');
-      skipLabel.appendChild(skipText);
       item.appendChild(skipLabel);
 
       skipBox.addEventListener('change', () => {
         if (selectEl) selectEl.disabled = skipBox.checked;
-        if (col.numeric) renderParams();
       });
 
       colControls[col.name] = function getConfig() {
         if (skipBox.checked) return { skip: true };
         if (!selectEl || !selectEl.value) return null;
-        if (!col.numeric) return { fn: selectEl.value };
-        const cfg = { distribution: selectEl.value };
-        const params = {};
-        let hasParams = false;
-        for (const key in paramInputs) {
-          const { input, spec } = paramInputs[key];
-          if (spec.array) {
-            const arr = String(input.value).split(',')
-              .map(s => parseFloat(s.trim()))
-              .filter(n => !isNaN(n) && isFinite(n));
-            params[key] = arr.length > 0 ? arr : (Array.isArray(spec.default) ? spec.default.slice() : []);
-          } else {
-            let v = parseFloat(input.value);
-            if (isNaN(v) || !isFinite(v)) v = spec.default;
-            if (spec.min != null && v < spec.min) v = spec.min;
-            if (spec.max != null && v > spec.max) v = spec.max;
-            if (spec.integer) v = Math.round(v);
-            params[key] = v;
-          }
-          hasParams = true;
-        }
-        if (hasParams) cfg.params = params;
-        return cfg;
+        return { fn: selectEl.value };
       };
 
       colWrap.appendChild(item);
-      if (col.numeric) {
-        colWrap.appendChild(paramsBox);
-        colWrap.appendChild(warnBox);
-      }
       genSection.appendChild(colWrap);
     }
     dialog.appendChild(genSection);

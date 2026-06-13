@@ -1213,8 +1213,26 @@ function applyLengthConstraints(value, att, kind) {
  * @returns {*} Generated value in the kind's expected format.
  */
 function generateNumberWithDistribution(distribution, att, kind, params) {
+  return generateNumberWithDistributions(
+    [{ type: distribution, params: params || {}, weight: 1 }],
+    att,
+    kind
+  );
+}
+
+/**
+ * Generates a numeric value using an explicit array of weighted distribution
+ * overrides, coercing to the target numeric kind (int rounds, float/number keep
+ * precision). Each entry is `{type, params, weight}`; weighted selection happens
+ * inside `generateNumberFromDistributions`.
+ * @param {Array<{type:string, params?:Object, weight?:number}>} distributions
+ * @param {Object} att - Attribute definition (for min/max/decimal hints).
+ * @param {string} kind - Numeric kind.
+ * @returns {*} Generated value in the kind's expected format.
+ */
+function generateNumberWithDistributions(distributions, att, kind) {
   const overrideAtt = Object.assign({}, att, {
-    demo_data_distributions: [{ type: distribution, params: params || {}, weight: 1 }]
+    demo_data_distributions: distributions
   });
   const res = generateNumberFromDistributions(overrideAtt);
   const numeric = (res && typeof res === 'object' && 'value' in res) ? res.value : res;
@@ -1453,10 +1471,18 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
         }
       }
 
-      // Per-column distribution override for numeric columns.
-      if (cfg.distribution && NUMERIC_DEMO_KINDS.has(kind) && DISTRIBUTION_GENERATORS[cfg.distribution]) {
-        row[i] = generateNumberWithDistribution(cfg.distribution, att, kind, cfg.params);
-        continue;
+      // Per-column distribution override(s) for numeric columns.
+      if (NUMERIC_DEMO_KINDS.has(kind) && (cfg.distributions || cfg.distribution)) {
+        let dists = null;
+        if (Array.isArray(cfg.distributions) && cfg.distributions.length > 0) {
+          dists = cfg.distributions.filter(d => d && DISTRIBUTION_GENERATORS[d.type]);
+        } else if (cfg.distribution && DISTRIBUTION_GENERATORS[cfg.distribution]) {
+          dists = [{ type: cfg.distribution, params: cfg.params || {}, weight: 1 }];
+        }
+        if (dists && dists.length > 0) {
+          row[i] = generateNumberWithDistributions(dists, att, kind);
+          continue;
+        }
       }
 
       if (kind === 'select' || kind === 'radio') {
