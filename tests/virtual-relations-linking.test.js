@@ -29,6 +29,7 @@ import {
   createVirtualRecord,
   getVirtualSegmentChoices,
   deleteVirtualRecord,
+  previewVirtualUpdate,
 } from '../client/src/core/virtual-relations.js';
 
 /** Minimal resolveAttColumns: column def is either a kind string or an att obj. */
@@ -795,4 +796,179 @@ test('deleteVirtualRecord: LEFT join row sharing a related record keeps that rec
   assert.deepEqual(rel._virtual.rowProv.map((p) => p[0].recordId), [11, 99]);
   assert.equal(rel._virtual.rowProv[0][1].recordId, 1);
   assert.equal(rel._virtual.rowProv[1][1], null);
+});
+
+/* ---------------------------------------------------------------------------
+ * previewVirtualUpdate — dry-run of the upsert (match + update) branch
+ *
+ * Reuses the Customer ⋈ Order makeWorld harness. previewVirtualUpdate reports,
+ * per source record, which fields a file import WOULD overwrite (old/new) WITHOUT
+ * mutating anything. It must stay in lockstep with createVirtualRecord's upsert
+ * rules: only { mode:'match', update:true } segments are considered; the id and
+ * the match key are never reported; unmapped (null) and no-op (equal) columns
+ * produce no change; a miss / empty value yields no entry.
+ *
+ * Order columns are id(0), customer(1), total(2); the join matches Order.customer
+ * (idx 1) so we match the Order segment by idx 1 and preview changes to `total`.
+ * ------------------------------------------------------------------------- */
+
+/** Snapshot every source row so a test can assert nothing was mutated. */
+function snapshotEntities(entities) {
+  const snap = {};
+  for (const [name, ent] of Object.entries(entities)) {
+    snap[name] = ent.items.map((r) => r.slice());
+  }
+  return snap;
+}
+
+/** Asserts the live source rows match a previously taken snapshot exactly. */
+function assertUnmutated(entities, snap) {
+  for (const [name, rows] of Object.entries(snap)) {
+    assert.deepEqual(entities[name].items, rows, `${name} was mutated`);
+  }
+}
+
+test('previewVirtualUpdate: match hit with changed columns returns one {column, old, new} entry', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+
+  // Match Order 10 by `customer` ('Alice') and change its total 100 -> 999.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const updates = previewVirtualUpdate(rel, row, { 1: { mode: 'match', matchColIdx: 1, update: true } });
+
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].relationName, 'Order');
+  assert.equal(updates[0].recordId, 10);
+  assert.deepEqual(updates[0].changes, [{ column: 'total', old: 100, new: 999 }]);
+
+  // Pure dry-run: no source record was touched.
+  assertUnmutated(entities, before);
+});
+
+test('previewVirtualUpdate: only { mode:match, update:true } segments are considered', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+
+  // update:false (link-only) -> no preview entry.
+  assert.deepEqual(
+    previewVirtualUpdate(rel, row, { 1: { mode: 'match', matchColIdx: 1, update: false } }),
+    []
+  );
+  // update omitted -> no preview entry.
+  assert.deepEqual(
+    previewVirtualUpdate(rel, row, { 1: { mode: 'match', matchColIdx: 1 } }),
+    []
+  );
+  // 'existing' mode is not an upsert -> no preview entry.
+  assert.deepEqual(
+    previewVirtualUpdate(rel, row, { 1: { mode: 'existing', recordId: 10 } }),
+    []
+  );
+  // A bare-number choice is shorthand for match WITHOUT update -> no preview entry.
+  assert.deepEqual(previewVirtualUpdate(rel, row, { 1: 1 }), []);
+
+  assertUnmutated(entities, before);
+});
+
+test('previewVirtualUpdate: never reports the id or the match-key column', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+
+  // Map the match key (customer) to the SAME value (no-op) and change total.
+  // The match key, even if it differed, is excluded; here it is equal anyway.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 777,
+  });
+  const updates = previewVirtualUpdate(rel, row, { 1: { mode: 'match', matchColIdx: 1, update: true } });
+
+  assert.equal(updates.length, 1);
+  // Only `total` is reported — never `id`, never `customer` (the match key).
+  const cols = updates[0].changes.map((c) => c.column);
+  assert.deepEqual(cols, ['total']);
+  assert.ok(!cols.includes('id'));
+  assert.ok(!cols.includes('customer'));
+
+  assertUnmutated(entities, before);
+});
+
+test('previewVirtualUpdate: unmapped (null) and no-op (equal) columns produce no changes', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+
+  // total left null (unmapped) — Order 10 already has total 100, so nothing
+  // would change. Only the match key is supplied.
+  const unmappedRow = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+  });
+  assert.deepEqual(
+    previewVirtualUpdate(rel, unmappedRow, { 1: { mode: 'match', matchColIdx: 1, update: true } }),
+    []
+  );
+
+  // total mapped to its existing value (100) — a no-op, so no change reported.
+  const noopRow = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 100,
+  });
+  assert.deepEqual(
+    previewVirtualUpdate(rel, noopRow, { 1: { mode: 'match', matchColIdx: 1, update: true } }),
+    []
+  );
+
+  assertUnmutated(entities, before);
+});
+
+test('previewVirtualUpdate: a match miss or empty match value returns no entry', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+
+  // Miss: no Order has customer 'Zoe'.
+  const missRow = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Zoe',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  assert.deepEqual(
+    previewVirtualUpdate(rel, missRow, { 1: { mode: 'match', matchColIdx: 1, update: true } }),
+    []
+  );
+
+  // Empty match value is treated as a miss.
+  const emptyRow = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: '',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  assert.deepEqual(
+    previewVirtualUpdate(rel, emptyRow, { 1: { mode: 'match', matchColIdx: 1, update: true } }),
+    []
+  );
+
+  assertUnmutated(entities, before);
+});
+
+test('previewVirtualUpdate: the preview leaves the source records completely unmutated', () => {
+  const { rel, entities } = makeWorld();
+  const before = snapshotEntities(entities);
+  const virtualRowsBefore = rel.items.length;
+
+  // A would-change preview against Order 10.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 12345,
+  });
+  const updates = previewVirtualUpdate(rel, row, { 1: { mode: 'match', matchColIdx: 1, update: true } });
+
+  // It DID find a would-be change...
+  assert.equal(updates.length, 1);
+  // ...but committed nothing: source rows AND the virtual view are untouched.
+  assertUnmutated(entities, before);
+  assert.equal(rel.items.length, virtualRowsBefore);
 });
