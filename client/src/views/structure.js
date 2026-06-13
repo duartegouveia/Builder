@@ -82,6 +82,50 @@ function getColumnOptionsDep(st, colName) { return _deps.getColumnOptions ? _dep
 /** @param {Object} att - Attribute definition. @returns {boolean} True if att is a lookup kind. */
 function isLookupAttDep(att) { return _deps.isLookupAtt ? _deps.isLookupAtt(att) : false; }
 
+/** @const {Set<string>} Kind tokens for which a saved demo distribution mix is meaningful. */
+const DEMO_DISTRIBUTION_KINDS = new Set(['number', 'int', 'float', 'range']);
+
+/**
+ * Renders the saved `att.demo_data_distributions` mix as a list of readable,
+ * localized lines (one per distribution component). Used by the structure
+ * editor's "Demo data distribution" section to surface the remembered default
+ * that the "Generate data" dialog persists onto the attribute.
+ *
+ * Each line shows the distribution's translated name, its blend weight (only
+ * when not the implicit 1), and its parameter values. Distribution and
+ * parameter names reuse the demo dialog's translation keys
+ * (`relation.demo.distribution_*` / `relation.demo.param_*`), falling back to
+ * the raw token when no translation exists.
+ *
+ * @param {Array<{type:string, weight?:number, params?:Object}>} distributions - Saved mix array.
+ * @returns {string[]} One readable line per valid distribution component (empty when none).
+ */
+export function formatDemoDistributionSummary(distributions) {
+  if (!Array.isArray(distributions)) return [];
+  const lines = [];
+  for (const d of distributions) {
+    if (!d || !d.type) continue;
+    const nameKey = 'relation.demo.distribution_' + d.type;
+    const nameTr = t(nameKey);
+    let label = (nameTr && nameTr !== nameKey) ? nameTr : d.type;
+    const w = (typeof d.weight === 'number' && isFinite(d.weight)) ? d.weight : 1;
+    if (w !== 1) label += ' (' + t('relation.structure.demo_dist_weight') + ' ' + w + ')';
+    if (d.params && typeof d.params === 'object') {
+      const parts = [];
+      for (const k in d.params) {
+        const pKey = 'relation.demo.param_' + k;
+        const pTr = t(pKey);
+        const pLabel = (pTr && pTr !== pKey) ? pTr : k;
+        const v = Array.isArray(d.params[k]) ? '[' + d.params[k].join(', ') + ']' : d.params[k];
+        parts.push(pLabel + '=' + v);
+      }
+      if (parts.length) label += ': ' + parts.join(', ');
+    }
+    lines.push(label);
+  }
+  return lines;
+}
+
 /**
  * Builds an editor for a list of {column, value[]} conditions used by the
  * Conditional Visibility (ShowHide) and SetValue rule builders.
@@ -4747,6 +4791,62 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             });
           }
         });
+      }));
+    }
+
+    if (DEMO_DISTRIBUTION_KINDS.has(currentKind)) {
+      editor.appendChild(makeSection(t('relation.structure.sec_demo_dist'), true, (body) => {
+        const hint = document.createElement('div');
+        hint.className = 'structure-section-hint';
+        hint.textContent = t('relation.structure.demo_dist_hint');
+        body.appendChild(hint);
+
+        const content = document.createElement('div');
+        content.className = 'structure-demo-dist';
+        body.appendChild(content);
+
+        const renderContent = () => {
+          content.innerHTML = '';
+          const pendingHas = pendingChanges[idx] && pendingChanges[idx].att &&
+            Object.prototype.hasOwnProperty.call(pendingChanges[idx].att, 'demo_data_distributions');
+          const dists = pendingHas
+            ? pendingChanges[idx].att.demo_data_distributions
+            : (currentAtt ? currentAtt.demo_data_distributions : null);
+          const lines = formatDemoDistributionSummary(dists);
+
+          if (lines.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'structure-section-hint';
+            empty.textContent = pendingHas
+              ? t('relation.structure.demo_dist_cleared')
+              : t('relation.structure.demo_dist_none');
+            content.appendChild(empty);
+            return;
+          }
+
+          const list = document.createElement('ul');
+          list.className = 'structure-demo-dist-list';
+          list.style.cssText = 'margin:4px 0;padding-left:18px;font-size:12px;';
+          lines.forEach(line => {
+            const li = document.createElement('li');
+            li.textContent = line;
+            list.appendChild(li);
+          });
+          content.appendChild(list);
+
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'structure-demo-dist-clear';
+          clearBtn.textContent = t('relation.structure.demo_dist_clear');
+          clearBtn.addEventListener('click', () => {
+            ensureChanges();
+            pendingChanges[idx].att.demo_data_distributions = null;
+            renderContent();
+          });
+          content.appendChild(clearBtn);
+        };
+
+        renderContent();
       }));
     }
 
