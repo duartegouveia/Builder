@@ -4199,9 +4199,14 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     const label = getAttFullName(st, ci) || st.columnNames[ci];
     const isFirst = includedPos === 0;
     const isLast = includedPos === includedOrder.length - 1;
+    const subMeta = getPaperFormSubTableMeta(st, ci);
     html += `<div class="paper-form-config-row" data-col="${ci}">`;
     html += `<label class="paper-form-config-check"><input type="checkbox" class="pf-include" data-col="${ci}" data-testid="checkbox-paper-field-${ci}" ${included ? 'checked' : ''}> ${escapeHtml(label)}</label>`;
     html += `<span class="paper-form-config-actions">`;
+    if (subMeta) {
+      const rowCount = getPaperFormConfiguredRowCount(st, ci, subMeta);
+      html += `<label class="paper-form-config-rows" title="${escapeHtml(t('relation.paper_form.row_count'))}">${escapeHtml(t('relation.paper_form.row_count'))} <input type="number" min="1" max="100" step="1" class="pf-rows" data-col="${ci}" data-testid="input-paper-rows-${ci}" value="${rowCount}" ${included ? '' : 'disabled'}></label>`;
+    }
     html += `<button type="button" class="pf-up" data-col="${ci}" data-testid="button-paper-up-${ci}" ${(!included || isFirst) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_up'))}">▲</button>`;
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
     html += `</span></div>`;
@@ -4225,6 +4230,19 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
   const refresh = () => {
     renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
     renderPaperFormPages(st, pagesEl, relationTitle);
+  };
+  const persistRowCount = (colName, value) => {
+    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+    if (!st.rel_options.paper_form.row_counts || typeof st.rel_options.paper_form.row_counts !== 'object') {
+      st.rel_options.paper_form.row_counts = {};
+    }
+    const n = parseInt(value, 10);
+    if (Number.isFinite(n) && n >= 1) {
+      st.rel_options.paper_form.row_counts[colName] = Math.min(n, 100);
+    } else {
+      delete st.rel_options.paper_form.row_counts[colName];
+    }
+    if (typeof outputRelationState === 'function') outputRelationState(st);
   };
 
   configEl.querySelectorAll('.pf-include').forEach(cb => {
@@ -4262,6 +4280,13 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
         persist(fields);
         refresh();
       }
+    });
+  });
+  configEl.querySelectorAll('.pf-rows').forEach(input => {
+    input.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(input.dataset.col)];
+      persistRowCount(name, input.value);
+      renderPaperFormPages(st, pagesEl, relationTitle);
     });
   });
 }
@@ -4368,6 +4393,49 @@ function paperFormRowCount(min, max) {
   if (typeof max === 'number' && max > 0) rows = Math.min(max, 8);
   if (typeof min === 'number' && min > rows) rows = Math.min(min, 8);
   return Math.max(rows, 1);
+}
+
+/**
+ * @function getPaperFormSubTableMeta
+ * @description Returns the sub-table metadata ({headers, min, max}) for a column when it renders as
+ * a blank sub-table on the paper form (a multi-cardinality association or pointer attribute);
+ * returns null for any other column type.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @returns {{headers: string[], min: number, max: number|null}|null}
+ */
+function getPaperFormSubTableMeta(st, colIdx) {
+  const att = (typeof getAtt === 'function') ? getAtt(st, colIdx) : null;
+  if (!att) return null;
+  if (isAssociationAtt(att)) {
+    const meta = getPaperFormAssociationMeta(att);
+    if (meta.max == null || meta.max > 1) return meta;
+  } else if (isPointerAtt(att)) {
+    const meta = getPaperFormPointerMeta(att);
+    if (meta.max == null || meta.max > 1) return meta;
+  }
+  return null;
+}
+
+/**
+ * @function getPaperFormConfiguredRowCount
+ * @description Resolves how many blank rows a sub-table field should print: the user-configured
+ * value persisted in `st.rel_options.paper_form.row_counts[columnName]` when present and valid,
+ * otherwise the cardinality-derived default from `paperFormRowCount`.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @param {{min: number, max: number|null}} meta - Sub-table metadata (for the default)
+ * @returns {number} Number of blank rows
+ */
+function getPaperFormConfiguredRowCount(st, colIdx, meta) {
+  const cfg = st.rel_options && st.rel_options.paper_form;
+  const colName = st.columnNames[colIdx];
+  if (cfg && cfg.row_counts && typeof cfg.row_counts === 'object') {
+    const raw = cfg.row_counts[colName];
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n >= 1) return Math.min(n, 100);
+  }
+  return paperFormRowCount(meta.min, meta.max);
 }
 
 /**
@@ -4521,7 +4589,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, paperFormRowCount(meta.min, meta.max));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }
@@ -4530,7 +4598,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, paperFormRowCount(meta.min, meta.max));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }

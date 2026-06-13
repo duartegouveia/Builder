@@ -3048,6 +3048,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.paper_form.reference": { pt: "Referência", en: "Reference", es: "Referencia", fr: "Référence", it: "Riferimento", de: "Referenz" },
   "relation.paper_form.entity": { pt: "Entidade", en: "Entity", es: "Entidad", fr: "Entité", it: "Entità", de: "Entität" },
   "relation.paper_form.no_fields": { pt: "Nenhum campo selecionado.", en: "No fields selected.", es: "Ningún campo seleccionado.", fr: "Aucun champ sélectionné.", it: "Nessun campo selezionato.", de: "Keine Felder ausgewählt." },
+  "relation.paper_form.row_count": { pt: "Linhas", en: "Rows", es: "Filas", fr: "Lignes", it: "Righe", de: "Zeilen" },
   // ─── INTEGRITY CHECK MESSAGES (internal consistency report) ───────
   "relation.integrity.not_valid_object": { pt: "Relation não é um objecto válido.", en: "Relation is not a valid object.", es: "Relation no es un objeto válido.", fr: "Relation n'est pas un objet valide.", it: "Relation non è un oggetto valido.", de: "Relation ist kein gültiges Objekt." },
   "relation.integrity.pot_invalid": { pt: "\"pot\" deve ser \"relation\", encontrado: \"{pot}\".", en: "\"pot\" must be \"relation\", found: \"{pot}\".", es: "\"pot\" debe ser \"relation\", encontrado: \"{pot}\".", fr: "\"pot\" doit être \"relation\", trouvé : \"{pot}\".", it: "\"pot\" deve essere \"relation\", trovato: \"{pot}\".", de: "\"pot\" muss \"relation\" sein, gefunden: \"{pot}\"." },
