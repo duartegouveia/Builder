@@ -4496,7 +4496,7 @@ export function showRowPaperFormDialog(st, rowIdx) {
                 .paper-form-subtable tr { page-break-inside: avoid; }
                 .paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
                 .paper-form-section { margin-bottom: 6mm; page-break-inside: auto; }
-                .paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; }
+                .paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; page-break-after: avoid; break-after: avoid; }
                 .paper-form-section-body { padding-left: 4mm; border-left: 1px solid #999; }
                 .paper-form-section .paper-form-section { margin-bottom: 4mm; }
                 .paper-form-section .paper-form-section-title { font-size: 10.5pt; border-bottom-width: 1px; }
@@ -4897,7 +4897,9 @@ function renderPaperFormPages(st, pagesEl, relationTitle) {
  * @function paginatePaperForm
  * @description Measures each rendered field block and distributes them across A4 `.paper-form-page`
  * sheets so that no page exceeds the printable A4 height. A block taller than a full page is left
- * alone on its own page (the browser breaks it across sheets when printing).
+ * to overflow its page (the browser breaks it across physical sheets when printing); the next block
+ * then continues on the same page right after the overflow instead of being forced onto a brand-new
+ * sheet, so the partially-filled final sheet of a tall section is not left mostly blank.
  * @param {HTMLElement} pagesEl - Container holding a single `.paper-form-content` block flow
  */
 function paginatePaperForm(pagesEl) {
@@ -4926,28 +4928,52 @@ function paginatePaperForm(pagesEl) {
 
   content.style.width = prevWidth;
 
-  const frag = document.createDocumentFragment();
-  let page = document.createElement('div');
-  page.className = 'paper-form-page';
-  frag.appendChild(page);
-  let used = 0;
+  const pageOfBlock = assignPaperFormPages(heights, budget);
 
+  const frag = document.createDocumentFragment();
+  let page = null;
+  let lastPageIdx = -1;
   blocks.forEach((block, i) => {
-    const total = heights[i];
-    if (used > 0 && used + total > budget) {
+    if (pageOfBlock[i] !== lastPageIdx) {
       page = document.createElement('div');
       page.className = 'paper-form-page';
       frag.appendChild(page);
-      page.appendChild(block);
-      used = total;
-    } else {
-      page.appendChild(block);
-      used += total;
+      lastPageIdx = pageOfBlock[i];
     }
+    page.appendChild(block);
   });
 
   pagesEl.innerHTML = '';
   pagesEl.appendChild(frag);
+}
+
+/**
+ * @function assignPaperFormPages
+ * @description Pure page-assignment math for the paper form: given each block's measured height and
+ * the per-sheet content budget, returns the 0-based page index each block belongs to. A block taller
+ * than one page (an "overflow" block) spans multiple physical sheets and only partially fills its
+ * final one; that partial fill (`height % budget`) is carried forward so the following block can
+ * continue on the same sheet instead of being forced onto a brand-new sheet, avoiding wasted blank
+ * space. Overflow blocks always begin a fresh page so their heading is never orphaned.
+ * @param {number[]} heights - Measured block heights (including bottom margin), in px
+ * @param {number} budget - Usable content height of a single sheet, in px
+ * @returns {number[]} Page index (0-based) for each block
+ */
+export function assignPaperFormPages(heights, budget) {
+  const pages = [];
+  let pageIdx = 0;
+  let used = 0;
+  const fillAfter = total => (total > budget ? total % budget : total);
+  heights.forEach(total => {
+    if (used > 0 && used + total > budget) {
+      pageIdx += 1;
+      used = fillAfter(total);
+    } else {
+      used = (total > budget) ? fillAfter(total) : used + total;
+    }
+    pages.push(pageIdx);
+  });
+  return pages;
 }
 
 /**

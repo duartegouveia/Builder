@@ -1298,7 +1298,7 @@ tr.drag-over-bottom {
 .paper-form-subtable-num, .paper-form-subtable-num-col { width: 8mm; }
 .paper-form-subtable-num { text-align: center; color: #555; font-size: 8pt; }
 .paper-form-section { margin-bottom: 6mm; }
-.paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; }
+.paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; page-break-after: avoid; break-after: avoid; }
 .paper-form-section-body { padding-left: 4mm; border-left: 1px solid #999; }
 .paper-form-section .paper-form-section { margin-bottom: 4mm; }
 .paper-form-section .paper-form-section-title { font-size: 10.5pt; border-bottom-width: 1px; }
