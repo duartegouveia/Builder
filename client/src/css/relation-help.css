@@ -3017,6 +3017,18 @@
 .structure-columns-table tbody tr.dragging {
   opacity: 0.4;
 }
+/* While a touch drag is in progress, block text selection and native scroll/zoom
+   gestures so the finger can move freely over candidate drop targets. */
+html.structure-touch-dragging,
+html.structure-touch-dragging body {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+html.structure-touch-dragging .structure-columns-table tbody tr.dragging {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
 .structure-columns-table tbody tr.drag-over {
   border-top: 2px solid var(--primary);
 }

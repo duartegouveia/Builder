@@ -10,6 +10,11 @@ import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
 
+/** @const {number} Hold time (ms) before a structure-row touch becomes a drag. */
+const TOUCH_DRAG_LONG_PRESS_MS = 400;
+/** @const {number} Max finger travel (px) before the long-press is cancelled (treated as scroll). */
+const TOUCH_DRAG_MOVE_THRESHOLD = 10;
+
 let _deps = {};
 
 /**
@@ -1352,6 +1357,9 @@ export function renderStructure(st = state) {
   let pendingChanges = {};
   let detailIdx = null;
   let detailSnapshot = null;
+  // Set true right after a touch drag ends so the synthesized click that follows
+  // touchend does not select/open the row that was just dragged.
+  let suppressRowClick = false;
 
   /**
    * Validates the derived (calculated) config inside a pending change set before it
@@ -1563,6 +1571,102 @@ export function renderStructure(st = state) {
     table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
+
+    /**
+     * Shared drop logic used by both pointer (HTML5 drag) and touch drag. Moves
+     * the column at `fromIdx` onto the row at `toIdx`: dropping onto a container
+     * joins it, onto a member joins that member's group, onto a top-level field
+     * moves out. Also reorders columns and re-renders.
+     * @param {number} fromIdx - Source structure row index.
+     * @param {number} toIdx - Target structure row index.
+     */
+    function performColumnDrop(fromIdx, toIdx) {
+      if (fromIdx === toIdx || isNaN(fromIdx) || isNaN(toIdx)) return;
+      const fromRow = structureRows[fromIdx];
+      const toRow = structureRows[toIdx];
+      if (!fromRow || !toRow) return;
+      const fromName = fromRow.name;
+      const toName = toRow.name;
+
+      const targetContainerKind = getColContainerKind(st, toName);
+      let newInGroup;
+      let dropIntoContainer;
+      if (targetContainerKind) {
+        newInGroup = toName;
+        dropIntoContainer = true;
+      } else {
+        newInGroup = getColInGroup(st, toName);
+        dropIntoContainer = false;
+      }
+
+      if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
+        showToast(t('relation.toast.cannot_nest_self'), 'error');
+        return;
+      }
+
+      const prevInGroup = getColInGroup(st, fromName);
+      const membershipChanged = setColInGroup(st, fromName, newInGroup);
+
+      const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
+      let insertAt;
+      if (dropIntoContainer) {
+        const anchor = lastMemberOf(st, toName, fromName);
+        const anchorPos = reordered.indexOf(anchor);
+        insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
+      } else {
+        const toPos = reordered.indexOf(toName);
+        insertAt = toPos >= 0 ? toPos : reordered.length;
+      }
+      if (insertAt < 0) insertAt = reordered.length;
+      reordered.splice(insertAt, 0, fromName);
+      rebuildColumnsOrder(st, reordered);
+
+      const resolved = resolveAttColumns(st.relation.columns);
+      st.columnNames = resolved.names;
+      st.columnTypes = resolved.types;
+      st.columnAtts = resolved.atts;
+      buildColumnDependencies(st);
+      resolveGroupDynamicItems(st);
+      structureRows = buildStructureColumnRows(st);
+      pendingChanges = {};
+      selectedIdx = null;
+      editingIdx = null;
+      detailIdx = null;
+      render();
+      renderTable(st);
+      updateJsonOutput(st);
+      if (membershipChanged && newInGroup) {
+        showToast(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), 'success');
+      } else if (membershipChanged && !newInGroup && prevInGroup) {
+        showToast(tf('relation.toast.field_unassigned', { col: fromName }), 'success');
+      } else {
+        showToast(t('relation.toast.columns_reordered'), 'success');
+      }
+    }
+
+    /**
+     * Resolves the structure-table row (`<tr>` with a `data-idx`) at the given
+     * viewport coordinates, used during touch drag to find the drop target under
+     * the finger. Returns null if the point is outside the structure table.
+     * @param {number} x - clientX.
+     * @param {number} y - clientY.
+     * @returns {HTMLTableRowElement|null} The target row, or null.
+     */
+    function rowFromPoint(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || !el.closest) return null;
+      const targetTr = el.closest('tr');
+      if (!targetTr || targetTr.dataset.idx === undefined) return null;
+      if (!targetTr.closest('.structure-columns-table')) return null;
+      return targetTr;
+    }
+
+    /** Clears any drag-over / drag-into highlight from every structure row. */
+    function clearTouchDragHighlights() {
+      structurePanel.querySelectorAll('.structure-columns-table tbody tr.drag-over, .structure-columns-table tbody tr.drag-into')
+        .forEach(el => { el.classList.remove('drag-over'); el.classList.remove('drag-into'); });
+    }
+
     structureRows.forEach((row, idx) => {
       const changes = pendingChanges[idx] || {};
       const isEditing = editingIdx === idx;
@@ -1599,69 +1703,89 @@ export function renderStructure(st = state) {
         tr.classList.remove('drag-over');
         tr.classList.remove('drag-into');
         const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
-        const toIdx = idx;
-        if (fromIdx === toIdx || isNaN(fromIdx)) return;
-        const fromRow = structureRows[fromIdx];
-        const toRow = structureRows[toIdx];
-        if (!fromRow || !toRow) return;
-        const fromName = fromRow.name;
-        const toName = toRow.name;
+        performColumnDrop(fromIdx, idx);
+      });
 
-        const targetContainerKind = getColContainerKind(st, toName);
-        let newInGroup;
-        let dropIntoContainer;
-        if (targetContainerKind) {
-          newInGroup = toName;
-          dropIntoContainer = true;
-        } else {
-          newInGroup = getColInGroup(st, toName);
-          dropIntoContainer = false;
+      // Touch drag: long-press a row, then drag it onto a container/member/field.
+      // Mirrors the pointer drop outcomes. Uses elementFromPoint to locate the
+      // row under the finger since touch events stay bound to the start target.
+      let touchPressTimer = null;
+      let touchDragging = false;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchLastTarget = null;
+
+      /** Ends an in-progress touch drag; optionally commits the drop at (x,y). */
+      function endTouchDrag(commit, x, y) {
+        if (touchPressTimer) { clearTimeout(touchPressTimer); touchPressTimer = null; }
+        if (!touchDragging) return;
+        touchDragging = false;
+        tr.classList.remove('dragging');
+        document.documentElement.classList.remove('structure-touch-dragging');
+        clearTouchDragHighlights();
+        touchLastTarget = null;
+        suppressRowClick = true;
+        setTimeout(() => { suppressRowClick = false; }, 400);
+        if (commit) {
+          const targetTr = rowFromPoint(x, y);
+          if (targetTr && targetTr !== tr) {
+            const toIdx = parseInt(targetTr.dataset.idx);
+            performColumnDrop(idx, toIdx);
+          }
         }
+      }
 
-        if (wouldCreateInGroupCycle(st, fromName, newInGroup)) {
-          showToast(t('relation.toast.cannot_nest_self'), 'error');
+      tr.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const tgt = e.target;
+        if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'BUTTON')) return;
+        const t0 = e.touches[0];
+        touchStartX = t0.clientX;
+        touchStartY = t0.clientY;
+        touchPressTimer = setTimeout(() => {
+          touchPressTimer = null;
+          touchDragging = true;
+          tr.classList.add('dragging');
+          document.documentElement.classList.add('structure-touch-dragging');
+          if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
+        }, TOUCH_DRAG_LONG_PRESS_MS);
+      }, { passive: true });
+
+      tr.addEventListener('touchmove', (e) => {
+        const t0 = e.touches[0];
+        if (!t0) return;
+        if (!touchDragging) {
+          if (touchPressTimer) {
+            const dx = t0.clientX - touchStartX;
+            const dy = t0.clientY - touchStartY;
+            if (dx * dx + dy * dy > TOUCH_DRAG_MOVE_THRESHOLD * TOUCH_DRAG_MOVE_THRESHOLD) {
+              clearTimeout(touchPressTimer);
+              touchPressTimer = null;
+            }
+          }
           return;
         }
-
-        const prevInGroup = getColInGroup(st, fromName);
-        const membershipChanged = setColInGroup(st, fromName, newInGroup);
-
-        const reordered = Object.keys(st.relation.columns).filter(n => n !== fromName);
-        let insertAt;
-        if (dropIntoContainer) {
-          const anchor = lastMemberOf(st, toName, fromName);
-          const anchorPos = reordered.indexOf(anchor);
-          insertAt = anchorPos >= 0 ? anchorPos + 1 : reordered.indexOf(toName) + 1;
-        } else {
-          const toPos = reordered.indexOf(toName);
-          insertAt = toPos >= 0 ? toPos : reordered.length;
+        e.preventDefault();
+        const targetTr = rowFromPoint(t0.clientX, t0.clientY);
+        if (targetTr !== touchLastTarget) {
+          clearTouchDragHighlights();
+          touchLastTarget = targetTr;
+          if (targetTr && targetTr !== tr) {
+            const toIdx = parseInt(targetTr.dataset.idx);
+            const toRow = structureRows[toIdx];
+            if (toRow) {
+              if (getColContainerKind(st, toRow.name)) targetTr.classList.add('drag-into');
+              else targetTr.classList.add('drag-over');
+            }
+          }
         }
-        if (insertAt < 0) insertAt = reordered.length;
-        reordered.splice(insertAt, 0, fromName);
-        rebuildColumnsOrder(st, reordered);
+      }, { passive: false });
 
-        const resolved = resolveAttColumns(st.relation.columns);
-        st.columnNames = resolved.names;
-        st.columnTypes = resolved.types;
-        st.columnAtts = resolved.atts;
-        buildColumnDependencies(st);
-        resolveGroupDynamicItems(st);
-        structureRows = buildStructureColumnRows(st);
-        pendingChanges = {};
-        selectedIdx = null;
-        editingIdx = null;
-        detailIdx = null;
-        render();
-        renderTable(st);
-        updateJsonOutput(st);
-        if (membershipChanged && newInGroup) {
-          showToast(tf('relation.toast.field_assigned', { col: fromName, group: newInGroup }), 'success');
-        } else if (membershipChanged && !newInGroup && prevInGroup) {
-          showToast(tf('relation.toast.field_unassigned', { col: fromName }), 'success');
-        } else {
-          showToast(t('relation.toast.columns_reordered'), 'success');
-        }
+      tr.addEventListener('touchend', (e) => {
+        const t0 = e.changedTouches[0];
+        endTouchDrag(true, t0 ? t0.clientX : 0, t0 ? t0.clientY : 0);
       });
+      tr.addEventListener('touchcancel', () => endTouchDrag(false));
 
       const isMobileStructure = window.innerWidth <= 480;
 
@@ -1936,6 +2060,7 @@ export function renderStructure(st = state) {
       }
 
       tr.addEventListener('click', (e) => {
+        if (suppressRowClick) { suppressRowClick = false; return; }
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
         if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
           const oldRow = structureRows[detailIdx];
