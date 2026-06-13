@@ -147,6 +147,61 @@ test('generateDemoDataForEntity populates the pointer cell with valid foreign ke
   }
 });
 
+test('generateDemoDataForEntity draws distinct, in-bounds links for a multi-target pointer', () => {
+  // Target with plenty of candidates so the cap, not the supply, bounds the count.
+  const company = makeCompanyEntity([10, 20, 30, 40, 50, 60]);
+  registry = { Company: company };
+  const validIds = new Set(['10', '20', '30', '40', '50', '60']);
+
+  // cardinality_min === cardinality_max === 3 → each cell links exactly three records.
+  const st = makePersonState(pointerAtt('Company', 3, 3));
+  const rows = generateDemoDataForEntity(st, 25);
+
+  for (const row of rows) {
+    const cell = row[1];
+    assert.ok(cell && cell.pot === 'relation', 'pointer cell is a nested relation');
+    assert.ok(Array.isArray(cell.items), 'pointer cell carries an items array');
+    assert.equal(cell.items.length, 3,
+      'multi-target pointer cell honors the fixed cardinality (3 links)');
+
+    const idx = pointerIndices(cell);
+    const fks = cell.items.map(item => String(item[idx.foreignKey]));
+
+    for (const item of cell.items) {
+      assert.equal(item[idx.entity], 'Company', 'every link points at the Company entity');
+    }
+    for (const fk of fks) {
+      assert.ok(validIds.has(fk), 'every foreign key references a real loaded Company record');
+    }
+    assert.equal(new Set(fks).size, fks.length,
+      'no duplicate references within a single pointer cell');
+  }
+});
+
+test('generateDemoDataForEntity respects cardinality_min for a multi-target pointer', () => {
+  // Enough candidates that the minimum is always satisfiable.
+  const company = makeCompanyEntity([1, 2, 3, 4, 5, 6, 7, 8]);
+  registry = { Company: company };
+
+  // cardinality_min 2, cardinality_max 5 → counts vary, but never below 2.
+  const st = makePersonState(pointerAtt('Company', 2, 5));
+  const rows = generateDemoDataForEntity(st, 40);
+
+  for (const row of rows) {
+    const cell = row[1];
+    assert.ok(cell && cell.pot === 'relation', 'pointer cell is a nested relation');
+    assert.ok(cell.items.length >= 2,
+      'at least cardinality_min links are generated when enough candidates exist');
+    assert.ok(cell.items.length <= 5,
+      'never exceeds cardinality_max');
+
+    const idx = pointerIndices(cell);
+    const fks = cell.items.map(item => String(item[idx.foreignKey]));
+    assert.equal(new Set(fks).size, fks.length,
+      'no duplicate references within a single pointer cell');
+  }
+});
+
 test('generateDemoDataForEntity leaves the pointer cell empty when no targets exist', () => {
   // Company entity with no rows → nothing to point at.
   const company = makeCompanyEntity([]);
