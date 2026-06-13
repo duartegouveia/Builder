@@ -188,6 +188,80 @@ test('unknown distribution type falls back to a uniform draw', () => {
   assert.ok(max - min > 1, 'unknown-type fallback draws vary (not a constant)');
 });
 
+/* --------------------- spread / coverage --------------------------------- */
+
+/**
+ * Draws `samples` values for `att`, sorts each into one of `buckets` equal-width
+ * bins spanning [min, max], and returns the count of distinct bins that received
+ * at least one sample. A shaped distribution that genuinely spreads across the
+ * range fills many bins; a buggy mapping that piles everything at one boundary
+ * fills only one or two.
+ */
+function bucketCoverage(att, min, max, buckets, samples) {
+  const hit = new Array(buckets).fill(false);
+  const width = (max - min) / buckets;
+  for (let i = 0; i < samples; i++) {
+    const { value } = generateNumberFromDistributions(att);
+    // Map value into a bin index, keeping the top edge inside the last bin.
+    let idx = Math.floor((value - min) / width);
+    if (idx < 0) idx = 0;
+    if (idx >= buckets) idx = buckets - 1;
+    hit[idx] = true;
+  }
+  return hit.reduce((n, b) => n + (b ? 1 : 0), 0);
+}
+
+test('polynomial samples spread across the range, not piled at one edge', () => {
+  // Coefficients [10, 5] give evalPoly(x) = 10 + 5x, whose raw output over
+  // x in [0, 1] is [10, 15] — entirely outside the [0, 1] unit interval. The
+  // OLD naive mapping (lo + rawY * (hi - lo)) would send every draw far past
+  // `max`, so clamping would pile 100% of samples into the single top bucket.
+  // The normalised generator rescales [10, 15] back to [0, 1] first, so draws
+  // must fan out across the whole [0, 100] column range.
+  const att = numberAtt({ min: 0, max: 100 },
+    [dist('polynomial', { coefficients: [10, 5] })]);
+  const BUCKETS = 10;
+  const covered = bucketCoverage(att, 0, 100, BUCKETS, 5000);
+  assert.ok(covered >= 8,
+    `polynomial fills most buckets (covered ${covered}/${BUCKETS})`);
+});
+
+test('a steep polynomial still spreads instead of bunching', () => {
+  // A pure quadratic (coefficients [0, 0, 1]) → evalPoly(x) = x^2, raw range
+  // [0, 1]. Even though it concentrates more mass toward the low end, the
+  // normalised mapping must still reach across the column range, not collapse
+  // onto a boundary.
+  const att = numberAtt({ min: -50, max: 50 },
+    [dist('polynomial', { coefficients: [0, 0, 1] })]);
+  const BUCKETS = 10;
+  const covered = bucketCoverage(att, -50, 50, BUCKETS, 5000);
+  assert.ok(covered >= 7,
+    `quadratic polynomial spreads across buckets (covered ${covered}/${BUCKETS})`);
+});
+
+test('triangular samples cover the range around the mode', () => {
+  // Triangular over [min, max] should touch buckets on both sides of the mode.
+  const att = numberAtt({ min: 0, max: 100 },
+    [dist('triangular', { min: 0, max: 100, mode: 50 })]);
+  const BUCKETS = 10;
+  const covered = bucketCoverage(att, 0, 100, BUCKETS, 5000);
+  assert.ok(covered >= 8,
+    `triangular fills most buckets (covered ${covered}/${BUCKETS})`);
+});
+
+test('beta samples spread across its natural (0, 1) support', () => {
+  // The beta generator emits values directly on (0, 1) — it does not rescale to
+  // the column [min, max]. With a matching [0, 1] column, Beta(2, 2) (symmetric,
+  // unimodal) should occupy the bulk of the interior buckets rather than
+  // collapsing onto one bin.
+  const att = numberAtt({ min: 0, max: 1 },
+    [dist('beta', { alpha: 2, beta: 2 })]);
+  const BUCKETS = 10;
+  const covered = bucketCoverage(att, 0, 1, BUCKETS, 5000);
+  assert.ok(covered >= 6,
+    `beta fills several buckets (covered ${covered}/${BUCKETS})`);
+});
+
 /* -------------------- NaN/Infinity fallback fires ------------------------ */
 
 test('non-finite generator output triggers the uniform fallback', () => {
