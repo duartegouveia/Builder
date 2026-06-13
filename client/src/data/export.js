@@ -1,5 +1,7 @@
 // ─── Export to File ─────────────────────────────────────────────────────
 
+import { resolveDerivedCell, isDerivedColumn } from '../core/derived.js';
+
 /**
  * @private
  * Resolves a named function from the global `window._rb` registry.
@@ -50,17 +52,46 @@ function getUserLocale() {
 export function getExportItems(st, scope) {
   const columnNames = Object.keys(st.relation.columns);
   const columnKinds = Object.values(st.relation.columns);
-  let items = [];
+  let indices = [];
   if (scope === 'all') {
-    items = st.relation.items;
+    indices = st.relation.items.map((_, i) => i);
   } else if (scope === 'checked') {
-    const checked = [..._rb('getSelectedRows')(st)].sort((a, b) => a - b);
-    items = checked.map(i => st.relation.items[i]);
+    indices = [..._rb('getSelectedRows')(st)].sort((a, b) => a - b);
   } else if (scope === 'selected') {
     const idx = _rb('getHighlightedRow')(st);
-    if (idx >= 0 && idx < st.relation.items.length) items = [st.relation.items[idx]];
+    if (idx >= 0 && idx < st.relation.items.length) indices = [idx];
   }
+  const items = indices.map(i => materializeRow(st, i, columnNames.length));
   return { items, columnNames, columnKinds };
+}
+
+/**
+ * @private
+ * Builds a plain, positional row array suitable for serialization by every
+ * export format. Calculated (derived/lookup) columns store NO raw value in
+ * `relation.items` — their slot is `undefined`. Reading the raw row array
+ * directly would therefore export a blank/garbage value for those columns. This
+ * helper resolves each calculated column at read time through the SAME unified
+ * entry point the views use ({@link resolveDerivedCell}), so the exported file
+ * carries the displayed value. Non-derived cells are passed through untouched.
+ *
+ * @param {Object} st - The relation state object.
+ * @param {number} srcIdx - The index of the source row in `st.relation.items`.
+ * @param {number} columnCount - The number of columns to materialize.
+ * @returns {Array} A positional row array with derived columns resolved.
+ */
+function materializeRow(st, srcIdx, columnCount) {
+  const raw = (st.relation.items && st.relation.items[srcIdx]) || [];
+  const out = new Array(columnCount);
+  for (let ci = 0; ci < columnCount; ci++) {
+    if (isDerivedColumn(st, ci)) {
+      const r = resolveDerivedCell(st, srcIdx, ci);
+      out[ci] = r ? r.value : null;
+    } else {
+      out[ci] = raw[ci];
+    }
+  }
+  return out;
 }
 
 /**
