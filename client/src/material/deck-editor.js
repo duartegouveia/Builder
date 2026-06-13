@@ -431,10 +431,18 @@ export function openDeckEditor(deck, options) {
   function isDirty() { return JSON.stringify(collect()) !== baseline; }
   function markClean() { baseline = JSON.stringify(collect()); }
 
+  function onBeforeUnload(e) {
+    if (!isDirty()) return undefined;
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  }
+
   function close() {
     overlay.remove();
     document.body.classList.remove('mat-ed-open');
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('beforeunload', onBeforeUnload);
   }
   function requestClose() {
     if (isDirty() && !window.confirm(tUI('material.editor.confirm_discard'))) return;
@@ -470,4 +478,5 @@ export function openDeckEditor(deck, options) {
   btnCancel.addEventListener('click', requestClose);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) requestClose(); });
   document.addEventListener('keydown', onKey);
+  window.addEventListener('beforeunload', onBeforeUnload);
 }
