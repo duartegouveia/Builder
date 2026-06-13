@@ -16,11 +16,20 @@ render their value as a bare `<span class="row-field-value">` with **no**
 column marker at all, so a `[data-col="N"]` lookup silently finds nothing for
 the common case.
 
-**How to apply:** `generateRowFormattedContent` now tags every field wrapper
-with `data-field-col="${colIdx}"` (injected at the single call site via a
-first-occurrence `.replace('class="row-field', …)` on each
-`generateSingleFieldHtml` result). To find a column's host in the view dialog,
-query `[data-field-col="N"], [data-col="N"], [data-lookup-col="N"]` then
-`.closest('.row-field')`. Note the marker lands on the **outer** wrapper only —
-members nested inside a group/tabsheet/accordion container are NOT individually
-tagged, so nested datapot attributes resolve to the container, not the member.
+**How to apply:** Every field tags **itself** with `data-field-col="${colIdx}"`:
+scalar/relation/lookup fields stamp the outer `.row-field` wrapper inside
+`generateSingleFieldHtml` (first-occurrence `.replace('class="row-field', …)`),
+and group/tabsheet/accordion containers stamp their own outer div via
+`buildCompositeShell` / their template. This means **nested members carry their
+own column index** — a datapot attribute inside a group/tabsheet/accordion is
+findable at the member, not the container. To find a column's host, query
+`[data-field-col="N"], [data-col="N"], [data-lookup-col="N"]` then
+`.closest('.row-field')`.
+
+**Gotcha (fixed):** `generateRowFormattedContent` used to ALSO run
+`.replace('class="row-field', …)` over each field's HTML. For a container field
+that first `class="row-field"` is the *nested member*, so the member got a
+**second** `data-field-col` carrying the container's index (browsers keep the
+first attr, so it mostly "worked" by luck). That re-stamp was removed — per-field
+stamping above is the single source of truth. Do not re-introduce a string
+`.replace` over container HTML.

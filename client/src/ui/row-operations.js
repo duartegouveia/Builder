@@ -1452,10 +1452,17 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
       }
     }
 
-    const fieldHtml = generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown);
-    html += fieldHtml
-      ? fieldHtml.replace('class="row-field', `data-field-col="${colIdx}" class="row-field`)
-      : fieldHtml;
+    // Each field tags itself with `data-field-col` (scalar fields in
+    // `generateSingleFieldHtml`; group/tabsheet/accordion containers in their
+    // own renderers via `buildCompositeShell`/template). Crucially, members
+    // nested inside a container are stamped with *their own* column index, so
+    // per-attribute UI (DataPot timelines, ShowHide rules, caret injection) can
+    // anchor on the nested member rather than the outer container. We must NOT
+    // re-stamp here: a string `.replace('class="row-field', …)` over a
+    // container's HTML would hit the first nested member instead of the
+    // container, giving that member a duplicate `data-field-col` carrying the
+    // container's index.
+    html += generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown);
   });
   
   if (mode === 'view' && hasAnyAuditColumns(st)) {
