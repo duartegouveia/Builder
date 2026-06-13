@@ -234,6 +234,30 @@ function showToast(msg, type) {
   if (_deps.showToast) _deps.showToast(msg, type);
 }
 
+/**
+ * Surfaces the outcome of a virtual-relation write-back as toasts: a shared-record
+ * notice (the edit touched several composite rows), a join-key cascade notice (the
+ * linked record(s) were updated to keep the join consistent), and a join-key break
+ * warning (a linked record could not be updated, so the join may go stale).
+ * @param {Object} res - Result from writeBackVirtualCell.
+ * @param {number} impact - Shared-row impact from countVirtualSharedImpact.
+ */
+function notifyVirtualWriteback(res, impact) {
+  if (!res || !res.ok) return;
+  if (impact > 1) {
+    showToast(tf('relation.virtual.shared_edit_warn', { count: impact, relation: res.relationName }), 'info');
+  }
+  if (res.joinKey) {
+    const rels = (res.joinKeyRelations || []).join(', ');
+    if (res.joinKeyCascaded > 0) {
+      showToast(tf('relation.virtual.joinkey_cascade', { count: res.joinKeyCascaded, relation: rels }), 'info');
+    }
+    if (res.joinKeyBroke) {
+      showToast(tf('relation.virtual.joinkey_break', { relation: rels || res.relationName }), 'warning');
+    }
+  }
+}
+
 /** Severity ranking so the field border reflects the most serious result. */
 const _INLINE_SEVERITY_RANK = { correction: 1, warning: 2, error: 3 };
 const _INLINE_SEVERITY_ICON = { correction: 'ℹ', warning: '⚠', error: '⛔' };
@@ -5694,9 +5718,14 @@ export function showRowEditDialog(st, rowIdx) {
             }
           });
           if (isVirtualRelation(st.relation)) {
-            // Route each changed cell back to its source record; warn on shared impact.
+            // Route each changed cell back to its source record; warn on shared
+            // impact and on join-key changes (cascaded or broken).
             let maxImpact = 0;
             const touchedRelations = new Set();
+            const cascadeRelations = new Set();
+            let cascadeCount = 0;
+            let joinKeyBroke = false;
+            const breakRelations = new Set();
             Object.keys(changes).forEach(cName => {
               const ci = st.columnNames.indexOf(cName);
               if (ci < 0) return;
@@ -5705,10 +5734,21 @@ export function showRowEditDialog(st, rowIdx) {
               if (res.ok && res.relationName) {
                 touchedRelations.add(res.relationName);
                 if (impact > maxImpact) maxImpact = impact;
+                if (res.joinKey) {
+                  cascadeCount += (res.joinKeyCascaded || 0);
+                  (res.joinKeyRelations || []).forEach(r => cascadeRelations.add(r));
+                  if (res.joinKeyBroke) { joinKeyBroke = true; (res.joinKeyRelations || []).forEach(r => breakRelations.add(r)); breakRelations.add(res.relationName); }
+                }
               }
             });
             if (maxImpact > 1) {
               showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
+            }
+            if (cascadeCount > 0) {
+              showToast(tf('relation.virtual.joinkey_cascade', { count: cascadeCount, relation: Array.from(cascadeRelations).join(', ') }), 'info');
+            }
+            if (joinKeyBroke) {
+              showToast(tf('relation.virtual.joinkey_break', { relation: Array.from(breakRelations).join(', ') }), 'warning');
             }
           } else if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
             stampAuditFields(st, st.relation.items[targetRowIdx], false);
@@ -6141,9 +6181,8 @@ export function updateRelationFromInput(input, stArg) {
       input.value = st.relation.items[rowIdx][colIdx];
       return;
     }
-    if (impact > 1) {
-      showToast(tf('relation.virtual.shared_edit_warn', { count: impact, relation: res.relationName }), 'info');
-    }
+    notifyVirtualWriteback(res, impact);
+    renderTable(st);
     return;
   }
 

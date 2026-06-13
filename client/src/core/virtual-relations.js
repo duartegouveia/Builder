@@ -399,17 +399,187 @@ function mirrorVirtualValue(rel, relationName, recordId, sourceColIdx, segmentId
 }
 
 /**
+ * Resolves the virtual column index for one side of a join-key mapping.
+ *  - 'left'  : the stored index is already a virtual column index, because the
+ *              left side of a join references the cumulative left-hand columns,
+ *              which map 1:1 onto the final virtual column indices.
+ *  - 'right' : the stored index is a SOURCE column index within the joined
+ *              segment's relation, so we look it up in colProv.
+ * @returns {number} The virtual column index, or -1 if not found.
+ */
+function joinKeySideVColIdx(v, segmentId, side, idx) {
+  if (idx == null) return -1;
+  if (side === 'left') return idx;
+  for (let c = 0; c < v.colProv.length; c++) {
+    const cp = v.colProv[c];
+    if (cp && cp.segmentId === segmentId && cp.sourceColIdx === idx) return c;
+  }
+  return -1;
+}
+
+/**
+ * Lists the join-key pairings the virtual column `colIdx` participates in. For
+ * each mapping where `colIdx` is one side of the join, returns the paired
+ * (counterpart) virtual column index — the column that must stay equal for the
+ * join to keep matching.
+ * @param {Object} rel - Virtual relation.
+ * @param {number} colIdx
+ * @returns {Array<{pairedColIdx:number}>}
+ */
+export function getVirtualJoinKeyLinks(rel, colIdx) {
+  const v = rel && rel._virtual;
+  if (!v) return [];
+  const links = [];
+  (v.joinKeys || []).forEach(jk => {
+    (jk.onColumns || []).forEach(m => {
+      if (!m || m.left == null || m.right == null) return;
+      const leftV = joinKeySideVColIdx(v, jk.segmentId, 'left', m.left);
+      const rightV = joinKeySideVColIdx(v, jk.segmentId, 'right', m.right);
+      if (colIdx === leftV && rightV >= 0 && rightV !== leftV) links.push({ pairedColIdx: rightV });
+      else if (colIdx === rightV && leftV >= 0 && leftV !== rightV) links.push({ pairedColIdx: leftV });
+    });
+  });
+  return links;
+}
+
+/**
+ * Describes whether editing the cell at (rowIdx, colIdx) touches a join key and,
+ * if so, whether the change can be cascaded to the linked record(s) to keep the
+ * join consistent. Pure (no mutation) — used by the UI to warn/confirm before a
+ * write.
+ * @param {Object} rel - Virtual relation.
+ * @param {number} rowIdx
+ * @param {number} colIdx
+ * @returns {{isJoinKey:boolean, cascadable:boolean, breaks:boolean,
+ *   pairs:Array<{relationName:string, sourceColName:string, recordCount:number, editable:boolean}>}}
+ */
+export function describeVirtualJoinKeyEdit(rel, rowIdx, colIdx) {
+  const out = { isJoinKey: false, cascadable: false, breaks: false, pairs: [] };
+  const v = rel && rel._virtual;
+  if (!v) return out;
+  const prov = getVirtualCellProvenance(rel, rowIdx, colIdx);
+  if (!prov.editable) return out;
+  const links = getVirtualJoinKeyLinks(rel, colIdx);
+  if (links.length === 0) return out;
+  out.isJoinKey = true;
+  links.forEach(link => {
+    const pairedCp = v.colProv[link.pairedColIdx];
+    if (!pairedCp) return;
+    const records = new Set();
+    for (let r = 0; r < v.rowProv.length; r++) {
+      const editedP = (v.rowProv[r] || [])[prov.segmentId];
+      if (!editedP || editedP.relationName !== prov.relationName || String(editedP.recordId) !== String(prov.recordId)) continue;
+      const pairedP = (v.rowProv[r] || [])[pairedCp.segmentId];
+      if (pairedP && pairedP.recordId != null) records.add(pairedP.relationName + '\u0000' + pairedP.recordId);
+    }
+    if (records.size === 0) return;
+    const editable = !!pairedCp.editable;
+    out.pairs.push({ relationName: pairedCp.relationName, sourceColName: pairedCp.sourceColName, recordCount: records.size, editable });
+    if (editable) out.cascadable = true; else out.breaks = true;
+  });
+  return out;
+}
+
+/**
+ * Cascades a join-key value change to the counterpart (paired) source records so
+ * the join keeps matching. For every virtual row that references the edited
+ * record, the paired column's linked source record is updated to `newValue`
+ * (stamped, logged and mirrored). Counterpart columns that are not editable
+ * (e.g. an id / derived column) cannot be rewritten safely, so they are skipped
+ * and reported via `broke`.
+ *
+ * @param {Object} rel - Virtual relation.
+ * @param {number} colIdx - The edited virtual column.
+ * @param {Object} prov - Provenance of the edited cell (segmentId, relationName, recordId, sourceColIdx).
+ * @param {*} newValue
+ * @param {boolean} doCascade - When false, no counterpart is written (link breaks).
+ * @returns {{isJoinKey:boolean, cascaded:number, relations:Array<string>, broke:boolean}}
+ */
+function cascadeJoinKeyValue(rel, colIdx, prov, newValue, doCascade) {
+  const v = rel._virtual;
+  const links = getVirtualJoinKeyLinks(rel, colIdx);
+  const result = { isJoinKey: links.length > 0, cascaded: 0, relations: [], broke: false };
+  if (links.length === 0) return result;
+
+  const relSet = new Set();
+  const processed = new Set();
+
+  links.forEach(link => {
+    const pairedCp = v.colProv[link.pairedColIdx];
+    if (!pairedCp) return;
+    const pairedEditable = !!pairedCp.editable;
+
+    for (let r = 0; r < v.rowProv.length; r++) {
+      const editedP = (v.rowProv[r] || [])[prov.segmentId];
+      if (!editedP || editedP.relationName !== prov.relationName || String(editedP.recordId) !== String(prov.recordId)) continue;
+      const pairedP = (v.rowProv[r] || [])[pairedCp.segmentId];
+      if (!pairedP || pairedP.recordId == null) continue;
+
+      // Skip the edited cell itself (self-join referencing the same record/column).
+      if (pairedP.relationName === prov.relationName && String(pairedP.recordId) === String(prov.recordId) && pairedCp.sourceColIdx === prov.sourceColIdx) continue;
+
+      if (!pairedEditable || !doCascade) { result.broke = true; continue; }
+
+      const key = pairedP.relationName + '\u0000' + pairedP.recordId + '\u0000' + pairedCp.sourceColIdx;
+      if (processed.has(key)) continue;
+      processed.add(key);
+
+      const pairedRel = getAllEntities()[pairedP.relationName];
+      if (!pairedRel || !pairedRel.items) continue;
+      const pairedResolved = resolveAttColumns(pairedRel.columns || {});
+      const pairedIdIdx = idColumnIndex(pairedResolved);
+      const pairedRow = pairedRel.items.find(rr => pairedIdIdx >= 0 && String(rr[pairedIdIdx]) === String(pairedP.recordId));
+      if (!pairedRow) continue;
+
+      const oldPaired = pairedRow[pairedCp.sourceColIdx];
+      if (String(oldPaired ?? '') === String(newValue ?? '')) continue; // already consistent
+
+      pairedRow[pairedCp.sourceColIdx] = newValue;
+      const pSt = makeSourceState(pairedP.relationName, pairedRel, pairedResolved);
+      try { stampAuditFields(pSt, pairedRow, false); } catch (_) {}
+      logOperation(pSt, {
+        op: 'virtual_writeback', id: pairedP.recordId,
+        column: pairedCp.sourceColName, old: oldPaired, new: newValue, joinKeyCascade: true
+      });
+
+      mirrorVirtualValue(rel, pairedP.relationName, pairedP.recordId, pairedCp.sourceColIdx, pairedCp.segmentId, newValue);
+      result.cascaded++;
+      relSet.add(pairedP.relationName);
+
+      const openPaired = findOpenInstance(pairedP.relationName);
+      if (openPaired) { renderTable(openPaired); recomputeRelation(openPaired); }
+    }
+  });
+
+  result.relations = Array.from(relSet);
+  return result;
+}
+
+/**
  * Writes a single virtual cell value back to its source relation record, stamps
  * audit fields, logs the operation, mirrors the value across shared virtual rows,
  * and re-renders/recomputes any open source instance.
+ *
+ * When the edited cell is a JOIN KEY (a column the join was built on), changing
+ * only the source record would silently desynchronise the linked record(s): the
+ * two records would stop matching and the join would go stale. To prevent this,
+ * the new value is cascaded into the paired join column on every linked source
+ * record so the join stays consistent. If a paired column cannot be rewritten
+ * safely (e.g. it is an id/derived/read-only column), the cascade is skipped and
+ * the caller is told the link will break (via `joinKeyBroke`) so it can warn the
+ * user. Pass `opts.cascadeJoinKeys === false` to suppress the cascade (the result
+ * then reports `joinKeyBroke: true` when a join key was edited).
  *
  * @param {Object} rel - Virtual relation.
  * @param {number} rowIdx
  * @param {number} colIdx
  * @param {*} newValue
- * @returns {{ok:boolean, reason?:string, relationName?:string, affectedRows?:number}}
+ * @param {{cascadeJoinKeys?:boolean}} [opts]
+ * @returns {{ok:boolean, reason?:string, relationName?:string, affectedRows?:number,
+ *   joinKey?:boolean, joinKeyCascaded?:number, joinKeyRelations?:Array<string>, joinKeyBroke?:boolean}}
  */
-export function writeBackVirtualCell(rel, rowIdx, colIdx, newValue) {
+export function writeBackVirtualCell(rel, rowIdx, colIdx, newValue, opts) {
+  const cascadeJoinKeys = !(opts && opts.cascadeJoinKeys === false);
   const prov = getVirtualCellProvenance(rel, rowIdx, colIdx);
   if (!prov.editable) return { ok: false, reason: prov.reason };
 
@@ -435,10 +605,21 @@ export function writeBackVirtualCell(rel, rowIdx, colIdx, newValue) {
 
   const affectedRows = mirrorVirtualValue(rel, prov.relationName, prov.recordId, prov.sourceColIdx, prov.segmentId, newValue);
 
+  // Keep any join the edited column is a key of consistent by cascading the new
+  // value into the linked counterpart record(s).
+  const jk = cascadeJoinKeyValue(rel, colIdx, prov, newValue, cascadeJoinKeys);
+
   const open = findOpenInstance(prov.relationName);
   if (open) { renderTable(open); recomputeRelation(open); }
 
-  return { ok: true, relationName: prov.relationName, affectedRows };
+  const result = { ok: true, relationName: prov.relationName, affectedRows };
+  if (jk.isJoinKey) {
+    result.joinKey = true;
+    result.joinKeyCascaded = jk.cascaded;
+    result.joinKeyRelations = jk.relations;
+    result.joinKeyBroke = jk.broke;
+  }
+  return result;
 }
 
 /**

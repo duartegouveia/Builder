@@ -55,6 +55,18 @@ routes each mapped row through `createVirtualRecord` instead of pushing to
 source entity name. Both reach the write-back via `window._rb` (service-locator),
 not direct imports.
 
+**Join-key consistency on edit:** editing a cell the join was built on used to
+desync the linked record (FK column left stale → join silently stops matching).
+`writeBackVirtualCell` now cascades the new value into the paired join column on
+every linked counterpart record (`getVirtualJoinKeyLinks` maps a vcol to its
+paired vcol; join `onColumns` left = a virtual col idx directly, right = a SOURCE
+col idx looked up in colProv). Cascade is symmetric (either side keeps the join
+valid) but renames the counterpart, so surface it. If the paired col isn't
+editable (id/derived/readonly) it can't cascade → result `joinKeyBroke:true` and
+UI warns. Opts `{cascadeJoinKeys:false}` suppresses. `describeVirtualJoinKeyEdit`
+is the pure pre-write inspector. Cascade logs `virtual_writeback` with
+`joinKeyCascade:true`.
+
 **Overwrite warning (import upsert):** `previewVirtualUpdate(rel, virtualRow,
 segmentChoices)` is a pure, no-mutation twin of the `{mode:'match',update:true}`
 branch — same skip rules (id, match key, null/unmapped, equal values) — returning
