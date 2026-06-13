@@ -1,0 +1,151 @@
+/**
+ * Roundtrip tests for saved-search portability in
+ * client/src/ui/advanced-search.js.
+ *
+ * A pipeline (filter + group-by + aggregation + join) is built with internal
+ * column-index references, serialized to the portable (column-name) form via
+ * `pipelineToPortable`, persisted through a real JSON round-trip, then reloaded
+ * via `pipelineFromPortable`. The key guarantees are:
+ *   - resolvable refs follow their column NAME to the correct (possibly
+ *     reordered) index, never silently collapsing to column 0;
+ *   - HAVING criteria that reference an aggregation output label (a string that
+ *     is not a column name) are preserved verbatim, not turned into column 0.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  setAdvancedSearchDeps,
+  pipelineToPortable,
+  pipelineFromPortable,
+} from '../client/src/ui/advanced-search.js';
+
+/** Builds a minimal relation state object. */
+function makeSt({ names, types }) {
+  return {
+    columnNames: names,
+    columnTypes: types || names.map(() => 'string'),
+    relation: { columns: Object.fromEntries(names.map((n) => [n, {}])) },
+  };
+}
+
+// The join branch resolves the *other* relation's columns through injected deps.
+const otherRelation = { columns: { oid: {}, label: {} } };
+setAdvancedSearchDeps({
+  all_entities: { Other: otherRelation },
+  resolveAttColumns: (cols) => {
+    const names = Object.keys(cols || {});
+    return { names, types: names.map(() => 'string'), atts: [] };
+  },
+});
+
+/** Builds the internal (index-based) pipeline used across the tests. */
+function buildInternalPipeline() {
+  return [
+    {
+      type: 'filter',
+      logic: 'and',
+      criteria: [{ col: 1, op: 'contains', value: 'a', not: false }], // name
+    },
+    {
+      type: 'groupby',
+      groupColumns: [2], // age
+      aggregations: [{ col: 3, fn: 'sum', as: 'sum_salary' }], // salary
+      having: {
+        logic: 'and',
+        criteria: [{ col: 'sum_salary', op: '>', value: 1000, not: false }],
+      },
+    },
+    {
+      type: 'join',
+      joinType: 'inner',
+      withRelation: 'Other',
+      onColumns: [{ left: 1, right: 1 }], // name <-> label
+    },
+  ];
+}
+
+test('pipelineToPortable converts every column ref to its portable name/label', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+  const portable = pipelineToPortable(buildInternalPipeline(), st);
+
+  assert.equal(portable[0].criteria[0].col, 'name');
+  assert.deepEqual(portable[1].groupColumns, ['age']);
+  assert.equal(portable[1].aggregations[0].col, 'salary');
+  assert.equal(portable[1].aggregations[0].as, 'sum_salary');
+  // The HAVING ref is an aggregation label, not a column — preserved as-is.
+  assert.equal(portable[1].having.criteria[0].col, 'sum_salary');
+  assert.deepEqual(portable[2].onColumns[0], { left: 'name', right: 'label' });
+});
+
+test('pipeline portable roundtrip against the same state restores exact indices', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+  const portable = pipelineToPortable(buildInternalPipeline(), st);
+  const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st);
+
+  assert.equal(reloaded[0].criteria[0].col, 1);
+  assert.deepEqual(reloaded[1].groupColumns, [2]);
+  assert.equal(reloaded[1].aggregations[0].col, 3);
+  assert.equal(reloaded[1].aggregations[0].as, 'sum_salary');
+  assert.equal(reloaded[1].having.criteria[0].col, 'sum_salary');
+  assert.equal(reloaded[2].onColumns[0].left, 1);
+  assert.equal(reloaded[2].onColumns[0].right, 1);
+});
+
+test('pipeline reload after column reorder follows names — no col-0 fallback', () => {
+  const st1 = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+  // Reorder so that every referenced column lands on a NON-zero index, and the
+  // unused "id" column sits at index 0. If anything fell back to col 0 it would
+  // wrongly point at "id".
+  const st2 = makeSt({
+    names: ['id', 'salary', 'age', 'name'],
+    types: ['int', 'number', 'int', 'string'],
+  });
+
+  const portable = pipelineToPortable(buildInternalPipeline(), st1);
+  const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st2);
+
+  // filter: name -> index 3 in st2
+  assert.equal(reloaded[0].criteria[0].col, 3);
+  assert.notEqual(reloaded[0].criteria[0].col, 0);
+
+  // groupby: age -> index 2 in st2
+  assert.deepEqual(reloaded[1].groupColumns, [2]);
+  assert.notEqual(reloaded[1].groupColumns[0], 0);
+
+  // aggregation: salary -> index 1 in st2
+  assert.equal(reloaded[1].aggregations[0].col, 1);
+  assert.notEqual(reloaded[1].aggregations[0].col, 0);
+
+  // HAVING agg-label preserved verbatim, never collapsed to col 0
+  assert.equal(reloaded[1].having.criteria[0].col, 'sum_salary');
+  assert.notEqual(reloaded[1].having.criteria[0].col, 0);
+
+  // join: name -> 3 (this relation), label -> 1 (other relation)
+  assert.equal(reloaded[2].onColumns[0].left, 3);
+  assert.equal(reloaded[2].onColumns[0].right, 1);
+  assert.notEqual(reloaded[2].onColumns[0].left, 0);
+});
+
+test('pipeline reload preserves refs to columns removed from the relation', () => {
+  const st1 = makeSt({ names: ['id', 'name', 'age', 'salary'] });
+  // "name" no longer exists in the reloaded relation.
+  const st2 = makeSt({ names: ['id', 'age', 'salary'] });
+
+  const portable = pipelineToPortable(buildInternalPipeline(), st1);
+  const reloaded = pipelineFromPortable(JSON.parse(JSON.stringify(portable)), st2);
+
+  // Unresolved "name" is preserved as the string token, not silenced to col 0.
+  assert.equal(reloaded[0].criteria[0].col, 'name');
+  assert.notEqual(reloaded[0].criteria[0].col, 0);
+});
