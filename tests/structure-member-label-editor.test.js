@@ -95,14 +95,29 @@ test('dropping back to a single language collapses the object to a string', () =
  * Loading existing labels
  * ------------------------------------------------------------------ */
 
-test('an existing plain-string label loads into the current-language input', () => {
+test('an existing plain-string label loads into the predictable default-language slot', () => {
   window.currentLang = 'pt';
   const member = { name: 'role', attribute_kind: 'string', label: 'Cargo' };
   const { inputs } = renderEditor(member);
-  assert.equal(inputs.pt.value, 'Cargo', 'string label must populate the pt input');
+  assert.equal(inputs.pt.value, 'Cargo', 'string label must populate the default (pt) input');
   ['en', 'es', 'fr', 'it', 'de'].forEach((lang) => {
     assert.equal(inputs[lang].value, '', `${lang} input stays empty for a string label`);
   });
+});
+
+test('a plain-string label loads into the same slot regardless of the current UI language', () => {
+  // Author saved the label while their UI was in English; reopening in any other
+  // language must still surface the text in the predictable default slot (pt),
+  // never under the current UI language (which would look empty/misplaced).
+  window.currentLang = 'de';
+  const member = { name: 'role', attribute_kind: 'string', label: 'Role' };
+  const { inputs } = renderEditor(member);
+  assert.equal(inputs.pt.value, 'Role', 'string label loads into the default (pt) slot');
+  assert.equal(inputs.de.value, '', 'current UI language slot stays empty');
+  ['en', 'es', 'fr', 'it'].forEach((lang) => {
+    assert.equal(inputs[lang].value, '', `${lang} input stays empty for a string label`);
+  });
+  window.currentLang = 'pt';
 });
 
 test('a string label is not lost: re-saving without edits keeps it a string', () => {

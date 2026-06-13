@@ -3388,8 +3388,9 @@ export function renderStructure(st = state) {
  *   - no language filled  -> the `label` key is removed entirely;
  *   - exactly one filled  -> stored as a plain string (backward compatible);
  *   - more than one filled -> stored as an { lang: text } i18n object.
- * A pre-existing plain-string label loads into the input for the current UI
- * language (window.currentLang, defaulting to 'pt').
+ * A pre-existing plain-string label carries no language of its own, so it
+ * loads into a fixed, predictable slot — the project's primary language (the
+ * first i18n slot, 'pt') — regardless of the current UI language.
  *
  * Extracted to module scope (from the bundle-members editor closure) so the
  * save/load logic can be exercised in DOM-level tests; the closure passes the
@@ -3401,10 +3402,17 @@ export function renderStructure(st = state) {
  */
 export function buildMemberLabelEditorImpl(card, member, onChange) {
   const i18nLangs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+  // A plain-string label carries no language of its own (it is the
+  // language-neutral fallback). When reopening the editor we must place it in a
+  // predictable slot rather than under the *current* UI language — otherwise the
+  // same string appears in a different row depending on what language the author
+  // happens to be using, which looks like it landed in the "wrong" slot or went
+  // missing. Always load it into the project's primary language (the first slot).
+  const DEFAULT_LABEL_LANG = i18nLangs[0];
   const lab = member.label;
   const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
     ? lab
-    : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+    : (typeof lab === 'string' && lab ? { [DEFAULT_LABEL_LANG]: lab } : {});
 
   const wrap = document.createElement('div');
   wrap.className = 'structure-bundle-member-labelwrap';
