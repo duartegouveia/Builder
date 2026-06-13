@@ -421,6 +421,52 @@ test('renderDatapotTimeline: moving the time-travel slider re-renders as of that
     'live button restores the latest value');
 });
 
+test('renderDatapotTimeline: dragging the slider (input) previews the as-of label live but defers the bar re-render until change', () => {
+  const log = createOpLog();
+  // Same setup as the slider test above: two overlapping objective sets where
+  // the later 'done' overrides 'pending', spaced a second apart in atime so the
+  // slider can travel to before the second op was recorded.
+  setInterval(log, 8, 'task', 'pending', '2024-01-01T00:00:00Z', null);
+  setInterval(log, 8, 'task', 'done',    '2024-01-01T00:00:00Z', null);
+
+  const ops = opsForDatapot(log, 8, 'task');
+  assert.equal(ops.length, 2);
+  const base = Date.parse('2025-01-01T00:00:00Z');
+  ops[0].atime = new Date(base).toISOString();
+  ops[1].atime = new Date(base + 1000).toISOString();
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 8, attribute: 'task' });
+
+  // Live view: the later 'done' op wins.
+  assert.deepEqual(segLabels(container, '__objective__'), ['done']);
+
+  const slider = container.querySelector('[data-testid="slider-tl-time-travel"]');
+  assert.ok(slider, 'time-travel slider rendered (distinct atimes)');
+
+  // Drag the slider back to before the second op WITHOUT releasing it: the
+  // `input` handler fires. The "as of" label must track the dragged instant
+  // live, but the segment bars must NOT re-render yet (no commit on input).
+  slider.value = String(base);
+  fire(slider, 'input');
+
+  const asOfDragging = container.querySelector('[data-testid="text-tl-as-of"]');
+  assert.equal(asOfDragging.textContent, formatInstant(base),
+    'as-of label updates live to the dragged instant during input (no longer "ao vivo")');
+  assert.deepEqual(segLabels(container, '__objective__'), ['done'],
+    'segment bars stay put on input — still showing the live value until release');
+
+  // Release the slider: the `change` handler commits the instant and re-renders
+  // the bars as of that moment, so only the original 'pending' value remains.
+  fire(slider, 'change');
+
+  assert.deepEqual(segLabels(container, '__objective__'), ['pending'],
+    'change commits the dragged instant and re-renders the bars as of that time');
+  const asOfReleased = container.querySelector('[data-testid="text-tl-as-of"]');
+  assert.equal(asOfReleased.textContent, formatInstant(base),
+    'as-of label still shows the committed instant after release');
+});
+
 test('renderDatapotTimeline: no slider when every op shares one atime', () => {
   const log = createOpLog();
   setInterval(log, 6, 'k', 'v', '2024-01-01T00:00:00Z', null);
