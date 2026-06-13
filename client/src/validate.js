@@ -19,6 +19,9 @@ const btnClear = $('#btn-clear');
 
 const ICONS = { erros: '🔴', avisos: '🟡', informacoes: '🔵' };
 
+/** Holds the most recent validation result so it can be copied/downloaded. */
+let lastResult = null;
+
 /** Shows an input-level error message above the results. */
 function showInputError(msg) {
   elInputError.textContent = msg;
@@ -80,9 +83,105 @@ function renderRelation(rel) {
     </div>`;
 }
 
+/** Builds a plain-text summary of a validation result. */
+function buildReportText(result) {
+  const lines = [];
+  const statusText = result.valido ? 'Modelo válido' : 'Modelo inválido';
+  const resumo = result.resumo || { relacoes: 0, erros: 0, avisos: 0, informacoes: 0 };
+
+  lines.push('Validador de Modelo — Relatório');
+  lines.push(`Estado: ${statusText}`);
+  lines.push(`Relations: ${resumo.relacoes} | Erros: ${resumo.erros} | Avisos: ${resumo.avisos} | Info: ${resumo.informacoes}`);
+
+  const sevLabel = { erros: 'ERRO', avisos: 'AVISO', informacoes: 'INFO' };
+  (result.relacoes || []).forEach((rel) => {
+    lines.push('');
+    lines.push(`[${rel.nome}] — ${rel.valido ? 'Válida' : 'Inválida'}`);
+    const groups = [
+      ['erros', rel.erros || []],
+      ['avisos', rel.avisos || []],
+      ['informacoes', rel.informacoes || []],
+    ];
+    let any = false;
+    groups.forEach(([sev, issues]) => {
+      issues.forEach((issue) => {
+        any = true;
+        const path = issue.caminho ? ` (${issue.caminho})` : '';
+        lines.push(`  ${sevLabel[sev]}: ${issue.mensagem}${path}`);
+      });
+    });
+    if (!any) lines.push('  Sem problemas encontrados.');
+  });
+
+  return lines.join('\n');
+}
+
+/** Builds a pretty-printed JSON summary of a validation result. */
+function buildReportJson(result) {
+  return JSON.stringify(result, null, 2);
+}
+
+/** Triggers a client-side download of text content. */
+function downloadReport(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Copies text to the clipboard, with a fallback for older browsers. */
+async function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } finally {
+    ta.remove();
+  }
+}
+
+/** Builds the report action toolbar markup. */
+function renderReportActions() {
+  return `
+    <div class="validate-report-actions" data-testid="report-actions">
+      <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="copy-text" data-testid="button-copy-text">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copiar texto
+      </button>
+      <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="copy-json" data-testid="button-copy-json">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copiar JSON
+      </button>
+      <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="download-txt" data-testid="button-download-txt">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Descarregar .txt
+      </button>
+      <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="download-json" data-testid="button-download-json">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Descarregar .json
+      </button>
+      <span class="validate-report-feedback" data-testid="text-report-feedback" role="status" aria-live="polite" hidden></span>
+    </div>`;
+}
+
 /** Renders the full result returned by /api/validate. */
 function renderResult(result) {
   if (result.mensagem && (!result.relacoes || result.relacoes.length === 0)) {
+    lastResult = null;
     elResults.innerHTML = `<div class="card"><div class="validate-empty" data-testid="text-empty">${esc(result.mensagem)}</div></div>`;
     return;
   }
@@ -106,13 +205,52 @@ function renderResult(result) {
     </div>`;
 
   const cards = (result.relacoes || []).map(renderRelation).join('');
-  elResults.innerHTML = summary + cards;
+  lastResult = result;
+  elResults.innerHTML = summary + renderReportActions() + cards;
+}
+
+/** Brief feedback shown next to the report action buttons. */
+function showReportFeedback(msg) {
+  const el = elResults.querySelector('.validate-report-feedback');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(showReportFeedback._t);
+  showReportFeedback._t = setTimeout(() => {
+    el.hidden = true;
+    el.textContent = '';
+  }, 2500);
+}
+
+/** Handles clicks on the report copy/download buttons (event delegation). */
+async function handleReportAction(e) {
+  const btn = e.target.closest('[data-report-action]');
+  if (!btn || !lastResult) return;
+  const action = btn.getAttribute('data-report-action');
+  try {
+    if (action === 'copy-text') {
+      await copyToClipboard(buildReportText(lastResult));
+      showReportFeedback('Texto copiado ✅');
+    } else if (action === 'copy-json') {
+      await copyToClipboard(buildReportJson(lastResult));
+      showReportFeedback('JSON copiado ✅');
+    } else if (action === 'download-txt') {
+      downloadReport(buildReportText(lastResult), 'relatorio-validacao.txt', 'text/plain;charset=utf-8');
+      showReportFeedback('Ficheiro .txt descarregado ✅');
+    } else if (action === 'download-json') {
+      downloadReport(buildReportJson(lastResult), 'relatorio-validacao.json', 'application/json;charset=utf-8');
+      showReportFeedback('Ficheiro .json descarregado ✅');
+    }
+  } catch (err) {
+    showReportFeedback('Não foi possível copiar.');
+  }
 }
 
 /** Renders a server-side failure (HTTP 500 etc.). */
 function renderServerError(result) {
   const detalhe = result && result.detalhe ? `<div class="validate-issue-path">${esc(result.detalhe)}</div>` : '';
   const erro = (result && result.erro) || 'Falha ao validar o modelo.';
+  lastResult = null;
   elResults.innerHTML = `<div class="card"><div class="validate-empty">❌ ${esc(erro)}${detalhe}</div></div>`;
 }
 
@@ -203,9 +341,11 @@ btnExample.addEventListener('click', loadExample);
 btnClear.addEventListener('click', () => {
   elInput.value = '';
   elResults.innerHTML = '';
+  lastResult = null;
   clearInputError();
   elInput.focus();
 });
+elResults.addEventListener('click', handleReportAction);
 elFile.addEventListener('change', (e) => {
   handleFile(e.target.files && e.target.files[0]);
   e.target.value = '';
