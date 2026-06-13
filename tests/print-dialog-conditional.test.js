@@ -318,3 +318,121 @@ test('an expanded accordion (no rule) prints its members identically', async () 
   const accordion = dialog.querySelector('.att-accordion-container.expanded');
   assert.ok(accordion, 'the live dialog rendered the accordion as expanded');
 });
+
+/* ------------------------------------------------------------------ *
+ * Nested-container hidden-section coverage.
+ *
+ * Containers can nest: a container member may itself be another
+ * container (`generateContainerMemberHtml` delegates group/tabsheet/
+ * accordion members back to their own renderers). The risk this guards
+ * against is a strip pass that only removes the *directly* rule-tagged
+ * wrapper and leaks the nested content underneath it.
+ *
+ * Layout: an OUTER container holds an INNER container, and the INNER
+ * container holds the `member` field. The outer container's showhide rule
+ * is keyed on `type` (visible only when type === 'advanced'). The inner
+ * container has its OWN showhide rule keyed on `flag` that is always met
+ * (flag === 'on'), so on its own the inner section would always show —
+ * yet when the outer section is hidden the inner section and its member
+ * must still disappear from the printout because the whole subtree under
+ * the hidden outer wrapper is stripped.
+ * ------------------------------------------------------------------ */
+function makeNestedContainerState(outerKind, innerKind, typeValue) {
+  const outerAtt = {
+    attribute_kind: [outerKind],
+    label: 'Outer',
+    show_label: true,
+    showhide: { is_show: true, conditions_and: [{ column: 'type', value: ['advanced'] }] },
+  };
+  outerAtt[outerKind] = { dynamic_items: ['inner'] };
+
+  const innerAtt = {
+    attribute_kind: [innerKind],
+    label: 'Inner',
+    show_label: true,
+    in_group: 'outer',
+    // Inner's own rule is independently MET (flag === 'on'), so without the
+    // outer wrapper the inner section would render.
+    showhide: { is_show: true, conditions_and: [{ column: 'flag', value: ['on'] }] },
+  };
+  innerAtt[innerKind] = { dynamic_items: ['member'] };
+
+  return {
+    columnNames: ['name', 'member', 'inner', 'outer', 'type', 'flag'],
+    columnTypes: ['string', 'string', innerKind, outerKind, 'string', 'string'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      { attribute_kind: ['string'], label: 'Member', in_group: 'inner' },
+      innerAtt,
+      outerAtt,
+      { attribute_kind: ['string'], label: 'Type' },
+      { attribute_kind: ['string'], label: 'Flag' },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'People',
+      items: [['Acme', 'NESTED-MEMBER-VALUE', null, null, typeValue, 'on']],
+    },
+  };
+}
+
+for (const [outerKind, innerKind] of [
+  ['group', 'accordion'],
+  ['tabsheet', 'group'],
+  ['accordion', 'tabsheet'],
+]) {
+  test(`a hidden ${outerKind} hides a nested visible ${innerKind} child in the print HTML`, async () => {
+    // type !== 'advanced' → the OUTER container is hidden. The inner child's
+    // own rule is met, but it must still vanish from the printout.
+    const st = makeNestedContainerState(outerKind, innerKind, 'basic');
+    const { printedHtml, dialog } = await runPrint(st);
+
+    assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+    assert.doesNotMatch(
+      printedHtml,
+      /NESTED-MEMBER-VALUE/,
+      `a member nested in a hidden ${outerKind} > ${innerKind} subtree must NOT print`,
+    );
+    assert.doesNotMatch(
+      printedHtml,
+      /row-field-conditionally-hidden/,
+      'no conditionally-hidden wrappers survive into the print HTML',
+    );
+
+    // Sanity: the live dialog hid the OUTER container, but the INNER child was
+    // NOT independently tagged hidden (its own rule was met) — proving the
+    // inner content was stripped only because it lived under the hidden outer.
+    const outerWrapper = dialog.querySelector(`[data-field-col="3"]`);
+    assert.ok(outerWrapper, 'the outer container is present in the live dialog');
+    assert.ok(
+      outerWrapper.classList.contains('row-field-conditionally-hidden'),
+      `the live dialog marked the ${outerKind} outer container hidden`,
+    );
+    const innerWrapper = dialog.querySelector(`[data-field-col="2"]`);
+    assert.ok(innerWrapper, 'the inner container is present in the live dialog');
+    assert.ok(
+      !innerWrapper.classList.contains('row-field-conditionally-hidden'),
+      `the inner ${innerKind} child's own rule was met (it was NOT tagged hidden)`,
+    );
+    assert.match(
+      dialog.querySelector('.row-operation-content').innerHTML,
+      /NESTED-MEMBER-VALUE/,
+      'the nested member value is still present in the live (un-stripped) dialog',
+    );
+  });
+
+  test(`a visible ${outerKind} prints its nested ${innerKind} child`, async () => {
+    // type === 'advanced' → the OUTER container is visible, so the inner child
+    // (whose own rule is also met) and its member print.
+    const st = makeNestedContainerState(outerKind, innerKind, 'advanced');
+    const { printedHtml } = await runPrint(st);
+
+    assert.match(printedHtml, /Acme/);
+    assert.match(
+      printedHtml,
+      /NESTED-MEMBER-VALUE/,
+      `a member nested in a visible ${outerKind} > ${innerKind} subtree prints`,
+    );
+  });
+}
