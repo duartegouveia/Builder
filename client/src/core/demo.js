@@ -682,6 +682,191 @@ function isDerivedAttDef(att) {
 }
 
 /**
+ * Finds the index of the id column in a loaded entity/relation definition.
+ * Tolerant of column shapes: matches the shorthand `'id'`, `{ kind: 'id' }`,
+ * and `{ attribute_kind: ['id'] }`.
+ * @param {Object} ent - Entity/relation object with a `columns` map.
+ * @returns {number} Zero-based index of the id column, or -1 if none.
+ */
+function getEntityIdColumnIndex(ent) {
+  if (!ent || !ent.columns) return -1;
+  const colNames = Object.keys(ent.columns);
+  return colNames.findIndex(n => {
+    const t = ent.columns[n];
+    if (t === 'id') return true;
+    if (typeof t === 'object' && t !== null) {
+      if (t.kind === 'id') return true;
+      if (Array.isArray(t.attribute_kind) && t.attribute_kind.includes('id')) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Returns the list of id values from a loaded target entity's records.
+ * Reads the live entity from the injected `all_entities` registry (which the
+ * relation builder keeps in sync with open relations, including the entity
+ * currently being generated for self-references).
+ * @param {string} entityName - Target entity name.
+ * @returns {Array<string|number>} Existing record ids (possibly empty).
+ */
+function getLoadedEntityIds(entityName) {
+  const all_entities = _deps.all_entities || {};
+  const ent = all_entities[entityName];
+  if (!ent || !ent.columns || !Array.isArray(ent.items) || ent.items.length === 0) return [];
+  const idIdx = getEntityIdColumnIndex(ent);
+  if (idIdx < 0) return [];
+  const ids = [];
+  for (const r of ent.items) {
+    const v = r[idIdx];
+    if (v != null && v !== '') ids.push(v);
+  }
+  return ids;
+}
+
+/**
+ * Collects all resolvable reference candidates for a pointer/association attribute.
+ * Walks each configured target/counterpart, expanding it into one candidate per
+ * loaded record. Returns `null` when the attribute kind is not a reference or its
+ * config is unavailable.
+ * @param {string} kind - Resolved kind ('pointer' or 'association').
+ * @param {Object} att - Attribute definition.
+ * @returns {{candidates: Array<{entity:string, id:(string|number), cpAtt:(string|null)}>,
+ *            cardMin:number, cardMax:(number|null)}|null}
+ */
+function collectReferenceCandidates(kind, att) {
+  const candidates = [];
+  let cardMin = 0;
+  let cardMax = 1;
+  if (kind === 'pointer') {
+    const getPointerConfig = _deps.getPointerConfig;
+    const cfg = getPointerConfig ? getPointerConfig(att) : null;
+    if (!cfg) return null;
+    cardMin = cfg.cardinality_min || 0;
+    cardMax = cfg.cardinality_max === undefined ? 1 : cfg.cardinality_max;
+    for (const t of (cfg.targets || [])) {
+      const entity = t && t.target_entity;
+      if (!entity) continue;
+      for (const id of getLoadedEntityIds(entity)) candidates.push({ entity, id, cpAtt: null });
+    }
+  } else if (kind === 'association') {
+    const getAssociationConfig = _deps.getAssociationConfig;
+    const cfg = getAssociationConfig ? getAssociationConfig(att) : null;
+    if (!cfg) return null;
+    cardMin = cfg.cardinality_min || 0;
+    cardMax = cfg.cardinality_max === undefined ? null : cfg.cardinality_max;
+    for (const cp of (cfg.counterparts || [])) {
+      const entity = typeof cp === 'string' ? cp : (cp && cp.counterpart_entity);
+      const cpAtt = typeof cp === 'string' ? '' : (cp && cp.counterpart_association_att) || '';
+      if (!entity) continue;
+      for (const id of getLoadedEntityIds(entity)) candidates.push({ entity, id, cpAtt });
+    }
+  } else {
+    return null;
+  }
+  return { candidates, cardMin, cardMax };
+}
+
+/**
+ * Picks how many references to generate for a cell, respecting cardinality bounds
+ * and the number of available candidates. Always returns at least 1 when there is
+ * at least one candidate.
+ * @param {number} cardMin - Minimum cardinality (may be 0).
+ * @param {number|null} cardMax - Maximum cardinality (null = unbounded).
+ * @param {number} available - Number of resolvable candidates.
+ * @returns {number} A count in [1, available].
+ */
+function pickReferenceCount(cardMin, cardMax, available) {
+  if (available <= 0) return 0;
+  let lo = Math.max(1, cardMin || 0);
+  let hi = (cardMax == null) ? Math.min(3, available) : Math.min(cardMax, available);
+  if (hi < lo) hi = lo;
+  if (hi > available) hi = available;
+  if (lo > available) lo = available;
+  if (hi < 1) hi = 1;
+  return lo + Math.floor(Math.random() * (hi - lo + 1));
+}
+
+/**
+ * Samples up to `n` distinct elements from `arr` without replacement.
+ * @param {Array} arr - Source array (not mutated).
+ * @param {number} n - Number of elements to draw.
+ * @returns {Array} Up to `n` randomly chosen elements.
+ */
+function sampleWithoutReplacement(arr, n) {
+  const copy = arr.slice();
+  const out = [];
+  for (let i = 0; i < n && copy.length > 0; i++) {
+    const idx = Math.floor(Math.random() * copy.length);
+    out.push(copy.splice(idx, 1)[0]);
+  }
+  return out;
+}
+
+/**
+ * Reports whether a pointer/association attribute has at least one resolvable
+ * reference (i.e., a configured target entity with loaded records). Used by the
+ * UI classification to decide whether the column will be generated or skipped.
+ * @param {string} kind - Resolved kind.
+ * @param {Object} att - Attribute definition.
+ * @returns {boolean}
+ */
+function referenceHasResolvableTargets(kind, att) {
+  if (kind !== 'pointer' && kind !== 'association') return false;
+  const collected = collectReferenceCandidates(kind, att);
+  return !!(collected && collected.candidates.length > 0);
+}
+
+/**
+ * Builds a reference cell value (nested pointer/association relation) populated with
+ * valid references to real loaded records. Returns `null` when no references are
+ * resolvable, so the caller leaves the cell explicitly empty.
+ *
+ * Pointer rows use positive auto-increment ids; association rows use negative ids
+ * (the local/unsaved convention) and honor the configured column layout, including
+ * the `counterpart_attribute` disambiguation column when present. Note: generated
+ * association links are one-directional — no reciprocal link is written back into
+ * the target record (demo data is not bidirectionally synced).
+ *
+ * @param {string} kind - Resolved kind ('pointer' or 'association').
+ * @param {Object} att - Attribute definition.
+ * @returns {Object|null} A nested relation cell value, or `null` if unresolvable.
+ */
+function generateReferenceCellValue(kind, att) {
+  const collected = collectReferenceCandidates(kind, att);
+  if (!collected || collected.candidates.length === 0) return null;
+  const count = pickReferenceCount(collected.cardMin, collected.cardMax, collected.candidates.length);
+  const picks = sampleWithoutReplacement(collected.candidates, count);
+  if (picks.length === 0) return null;
+
+  if (kind === 'pointer') {
+    const rel = _deps.createEmptyPointerRelation
+      ? _deps.createEmptyPointerRelation()
+      : { pot: 'relation', columns: { id: 'id', entity: 'string', foreign_key: 'string' }, rel_options: {}, options: {}, items: [] };
+    rel.items = picks.map((p, idx) => [String(idx + 1), p.entity, String(p.id)]);
+    return rel;
+  }
+
+  const rel = _deps.createEmptyAssociationRelation
+    ? _deps.createEmptyAssociationRelation()
+    : { pot: 'relation', columns: { id: 'id', entity: 'string', foreign_key: 'string' }, rel_options: {}, options: {}, items: [] };
+  if (_deps.configureAssociationRelation) _deps.configureAssociationRelation(rel, att);
+  const indices = _deps.getAssociationColumnIndices
+    ? _deps.getAssociationColumnIndices(rel)
+    : { id: 0, entity: 1, counterpartAttribute: -1, foreignKey: 2 };
+  const colCount = Object.keys(rel.columns).length;
+  rel.items = picks.map((p, idx) => {
+    const item = new Array(colCount).fill('');
+    if (indices.id >= 0) item[indices.id] = String(-(idx + 1));
+    if (indices.entity >= 0) item[indices.entity] = p.entity;
+    if (indices.counterpartAttribute >= 0) item[indices.counterpartAttribute] = p.cpAtt || '';
+    if (indices.foreignKey >= 0) item[indices.foreignKey] = String(p.id);
+    return item;
+  });
+  return rel;
+}
+
+/**
  * Returns the member descriptors of a bundle (structured) attribute definition.
  * Tolerant of shapes: prefers `att.bundle.members`, falls back to `att.object.properties`.
  * @param {Object} att - Attribute definition.
@@ -860,6 +1045,12 @@ export function getColumnGenerationInfo(st) {
     }
 
     if (REFERENCE_DEMO_KINDS.has(kind) || kind === 'relation' || kind === 'file' || kind === 'group') {
+      // Pointer/association columns are generated when their target entities have
+      // loaded records; otherwise (and always for lookups) they are skipped.
+      if ((kind === 'pointer' || kind === 'association') && referenceHasResolvableTargets(kind, att)) {
+        generate.push({ name: colName, kind, customFn: null, numeric: false, stringish: false, bundle: false, reference: true });
+        continue;
+      }
       skip.push({ name: colName, kind, reason: REFERENCE_DEMO_KINDS.has(kind) ? 'reference' : 'type' });
       continue;
     }
@@ -951,8 +1142,15 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
         continue;
       }
 
-      // Reference kinds (association/pointer/lookup) and other special kinds are
-      // left explicitly empty — valid references aren't synthesized here.
+      // Pointer/association kinds: link to real loaded records when resolvable,
+      // otherwise leave explicitly empty. Lookups stay computed (left empty).
+      if (kind === 'pointer' || kind === 'association') {
+        row[i] = generateReferenceCellValue(kind, att);
+        continue;
+      }
+
+      // Remaining reference/special kinds (lookup/relation/file/group) are left
+      // explicitly empty — valid values aren't synthesized here.
       if (SKIP_KINDS.has(kind)) {
         row[i] = null;
         continue;

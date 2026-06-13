@@ -34,7 +34,7 @@ import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resol
 import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
 import { setConditionalDeps } from './core/conditional.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
-import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
+import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId, getAssociationColumnIndices } from './core/associations.js';
 import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, wouldCreateHierarchyCycle, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
@@ -991,7 +991,14 @@ setDemoDeps({
   getAuditKind: getAuditKind,
   createEmptyFileRelation: createEmptyFileRelation,
   getAtt: getAtt,
-  getColumnOptions: getColumnOptions
+  getColumnOptions: getColumnOptions,
+  all_entities: all_entities,
+  getPointerConfig: getPointerConfig,
+  getAssociationConfig: getAssociationConfig,
+  createEmptyPointerRelation: createEmptyPointerRelation,
+  createEmptyAssociationRelation: createEmptyAssociationRelation,
+  configureAssociationRelation: configureAssociationRelation,
+  getAssociationColumnIndices: getAssociationColumnIndices
 });
 
 setInheritanceDeps({
