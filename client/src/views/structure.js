@@ -127,6 +127,35 @@ export function getAttKindFromType(type) {
 }
 
 /**
+ * Non-destructively normalizes a single bundle member descriptor for the guided
+ * members editor. Clones the original member so that any properties not surfaced
+ * by the form (e.g. `options` for select members) survive editing round-trips,
+ * canonicalizes the member name (`name`/`key`) and kind (`attribute_kind`/
+ * `kind`/`type`), and recurses into nested bundle members (`members`/
+ * `properties`). String members become `{ name, attribute_kind: 'string' }`.
+ * @param {*} m - A member descriptor (string or object).
+ * @returns {Object} The normalized member object.
+ */
+export function normalizeBundleMember(m) {
+  if (typeof m === 'string') return { name: m, attribute_kind: 'string' };
+  if (!m || typeof m !== 'object') return { name: '', attribute_kind: 'string' };
+  const out = JSON.parse(JSON.stringify(m));
+  out.name = m.name || m.key || '';
+  if (out.key !== undefined) delete out.key;
+  let k = m.attribute_kind || m.kind || m.type;
+  if (Array.isArray(k)) k = k[0];
+  out.attribute_kind = k || 'string';
+  if (out.kind !== undefined) delete out.kind;
+  if (out.type !== undefined) delete out.type;
+  if (out.attribute_kind === 'bundle') {
+    const sub = Array.isArray(m.members) ? m.members : (Array.isArray(m.properties) ? m.properties : []);
+    out.members = sub.map(normalizeBundleMember);
+    if (out.properties !== undefined) delete out.properties;
+  }
+  return out;
+}
+
+/**
  * Returns the active container kind ('group' | 'tabsheet' | 'accordion') for a
  * column by name, or null if the column is not a container.
  * @param {Object} st - The relation state object.
@@ -2181,6 +2210,202 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
   };
 
   /**
+   * Builds a guided, field-by-field editor for a bundle attribute's members,
+   * replacing the raw-JSON textarea. Renders one row per member with inputs for
+   * name, label, kind (leaf kinds only — container kinds are excluded), the
+   * "omit label in composite" flag, and a "nested bundle" toggle. Toggling
+   * "nested bundle" forces the member kind to 'bundle' and reveals a recursive
+   * sub-member editor. Members can be added, removed, and reordered (up/down).
+   *
+   * The persisted shape matches what core renderers/editors consume
+   * (`att.bundle.members = [{ name, label, attribute_kind, omit_label_in_composite, members? }]`),
+   * i.e. the same shape the JSON editor produced.
+   *
+   * @param {HTMLElement} parent - Container to append the editor to
+   * @param {Array} curVal - Current member descriptor list (att.bundle.members)
+   * @param {function(Array):void} persist - Persists the new members array
+   */
+  const buildBundleMembersEditor = (parent, curVal, persist) => {
+    const LEAF_KINDS = ['string', 'textarea', 'int', 'float', 'number', 'boolean', 'date', 'datetime', 'time', 'select', 'color', 'email', 'url', 'tel'];
+
+    // Non-destructive normalization (see normalizeBundleMember): preserves any
+    // member properties not surfaced by this form (e.g. select `options`).
+    const members = Array.isArray(curVal) ? curVal.map(normalizeBundleMember) : [];
+
+    const save = () => persist(JSON.parse(JSON.stringify(members)));
+
+    const wrap = document.createElement('div');
+    wrap.className = 'structure-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = t('relation.structure.bundle_members');
+    wrap.appendChild(lbl);
+    const listWrap = document.createElement('div');
+    listWrap.className = 'structure-bundle-member-list';
+    wrap.appendChild(listWrap);
+    parent.appendChild(wrap);
+
+    const labelText = (lab) => {
+      if (lab == null) return '';
+      if (typeof lab === 'string') return lab;
+      if (typeof lab === 'object') return lab[window.currentLang || 'pt'] || lab.en || lab.pt || Object.values(lab)[0] || '';
+      return String(lab);
+    };
+
+    const renderMembers = () => {
+      listWrap.innerHTML = '';
+      if (members.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'structure-fv-empty';
+        empty.textContent = t('relation.structure.no_members');
+        listWrap.appendChild(empty);
+      }
+      members.forEach((m, mi) => {
+        const card = document.createElement('div');
+        card.className = 'structure-bundle-member';
+
+        const head = document.createElement('div');
+        head.className = 'structure-bundle-member-head';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'structure-bundle-member-name';
+        nameInput.placeholder = t('relation.structure.member_name');
+        nameInput.value = m.name || '';
+        nameInput.addEventListener('input', () => { members[mi].name = nameInput.value; save(); });
+        head.appendChild(nameInput);
+
+        const labelInput = document.createElement('input');
+        labelInput.type = 'text';
+        labelInput.className = 'structure-bundle-member-label';
+        labelInput.placeholder = t('relation.structure.member_label');
+        labelInput.value = labelText(m.label);
+        labelInput.addEventListener('input', () => {
+          if (labelInput.value === '') delete members[mi].label;
+          else members[mi].label = labelInput.value;
+          save();
+        });
+        head.appendChild(labelInput);
+
+        const isBundle = m.attribute_kind === 'bundle';
+        const kindSel = document.createElement('select');
+        kindSel.className = 'structure-bundle-member-kind';
+        kindSel.title = t('relation.structure.member_kind');
+        kindSel.disabled = isBundle;
+        LEAF_KINDS.forEach(k => {
+          const o = document.createElement('option');
+          o.value = k; o.textContent = translateKind(k);
+          if (!isBundle && k === m.attribute_kind) o.selected = true;
+          kindSel.appendChild(o);
+        });
+        kindSel.addEventListener('change', () => { members[mi].attribute_kind = kindSel.value; save(); });
+        head.appendChild(kindSel);
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'structure-fv-del';
+        upBtn.textContent = '↑';
+        upBtn.title = t('relation.structure.member_up');
+        upBtn.disabled = mi === 0;
+        upBtn.addEventListener('click', () => {
+          if (mi === 0) return;
+          const tmp = members[mi - 1]; members[mi - 1] = members[mi]; members[mi] = tmp;
+          save(); renderMembers();
+        });
+        head.appendChild(upBtn);
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'structure-fv-del';
+        downBtn.textContent = '↓';
+        downBtn.title = t('relation.structure.member_down');
+        downBtn.disabled = mi === members.length - 1;
+        downBtn.addEventListener('click', () => {
+          if (mi === members.length - 1) return;
+          const tmp = members[mi + 1]; members[mi + 1] = members[mi]; members[mi] = tmp;
+          save(); renderMembers();
+        });
+        head.appendChild(downBtn);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'structure-fv-del';
+        del.textContent = '✕';
+        del.title = t('relation.structure.member_remove');
+        del.addEventListener('click', () => { members.splice(mi, 1); save(); renderMembers(); });
+        head.appendChild(del);
+
+        card.appendChild(head);
+
+        const flags = document.createElement('div');
+        flags.className = 'structure-bundle-member-flags';
+
+        const omitLabel = document.createElement('label');
+        omitLabel.className = 'structure-bundle-member-flag';
+        const omitCb = document.createElement('input');
+        omitCb.type = 'checkbox';
+        omitCb.checked = m.omit_label_in_composite === true;
+        omitCb.addEventListener('change', () => {
+          if (omitCb.checked) members[mi].omit_label_in_composite = true;
+          else delete members[mi].omit_label_in_composite;
+          save();
+        });
+        omitLabel.appendChild(omitCb);
+        omitLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_omit_label')));
+        flags.appendChild(omitLabel);
+
+        const nestLabel = document.createElement('label');
+        nestLabel.className = 'structure-bundle-member-flag';
+        const nestCb = document.createElement('input');
+        nestCb.type = 'checkbox';
+        nestCb.checked = isBundle;
+        nestCb.addEventListener('change', () => {
+          if (nestCb.checked) {
+            members[mi].attribute_kind = 'bundle';
+            if (!Array.isArray(members[mi].members)) members[mi].members = [];
+          } else {
+            members[mi].attribute_kind = 'string';
+            delete members[mi].members;
+          }
+          save(); renderMembers();
+        });
+        nestLabel.appendChild(nestCb);
+        nestLabel.appendChild(document.createTextNode(' ' + t('relation.structure.member_nested_bundle')));
+        flags.appendChild(nestLabel);
+
+        card.appendChild(flags);
+
+        if (isBundle) {
+          const subWrap = document.createElement('div');
+          subWrap.className = 'structure-bundle-member-sub';
+          const subLbl = document.createElement('div');
+          subLbl.className = 'structure-section-hint';
+          subLbl.textContent = t('relation.structure.member_sub');
+          subWrap.appendChild(subLbl);
+          buildBundleMembersEditor(subWrap, members[mi].members || [], (sub) => {
+            members[mi].members = sub;
+            save();
+          });
+          card.appendChild(subWrap);
+        }
+
+        listWrap.appendChild(card);
+      });
+    };
+
+    renderMembers();
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'structure-fv-add';
+    addBtn.textContent = t('relation.structure.member_add');
+    addBtn.addEventListener('click', () => {
+      members.push({ name: '', attribute_kind: 'string' });
+      save(); renderMembers();
+    });
+    wrap.appendChild(addBtn);
+  };
+
+  /**
    * Builds the "Field Validations" section exposing the att.validations[] rule
    * descriptors (type + severity + per-type params). Reflects existing field
    * validation engine config; does not reimplement validation logic.
@@ -2866,7 +3091,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       bundle: [
         { key: 'orientation', label: 'Orientation', type: 'select', options: ['horizontal', 'vertical'] },
         { key: 'layout', label: 'Layout', type: 'select', options: ['inline', 'stacked'] },
-        { key: 'members', label: 'Members', type: 'json' }
+        { key: 'members', label: 'Members', type: 'bundle_members' }
       ]
     };
 
@@ -2910,6 +3135,11 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             }, (elig) => {
               ensureKindChanges();
               pendingChanges[idx].att[kindKey][def.key] = elig;
+            });
+          } else if (def.type === 'bundle_members') {
+            buildBundleMembersEditor(body, curVal, (mem) => {
+              ensureKindChanges();
+              pendingChanges[idx].att[kindKey][def.key] = mem;
             });
           } else if (def.type === 'json') {
             const jsonField = document.createElement('div');

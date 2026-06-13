@@ -3286,6 +3286,16 @@ window.RELATION_TRANSLATIONS = {
 
   "relation.structure.bundle_members": { pt: "Membros do bundle", en: "Bundle members", es: "Miembros del bundle", fr: "Membres du bundle", it: "Membri del bundle", de: "Bundle-Mitglieder" },
   "relation.structure.no_members": { pt: "Sem membros", en: "No members", es: "Sin miembros", fr: "Aucun membre", it: "Nessun membro", de: "Keine Mitglieder" },
+  "relation.structure.member_name": { pt: "Nome", en: "Name", es: "Nombre", fr: "Nom", it: "Nome", de: "Name" },
+  "relation.structure.member_label": { pt: "Rótulo", en: "Label", es: "Etiqueta", fr: "Libellé", it: "Etichetta", de: "Beschriftung" },
+  "relation.structure.member_kind": { pt: "Tipo", en: "Kind", es: "Tipo", fr: "Type", it: "Tipo", de: "Art" },
+  "relation.structure.member_omit_label": { pt: "Ocultar rótulo no composto", en: "Hide label in composite", es: "Ocultar etiqueta en compuesto", fr: "Masquer le libellé dans le composite", it: "Nascondi etichetta nel composito", de: "Beschriftung im Verbund ausblenden" },
+  "relation.structure.member_nested_bundle": { pt: "Bundle aninhado", en: "Nested bundle", es: "Bundle anidado", fr: "Bundle imbriqué", it: "Bundle annidato", de: "Verschachteltes Bundle" },
+  "relation.structure.member_add": { pt: "+ Adicionar membro", en: "+ Add member", es: "+ Añadir miembro", fr: "+ Ajouter un membre", it: "+ Aggiungi membro", de: "+ Mitglied hinzufügen" },
+  "relation.structure.member_up": { pt: "Mover para cima", en: "Move up", es: "Mover arriba", fr: "Monter", it: "Sposta su", de: "Nach oben" },
+  "relation.structure.member_down": { pt: "Mover para baixo", en: "Move down", es: "Mover abajo", fr: "Descendre", it: "Sposta giù", de: "Nach unten" },
+  "relation.structure.member_remove": { pt: "Remover membro", en: "Remove member", es: "Eliminar miembro", fr: "Supprimer le membre", it: "Rimuovi membro", de: "Mitglied entfernen" },
+  "relation.structure.member_sub": { pt: "Sub-membros", en: "Sub-members", es: "Sub-miembros", fr: "Sous-membres", it: "Sotto-membri", de: "Unter-Mitglieder" },
   "relation.structure.element_kind": { pt: "Tipo do elemento", en: "Element kind", es: "Tipo de elemento", fr: "Type d'élément", it: "Tipo elemento", de: "Elementart" },
 
   "relation.structure.virt_editable": { pt: "editável → {src}", en: "editable → {src}", es: "editable → {src}", fr: "modifiable → {src}", it: "modificabile → {src}", de: "bearbeitbar → {src}" },
