@@ -1,7 +1,7 @@
 import './styles.css';
 import { QA_TEXT_RELATION } from './qa/qa-text-relation.js';
 import { CALENDAR_DEFINITIONS, UTC_OFFSETS, CALENDAR_VALIDATION_MESSAGES, CALENDAR_DESCRIPTIONS, isGregorianLeapYear, gregorianDaysInMonth, gregorianDaysInYear, gregorianToJDN, jdnToGregorian, gregorianWeekday, weekdayFromJDN, isHijriLeapYear, hijriDaysInMonth, hijriToJDN, jdnToHijri, isJulianLeapYear, julianToJDN, jdnToJulian, rumiToJDN, jdnToRumi, isFrenchRepublicanLeapYear, frenchRepublicanToJDN, jdnToFrenchRepublican, chineseApproxToJDN, jdnToChineseApprox, getJapaneseEra, japaneseToJDN, jdnToJapanese, convertBetweenCalendars, calendarToJDN, jdnToCalendar, timeToFraction, fractionToTime, timeToSwatchBeats, swatchBeatsToTime, timeToDecimal, decimalToTime, applyTimezoneOffset, dateToNumericValue, numericValueToDate, validateDateComponents, getCalendarUnitRange, canUseNativeDateInput, checkCalendarConsistency, formatCalendarDate, getCalendarDescription } from './calendar-engine.js';
-import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, CONTAINER_KINDS, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS } from './core/constants.js';
+import { COLUMN_TYPES, ALL_LANGUAGES, ATT_KIND_MAP, CONTAINER_KINDS, DEFAULT_ATT, DEFAULT_NUMBER_CONFIG, NUMBER_GROUPS, OBJECT_PROPERTY_DESCRIPTOR_DEFAULTS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS, EXPRESSION_OPERATOR_REGISTRY, COLOR_PALETTES, NAMED_COLORS_RELATION, DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, TEMPLATE_ALWAYS_VISIBLE_OPS, resolveShowTemplatesFlag, CARDINALITY_BLOCKED_ALWAYS_VISIBLE, CARDINALITY_BLOCKED_LINE, CARDINALITY_BLOCKED_MULTI, AUDIT_ATTRIBUTE_KINDS } from './core/constants.js';
 import { initThemeManager } from './ui/theme-manager.js';
 import { generateCategoricalHistogramSVG, generateFrequencyTableHTML, generateBooleanHistogramSVG, generateBooleanFrequencyTableHTML, generateStatsExplanationsHTML, downloadBoxPlotImage, generateBoxPlotSVG, generateSkewnessSVG, generateKurtosisSVG, generateDateTimeBoxPlotSVG } from './ui/charts.js';
 
@@ -628,6 +628,7 @@ function parseRelation(jsonStr) {
       label_field_top_down: parsedRelOptions.label_field_top_down ?? DEFAULT_REL_OPTIONS.label_field_top_down,
       OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,
       composite_storage_mode: parsedRelOptions.composite_storage_mode ?? DEFAULT_REL_OPTIONS.composite_storage_mode,
+      show_templates: resolveShowTemplatesFlag(parsedRelOptions),
       general_view_options: parsedRelOptions.general_view_options ?? [...DEFAULT_REL_OPTIONS.general_view_options],
       general_always_visible_options: parsedRelOptions.general_always_visible_options ?? [...DEFAULT_REL_OPTIONS.general_always_visible_options],
       general_superadmin_options: parsedRelOptions.general_superadmin_options ?? [...DEFAULT_REL_OPTIONS.general_superadmin_options],
@@ -2765,23 +2766,20 @@ function renderGroupByPanel(st = state) {
 }
 
 /**
- * Template operations that should become discoverable when the relation's
- * `show_templates` flag is enabled, without the user having to add them to the
- * per-relation always-visible options checklist.
- */
-const TEMPLATE_ALWAYS_VISIBLE_OPS = ['Template Manage', 'Template Enter', 'Template Exit', 'Template Apply'];
-
-/**
  * Resolves the effective list of always-visible action options for a relation.
- * Starts from the configured `general_always_visible_options` (or the default)
- * and, when `show_templates` is enabled, appends any missing template operations
- * so template management is reachable straight from the actions menu.
+ * The template operations (Manage/Enter/Exit/Apply) are gated entirely by the
+ * relation's `show_templates` flag: when enabled, any missing template ops are
+ * appended so template management is reachable straight from the actions menu;
+ * when disabled, every template op is stripped out even if it still lingers in
+ * the relation's `general_always_visible_options` checklist.
  * @param {object} relOptions - The relation's rel_options object
  * @returns {string[]} The effective always-visible option keys
  */
 function getEffectiveAlwaysVisibleOptions(relOptions) {
   const base = (relOptions && relOptions.general_always_visible_options) || DEFAULT_REL_OPTIONS.general_always_visible_options;
-  if (!relOptions || !relOptions.show_templates) return base;
+  if (!relOptions || !relOptions.show_templates) {
+    return base.filter(op => !TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op));
+  }
   const result = [...base];
   for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
     if (!result.includes(op)) result.push(op);

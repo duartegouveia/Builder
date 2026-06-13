@@ -18,7 +18,7 @@
    */
 
   import { validateAssociationCounterparts } from '../core/associations.js';
-  import { DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE } from '../core/constants.js';
+  import { DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, resolveShowTemplatesFlag } from '../core/constants.js';
   import { applyQuickSearch } from '../core/filtering.js';
   import { validateLookupPaths } from '../core/lookups.js';
   import { recalcMostUsedForAllSelectColumns } from '../core/options.js';
@@ -132,7 +132,7 @@ export function initRelationInstance(container, relationData, options = {}) {
     show_is_a: parsedRelOptions.show_is_a ?? DEFAULT_REL_OPTIONS.show_is_a,
     is_a_column: parsedRelOptions.is_a_column ?? DEFAULT_REL_OPTIONS.is_a_column,
     can_be_column: parsedRelOptions.can_be_column ?? DEFAULT_REL_OPTIONS.can_be_column,
-    show_templates: parsedRelOptions.show_templates ?? DEFAULT_REL_OPTIONS.show_templates,
+    show_templates: resolveShowTemplatesFlag(parsedRelOptions),
     single_item_mode: parsedRelOptions.single_item_mode ?? DEFAULT_REL_OPTIONS.single_item_mode,
     label_field_top_down: parsedRelOptions.label_field_top_down ?? DEFAULT_REL_OPTIONS.label_field_top_down,
     OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,

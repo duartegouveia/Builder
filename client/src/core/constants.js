@@ -1190,7 +1190,7 @@ export const DEFAULT_REL_OPTIONS = {
   OnDoubleClickAction: 'view',
   composite_storage_mode: 'default',
   general_view_options: ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
-  general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Enter', 'Template Exit', 'Template Apply', 'Give Feedback', 'Lessons'],
+  general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Give Feedback', 'Lessons'],
   general_superadmin_options: ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'CDM Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'],
   general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
   general_multi_options: ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'],
@@ -1216,6 +1216,42 @@ export const DEFAULT_REL_OPTIONS = {
   },
   drill_down_rel_options: null
 };
+
+/**
+ * @constant {string[]} TEMPLATE_ALWAYS_VISIBLE_OPS
+ * Template-related action options that are gated by the relation's
+ * `show_templates` flag. They are appended to the actions menu when templates
+ * are enabled and stripped out when disabled, regardless of what the relation's
+ * `general_always_visible_options` checklist lists.
+ */
+export const TEMPLATE_ALWAYS_VISIBLE_OPS = ['Template Manage', 'Template Enter', 'Template Exit', 'Template Apply'];
+
+/**
+ * Resolves the effective `show_templates` flag for a relation being loaded,
+ * applying the legacy migration in one place so every load path agrees.
+ *
+ * Rules:
+ *   1. An explicit `show_templates` value (true or false) always wins.
+ *   2. Otherwise, if the persisted `general_always_visible_options` checklist
+ *      still lists any template op (older relations baked them into the default
+ *      checklist), the flag defaults to true so those actions don't silently
+ *      vanish now that templates are gated by the flag.
+ *   3. Otherwise it falls back to the standard default (false).
+ *
+ * Used by every rel_options load/merge path (parseRelation, initRelationInstance)
+ * so the parse→init ordering can't defeat the migration.
+ * @param {object} parsedRelOptions - The raw, pre-merge rel_options from input
+ * @returns {boolean} The effective show_templates flag
+ */
+export function resolveShowTemplatesFlag(parsedRelOptions) {
+  if (!parsedRelOptions) return DEFAULT_REL_OPTIONS.show_templates;
+  if (parsedRelOptions.show_templates !== undefined) return parsedRelOptions.show_templates;
+  const checklist = parsedRelOptions.general_always_visible_options;
+  if (Array.isArray(checklist) && checklist.some(op => TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op))) {
+    return true;
+  }
+  return DEFAULT_REL_OPTIONS.show_templates;
+}
 
 /**
  * @constant {Object} DEFAULT_UI_STATE
