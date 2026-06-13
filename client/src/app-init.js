@@ -157,9 +157,9 @@ export function init() {
     });
   }
 
+  initBundleStorageModeFromStorage();
   var bundleStorageSelector = document.getElementById('bundle-storage-selector');
   if (bundleStorageSelector) {
-    initBundleStorageModeFromStorage();
     bundleStorageSelector.value = getBundleStorageMode();
     bundleStorageSelector.addEventListener('change', function() {
       var mode = bundleStorageSelector.value === 'relational' ? 'relational' : 'object';
