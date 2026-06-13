@@ -158,7 +158,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Tudo se reduz a verdadeiro ou falso.', en: 'Everything reduces to true or false.' },
         { pt: 'E exige tudo; OU basta uma; NÃO inverte.', en: 'AND requires all; OR needs one; NOT inverts.' },

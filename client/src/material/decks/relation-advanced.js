@@ -186,7 +186,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Pivot resume os dados numa tabela cruzada.', en: 'Pivot summarises the data into a cross-tab.' },
         { pt: 'Análise mede tendências e relações entre colunas.', en: 'Analysis measures trends and relationships between columns.' },
@@ -283,8 +283,8 @@ const desafio = {
         { pt: 'Use soma da receita como medida. Qual a célula mais alta?', en: 'Use sum of revenue as the measure. Which is the highest cell?' },
       ],
       notes: {
-        pt: 'Resposta: Sul tem a maior receita total (≈ 2494,2); o Norte lidera em Q2 (1120,5).',
-        en: 'Answer: South has the highest total revenue (≈ 2494.2); North leads in Q2 (1120.5).',
+        pt: 'Resposta: a célula mais alta é Sul no Q1 (≈ 1324,2, soma de dois registos); no total, o Sul lidera a receita (≈ 2494,2).',
+        en: 'Answer: the highest cell is South in Q1 (≈ 1324.2, sum of two records); overall, South leads on revenue (≈ 2494.2).',
       },
       seconds: 240,
     },

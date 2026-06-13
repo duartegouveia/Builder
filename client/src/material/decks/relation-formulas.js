@@ -77,7 +77,7 @@ const demonstrativo = {
       id: 'intro',
       title: { pt: 'O que é uma coluna derivada?', en: 'What is a derived column?' },
       body: {
-        pt: 'É uma coluna cujo valor não é introduzido, mas calculado a partir de outras colunas através de uma fórmula. Quando os dados de base mudam, o valor derivado actualiza-se sozinho.',
+        pt: 'É uma coluna cujo valor não é introduzido, mas calculado a partir de outras colunas através de uma fórmula. Quando os dados de base mudam, o valor derivado atualiza-se sozinho.',
         en: 'A column whose value is not entered but computed from other columns through a formula. When the base data changes, the derived value updates itself.',
       },
       notes: {
@@ -127,8 +127,8 @@ const demonstrativo = {
       title: { pt: 'Recalcular automaticamente', en: 'Recomputing automatically' },
       body: [
         { pt: 'Mude a quantidade de uma linha e observe os totais.', en: 'Change the quantity on one row and watch the totals.' },
-        { pt: 'O "total" e o "total_c_iva" actualizam-se de imediato.', en: 'Both "total" and "total_c_iva" update immediately.' },
-        { pt: 'Nunca há valores derivados desactualizados.', en: 'Derived values are never left stale.' },
+        { pt: 'O "total" e o "total_c_iva" atualizam-se de imediato.', en: 'Both "total" and "total_c_iva" update immediately.' },
+        { pt: 'Nunca há valores derivados desatualizados.', en: 'Derived values are never left stale.' },
       ],
       notes: {
         pt: 'Este é o momento-chave: edite uma quantidade e deixe o público ver a propagação.',
@@ -177,7 +177,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Algumas colunas guardam-se; outras calculam-se.', en: 'Some columns are stored; others are computed.' },
         { pt: 'A coluna derivada tem uma fórmula que referencia outras colunas.', en: 'A derived column has a formula that references other columns.' },
@@ -297,7 +297,7 @@ const desafio = {
       title: { pt: 'Desafio 3 — Recalcular', en: 'Challenge 3 — Recompute' },
       body: [
         { pt: 'Mude a quantidade do toner de 1 para 2.', en: 'Change the toner quantity from 1 to 2.' },
-        { pt: 'Os dois totais actualizaram-se sem editar nada na coluna?', en: 'Did both totals update without editing anything in the column?' },
+        { pt: 'Os dois totais atualizaram-se sem editar nada na coluna?', en: 'Did both totals update without editing anything in the column?' },
       ],
       notes: {
         pt: 'Resposta: total passa a 99,80 e total_c_iva a 122,75. O artigo de maior total c/ IVA é o toner.',
@@ -313,7 +313,7 @@ const desafio = {
         en: 'Compare formulas and results. What would happen if you typed the total by hand?',
       },
       notes: {
-        pt: 'Conclua: valores manuais ficam desactualizados; a fórmula não.',
+        pt: 'Conclua: valores manuais ficam desatualizados; a fórmula não.',
         en: 'Conclude: manual values go stale; the formula does not.',
       },
       seconds: 120,
@@ -367,7 +367,7 @@ const grupo = {
       id: 'work',
       title: { pt: 'Mãos à obra', en: 'Get to work' },
       body: [
-        { pt: 'Criem a vossa coluna derivada com a respectiva fórmula.', en: 'Create your derived column with its formula.' },
+        { pt: 'Criem a vossa coluna derivada com a respetiva fórmula.', en: 'Create your derived column with its formula.' },
         { pt: 'Referenciem outras colunas (incluindo derivadas).', en: 'Reference other columns (including derived ones).' },
         { pt: 'Mudem um valor de base e verifiquem o recálculo.', en: 'Change a base value and check the recomputation.' },
       ],

@@ -166,7 +166,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Uma ferramenta para inserir qualquer carácter Unicode.', en: 'A tool to insert any Unicode character.' },
         { pt: 'Caracteres agrupados em categorias e blocos.', en: 'Characters grouped into categories and blocks.' },

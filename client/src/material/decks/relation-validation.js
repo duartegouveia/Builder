@@ -185,7 +185,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'As validações protegem a qualidade dos dados.', en: 'Validation protects data quality.' },
         { pt: 'Correções ajustam, avisos alertam, erros bloqueiam.', en: 'Corrections adjust, warnings alert, errors block.' },

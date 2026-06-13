@@ -149,7 +149,7 @@ const demonstrativo = {
       body: [
         { pt: 'Dados tipados em linhas e colunas.', en: 'Typed data in rows and columns.' },
         { pt: 'Ordenar, filtrar e agrupar a partir do cabeçalho.', en: 'Sort, filter and group from the header.' },
-        { pt: 'Experimente abrir o exemplo e brincar com os filtros.', en: 'Try opening the example and playing with filters.' },
+        { pt: 'Experimente abrir o exemplo e explorar os filtros.', en: 'Try opening the example and exploring the filters.' },
       ],
       notes: {
         pt: 'Convide o público a abrir o exemplo logo após a apresentação.',
@@ -183,7 +183,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Uma tabela de dados com colunas fortemente tipadas.', en: 'A data table with strongly-typed columns.' },
         { pt: 'Linhas são registos; colunas são atributos.', en: 'Rows are records; columns are attributes.' },

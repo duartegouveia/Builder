@@ -170,7 +170,7 @@ const expositivo = {
   slides: [
     {
       id: 'model',
-      title: { pt: 'O modelo em um minuto', en: 'The model in one minute' },
+      title: { pt: 'O modelo num minuto', en: 'The model in one minute' },
       body: [
         { pt: 'Cada (registo, atributo) pode ser um datapot com história.', en: 'Each (record, attribute) can be a datapot with history.' },
         { pt: 'Só set cria valor; as restantes operações qualificam-no.', en: 'Only set creates value; the other operations qualify it.' },

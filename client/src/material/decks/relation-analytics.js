@@ -32,7 +32,7 @@ const BASE = {
     relation: {
       pot: 'relation',
       name: 'material_amostras',
-      title: { pt: 'Amostras (exemplo)', en: 'Samples (sample)' },
+      title: { pt: 'Amostras (exemplo)', en: 'Samples (example)' },
       columns: {
         id: 'id',
         amostra: { attribute_kind: ['text'], name: { pt: 'Amostra', en: 'Sample' }, mandatory: true },
@@ -189,7 +189,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'A análise procura relações entre colunas e grupos de linhas.', en: 'Analysis looks for relationships between columns and groups of rows.' },
         { pt: 'Correlação compara duas colunas; clustering agrupa muitas linhas.', en: 'Correlation compares two columns; clustering groups many rows.' },
@@ -252,7 +252,7 @@ const desafio = {
       'Confirme: que linhas caem no mesmo cluster e porquê?',
     ],
     en: [
-      'Open the sample samples relation.',
+      'Open the samples relation.',
       'Challenge 1: compute the correlation between height and weight. What sign and strength?',
       'Challenge 2: compute the correlation between age and height. Is it weaker?',
       'Challenge 3: run clustering with height, weight and age and identify the groups.',

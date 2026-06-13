@@ -140,7 +140,7 @@ const expositivo = {
   slides: [
     {
       id: 'concept',
-      title: { pt: 'O conceito em um minuto', en: 'The concept in one minute' },
+      title: { pt: 'O conceito num minuto', en: 'The concept in one minute' },
       body: [
         { pt: 'Cada medição é um valor com uma margem.', en: 'Each measurement is a value with a margin.' },
         { pt: 'Combinar medições combina também as margens.', en: 'Combining measurements also combines the margins.' },

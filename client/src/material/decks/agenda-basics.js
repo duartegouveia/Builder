@@ -173,7 +173,7 @@ const expositivo = {
   slides: [
     {
       id: 'overview',
-      title: { pt: 'O essencial em um minuto', en: 'The essentials in one minute' },
+      title: { pt: 'O essencial num minuto', en: 'The essentials in one minute' },
       body: [
         { pt: 'Cinco modos de vista, do ano ao dia.', en: 'Five view modes, from the year to the day.' },
         { pt: 'Escolhe-se a vista conforme a escala de tempo desejada.', en: 'You pick the view to match the time scale you want.' },
