@@ -650,14 +650,175 @@ const DEMO_GENERATORS = {
 };
 
 /**
+ * Numeric kinds whose generated value can be driven by a statistical distribution.
+ * @const {Set<string>}
+ */
+const NUMERIC_DEMO_KINDS = new Set(['number', 'int', 'float', 'range']);
+
+/**
+ * String-like kinds whose generated value should respect length_min/length_max
+ * validation and for which a named generator (DEMO_CUSTOM_FN_REGISTRY) may apply.
+ * @const {Set<string>}
+ */
+const STRING_DEMO_KINDS = new Set(['string', 'text', 'textarea', 'search', 'html', 'password', 'email', 'tel', 'url']);
+
+/**
+ * Reference kinds that point at other records. They are not generated with random
+ * values; a valid reference is produced only when resolvable, otherwise the cell
+ * is left explicitly empty (null).
+ * @const {Set<string>}
+ */
+const REFERENCE_DEMO_KINDS = new Set(['association', 'pointer', 'lookup']);
+
+/**
+ * Detects whether an attribute is derived (computed from other fields). Derived
+ * attributes are NEVER generated — they are left empty so the recompute machinery
+ * can fill them from the other generated fields.
+ * @param {Object} att - Attribute definition.
+ * @returns {boolean}
+ */
+function isDerivedAttDef(att) {
+  return !!(att && (att.derived || att.expression || att.formula));
+}
+
+/**
+ * Returns the member descriptors of a bundle (structured) attribute definition.
+ * Tolerant of shapes: prefers `att.bundle.members`, falls back to `att.object.properties`.
+ * @param {Object} att - Attribute definition.
+ * @returns {Array} Member descriptors (possibly empty).
+ */
+function getBundleMembersDef(att) {
+  if (!att || typeof att !== 'object') return [];
+  if (att.bundle && Array.isArray(att.bundle.members)) return att.bundle.members;
+  if (att.object && Array.isArray(att.object.properties)) return att.object.properties;
+  return [];
+}
+
+/** @returns {boolean} Whether the kind/att represents a bundle (structured) attribute. */
+function isBundleAttDef(kind, att) {
+  return kind === 'bundle' || getBundleMembersDef(att).length > 0;
+}
+
+/** @returns {string} A bundle member's name/key. */
+function bundleMemberName(m) {
+  if (typeof m === 'string') return m;
+  if (!m || typeof m !== 'object') return '';
+  return m.name || m.key || '';
+}
+
+/** @returns {string} A bundle member's data-type token (default 'string'). */
+function bundleMemberKind(m) {
+  if (typeof m === 'string') return 'string';
+  if (!m || typeof m !== 'object') return 'string';
+  let k = m.attribute_kind || m.type || m.kind;
+  if (Array.isArray(k)) k = k[0];
+  return k || 'string';
+}
+
+/** @returns {Array} A bundle member's own sub-members (for nested bundles). */
+function bundleMemberSubMembers(m) {
+  if (!m || typeof m !== 'object') return [];
+  if (Array.isArray(m.members)) return m.members;
+  if (Array.isArray(m.properties)) return m.properties;
+  return [];
+}
+
+/**
+ * Generates a structured object value for a bundle attribute, generating a value
+ * for each member by its kind and recursing into nested bundles.
+ * @param {Array} members - Bundle member descriptors.
+ * @param {{value:number}} idCounter - Shared id counter for id members.
+ * @returns {Object} Object keyed by member name.
+ */
+function generateBundleValue(members, idCounter) {
+  const obj = {};
+  for (const m of members) {
+    const name = bundleMemberName(m);
+    if (!name) continue;
+    const sub = bundleMemberSubMembers(m);
+    if (sub.length > 0) {
+      obj[name] = generateBundleValue(sub, idCounter);
+      continue;
+    }
+    const memberKind = bundleMemberKind(m);
+    const memberAtt = (typeof m === 'object' && m) ? m : {};
+    const gen = DEMO_GENERATORS[memberKind];
+    let value = gen ? gen(memberAtt, 0, [], {}, idCounter) : null;
+    value = applyLengthConstraints(value, memberAtt, memberKind);
+    obj[name] = value;
+  }
+  return obj;
+}
+
+/**
+ * Clamps/pads a generated string value to respect length_min/length_max validation.
+ * @param {*} value - Generated value.
+ * @param {Object} att - Attribute definition.
+ * @param {string} kind - Resolved kind.
+ * @returns {*} The constrained value (unchanged for non-strings).
+ */
+function applyLengthConstraints(value, att, kind) {
+  if (typeof value !== 'string' || !STRING_DEMO_KINDS.has(kind)) return value;
+  const lm = att && att.length_max != null ? att.length_max : null;
+  const ln = att && att.length_min != null ? att.length_min : null;
+  if (lm != null && value.length > lm) value = value.slice(0, lm);
+  if (ln != null && value.length < ln) value = value.padEnd(ln, 'x');
+  return value;
+}
+
+/**
+ * Generates a numeric value using an explicit distribution override, coercing to
+ * the target numeric kind (int rounds, float/number keep precision).
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_GENERATORS).
+ * @param {Object} att - Attribute definition (for min/max/decimal hints).
+ * @param {string} kind - Numeric kind.
+ * @returns {*} Generated value in the kind's expected format.
+ */
+function generateNumberWithDistribution(distribution, att, kind) {
+  const overrideAtt = Object.assign({}, att, {
+    demo_data_distributions: [{ type: distribution, params: {}, weight: 1 }]
+  });
+  const res = generateNumberFromDistributions(overrideAtt);
+  const numeric = (res && typeof res === 'object' && 'value' in res) ? res.value : res;
+  if (kind === 'number') return res;
+  if (kind === 'int') return Math.round(numeric);
+  if (kind === 'range') return Math.round(numeric * 10) / 10;
+  const decimals = (att.number && att.number.decimal_units != null) ? att.number.decimal_units : 3;
+  return parseFloat(Number(numeric).toFixed(decimals));
+}
+
+/**
+ * Returns the names of the named demo value generators available for string-like
+ * columns (e.g. person_name, company_name). Used by the per-column UI selector.
+ * @returns {string[]}
+ */
+export function getDemoGeneratorNames() {
+  return Object.keys(DEMO_CUSTOM_FN_REGISTRY);
+}
+
+/**
+ * Returns the names of the available statistical distributions. Used by the
+ * per-column UI selector for numeric columns.
+ * @returns {string[]}
+ */
+export function getDistributionNames() {
+  return Object.keys(DISTRIBUTION_GENERATORS);
+}
+
+/**
  * Analyzes all columns in a relation and classifies them as "generate" or "skip"
  * for demo data purposes. Used by the UI to show which columns will receive
- * generated data and which will be skipped (with reasons).
+ * generated data (and what control to offer) and which will be skipped (with reasons).
  *
- * Skip reasons: 'flag' (att.demo_data_skip is true), 'type' (kind is in SKIP_KINDS).
+ * Skip reasons: 'flag' (att.demo_data_skip is true), 'derived' (computed column),
+ * 'reference' (association/pointer/lookup — left empty unless resolvable),
+ * 'type' (kind has no generator).
+ *
+ * Each generate entry also carries `numeric`/`stringish`/`bundle` flags and the
+ * current `customFn` so the UI can render the appropriate per-column control.
  *
  * @param {Object} st - The relation state object with `relation.columns`.
- * @returns {{generate: Array<{name:string, kind:string, customFn:string|null}>,
+ * @returns {{generate: Array<{name:string, kind:string, customFn:string|null, numeric:boolean, stringish:boolean, bundle:boolean}>,
  *            skip: Array<{name:string, kind:string, reason:string}>}}
  *   Classification of columns into generatable and skippable sets.
  */
@@ -683,17 +844,28 @@ export function getColumnGenerationInfo(st) {
       continue;
     }
 
-    if (SKIP_KINDS.has(kind)) {
-      skip.push({ name: colName, kind, reason: 'type' });
+    if (kind === 'derived' || isDerivedAttDef(att)) {
+      skip.push({ name: colName, kind, reason: 'derived' });
       continue;
     }
 
-    const hasGen = DEMO_GENERATORS[kind] || att.demo_data_fn;
-    if (hasGen) {
-      generate.push({ name: colName, kind, customFn: att.demo_data_fn || null });
-    } else {
-      generate.push({ name: colName, kind, customFn: null });
+    if (isBundleAttDef(kind, att)) {
+      generate.push({ name: colName, kind, customFn: null, numeric: false, stringish: false, bundle: true });
+      continue;
     }
+
+    if (REFERENCE_DEMO_KINDS.has(kind) || kind === 'relation' || kind === 'file' || kind === 'group') {
+      skip.push({ name: colName, kind, reason: REFERENCE_DEMO_KINDS.has(kind) ? 'reference' : 'type' });
+      continue;
+    }
+
+    generate.push({
+      name: colName,
+      kind,
+      customFn: att.demo_data_fn || null,
+      numeric: NUMERIC_DEMO_KINDS.has(kind),
+      stringish: STRING_DEMO_KINDS.has(kind)
+    });
   }
 
   return { generate, skip };
@@ -712,16 +884,24 @@ export function getColumnGenerationInfo(st) {
  * - Select/radio use `getColumnOptions` from `_deps` to pick from actual option keys.
  * - Custom functions from `DEMO_CUSTOM_FN_REGISTRY` are invoked when `demo_data_fn` matches.
  *
+ * Per-column configuration (`columnConfig`) lets the caller override generation
+ * for individual columns: `{ [colName]: { skip?:boolean, fn?:string, distribution?:string } }`.
+ * - `skip`: leave the column empty.
+ * - `fn`: use a named generator from DEMO_CUSTOM_FN_REGISTRY (string-like columns).
+ * - `distribution`: drive a numeric column from the named statistical distribution.
+ *
  * @param {Object} st - The relation state object with `relation.columns` and `relation.items`.
  * @param {number} count - Number of rows to generate.
+ * @param {Object<string, {skip?:boolean, fn?:string, distribution?:string}>} [columnConfig] - Optional per-column overrides.
  * @returns {Array<Array>} Array of generated rows (each row is an array of cell values).
  */
-export function generateDemoDataForEntity(st, count) {
+export function generateDemoDataForEntity(st, count, columnConfig) {
   const resolveColumnKind = _deps.resolveColumnKind;
   const isAttObject = _deps.isAttObject;
   const getAtt = _deps.getAtt;
   const isAuditAtt = _deps.isAuditAtt;
   const getAuditKind = _deps.getAuditKind;
+  const cfgMap = columnConfig || {};
 
   if (!st || !st.relation || !st.relation.columns) return [];
 
@@ -747,12 +927,27 @@ export function generateDemoDataForEntity(st, count) {
       const colDef = colDefs[i];
       const kind = resolveColumnKind(colDef);
       const att = (getAtt ? getAtt(st, i) : null) || {};
+      const cfg = cfgMap[colName] || {};
 
-      if (att.demo_data_skip) {
+      if (att.demo_data_skip || cfg.skip) {
         row[i] = null;
         continue;
       }
 
+      // Derived/computed columns are never generated — left empty to be recomputed.
+      if (kind === 'derived' || isDerivedAttDef(att)) {
+        row[i] = null;
+        continue;
+      }
+
+      // Bundle (structured) columns get an object value built from their members.
+      if (isBundleAttDef(kind, att)) {
+        row[i] = generateBundleValue(getBundleMembersDef(att), idCounter);
+        continue;
+      }
+
+      // Reference kinds (association/pointer/lookup) and other special kinds are
+      // left explicitly empty — valid references aren't synthesized here.
       if (SKIP_KINDS.has(kind)) {
         row[i] = null;
         continue;
@@ -770,12 +965,20 @@ export function generateDemoDataForEntity(st, count) {
         continue;
       }
 
-      if (att.demo_data_fn) {
-        const customFn = DEMO_CUSTOM_FN_REGISTRY[att.demo_data_fn];
+      // Per-column named-generator override (or attribute default).
+      const fnName = cfg.fn || att.demo_data_fn;
+      if (fnName) {
+        const customFn = DEMO_CUSTOM_FN_REGISTRY[fnName];
         if (customFn) {
-          row[i] = customFn(att, i, row, st);
+          row[i] = applyLengthConstraints(customFn(att, i, row, st), att, kind);
           continue;
         }
+      }
+
+      // Per-column distribution override for numeric columns.
+      if (cfg.distribution && NUMERIC_DEMO_KINDS.has(kind) && DISTRIBUTION_GENERATORS[cfg.distribution]) {
+        row[i] = generateNumberWithDistribution(cfg.distribution, att, kind);
+        continue;
       }
 
       if (kind === 'select' || kind === 'radio') {
@@ -789,7 +992,7 @@ export function generateDemoDataForEntity(st, count) {
 
       const gen = DEMO_GENERATORS[kind];
       if (gen) {
-        row[i] = gen(att, i, row, st, idCounter);
+        row[i] = applyLengthConstraints(gen(att, i, row, st, idCounter), att, kind);
       }
     }
 

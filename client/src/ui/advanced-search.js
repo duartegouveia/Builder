@@ -136,9 +136,13 @@ function isTemplateModeActive() { return _deps.isTemplateMode ? _deps.isTemplate
 /** @returns {Array} Active items array (template items or relation items) for `st`. */
 function getActiveItemsForSt(st) { return _deps.getActiveItems ? _deps.getActiveItems(st) : (st.relation ? st.relation.items : []); }
 /** @returns {Array<Array>} Array of generated demo data rows for `st`. */
-function generateDemoDataForEntity(st, count) { return _deps.generateDemoDataForEntity ? _deps.generateDemoDataForEntity(st, count) : []; }
+function generateDemoDataForEntity(st, count, columnConfig) { return _deps.generateDemoDataForEntity ? _deps.generateDemoDataForEntity(st, count, columnConfig) : []; }
 /** @returns {{generate:Array, skip:Array}} Column generation info for demo data. */
 function getColumnGenerationInfo(st) { return _deps.getColumnGenerationInfo ? _deps.getColumnGenerationInfo(st) : { generate: [], skip: [] }; }
+/** @returns {string[]} Names of available named demo generators. */
+function getDemoGeneratorNames() { return _deps.getDemoGeneratorNames ? _deps.getDemoGeneratorNames() : []; }
+/** @returns {string[]} Names of available statistical distributions. */
+function getDistributionNames() { return _deps.getDistributionNames ? _deps.getDistributionNames() : []; }
 
 /**
  * Returns the list of comparison operators available for a given column type.
@@ -2750,17 +2754,86 @@ function showDemoDataDialog(st) {
   countRow.appendChild(countInput);
   dialog.appendChild(countRow);
 
+  // Per-column control registry: colName -> { getConfig() }
+  const colControls = {};
+
   if (info.generate.length > 0) {
     const genSection = document.createElement('div');
     genSection.style.cssText = 'margin-bottom:12px;';
     const genTitle = document.createElement('div');
-    genTitle.style.cssText = 'font-weight:600;font-size:12px;margin-bottom:4px;color:var(--color-2,#27ae60);';
+    genTitle.style.cssText = 'font-weight:600;font-size:12px;margin-bottom:6px;color:var(--color-2,#27ae60);';
     genTitle.textContent = t('relation.demo.will_generate');
     genSection.appendChild(genTitle);
+
+    const distNames = getDistributionNames();
+    const genNames = getDemoGeneratorNames();
+
     for (const col of info.generate) {
       const item = document.createElement('div');
-      item.style.cssText = 'font-size:12px;padding:2px 0;padding-left:12px;color:var(--text-muted,#666);';
-      item.textContent = col.name + ' (' + col.kind + ')' + (col.customFn ? ' [' + col.customFn + ']' : '');
+      item.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:4px 0 4px 12px;border-bottom:1px solid var(--border-subtle,#eee);';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.style.cssText = 'flex:1 1 120px;color:var(--text-base,#333);';
+      const kindLabel = col.bundle ? t('relation.demo.kind_bundle') : col.kind;
+      nameSpan.textContent = col.name + ' (' + kindLabel + ')';
+      item.appendChild(nameSpan);
+
+      let selectEl = null;
+      if (col.numeric && distNames.length > 0) {
+        selectEl = document.createElement('select');
+        selectEl.style.cssText = 'font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;';
+        selectEl.title = t('relation.demo.distribution_label');
+        const optDefault = document.createElement('option');
+        optDefault.value = '';
+        optDefault.textContent = t('relation.demo.distribution_default');
+        selectEl.appendChild(optDefault);
+        for (const d of distNames) {
+          const o = document.createElement('option');
+          o.value = d;
+          const label = t('relation.demo.distribution_' + d);
+          o.textContent = (label && label !== 'relation.demo.distribution_' + d) ? label : d;
+          selectEl.appendChild(o);
+        }
+        item.appendChild(selectEl);
+      } else if (col.stringish && genNames.length > 0) {
+        selectEl = document.createElement('select');
+        selectEl.style.cssText = 'font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;';
+        selectEl.title = t('relation.demo.generator_label');
+        const optDefault = document.createElement('option');
+        optDefault.value = '';
+        optDefault.textContent = t('relation.demo.generator_default');
+        selectEl.appendChild(optDefault);
+        for (const g of genNames) {
+          const o = document.createElement('option');
+          o.value = g;
+          o.textContent = g;
+          if (col.customFn === g) o.selected = true;
+          selectEl.appendChild(o);
+        }
+        item.appendChild(selectEl);
+      }
+
+      const skipLabel = document.createElement('label');
+      skipLabel.style.cssText = 'display:flex;align-items:center;gap:3px;color:var(--text-muted,#999);cursor:pointer;';
+      const skipBox = document.createElement('input');
+      skipBox.type = 'checkbox';
+      skipBox.style.cssText = 'margin:0;cursor:pointer;';
+      skipLabel.appendChild(skipBox);
+      const skipText = document.createElement('span');
+      skipText.textContent = t('relation.demo.skip_column');
+      skipLabel.appendChild(skipText);
+      item.appendChild(skipLabel);
+
+      skipBox.addEventListener('change', () => {
+        if (selectEl) selectEl.disabled = skipBox.checked;
+      });
+
+      colControls[col.name] = function getConfig() {
+        if (skipBox.checked) return { skip: true };
+        if (!selectEl || !selectEl.value) return null;
+        return col.numeric ? { distribution: selectEl.value } : { fn: selectEl.value };
+      };
+
       genSection.appendChild(item);
     }
     dialog.appendChild(genSection);
@@ -2776,7 +2849,11 @@ function showDemoDataDialog(st) {
     for (const col of info.skip) {
       const item = document.createElement('div');
       item.style.cssText = 'font-size:12px;padding:2px 0;padding-left:12px;color:var(--text-muted,#999);';
-      const reason = col.reason === 'flag' ? t('relation.demo.skip_reason_flag') : t('relation.demo.skip_reason_type');
+      let reason;
+      if (col.reason === 'flag') reason = t('relation.demo.skip_reason_flag');
+      else if (col.reason === 'derived') reason = t('relation.demo.skip_reason_derived');
+      else if (col.reason === 'reference') reason = t('relation.demo.skip_reason_reference');
+      else reason = t('relation.demo.skip_reason_type');
       item.textContent = col.name + ' (' + col.kind + ') — ' + reason;
       skipSection.appendChild(item);
     }
@@ -2804,7 +2881,12 @@ function showDemoDataDialog(st) {
   generateBtn.disabled = info.generate.length === 0;
   generateBtn.addEventListener('click', () => {
     const count = Math.max(1, Math.min(1000, parseInt(countInput.value) || 10));
-    const rows = generateDemoDataForEntity(st, count);
+    const columnConfig = {};
+    for (const name in colControls) {
+      const cfg = colControls[name]();
+      if (cfg) columnConfig[name] = cfg;
+    }
+    const rows = generateDemoDataForEntity(st, count, columnConfig);
 
     const items = getActiveItemsForSt(st);
     for (const row of rows) {
