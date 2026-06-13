@@ -30,10 +30,14 @@ all virtual rows referencing that record and warn with the affected count.
 **Create new vs use-existing (unified third param):** `createVirtualRecord(rel,
 virtualRow, segmentChoices)` resolves each segment per `segmentChoices[segmentId]`:
 `{ mode:'existing', recordId }` links to a record chosen in the new-record form;
-`{ mode:'match', matchColIdx }` (or a bare number) matches an existing record by
-that source column's imported value (file import) — a miss/empty value creates.
-Missing entry = create new. Existing records are never mutated; the join column is
-written only on the newly-created side. `created[]` is built in segment order, so
+`{ mode:'match', matchColIdx, update? }` (or a bare number = link-only) matches an
+existing record by that source column's imported value (file import) — a miss/empty
+value creates. Missing entry = create new. The link step never mutates existing
+records (join column written only on the newly-created side). With `update:true`
+(upsert) the matched record's OTHER mapped editable cols are overwritten from the
+imported row (skips id + the match key; only non-null values, so unmapped cols stay
+intact), then stamped + logged as `virtual_update` so diff-based sync picks it up;
+result carries `updatedCount` and per-created `updated` flag. `created[]` is built in segment order, so
 `created[segmentId]` (not relationName lookup) keys linking + composite assembly —
 handles self-joins. `created[]` carry `existing` (true for either existing path)
 and `matched` (true only for column-match) flags; return adds newCount/

@@ -405,13 +405,39 @@ export function showImportDialog(st) {
             opt.textContent = tf('relation.import.match_by_column', { column: col.name });
             select.appendChild(opt);
           });
-          select.addEventListener('change', () => {
-            if (select.value === '') delete matchBySegment[seg.id];
-            else matchBySegment[seg.id] = parseInt(select.value, 10);
-          });
+          // Secondary choice: when matching, "link only" vs "link and update".
+          const updateSelect = document.createElement('select');
+          updateSelect.className = 'import-match-update-select';
+          updateSelect.setAttribute('data-testid', `import-match-update-select-${seg.id}`);
+          const linkOnlyOpt = document.createElement('option');
+          linkOnlyOpt.value = 'link';
+          linkOnlyOpt.textContent = t('relation.import.match_link_only');
+          updateSelect.appendChild(linkOnlyOpt);
+          const linkUpdateOpt = document.createElement('option');
+          linkUpdateOpt.value = 'update';
+          linkUpdateOpt.textContent = t('relation.import.match_link_update');
+          updateSelect.appendChild(linkUpdateOpt);
+          updateSelect.style.display = 'none';
+
+          const applyChoice = () => {
+            if (select.value === '') {
+              delete matchBySegment[seg.id];
+              updateSelect.style.display = 'none';
+            } else {
+              updateSelect.style.display = '';
+              matchBySegment[seg.id] = {
+                mode: 'match',
+                matchColIdx: parseInt(select.value, 10),
+                update: updateSelect.value === 'update'
+              };
+            }
+          };
+          select.addEventListener('change', applyChoice);
+          updateSelect.addEventListener('change', applyChoice);
 
           row.appendChild(segLabel);
           row.appendChild(select);
+          row.appendChild(updateSelect);
           matchWrap.appendChild(row);
         });
 
@@ -597,7 +623,7 @@ export function showImportDialog(st) {
 
     const res = createVirtualRecord(st.relation, newRow, matchConfig);
     if (res && res.ok) {
-      return { ok: true, corrected: vres.corrected, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched) };
+      return { ok: true, corrected: vres.corrected, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
     }
     return { ok: false, reason: (res && res.reason) || 'unknown' };
   }
@@ -628,6 +654,7 @@ export function showImportDialog(st) {
     let ok = 0;
     let correctedCount = 0;
     let matchedRecords = 0;
+    let updatedRecords = 0;
     const failures = [];
     const sampleErrors = [];
     const importedMapping = {};
@@ -641,6 +668,7 @@ export function showImportDialog(st) {
         ok++;
         if (res.corrected) correctedCount++;
         if (res.matched) matchedRecords++;
+        if (res.updated) updatedRecords++;
       } else {
         if (res.errors && sampleErrors.length < 5) sampleErrors.push(...res.errors);
         // Keep the raw source row so the user can edit and retry just this row.
@@ -650,12 +678,14 @@ export function showImportDialog(st) {
 
     const failed = failures.length;
     const rejectedCount = failures.filter(f => f.reason === 'validation_error').length;
-    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, matched: matchedRecords, column_mapping: importedMapping, match_by_segment: joinMatchConfig, virtual: true });
+    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, matched: matchedRecords, updated: updatedRecords, column_mapping: importedMapping, match_by_segment: joinMatchConfig, virtual: true });
 
     if (ok === 0 && failed > 0) {
       _rb('showToast')(t('relation.import.join_all_failed'), 'error');
     } else if (failed > 0) {
       _rb('showToast')(tf('relation.import.join_partial', { ok: ok, failed: failed }), 'warning');
+    } else if (updatedRecords > 0) {
+      _rb('showToast')(tf('relation.import.join_imported_updated', { count: ok, updated: updatedRecords }), 'success');
     } else if (matchedRecords > 0) {
       _rb('showToast')(tf('relation.import.join_imported_matched', { count: ok, matched: matchedRecords }), 'success');
     } else {

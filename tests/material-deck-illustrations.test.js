@@ -46,15 +46,7 @@ const { ILLUSTRATIONS } = await import('../client/src/material/decks/_illustrati
  * entry must be removed here or the suite fails. The list can only shrink, and it
  * cannot be used to hide a silently-dropped illustration on an already-done topic.
  */
-const PENDING_ILLUSTRATION_TOPICS = [
-  'relation-validation',
-  'relation-formulas',
-  'relation-advanced',
-  'relation-analytics',
-  'relation-datapot',
-  'error-propagation',
-  'logic-basics',
-];
+const PENDING_ILLUSTRATION_TOPICS = [];
 
 /** Method-variant decks are the ones stamped by decks/_method.js (carry `method`). */
 const methodVariantDecks = DECKS.filter((d) => d && d.method);

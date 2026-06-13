@@ -483,10 +483,12 @@ export function getVirtualSegmentChoices(rel) {
  * A segment can be resolved to an existing record two ways via `segmentChoices`:
  *   - `{ mode:'existing', recordId }` — link to a record chosen explicitly (used
  *     by the new-record form's per-segment chooser).
- *   - `{ mode:'match', matchColIdx }` — match against existing records by the
- *     imported value of that source column (used by file import). A miss or empty
- *     value falls back to creating a new record. (A bare number is treated as a
- *     `match` column index for backward compatibility.)
+ *   - `{ mode:'match', matchColIdx, update? }` — match against existing records by
+ *     the imported value of that source column (used by file import). A miss or
+ *     empty value falls back to creating a new record. (A bare number is treated
+ *     as a `match` column index for backward compatibility.) When `update` is
+ *     true the matched record's other mapped editable columns are overwritten
+ *     with the imported values (upsert); otherwise the record is left untouched.
  *
  * Existing records are never mutated by the link step: when one side is created
  * and the other is an existing record, the join column is written only on the
@@ -540,7 +542,29 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
       if (haveMatchVal && matchVal != null && String(matchVal) !== '') {
         const existing = srcRel.items.find(r => String(r[matchColIdx] ?? '') === String(matchVal));
         if (existing) {
-          created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, row: existing, resolved, idIdx, existing: true, matched: true });
+          let updated = false;
+          // Upsert: optionally overwrite the matched record's other editable
+          // columns with the imported values. Only columns that actually carry
+          // an imported value are written, so unmapped fields are left intact.
+          if (choice.update) {
+            v.colProv.forEach((cp, c) => {
+              if (cp.segmentId !== seg.id || !cp.editable) return;
+              if (cp.sourceColIdx === idIdx) return;       // never touch the id
+              if (cp.sourceColIdx === matchColIdx) return; // match key already equal
+              const val = virtualRow[c];
+              if (val == null) return;                     // skip unmapped columns
+              if (String(existing[cp.sourceColIdx] ?? '') !== String(val)) {
+                existing[cp.sourceColIdx] = val;
+                updated = true;
+              }
+            });
+            if (updated) {
+              const srcSt = makeSourceState(seg.relationName, srcRel, resolved);
+              try { stampAuditFields(srcSt, existing, false); } catch (_) {}
+              logOperation(srcSt, { op: 'virtual_update', id: idIdx >= 0 ? existing[idIdx] : null });
+            }
+          }
+          created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, row: existing, resolved, idIdx, existing: true, matched: true, updated });
           continue;
         }
       }
@@ -613,12 +637,14 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices) {
   const newCount = created.filter(c => !c.existing).length;
   const existingCount = created.filter(c => c.existing).length;
   const matchedCount = created.filter(c => c.matched).length;
+  const updatedCount = created.filter(c => c.updated).length;
   return {
     ok: true,
-    created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId, existing: c.existing, matched: c.matched })),
+    created: created.map(c => ({ relationName: c.relationName, recordId: c.recordId, existing: c.existing, matched: c.matched, updated: !!c.updated })),
     newCount,
     existingCount,
-    matchedCount
+    matchedCount,
+    updatedCount
   };
 }
 
