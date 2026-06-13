@@ -422,30 +422,193 @@ export function generateNumberFromDistributions(att) {
 }
 
 /**
+ * Number of standard deviations used to approximate the "practical" spread of a
+ * statistical distribution. With ±3σ, roughly 99.7% of a normal distribution's
+ * mass lies inside the estimated range, so if a column bound falls within this
+ * window a non-trivial share of generated values would be clamped to it.
+ * @const {number}
+ */
+const SPREAD_SIGMAS = 3;
+
+/**
+ * Coerces a value to a finite number, returning a fallback when it is missing,
+ * non-numeric, or non-finite.
+ * @param {*} v - Candidate value.
+ * @param {number} fallback - Value to use when `v` is not a finite number.
+ * @returns {number}
+ */
+function finiteNum(v, fallback) {
+  return (typeof v === 'number' && isFinite(v)) ? v : fallback;
+}
+
+/**
+ * Builds a `{lo, hi}` practical-range estimate from a mean and standard deviation,
+ * optionally clamped to physical bounds the distribution can never cross
+ * (e.g. 0 for non-negative distributions, or 1 for the beta distribution).
+ * @param {number} mean - Distribution mean.
+ * @param {number} sd - Distribution standard deviation (non-negative).
+ * @param {number|null} [physMin=null] - Hard lower bound, or null if unbounded below.
+ * @param {number|null} [physMax=null] - Hard upper bound, or null if unbounded above.
+ * @returns {{lo:number, hi:number}}
+ */
+function spreadFromMoments(mean, sd, physMin = null, physMax = null) {
+  const half = SPREAD_SIGMAS * Math.abs(sd);
+  let lo = mean - half;
+  let hi = mean + half;
+  if (physMin != null && lo < physMin) lo = physMin;
+  if (physMax != null && hi > physMax) hi = physMax;
+  return { lo, hi };
+}
+
+/**
+ * Estimates a practical `{lo, hi}` value range for each statistical distribution
+ * (those without an explicit `min`/`max` parameter). The estimate is based on the
+ * closed-form mean and standard deviation of the distribution, taken out to
+ * `±SPREAD_SIGMAS` and clamped to any hard physical bounds.
+ *
+ * Distributions with undefined/heavy-tailed moments (`cauchy`, `pareto`) or whose
+ * generated range already tracks the column bounds (`polynomial`) are intentionally
+ * omitted, so they produce no estimated warning.
+ *
+ * @const {Object.<string, function(Object): ({lo:number, hi:number}|null)>}
+ */
+const DISTRIBUTION_SPREAD_ESTIMATORS = {
+  normal(p) {
+    return spreadFromMoments(finiteNum(p.mean, 0), finiteNum(p.stddev, 1));
+  },
+  lognormal(p) {
+    const mu = finiteNum(p.mu, 0);
+    const sigma = Math.abs(finiteNum(p.sigma, 1));
+    return { lo: Math.exp(mu - SPREAD_SIGMAS * sigma), hi: Math.exp(mu + SPREAD_SIGMAS * sigma) };
+  },
+  exponential(p) {
+    const lambda = Math.max(finiteNum(p.lambda, 1), 1e-9);
+    const mean = 1 / lambda;
+    return spreadFromMoments(mean, mean, 0);
+  },
+  gamma(p) {
+    const shape = Math.max(finiteNum(p.shape, 2), 1e-9);
+    const scale = finiteNum(p.scale, 1);
+    const mean = shape * scale;
+    const sd = Math.sqrt(shape) * Math.abs(scale);
+    return spreadFromMoments(mean, sd, scale >= 0 ? 0 : null, scale >= 0 ? null : 0);
+  },
+  weibull(p) {
+    const shape = Math.max(finiteNum(p.shape, 1), 1e-9);
+    const scale = Math.max(finiteNum(p.scale, 1), 1e-9);
+    const g1 = gammaFunction(1 + 1 / shape);
+    const g2 = gammaFunction(1 + 2 / shape);
+    const mean = scale * g1;
+    const variance = scale * scale * (g2 - g1 * g1);
+    return spreadFromMoments(mean, Math.sqrt(Math.max(variance, 0)), 0);
+  },
+  poisson(p) {
+    const lambda = Math.max(finiteNum(p.lambda, 1), 0);
+    return spreadFromMoments(lambda, Math.sqrt(lambda), 0);
+  },
+  binomial(p) {
+    const n = Math.max(finiteNum(p.n, 10), 0);
+    const prob = Math.min(Math.max(finiteNum(p.p, 0.5), 0), 1);
+    const mean = n * prob;
+    const sd = Math.sqrt(n * prob * (1 - prob));
+    return spreadFromMoments(mean, sd, 0, n);
+  },
+  beta(p) {
+    const a = Math.max(finiteNum(p.alpha, 2), 1e-9);
+    const b = Math.max(finiteNum(p.beta, 5), 1e-9);
+    const mean = a / (a + b);
+    const variance = (a * b) / ((a + b) * (a + b) * (a + b + 1));
+    return spreadFromMoments(mean, Math.sqrt(variance), 0, 1);
+  },
+  chi_squared(p) {
+    const k = Math.max(finiteNum(p.k, 2), 0);
+    return spreadFromMoments(k, Math.sqrt(2 * k), 0);
+  },
+  student_t(p) {
+    const nu = Math.max(finiteNum(p.nu, 5), 1);
+    // Variance = nu/(nu-2) for nu > 2; heavy-tailed below that, so widen conservatively.
+    const variance = nu > 2 ? nu / (nu - 2) : nu + 2;
+    return spreadFromMoments(0, Math.sqrt(variance));
+  },
+  zipf(p) {
+    const N = Math.max(finiteNum(p.N, 100), 1);
+    return { lo: 1, hi: N };
+  }
+};
+
+/**
+ * Lanczos approximation of the Gamma function, used to derive the closed-form mean
+ * and variance of the Weibull distribution. Accurate to ~15 significant digits for
+ * the positive arguments produced by `1 + 1/shape` and `1 + 2/shape`.
+ * @param {number} z - Argument (> 0 in practice).
+ * @returns {number} Γ(z).
+ */
+function gammaFunction(z) {
+  const g = 7;
+  const c = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+  ];
+  if (z < 0.5) {
+    return Math.PI / (Math.sin(Math.PI * z) * gammaFunction(1 - z));
+  }
+  z -= 1;
+  let x = c[0];
+  for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+  const t = z + g + 0.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+
+/**
  * Checks whether the entered distribution parameters describe a value range that
  * falls partly or entirely outside the column's configured min/max. When they do,
  * `generateNumberFromDistributions` clamps every drawn value to the column bounds
  * (see the clamping at the end of that function), producing a useless spike at the
  * boundary. This helper backs a purely advisory inline warning in the demo dialog.
  *
- * Only distributions whose parameters define an explicit value range are checked
- * (`uniform` and `triangular`, both exposing `min`/`max` params). For other
- * distributions the relationship between parameters and the generated value range
- * is statistical (e.g. normal `mean`/`stddev`), so no warning is produced.
+ * Two checking modes are used:
+ * - **Explicit range** (`uniform`, `triangular`): the entered `min`/`max` params
+ *   define the exact generated range, so they are compared directly to the column
+ *   bounds. Returned with `estimated: false`.
+ * - **Estimated spread** (`normal`, `lognormal`, `exponential`, `gamma`, `weibull`,
+ *   `poisson`, `binomial`, `beta`, `chi_squared`, `student_t`, `zipf`): the practical
+ *   range is approximated from the distribution's closed-form moments via
+ *   `DISTRIBUTION_SPREAD_ESTIMATORS` (typically mean ± `SPREAD_SIGMAS`·stddev) and a
+ *   warning is raised when that window crosses a column bound. Returned with
+ *   `estimated: true`.
+ *
+ * Distributions with undefined/heavy-tailed moments (`cauchy`, `pareto`) and
+ * `polynomial` (whose range already tracks the column bounds) produce no warning.
  *
  * @param {string} distribution - Distribution name (key of DISTRIBUTION_GENERATORS).
- * @param {Object} params - Entered parameters (e.g. `{min, max}`).
+ * @param {Object} params - Entered parameters (e.g. `{min, max}` or `{mean, stddev}`).
  * @param {number|null|undefined} colMin - Column's `att.number.min`.
  * @param {number|null|undefined} colMax - Column's `att.number.max`.
- * @returns {{belowMin:boolean, aboveMax:boolean, colMin:(number|null), colMax:(number|null)}|null}
+ * @returns {{belowMin:boolean, aboveMax:boolean, colMin:(number|null), colMax:(number|null), estimated:boolean}|null}
  *   Warning descriptor, or null when nothing would be clamped.
  */
 export function getDistributionRangeWarning(distribution, params, colMin, colMax) {
   if (colMin == null && colMax == null) return null;
-  if (distribution !== 'uniform' && distribution !== 'triangular') return null;
   const p = params || {};
-  const lo = p.min != null && isFinite(p.min) ? p.min : null;
-  const hi = p.max != null && isFinite(p.max) ? p.max : null;
+
+  let lo = null;
+  let hi = null;
+  let estimated = false;
+
+  if (distribution === 'uniform' || distribution === 'triangular') {
+    lo = p.min != null && isFinite(p.min) ? p.min : null;
+    hi = p.max != null && isFinite(p.max) ? p.max : null;
+  } else {
+    const estimator = DISTRIBUTION_SPREAD_ESTIMATORS[distribution];
+    if (!estimator) return null;
+    const range = estimator(p);
+    if (!range) return null;
+    lo = isFinite(range.lo) ? range.lo : null;
+    hi = isFinite(range.hi) ? range.hi : null;
+    estimated = true;
+  }
+
   if (lo == null && hi == null) return null;
   const belowMin = colMin != null && lo != null && lo < colMin;
   const aboveMax = colMax != null && hi != null && hi > colMax;
@@ -454,7 +617,8 @@ export function getDistributionRangeWarning(distribution, params, colMin, colMax
     belowMin,
     aboveMax,
     colMin: colMin != null ? colMin : null,
-    colMax: colMax != null ? colMax : null
+    colMax: colMax != null ? colMax : null,
+    estimated
   };
 }
 

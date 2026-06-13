@@ -2989,7 +2989,15 @@ function showDemoDataDialog(st) {
               return;
             }
             let msg;
-            if (w.belowMin && w.aboveMax) {
+            if (w.estimated) {
+              if (w.belowMin && w.aboveMax) {
+                msg = tf('relation.demo.range_warning_estimate_both', { min: w.colMin, max: w.colMax });
+              } else if (w.aboveMax) {
+                msg = tf('relation.demo.range_warning_estimate_above', { max: w.colMax });
+              } else {
+                msg = tf('relation.demo.range_warning_estimate_below', { min: w.colMin });
+              }
+            } else if (w.belowMin && w.aboveMax) {
               msg = tf('relation.demo.range_warning_both', { min: w.colMin, max: w.colMax });
             } else if (w.aboveMax) {
               msg = tf('relation.demo.range_warning_above', { max: w.colMax });
