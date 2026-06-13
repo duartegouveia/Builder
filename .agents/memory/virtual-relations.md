@@ -85,3 +85,13 @@ branch — same skip rules (id, match key, null/unmapped, equal values) — retu
 `previewUpdates(prepared)` (de-dupes by relationName+recordId); `finalizeImport`
 gates `commitImport` behind a per-field diff confirm dialog when updates exist. Keep
 the two branches' skip rules in lockstep or the preview will mis-count.
+
+**ID-less record identity:** source relations without an id column would collapse
+every record to `recordId=null`, so deselecting one in the overwrite dialog spared
+them all. `recordOverwriteId(idIdx,row,rowIdx)` is the single identity source for the
+allowlist — id value when present, else `'@idx:'+sourceItemsIndex`. previewVirtualUpdate
+and createVirtualRecord's upsert branch BOTH call it (both now use `findIndex` to get
+the index), so preview and write-back agree. The index is stable across a batch
+because import only mutates-in-place + appends (never reorders/deletes). The `@idx:`
+prefix is NUL-free (survives the dialog's data-testid/innerHTML round-trip) and only
+used when there's no id column at all (no collision with real ids).

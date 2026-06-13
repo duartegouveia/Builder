@@ -70,6 +70,29 @@ function idColumnIndex(resolved) {
 }
 
 /**
+ * Stable identity for an overwritable source record, used to build the
+ * per-record/per-column overwrite allowlist key (see {@link overwriteKey}).
+ *
+ * With an id column the id value identifies the record. WITHOUT one, every
+ * ID-less record would otherwise collapse to the same identity (`null`), so
+ * deselecting one such record in the overwrite-confirm dialog would spare every
+ * other ID-less record of that relation. We fall back to the record's position in
+ * the source `items` array, which is stable across an import batch: the upsert
+ * only mutates matched rows in place and appends brand-new ones — it never
+ * reorders or deletes — so a pre-existing record keeps its index between the
+ * dry-run preview and the commit. The `@idx:` prefix keeps the synthetic id in a
+ * namespace distinct from any real id (only used when there is no id column at
+ * all) and free of NUL separators so it survives DOM round-trips.
+ * @param {number} idIdx - Index of the id column, or < 0 when there is none.
+ * @param {Array} row - The matched source record.
+ * @param {number} rowIdx - The record's position in the source `items` array.
+ * @returns {*}
+ */
+function recordOverwriteId(idIdx, row, rowIdx) {
+  return idIdx >= 0 ? row[idIdx] : ('@idx:' + rowIdx);
+}
+
+/**
  * Finds the currently-open relation instance (if any) for a relation name so it
  * can be re-rendered and have its pending sync ops recomputed after write-back.
  * @param {string} relationName
@@ -678,7 +701,8 @@ export function getVirtualSegmentChoices(rel) {
  * Builds the canonical key identifying one overwritable (record, column) pair so
  * the overwrite-confirmation dialog and the upsert write-back agree on exactly
  * which changes the user allowed. Must match how {@link previewVirtualUpdate}
- * reports records/columns (recordId from the id column, column from
+ * reports records/columns (recordId from {@link recordOverwriteId} — the id
+ * column value, or the source row index for ID-less relations — and column from
  * `sourceColName`).
  * @param {string} relationName
  * @param {*} recordId
@@ -744,14 +768,17 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
         if (cp.segmentId === seg.id && cp.sourceColIdx === matchColIdx) { matchVal = virtualRow[c]; haveMatchVal = true; }
       });
       if (haveMatchVal && matchVal != null && String(matchVal) !== '') {
-        const existing = srcRel.items.find(r => String(r[matchColIdx] ?? '') === String(matchVal));
+        const existingIdx = srcRel.items.findIndex(r => String(r[matchColIdx] ?? '') === String(matchVal));
+        const existing = existingIdx >= 0 ? srcRel.items[existingIdx] : null;
         if (existing) {
           let updated = false;
           // Upsert: optionally overwrite the matched record's other editable
           // columns with the imported values. Only columns that actually carry
           // an imported value are written, so unmapped fields are left intact.
           if (choice.update) {
-            const recId = idIdx >= 0 ? existing[idIdx] : null;
+            // Identity must agree with previewVirtualUpdate (which builds the
+            // overwrite allowlist) — including the ID-less fallback to row index.
+            const recId = recordOverwriteId(idIdx, existing, existingIdx);
             v.colProv.forEach((cp, c) => {
               if (cp.segmentId !== seg.id || !cp.editable) return;
               if (cp.sourceColIdx === idIdx) return;       // never touch the id
@@ -902,8 +929,9 @@ export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
     });
     if (!(haveMatchVal && matchVal != null && String(matchVal) !== '')) continue;
 
-    const existing = srcRel.items.find(r => String(r[matchColIdx] ?? '') === String(matchVal));
-    if (!existing) continue;
+    const existingIdx = srcRel.items.findIndex(r => String(r[matchColIdx] ?? '') === String(matchVal));
+    if (existingIdx < 0) continue;
+    const existing = srcRel.items[existingIdx];
 
     // Compute the would-be changes using the SAME rules as createVirtualRecord's
     // upsert branch: skip the id, skip the (already-equal) match key, skip unmapped
@@ -921,7 +949,10 @@ export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
     });
 
     if (changes.length > 0) {
-      updates.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, changes });
+      // Identity must agree with createVirtualRecord's upsert branch (which checks
+      // the allowlist) — including the ID-less fallback to row index so each
+      // ID-less record is tracked individually in the overwrite dialog.
+      updates.push({ relationName: seg.relationName, recordId: recordOverwriteId(idIdx, existing, existingIdx), changes });
     }
   }
 
