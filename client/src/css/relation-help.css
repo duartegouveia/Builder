@@ -2758,6 +2758,28 @@
   padding-left: var(--space-2);
   margin-left: var(--space-1);
 }
+.structure-bundle-member-options {
+  border-left: 2px solid var(--border);
+  padding-left: var(--space-2);
+  margin-left: var(--space-1);
+  margin-top: var(--space-2);
+}
+.structure-bundle-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+.structure-bundle-option-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.structure-bundle-option-value,
+.structure-bundle-option-label {
+  flex: 1;
+  min-width: 0;
+}
 
 .structure-mk-list {
   grid-column: 1 / -1;

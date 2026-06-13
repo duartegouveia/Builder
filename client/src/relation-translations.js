@@ -3349,6 +3349,12 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.member_down": { pt: "Mover para baixo", en: "Move down", es: "Mover abajo", fr: "Descendre", it: "Sposta giù", de: "Nach unten" },
   "relation.structure.member_remove": { pt: "Remover membro", en: "Remove member", es: "Eliminar miembro", fr: "Supprimer le membre", it: "Rimuovi membro", de: "Mitglied entfernen" },
   "relation.structure.member_sub": { pt: "Sub-membros", en: "Sub-members", es: "Sub-miembros", fr: "Sous-membres", it: "Sotto-membri", de: "Unter-Mitglieder" },
+  "relation.structure.member_options": { pt: "Opções da lista", en: "Dropdown choices", es: "Opciones de la lista", fr: "Choix de la liste", it: "Opzioni dell'elenco", de: "Auswahloptionen" },
+  "relation.structure.member_option_value": { pt: "Valor", en: "Value", es: "Valor", fr: "Valeur", it: "Valore", de: "Wert" },
+  "relation.structure.member_option_label": { pt: "Rótulo", en: "Label", es: "Etiqueta", fr: "Libellé", it: "Etichetta", de: "Beschriftung" },
+  "relation.structure.member_option_add": { pt: "+ Adicionar opção", en: "+ Add choice", es: "+ Añadir opción", fr: "+ Ajouter un choix", it: "+ Aggiungi opzione", de: "+ Auswahl hinzufügen" },
+  "relation.structure.member_option_remove": { pt: "Remover opção", en: "Remove choice", es: "Eliminar opción", fr: "Supprimer le choix", it: "Rimuovi opzione", de: "Auswahl entfernen" },
+  "relation.structure.no_options": { pt: "Sem opções", en: "No choices", es: "Sin opciones", fr: "Aucun choix", it: "Nessuna opzione", de: "Keine Auswahl" },
   "relation.structure.element_kind": { pt: "Tipo do elemento", en: "Element kind", es: "Tipo de elemento", fr: "Type d'élément", it: "Tipo elemento", de: "Elementart" },
 
   "relation.structure.virt_editable": { pt: "editável → {src}", en: "editable → {src}", es: "editable → {src}", fr: "modifiable → {src}", it: "modificabile → {src}", de: "bearbeitbar → {src}" },

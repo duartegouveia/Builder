@@ -2553,7 +2553,12 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
           if (!isBundle && k === m.attribute_kind) o.selected = true;
           kindSel.appendChild(o);
         });
-        kindSel.addEventListener('change', () => { members[mi].attribute_kind = kindSel.value; save(); });
+        kindSel.addEventListener('change', () => {
+          members[mi].attribute_kind = kindSel.value;
+          if (kindSel.value !== 'select') delete members[mi].options;
+          save();
+          renderMembers();
+        });
         head.appendChild(kindSel);
 
         const upBtn = document.createElement('button');
@@ -2631,6 +2636,90 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         flags.appendChild(nestLabel);
 
         card.appendChild(flags);
+
+        if (!isBundle && m.attribute_kind === 'select') {
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'structure-bundle-member-options';
+          const optsLbl = document.createElement('div');
+          optsLbl.className = 'structure-section-hint';
+          optsLbl.textContent = t('relation.structure.member_options');
+          optsWrap.appendChild(optsLbl);
+
+          const optsList = document.createElement('div');
+          optsList.className = 'structure-bundle-option-list';
+          optsWrap.appendChild(optsList);
+
+          const renderOptions = () => {
+            optsList.innerHTML = '';
+            const pairs = (members[mi].options && typeof members[mi].options === 'object')
+              ? Object.entries(members[mi].options) : [];
+            if (pairs.length === 0) {
+              const empty = document.createElement('div');
+              empty.className = 'structure-fv-empty';
+              empty.textContent = t('relation.structure.no_options');
+              optsList.appendChild(empty);
+            }
+            // Edit a snapshot array of [value, label] pairs, then rebuild the
+            // map so blank/duplicate values during typing don't drop entries.
+            const arr = pairs.map(([v, l]) => [v, l]);
+            const commit = () => {
+              const map = {};
+              arr.forEach(([v, l]) => { if (v !== '') map[v] = l; });
+              members[mi].options = map;
+              save();
+            };
+            arr.forEach((pair, oi) => {
+              const row = document.createElement('div');
+              row.className = 'structure-bundle-option-row';
+
+              const valInput = document.createElement('input');
+              valInput.type = 'text';
+              valInput.className = 'structure-bundle-option-value';
+              valInput.placeholder = t('relation.structure.member_option_value');
+              valInput.value = pair[0];
+              valInput.addEventListener('input', () => { arr[oi][0] = valInput.value; commit(); });
+              row.appendChild(valInput);
+
+              const labInput = document.createElement('input');
+              labInput.type = 'text';
+              labInput.className = 'structure-bundle-option-label';
+              labInput.placeholder = t('relation.structure.member_option_label');
+              labInput.value = pair[1];
+              labInput.addEventListener('input', () => { arr[oi][1] = labInput.value; commit(); });
+              row.appendChild(labInput);
+
+              const delOpt = document.createElement('button');
+              delOpt.type = 'button';
+              delOpt.className = 'structure-fv-del';
+              delOpt.textContent = '✕';
+              delOpt.title = t('relation.structure.member_option_remove');
+              delOpt.addEventListener('click', () => { arr.splice(oi, 1); commit(); renderOptions(); });
+              row.appendChild(delOpt);
+
+              optsList.appendChild(row);
+            });
+          };
+          renderOptions();
+
+          const addOpt = document.createElement('button');
+          addOpt.type = 'button';
+          addOpt.className = 'structure-fv-add';
+          addOpt.textContent = t('relation.structure.member_option_add');
+          addOpt.addEventListener('click', () => {
+            if (!members[mi].options || typeof members[mi].options !== 'object') members[mi].options = {};
+            // Stage a blank key so the new row renders; commit() ignores empty values until filled.
+            const map = { ...members[mi].options };
+            let key = '';
+            while (key in map) key += ' ';
+            map[key] = '';
+            members[mi].options = map;
+            save();
+            renderOptions();
+          });
+          optsWrap.appendChild(addOpt);
+
+          card.appendChild(optsWrap);
+        }
 
         if (isBundle) {
           const subWrap = document.createElement('div');
