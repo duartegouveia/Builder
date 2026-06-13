@@ -125,6 +125,105 @@ function makeIdJoinWorld() {
   return { rel: built.relation, entities };
 }
 
+/**
+ * Person ⋈ Contact joined on TWO value columns at once:
+ *   Person.first_name == Contact.first  AND  Person.last_name == Contact.last
+ * (a composite VALUE join, every join column editable on both sides). Ada has
+ * two contacts so her Person record is shared by two composite rows, letting us
+ * confirm a cascade reaches every linked record. Returns { rel, entities }.
+ */
+function makeCompositeValueJoinWorld() {
+  const Person = {
+    pot: 'relation',
+    name: 'Person',
+    columns: { id: 'id', first_name: 'string', last_name: 'string' },
+    items: [
+      [1, 'Ada', 'Lovelace'],
+      [2, 'Alan', 'Turing'],
+    ],
+    log: [],
+  };
+  const Contact = {
+    pot: 'relation',
+    name: 'Contact',
+    columns: { id: 'id', first: 'string', last: 'string', phone: 'string' },
+    items: [
+      [10, 'Ada', 'Lovelace', '111'],
+      [11, 'Ada', 'Lovelace', '222'],
+      [20, 'Alan', 'Turing', '333'],
+    ],
+    log: [],
+  };
+  const entities = { Person, Contact };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  // Person cols: id=0, first_name=1, last_name=2. Contact cols: first=1, last=2.
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'inner',
+      withRelation: 'Contact',
+      onColumns: [
+        { left: 1, right: 1 },
+        { left: 2, right: 2 },
+      ],
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Person), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/**
+ * Person ⋈ Account joined on TWO columns where one counterpart is editable and
+ * the other is the read-only id:
+ *   Person.id == Account.person_id  (left side is the read-only id column)
+ *   Person.last_name == Account.surname  (both editable)
+ * Used to confirm that, within ONE composite join, editing the value column
+ * cascades while editing the column paired to the id reports a broken link.
+ * Returns { rel, entities }.
+ */
+function makeCompositeIdJoinWorld() {
+  const Person = {
+    pot: 'relation',
+    name: 'Person',
+    columns: { id: 'id', last_name: 'string' },
+    items: [
+      [1, 'Lovelace'],
+      [2, 'Turing'],
+    ],
+    log: [],
+  };
+  const Account = {
+    pot: 'relation',
+    name: 'Account',
+    columns: { id: 'id', person_id: 'int', surname: 'string', balance: 'number' },
+    items: [
+      [10, 1, 'Lovelace', 500],
+      [20, 2, 'Turing', 900],
+    ],
+    log: [],
+  };
+  const entities = { Person, Account };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  // Person cols: id=0, last_name=1. Account cols: person_id=1, surname=2.
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'inner',
+      withRelation: 'Account',
+      onColumns: [
+        { left: 0, right: 1 },
+        { left: 1, right: 2 },
+      ],
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Person), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
 /** Finds the virtual column index for a (segmentId, sourceColName) pair. */
 function colIndex(rel, segmentId, sourceColName) {
   return rel._virtual.colProv.findIndex(
@@ -294,4 +393,140 @@ test('describeVirtualJoinKeyEdit returns isJoinKey:false for a normal column', (
   const info = describeVirtualJoinKeyEdit(rel, aliceRow, totalCol);
   assert.equal(info.isJoinKey, false);
   assert.equal(info.pairs.length, 0);
+});
+
+// --- Composite (multi-column) joins ----------------------------------------
+
+test('getVirtualJoinKeyLinks pairs each column of a two-column join independently', () => {
+  const { rel } = makeCompositeValueJoinWorld();
+  const firstNameCol = colIndex(rel, 0, 'first_name');
+  const lastNameCol = colIndex(rel, 0, 'last_name');
+  const contactFirstCol = colIndex(rel, 1, 'first');
+  const contactLastCol = colIndex(rel, 1, 'last');
+  const phoneCol = colIndex(rel, 1, 'phone');
+
+  // Each join column links ONLY to its own counterpart, not the other mapping.
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, firstNameCol), [{ pairedColIdx: contactFirstCol }]);
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, lastNameCol), [{ pairedColIdx: contactLastCol }]);
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, contactFirstCol), [{ pairedColIdx: firstNameCol }]);
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, contactLastCol), [{ pairedColIdx: lastNameCol }]);
+  // A non-join column has no links.
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, phoneCol), []);
+});
+
+test('editing the first join column of a composite join cascades to every linked record', () => {
+  const { rel, entities } = makeCompositeValueJoinWorld();
+  const firstNameCol = colIndex(rel, 0, 'first_name');
+  const lastNameCol = colIndex(rel, 0, 'last_name');
+  const contactFirstCol = colIndex(rel, 1, 'first');
+  const contactLastCol = colIndex(rel, 1, 'last');
+  const adaRow = rel._virtual.rowProv.findIndex((rp) => rp[0] && String(rp[0].recordId) === '1');
+
+  const res = writeBackVirtualCell(rel, adaRow, firstNameCol, 'Adele');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  // Both of Ada's contacts had their `first` column updated; the other join
+  // column (`last`) was left untouched.
+  assert.equal(res.joinKeyCascaded, 2);
+  assert.deepEqual(res.joinKeyRelations, ['Contact']);
+  assert.equal(res.joinKeyBroke, false);
+
+  // Source side updated, Alan untouched.
+  assert.equal(entities.Person.items.find((r) => r[0] === 1)[1], 'Adele');
+  assert.equal(entities.Person.items.find((r) => r[0] === 2)[1], 'Alan');
+  // Linked contacts' `first` kept in sync; `last` unchanged; Alan's contact intact.
+  assert.equal(entities.Contact.items.find((r) => r[0] === 10)[1], 'Adele');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 10)[2], 'Lovelace');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 11)[1], 'Adele');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 11)[2], 'Lovelace');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 20)[1], 'Alan');
+
+  // The join still matches on BOTH columns for every composite row.
+  for (let r = 0; r < rel.items.length; r++) {
+    assert.equal(String(rel.items[r][firstNameCol]), String(rel.items[r][contactFirstCol]));
+    assert.equal(String(rel.items[r][lastNameCol]), String(rel.items[r][contactLastCol]));
+  }
+});
+
+test('editing the second join column of a composite join cascades to every linked record', () => {
+  const { rel, entities } = makeCompositeValueJoinWorld();
+  const firstNameCol = colIndex(rel, 0, 'first_name');
+  const lastNameCol = colIndex(rel, 0, 'last_name');
+  const contactFirstCol = colIndex(rel, 1, 'first');
+  const contactLastCol = colIndex(rel, 1, 'last');
+  const adaRow = rel._virtual.rowProv.findIndex((rp) => rp[0] && String(rp[0].recordId) === '1');
+
+  const res = writeBackVirtualCell(rel, adaRow, lastNameCol, 'King');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  assert.equal(res.joinKeyCascaded, 2);
+  assert.deepEqual(res.joinKeyRelations, ['Contact']);
+  assert.equal(res.joinKeyBroke, false);
+
+  // Source side updated; the other join column (`first`) left untouched.
+  assert.equal(entities.Person.items.find((r) => r[0] === 1)[2], 'King');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 10)[2], 'King');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 10)[1], 'Ada');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 11)[2], 'King');
+  assert.equal(entities.Contact.items.find((r) => r[0] === 11)[1], 'Ada');
+  // Alan's contact untouched.
+  assert.equal(entities.Contact.items.find((r) => r[0] === 20)[2], 'Turing');
+
+  // Both join columns still consistent across every composite row.
+  for (let r = 0; r < rel.items.length; r++) {
+    assert.equal(String(rel.items[r][firstNameCol]), String(rel.items[r][contactFirstCol]));
+    assert.equal(String(rel.items[r][lastNameCol]), String(rel.items[r][contactLastCol]));
+  }
+
+  // A cascade write-back was logged on the linked relation for both contacts.
+  const cascadeLog = entities.Contact.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
+  assert.equal(cascadeLog.length, 2);
+});
+
+test('in a composite join, the value-key column cascades but the id-paired column breaks', () => {
+  const { rel, entities } = makeCompositeIdJoinWorld();
+  const surnameCol = colIndex(rel, 1, 'surname');
+  const personIdFkCol = colIndex(rel, 1, 'person_id');
+  const lastNameCol = colIndex(rel, 0, 'last_name');
+  const lovelaceRow = rel._virtual.rowProv.findIndex((rp) => rp[1] && String(rp[1].recordId) === '10');
+
+  // (a) Editing the surname (counterpart Person.last_name, editable) cascades.
+  const cascadeInfo = describeVirtualJoinKeyEdit(rel, lovelaceRow, surnameCol);
+  assert.equal(cascadeInfo.isJoinKey, true);
+  assert.equal(cascadeInfo.cascadable, true);
+  assert.equal(cascadeInfo.breaks, false);
+  assert.equal(cascadeInfo.pairs[0].relationName, 'Person');
+  assert.equal(cascadeInfo.pairs[0].sourceColName, 'last_name');
+  assert.equal(cascadeInfo.pairs[0].editable, true);
+
+  const cascadeRes = writeBackVirtualCell(rel, lovelaceRow, surnameCol, 'King');
+  assert.equal(cascadeRes.ok, true);
+  assert.equal(cascadeRes.joinKey, true);
+  assert.equal(cascadeRes.joinKeyCascaded, 1);
+  assert.equal(cascadeRes.joinKeyBroke, false);
+  assert.deepEqual(cascadeRes.joinKeyRelations, ['Person']);
+  assert.equal(entities.Account.items.find((r) => r[0] === 10)[2], 'King');
+  assert.equal(entities.Person.items.find((r) => r[0] === 1)[1], 'King');
+  // Join still consistent on the surname/last_name column.
+  assert.equal(String(rel.items[lovelaceRow][surnameCol]), String(rel.items[lovelaceRow][lastNameCol]));
+
+  // (b) Editing the FK whose counterpart is the read-only Person.id breaks.
+  const breakInfo = describeVirtualJoinKeyEdit(rel, lovelaceRow, personIdFkCol);
+  assert.equal(breakInfo.isJoinKey, true);
+  assert.equal(breakInfo.cascadable, false);
+  assert.equal(breakInfo.breaks, true);
+  assert.equal(breakInfo.pairs[0].relationName, 'Person');
+  assert.equal(breakInfo.pairs[0].sourceColName, 'id');
+  assert.equal(breakInfo.pairs[0].editable, false);
+
+  const breakRes = writeBackVirtualCell(rel, lovelaceRow, personIdFkCol, 99);
+  assert.equal(breakRes.ok, true);
+  assert.equal(breakRes.joinKey, true);
+  assert.equal(breakRes.joinKeyCascaded, 0);
+  assert.equal(breakRes.joinKeyBroke, true);
+  // The FK was written, but the read-only Person.id was NOT cascaded.
+  assert.equal(entities.Account.items.find((r) => r[0] === 10)[1], 99);
+  assert.ok(entities.Person.items.some((r) => r[0] === 1));
 });
