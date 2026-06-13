@@ -164,6 +164,8 @@ function getColumnGenerationInfo(st) { return _deps.getColumnGenerationInfo ? _d
 function getDemoGeneratorNames() { return _deps.getDemoGeneratorNames ? _deps.getDemoGeneratorNames() : []; }
 /** @returns {string[]} Names of available statistical distributions. */
 function getDistributionNames() { return _deps.getDistributionNames ? _deps.getDistributionNames() : []; }
+/** @returns {Array<Object>} Parameter specs for a given distribution. */
+function getDistributionParams(distribution) { return _deps.getDistributionParams ? _deps.getDistributionParams(distribution) : []; }
 
 /**
  * Returns the list of comparison operators available for a given column type.
@@ -2868,14 +2870,65 @@ function showDemoDataDialog(st) {
     const genNames = getDemoGeneratorNames();
 
     for (const col of info.generate) {
+      const colWrap = document.createElement('div');
+      colWrap.style.cssText = 'border-bottom:1px solid var(--border-subtle,#eee);';
+
       const item = document.createElement('div');
-      item.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:4px 0 4px 12px;border-bottom:1px solid var(--border-subtle,#eee);';
+      item.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:4px 0 4px 12px;';
 
       const nameSpan = document.createElement('span');
       nameSpan.style.cssText = 'flex:1 1 120px;color:var(--text-base,#333);';
       const kindLabel = col.bundle ? t('relation.demo.kind_bundle') : col.kind;
       nameSpan.textContent = col.name + ' (' + kindLabel + ')';
       item.appendChild(nameSpan);
+
+      // Parameter inputs container (numeric columns only); populated on distribution change.
+      const paramsBox = document.createElement('div');
+      paramsBox.style.cssText = 'display:none;flex-wrap:wrap;gap:10px;padding:6px 0 8px 24px;';
+      // colName -> { input, spec } registry for the currently shown distribution.
+      let paramInputs = {};
+
+      function renderParams() {
+        paramsBox.innerHTML = '';
+        paramInputs = {};
+        const dist = selectEl ? selectEl.value : '';
+        if (!dist || (skipBox && skipBox.checked)) {
+          paramsBox.style.display = 'none';
+          return;
+        }
+        const specs = getDistributionParams(dist);
+        if (!specs || specs.length === 0) {
+          paramsBox.style.display = 'none';
+          return;
+        }
+        paramsBox.style.display = 'flex';
+        for (const spec of specs) {
+          const field = document.createElement('label');
+          field.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-muted,#888);';
+          const lblSpan = document.createElement('span');
+          const lblKey = 'relation.demo.param_' + spec.key;
+          const lblText = t(lblKey);
+          lblSpan.textContent = (lblText && lblText !== lblKey) ? lblText : spec.key;
+          field.appendChild(lblSpan);
+
+          const inp = document.createElement('input');
+          if (spec.array) {
+            inp.type = 'text';
+            inp.value = (Array.isArray(spec.default) ? spec.default : []).join(', ');
+            inp.style.cssText = 'width:130px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+          } else {
+            inp.type = 'number';
+            inp.value = String(spec.default);
+            inp.step = spec.integer ? '1' : 'any';
+            if (spec.min != null) inp.min = String(spec.min);
+            if (spec.max != null) inp.max = String(spec.max);
+            inp.style.cssText = 'width:84px;font-size:12px;padding:3px 4px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;box-sizing:border-box;';
+          }
+          field.appendChild(inp);
+          paramInputs[spec.key] = { input: inp, spec };
+          paramsBox.appendChild(field);
+        }
+      }
 
       let selectEl = null;
       if (col.numeric && distNames.length > 0) {
@@ -2893,6 +2946,7 @@ function showDemoDataDialog(st) {
           o.textContent = (label && label !== 'relation.demo.distribution_' + d) ? label : d;
           selectEl.appendChild(o);
         }
+        selectEl.addEventListener('change', renderParams);
         item.appendChild(selectEl);
       } else if (col.stringish && genNames.length > 0) {
         selectEl = document.createElement('select');
@@ -2925,15 +2979,40 @@ function showDemoDataDialog(st) {
 
       skipBox.addEventListener('change', () => {
         if (selectEl) selectEl.disabled = skipBox.checked;
+        if (col.numeric) renderParams();
       });
 
       colControls[col.name] = function getConfig() {
         if (skipBox.checked) return { skip: true };
         if (!selectEl || !selectEl.value) return null;
-        return col.numeric ? { distribution: selectEl.value } : { fn: selectEl.value };
+        if (!col.numeric) return { fn: selectEl.value };
+        const cfg = { distribution: selectEl.value };
+        const params = {};
+        let hasParams = false;
+        for (const key in paramInputs) {
+          const { input, spec } = paramInputs[key];
+          if (spec.array) {
+            const arr = String(input.value).split(',')
+              .map(s => parseFloat(s.trim()))
+              .filter(n => !isNaN(n) && isFinite(n));
+            params[key] = arr.length > 0 ? arr : (Array.isArray(spec.default) ? spec.default.slice() : []);
+          } else {
+            let v = parseFloat(input.value);
+            if (isNaN(v) || !isFinite(v)) v = spec.default;
+            if (spec.min != null && v < spec.min) v = spec.min;
+            if (spec.max != null && v > spec.max) v = spec.max;
+            if (spec.integer) v = Math.round(v);
+            params[key] = v;
+          }
+          hasParams = true;
+        }
+        if (hasParams) cfg.params = params;
+        return cfg;
       };
 
-      genSection.appendChild(item);
+      colWrap.appendChild(item);
+      if (col.numeric) colWrap.appendChild(paramsBox);
+      genSection.appendChild(colWrap);
     }
     dialog.appendChild(genSection);
   }

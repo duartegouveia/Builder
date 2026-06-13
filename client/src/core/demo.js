@@ -250,6 +250,86 @@ const DISTRIBUTION_GENERATORS = {
 };
 
 /**
+ * Per-distribution parameter metadata. Drives the demo-dialog UI: which numeric
+ * inputs to reveal when a distribution is chosen, their default values, and the
+ * validation bounds applied to user-entered values.
+ *
+ * Each entry is an ordered list of parameter specs:
+ * - `key`: parameter name (matches the key read by the matching DISTRIBUTION_GENERATORS fn).
+ * - `default`: the generator's built-in default (kept in sync with the generators above).
+ * - `min`/`max` (optional): inclusive validation bounds for user input.
+ * - `integer` (optional): true when the value must be a whole number.
+ * - `array` (optional): true when the value is a comma-separated list of numbers
+ *   (currently only `polynomial.coefficients`).
+ *
+ * The i18n label for each parameter is resolved by the UI from `relation.demo.param_<key>`.
+ *
+ * @const {Object.<string, Array<{key:string, default:(number|number[]), min?:number, max?:number, integer?:boolean, array?:boolean}>>}
+ */
+const DISTRIBUTION_PARAMS = {
+  uniform: [
+    { key: 'min', default: 0 },
+    { key: 'max', default: 100 }
+  ],
+  normal: [
+    { key: 'mean', default: 0 },
+    { key: 'stddev', default: 1, min: 0 }
+  ],
+  lognormal: [
+    { key: 'mu', default: 0 },
+    { key: 'sigma', default: 1, min: 0 }
+  ],
+  exponential: [
+    { key: 'lambda', default: 1, min: 0.0001 }
+  ],
+  poisson: [
+    { key: 'lambda', default: 1, min: 0.0001 }
+  ],
+  binomial: [
+    { key: 'n', default: 10, min: 1, integer: true },
+    { key: 'p', default: 0.5, min: 0, max: 1 }
+  ],
+  beta: [
+    { key: 'alpha', default: 2, min: 0.0001 },
+    { key: 'beta', default: 5, min: 0.0001 }
+  ],
+  gamma: [
+    { key: 'shape', default: 2, min: 0.0001 },
+    { key: 'scale', default: 1, min: 0.0001 }
+  ],
+  weibull: [
+    { key: 'shape', default: 1, min: 0.0001 },
+    { key: 'scale', default: 1, min: 0.0001 }
+  ],
+  pareto: [
+    { key: 'alpha', default: 1, min: 0.0001 },
+    { key: 'xmin', default: 1, min: 0.0001 }
+  ],
+  cauchy: [
+    { key: 'location', default: 0 },
+    { key: 'scale', default: 1, min: 0.0001 }
+  ],
+  chi_squared: [
+    { key: 'k', default: 2, min: 1, integer: true }
+  ],
+  student_t: [
+    { key: 'nu', default: 5, min: 1, integer: true }
+  ],
+  triangular: [
+    { key: 'min', default: 0 },
+    { key: 'max', default: 1 },
+    { key: 'mode', default: 0.5 }
+  ],
+  zipf: [
+    { key: 's', default: 1, min: 0.0001 },
+    { key: 'N', default: 100, min: 1, integer: true }
+  ],
+  polynomial: [
+    { key: 'coefficients', default: [0, 1], array: true }
+  ]
+};
+
+/**
  * Generates a Gamma-distributed random variate using the Marsaglia-Tsang method.
  * For shape < 1, uses the identity: Gamma(a) = Gamma(a+1) * U^(1/a).
  * Contains an infinite loop with rejection sampling — always terminates in practice
@@ -962,11 +1042,12 @@ function applyLengthConstraints(value, att, kind) {
  * @param {string} distribution - Distribution name (key of DISTRIBUTION_GENERATORS).
  * @param {Object} att - Attribute definition (for min/max/decimal hints).
  * @param {string} kind - Numeric kind.
+ * @param {Object} [params] - Distribution-specific parameter overrides (mean, stddev, etc.).
  * @returns {*} Generated value in the kind's expected format.
  */
-function generateNumberWithDistribution(distribution, att, kind) {
+function generateNumberWithDistribution(distribution, att, kind, params) {
   const overrideAtt = Object.assign({}, att, {
-    demo_data_distributions: [{ type: distribution, params: {}, weight: 1 }]
+    demo_data_distributions: [{ type: distribution, params: params || {}, weight: 1 }]
   });
   const res = generateNumberFromDistributions(overrideAtt);
   const numeric = (res && typeof res === 'object' && 'value' in res) ? res.value : res;
@@ -993,6 +1074,22 @@ export function getDemoGeneratorNames() {
  */
 export function getDistributionNames() {
   return Object.keys(DISTRIBUTION_GENERATORS);
+}
+
+/**
+ * Returns the parameter metadata for a given distribution, so the demo dialog can
+ * reveal the relevant inputs (with defaults and validation bounds) when that
+ * distribution is selected. Returns a deep-ish copy so callers can mutate freely.
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_PARAMS).
+ * @returns {Array<{key:string, default:(number|number[]), min?:number, max?:number, integer?:boolean, array?:boolean}>}
+ *   Ordered parameter specs, or an empty array if the distribution is unknown.
+ */
+export function getDistributionParams(distribution) {
+  const specs = DISTRIBUTION_PARAMS[distribution];
+  if (!specs) return [];
+  return specs.map(s => Object.assign({}, s, {
+    default: Array.isArray(s.default) ? s.default.slice() : s.default
+  }));
 }
 
 /**
@@ -1081,14 +1178,15 @@ export function getColumnGenerationInfo(st) {
  * - Custom functions from `DEMO_CUSTOM_FN_REGISTRY` are invoked when `demo_data_fn` matches.
  *
  * Per-column configuration (`columnConfig`) lets the caller override generation
- * for individual columns: `{ [colName]: { skip?:boolean, fn?:string, distribution?:string } }`.
+ * for individual columns: `{ [colName]: { skip?:boolean, fn?:string, distribution?:string, params?:Object } }`.
  * - `skip`: leave the column empty.
  * - `fn`: use a named generator from DEMO_CUSTOM_FN_REGISTRY (string-like columns).
  * - `distribution`: drive a numeric column from the named statistical distribution.
+ * - `params`: distribution-specific parameter overrides (e.g. {mean, stddev}); see DISTRIBUTION_PARAMS.
  *
  * @param {Object} st - The relation state object with `relation.columns` and `relation.items`.
  * @param {number} count - Number of rows to generate.
- * @param {Object<string, {skip?:boolean, fn?:string, distribution?:string}>} [columnConfig] - Optional per-column overrides.
+ * @param {Object<string, {skip?:boolean, fn?:string, distribution?:string, params?:Object}>} [columnConfig] - Optional per-column overrides.
  * @returns {Array<Array>} Array of generated rows (each row is an array of cell values).
  */
 export function generateDemoDataForEntity(st, count, columnConfig) {
@@ -1180,7 +1278,7 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
 
       // Per-column distribution override for numeric columns.
       if (cfg.distribution && NUMERIC_DEMO_KINDS.has(kind) && DISTRIBUTION_GENERATORS[cfg.distribution]) {
-        row[i] = generateNumberWithDistribution(cfg.distribution, att, kind);
+        row[i] = generateNumberWithDistribution(cfg.distribution, att, kind, cfg.params);
         continue;
       }
 
