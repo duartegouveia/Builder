@@ -54,6 +54,13 @@ export function serveStatic(app) {
       }
     }
     
+    if (url === "/validate.html" || url.startsWith("/validate.html?")) {
+      const validatePath = path.resolve(distPath, "validate.html");
+      if (fs.existsSync(validatePath)) {
+        return res.sendFile(validatePath);
+      }
+    }
+    
     res.sendFile(path.resolve(distPath, "relation.html"));
   });
 }

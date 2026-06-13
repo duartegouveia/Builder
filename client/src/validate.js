@@ -1,0 +1,212 @@
+/**
+ * @file client/src/validate.js — In-app model validation page.
+ *
+ * Lets a domain expert paste or upload the JSON of a model and validate it via
+ * POST /api/validate. Renders the válido/inválido result with errors (🔴),
+ * warnings (🟡) and info (🔵) grouped per relation, including each issue's
+ * "caminho". No validation logic lives here — it all runs server-side.
+ */
+
+const $ = (sel) => document.querySelector(sel);
+
+const elInput = $('#json-input');
+const elFile = $('#file-input');
+const elResults = $('#results');
+const elInputError = $('#input-error');
+const btnValidate = $('#btn-validate');
+const btnExample = $('#btn-example');
+const btnClear = $('#btn-clear');
+
+const ICONS = { erros: '🔴', avisos: '🟡', informacoes: '🔵' };
+
+/** Shows an input-level error message above the results. */
+function showInputError(msg) {
+  elInputError.textContent = msg;
+  elInputError.hidden = false;
+}
+
+/** Clears the input-level error message. */
+function clearInputError() {
+  elInputError.textContent = '';
+  elInputError.hidden = true;
+}
+
+/** Escapes a value for safe insertion as text content. */
+function esc(value) {
+  const div = document.createElement('div');
+  div.textContent = value == null ? '' : String(value);
+  return div.innerHTML;
+}
+
+/** Builds the <li> markup for a list of issues of one severity. */
+function renderIssues(issues, severity) {
+  return issues
+    .map((issue) => `
+      <li class="validate-issue">
+        <span class="validate-issue-icon" aria-hidden="true">${ICONS[severity]}</span>
+        <span class="validate-issue-body">
+          <span class="validate-issue-msg">${esc(issue.mensagem)}</span>
+          ${issue.caminho ? `<span class="validate-issue-path">${esc(issue.caminho)}</span>` : ''}
+        </span>
+      </li>`)
+    .join('');
+}
+
+/** Renders one relation's report card. */
+function renderRelation(rel) {
+  const erros = rel.erros || [];
+  const avisos = rel.avisos || [];
+  const info = rel.informacoes || [];
+  const total = erros.length + avisos.length + info.length;
+
+  const body = total === 0
+    ? '<div class="validate-relation-ok">Sem problemas encontrados. ✅</div>'
+    : `<ul class="validate-issue-list">
+        ${renderIssues(erros, 'erros')}
+        ${renderIssues(avisos, 'avisos')}
+        ${renderIssues(info, 'informacoes')}
+      </ul>`;
+
+  const statusClass = rel.valido ? 'is-valid' : 'is-invalid';
+  const statusText = rel.valido ? 'Válida' : 'Inválida';
+
+  return `
+    <div class="validate-relation" data-testid="card-relation">
+      <div class="validate-relation-header">
+        <span class="validate-relation-name"><code>${esc(rel.nome)}</code></span>
+        <span class="validate-relation-status ${statusClass}">${statusText}</span>
+      </div>
+      ${body}
+    </div>`;
+}
+
+/** Renders the full result returned by /api/validate. */
+function renderResult(result) {
+  if (result.mensagem && (!result.relacoes || result.relacoes.length === 0)) {
+    elResults.innerHTML = `<div class="card"><div class="validate-empty" data-testid="text-empty">${esc(result.mensagem)}</div></div>`;
+    return;
+  }
+
+  const resumo = result.resumo || { relacoes: 0, erros: 0, avisos: 0, informacoes: 0 };
+  const statusClass = result.valido ? 'is-valid' : 'is-invalid';
+  const statusIcon = result.valido ? '✅' : '❌';
+  const statusText = result.valido ? 'Modelo válido' : 'Modelo inválido';
+
+  const summary = `
+    <div class="validate-summary" data-testid="summary-result">
+      <span class="validate-status ${statusClass}" data-testid="text-overall-status">
+        <span aria-hidden="true">${statusIcon}</span> ${statusText}
+      </span>
+      <div class="validate-counts">
+        <span class="validate-chip">${resumo.relacoes} relation(s)</span>
+        <span class="validate-chip chip-error" data-testid="chip-erros">🔴 ${resumo.erros} erro(s)</span>
+        <span class="validate-chip chip-warning" data-testid="chip-avisos">🟡 ${resumo.avisos} aviso(s)</span>
+        <span class="validate-chip chip-info" data-testid="chip-informacoes">🔵 ${resumo.informacoes} info</span>
+      </div>
+    </div>`;
+
+  const cards = (result.relacoes || []).map(renderRelation).join('');
+  elResults.innerHTML = summary + cards;
+}
+
+/** Renders a server-side failure (HTTP 500 etc.). */
+function renderServerError(result) {
+  const detalhe = result && result.detalhe ? `<div class="validate-issue-path">${esc(result.detalhe)}</div>` : '';
+  const erro = (result && result.erro) || 'Falha ao validar o modelo.';
+  elResults.innerHTML = `<div class="card"><div class="validate-empty">❌ ${esc(erro)}${detalhe}</div></div>`;
+}
+
+/** Validates the current textarea content. */
+async function validate() {
+  clearInputError();
+  const text = elInput.value.trim();
+  if (!text) {
+    showInputError('Cole ou carregue um JSON antes de validar.');
+    return;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(text);
+  } catch (err) {
+    showInputError('JSON inválido: ' + (err && err.message ? err.message : String(err)));
+    elResults.innerHTML = '';
+    return;
+  }
+
+  btnValidate.disabled = true;
+  const original = btnValidate.innerHTML;
+  btnValidate.textContent = 'A validar…';
+
+  try {
+    const res = await fetch('/api/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const result = await res.json();
+    if (!res.ok || result.erro) {
+      renderServerError(result);
+    } else {
+      renderResult(result);
+    }
+  } catch (err) {
+    renderServerError({ erro: 'Não foi possível contactar o servidor.', detalhe: err && err.message ? err.message : String(err) });
+  } finally {
+    btnValidate.disabled = false;
+    btnValidate.innerHTML = original;
+  }
+}
+
+/** Loads the bundled example model into the textarea. */
+async function loadExample() {
+  clearInputError();
+  btnExample.disabled = true;
+  try {
+    const res = await fetch('/api/validate/exemplo');
+    if (!res.ok) {
+      showInputError('Não foi possível carregar o exemplo.');
+      return;
+    }
+    const raw = await res.text();
+    try {
+      elInput.value = JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      elInput.value = raw;
+    }
+  } catch (err) {
+    showInputError('Não foi possível carregar o exemplo: ' + (err && err.message ? err.message : String(err)));
+  } finally {
+    btnExample.disabled = false;
+  }
+}
+
+/** Reads an uploaded file into the textarea. */
+function handleFile(file) {
+  if (!file) return;
+  clearInputError();
+  const reader = new FileReader();
+  reader.onload = () => {
+    const raw = String(reader.result || '');
+    try {
+      elInput.value = JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      elInput.value = raw;
+    }
+  };
+  reader.onerror = () => showInputError('Não foi possível ler o ficheiro.');
+  reader.readAsText(file);
+}
+
+btnValidate.addEventListener('click', validate);
+btnExample.addEventListener('click', loadExample);
+btnClear.addEventListener('click', () => {
+  elInput.value = '';
+  elResults.innerHTML = '';
+  clearInputError();
+  elInput.focus();
+});
+elFile.addEventListener('change', (e) => {
+  handleFile(e.target.files && e.target.files[0]);
+  e.target.value = '';
+});

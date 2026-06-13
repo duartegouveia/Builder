@@ -47,6 +47,7 @@ export default defineConfig({
         keyboard: path.resolve(__dirname, "client", "keyboard.html"),
         agenda: path.resolve(__dirname, "client", "agenda.html"),
         material: path.resolve(__dirname, "client", "material.html"),
+        validate: path.resolve(__dirname, "client", "validate.html"),
       },
     },
   },
