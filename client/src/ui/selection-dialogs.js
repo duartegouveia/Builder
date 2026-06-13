@@ -274,13 +274,26 @@ function setupNewButtons(dialog, instanceSt, sourceRelation, filters, onRecordCr
  * @param {Object} [options.filters] - Structural filters keyed by column name.
  * @param {boolean} [options.allow_new] - Show "New" button.
  * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
+ * @param {Set<string>} [options.excludeIds] - IDs to remove from the selectable list (e.g. invalid hierarchy parents).
  */
 export function openSelectOneDialog(st, options = {}) {
-  const { onSelect, relationData, title, filters, allow_new, allow_new_fast } = options;
+  const { onSelect, relationData, title, filters, allow_new, allow_new_fast, excludeIds } = options;
   const sourceRelation = relationData || (st && st.relation);
   const relCopy = relationData
     ? cloneRelationForSelection({ relation: relationData })
     : cloneRelationForSelection(st);
+  if (excludeIds && excludeIds.size > 0 && Array.isArray(relCopy.items) && relCopy.columns) {
+    const colNames = Object.keys(relCopy.columns);
+    let idCol = colNames.indexOf('id');
+    if (idCol < 0) idCol = colNames.indexOf('ID');
+    if (idCol < 0) idCol = colNames.findIndex(n => relCopy.columns[n] && relCopy.columns[n].type === 'id');
+    if (idCol >= 0) {
+      relCopy.items = relCopy.items.filter(item => {
+        const itemId = item[idCol] !== null && item[idCol] !== undefined ? String(item[idCol]) : '';
+        return !excludeIds.has(itemId);
+      });
+    }
+  }
   const dialogId = `select-one-${Date.now()}`;
   const dialogTitle = title || tf('relation.dialog.select_one', {count: relCopy.items.length});
   const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);

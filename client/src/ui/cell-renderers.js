@@ -103,6 +103,39 @@ function wouldCreateHierarchyCycle(st, itemId, candidateParentValue) {
 }
 
 /**
+ * @description Thin wrapper that delegates to the injected `getAllDescendantValues`.
+ * Returns an empty Set when the helper is unavailable.
+ * @param {Object} st - Relation instance state.
+ * @param {*} parentValue - The root id whose descendants (inclusive) are wanted.
+ * @returns {Set<string>} Set of descendant ids (including the root id).
+ */
+function getAllDescendantValues(st, parentValue) {
+  return _deps.getAllDescendantValues
+    ? _deps.getAllDescendantValues(st, parentValue)
+    : new Set();
+}
+
+/**
+ * @description Computes the set of record ids that must NOT be offered as a hierarchy
+ * parent for the given row, namely the row itself and all of its descendants (choosing
+ * any of them would create a circular reference). Returns null when the target column is
+ * not the configured hierarchy column, so callers can skip filtering entirely.
+ * @param {Object} st - Relation instance state.
+ * @param {number} colIdx - Column index of the association attribute being set.
+ * @param {Array} row - The row data array whose parent is being set.
+ * @returns {Set<string>|null} Ids to exclude from the picker, or null if not applicable.
+ */
+function getHierarchyParentExcludeIds(st, colIdx, row) {
+  const hierarchyColumn = st && st.rel_options && st.rel_options.hierarchy_column;
+  if (!hierarchyColumn) return null;
+  if (!st.columnNames || st.columnNames[colIdx] !== hierarchyColumn) return null;
+  if (!row) return null;
+  const selfId = row[0] === null || row[0] === undefined ? '' : String(row[0]);
+  if (selfId === '') return null;
+  return getAllDescendantValues(st, selfId);
+}
+
+/**
  * @description Guards an association-based parent selection against creating a hierarchy
  * cycle. Only applies when the target column is the configured hierarchy column. When the
  * candidate parent is the row itself or one of its descendants, shows the standard cycle
@@ -1354,12 +1387,14 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
     ? (counterpartJson.title[window.currentLang] || counterpartJson.title['en'] || counterpartJson.title['pt'] || counterpartName)
     : counterpartName;
 
+  const hierarchyRow = rowRef || st.relation.items[rowIdx];
   openSelectOneDialog(st, {
     relationData: counterpartJson,
     title: tf('relation.dialog.select_from', {name: counterpartDisplayName, count: (counterpartJson.items || []).length}),
     filters: config.filters,
     allow_new: config.allow_new,
     allow_new_fast: config.allow_new_fast,
+    excludeIds: getHierarchyParentExcludeIds(st, colIdx, hierarchyRow),
     onSelect: (selectedId) => {
       if (selectedId !== null && selectedId !== undefined) {
         const row = rowRef || st.relation.items[rowIdx];
@@ -1735,6 +1770,7 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
     openSelectOneDialog(nestedSt, {
       relationData: filteredJson,
       title: tf('relation.dialog.associate_from', {name: counterpartName, count: filteredJson.items.length}),
+      excludeIds: getHierarchyParentExcludeIds(parentSt, parentColIdx, parentRow),
       onSelect: (selectedId) => {
         if (selectedId !== null && selectedId !== undefined) {
           if (!guardAssocHierarchyCycle(parentSt, parentColIdx, parentRow, String(selectedId))) return;

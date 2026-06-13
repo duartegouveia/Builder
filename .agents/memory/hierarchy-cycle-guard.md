@@ -26,6 +26,12 @@ It runs only when `st.columnNames[colIdx] === rel_options.hierarchy_column`, and
 `openAssociationSelect` onSelect and `performAssocAdd` ('one' mode) onSelect before `addAssociationBidirectional`.
 Uses `row[0]` as the row id (consistent with how association code derives `myRowId`).
 
-**Still open:** invalid descendants are NOT hidden/disabled in the picker list (rejection-on-select only).
-Select-many association path (rebuildAssociations) is unguarded, but hierarchy parents are cardinality_max=1
-so that path doesn't apply to single-parent hierarchies.
+**Picker now also hides invalid options up front:** `openSelectOneDialog` accepts an `excludeIds` Set
+that filters those ids out of the cloned `relCopy.items` before rendering (note relation `columns` is an
+object keyed by name, not an array). `cell-renderers.js` computes the set via
+`getHierarchyParentExcludeIds(st, colIdx, row)` = `getAllDescendantValues(st, row[0])` (inclusive of the
+row itself), returning null when colIdx isn't the hierarchy column. Wired in both `openAssociationSelect`
+and `performAssocAdd` ('one'). `guardAssocHierarchyCycle` stays as the post-select safety net.
+
+**Still open:** Select-many association path (rebuildAssociations) is unguarded, but hierarchy parents are
+cardinality_max=1 so that path doesn't apply to single-parent hierarchies.
