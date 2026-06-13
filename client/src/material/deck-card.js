@@ -8,8 +8,29 @@
  * @module material/deck-card
  */
 
-import { L, tUI } from './i18n.js';
+import { getLang, L, tUI } from './i18n.js';
 import { mountDeck } from './deck-engine.js';
+import { isCompleted, toggleCompleted } from './completion.js';
+import { launchExample } from './content-registry.js';
+import { openDeckEditor } from './deck-editor.js';
+import { deleteCustomDeck, setDeckShared } from './custom-decks.js';
+import { isColleagueDeck } from './deck-source.js';
+
+/**
+ * `openHandout` lives in material.js (it renders the handout overlay, which is
+ * part of the CSS-importing hub). It is injected here to avoid an import cycle
+ * back into material.js while keeping the rest of the card builder testable.
+ * @type {(deck: object) => void}
+ */
+let openHandoutFn = () => {};
+
+/**
+ * Injects material.js-owned dependencies the card builder needs at click time.
+ * @param {{openHandout: (deck: object) => void}} deps
+ */
+export function setDeckCardDeps(deps) {
+  if (deps && typeof deps.openHandout === 'function') openHandoutFn = deps.openHandout;
+}
 
 /** Tiny DOM helper, mirroring the per-module pattern used across material/. */
 function el(tag, className, attrs) {
@@ -117,4 +138,115 @@ export function buildDeckPreview(deck, lang) {
   preview.append(text);
 
   return preview;
+}
+
+/**
+ * Builds a full deck card: title, completed/level badges, meta row (minutes and
+ * slide count), the first-slide preview, the Present/Handout/Example/Mark-done
+ * action buttons, and — for custom decks — the custom/colleague/shared badges
+ * plus the owner-only Edit/Delete/Share controls. Decks shared by another
+ * teacher (`_owned === false`) render attribution and a read-only note instead.
+ * @param {object} deck
+ * @returns {HTMLElement}
+ */
+export function buildDeckCard(deck) {
+  const lang = getLang();
+  const done = isCompleted(deck.id);
+  const card = el('div', 'mat-card' + (done ? ' is-completed' : ''), { 'data-testid': 'deck-card-' + deck.id });
+
+  const head = el('div', 'mat-card__head');
+  head.append(el('h3', 'mat-card__title', { text: L(deck.title, lang) }));
+  const badges = el('div', 'mat-card__badges');
+  if (done) {
+    badges.append(el('span', 'mat-badge mat-badge--completed', { 'data-testid': 'badge-completed-' + deck.id, text: '✓ ' + tUI('material.card.completed') }));
+  }
+  badges.append(el('span', 'mat-badge mat-badge--' + deck.level, { text: tUI('material.level.' + deck.level) }));
+  head.append(badges);
+  card.append(head);
+
+  if (deck.subtitle) card.append(el('p', 'mat-card__subtitle', { text: L(deck.subtitle, lang) }));
+
+  const metaRow = el('div', 'mat-card__meta');
+  metaRow.append(el('span', null, { text: '~' + (deck.estimatedMinutes || 0) + ' ' + tUI('material.card.minutes') }));
+  metaRow.append(el('span', 'mat-dot-sep', { text: '·' }));
+  metaRow.append(el('span', null, { text: (deck.slides ? deck.slides.length : 0) + ' ' + tUI('material.card.slides') }));
+  card.append(metaRow);
+
+  const preview = buildDeckPreview(deck, lang);
+  if (preview) card.append(preview);
+
+  const actions = el('div', 'mat-card__actions');
+  const btnPresent = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-present-' + deck.id, text: tUI('material.action.present') });
+  btnPresent.addEventListener('click', () => mountDeck(deck));
+  actions.append(btnPresent);
+
+  const btnHandout = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-handout-' + deck.id, text: tUI('material.action.handout') });
+  btnHandout.addEventListener('click', () => openHandoutFn(deck));
+  actions.append(btnHandout);
+
+  if (deck.example) {
+    const exLabel = (deck.example.label && L(deck.example.label, lang)) || tUI('material.action.example');
+    const btnExample = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-example-' + deck.id, text: exLabel });
+    btnExample.addEventListener('click', () => launchExample(deck));
+    actions.append(btnExample);
+  }
+
+  const btnDone = el('button', 'btn btn-outline btn-sm mat-card__done', {
+    type: 'button',
+    'data-testid': 'button-toggle-done-' + deck.id,
+    text: done ? tUI('material.action.mark_undone') : tUI('material.action.mark_done'),
+  });
+  btnDone.addEventListener('click', () => toggleCompleted(deck.id));
+  actions.append(btnDone);
+
+  card.append(actions);
+
+  if (deck._custom) {
+    card.classList.add('is-custom');
+    const colleague = isColleagueDeck(deck);
+    if (colleague) card.classList.add('is-colleague');
+    const head2 = card.querySelector('.mat-card__badges');
+    if (head2) {
+      if (colleague) {
+        head2.append(el('span', 'mat-badge mat-badge--colleague', { 'data-testid': 'badge-colleague-' + deck.id, text: tUI('material.editor.colleague_tag') }));
+      } else {
+        head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
+        if (deck._shared) {
+          head2.append(el('span', 'mat-badge mat-badge--shared', { 'data-testid': 'badge-shared-' + deck.id, text: tUI('material.editor.shared_tag') }));
+        }
+      }
+    }
+    // Decks shared by another teacher are read-only here: show attribution and a
+    // read-only note instead of edit/delete/share controls.
+    if (colleague) {
+      const attrib = el('div', 'mat-card__attribution', { 'data-testid': 'attribution-' + deck.id });
+      const owner = typeof deck._owner === 'string' ? deck._owner.trim() : '';
+      const who = owner
+        ? tUI('material.editor.shared_by').replace('{owner}', owner)
+        : tUI('material.editor.shared_by_unknown');
+      attrib.append(el('span', 'mat-card__attribution-who', { text: who }));
+      attrib.append(el('span', 'mat-card__attribution-note', { text: tUI('material.editor.readonly_note') }));
+      card.append(attrib);
+    }
+    // Decks shared by another teacher are read-only here: no edit/delete/share.
+    if (deck._owned !== false) {
+      const ownerRow = el('div', 'mat-card__owner');
+      const btnEdit = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-edit-' + deck.id, text: tUI('material.editor.edit') });
+      btnEdit.addEventListener('click', () => openDeckEditor(deck));
+      const btnDelete = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-delete-' + deck.id, text: tUI('material.editor.delete') });
+      btnDelete.addEventListener('click', () => {
+        if (window.confirm(tUI('material.editor.confirm_delete'))) deleteCustomDeck(deck.id);
+      });
+      const btnShare = el('button', 'btn btn-outline btn-sm', {
+        type: 'button',
+        'data-testid': 'button-share-' + deck.id,
+        text: tUI(deck._shared ? 'material.editor.unshare' : 'material.editor.share'),
+      });
+      btnShare.addEventListener('click', () => setDeckShared(deck.id, !deck._shared));
+      ownerRow.append(btnEdit, btnDelete, btnShare);
+      card.append(ownerRow);
+    }
+  }
+
+  return card;
 }

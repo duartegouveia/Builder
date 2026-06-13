@@ -8,9 +8,17 @@ description: How to unit-test the Material deck card's first-slide thumbnail / s
 `client/src/material.js` imports `./styles.css` and `./css/material.css`, so it
 cannot be imported under `node --test`. Card-preview logic that needs unit tests
 was extracted into `client/src/material/deck-card.js` (no CSS imports):
-`firstSlideImage`, `firstSlideHook`, `buildDeckPreview`. material.js imports
-`buildDeckPreview` back under the same name (import-back pattern), so call sites
-are unchanged.
+`firstSlideImage`, `firstSlideHook`, `buildDeckPreview`, and the whole-card
+`buildDeckCard`. material.js imports them back under the same names (import-back
+pattern), so call sites are unchanged.
+
+`buildDeckCard` pulls its deps straight from the sibling material/ modules
+(completion, content-registry, deck-editor, custom-decks, deck-source) — none of
+those import CSS, so they're safe in a node test. The one exception is
+`openHandout`, which still lives in material.js (it renders the handout overlay);
+it is dependency-injected via `setDeckCardDeps({ openHandout })` to avoid an
+import cycle. `getLang()` defaults to **pt**, so card text asserts the pt label
+unless you call setLang first.
 
 **Why:** the only way to test the hub-side "which slide does the thumbnail open"
 wiring without a CSS loader.
