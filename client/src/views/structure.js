@@ -2611,6 +2611,11 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
             card.appendChild(pField);
           });
 
+          makeField(card, t('relation.structure.fv_message'), 'i18n', rule.message || {}, (val) => {
+            rules[ri].message = val;
+            persist();
+          });
+
           listWrap.appendChild(card);
         });
       };

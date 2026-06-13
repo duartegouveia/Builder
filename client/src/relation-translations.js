@@ -3242,6 +3242,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.fv_pattern": { pt: "Padrão", en: "Pattern", es: "Patrón", fr: "Modèle", it: "Modello", de: "Muster" },
   "relation.structure.fv_flags": { pt: "Flags", en: "Flags", es: "Flags", fr: "Indicateurs", it: "Flag", de: "Flags" },
   "relation.structure.fv_collapse": { pt: "Colapsar espaços", en: "Collapse whitespace", es: "Colapsar espacios", fr: "Réduire les espaces", it: "Riduci spazi", de: "Leerzeichen reduzieren" },
+  "relation.structure.fv_message": { pt: "Mensagem personalizada", en: "Custom message", es: "Mensaje personalizado", fr: "Message personnalisé", it: "Messaggio personalizzato", de: "Eigene Meldung" },
 
   "relation.structure.lookup_prevent_cycles": { pt: "Impedir ciclos", en: "Prevent cycles", es: "Impedir ciclos", fr: "Empêcher les cycles", it: "Impedisci cicli", de: "Zyklen verhindern" },
   "relation.structure.lookup_exclude_self": { pt: "Excluir o próprio registo", en: "Exclude self", es: "Excluir a sí mismo", fr: "Exclure soi-même", it: "Escludi se stesso", de: "Sich selbst ausschließen" },

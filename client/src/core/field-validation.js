@@ -83,6 +83,19 @@ function makeResult(spec) {
 }
 
 /**
+ * Whether a rule carries a non-empty editor-authored custom message.
+ * A custom message can be a plain string or a `{lang: text}` i18n object;
+ * blank strings / empty objects are treated as absent so the default message
+ * (from `messageKey`) is used.
+ * @param {Object} rule
+ * @returns {boolean}
+ */
+function hasCustomMessage(rule) {
+  if (!rule || rule.message === undefined || rule.message === null) return false;
+  return resolveI18n(rule.message).trim() !== '';
+}
+
+/**
  * Whether a value counts as "empty" for validation purposes.
  * @param {*} v
  * @returns {boolean}
@@ -456,6 +469,8 @@ function evaluateColumn(st, row, colIdx, ctxBase) {
     }
     const res = fn(value, rule, ctx);
     if (!res) continue;
+    // Editor-authored custom message overrides the default; blank falls back.
+    if (hasCustomMessage(rule)) res.message = resolveI18n(rule.message);
     out.push(res);
     if (res.severity === SEVERITY.CORRECTION && res.correctedValue !== undefined && ctxBase.applyCorrections) {
       row[colIdx] = res.correctedValue;
