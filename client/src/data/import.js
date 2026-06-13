@@ -1140,7 +1140,7 @@ export function showImportDialog(st) {
     const key = 'relation.import.join_reason_' + failure.reason;
     const fallback = 'relation.import.join_reason_unknown';
     if (failure.reason === 'conversion_error' && failure.detail) {
-      return tf(key, { column: failure.detail });
+      return tf(key, { column: columnDisplayName(st, failure.detail) });
     }
     if (failure.reason === 'validation_error') {
       return failure.detail
@@ -1611,7 +1611,7 @@ export function showImportDialog(st) {
    */
   function regularReasonText(failure) {
     if (failure.reason === 'conversion_error' && failure.detail) {
-      return tf('relation.import.join_reason_conversion_error', { column: failure.detail });
+      return tf('relation.import.join_reason_conversion_error', { column: columnDisplayName(st, failure.detail) });
     }
     if (failure.reason === 'validation_error') {
       return failure.detail
