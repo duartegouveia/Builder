@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { setStructureDeps, findReparentConflicts } from '../client/src/views/structure.js';
+import { setStructureDeps, findReparentConflicts, findIsAParentReparentConflict } from '../client/src/views/structure.js';
 
 /** Registers a fake entity registry where each entity carries the given rel_options. */
 function withEntities(map) {
@@ -81,4 +81,37 @@ test('tolerates a non-array previous list (treated as empty)', () => {
   assert.deepEqual(findReparentConflicts('Animal', undefined, ['Dog']), [
     { child: 'Dog', oldParent: 'Vehicle' },
   ]);
+});
+
+// --- findIsAParentReparentConflict: the mirror case (editing the entity's own
+// "Parent Entity (Is A)" dropdown from one parent to a different one). ---
+
+test('flags changing an entity\'s own parent from one to another', () => {
+  assert.deepEqual(
+    findIsAParentReparentConflict('Dog', 'Vehicle', 'Animal'),
+    { child: 'Dog', oldParent: 'Vehicle', newParent: 'Animal' }
+  );
+});
+
+test('does not flag setting a parent when there was none before', () => {
+  assert.equal(findIsAParentReparentConflict('Dog', null, 'Animal'), null);
+  assert.equal(findIsAParentReparentConflict('Dog', '', 'Animal'), null);
+});
+
+test('does not flag clearing the parent (no new parent)', () => {
+  assert.equal(findIsAParentReparentConflict('Dog', 'Vehicle', null), null);
+  assert.equal(findIsAParentReparentConflict('Dog', 'Vehicle', ''), null);
+});
+
+test('does not flag when the parent is unchanged', () => {
+  assert.equal(findIsAParentReparentConflict('Dog', 'Animal', 'Animal'), null);
+});
+
+test('does not flag a self-referential parent value', () => {
+  assert.equal(findIsAParentReparentConflict('Dog', 'Vehicle', 'Dog'), null);
+  assert.equal(findIsAParentReparentConflict('Dog', 'Dog', 'Animal'), null);
+});
+
+test('returns null when no entity name is given', () => {
+  assert.equal(findIsAParentReparentConflict('', 'Vehicle', 'Animal'), null);
 });

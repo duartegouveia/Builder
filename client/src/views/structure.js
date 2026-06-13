@@ -1558,6 +1558,27 @@ export function findReparentConflicts(currentName, prevCanBeChildren, newCanBeCh
 }
 
 /**
+ * Detects the mirror re-parenting case of {@link findReparentConflicts}: the user
+ * edits an entity's own "Parent Entity (Is A)" dropdown from one parent to a
+ * *different* one. The two-way sync (Direction 2) silently drops the entity from
+ * the old parent's `can_be_children` list and adds it to the new one, so the
+ * caller can warn before committing. Returns `null` when there is nothing to warn
+ * about — i.e. the parent was unset, newly set from nothing, or unchanged.
+ * @param {string} currentName - The entity whose `is_a_parent` was edited.
+ * @param {string|null} prevIsAParent - The `is_a_parent` value before editing.
+ * @param {string|null} newIsAParent - The `is_a_parent` value after editing.
+ * @returns {{child: string, oldParent: string, newParent: string}|null} The conflict, or null.
+ */
+export function findIsAParentReparentConflict(currentName, prevIsAParent, newIsAParent) {
+  if (!currentName) return null;
+  const prev = prevIsAParent || null;
+  const next = newIsAParent || null;
+  if (!prev || !next || prev === next) return null;
+  if (prev === currentName || next === currentName) return null;
+  return { child: currentName, oldParent: prev, newParent: next };
+}
+
+/**
  * Keeps the two IS-A configuration directions consistent after the relation options
  * are applied. A parent's `can_be_children` checklist writes back each child's
  * `is_a_parent`, and a child's `is_a_parent` dropdown writes back to the relevant
@@ -2121,6 +2142,11 @@ export function buildRelOptionsPanel(st, reRender) {
     // from their previous parent's children list), so warn before committing.
     const reparentConflicts = findReparentConflicts(currentEntityName, prevCanBeChildren, newCanBeChildren);
 
+    // Mirror case: the entity's own "Parent Entity (Is A)" dropdown was changed
+    // from one parent to a different one. Direction 2 of the sync silently drops
+    // it from the old parent's children list, so warn before committing too.
+    const isAReparentConflict = findIsAParentReparentConflict(currentEntityName, prevIsAParent, newIsAParent);
+
     /** Commits the buffered pending changes and syncs the IS-A inheritance both ways. */
     const commit = () => {
       for (const [key, val] of Object.entries(pending)) {
@@ -2137,21 +2163,39 @@ export function buildRelOptionsPanel(st, reRender) {
       reinitRelationFromStructure(st);
     };
 
-    if (reparentConflicts.length === 1) {
-      const { child, oldParent } = reparentConflicts[0];
+    /**
+     * Runs the "Possible Children" adoption confirmations (Direction 1), then
+     * commits. Chained after the parent-dropdown confirmation so a single Apply
+     * that touches both directions warns about each before anything is written.
+     */
+    const confirmChildrenThenCommit = () => {
+      if (reparentConflicts.length === 1) {
+        const { child, oldParent } = reparentConflicts[0];
+        showConfirmDialog(
+          tf('relation.structure.reparent_warn_one', { child, old: oldParent, new: currentEntityName }),
+          commit,
+          { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
+        );
+      } else if (reparentConflicts.length > 1) {
+        showConfirmDialog(
+          tf('relation.structure.reparent_warn_many', { count: reparentConflicts.length, new: currentEntityName }),
+          commit,
+          { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
+        );
+      } else {
+        commit();
+      }
+    };
+
+    if (isAReparentConflict) {
+      const { child, oldParent, newParent } = isAReparentConflict;
       showConfirmDialog(
-        tf('relation.structure.reparent_warn_one', { child, old: oldParent, new: currentEntityName }),
-        commit,
-        { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
-      );
-    } else if (reparentConflicts.length > 1) {
-      showConfirmDialog(
-        tf('relation.structure.reparent_warn_many', { count: reparentConflicts.length, new: currentEntityName }),
-        commit,
+        tf('relation.structure.reparent_warn_one', { child, old: oldParent, new: newParent }),
+        confirmChildrenThenCommit,
         { confirmText: t('relation.structure.reparent_confirm'), cancelText: t('relation.structure.ro_cancel'), type: 'warning' }
       );
     } else {
-      commit();
+      confirmChildrenThenCommit();
     }
   });
   const cancelBtn = document.createElement('button');
