@@ -524,7 +524,7 @@ function pushProgressToServer() {
  * the UI) and the durable server record (so other devices stop re-seeding it).
  * The server reset is per-user — only this learner's record is wiped.
  */
-function resetMyProgress(panel, st) {
+export function resetMyProgress(panel, st) {
   // Capture a pre-reset snapshot so the learner can undo an accidental wipe
   // within the toast window. Read it before touching localStorage.
   const snapshot = {
