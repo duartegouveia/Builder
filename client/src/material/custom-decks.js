@@ -159,6 +159,11 @@ export function normalizeDeck(raw) {
   // set false by the server for decks shared by other teachers).
   if (raw._shared === true) deck._shared = true;
   deck._owned = raw._owned === false ? false : true;
+  // Attribution for decks shared by another teacher (runtime-only hint from the
+  // server). Only meaningful for colleague decks; kept when it is a non-empty name.
+  if (deck._owned === false && typeof raw._owner === 'string' && raw._owner.trim()) {
+    deck._owner = raw._owner.trim();
+  }
 
   const subtitle = toBilingual(raw.subtitle);
   if (hasText(subtitle)) deck.subtitle = subtitle;

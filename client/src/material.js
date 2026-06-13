@@ -13,15 +13,41 @@ import './css/material.css';
 
 import { getLang, setLang, onLangChange, L, tUI } from './material/i18n.js';
 import { mountDeck } from './material/deck-engine.js';
-import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
+import { DECKS, groupByLens, launchExample, getAllDecks } from './material/content-registry.js';
 import { isCompleted, toggleCompleted, onCompletionChange, countCompleted } from './material/completion.js';
 import { openDeckEditor } from './material/deck-editor.js';
 import { saveCustomDeck, deleteCustomDeck, setDeckShared, onCustomDecksChange, syncCustomDecksFromServer } from './material/custom-decks.js';
 import { buildDeckPreview } from './material/deck-card.js';
-import { FILTERS, saveFilter, applyFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
+import { FILTERS, saveFilter, applyFilter as applyCompletionFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
+import { SOURCES, filterBySource, countColleagueDecks, isColleagueDeck } from './material/deck-source.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
+
+const SOURCE_STORAGE_KEY = 'relbuilder_material_source_v1';
+
+function loadSource() {
+  try {
+    const v = localStorage.getItem(SOURCE_STORAGE_KEY);
+    return SOURCES.indexOf(v) >= 0 ? v : 'all';
+  } catch (_) {
+    return 'all';
+  }
+}
+
+function saveSource(value) {
+  try { localStorage.setItem(SOURCE_STORAGE_KEY, value); } catch (_) { /* ignore */ }
+}
+
+let activeSource = loadSource();
+
+/**
+ * Filters a list of decks by the active source selector and the active
+ * completion filter (the latter owned by the shared filter module).
+ */
+function applyFilter(decks) {
+  return applyCompletionFilter(filterBySource(decks, activeSource));
+}
 
 function el(tag, className, attrs) {
   const node = document.createElement(tag);
@@ -181,12 +207,30 @@ function buildDeckCard(deck) {
 
   if (deck._custom) {
     card.classList.add('is-custom');
+    const colleague = isColleagueDeck(deck);
+    if (colleague) card.classList.add('is-colleague');
     const head2 = card.querySelector('.mat-card__badges');
     if (head2) {
-      head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
-      if (deck._shared) {
-        head2.append(el('span', 'mat-badge mat-badge--shared', { 'data-testid': 'badge-shared-' + deck.id, text: tUI('material.editor.shared_tag') }));
+      if (colleague) {
+        head2.append(el('span', 'mat-badge mat-badge--colleague', { 'data-testid': 'badge-colleague-' + deck.id, text: tUI('material.editor.colleague_tag') }));
+      } else {
+        head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
+        if (deck._shared) {
+          head2.append(el('span', 'mat-badge mat-badge--shared', { 'data-testid': 'badge-shared-' + deck.id, text: tUI('material.editor.shared_tag') }));
+        }
       }
+    }
+    // Decks shared by another teacher are read-only here: show attribution and a
+    // read-only note instead of edit/delete/share controls.
+    if (colleague) {
+      const attrib = el('div', 'mat-card__attribution', { 'data-testid': 'attribution-' + deck.id });
+      const owner = typeof deck._owner === 'string' ? deck._owner.trim() : '';
+      const who = owner
+        ? tUI('material.editor.shared_by').replace('{owner}', owner)
+        : tUI('material.editor.shared_by_unknown');
+      attrib.append(el('span', 'mat-card__attribution-who', { text: who }));
+      attrib.append(el('span', 'mat-card__attribution-note', { text: tUI('material.editor.readonly_note') }));
+      card.append(attrib);
     }
     // Decks shared by another teacher are read-only here: no edit/delete/share.
     if (deck._owned !== false) {
@@ -311,6 +355,48 @@ function renderFilter() {
       if (getActiveFilter() === filter) return;
       setActiveFilter(filter);
       saveFilter(filter);
+      renderFilter();
+      renderHub();
+    });
+    group.append(btn);
+  });
+  host.append(group);
+
+  renderSourceFilter(host);
+}
+
+/**
+ * Renders the deck-source selector (All / Mine / Shared by colleagues), but only
+ * when at least one colleague-shared deck is present — there is nothing to
+ * disambiguate in the common solo case, so the control stays out of the way.
+ * @param {HTMLElement} host
+ */
+function renderSourceFilter(host) {
+  const colleagueCount = countColleagueDecks(getAllDecks());
+  if (!colleagueCount) {
+    // Nothing shared by colleagues: keep the source filter hidden and never let a
+    // stale "colleagues" selection hide everything.
+    if (activeSource !== 'all') { activeSource = 'all'; saveSource('all'); }
+    return;
+  }
+
+  host.append(el('span', 'mat-filter__label', { text: tUI('material.source.label') + ':' }));
+  const group = el('div', 'mat-filter__group', { role: 'group', 'aria-label': tUI('material.source.label') });
+  SOURCES.forEach((source) => {
+    const active = source === activeSource;
+    const label = source === 'colleagues'
+      ? tUI('material.source.colleagues') + ' (' + colleagueCount + ')'
+      : tUI('material.source.' + source);
+    const btn = el('button', 'mat-filter__btn' + (active ? ' is-active' : ''), {
+      type: 'button',
+      'data-testid': 'source-' + source,
+      'aria-pressed': active ? 'true' : 'false',
+      text: label,
+    });
+    btn.addEventListener('click', () => {
+      if (activeSource === source) return;
+      activeSource = source;
+      saveSource(source);
       renderFilter();
       renderHub();
     });
@@ -445,6 +531,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   onCustomDecksChange(() => {
+    // Re-render the filter too: a synced colleague deck may need the source
+    // selector to appear (or disappear when the last one is removed).
+    renderFilter();
     renderHub();
   });
 

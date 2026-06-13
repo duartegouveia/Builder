@@ -53,6 +53,7 @@ function decorate(rec, viewer) {
   return Object.assign({}, rec.data, {
     _custom: true,
     _owned: rec.owner === viewer,
+    _owner: rec.owner,
   });
 }
 
@@ -92,6 +93,7 @@ export async function saveDeck(username, deck) {
 
   const stored = Object.assign({}, deck, { _custom: true });
   delete stored._owned; // runtime-only hint, never persisted
+  delete stored._owner; // runtime-only attribution, derived from the record owner
 
   const now = Date.now();
   await db
