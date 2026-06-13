@@ -2583,7 +2583,7 @@ function bundleMemberName(m) {
   return m.name || m.key || '';
 }
 /** @function bundleMemberLabel @description Member display label (always stored), falling back to name. */
-function bundleMemberLabel(m) {
+export function bundleMemberLabel(m) {
   if (typeof m === 'string') return m;
   if (m && typeof m === 'object') {
     if (m.label) return getI18nText(m.label) || (typeof m.label === 'string' ? m.label : '') || bundleMemberName(m);
