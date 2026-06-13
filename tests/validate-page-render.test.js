@@ -28,9 +28,9 @@ import { JSDOM } from 'jsdom';
 const PAGE_HTML = `<!DOCTYPE html><html><body>
   <textarea id="json-input"></textarea>
   <input type="file" id="file-input">
-  <button id="btn-validate">Validar</button>
-  <button id="btn-example">Carregar exemplo</button>
-  <button id="btn-clear">Limpar</button>
+  <button id="btn-validate" data-testid="button-validate"><span data-i18n="relation.validate.btn_validate">Validar</span></button>
+  <button id="btn-example" data-testid="button-example"><span data-i18n="relation.validate.btn_example">Carregar exemplo</span></button>
+  <button id="btn-clear" data-testid="button-clear"><span data-i18n="relation.validate.btn_clear">Limpar</span></button>
   <p id="input-error" hidden></p>
   <div id="results"></div>
 </body></html>`;
@@ -45,9 +45,20 @@ let importCounter = 0;
  * @param {(url:string, opts?:object)=>Promise<object>} fetchImpl
  * @returns {Promise<{document, dom, fetchCalls, restore}>}
  */
-async function mountPage(fetchImpl) {
+async function mountPage(fetchImpl, { lang } = {}) {
   const dom = new JSDOM(PAGE_HTML, { url: 'http://localhost/validate.html' });
   const { window } = dom;
+
+  // Persist the author's chosen language exactly as the app does (localStorage
+  // `relation_lang`) *before* validate.js reads it at import time. With no value
+  // set, currentLang stays at the 'pt' default the existing tests rely on.
+  if (lang !== undefined) {
+    try {
+      window.localStorage.setItem('relation_lang', lang);
+    } catch (_) {
+      /* localStorage may be unavailable */
+    }
+  }
 
   const prev = {
     window: globalThis.window,
@@ -650,6 +661,200 @@ test('"Carregar ficheiro" shows an input error when the file cannot be read', as
     assert.equal(err.hidden, false);
     assert.match(err.textContent, /Não foi possível ler o ficheiro/);
     assert.equal(document.querySelector('#json-input').value, '', 'textarea untouched on read error');
+  } finally {
+    page.restore();
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* i18n — the page renders in the author's chosen language            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The validation page reads the author's saved `relation_lang` and renders its
+ * own chrome (buttons, busy state, input errors, server/network errors and the
+ * report status/chip labels) in that language. The tests below mount the page
+ * with a non-Portuguese `relation_lang` and assert the visible strings, then
+ * confirm the i18n fallback chain (unknown language → English).
+ *
+ * Expected strings are taken verbatim from `relation.validate.*` in
+ * client/src/relation-translations.js.
+ */
+
+test('with relation_lang="en" the chrome, busy state, errors and report labels render in English', async () => {
+  const valid = {
+    valido: true,
+    resumo: { relacoes: 2, erros: 0, avisos: 0, informacoes: 0 },
+    relacoes: [{ nome: 'Pessoa', valido: true, erros: [], avisos: [], informacoes: [] }],
+  };
+  const page = await mountPage(() => jsonResponse(valid), { lang: 'en' });
+  try {
+    const { document, window } = page;
+
+    // currentLang picked up from the saved relation_lang.
+    assert.equal(window.currentLang, 'en');
+    assert.equal(document.documentElement.lang, 'en');
+
+    // Button labels translated via applyTranslations() over data-i18n spans.
+    assert.equal(document.querySelector('#btn-validate span').textContent, 'Validate');
+    assert.equal(document.querySelector('#btn-example span').textContent, 'Load example');
+    assert.equal(document.querySelector('#btn-clear span').textContent, 'Clear');
+
+    // Busy/"validating" state: the synchronous part of validate() runs before the
+    // first await, so the button text is set the moment we click.
+    document.querySelector('#json-input').value = '{"relations":[]}';
+    document.querySelector('#btn-validate').click();
+    assert.equal(document.querySelector('#btn-validate').textContent, 'Validating…');
+    await flush();
+
+    // Report status + chip labels.
+    const status = document.querySelector('[data-testid="text-overall-status"]');
+    assert.match(status.textContent, /Valid model/);
+    assert.equal(document.querySelector('[data-testid="chip-erros"]').textContent.trim(), '🔴 0 error(s)');
+    assert.equal(document.querySelector('[data-testid="chip-avisos"]').textContent.trim(), '🟡 0 warning(s)');
+    assert.equal(document.querySelector('[data-testid="chip-informacoes"]').textContent.trim(), '🔵 0 info');
+    assert.match(document.querySelector('[data-testid="card-relation"]').textContent, /Valid/);
+
+    // Empty-input error.
+    document.querySelector('#json-input').value = '   ';
+    document.querySelector('#btn-validate').click();
+    await flush();
+    assert.equal(document.querySelector('#input-error').textContent, 'Paste or upload a JSON before validating.');
+
+    // Invalid-JSON error.
+    document.querySelector('#json-input').value = '{ not json ';
+    document.querySelector('#btn-validate').click();
+    await flush();
+    assert.match(document.querySelector('#input-error').textContent, /^Invalid JSON: /);
+  } finally {
+    page.restore();
+  }
+});
+
+test('with relation_lang="en" a fetch failure renders the English network error', async () => {
+  const page = await mountPage(() => { throw new Error('offline'); }, { lang: 'en' });
+  try {
+    const { document } = page;
+    document.querySelector('#json-input').value = '{"relation":{}}';
+    document.querySelector('#btn-validate').click();
+    await flush();
+
+    const results = document.querySelector('#results');
+    assert.match(results.textContent, /Could not reach the server\./);
+    assert.match(results.textContent, /offline/);
+  } finally {
+    page.restore();
+  }
+});
+
+test('with relation_lang="fr" the chrome, busy state, errors and report labels render in French', async () => {
+  const invalid = {
+    valido: false,
+    resumo: { relacoes: 1, erros: 1, avisos: 0, informacoes: 0 },
+    relacoes: [{
+      nome: 'Compte',
+      valido: false,
+      erros: [{ mensagem: 'Attribut requis manquant', caminho: 'Compte.email' }],
+      avisos: [], informacoes: [],
+    }],
+  };
+  const page = await mountPage(() => jsonResponse(invalid), { lang: 'fr' });
+  try {
+    const { document, window } = page;
+
+    assert.equal(window.currentLang, 'fr');
+    assert.equal(document.documentElement.lang, 'fr');
+
+    assert.equal(document.querySelector('#btn-validate span').textContent, 'Valider');
+    assert.equal(document.querySelector('#btn-example span').textContent, "Charger l'exemple");
+    assert.equal(document.querySelector('#btn-clear span').textContent, 'Effacer');
+
+    document.querySelector('#json-input').value = '{"relation":{}}';
+    document.querySelector('#btn-validate').click();
+    assert.equal(document.querySelector('#btn-validate').textContent, 'Validation…');
+    await flush();
+
+    const status = document.querySelector('[data-testid="text-overall-status"]');
+    assert.match(status.textContent, /Modèle invalide/);
+    assert.equal(document.querySelector('[data-testid="chip-erros"]').textContent.trim(), '🔴 1 erreur(s)');
+    assert.equal(document.querySelector('[data-testid="chip-avisos"]').textContent.trim(), '🟡 0 avertissement(s)');
+    assert.match(document.querySelector('[data-testid="card-relation"]').textContent, /Invalide/);
+
+    document.querySelector('#json-input').value = '   ';
+    document.querySelector('#btn-validate').click();
+    await flush();
+    assert.equal(document.querySelector('#input-error').textContent, 'Collez ou chargez un JSON avant de valider.');
+
+    document.querySelector('#json-input').value = '{ not json ';
+    document.querySelector('#btn-validate').click();
+    await flush();
+    assert.match(document.querySelector('#input-error').textContent, /^JSON invalide : /);
+  } finally {
+    page.restore();
+  }
+});
+
+test('with relation_lang="fr" a fetch failure renders the French network error', async () => {
+  const page = await mountPage(() => { throw new Error('hors ligne'); }, { lang: 'fr' });
+  try {
+    const { document } = page;
+    document.querySelector('#json-input').value = '{"relation":{}}';
+    document.querySelector('#btn-validate').click();
+    await flush();
+
+    assert.match(document.querySelector('#results').textContent, /Impossible de contacter le serveur\./);
+  } finally {
+    page.restore();
+  }
+});
+
+test('an unknown relation_lang falls back to English (currentLang → en → pt chain)', async () => {
+  const valid = {
+    valido: true,
+    resumo: { relacoes: 1, erros: 0, avisos: 0, informacoes: 0 },
+    relacoes: [{ nome: 'Pessoa', valido: true, erros: [], avisos: [], informacoes: [] }],
+  };
+  const page = await mountPage(() => jsonResponse(valid), { lang: 'zz' });
+  try {
+    const { document, window } = page;
+
+    // The unknown code is stored as-is, but every lookup resolves via the
+    // fallback chain (zz → en → pt), so the user sees English, never raw keys
+    // or the Portuguese ultimate fallback (since the validate keys all carry en).
+    assert.equal(window.currentLang, 'zz');
+
+    assert.equal(document.querySelector('#btn-validate span').textContent, 'Validate');
+    assert.equal(document.querySelector('#btn-example span').textContent, 'Load example');
+    assert.equal(document.querySelector('#btn-clear span').textContent, 'Clear');
+
+    document.querySelector('#json-input').value = '{"relations":[]}';
+    document.querySelector('#btn-validate').click();
+    assert.equal(document.querySelector('#btn-validate').textContent, 'Validating…');
+    await flush();
+
+    assert.match(document.querySelector('[data-testid="text-overall-status"]').textContent, /Valid model/);
+    assert.equal(document.querySelector('[data-testid="chip-erros"]').textContent.trim(), '🔴 0 error(s)');
+
+    document.querySelector('#json-input').value = '   ';
+    document.querySelector('#btn-validate').click();
+    await flush();
+    assert.equal(document.querySelector('#input-error').textContent, 'Paste or upload a JSON before validating.');
+  } finally {
+    page.restore();
+  }
+});
+
+test('the Portuguese fallback is the last link in the chain (t() with no en entry)', async () => {
+  // Verifies the documented currentLang → en → pt tail directly on the engine:
+  // an unknown language with a key that lacks an English entry still degrades to
+  // Portuguese rather than the raw key.
+  const page = await mountPage(() => jsonResponse({}), { lang: 'zz' });
+  try {
+    const { window } = page;
+    window.RELATION_TRANSLATIONS['relation.validate.__pt_only__'] = { pt: 'Só português' };
+    assert.equal(window.t('relation.validate.__pt_only__'), 'Só português');
+    // And a key missing everything degrades to the raw key, not a crash.
+    assert.equal(window.t('relation.validate.__totally_missing__'), 'relation.validate.__totally_missing__');
   } finally {
     page.restore();
   }
