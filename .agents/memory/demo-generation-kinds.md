@@ -7,6 +7,9 @@ The demo data engine (`client/src/core/demo.js`) classifies columns via
 `getColumnGenerationInfo` and generates via `generateDemoDataForEntity(st, count, columnConfig)`.
 
 - **bundle** → generate a structured object keyed by member name (recurses into nested members).
+  Number-kind members must be unwrapped to a **raw scalar** (`{input,value,error}.value`), because
+  bundle leaf inputs/storage (`buildBundleLeafInput`) expect a primitive for number/int/float, unlike
+  top-level number columns which keep the wrapped object.
 - **derived/computed** → never generated; left null so recompute machinery fills it.
 - **association/pointer/lookup** (and relation/file/group) → left explicitly null (no synthesized refs).
 - Per-column override config shape: `{ [colName]: { skip?, fn?, distribution? } }` — `fn` is a named

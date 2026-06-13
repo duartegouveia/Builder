@@ -744,6 +744,11 @@ function generateBundleValue(members, idCounter) {
     const memberAtt = (typeof m === 'object' && m) ? m : {};
     const gen = DEMO_GENERATORS[memberKind];
     let value = gen ? gen(memberAtt, 0, [], {}, idCounter) : null;
+    // Bundle leaf inputs/storage expect a raw scalar for number/int/float members,
+    // not the wrapped {input, value, error} object the number generator returns.
+    if (memberKind === 'number' && value && typeof value === 'object' && 'value' in value) {
+      value = value.value;
+    }
     value = applyLengthConstraints(value, memberAtt, memberKind);
     obj[name] = value;
   }
