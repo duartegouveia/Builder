@@ -1028,8 +1028,10 @@ export function showMultiDeleteDialog(st) {
     });
     wrapper.querySelector('.mp-delete-all')?.addEventListener('click', () => {
       showConfirmDialog(tf('relation.multiops.confirm_delete_all', {count: checkedIndices.length}), () => {
+        // removeSelectedRows already captures the removed rows and shows a
+        // success toast with an "Undo" action, so don't emit a second toast
+        // here (a duplicate would obscure the undo affordance).
         removeSelectedRows(st, true);
-        showToast(tf('relation.toast.records_deleted', {count: checkedIndices.length}), 'success');
         if (closeHandler) closeHandler();
       }, { confirmText: t('relation.multiops.delete_all') });
     });

@@ -887,6 +887,11 @@ export function handleRowOperation(st, rowIdx, action) {
         const indices = [...getSelectedRows(st)].sort((a, b) => b - a);
         const deletedIds = indices.map(i => getRowId(st, st.relation.items[i]));
         const deletedRecords = indices.map(i => buildRowRecord(st, st.relation.items[i]));
+        // Capture removed rows with their original index (ascending) so an
+        // "Undo" can splice each one back into its original position.
+        const removedRows = [...indices]
+          .sort((a, b) => a - b)
+          .map(i => ({ idx: i, row: st.relation.items[i] }));
         // Collect IS-A instance ids before splicing so ancestor rows can be cleaned up.
         const isaInstanceIds = collectIsAInstanceIds(st, indices);
         indices.forEach(i => st.relation.items.splice(i, 1));
@@ -903,7 +908,12 @@ export function handleRowOperation(st, rowIdx, action) {
         setSortedIndices(st, [...getFilteredIndices(st)]);
         logOperation(st, { op: 'delete_selected', count: deleteCount, ids: deletedIds, records: deletedRecords });
         renderTable(st);
-        showToast(tf('relation.toast.records_deleted', {count: deleteCount}), 'success');
+        if (_deps.showToast) {
+          _deps.showToast(tf('relation.toast.records_deleted', {count: deleteCount}), 'success', 8000, {
+            actionLabel: t('relation.toast.undo'),
+            onAction: () => restoreDeletedRows(st, removedRows)
+          });
+        }
         if (cascadeDeleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: cascadeDeleted }), 'info');
       }
       break;
@@ -922,6 +932,28 @@ export function handleRowOperation(st, rowIdx, action) {
       }
       break;
   }
+}
+
+/**
+ * @function restoreDeletedRows
+ * @description Restores rows captured before a deletion, re-inserting each at its original
+ * index (ascending order), recomputing filter/sort indices, re-rendering, and persisting.
+ * Used by the "Undo" action on deletion toasts in the single-row and bulk delete flows.
+ * @param {Object} st - Relation state object
+ * @param {Array<{idx:number, row:*}>} removedRows - Rows in ascending original-index order
+ */
+function restoreDeletedRows(st, removedRows) {
+  if (!removedRows || removedRows.length === 0) return;
+  removedRows.forEach(({ idx, row }) => {
+    const pos = Math.min(idx, st.relation.items.length);
+    st.relation.items.splice(pos, 0, row);
+  });
+  setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
+  setSortedIndices(st, [...getFilteredIndices(st)]);
+  logOperation(st, { op: 'restore_removed', count: removedRows.length });
+  renderTable(st);
+  outputRelationState(st);
+  showToast(tf('relation.toast.records_restored', {count: removedRows.length}), 'success');
 }
 
 /**
@@ -3807,6 +3839,8 @@ export function showRowDeleteDialog(st, rowIdx) {
   }
 
   const performDelete = () => {
+    // Capture the row with its original index so an "Undo" can re-insert it.
+    const removedRows = [{ idx: rowIdx, row: st.relation.items[rowIdx] }];
     st.relation.items.splice(rowIdx, 1);
     getSelectedRows(st).delete(rowIdx);
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -3814,7 +3848,14 @@ export function showRowDeleteDialog(st, rowIdx) {
     logOperation(st, { op: 'delete_row', id: deleteId, record: deleteRecord });
     renderTable(st);
     outputRelationState(st);
-    showToast(t('relation.toast.record_deleted'), 'success');
+    if (_deps.showToast) {
+      _deps.showToast(t('relation.toast.record_deleted'), 'success', 8000, {
+        actionLabel: t('relation.toast.undo'),
+        onAction: () => restoreDeletedRows(st, removedRows)
+      });
+    } else {
+      showToast(t('relation.toast.record_deleted'), 'success');
+    }
   };
 
   // IS-A: when this record is linked to ancestor rows (same _instance_id), offer to
