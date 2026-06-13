@@ -2842,7 +2842,7 @@ export function handleAlwaysVisibleAction(st, action) {
  * @note Rows are pushed directly into the active items array (mutation), which may
  *   be the template items or the relation items depending on template mode.
  */
-function showDemoDataDialog(st) {
+export function showDemoDataDialog(st) {
   const info = getColumnGenerationInfo(st);
 
   const overlay = document.createElement('div');
