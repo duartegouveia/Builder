@@ -223,12 +223,15 @@ export function el(tag, attrs = {}, children = []) {
   const attrMap = {};
   const classes = new Set();
   let value = '';
+  let valueExplicit = false;
+  let selected = false;
   let checked = false;
   let type;
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') { String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); }
-    else if (k === 'value') { value = v; attrMap.value = v; }
+    else if (k === 'value') { value = v; valueExplicit = true; attrMap.value = v; }
     else if (k === 'checked') { checked = !!v; }
+    else if (k === 'selected') { selected = !!v; }
     else if (k === 'type') { type = v; attrMap.type = v; }
     else { attrMap[k] = v; }
   }
@@ -237,18 +240,42 @@ export function el(tag, attrs = {}, children = []) {
     _isFakeEl: true,
     tagName: String(tag).toUpperCase(),
     style: {},
+    dataset: {},
     children: [],
     parentNode: null,
     get type() { return type; },
     set type(v) { type = v; },
-    get value() { return value; },
-    set value(v) { value = v; },
+    // A <select> with no explicitly-set value reflects its selected <option>
+    // (mirroring real DOM), so code that pre-selects via `option.selected = true`
+    // reads the chosen value back from the select.
+    get value() {
+      if (node.tagName === 'SELECT' && !valueExplicit) {
+        const opt = node.children.find(c => c && c.tagName === 'OPTION' && c.selected);
+        if (opt) return opt.value;
+      }
+      return value;
+    },
+    set value(v) { value = v; valueExplicit = true; },
+    get selected() { return selected; },
+    set selected(v) { selected = !!v; },
     get checked() { return checked; },
     set checked(v) { checked = !!v; },
     get className() { return [...classes].join(' '); },
     set className(v) {
       classes.clear();
       String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+    },
+    // The assigned string is stored (so code that writes display markup and
+    // later reads it back works), and assigning '' additionally detaches all
+    // children — modeling the production "wipe a container before re-render"
+    // pattern so stale nodes don't survive a querySelector.
+    get innerHTML() { return node._innerHTML || ''; },
+    set innerHTML(v) {
+      node._innerHTML = String(v);
+      if (String(v) === '') {
+        node.children.forEach(c => { if (c) c.parentNode = null; });
+        node.children.length = 0;
+      }
     },
     classList: {
       add(n) { classes.add(n); },

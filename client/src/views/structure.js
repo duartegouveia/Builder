@@ -76,6 +76,201 @@ function getColumnOptionsDep(st, colName) { return _deps.getColumnOptions ? _dep
 function isLookupAttDep(att) { return _deps.isLookupAtt ? _deps.isLookupAtt(att) : false; }
 
 /**
+ * Builds an editor for a list of {column, value[]} conditions used by the
+ * Conditional Visibility (ShowHide) and SetValue rule builders.
+ *
+ * Each row pairs a column <select> with a value control whose type depends on
+ * the referenced column: option-backed columns (boolean/select/radio/lookup)
+ * get a chip-based multi-value picker (`data-valMode="multi"`), while
+ * open-ended columns get a comma-separated free-text input
+ * (`data-valMode="text"`). Changing the column rebuilds the value control to
+ * match the new column's options. `readAll()` reads every row's current
+ * selection back into a {column, value[]} array.
+ *
+ * Extracted to module scope (from the structure editor closure) so the value
+ * control switching can be exercised in DOM-level tests; the editor closure
+ * passes its `allColumnNames` / `getValueOptionsForColumn` via `ctx`.
+ *
+ * @param {HTMLElement} parent - Container to append to.
+ * @param {Array} conditions - Initial condition list.
+ * @param {function(Array):void} onChange - Called with the rebuilt condition array on every edit.
+ * @param {{allColumnNames: string[], getValueOptionsForColumn: function(string):(Array<{value:string,label:string}>|null)}} ctx - Column metadata accessors from the editor scope.
+ */
+export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) {
+  const { allColumnNames, getValueOptionsForColumn } = ctx;
+  const wrap = document.createElement('div');
+  wrap.className = 'conditional-cond-list';
+  parent.appendChild(wrap);
+
+  const readAll = () => {
+    const out = [];
+    wrap.querySelectorAll('.conditional-cond-row').forEach(rowEl => {
+      const col = rowEl.querySelector('.conditional-cond-col').value;
+      const valEl = rowEl.querySelector('.conditional-cond-val');
+      let value = [];
+      if (valEl) {
+        if (valEl.dataset.valMode === 'multi') {
+          try { value = JSON.parse(valEl.dataset.values || '[]'); } catch (e) { value = []; }
+          if (!Array.isArray(value)) value = [];
+        } else if (valEl.dataset.valMode === 'options') {
+          if (valEl.value !== '') value = [valEl.value];
+        } else {
+          value = valEl.value.split(',').map(s => s.trim()).filter(s => s !== '');
+        }
+      }
+      if (col) out.push({ column: col, value });
+    });
+    return out;
+  };
+
+  const addRow = (cond) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'conditional-cond-row';
+    rowEl.style.cssText = 'display:flex;gap:4px;align-items:center;margin-bottom:4px;';
+
+    const colSel = document.createElement('select');
+    colSel.className = 'conditional-cond-col';
+    colSel.style.cssText = 'font-size:12px;flex:0 0 38%;';
+    const emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.textContent = '—';
+    colSel.appendChild(emptyOpt);
+    allColumnNames.forEach(cn => {
+      const o = document.createElement('option');
+      o.value = cn;
+      o.textContent = cn;
+      if (cond && cond.column === cn) o.selected = true;
+      colSel.appendChild(o);
+    });
+
+    // Current value as an array; the control type (dropdown vs free text)
+    // is rebuilt whenever the referenced column changes.
+    let curVal = (cond && Array.isArray(cond.value)) ? cond.value.slice() : [];
+
+    const valCell = document.createElement('span');
+    valCell.style.cssText = 'flex:1;display:flex;';
+
+    const renderVal = () => {
+      valCell.innerHTML = '';
+      const colName = colSel.value;
+      const options = colName ? getValueOptionsForColumn(colName) : null;
+      // Option-backed columns get a friendly multi-value picker: selected values
+      // show as removable chips and more can be added from a dropdown. This covers
+      // the OR-matching case without dropping to error-prone free text.
+      if (options) {
+        const box = document.createElement('div');
+        box.className = 'conditional-cond-val conditional-cond-multi';
+        box.dataset.valMode = 'multi';
+        box.style.cssText = 'flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;';
+
+        const labelFor = (v) => {
+          const o = options.find(opt => String(opt.value) === String(v));
+          return o ? o.label : (v + ' (?)');
+        };
+
+        const syncData = () => { box.dataset.values = JSON.stringify(curVal); };
+
+        const renderChips = () => {
+          box.innerHTML = '';
+          curVal.forEach((v, i) => {
+            const chip = document.createElement('span');
+            chip.className = 'structure-mk-chip';
+            const txt = document.createElement('span');
+            txt.textContent = labelFor(v);
+            chip.appendChild(txt);
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.textContent = '✕';
+            del.title = t('relation.common.remove') || 'Remove';
+            del.addEventListener('click', () => {
+              curVal = curVal.filter((_, j) => j !== i);
+              syncData();
+              renderChips();
+              onChange(readAll());
+            });
+            chip.appendChild(del);
+            box.appendChild(chip);
+          });
+          // Adder dropdown lists only values not already selected.
+          const selectedSet = new Set(curVal.map(String));
+          const remaining = options.filter(o => !selectedSet.has(String(o.value)));
+          const sel = document.createElement('select');
+          sel.style.cssText = 'font-size:12px;';
+          const empty = document.createElement('option');
+          empty.value = '';
+          empty.textContent = curVal.length
+            ? ('+ ' + (t('relation.conditional.add_value') || 'Add value'))
+            : '—';
+          sel.appendChild(empty);
+          remaining.forEach(o => {
+            const op = document.createElement('option');
+            op.value = o.value;
+            op.textContent = o.label;
+            sel.appendChild(op);
+          });
+          sel.disabled = remaining.length === 0;
+          sel.addEventListener('change', () => {
+            if (sel.value !== '') {
+              curVal = curVal.concat([sel.value]);
+              syncData();
+              renderChips();
+              onChange(readAll());
+            }
+          });
+          box.appendChild(sel);
+          syncData();
+        };
+
+        renderChips();
+        valCell.appendChild(box);
+      } else {
+        const valInput = document.createElement('input');
+        valInput.type = 'text';
+        valInput.className = 'conditional-cond-val';
+        valInput.dataset.valMode = 'text';
+        valInput.style.cssText = 'font-size:12px;flex:1;';
+        valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
+        valInput.value = curVal.join(', ');
+        valInput.addEventListener('input', () => {
+          curVal = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+          onChange(readAll());
+        });
+        valCell.appendChild(valInput);
+      }
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = '✕';
+    delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+    delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readAll()); });
+
+    colSel.addEventListener('change', () => {
+      // Values are column-specific; reset when the column changes.
+      curVal = [];
+      renderVal();
+      onChange(readAll());
+    });
+
+    renderVal();
+
+    rowEl.appendChild(colSel);
+    rowEl.appendChild(valCell);
+    rowEl.appendChild(delBtn);
+    wrap.appendChild(rowEl);
+  };
+
+  (Array.isArray(conditions) ? conditions : []).forEach(c => addRow(c));
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.textContent = '+ ' + (t('relation.conditional.add_condition') || 'Add condition');
+  addBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
+  addBtn.addEventListener('click', () => { addRow(null); onChange(readAll()); });
+  parent.appendChild(addBtn);
+}
+
+/**
  * Resolves the column names of a lookup's immediate (first-hop) target entity,
  * i.e. the counterpart of the association named by the lookup path's first segment.
  * These are the columns that `att.lookup.eligibility.target_filters` operate on.
@@ -4115,184 +4310,11 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         t
       });
 
-    /**
-     * Builds an editor for a list of {column, value[]} conditions.
-     * @param {HTMLElement} parent - Container to append to.
-     * @param {Array} conditions - Initial condition list.
-     * @param {function(Array):void} onChange - Called with the rebuilt condition array on every edit.
-     */
-    const buildConditionListEditor = (parent, conditions, onChange) => {
-      const wrap = document.createElement('div');
-      wrap.className = 'conditional-cond-list';
-      parent.appendChild(wrap);
-
-      const readAll = () => {
-        const out = [];
-        wrap.querySelectorAll('.conditional-cond-row').forEach(rowEl => {
-          const col = rowEl.querySelector('.conditional-cond-col').value;
-          const valEl = rowEl.querySelector('.conditional-cond-val');
-          let value = [];
-          if (valEl) {
-            if (valEl.dataset.valMode === 'multi') {
-              try { value = JSON.parse(valEl.dataset.values || '[]'); } catch (e) { value = []; }
-              if (!Array.isArray(value)) value = [];
-            } else if (valEl.dataset.valMode === 'options') {
-              if (valEl.value !== '') value = [valEl.value];
-            } else {
-              value = valEl.value.split(',').map(s => s.trim()).filter(s => s !== '');
-            }
-          }
-          if (col) out.push({ column: col, value });
-        });
-        return out;
-      };
-
-      const addRow = (cond) => {
-        const rowEl = document.createElement('div');
-        rowEl.className = 'conditional-cond-row';
-        rowEl.style.cssText = 'display:flex;gap:4px;align-items:center;margin-bottom:4px;';
-
-        const colSel = document.createElement('select');
-        colSel.className = 'conditional-cond-col';
-        colSel.style.cssText = 'font-size:12px;flex:0 0 38%;';
-        const emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.textContent = '—';
-        colSel.appendChild(emptyOpt);
-        allColumnNames.forEach(cn => {
-          const o = document.createElement('option');
-          o.value = cn;
-          o.textContent = cn;
-          if (cond && cond.column === cn) o.selected = true;
-          colSel.appendChild(o);
-        });
-
-        // Current value as an array; the control type (dropdown vs free text)
-        // is rebuilt whenever the referenced column changes.
-        let curVal = (cond && Array.isArray(cond.value)) ? cond.value.slice() : [];
-
-        const valCell = document.createElement('span');
-        valCell.style.cssText = 'flex:1;display:flex;';
-
-        const renderVal = () => {
-          valCell.innerHTML = '';
-          const colName = colSel.value;
-          const options = colName ? getValueOptionsForColumn(colName) : null;
-          // Option-backed columns get a friendly multi-value picker: selected values
-          // show as removable chips and more can be added from a dropdown. This covers
-          // the OR-matching case without dropping to error-prone free text.
-          if (options) {
-            const box = document.createElement('div');
-            box.className = 'conditional-cond-val conditional-cond-multi';
-            box.dataset.valMode = 'multi';
-            box.style.cssText = 'flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;';
-
-            const labelFor = (v) => {
-              const o = options.find(opt => String(opt.value) === String(v));
-              return o ? o.label : (v + ' (?)');
-            };
-
-            const syncData = () => { box.dataset.values = JSON.stringify(curVal); };
-
-            const renderChips = () => {
-              box.innerHTML = '';
-              curVal.forEach((v, i) => {
-                const chip = document.createElement('span');
-                chip.className = 'structure-mk-chip';
-                const txt = document.createElement('span');
-                txt.textContent = labelFor(v);
-                chip.appendChild(txt);
-                const del = document.createElement('button');
-                del.type = 'button';
-                del.textContent = '✕';
-                del.title = t('relation.common.remove') || 'Remove';
-                del.addEventListener('click', () => {
-                  curVal = curVal.filter((_, j) => j !== i);
-                  syncData();
-                  renderChips();
-                  onChange(readAll());
-                });
-                chip.appendChild(del);
-                box.appendChild(chip);
-              });
-              // Adder dropdown lists only values not already selected.
-              const selectedSet = new Set(curVal.map(String));
-              const remaining = options.filter(o => !selectedSet.has(String(o.value)));
-              const sel = document.createElement('select');
-              sel.style.cssText = 'font-size:12px;';
-              const empty = document.createElement('option');
-              empty.value = '';
-              empty.textContent = curVal.length
-                ? ('+ ' + (t('relation.conditional.add_value') || 'Add value'))
-                : '—';
-              sel.appendChild(empty);
-              remaining.forEach(o => {
-                const op = document.createElement('option');
-                op.value = o.value;
-                op.textContent = o.label;
-                sel.appendChild(op);
-              });
-              sel.disabled = remaining.length === 0;
-              sel.addEventListener('change', () => {
-                if (sel.value !== '') {
-                  curVal = curVal.concat([sel.value]);
-                  syncData();
-                  renderChips();
-                  onChange(readAll());
-                }
-              });
-              box.appendChild(sel);
-              syncData();
-            };
-
-            renderChips();
-            valCell.appendChild(box);
-          } else {
-            const valInput = document.createElement('input');
-            valInput.type = 'text';
-            valInput.className = 'conditional-cond-val';
-            valInput.dataset.valMode = 'text';
-            valInput.style.cssText = 'font-size:12px;flex:1;';
-            valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
-            valInput.value = curVal.join(', ');
-            valInput.addEventListener('input', () => {
-              curVal = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
-              onChange(readAll());
-            });
-            valCell.appendChild(valInput);
-          }
-        };
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.textContent = '✕';
-        delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
-        delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readAll()); });
-
-        colSel.addEventListener('change', () => {
-          // Values are column-specific; reset when the column changes.
-          curVal = [];
-          renderVal();
-          onChange(readAll());
-        });
-
-        renderVal();
-
-        rowEl.appendChild(colSel);
-        rowEl.appendChild(valCell);
-        rowEl.appendChild(delBtn);
-        wrap.appendChild(rowEl);
-      };
-
-      (Array.isArray(conditions) ? conditions : []).forEach(c => addRow(c));
-
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.textContent = '+ ' + (t('relation.conditional.add_condition') || 'Add condition');
-      addBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
-      addBtn.addEventListener('click', () => { addRow(null); onChange(readAll()); });
-      parent.appendChild(addBtn);
-    };
+    // Thin alias over the module-level implementation; supplies the editor's
+    // column metadata (names + per-column value options) as ctx so the value
+    // control switching can be unit-tested in isolation.
+    const buildConditionListEditor = (parent, conditions, onChange) =>
+      buildConditionListEditorImpl(parent, conditions, onChange, { allColumnNames, getValueOptionsForColumn });
 
     editor.appendChild(makeSection(t('relation.conditional.showhide_section') || 'Conditional Visibility', true, (body) => {
       const sh = (currentAtt && currentAtt.showhide && typeof currentAtt.showhide === 'object') ? currentAtt.showhide : null;
