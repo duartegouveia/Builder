@@ -1027,6 +1027,16 @@ function formatCellValue(value, type, colName, st) {
       return '<b>' + escapeHtml(k) + '</b>: ' + escapeHtml(display);
     }).join('<br>');
   }
+  if (type === 'bundle') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return '<span class="assoc-cell-empty">—</span>';
+    const entries = Object.entries(value);
+    if (entries.length === 0) return '<span class="assoc-cell-empty">—</span>';
+    const parts = entries.map(([k, v]) => {
+      const display = (v !== null && typeof v === 'object') ? '{…}' : String(v);
+      return escapeHtml(k) + ': ' + escapeHtml(display);
+    });
+    return '<span class="bundle-cell-summary" title="' + escapeHtml(parts.join(', ')) + '">' + parts.join(' · ') + '</span>';
+  }
   if (type === 'url' && value) {
     return '<a href="' + escapeHtml(String(value)) + '" target="_blank" rel="noopener" title="' + escapeHtml(String(value)) + '">' + escapeHtml(String(value).substring(0, 40)) + (String(value).length > 40 ? '...' : '') + '</a>';
   }
@@ -5898,6 +5908,9 @@ function createEditInputHtml(type, value, colIdx, st) {
   if (type === 'object') {
     const objJson = escapeAttr(JSON.stringify(value && typeof value === 'object' ? value : {}));
     return `<div class="object-editor" data-col="${colIdx}" data-values="${objJson}"></div>`;
+  }
+  if (type === 'bundle') {
+    return `<div class="bundle-editor att-composite att-composite-bundle" data-col="${colIdx}"></div>`;
   }
   if (type === 'set' || type === 'bag' || type === 'tuple') {
     

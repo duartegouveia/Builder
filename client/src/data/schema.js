@@ -1,4 +1,5 @@
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS } from '../core/constants.js';
+import { applyBundleStorageToOutput } from './bundle-storage.js';
 
 let _deps = {};
 
@@ -410,6 +411,7 @@ export function outputRelationState(st) {
   prepareRelationForOutput(st.relation);
   const output = JSON.parse(JSON.stringify(st.relation));
   cleanRelationOutput(output);
+  applyBundleStorageToOutput(output);
   if (output.rel_options) unresolveRelOptionsNamedReferences(output.rel_options, st.columnNames);
   if (output.columns) output.columns = cleanColumnsCompact(output.columns);
   const jsonString = JSON.stringify(output, null, 2);
@@ -429,6 +431,7 @@ export function outputRelationStateFull(st) {
   prepareRelationForOutput(st.relation);
   const output = JSON.parse(JSON.stringify(st.relation));
   cleanRelationOutputFull(output);
+  applyBundleStorageToOutput(output);
   if (output.rel_options) unresolveRelOptionsNamedReferences(output.rel_options, st.columnNames);
   if (output.columns) output.columns = cleanColumnsFull(output.columns);
   const jsonString = JSON.stringify(output, null, 2);

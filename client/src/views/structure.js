@@ -2223,7 +2223,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         var ca = st.columnAtts[ci];
         if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
         var ak = ca._active_kind || ca.attribute_kind[0];
-        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion' || ak === 'bundle') && cn !== row.name;
+        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion') && cn !== row.name;
       });
       var inGroupOptions = ['', ...groupColumnNames];
       makeField(body, t('relation.att.in_group') || 'In Group', 'select', [currentAtt?.in_group || '', inGroupOptions], (val) => {
@@ -2331,7 +2331,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         { key: 'collapsed', label: 'Collapsed', type: 'checkbox' }
       ],
       bundle: [
-        { key: 'layout', label: 'Layout', type: 'select', options: ['inline', 'stacked'] }
+        { key: 'orientation', label: 'Orientation', type: 'select', options: ['horizontal', 'vertical'] },
+        { key: 'layout', label: 'Layout', type: 'select', options: ['inline', 'stacked'] },
+        { key: 'members', label: 'Members', type: 'json' }
       ]
     };
 
@@ -2476,6 +2478,10 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       makeField(body, t('relation.structure.fld_show_label'), 'checkbox', currentAtt?.show_label !== false, (val) => {
         ensureChanges();
         pendingChanges[idx].att.show_label = val;
+      });
+      makeField(body, t('relation.structure.fld_omit_label_in_composite'), 'checkbox', currentAtt?.omit_label_in_composite === true, (val) => {
+        ensureChanges();
+        pendingChanges[idx].att.omit_label_in_composite = val;
       });
       makeField(body, t('relation.structure.fld_display_orientation'), 'select', [currentAtt?.display_orientation || '', ['', 'horizontal', 'vertical']], (val) => {
         ensureChanges();

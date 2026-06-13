@@ -153,7 +153,7 @@ const EXPRESSION_KINDS = new Set([...NUMERIC_EXPRESSION_KINDS, ...PROPOSITION_KI
  * beyond what a registered kind definition provides (see core/validation.js and
  * core/field-validation.js).
  */
-const VALIDATABLE_TYPES = new Set(['number', 'email', 'tel', 'url', 'i18n', 'object']);
+const VALIDATABLE_TYPES = new Set(['number', 'email', 'tel', 'url', 'i18n', 'object', 'bundle']);
 
 /**
  * Returns the full list of registered kind identifiers (the canonical kind enumeration).

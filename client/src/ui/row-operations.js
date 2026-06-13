@@ -552,7 +552,7 @@ export function isAttIncludedInNewFast(st, colIdx) {
  * @param {boolean} labelTopDown - Default label orientation
  * @returns {string} HTML string for the field
  */
-function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
+function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposite) {
   const name = st.columnNames[colIdx];
   const type = st.columnTypes[colIdx];
   const value = row[colIdx];
@@ -579,7 +579,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
   const displayName = att ? getAttFullName(st, colIdx) : name;
   const labelPrefix = att ? getI18nText(att.label_prefix) : '';
   const labelSuffix = att ? getI18nText(att.label_suffix) : '';
-  const showLabel = att ? att.show_label !== false : true;
+  const showLabel = (att ? att.show_label !== false : true) && !(inComposite && att && att.omit_label_in_composite === true);
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   const labelClasses = [];
   if (isEditMode && att && att.mandatory) labelClasses.push('att-mandatory-label');
@@ -748,20 +748,58 @@ function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visite
   const displayName = getAttFullName(st, colIdx);
   const showLabel = att.show_label !== false;
 
-  var html = '<div class="att-group-container att-group-' + orientation + '" data-field-col="' + colIdx + '">';
-  if (showLabel) {
-    html += '<div class="att-group-label">' + escapeHtml(displayName) + '</div>';
+  const itemsHtml = [];
+  for (var i = 0; i < dynamicItems.length; i++) {
+    var memberIdx = st.columnNames.indexOf(dynamicItems[i]);
+    if (memberIdx === -1) continue;
+    itemsHtml.push(generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited));
   }
-  html += '<div class="att-group-items att-group-items-' + orientation + '">';
-  if (dynamicItems.length === 0) {
-    html += '<div class="att-group-empty">' + t('relation.group.empty') + '</div>';
+  return buildCompositeShell({
+    label: displayName,
+    showLabel: showLabel,
+    orientation: orientation,
+    itemsHtml: itemsHtml,
+    colIdx: colIdx,
+    kindClass: 'att-composite-group',
+  });
+}
+
+/**
+ * @function buildCompositeShell
+ * @description Shared visual layer for composite attributes (group, bundle). Produces a flex
+ * container with an optional composite label and a member-items wrapper laid out horizontally or
+ * vertically. The horizontal layout falls back to a column stack on narrow viewports via CSS.
+ * Used by both `group` (layout aggregator) and `bundle` (structured data) so the two share one
+ * render layer for members, orientation, labels and responsiveness.
+ * @param {Object} opts
+ * @param {string} opts.label - Composite display label
+ * @param {boolean} opts.showLabel - Whether to render the composite label
+ * @param {string} opts.orientation - 'horizontal' | 'vertical'
+ * @param {string[]} opts.itemsHtml - Pre-rendered member HTML fragments
+ * @param {number} [opts.colIdx] - Owning column index (for data-field-col)
+ * @param {string} [opts.kindClass] - Extra class identifying the composite kind
+ * @param {string} [opts.innerHtml] - Raw inner HTML to use instead of itemsHtml (e.g. an editor placeholder)
+ * @returns {string} HTML string for the composite container
+ */
+function buildCompositeShell(opts) {
+  const orientation = opts.orientation === 'vertical' ? 'vertical' : 'horizontal';
+  const kindClass = opts.kindClass ? ' ' + opts.kindClass : '';
+  const colAttr = (opts.colIdx != null) ? ' data-field-col="' + opts.colIdx + '"' : '';
+  var html = '<div class="att-composite att-group-container att-group-' + orientation + kindClass + '"' + colAttr + '>';
+  if (opts.showLabel && opts.label) {
+    html += '<div class="att-group-label att-composite-label">' + escapeHtml(opts.label) + '</div>';
+  }
+  html += '<div class="att-group-items att-composite-items att-group-items-' + orientation + '">';
+  if (typeof opts.innerHtml === 'string') {
+    html += opts.innerHtml;
   } else {
-    for (var i = 0; i < dynamicItems.length; i++) {
-      var memberIdx = st.columnNames.indexOf(dynamicItems[i]);
-      if (memberIdx === -1) continue;
-      html += '<div class="att-group-item">';
-      html += generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, visited);
-      html += '</div>';
+    const items = opts.itemsHtml || [];
+    if (items.length === 0) {
+      html += '<div class="att-group-empty">' + t('relation.group.empty') + '</div>';
+    } else {
+      for (var i = 0; i < items.length; i++) {
+        html += '<div class="att-group-item att-composite-item">' + items[i] + '</div>';
+      }
     }
   }
   html += '</div>';
@@ -797,7 +835,7 @@ function generateContainerMemberHtml(st, row, memberIdx, mode, labelTopDown, vis
       return generateAccordionContainerHtml(st, row, memberIdx, mode, labelTopDown, visited);
     }
   }
-  return generateSingleFieldHtml(st, row, memberIdx, mode, labelTopDown);
+  return generateSingleFieldHtml(st, row, memberIdx, mode, labelTopDown, true);
 }
 
 /**
@@ -1034,6 +1072,11 @@ export function formatValueForViewDisplay(value, type, st, colIdx) {
       const display = Array.isArray(v) ? '[' + v.join(', ') + ']' : (typeof v === 'object' && v !== null ? '{...}' : String(v));
       return '<b>' + escapeHtml(k) + '</b>: ' + escapeHtml(display);
     }).join('<br>');
+  }
+
+  if (type === 'bundle') {
+    const att = st && colIdx >= 0 ? getAtt(st, colIdx) : null;
+    return renderBundleView(value, getBundleMemberDefs(att), compositeOrientationOf(att && att.bundle));
   }
 
   if ((type === 'set' || type === 'bag' || type === 'tuple') && value != null) {
@@ -1288,6 +1331,7 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
   initMultiInputsInContainer(container, st, row, mode);
   initI18nEditorsInContainer(container, st, row, mode);
   initObjectEditorsInContainer(container, st, row, mode);
+  initBundleEditorsInContainer(container, st, row, mode);
   initCalendarDateEditorsInContainer(container, st, row, mode);
   initNumberEditorsInContainer(container, st, row, mode);
   initColorEditorsInContainer(container);
@@ -1918,6 +1962,226 @@ export function initObjectEditorsInContainer(container, st, row, mode) {
       row[colIdx] = newVal;
     });
     editor.appendChild(objWidget);
+  });
+}
+
+/* ------------------------------ bundle (composite data kind) ----------------------------- */
+
+/** @function getBundleMemberDefs @description Returns the member descriptor list of a bundle att (`att.bundle.members`). @returns {Array} */
+function getBundleMemberDefs(att) {
+  if (att && att.bundle && Array.isArray(att.bundle.members)) return att.bundle.members;
+  return [];
+}
+/** @function bundleMemberName @description Member name/key. */
+function bundleMemberName(m) {
+  if (typeof m === 'string') return m;
+  if (!m || typeof m !== 'object') return '';
+  return m.name || m.key || '';
+}
+/** @function bundleMemberLabel @description Member display label (always stored), falling back to name. */
+function bundleMemberLabel(m) {
+  if (typeof m === 'string') return m;
+  if (m && typeof m === 'object') {
+    if (m.label) return getI18nText(m.label) || (typeof m.label === 'string' ? m.label : '') || bundleMemberName(m);
+    if (m.short_name) return m.short_name;
+  }
+  return bundleMemberName(m);
+}
+/** @function bundleMemberKind @description Member data-type token (default 'string'). */
+function bundleMemberKind(m) {
+  if (typeof m === 'string') return 'string';
+  if (!m || typeof m !== 'object') return 'string';
+  const k = m.attribute_kind || m.kind || m.type;
+  if (Array.isArray(k)) return k[0] || 'string';
+  return k || 'string';
+}
+/** @function bundleMemberSub @description Sub-members of a nested bundle member. @returns {Array} */
+function bundleMemberSub(m) {
+  if (!m || typeof m !== 'object') return [];
+  if (Array.isArray(m.members)) return m.members;
+  if (Array.isArray(m.properties)) return m.properties;
+  return [];
+}
+/** @function compositeOrientationOf @description Maps a composite config ({orientation}|{layout}) to 'horizontal'|'vertical'. */
+function compositeOrientationOf(cfg) {
+  if (!cfg) return 'horizontal';
+  if (cfg.orientation === 'vertical' || cfg.orientation === 'horizontal') return cfg.orientation;
+  if (cfg.layout === 'stacked') return 'vertical';
+  return 'horizontal';
+}
+
+/**
+ * @function renderBundleView
+ * @description Renders a bundle value as a read-only composite (shared shell). Each member shows its
+ * label (unless omitted) and formatted value; nested bundle members recurse.
+ * @param {Object} value - Uniform bundle object `{member: value, ...}`
+ * @param {Array} members - Member descriptors
+ * @param {string} orientation - 'horizontal' | 'vertical'
+ * @returns {string} HTML
+ */
+function renderBundleView(value, members, orientation) {
+  const obj = (value && typeof value === 'object' && !Array.isArray(value)) ? value : {};
+  const items = [];
+  if (members && members.length) {
+    members.forEach(m => {
+      const name = bundleMemberName(m);
+      if (!name) return;
+      const kind = bundleMemberKind(m);
+      const omit = m && typeof m === 'object' && m.omit_label_in_composite === true;
+      const v = obj[name];
+      let valHtml;
+      if (kind === 'bundle') valHtml = renderBundleView(v, bundleMemberSub(m), compositeOrientationOf(m));
+      else valHtml = formatValueForViewDisplay(v, kind, null, -1);
+      const labelHtml = omit ? '' : '<span class="bundle-member-label">' + escapeHtml(bundleMemberLabel(m)) + '</span>';
+      items.push(labelHtml + '<span class="bundle-member-value">' + (valHtml || '') + '</span>');
+    });
+  } else if (Object.keys(obj).length) {
+    Object.entries(obj).forEach(([k, v]) => {
+      const disp = (v !== null && typeof v === 'object') ? '{…}' : String(v);
+      items.push('<span class="bundle-member-label">' + escapeHtml(k) + '</span><span class="bundle-member-value">' + escapeHtml(disp) + '</span>');
+    });
+  }
+  return buildCompositeShell({ showLabel: false, orientation: orientation, itemsHtml: items, kindClass: 'att-composite-bundle' });
+}
+
+/**
+ * @function buildBundleLeafInput
+ * @description Builds a single leaf input element for a bundle member based on its kind.
+ * @returns {HTMLElement}
+ */
+function buildBundleLeafInput(kind, val, editable, m, onChange) {
+  let el;
+  if (kind === 'boolean') {
+    el = document.createElement('input');
+    el.type = 'checkbox';
+    el.checked = !!val;
+    el.disabled = !editable;
+    el.addEventListener('change', () => onChange(el.checked));
+  } else if (kind === 'int' || kind === 'float' || kind === 'number') {
+    el = document.createElement('input');
+    el.type = 'number';
+    el.className = 'relation-input input-size-medium';
+    if (kind !== 'int') el.step = 'any';
+    el.value = (val !== null && val !== undefined && val !== '') ? val : '';
+    el.disabled = !editable;
+    el.addEventListener('input', () => {
+      const v = el.value;
+      onChange(v === '' ? null : (kind === 'int' ? parseInt(v) : parseFloat(v)));
+    });
+  } else if (kind === 'date' || kind === 'datetime' || kind === 'time') {
+    el = document.createElement('input');
+    el.type = kind === 'datetime' ? 'datetime-local' : (kind === 'time' ? 'time' : 'date');
+    el.className = 'relation-input input-size-medium';
+    el.value = val != null ? String(val) : '';
+    el.disabled = !editable;
+    el.addEventListener('input', () => onChange(el.value || null));
+  } else if (kind === 'textarea') {
+    el = document.createElement('textarea');
+    el.className = 'relation-textarea';
+    el.value = val != null ? String(val) : '';
+    el.disabled = !editable;
+    el.addEventListener('input', () => onChange(el.value));
+  } else if (kind === 'select') {
+    el = document.createElement('select');
+    el.className = 'relation-select input-size-medium';
+    el.disabled = !editable;
+    const opts = (m && m.options && typeof m.options === 'object') ? m.options : {};
+    const blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = '';
+    el.appendChild(blank);
+    Object.entries(opts).forEach(([k, lbl]) => {
+      const o = document.createElement('option');
+      o.value = k;
+      o.textContent = lbl;
+      if (String(val) === k) o.selected = true;
+      el.appendChild(o);
+    });
+    el.addEventListener('change', () => onChange(el.value || null));
+  } else {
+    el = document.createElement('input');
+    el.type = kind === 'email' ? 'email' : (kind === 'url' ? 'url' : (kind === 'tel' ? 'tel' : (kind === 'color' ? 'color' : 'text')));
+    el.className = 'relation-input input-size-medium';
+    el.value = val != null ? String(val) : '';
+    el.disabled = !editable;
+    el.addEventListener('input', () => onChange(el.value));
+  }
+  return el;
+}
+
+/**
+ * @function buildBundleEditor
+ * @description Builds a schema-driven structured editor for a bundle value. Each member renders a
+ * leaf input (or a recursive bundle editor for nested bundles). Edits write back a uniform object
+ * `{member: value, ...}` through onChange. Member labels can be hidden via `omit_label_in_composite`.
+ * @param {Array} members - Member descriptors
+ * @param {Object} value - Initial uniform bundle object
+ * @param {boolean} editable
+ * @param {string} orientation - 'horizontal' | 'vertical'
+ * @param {Function} onChange - Receives the updated uniform object
+ * @returns {HTMLElement}
+ */
+function buildBundleEditor(members, value, editable, orientation, onChange) {
+  const obj = (value && typeof value === 'object' && !Array.isArray(value)) ? value : {};
+  const current = { ...obj };
+  const wrapper = document.createElement('div');
+  wrapper.className = 'bundle-editor-fields att-composite-items att-group-items-' + (orientation === 'vertical' ? 'vertical' : 'horizontal');
+  const emit = () => { if (onChange) onChange({ ...current }); };
+  (members || []).forEach(m => {
+    const name = bundleMemberName(m);
+    if (!name) return;
+    const kind = bundleMemberKind(m);
+    const field = document.createElement('div');
+    field.className = 'bundle-editor-field att-composite-item';
+    const omit = m && typeof m === 'object' && m.omit_label_in_composite === true;
+    if (!omit) {
+      const lab = document.createElement('label');
+      lab.className = 'bundle-editor-label';
+      lab.textContent = bundleMemberLabel(m);
+      field.appendChild(lab);
+    }
+    if (kind === 'bundle') {
+      const subInit = (obj[name] && typeof obj[name] === 'object' && !Array.isArray(obj[name])) ? obj[name] : {};
+      current[name] = { ...subInit };
+      const sub = buildBundleEditor(bundleMemberSub(m), subInit, editable, compositeOrientationOf(m), (nv) => {
+        current[name] = nv;
+        emit();
+      });
+      field.appendChild(sub);
+    } else {
+      const input = buildBundleLeafInput(kind, obj[name], editable, m, (nv) => {
+        current[name] = nv;
+        emit();
+      });
+      field.appendChild(input);
+    }
+    wrapper.appendChild(field);
+  });
+  return wrapper;
+}
+
+/**
+ * @function initBundleEditorsInContainer
+ * @description Finds all `.bundle-editor` placeholders and builds schema-driven bundle editors.
+ * Ensures row[colIdx] is a uniform object and keeps it in sync as the user edits.
+ * @param {HTMLElement} container
+ * @param {Object} st - Relation state
+ * @param {Array} row - Row data array (mutated)
+ * @param {string} mode
+ */
+export function initBundleEditorsInContainer(container, st, row, mode) {
+  const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
+  container.querySelectorAll('.bundle-editor').forEach(editor => {
+    const colIdx = parseInt(editor.dataset.col);
+    const att = getAtt(st, colIdx);
+    const members = getBundleMemberDefs(att);
+    const values = (row[colIdx] && typeof row[colIdx] === 'object' && !Array.isArray(row[colIdx])) ? row[colIdx] : {};
+    row[colIdx] = values;
+    editor.innerHTML = '';
+    const widget = buildBundleEditor(members, values, isEditMode, compositeOrientationOf(att && att.bundle), (newVal) => {
+      row[colIdx] = newVal;
+    });
+    editor.appendChild(widget);
   });
 }
 
@@ -3246,7 +3510,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
           newRow[colIdx] = defaultRow[colIdx];
         } else if (type === 'file') {
           newRow[colIdx] = defaultRow[colIdx];
-        } else if (type === 'i18n' || type === 'object') {
+        } else if (type === 'i18n' || type === 'object' || type === 'bundle') {
           newRow[colIdx] = defaultRow[colIdx];
         } else if (type === 'credit_card') {
           const ccForm = container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);

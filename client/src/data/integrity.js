@@ -100,7 +100,8 @@ export const KNOWN_ATT_KEYS = new Set([
   'credit_card', 'bank_account', 'regexp', 'guid', 'ulid',
   'fid', 'isbn_sites', 'code',
   'in_group', 'filters', 'allow_new', 'allow_new_fast',
-  'showhide', 'setvalue', 'multikind', 'element_kind', 'bundle'
+  'showhide', 'setvalue', 'multikind', 'element_kind', 'bundle',
+  'omit_label_in_composite'
 ]);
 /** @type {Set<string>|null} Lazily-initialized cache for known rel_options keys. */
 let _knownRelOptionsKeys = null;
@@ -363,6 +364,20 @@ export function checkRelationIntegrity(relation, path = 'root') {
           warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.group_dynamic_missing', { col: colName, kind: activeKind, member: memberName }) });
         }
       });
+    }
+    if (activeKind === 'bundle' && kind.bundle && Array.isArray(kind.bundle.members)) {
+      const FORBIDDEN_BUNDLE_MEMBER_KINDS = ['group', 'tabsheet', 'accordion'];
+      const checkBundleMembers = (members) => {
+        members.forEach(m => {
+          if (!m || typeof m !== 'object') return;
+          const mk = m.attribute_kind || m.kind || m.type;
+          if (FORBIDDEN_BUNDLE_MEMBER_KINDS.includes(mk)) {
+            issues.push({ path, severity: 'error', msg: tf('relation.integrity.bundle_member_container', { col: colName, member: m.name || m.key || mk, kind: mk }) });
+          }
+          if (Array.isArray(m.members)) checkBundleMembers(m.members);
+        });
+      };
+      checkBundleMembers(kind.bundle.members);
     }
 
     var filterCfg = null;

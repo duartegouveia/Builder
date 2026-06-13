@@ -773,6 +773,55 @@ tr.drag-over-bottom {
   border-color: var(--border-subtle, var(--neutral-150));
 }
 
+/* --- Composite (shared group/bundle) responsive fallback --- */
+@media (max-width: 640px) {
+  .att-group-items-horizontal {
+    flex-direction: column;
+  }
+}
+
+/* --- Bundle (composite data kind) --- */
+.bundle-editor-fields {
+  display: flex;
+  gap: var(--space-3, 12px);
+}
+.bundle-editor-fields.att-group-items-vertical {
+  flex-direction: column;
+}
+.bundle-editor-field {
+  flex: 1 1 auto;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+}
+.bundle-editor-label {
+  font-size: var(--text-sm, 12px);
+  color: var(--text-muted, var(--neutral-600));
+  font-weight: 600;
+}
+.att-composite-bundle .att-composite-item,
+.att-composite-bundle .bundle-member-value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+}
+.bundle-member-label {
+  font-size: var(--text-sm, 12px);
+  color: var(--text-muted, var(--neutral-600));
+  font-weight: 600;
+}
+.bundle-member-value {
+  font-size: var(--text-sm, 13px);
+}
+.bundle-cell-summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: inline-block;
+}
+
 /* --- Tabsheet container --- */
 .att-tabsheet-container {
   width: 100%;
