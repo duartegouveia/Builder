@@ -128,7 +128,11 @@ function renderSection(att) {
 
   buildDerivedSectionImpl(editor, att, 0, pending, ensure, () => {}, { st, makeSection, makeField });
 
-  const formulaTa = editor.querySelector('textarea.structure-json-textarea');
+  // Two <textarea class="structure-json-textarea"> are built, in order:
+  // [0] the formula textarea, [1] the presentation-options JSON textarea.
+  const textareas = Array.from(editor.querySelectorAll('textarea.structure-json-textarea'));
+  const formulaTa = textareas[0];
+  const optTa = textareas[1];
   // Dependency inputs are <input class="structure-json-textarea"> built after
   // the JSON-options textarea; collect them in document order.
   const depInputs = Array.from(editor.querySelectorAll('input.structure-json-textarea'));
@@ -145,8 +149,11 @@ function renderSection(att) {
 
   return {
     editor,
+    pending,
     formulaTa,
     formulaErr: slotAfter(formulaTa),
+    optTa,
+    optErr: slotAfter(optTa),
     depAtt,
     depAttErr: slotAfter(depAtt),
     depRel,
@@ -273,4 +280,74 @@ test('a valid formula plus valid deps clears every inline error', () => {
   assert.equal(isFlagged(formulaTa, formulaErr), false, 'formula cleared');
   assert.equal(isFlagged(depAtt, depAttErr), false, 'att deps cleared');
   assert.equal(isFlagged(depRel, depRelErr), false, 'relation deps cleared');
+});
+
+/* ================================================================== *
+ * Presentation options (JSON) field
+ *
+ * The options textarea forwards a JSON *object* to the cell renderer.
+ * Unparseable JSON — or valid JSON that is not a plain object (e.g. an
+ * array) — flags the field (structure-json-invalid + a visible
+ * structure-json-error message). Clearing it, or entering a valid object,
+ * clears the flag and persists cfg.options through the pending buffer.
+ * ================================================================== */
+
+/** The persisted options object, read from the pending buffer persist() writes to. */
+const persistedOptions = ({ pending }) =>
+  pending[0] && pending[0].att && pending[0].att.derived
+    ? pending[0].att.derived.options
+    : undefined;
+
+test('typing unparseable JSON flags the options field inline', () => {
+  const section = renderSection(derivedAtt({ mode: 'expression', expression: 'qty' }));
+  const { optTa, optErr } = section;
+  assert.equal(isFlagged(optTa, optErr), false, 'empty options field starts clean');
+
+  type(optTa, '{ bad json ');
+  assert.equal(isFlagged(optTa, optErr), true, 'broken JSON is flagged');
+  assert.ok(optErr.textContent.length > 0, 'an inline message is shown');
+});
+
+test('typing a JSON array (non-object) is rejected the same way', () => {
+  const section = renderSection(derivedAtt({ mode: 'expression', expression: 'qty' }));
+  const { optTa, optErr } = section;
+
+  type(optTa, '[1, 2, 3]');
+  assert.equal(isFlagged(optTa, optErr), true, 'a JSON array is rejected like invalid JSON');
+  assert.ok(optErr.textContent.length > 0, 'an inline message is shown');
+});
+
+test('a valid JSON object clears the flag and persists cfg.options', () => {
+  const section = renderSection(derivedAtt({ mode: 'expression', expression: 'qty' }));
+  const { optTa, optErr } = section;
+
+  type(optTa, '{ "decimals": 2, "prefix": "$" }');
+  assert.equal(isFlagged(optTa, optErr), false, 'a valid object clears the flag');
+  assert.deepEqual(persistedOptions(section), { decimals: 2, prefix: '$' },
+    'the parsed object is persisted to cfg.options');
+});
+
+test('emptying the options field clears the flag and resets cfg.options', () => {
+  const section = renderSection(derivedAtt({ mode: 'expression', expression: 'qty' }));
+  const { optTa, optErr } = section;
+
+  // First make it invalid, then clear it.
+  type(optTa, '{ bad ');
+  assert.equal(isFlagged(optTa, optErr), true, 'flagged while broken');
+
+  type(optTa, '   ');
+  assert.equal(isFlagged(optTa, optErr), false, 'empty input is not an error');
+  assert.deepEqual(persistedOptions(section), {}, 'cfg.options resets to an empty object');
+});
+
+test('correcting invalid options JSON clears the inline error', () => {
+  const section = renderSection(derivedAtt({ mode: 'expression', expression: 'qty' }));
+  const { optTa, optErr } = section;
+
+  type(optTa, '[1, 2, 3]');
+  assert.equal(isFlagged(optTa, optErr), true, 'flagged while a non-object');
+
+  type(optTa, '{ "align": "right" }');
+  assert.equal(isFlagged(optTa, optErr), false, 'cleared once a valid object is entered');
+  assert.deepEqual(persistedOptions(section), { align: 'right' }, 'the corrected object persists');
 });
