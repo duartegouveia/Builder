@@ -6113,6 +6113,7 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .import-retry-input-error {
   border-color: var(--danger, var(--red-500, #e53935));
   background: var(--danger-bg, rgba(229, 57, 53, 0.08));
+  box-shadow: 0 0 0 1px var(--danger, var(--red-500, #e53935));
 }
 
 .import-retry-input-error:focus {

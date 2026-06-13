@@ -48,6 +48,22 @@ test('conversion errors flag the offending column with the friendly reason', () 
   assert.equal(rowLevel.length, 0);
 });
 
+test('validation errors without a per-field error list flag the failure column', () => {
+  // The live import flow records validation failures as { reason, detail, column }
+  // (no granular `errors` array). The offending column must still be flagged so
+  // its input is highlighted in the review editor.
+  const failure = { reason: 'validation_error', detail: 'Name is required', column: 'name' };
+  const { byCol, rowLevel } = collectFailureMessages(failure, (f) => `Invalid ${f.column}`);
+  assert.deepEqual(byCol.get('name'), ['Invalid name']);
+  assert.equal(rowLevel.length, 0);
+});
+
+test('validation failures with no attributable column fall back to row-level', () => {
+  const failure = { reason: 'validation_error', detail: 'Duplicate composite key', column: '' };
+  const { byCol } = collectFailureMessages(failure, (f) => f.detail);
+  assert.equal(byCol.size, 0);
+});
+
 test('reasonless failures (match/unknown) produce no per-field messages', () => {
   const failure = { reason: 'no_match' };
   const { byCol, rowLevel } = collectFailureMessages(failure, () => 'No matching record');

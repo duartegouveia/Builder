@@ -286,8 +286,13 @@ export function collectFailureMessages(failure, reasonText) {
       if (e.field) addCol(e.field, msg);
       else if (msg) rowLevel.push(msg);
     });
-  } else if (failure && failure.reason === 'conversion_error' && failure.column) {
-    // Conversion failures carry the offending destination column on `column`.
+  } else if (failure && (failure.reason === 'conversion_error' || failure.reason === 'validation_error') && failure.column) {
+    // Conversion failures (and validation failures that lack a granular per-field
+    // `errors` list, as produced by the live import flow) carry the offending
+    // destination column on `column`. Flag that column with the friendly reason so
+    // the per-field highlight still points at the exact input to fix. `column` is
+    // refreshed on every re-validate pass, so the highlight follows the offending
+    // field even when it changes between passes.
     addCol(failure.column, typeof reasonText === 'function' ? reasonText(failure) : (failure.detail || ''));
   }
   return { byCol, rowLevel };
