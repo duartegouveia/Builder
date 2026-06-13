@@ -258,6 +258,166 @@ test('missing/invalid recordId returns { ok:false, reason:record_missing } with 
 });
 
 /* ---------------------------------------------------------------------------
+ * createVirtualRecord — { mode:'match' } / upsert branch (file import)
+ *
+ * A segment can be resolved to an existing source record by matching the
+ * imported value of one of its columns: `{ mode:'match', matchColIdx, update? }`.
+ *   - a match HIT links the existing record (and, with update:true, overwrites
+ *     its other mapped editable columns);
+ *   - a match MISS, or an empty/blank match value, falls back to creating a new
+ *     record;
+ *   - a bare number choice is shorthand for `{ mode:'match', matchColIdx:n }`.
+ * ------------------------------------------------------------------------- */
+
+test('match hit links the existing record without mutating it (update:false)', () => {
+  const { rel, entities } = makeWorld();
+  const beforeOrders = entities.Order.items.length;
+  const existingOrderBefore = entities.Order.items.find((r) => r[0] === 10).slice();
+
+  // Match the Order segment by its `customer` column value 'Alice' (=> Order 10),
+  // and supply a different total that must NOT be written because update is off.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const res = createVirtualRecord(rel, row, {
+    1: { mode: 'match', matchColIdx: 1 },
+  });
+
+  assert.equal(res.ok, true);
+  // Order matched (existing), Customer created new.
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.existingCount, 1);
+  assert.equal(res.newCount, 1);
+  assert.equal(res.updatedCount, 0);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').matched, true);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').updated, false);
+
+  // No new Order created; the matched Order row is byte-for-byte unchanged.
+  assert.equal(entities.Order.items.length, beforeOrders);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), existingOrderBefore);
+
+  // The new Customer's join column was set from the matched Order ('Alice').
+  const newCustomer = entities.Customer.items[entities.Customer.items.length - 1];
+  assert.equal(newCustomer[1], 'Alice');
+});
+
+test('match hit with update:true overwrites only the mapped editable columns', () => {
+  const { rel, entities } = makeWorld();
+  const beforeOrders = entities.Order.items.length;
+
+  // Match Order 10 by `customer` and upsert a new total.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const res = createVirtualRecord(rel, row, {
+    1: { mode: 'match', matchColIdx: 1, update: true },
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 1);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').updated, true);
+
+  // Still no new Order; the matched record was updated in place.
+  assert.equal(entities.Order.items.length, beforeOrders);
+  const order10 = entities.Order.items.find((r) => r[0] === 10);
+  // Only the mapped editable column changed: id and the match key are untouched.
+  assert.deepEqual(order10, [10, 'Alice', 999]);
+});
+
+test('match hit with update:true leaves unmapped (null) columns intact', () => {
+  const { rel, entities } = makeWorld();
+  const order10Before = entities.Order.items.find((r) => r[0] === 10).slice();
+
+  // Match Order 10 but DON'T map `total` (left null) — nothing should change.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+  });
+  const res = createVirtualRecord(rel, row, {
+    1: { mode: 'match', matchColIdx: 1, update: true },
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 0);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), order10Before);
+});
+
+test('match miss falls back to creating a new record', () => {
+  const { rel, entities } = makeWorld();
+  const beforeCustomers = entities.Customer.items.length;
+
+  // Match the Customer segment by `name` 'Zoe' — no such customer exists.
+  const row = makeRow(rel, {
+    [colIndex(rel, 0, 'name')]: 'Zoe',
+    [colIndex(rel, 1, 'total')]: 300,
+  });
+  const res = createVirtualRecord(rel, row, {
+    0: { mode: 'match', matchColIdx: 1 },
+  });
+
+  assert.equal(res.ok, true);
+  // Nothing matched: a new Customer (and a new Order) were created.
+  assert.equal(res.matchedCount, 0);
+  assert.equal(res.existingCount, 0);
+  assert.equal(res.newCount, 2);
+
+  assert.equal(entities.Customer.items.length, beforeCustomers + 1);
+  const newCustomer = entities.Customer.items[entities.Customer.items.length - 1];
+  assert.equal(newCustomer[1], 'Zoe');
+  // Join key propagated onto the new Order.
+  const newOrder = entities.Order.items[entities.Order.items.length - 1];
+  assert.equal(newOrder[1], 'Zoe');
+});
+
+test('empty match value falls back to creating a new record', () => {
+  const { rel, entities } = makeWorld();
+  const beforeCustomers = entities.Customer.items.length;
+
+  // A blank match value is treated as a miss → create new.
+  const row = makeRow(rel, {
+    [colIndex(rel, 0, 'name')]: '',
+    [colIndex(rel, 1, 'total')]: 300,
+  });
+  const res = createVirtualRecord(rel, row, {
+    0: { mode: 'match', matchColIdx: 1 },
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 0);
+  assert.equal(res.newCount, 2);
+  assert.equal(entities.Customer.items.length, beforeCustomers + 1);
+});
+
+test('bare-number choice is treated as a match column index (backward compat)', () => {
+  const { rel, entities } = makeWorld();
+  const beforeCustomers = entities.Customer.items.length;
+  const existingCustomerBefore = entities.Customer.items.find((r) => r[0] === 2).slice();
+
+  // `{ 0: 1 }` == `{ 0: { mode:'match', matchColIdx:1 } }`: match Customer by name.
+  const row = makeRow(rel, {
+    [colIndex(rel, 0, 'name')]: 'Bob',
+    [colIndex(rel, 1, 'total')]: 400,
+  });
+  const res = createVirtualRecord(rel, row, { 0: 1 });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.existingCount, 1);
+  assert.equal(res.newCount, 1);
+
+  // Customer 2 ('Bob') was matched, not mutated, and no new Customer was added.
+  assert.equal(entities.Customer.items.length, beforeCustomers);
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 2), existingCustomerBefore);
+  // The new Order's join column came from the matched Customer.
+  const newOrder = entities.Order.items[entities.Order.items.length - 1];
+  assert.equal(newOrder[1], 'Bob');
+  assert.equal(newOrder[2], 400);
+});
+
+/* ---------------------------------------------------------------------------
  * deleteVirtualRecord
  *
  * Built around a Order ⋈ Customer join (base = Order, related = Customer) on
