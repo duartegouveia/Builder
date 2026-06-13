@@ -135,17 +135,50 @@ function firstSlideHook(slide, lang) {
  * @param {string} lang
  * @returns {HTMLElement|null}
  */
+function firstSlideImage(slides) {
+  for (let i = 0; i < slides.length; i += 1) {
+    const img = slides[i] && slides[i].image;
+    if (img && (img.svg || img.src)) return img;
+  }
+  return null;
+}
+
 function buildDeckPreview(deck, lang) {
   const slides = Array.isArray(deck.slides) ? deck.slides : [];
   const first = slides[0];
   if (!first) return null;
 
   const preview = el('div', 'mat-card__preview', { 'data-testid': 'deck-preview-' + deck.id });
-  preview.append(el('span', 'mat-card__preview-label', { text: tUI('material.card.preview') }));
-  preview.append(el('p', 'mat-card__preview-title', { text: L(first.title, lang) }));
+
+  const image = firstSlideImage(slides);
+  if (image) preview.classList.add('mat-card__preview--has-thumb');
+
+  if (image) {
+    const altText = L(image.alt, lang) || L(first.title, lang) || '';
+    if (image.svg) {
+      const markup = typeof image.svg === 'function' ? image.svg() : image.svg;
+      const wrapAttrs = { html: markup, 'data-testid': 'deck-preview-thumb-' + deck.id };
+      if (altText) { wrapAttrs.role = 'img'; wrapAttrs['aria-label'] = altText; }
+      else { wrapAttrs['aria-hidden'] = 'true'; }
+      preview.append(el('div', 'mat-card__preview-thumb mat-card__preview-thumb--svg', wrapAttrs));
+    } else {
+      preview.append(el('img', 'mat-card__preview-thumb', {
+        src: image.src,
+        alt: altText,
+        loading: 'lazy',
+        'data-testid': 'deck-preview-thumb-' + deck.id,
+      }));
+    }
+  }
+
+  const text = el('div', 'mat-card__preview-text');
+  text.append(el('span', 'mat-card__preview-label', { text: tUI('material.card.preview') }));
+  text.append(el('p', 'mat-card__preview-title', { text: L(first.title, lang) }));
 
   const hook = firstSlideHook(first, lang);
-  if (hook) preview.append(el('p', 'mat-card__preview-hook', { text: hook }));
+  if (hook) text.append(el('p', 'mat-card__preview-hook', { text: hook }));
+
+  preview.append(text);
 
   return preview;
 }

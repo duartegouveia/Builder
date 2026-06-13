@@ -161,6 +161,43 @@
   gap: 2px;
 }
 
+.mat-card__preview--has-thumb {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.mat-card__preview-thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.mat-card__preview-thumb--svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.mat-card__preview-thumb--svg svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.mat-card__preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .mat-card__preview-label {
   font-size: var(--text-xs);
   font-weight: var(--font-medium);
