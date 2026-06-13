@@ -139,9 +139,40 @@ function appendDerivedCellInput(cellEl, st, rowIdx, colIdx, applyCond) {
     const msg = (info.messageKey ? tf(info.messageKey, info.params) : info.message) || info.message;
     const isWarning = info.severity === 'warning';
     const span = document.createElement('span');
-    span.className = 'relation-cell-lookup-error' + (isWarning ? ' relation-cell-lookup-warning' : '');
+    span.className = 'relation-cell-lookup-error relation-cell-lookup-error-clickable' + (isWarning ? ' relation-cell-lookup-warning' : '');
     span.textContent = '⚠ ' + msg;
-    span.title = msg;
+    // The per-cell indicator is clickable: jump straight to this one broken
+    // record (highlight + scroll, then open it for editing) so users can fix
+    // breakage one row at a time, alongside the header-badge column filter.
+    span.title = msg + '\n' + t('relation.lookup.cell_click_to_fix');
+    span.setAttribute('role', 'button');
+    span.setAttribute('tabindex', '0');
+    span.dataset.testid = `cell-lookup-error-${rowIdx}-${colIdx}`;
+    const openBrokenRow = (ev) => {
+      ev.stopPropagation();
+      // Highlight + scroll so the row stays marked after any dialog closes.
+      setHighlightedRow(st, rowIdx);
+      const tr = cellEl.closest('tr');
+      if (tr) {
+        const tbody = tr.closest('tbody');
+        if (tbody) tbody.querySelectorAll('tr.row-highlighted').forEach(r => r.classList.remove('row-highlighted'));
+        tr.classList.add('row-highlighted');
+        try { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
+      }
+      // Open the record so the broken reference can be fixed in place. Respect
+      // the relation's configured line operations; fall back to view-only, or to
+      // just the highlight when neither edit nor view is available.
+      const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+      const action = lineOptions.includes('Edit') ? 'edit-row' : (lineOptions.includes('View') ? 'view-row' : null);
+      if (action) handleRowOperation(st, rowIdx, action);
+    };
+    span.addEventListener('click', openBrokenRow);
+    span.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        openBrokenRow(ev);
+      }
+    });
     cellEl.classList.add(isWarning ? 'relation-cell-has-lookup-warning' : 'relation-cell-has-lookup-error');
     cellEl.appendChild(span);
     return true;

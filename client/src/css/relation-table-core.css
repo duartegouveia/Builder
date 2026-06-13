@@ -571,6 +571,21 @@
   color: var(--color-warning, #df8e1d);
 }
 
+.relation-cell-lookup-error-clickable {
+  cursor: pointer;
+  border-radius: var(--radius-sm, 3px);
+}
+
+.relation-cell-lookup-error-clickable:hover {
+  text-decoration: underline;
+  filter: brightness(0.9);
+}
+
+.relation-cell-lookup-error-clickable:focus-visible {
+  outline: 2px solid var(--color-accent, currentColor);
+  outline-offset: 1px;
+}
+
 .relation-cell-has-lookup-error {
   background: var(--color-error-bg, rgba(210, 15, 57, 0.08));
 }
