@@ -58,3 +58,43 @@ test('an exact-multiple overflow leaves a fresh sheet for the next block', () =>
 test('empty input yields no pages', () => {
   assert.deepEqual(assignPaperFormPages([], BUDGET), []);
 });
+
+// --- Sheet-aware overflow residual (Task #413) -------------------------------
+// When the full physical sheet height and per-side padding are supplied, the
+// continuation point after an overflow block accounts for the fact that only the
+// FIRST physical sheet of a page div carries the top padding; continuation sheets
+// get the full sheet height (minus only the bottom padding). With S=120, P=10,
+// BUDGET is S - 2*P = 100.
+const SHEET = 120;
+const PAD = 10;
+
+test('sheet model frees the extra continuation-sheet height for the next block', () => {
+  // Content 250 starts after the 10 top padding: physical extent 260.
+  //   sheet1 holds 110 content, sheet2 holds 120, sheet3 holds 20 (ends at pos 20).
+  // The continuation sheet only reserves the 10 bottom padding, so 100 of usable
+  // height remains (120 - 10 - 20). A 60-tall block fits, staying on page 0.
+  assert.deepEqual(assignPaperFormPages([250, 60], BUDGET, SHEET, PAD), [0, 0]);
+  // Without the sheet model the cruder `250 % 100 = 50` fill is used, so 50 + 60
+  // overflows the budget and the block is pushed to a fresh page.
+  assert.deepEqual(assignPaperFormPages([250, 60], BUDGET), [0, 1]);
+});
+
+test('sheet model still pushes a too-tall continuation block to a new page', () => {
+  // Residual position on the final sheet is 20 (see above); usable remaining is
+  // 100. A 105-tall block cannot fit, so it starts a fresh page.
+  assert.deepEqual(assignPaperFormPages([250, 105], BUDGET, SHEET, PAD), [0, 1]);
+});
+
+test('sheet model: overflow ending exactly on a sheet boundary gives a full continuation sheet', () => {
+  // Content 110 + 10 top padding = 120 = exactly one sheet, so the next block
+  // starts at the top of a fresh physical sheet within the same page div, with
+  // the full (120 - 10 bottom padding) = 110 usable. A 105-tall block fits.
+  assert.deepEqual(assignPaperFormPages([110, 105], BUDGET, SHEET, PAD), [0, 0]);
+});
+
+test('sheet model: overflow preceded by content still starts a fresh page', () => {
+  // 40 lands on page 0; the 250 overflow cannot fit the remaining 60, so it
+  // begins a fresh page (1). Its continuation residual frees room for the
+  // trailing 60-tall block on the same page (1).
+  assert.deepEqual(assignPaperFormPages([40, 250, 60], BUDGET, SHEET, PAD), [0, 1, 1]);
+});

@@ -5116,7 +5116,9 @@ function paginatePaperForm(pagesEl) {
   if (blocks.length === 0) return;
 
   const MM = 3.7795275591;
-  const budget = (297 - 30) * MM;
+  const padding = 15 * MM;
+  const sheetHeight = 297 * MM;
+  const budget = sheetHeight - 2 * padding;
 
   // Constrain the measuring container to the printed page's content width (A4 210mm
   // minus the 18mm left+right padding) so line wrapping — and therefore measured block
@@ -5135,7 +5137,7 @@ function paginatePaperForm(pagesEl) {
 
   content.style.width = prevWidth;
 
-  const pageOfBlock = assignPaperFormPages(heights, budget);
+  const pageOfBlock = assignPaperFormPages(heights, budget, sheetHeight, padding);
 
   const frag = document.createDocumentFragment();
   let page = null;
@@ -5159,18 +5161,45 @@ function paginatePaperForm(pagesEl) {
  * @description Pure page-assignment math for the paper form: given each block's measured height and
  * the per-sheet content budget, returns the 0-based page index each block belongs to. A block taller
  * than one page (an "overflow" block) spans multiple physical sheets and only partially fills its
- * final one; that partial fill (`height % budget`) is carried forward so the following block can
- * continue on the same sheet instead of being forced onto a brand-new sheet, avoiding wasted blank
- * space. Overflow blocks always begin a fresh page so their heading is never orphaned.
+ * final one; that partial fill is carried forward so the following block can continue on the same
+ * sheet instead of being forced onto a brand-new sheet, avoiding wasted blank space. Overflow blocks
+ * always begin a fresh page so their heading is never orphaned.
+ *
+ * The carried-over fill must account for the fact that the physical sheets of an overflow page div do
+ * NOT all have the same usable height. The `.paper-form-page` div carries 15mm top + 15mm bottom
+ * padding, but when its content overflows across physical sheets the browser applies the top padding
+ * only to the first sheet and the bottom padding only to the last sheet — intermediate/continuation
+ * sheets get the full ~297mm. So a continuation sheet has `sheetHeight - padding` usable space
+ * (only the bottom padding is reserved), more than the `budget` (= `sheetHeight - 2*padding`) of a
+ * fresh, single-sheet page. When `sheetHeight`/`padding` are supplied this is modelled precisely; the
+ * block's content begins after the top padding, so its physical extent is `padding + total`, the
+ * position where it ends on the final physical sheet is `(padding + total) % sheetHeight`, and the
+ * equivalent budget-relative fill is that position minus `padding` (a continuation sheet only
+ * reserves bottom padding). Without the sheet model it falls back to the cruder `total % budget`.
  * @param {number[]} heights - Measured block heights (including bottom margin), in px
  * @param {number} budget - Usable content height of a single sheet, in px
+ * @param {number} [sheetHeight] - Full physical sheet height (e.g. A4 297mm), in px
+ * @param {number} [padding] - Per-side (top/bottom) page padding, in px
  * @returns {number[]} Page index (0-based) for each block
  */
-export function assignPaperFormPages(heights, budget) {
+export function assignPaperFormPages(heights, budget, sheetHeight, padding) {
   const pages = [];
   let pageIdx = 0;
   let used = 0;
-  const fillAfter = total => (total > budget ? total % budget : total);
+  const hasSheetModel = typeof sheetHeight === 'number' && sheetHeight > 0
+    && typeof padding === 'number' && padding >= 0;
+  const fillAfter = total => {
+    if (total <= budget) return total;
+    if (!hasSheetModel) return total % budget;
+    // Position where the overflow content ends on its final physical sheet (the
+    // top padding only applies to the first sheet, so the content's physical
+    // extent from the top of the page div is `padding + total`).
+    const residualPos = (padding + total) % sheetHeight;
+    // Express that position in budget terms: a continuation sheet reserves only
+    // the bottom padding, so `budget - (residualPos - padding)` equals its real
+    // remaining usable height `(sheetHeight - padding) - residualPos`.
+    return residualPos - padding;
+  };
   heights.forEach(total => {
     if (used > 0 && used + total > budget) {
       pageIdx += 1;
