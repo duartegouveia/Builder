@@ -21,8 +21,10 @@ import {
   buildDatapotCaretHtml,
   initDatapotPanel,
   collectDatapotState,
-  recordDatapotSets
+  recordDatapotSets,
+  getRelationDatapotLog
 } from './datapot-panel.js';
+import { mountDatapotTimeline, hasTimelineData } from './datapot-timeline.js';
 import { initConditionalRules } from '../core/conditional.js';
 
 /**
@@ -71,6 +73,49 @@ function injectDatapotUi(container, st) {
 
   initDatapotPanel(container);
   return attrs;
+}
+
+/**
+ * Injects a collapsible DataPot timeline (slice 11) next to each
+ * datapot-active attribute in a read-only view dialog, but only when that
+ * (record, attribute) datapot already has at least one recorded `set` op.
+ * The timeline visualises how the value held over `(-∞, +∞)`, with overlaid
+ * objective + per-`actor_believing` layers, zoom/pan, and a time-travel
+ * slider over `as_of_atime`.
+ *
+ * Idempotent: bails out if timelines were already injected (the
+ * `datapot-tl-section` marker) for this container.
+ *
+ * @param {HTMLElement} container Form container (view mode).
+ * @param {Object}      st        Relation state.
+ * @param {Array}       row       The row being viewed.
+ */
+function injectDatapotTimelines(container, st, row) {
+  if (!container || !row) return;
+  if (container.querySelector('.datapot-tl-section')) return;
+  const attrs = collectDatapotAttributes(st);
+  if (!attrs || attrs.length === 0) return;
+  const log = getRelationDatapotLog(st);
+  const recordId = getRowId(st, row);
+  if (recordId == null) return;
+  const relName = (st && st.relation && st.relation.name) || (st && st.uid) || 'relation';
+  for (const a of attrs) {
+    if (!hasTimelineData(log, recordId, a.name)) continue;
+    const target = container.querySelector(
+      `[data-field-col="${a.colIdx}"], [data-col="${a.colIdx}"], [data-lookup-col="${a.colIdx}"]`
+    );
+    const fieldRoot = target ? (target.closest('.row-field') || target) : null;
+    const host = fieldRoot || target;
+    if (!host) continue;
+    const section = mountDatapotTimeline({
+      log,
+      record: recordId,
+      attribute: a.name,
+      displayName: a.displayName,
+      relation: relName
+    });
+    host.appendChild(section);
+  }
 }
 
 /**
@@ -1136,7 +1181,10 @@ export function generateRowFormattedContent(st, row, mode = 'view') {
       }
     }
 
-    html += generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown);
+    const fieldHtml = generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown);
+    html += fieldHtml
+      ? fieldHtml.replace('class="row-field', `data-field-col="${colIdx}" class="row-field`)
+      : fieldHtml;
   });
   
   if (mode === 'view' && hasAnyAuditColumns(st)) {
@@ -3311,6 +3359,7 @@ export function showRowViewDialog(st, rowIdx) {
     initFileFieldsInContainer(container, st, row, 'view');
     initContainerInteractions(container);
     initConditionalRules(container, st, row);
+    injectDatapotTimelines(container, st, row);
     
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');

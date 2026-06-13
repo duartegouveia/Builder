@@ -1071,6 +1071,103 @@ tr.drag-over-bottom {
 .datapot-att-body { padding: 6px 4px 2px; display: flex; flex-direction: column; gap: 6px; }
 .datapot-att-hint { font-size: 0.8em; color: var(--text-muted, var(--neutral-500)); font-style: italic; }
 
+/* ─── DataPot Timeline (slice 11) ───────────────────────────────── */
+.datapot-tl-section {
+  margin-top: 4px; padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle, var(--neutral-150));
+}
+.datapot-tl-toggle {
+  background: transparent; border: none; cursor: pointer;
+  font: inherit; font-size: 0.8em; color: var(--text-muted, var(--neutral-500));
+  padding: 2px 0;
+}
+.datapot-tl-toggle:hover { text-decoration: underline; }
+.datapot-tl-body { padding: 6px 2px 2px; }
+.datapot-timeline { display: flex; flex-direction: column; gap: 8px; }
+.datapot-tl-controls { display: flex; align-items: center; gap: 8px; }
+.datapot-tl-zoom { display: inline-flex; gap: 4px; }
+.datapot-tl-btn {
+  font: inherit; font-size: 0.85em; line-height: 1;
+  padding: 3px 7px; cursor: pointer;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: 4px; background: var(--surface-1, transparent);
+  color: var(--text-primary, inherit);
+}
+.datapot-tl-btn:hover { background: var(--neutral-100, rgba(0,0,0,0.05)); }
+.datapot-tl-layer-toggles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8em; }
+.datapot-tl-layer-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.datapot-tl-rows { display: flex; flex-direction: column; gap: 4px; }
+.datapot-tl-row { display: flex; align-items: stretch; gap: 8px; }
+.datapot-tl-row-label {
+  flex: 0 0 92px; min-width: 92px; max-width: 92px;
+  font-size: 0.78em; color: var(--text-muted, var(--neutral-500));
+  align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.datapot-tl-row-objective .datapot-tl-row-label { font-weight: 600; color: var(--text-primary, inherit); }
+.datapot-tl-bar {
+  position: relative; flex: 1 1 auto; height: 26px;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: 4px; background:
+    repeating-linear-gradient(90deg, transparent, transparent 9px,
+      var(--neutral-100, rgba(0,0,0,0.04)) 9px, var(--neutral-100, rgba(0,0,0,0.04)) 10px);
+  overflow: hidden;
+}
+.datapot-tl-seg {
+  position: absolute; top: 2px; bottom: 2px;
+  box-sizing: border-box; border-radius: 3px;
+  background: var(--accent-500, #7c83ff);
+  color: #fff; font-size: 0.74em; line-height: 22px;
+  overflow: hidden; white-space: nowrap;
+  border: 1px solid rgba(255,255,255,0.4);
+}
+.datapot-tl-seg-label { padding: 0 5px; pointer-events: none; }
+.datapot-tl-seg-empty {
+  background: transparent; color: var(--text-muted, var(--neutral-500));
+  border: 1px dashed var(--border-subtle, var(--neutral-200));
+}
+.datapot-tl-seg-clickable { cursor: pointer; }
+.datapot-tl-seg-clickable:hover { filter: brightness(1.08); }
+.datapot-tl-seg-selected { outline: 2px solid var(--text-primary, #222); outline-offset: -1px; z-index: 2; }
+.datapot-tl-open-left { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dotted; }
+.datapot-tl-open-right { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dotted; }
+.datapot-tl-axis {
+  position: relative; display: flex; justify-content: space-between;
+  align-items: center; font-size: 0.7em; color: var(--text-muted, var(--neutral-500));
+  padding: 0 0 0 100px;
+}
+.datapot-tl-axis-edge { font-weight: 600; }
+.datapot-tl-axis-mid { opacity: 0.85; }
+.datapot-tl-timetravel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.78em; }
+.datapot-tl-tt-label { color: var(--text-muted, var(--neutral-500)); }
+.datapot-tl-tt-slider { flex: 1 1 160px; min-width: 120px; }
+.datapot-tl-tt-value { font-variant-numeric: tabular-nums; }
+.datapot-tl-details {
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  border-radius: 4px; padding: 6px 8px; background: var(--surface-1, transparent);
+  font-size: 0.8em;
+}
+.datapot-tl-details-head {
+  display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px;
+}
+.datapot-tl-details-range { font-weight: 400; color: var(--text-muted, var(--neutral-500)); }
+.datapot-tl-details-close {
+  margin-left: auto; background: transparent; border: none; cursor: pointer;
+  font: inherit; color: var(--text-muted, var(--neutral-500));
+}
+.datapot-tl-details-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.datapot-tl-details-item {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+  padding: 2px 0; border-top: 1px dotted var(--border-subtle, var(--neutral-150));
+}
+.datapot-tl-details-item:first-child { border-top: none; }
+.datapot-tl-di-value { font-weight: 600; }
+.datapot-tl-di-btime, .datapot-tl-di-atime { color: var(--text-muted, var(--neutral-500)); font-variant-numeric: tabular-nums; }
+.datapot-tl-di-validity { font-size: 0.9em; padding: 0 5px; border-radius: 8px; }
+.datapot-tl-validity-valid { background: var(--success-100, #d8f5e3); color: var(--success-700, #137a43); }
+.datapot-tl-validity-pending { background: var(--warning-100, #fdf0d5); color: var(--warning-700, #9a6700); }
+.datapot-tl-validity-invalid { background: var(--danger-100, #fbe0e0); color: var(--danger-700, #b42318); }
+.datapot-tl-empty-note { font-size: 0.8em; font-style: italic; color: var(--text-muted, var(--neutral-500)); padding: 6px 0; }
+
 /* ─── Paper Form (printable fallback) ───────────────────────────── */
 .paper-form-config { margin-bottom: 12px; }
 .paper-form-config-details { border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 4px; padding: 4px 10px; background: var(--surface-1, transparent); }
