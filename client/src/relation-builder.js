@@ -265,6 +265,50 @@ function initLookupDependencyListeners(container, st, row) {
   const deps = st.columnDependencies;
   if (!deps || Object.keys(deps).length === 0) return;
 
+  // Shared refresh: re-resolve each dependent lookup at the given row index and
+  // update its displayed value + hidden input in the DOM.
+  const refreshDependentLookups = (dependentColIndices, rowIdx) => {
+    for (const depColIdx of dependentColIndices) {
+      const depAtt = getAtt(st, depColIdx);
+      if (!isLookupAtt(depAtt)) continue;
+      const lookupCfg = getLookupConfig(depAtt);
+      const resolved = resolveLookupPath(st, rowIdx, lookupCfg.path);
+      const resolvedValue = resolved.value;
+      const resolvedType = resolved.targetType || 'string';
+
+      const lookupField = container.querySelector(`[data-lookup-col="${depColIdx}"]`);
+      if (lookupField) {
+        const valueEl = lookupField.querySelector('.row-field-value');
+        if (valueEl) {
+          valueEl.innerHTML = formatValueForViewDisplay(resolvedValue, resolvedType, st, depColIdx);
+        }
+        const inputEl = lookupField.querySelector(`[data-col="${depColIdx}"]`);
+        if (inputEl) {
+          inputEl.value = resolvedValue != null ? resolvedValue : '';
+        }
+      }
+    }
+  };
+
+  // Association sources commit straight to the row and emit no input/change
+  // event; the association cell dispatches a bubbling `assoc-changed` instead.
+  // Refresh any dependent lookups when the source association changes.
+  container.addEventListener('assoc-changed', (e) => {
+    const colIdx = e && e.detail && typeof e.detail.colIdx === 'number' ? e.detail.colIdx : -1;
+    if (colIdx < 0) return;
+    const sourceColName = st.columnNames[colIdx];
+    const dependentColIndices = deps[sourceColName];
+    if (!dependentColIndices || dependentColIndices.length === 0) return;
+    let rowIdx = st.relation.items.indexOf(row);
+    const isNewRow = rowIdx < 0;
+    if (isNewRow) {
+      st.relation.items.push(row);
+      rowIdx = st.relation.items.length - 1;
+    }
+    refreshDependentLookups(dependentColIndices, rowIdx);
+    if (isNewRow) st.relation.items.pop();
+  });
+
   for (const [sourceColName, dependentColIndices] of Object.entries(deps)) {
     const sourceColIdx = st.columnNames.indexOf(sourceColName);
     if (sourceColIdx < 0) continue;
@@ -298,26 +342,7 @@ function initLookupDependencyListeners(container, st, row) {
         rowIdx = st.relation.items.length - 1;
       }
 
-      for (const depColIdx of dependentColIndices) {
-        const depAtt = getAtt(st, depColIdx);
-        if (!isLookupAtt(depAtt)) continue;
-        const lookupCfg = getLookupConfig(depAtt);
-        const resolved = resolveLookupPath(st, rowIdx, lookupCfg.path);
-        const resolvedValue = resolved.value;
-        const resolvedType = resolved.targetType || 'string';
-
-        const lookupField = container.querySelector(`[data-lookup-col="${depColIdx}"]`);
-        if (lookupField) {
-          const valueEl = lookupField.querySelector('.row-field-value');
-          if (valueEl) {
-            valueEl.innerHTML = formatValueForViewDisplay(resolvedValue, resolvedType, st, depColIdx);
-          }
-          const inputEl = lookupField.querySelector(`[data-col="${depColIdx}"]`);
-          if (inputEl) {
-            inputEl.value = resolvedValue != null ? resolvedValue : '';
-          }
-        }
-      }
+      refreshDependentLookups(dependentColIndices, rowIdx);
 
       if (isNewRow) {
         st.relation.items.pop();

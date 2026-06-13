@@ -485,16 +485,73 @@ export function revalidateSingleField(container, ctx, colIdx) {
 }
 
 /**
+ * @function buildFieldValidationDependencies
+ * @description Builds a map from a source column index to the set of *other*
+ * column indices whose inline validation depends on it. Editing the source
+ * field must therefore re-validate those dependent columns live, not just the
+ * field being edited. Two dependency kinds are tracked:
+ *  - Cross-field rules (`required_if`, `compare_field`) on column B that name
+ *    column A via `rule.field` → A is a source, B depends on it.
+ *  - Non-editable lookup columns, whose value derives from the first segment
+ *    (an association) of their path → that association is a source, the lookup
+ *    depends on it.
+ * @param {Object} st - Relation state.
+ * @returns {Map<number, Set<number>>} source colIdx → dependent colIdx set.
+ */
+export function buildFieldValidationDependencies(st) {
+  const map = new Map();
+  if (!st || !Array.isArray(st.columnNames)) return map;
+  const add = (srcIdx, depIdx) => {
+    if (srcIdx == null || srcIdx < 0 || depIdx < 0 || srcIdx === depIdx) return;
+    if (!map.has(srcIdx)) map.set(srcIdx, new Set());
+    map.get(srcIdx).add(depIdx);
+  };
+  for (let c = 0; c < st.columnNames.length; c++) {
+    const att = getAtt(st, c);
+    if (!att) continue;
+    const rules = Array.isArray(att.validations) ? att.validations : [];
+    for (const rule of rules) {
+      if (!rule || typeof rule !== 'object') continue;
+      if ((rule.type === 'required_if' || rule.type === 'compare_field') && rule.field) {
+        add(st.columnNames.indexOf(rule.field), c);
+      }
+    }
+    if (isLookupAtt(att)) {
+      const cfg = getLookupConfig(att);
+      // Editable lookups hold a user-entered value, so an association change
+      // must not silently override / re-validate them; only derived ones.
+      if (cfg && cfg.path && cfg.editable !== true) {
+        const firstSeg = String(cfg.path).split('.')[0];
+        add(st.columnNames.indexOf(firstSeg), c);
+      }
+    }
+  }
+  return map;
+}
+
+/**
  * @function attachLiveFieldValidation
  * @description Binds (once per container) delegated listeners that re-run a
  * field's own validations as the user edits it: debounced on `input`, immediate
- * on `change`/`blur`. Only the edited column is evaluated (never the full row),
- * keeping typing responsive. Save-time validation remains the final gate.
+ * on `change`/`blur`. In addition to the edited column, any *dependent* columns
+ * (cross-field `required_if`/`compare_field` rules and non-editable lookups that
+ * derive from the edited field) are re-validated live so their inline messages
+ * refresh too — no longer waiting until save. Association cells emit no
+ * input/change event when picked/cleared, so a custom `assoc-changed` event
+ * (dispatched by the association cell) drives the same re-validation for the
+ * association column and anything that depends on it. Save-time validation
+ * remains the final gate.
  */
 export function attachLiveFieldValidation(container, ctx) {
   if (!container || container._liveFieldValidationBound) return;
   container._liveFieldValidationBound = true;
+  const depMap = buildFieldValidationDependencies(ctx.st);
   const timers = new Map();
+  const revalidateWithDeps = (colIdx) => {
+    revalidateSingleField(container, ctx, colIdx);
+    const deps = depMap.get(colIdx);
+    if (deps) deps.forEach((depIdx) => revalidateSingleField(container, ctx, depIdx));
+  };
   const run = (e, immediate) => {
     const target = e.target;
     if (!target || !target.closest) return;
@@ -505,17 +562,26 @@ export function attachLiveFieldValidation(container, ctx) {
     const prev = timers.get(colIdx);
     if (prev) { clearTimeout(prev); timers.delete(colIdx); }
     if (immediate) {
-      revalidateSingleField(container, ctx, colIdx);
+      revalidateWithDeps(colIdx);
     } else {
       timers.set(colIdx, setTimeout(() => {
         timers.delete(colIdx);
-        revalidateSingleField(container, ctx, colIdx);
+        revalidateWithDeps(colIdx);
       }, 300));
     }
   };
   container.addEventListener('input', (e) => run(e, false), true);
   container.addEventListener('change', (e) => run(e, true), true);
   container.addEventListener('blur', (e) => run(e, true), true);
+  // Association cells commit directly to the row and dispatch this custom event
+  // on pick/clear instead of input/change. Re-validate the association column
+  // and any dependent (non-editable lookup / cross-field) columns immediately.
+  container.addEventListener('assoc-changed', (e) => {
+    const detail = e && e.detail;
+    const colIdx = detail && typeof detail.colIdx === 'number' ? detail.colIdx : NaN;
+    if (isNaN(colIdx)) return;
+    revalidateWithDeps(colIdx);
+  });
 }
 
 /**

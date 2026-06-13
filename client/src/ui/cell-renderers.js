@@ -482,6 +482,12 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
   const rebuildCell = () => {
     const newCell = buildAssociationCell(actualRow[colIdx], rowIdx, colIdx, editable, st, actualRow);
     wrapper.replaceWith(newCell);
+    // Association picks/clears commit straight to the row without firing an
+    // input/change event, so notify listeners (live field validation and
+    // dependent-lookup refresh) that this association column changed.
+    try {
+      newCell.dispatchEvent(new CustomEvent('assoc-changed', { bubbles: true, detail: { colIdx } }));
+    } catch (_) { /* CustomEvent unavailable (non-DOM env): ignore */ }
   };
 
   if (maxOne) {
