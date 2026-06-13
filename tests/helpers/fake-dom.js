@@ -134,6 +134,194 @@ export function installFakeFetch() {
 export const STUB_EL = { _stub: true };
 
 /* ===========================================================================
+ * Richer DOM double for the conditional (showhide / setvalue) engine
+ * (client/src/core/conditional.js).
+ *
+ * The conditional engine walks the form with attribute selectors that the
+ * minimal doubles above cannot answer:
+ *   - [data-col="N"], [data-field-col="N"], [data-lookup-col="N"]
+ *   - descendant combinators, e.g. `[data-col="N"] input`
+ *   - tag + attribute, e.g. `input[type="radio"]`, plus the `:checked` pseudo
+ *   - `.class` selectors (e.g. `.row-field-value`)
+ * and it drives real-time updates by attaching `input`/`change` listeners to
+ * source controls and dispatching events. `el()` builds a tree of nodes that
+ * support querySelector/querySelectorAll/closest for those selectors and
+ * addEventListener/dispatchEvent with bubbling, so listener-driven cascades
+ * (initConditionalRules) can be exercised end to end. `fireEvent()` is a small
+ * helper to simulate a user changing a control.
+ * ========================================================================= */
+
+/**
+ * Parses a single compound selector token (no combinators, no commas) into a
+ * predicate over a fake element.
+ */
+function parseSimpleSelector(token) {
+  let s = token.trim();
+  let tag = null;
+  const attrs = [];
+  const classes = [];
+  const pseudos = [];
+  const tagM = s.match(/^[a-zA-Z][\w-]*/);
+  if (tagM) { tag = tagM[0].toUpperCase(); s = s.slice(tagM[0].length); }
+  let m;
+  for (;;) {
+    if ((m = s.match(/^\[([\w-]+)="([^"]*)"\]/))) { attrs.push([m[1], m[2]]); s = s.slice(m[0].length); }
+    else if ((m = s.match(/^\.([\w-]+)/))) { classes.push(m[1]); s = s.slice(m[0].length); }
+    else if ((m = s.match(/^:([\w-]+)/))) { pseudos.push(m[1]); s = s.slice(m[0].length); }
+    else break;
+  }
+  return (el) => {
+    if (!el || !el._isFakeEl) return false;
+    if (tag && el.tagName !== tag) return false;
+    for (const [k, v] of attrs) {
+      const cur = (k === 'type') ? el.type : el.getAttribute(k);
+      if (String(cur == null ? '' : cur) !== v) return false;
+    }
+    for (const c of classes) { if (!el.classList.contains(c)) return false; }
+    for (const p of pseudos) {
+      if (p === 'checked' && !el.checked) return false;
+    }
+    return true;
+  };
+}
+
+/** Matches a descendant-combinator token sequence (parts split by whitespace). */
+function matchesToken(el, token) {
+  const parts = token.trim().split(/\s+/);
+  const last = parts.pop();
+  if (!parseSimpleSelector(last)(el)) return false;
+  let idx = parts.length - 1;
+  let anc = el.parentNode;
+  while (idx >= 0) {
+    const pred = parseSimpleSelector(parts[idx]);
+    let found = false;
+    let node = anc;
+    while (node) {
+      if (pred(node)) { found = true; anc = node.parentNode; break; }
+      node = node.parentNode;
+    }
+    if (!found) return false;
+    idx--;
+  }
+  return true;
+}
+
+/** Matches a full selector (comma-separated list of compound tokens). */
+function matchesSelector(el, selector) {
+  return String(selector).split(',').map(s => s.trim()).filter(Boolean)
+    .some(tok => matchesToken(el, tok));
+}
+
+/**
+ * Creates a fake DOM element.
+ * @param {string} tag - Tag name (e.g. 'div', 'input', 'select').
+ * @param {object} [attrs] - Attribute map. Recognized keys include `class`,
+ *   `type`, `value`, `checked`, and any `data-*`/other attribute.
+ * @param {Array} [children] - Child elements.
+ */
+export function el(tag, attrs = {}, children = []) {
+  const attrMap = {};
+  const classes = new Set();
+  let value = '';
+  let checked = false;
+  let type;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') { String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); }
+    else if (k === 'value') { value = v; attrMap.value = v; }
+    else if (k === 'checked') { checked = !!v; }
+    else if (k === 'type') { type = v; attrMap.type = v; }
+    else { attrMap[k] = v; }
+  }
+  const listeners = {};
+  const node = {
+    _isFakeEl: true,
+    tagName: String(tag).toUpperCase(),
+    style: {},
+    children: [],
+    parentNode: null,
+    get type() { return type; },
+    set type(v) { type = v; },
+    get value() { return value; },
+    set value(v) { value = v; },
+    get checked() { return checked; },
+    set checked(v) { checked = !!v; },
+    classList: {
+      add(n) { classes.add(n); },
+      remove(n) { classes.delete(n); },
+      contains(n) { return classes.has(n); },
+      toggle(n, force) {
+        const on = force === undefined ? !classes.has(n) : !!force;
+        if (on) classes.add(n); else classes.delete(n);
+        return on;
+      }
+    },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null; },
+    setAttribute(k, v) { attrMap[k] = v; },
+    appendChild(child) {
+      node.children.push(child);
+      if (child) child.parentNode = node;
+      return child;
+    },
+    _descendants() {
+      const out = [];
+      const walk = (n) => n.children.forEach(c => { out.push(c); walk(c); });
+      walk(node);
+      return out;
+    },
+    querySelector(sel) {
+      return node._descendants().find(d => matchesSelector(d, sel)) || null;
+    },
+    querySelectorAll(sel) {
+      return node._descendants().filter(d => matchesSelector(d, sel));
+    },
+    closest(sel) {
+      let n = node;
+      while (n) {
+        if (n._isFakeEl && matchesSelector(n, sel)) return n;
+        n = n.parentNode;
+      }
+      return null;
+    },
+    addEventListener(t, fn) { (listeners[t] || (listeners[t] = [])).push(fn); },
+    removeEventListener(t, fn) {
+      const list = listeners[t];
+      if (!list) return;
+      const i = list.indexOf(fn);
+      if (i !== -1) list.splice(i, 1);
+    },
+    dispatchEvent(ev) {
+      const type2 = ev && ev.type;
+      if (ev && ev.target == null) { try { ev.target = node; } catch (_) { /* read-only Event */ } }
+      let cur = node;
+      while (cur) {
+        const list = cur._isFakeEl ? cur._listeners[type2] : null;
+        if (list) list.slice().forEach(fn => fn.call(cur, ev));
+        if (!ev || !ev.bubbles) break;
+        cur = cur.parentNode;
+      }
+      return true;
+    },
+    _listeners: listeners
+  };
+  (children || []).forEach(c => node.appendChild(c));
+  return node;
+}
+
+/**
+ * Simulates a user-driven change on a control: optionally sets its value/checked
+ * state, then dispatches a bubbling `input` and `change` event so listeners
+ * attached by initConditionalRules fire.
+ * @param {object} target - A fake element from `el()`.
+ * @param {object} [opts] - { value, checked } to apply before dispatching.
+ */
+export function fireEvent(target, opts = {}) {
+  if (Object.prototype.hasOwnProperty.call(opts, 'value')) target.value = opts.value;
+  if (Object.prototype.hasOwnProperty.call(opts, 'checked')) target.checked = opts.checked;
+  target.dispatchEvent({ type: 'input', bubbles: true, target });
+  target.dispatchEvent({ type: 'change', bubbles: true, target });
+}
+
+/* ===========================================================================
  * Fake browser for the demo engine (client/src/ui/demo-mode.js)
  *
  * demo-mode.js has no imports and only ever touches the global browser surface
