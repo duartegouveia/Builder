@@ -1,0 +1,191 @@
+/**
+ * Safety-net tests for `renderTable` (client/src/views/table.js).
+ *
+ * renderTable paints the main table view: header row (one <th> per visible
+ * column), the data <tbody>, an optional stats <tfoot>, and the pagination
+ * mount. The module imports its pure helpers directly but receives all
+ * host-owned helpers (DOM lookup, pagination, event wiring, page-index math,
+ * etc.) through setTableDeps — so this harness injects small stubs for those
+ * and asserts the structural output for a tiny relation.
+ *
+ * A single jsdom window is the ambient DOM. requestAnimationFrame is stubbed to
+ * a no-op so the post-insert height calculation (which needs layout) is skipped;
+ * it never affects the structural output under test. `t`/`tf` are runtime
+ * globals the header/footer markup reaches for.
+ */
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+global.window = dom.window;
+global.document = dom.window.document;
+global.requestAnimationFrame = () => 0;
+globalThis.t = (k) => k;
+globalThis.tf = (k) => k;
+
+const { setTableDeps, renderTable } = await import('../client/src/views/table.js');
+
+const noop = () => {};
+
+/**
+ * Installs deps that make renderTable produce its full structure without the
+ * real Relation Builder host: every column is visible, every row is on the
+ * current page, hierarchy is off, and the wiring/persistence hooks are no-ops.
+ */
+setTableDeps({
+  appendDerivedCellInput: () => false,
+  applyConditionalFormatting: noop,
+  attachTableEventListeners: noop,
+  el: (sel) => document.querySelector(sel),
+  getColumnWidth: () => 0,
+  getCurrentPageIndices: (st) => st.relation.items.map((_, i) => i),
+  getSortIndicator: () => '',
+  getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+  renderGroupByPanel: noop,
+  renderPagination: noop,
+  reorderRowByDragDrop: noop,
+  setupResizeHandle: noop,
+  shouldShowHierarchy: () => false,
+  syncFooterColumnWidths: noop,
+  updateHeaderCheckbox: noop,
+});
+
+/** Minimal att descriptor of a single kind. */
+function att(kind) { return { attribute_kind: [kind] }; }
+
+/**
+ * Builds a fresh instance-style state plus an attached `.relation-table-container`
+ * to render into, so each test starts clean. `rel_options` carries only the flags
+ * renderTable reads structurally.
+ */
+function makeState(relOverrides = {}) {
+  // Reset the shared DOM so duplicate ids (e.g. #relation-pagination) from a
+  // prior test can't shadow a scoped lookup in this one.
+  document.body.innerHTML = '';
+  const container = document.createElement('div');
+  container.className = 'relation-table-container';
+  // st.container is queried for `.relation-table-container`, so wrap it.
+  const wrapper = document.createElement('div');
+  wrapper.appendChild(container);
+  document.body.appendChild(wrapper);
+
+  const st = {
+    container: wrapper,
+    columnNames: ['name', 'age'],
+    columnTypes: ['string', 'number'],
+    columnAtts: [att('string'), att('number')],
+    relation: {
+      name: 'People',
+      columns: { name: att('string'), age: att('number') },
+      items: [['Alice', 30], ['Bob', 25], ['Carol', 41]],
+    },
+    options: {},
+    schemaErrorsByColumn: {},
+    rel_options: Object.assign({
+      editable: false,
+      show_multicheck: true,
+      show_natural_order: true,
+      show_id: false,
+      show_column_kind: true,
+      show_stats: true,
+      general_line_options: [],
+      order: {},
+    }, relOverrides),
+  };
+  return { st, container };
+}
+
+/* -------------------------------- header --------------------------------- */
+
+test('renderTable: emits one sortable header per data column with its name', () => {
+  const { st, container } = makeState();
+  renderTable(st);
+
+  const names = Array.from(
+    container.querySelectorAll('thead .relation-th-sortable .relation-col-name'))
+    .map((s) => s.textContent.trim());
+  assert.deepEqual(names, ['name', 'age']);
+});
+
+test('renderTable: shows the column kind label when show_column_kind is on, hides it when off', () => {
+  const on = makeState();
+  renderTable(on.st);
+  assert.equal(on.container.querySelectorAll('.relation-col-type').length, 2);
+
+  const off = makeState({ show_column_kind: false });
+  renderTable(off.st);
+  assert.equal(off.container.querySelectorAll('.relation-col-type').length, 0);
+});
+
+/* --------------------------------- body ---------------------------------- */
+
+test('renderTable: renders one <tbody> row per item, tagged with its row index', () => {
+  const { st, container } = makeState();
+  renderTable(st);
+
+  const rows = container.querySelectorAll('tbody tr');
+  assert.equal(rows.length, 3);
+  assert.deepEqual(
+    Array.from(rows).map((r) => r.dataset.rowIdx),
+    ['0', '1', '2']);
+});
+
+test('renderTable: the natural-order index column is shown/hidden by show_natural_order', () => {
+  const shown = makeState({ show_natural_order: true });
+  renderTable(shown.st);
+  const firstIdxTd = shown.container.querySelector('tbody tr .relation-td-index');
+  assert.ok(firstIdxTd, 'index cell exists');
+  assert.ok(!firstIdxTd.classList.contains('hidden'), 'visible when flag on');
+  assert.equal(firstIdxTd.textContent, '1', 'shows 1-based position');
+
+  const hidden = makeState({ show_natural_order: false });
+  renderTable(hidden.st);
+  const hiddenIdxTd = hidden.container.querySelector('tbody tr .relation-td-index');
+  assert.ok(hiddenIdxTd.classList.contains('hidden'), 'hidden when flag off');
+});
+
+/* -------------------------------- footer --------------------------------- */
+
+test('renderTable: a stats footer with one Σ button per column appears only when show_stats is on', () => {
+  const on = makeState({ show_stats: true });
+  renderTable(on.st);
+  assert.ok(on.container.querySelector('tfoot'), 'footer present');
+  assert.equal(on.container.querySelectorAll('.btn-stats').length, 2,
+    'one stats button per data column');
+
+  const off = makeState({ show_stats: false });
+  renderTable(off.st);
+  assert.equal(off.container.querySelector('tfoot'), null, 'no footer when stats off');
+  assert.equal(off.container.querySelectorAll('.btn-stats').length, 0);
+});
+
+test('renderTable: an empty relation renders no footer even with show_stats on', () => {
+  const { st, container } = makeState({ show_stats: true });
+  st.relation.items = [];
+  renderTable(st);
+  assert.equal(container.querySelectorAll('tbody tr').length, 0);
+  assert.equal(container.querySelector('tfoot'), null,
+    'stats footer is suppressed when there are no rows');
+});
+
+/* ------------------------------ pagination -------------------------------- */
+
+test('renderTable: always mounts the pagination container', () => {
+  const { st, container } = makeState();
+  renderTable(st);
+  const pag = container.querySelector('#relation-pagination');
+  assert.ok(pag, 'pagination mount exists');
+  assert.ok(pag.classList.contains('relation-pagination'));
+});
+
+/* --------------------------- defensive guards ----------------------------- */
+
+test('renderTable: a relation missing its data shows the "no data" message', () => {
+  const { st, container } = makeState();
+  st.relation = { name: 'Empty' }; // no columns / items
+  renderTable(st);
+  assert.ok(container.textContent.includes('No data to display'));
+  assert.equal(container.querySelector('tbody'), null);
+});

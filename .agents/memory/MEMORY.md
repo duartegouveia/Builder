@@ -25,3 +25,4 @@
 - [Conditional visibility in view mode](conditional-view-mode.md) — read-only dialogs (view/copy/print) use applyConditionalVisibility (showhide-only); initConditionalRules stays edit/new only so setvalue never mutates data while viewing.
 - [Demo reference kind routing](demo-reference-kind-routing.md) — pointer generates at top-level; association maps to `relation` so its reference path is reachable only via bundle members.
 - [Illustration allowlist drift](illustration-allowlist-drift.md) — material-deck illustration guard's PENDING_ILLUSTRATION_TOPICS self-prunes; unrelated tasks fail npm test when topics get illustrated → prune/empty it.
+- [Relation display-logic tests](relation-display-tests.md) — cell-format/table/relation-instance need jsdom (not fake-dom) + dep-injection stubs; set window.t/tf, reset body between cases, use Table+Pivot for switch tests.
