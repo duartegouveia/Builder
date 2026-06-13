@@ -4186,7 +4186,177 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
     }));
 }
 
-export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRender, onPanelSave, onPanelCancel) {
+/**
+ * Builds the "Field Validations" section exposing the att.validations[] rule
+ * descriptors (type + severity + per-type params). Extracted to module scope
+ * (from the renderColumnEditor closure) so the rule-type-switch param carry-over
+ * behavior can be exercised in DOM-level tests. ctx supplies the editor-scope
+ * makeSection / makeField helpers.
+ */
+export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pending, ensure, stRef, rowRef, ctx) {
+  const { makeSection, makeField } = ctx;
+  const ruleTypes = getSupportedRuleTypes();
+  const severities = [SEVERITY.ERROR, SEVERITY.WARNING, SEVERITY.CORRECTION];
+  const colNames = (stRef.columnNames || []).filter(cn => cn !== rowRef.name);
+    const PARAM_DEFS = {
+      required_if: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }, { key: 'value', kind: 'text' }],
+      length: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
+      range: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
+      regex: [{ key: 'pattern', kind: 'text' }, { key: 'flags', kind: 'text' }],
+      compare_field: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }],
+      in_list: [{ key: 'values', kind: 'list' }],
+      not_in_list: [{ key: 'values', kind: 'list' }],
+      trim: [{ key: 'collapse', kind: 'checkbox' }]
+    };
+    const ruleTypeLabel = (rt) => {
+      const k = 'relation.structure.fvt_' + rt;
+      const tr = t(k);
+      return tr === k ? rt : tr;
+    };
+    const sevLabel = (s) => t('relation.structure.fv_sev_' + s);
+
+    parentEditor.appendChild(makeSection(t('relation.structure.sec_fieldval'), true, (body) => {
+      let rules = Array.isArray(att?.validations) ? JSON.parse(JSON.stringify(att.validations)) : [];
+      const listWrap = document.createElement('div');
+      listWrap.className = 'structure-fv-list';
+      body.appendChild(listWrap);
+
+      const persist = () => {
+        ensure();
+        pending[attIdx].att.validations = rules.map(r => JSON.parse(JSON.stringify(r)));
+      };
+
+      const renderRules = () => {
+        listWrap.innerHTML = '';
+        if (rules.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'structure-fv-empty';
+          empty.textContent = t('relation.structure.fv_empty');
+          listWrap.appendChild(empty);
+        }
+        rules.forEach((rule, ri) => {
+          const card = document.createElement('div');
+          card.className = 'structure-fv-rule';
+
+          const head = document.createElement('div');
+          head.className = 'structure-fv-rule-head';
+
+          const typeSel = document.createElement('select');
+          typeSel.className = 'structure-fv-type';
+          ruleTypes.forEach(rt => {
+            const o = document.createElement('option');
+            o.value = rt; o.textContent = ruleTypeLabel(rt);
+            if (rt === rule.type) o.selected = true;
+            typeSel.appendChild(o);
+          });
+          typeSel.addEventListener('change', () => {
+            const rebuilt = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
+            if (rule.message !== undefined) rebuilt.message = rule.message;
+            const oldParams = PARAM_DEFS[rule.type] || [];
+            const newParams = PARAM_DEFS[typeSel.value] || [];
+            newParams.forEach(np => {
+              const op = oldParams.find(o => o.key === np.key && o.kind === np.kind);
+              if (op && rule[np.key] !== undefined) rebuilt[np.key] = rule[np.key];
+            });
+            rules[ri] = rebuilt;
+            persist(); renderRules();
+          });
+          head.appendChild(typeSel);
+
+          const sevSel = document.createElement('select');
+          sevSel.className = 'structure-fv-severity';
+          severities.forEach(s => {
+            const o = document.createElement('option');
+            o.value = s; o.textContent = sevLabel(s);
+            if (s === (rule.severity || SEVERITY.ERROR)) o.selected = true;
+            sevSel.appendChild(o);
+          });
+          sevSel.addEventListener('change', () => { rules[ri].severity = sevSel.value; persist(); });
+          head.appendChild(sevSel);
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'structure-fv-del';
+          del.textContent = '✕';
+          del.addEventListener('click', () => { rules.splice(ri, 1); persist(); renderRules(); });
+          head.appendChild(del);
+
+          card.appendChild(head);
+
+          const params = PARAM_DEFS[rule.type] || [];
+          params.forEach(p => {
+            const pField = document.createElement('div');
+            pField.className = 'structure-field';
+            const pLabel = document.createElement('label');
+            pLabel.textContent = t('relation.structure.fv_' + p.key);
+            pField.appendChild(pLabel);
+            if (p.kind === 'checkbox') {
+              const inp = document.createElement('input');
+              inp.type = 'checkbox';
+              inp.checked = !!rule[p.key];
+              inp.addEventListener('change', () => { rules[ri][p.key] = inp.checked; persist(); });
+              pField.appendChild(inp);
+            } else if (p.kind === 'col') {
+              const sel = document.createElement('select');
+              const empt = document.createElement('option');
+              empt.value = ''; empt.textContent = '—';
+              sel.appendChild(empt);
+              colNames.forEach(cn => {
+                const o = document.createElement('option');
+                o.value = cn; o.textContent = cn;
+                if (cn === rule[p.key]) o.selected = true;
+                sel.appendChild(o);
+              });
+              sel.addEventListener('change', () => { rules[ri][p.key] = sel.value || undefined; persist(); });
+              pField.appendChild(sel);
+            } else if (p.kind === 'list') {
+              const inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = Array.isArray(rule[p.key]) ? rule[p.key].join(', ') : '';
+              inp.addEventListener('input', () => {
+                rules[ri][p.key] = inp.value.split(',').map(s => s.trim()).filter(s => s !== '');
+                persist();
+              });
+              pField.appendChild(inp);
+            } else {
+              const inp = document.createElement('input');
+              inp.type = p.kind === 'number' ? 'number' : 'text';
+              if (p.kind === 'number') inp.step = 'any';
+              inp.value = rule[p.key] !== undefined && rule[p.key] !== null ? rule[p.key] : '';
+              inp.addEventListener('input', () => {
+                if (p.kind === 'number') rules[ri][p.key] = inp.value === '' ? undefined : Number(inp.value);
+                else rules[ri][p.key] = inp.value || undefined;
+                persist();
+              });
+              pField.appendChild(inp);
+            }
+            card.appendChild(pField);
+          });
+
+          makeField(card, t('relation.structure.fv_message'), 'i18n', rule.message || {}, (val) => {
+            rules[ri].message = val;
+            persist();
+          });
+
+          listWrap.appendChild(card);
+        });
+      };
+
+      renderRules();
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'structure-fv-add';
+      addBtn.textContent = t('relation.structure.fv_add_rule');
+      addBtn.addEventListener('click', () => {
+        rules.push({ type: ruleTypes[0] || 'required', severity: SEVERITY.ERROR });
+        persist(); renderRules();
+      });
+      body.appendChild(addBtn);
+    }));
+}
+
+  export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRender, onPanelSave, onPanelCancel) {
   const editor = document.createElement('div');
   editor.className = 'structure-att-editor';
   const isMobileEditor = window.innerWidth <= 480;
@@ -4361,167 +4531,9 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
    * validation engine config; does not reimplement validation logic.
    */
   const buildFieldValidationsSection = (parentEditor, att, attIdx, pending, ensure, stRef, rowRef) => {
-    const ruleTypes = getSupportedRuleTypes();
-    const severities = [SEVERITY.ERROR, SEVERITY.WARNING, SEVERITY.CORRECTION];
-    const colNames = (stRef.columnNames || []).filter(cn => cn !== rowRef.name);
-    const PARAM_DEFS = {
-      required_if: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }, { key: 'value', kind: 'text' }],
-      length: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
-      range: [{ key: 'min', kind: 'number' }, { key: 'max', kind: 'number' }],
-      regex: [{ key: 'pattern', kind: 'text' }, { key: 'flags', kind: 'text' }],
-      compare_field: [{ key: 'field', kind: 'col' }, { key: 'op', kind: 'text' }],
-      in_list: [{ key: 'values', kind: 'list' }],
-      not_in_list: [{ key: 'values', kind: 'list' }],
-      trim: [{ key: 'collapse', kind: 'checkbox' }]
+      buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pending, ensure, stRef, rowRef, { makeSection, makeField });
     };
-    const ruleTypeLabel = (rt) => {
-      const k = 'relation.structure.fvt_' + rt;
-      const tr = t(k);
-      return tr === k ? rt : tr;
-    };
-    const sevLabel = (s) => t('relation.structure.fv_sev_' + s);
-
-    parentEditor.appendChild(makeSection(t('relation.structure.sec_fieldval'), true, (body) => {
-      let rules = Array.isArray(att?.validations) ? JSON.parse(JSON.stringify(att.validations)) : [];
-      const listWrap = document.createElement('div');
-      listWrap.className = 'structure-fv-list';
-      body.appendChild(listWrap);
-
-      const persist = () => {
-        ensure();
-        pending[attIdx].att.validations = rules.map(r => JSON.parse(JSON.stringify(r)));
-      };
-
-      const renderRules = () => {
-        listWrap.innerHTML = '';
-        if (rules.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'structure-fv-empty';
-          empty.textContent = t('relation.structure.fv_empty');
-          listWrap.appendChild(empty);
-        }
-        rules.forEach((rule, ri) => {
-          const card = document.createElement('div');
-          card.className = 'structure-fv-rule';
-
-          const head = document.createElement('div');
-          head.className = 'structure-fv-rule-head';
-
-          const typeSel = document.createElement('select');
-          typeSel.className = 'structure-fv-type';
-          ruleTypes.forEach(rt => {
-            const o = document.createElement('option');
-            o.value = rt; o.textContent = ruleTypeLabel(rt);
-            if (rt === rule.type) o.selected = true;
-            typeSel.appendChild(o);
-          });
-          typeSel.addEventListener('change', () => {
-            const rebuilt = { type: typeSel.value, severity: rule.severity || SEVERITY.ERROR };
-            if (rule.message !== undefined) rebuilt.message = rule.message;
-            const oldParams = PARAM_DEFS[rule.type] || [];
-            const newParams = PARAM_DEFS[typeSel.value] || [];
-            newParams.forEach(np => {
-              const op = oldParams.find(o => o.key === np.key && o.kind === np.kind);
-              if (op && rule[np.key] !== undefined) rebuilt[np.key] = rule[np.key];
-            });
-            rules[ri] = rebuilt;
-            persist(); renderRules();
-          });
-          head.appendChild(typeSel);
-
-          const sevSel = document.createElement('select');
-          sevSel.className = 'structure-fv-severity';
-          severities.forEach(s => {
-            const o = document.createElement('option');
-            o.value = s; o.textContent = sevLabel(s);
-            if (s === (rule.severity || SEVERITY.ERROR)) o.selected = true;
-            sevSel.appendChild(o);
-          });
-          sevSel.addEventListener('change', () => { rules[ri].severity = sevSel.value; persist(); });
-          head.appendChild(sevSel);
-
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'structure-fv-del';
-          del.textContent = '✕';
-          del.addEventListener('click', () => { rules.splice(ri, 1); persist(); renderRules(); });
-          head.appendChild(del);
-
-          card.appendChild(head);
-
-          const params = PARAM_DEFS[rule.type] || [];
-          params.forEach(p => {
-            const pField = document.createElement('div');
-            pField.className = 'structure-field';
-            const pLabel = document.createElement('label');
-            pLabel.textContent = t('relation.structure.fv_' + p.key);
-            pField.appendChild(pLabel);
-            if (p.kind === 'checkbox') {
-              const inp = document.createElement('input');
-              inp.type = 'checkbox';
-              inp.checked = !!rule[p.key];
-              inp.addEventListener('change', () => { rules[ri][p.key] = inp.checked; persist(); });
-              pField.appendChild(inp);
-            } else if (p.kind === 'col') {
-              const sel = document.createElement('select');
-              const empt = document.createElement('option');
-              empt.value = ''; empt.textContent = '—';
-              sel.appendChild(empt);
-              colNames.forEach(cn => {
-                const o = document.createElement('option');
-                o.value = cn; o.textContent = cn;
-                if (cn === rule[p.key]) o.selected = true;
-                sel.appendChild(o);
-              });
-              sel.addEventListener('change', () => { rules[ri][p.key] = sel.value || undefined; persist(); });
-              pField.appendChild(sel);
-            } else if (p.kind === 'list') {
-              const inp = document.createElement('input');
-              inp.type = 'text';
-              inp.value = Array.isArray(rule[p.key]) ? rule[p.key].join(', ') : '';
-              inp.addEventListener('input', () => {
-                rules[ri][p.key] = inp.value.split(',').map(s => s.trim()).filter(s => s !== '');
-                persist();
-              });
-              pField.appendChild(inp);
-            } else {
-              const inp = document.createElement('input');
-              inp.type = p.kind === 'number' ? 'number' : 'text';
-              if (p.kind === 'number') inp.step = 'any';
-              inp.value = rule[p.key] !== undefined && rule[p.key] !== null ? rule[p.key] : '';
-              inp.addEventListener('input', () => {
-                if (p.kind === 'number') rules[ri][p.key] = inp.value === '' ? undefined : Number(inp.value);
-                else rules[ri][p.key] = inp.value || undefined;
-                persist();
-              });
-              pField.appendChild(inp);
-            }
-            card.appendChild(pField);
-          });
-
-          makeField(card, t('relation.structure.fv_message'), 'i18n', rule.message || {}, (val) => {
-            rules[ri].message = val;
-            persist();
-          });
-
-          listWrap.appendChild(card);
-        });
-      };
-
-      renderRules();
-
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'structure-fv-add';
-      addBtn.textContent = t('relation.structure.fv_add_rule');
-      addBtn.addEventListener('click', () => {
-        rules.push({ type: ruleTypes[0] || 'required', severity: SEVERITY.ERROR });
-        persist(); renderRules();
-      });
-      body.appendChild(addBtn);
-    }));
-  };
-
+  
   /**
    * Builds the "DataPot (Epistemic Layer)" section exposing the boolean
    * datapot_* flags from DEFAULT_ATT. Reflects existing flags only.
