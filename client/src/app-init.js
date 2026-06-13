@@ -80,6 +80,98 @@ export function wireBundleStorageSelector(doc) {
   }
 }
 
+/**
+ * Wires the Preferences language selector to the i18n state and localStorage.
+ * On startup, if a persisted `relation_lang` exists AND the translation table
+ * actually carries that language, it is loaded into `window.currentLang` and
+ * reflected in the dropdown. On change it persists the choice under
+ * `relation_lang`, updates `window.currentLang`, re-applies translations and
+ * runs the optional `onChange` callback (host re-renders + schema-nav refresh).
+ * Safe to call when the selector is absent (no-op).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ * @param {Function} [onChange] - Host callback run after persist+applyTranslations.
+ */
+export function wireLangSelector(doc, onChange) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  var langSelector = d.getElementById('lang-selector');
+  if (!langSelector) return;
+  var saved = localStorage.getItem('relation_lang');
+  if (saved && window.RELATION_TRANSLATIONS && window.RELATION_TRANSLATIONS['relation.common.close'] && window.RELATION_TRANSLATIONS['relation.common.close'][saved]) {
+    window.currentLang = saved;
+    langSelector.value = saved;
+  }
+  langSelector.addEventListener('change', function(e) {
+    window.currentLang = e.target.value;
+    localStorage.setItem('relation_lang', e.target.value);
+    if (window.applyTranslations) window.applyTranslations();
+    if (typeof onChange === 'function') onChange(e);
+  });
+}
+
+/**
+ * Wires the Preferences decimal-separator input to `window.decimalSeparator`
+ * and localStorage. Reflects the current value on startup and persists the
+ * choice under `relation_decimal_sep` on change (empty falls back to '.').
+ * Safe to call when the input is absent (no-op).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ */
+export function wireDecimalSepInput(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  var decimalSepInput = d.getElementById('decimal-sep-input');
+  if (!decimalSepInput) return;
+  decimalSepInput.value = window.decimalSeparator || '.';
+  decimalSepInput.addEventListener('change', function() {
+    window.decimalSeparator = decimalSepInput.value || '.';
+    localStorage.setItem('relation_decimal_sep', decimalSepInput.value || '.');
+  });
+}
+
+/**
+ * Wires the Preferences thousands-separator input to `window.thousandsSeparator`
+ * and localStorage. Reflects the current value on startup and persists the
+ * choice under `relation_thousands_sep` on change (empty falls back to ',').
+ * Safe to call when the input is absent (no-op).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ */
+export function wireThousandsSepInput(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  var thousandsSepInput = d.getElementById('thousands-sep-input');
+  if (!thousandsSepInput) return;
+  thousandsSepInput.value = window.thousandsSeparator || ',';
+  thousandsSepInput.addEventListener('change', function() {
+    window.thousandsSeparator = thousandsSepInput.value || ',';
+    localStorage.setItem('relation_thousands_sep', thousandsSepInput.value || ',');
+  });
+}
+
+/**
+ * Wires the Preferences UTC timezone selector. Populates its options from
+ * UTC_OFFSETS, pre-selecting the entry matching `window.currentUserUTC`, then
+ * persists the choice under `relation_utc` and updates `window.currentUserUTC`
+ * on change. Safe to call when the selector is absent (no-op).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ */
+export function wireUtcSelector(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  var utcSelector = d.getElementById('utc-selector');
+  if (!utcSelector) return;
+  UTC_OFFSETS.forEach(function(entry) {
+    var opt = d.createElement('option');
+    opt.value = entry.offset;
+    opt.textContent = entry.label + (entry.name ? ' — ' + entry.name : '');
+    if (parseFloat(entry.offset) === window.currentUserUTC) opt.selected = true;
+    utcSelector.appendChild(opt);
+  });
+  utcSelector.addEventListener('change', function() {
+    window.currentUserUTC = parseFloat(utcSelector.value);
+    localStorage.setItem('relation_utc', utcSelector.value);
+  });
+}
+
   /**
  * Main initialization function for the RelationBuilder application.
  * Sets up: language selector, theme manager, JSON editor toggle, entity load buttons,
@@ -93,34 +185,23 @@ export function wireBundleStorageSelector(doc) {
  */
 export function init() {
   try {
-  const langSelector = document.getElementById('lang-selector');
-  if (langSelector) {
-    const saved = localStorage.getItem('relation_lang');
-    if (saved && window.RELATION_TRANSLATIONS && window.RELATION_TRANSLATIONS['relation.common.close'] && window.RELATION_TRANSLATIONS['relation.common.close'][saved]) {
-      window.currentLang = saved;
-      langSelector.value = saved;
+  wireLangSelector(document, function() {
+    updateRelationTitleH2();
+    if (state && state.relation) {
+      renderViewTabs();
+      renderPagination(state);
+      renderTable(state);
     }
-    langSelector.addEventListener('change', (e) => {
-      window.currentLang = e.target.value;
-      localStorage.setItem('relation_lang', e.target.value);
-      if (window.applyTranslations) window.applyTranslations();
-      updateRelationTitleH2();
-      if (state && state.relation) {
-        renderViewTabs();
-        renderPagination(state);
-        renderTable(state);
-      }
-      window.dispatchEvent(new Event('languageChanged'));
-      var schemaNavEl = document.querySelector('[data-testid="schema-nav-menu"]');
-      if (schemaNavEl && schemaNavEl._lazyInitDone) {
-        destroySchemaNav();
-        renderSchemaNav(schemaNavEl, {
-          loadRelation: loadRelationFromEntity,
-          getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
-        });
-      }
-    });
-  }
+    window.dispatchEvent(new Event('languageChanged'));
+    var schemaNavEl = document.querySelector('[data-testid="schema-nav-menu"]');
+    if (schemaNavEl && schemaNavEl._lazyInitDone) {
+      destroySchemaNav();
+      renderSchemaNav(schemaNavEl, {
+        loadRelation: loadRelationFromEntity,
+        getLang: function() { return localStorage.getItem('relation_lang') || 'en'; }
+      });
+    }
+  });
 
   try { initSyncPanel(); } catch (e) { console.error('[sync-panel] init failed', e); }
   try { initDatapotInbox(); } catch (e) { console.error('[datapot-inbox] init failed', e); }
@@ -161,40 +242,10 @@ export function init() {
     });
   }
 
-  var decimalSepInput = document.getElementById('decimal-sep-input');
-  if (decimalSepInput) {
-    decimalSepInput.value = window.decimalSeparator || '.';
-    decimalSepInput.addEventListener('change', function() {
-      window.decimalSeparator = decimalSepInput.value || '.';
-      localStorage.setItem('relation_decimal_sep', decimalSepInput.value || '.');
-    });
-  }
-
-  var thousandsSepInput = document.getElementById('thousands-sep-input');
-  if (thousandsSepInput) {
-    thousandsSepInput.value = window.thousandsSeparator || ',';
-    thousandsSepInput.addEventListener('change', function() {
-      window.thousandsSeparator = thousandsSepInput.value || ',';
-      localStorage.setItem('relation_thousands_sep', thousandsSepInput.value || ',');
-    });
-  }
-
+  wireDecimalSepInput(document);
+  wireThousandsSepInput(document);
   wireBundleStorageSelector();
-
-  var utcSelector = document.getElementById('utc-selector');
-  if (utcSelector) {
-    UTC_OFFSETS.forEach(function(entry) {
-      var opt = document.createElement('option');
-      opt.value = entry.offset;
-      opt.textContent = entry.label + (entry.name ? ' — ' + entry.name : '');
-      if (parseFloat(entry.offset) === window.currentUserUTC) opt.selected = true;
-      utcSelector.appendChild(opt);
-    });
-    utcSelector.addEventListener('change', function() {
-      window.currentUserUTC = parseFloat(utcSelector.value);
-      localStorage.setItem('relation_utc', utcSelector.value);
-    });
-  }
+  wireUtcSelector(document);
 
   initThemeManager();
   const relationContainer = document.querySelector('.relation');

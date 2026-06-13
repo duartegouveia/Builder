@@ -1,0 +1,291 @@
+/**
+ * jsdom tests for the remaining Preferences control wiring in
+ * client/src/app-init.js: the language selector, decimal-separator input,
+ * thousands-separator input, and UTC timezone selector.
+ *
+ * These siblings of the composite-storage selector (covered in
+ * tests/preferences-bundle-storage-selector.test.js) share the identical
+ * "reflect persisted value on startup / persist + update window state on change"
+ * wiring but were previously untested. If any of them stopped persisting or
+ * stopped loading the saved value, users would silently lose their setting and
+ * nothing would catch it — these tests guard against that regression.
+ *
+ * Each suite asserts:
+ *   - on startup the control's displayed value reflects the persisted value
+ *     (and the corresponding window.* state is loaded where applicable);
+ *   - changing the control writes the expected localStorage key and updates the
+ *     corresponding window.* state.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { JSDOM } from 'jsdom';
+
+import {
+  wireLangSelector,
+  wireDecimalSepInput,
+  wireThousandsSepInput,
+  wireUtcSelector,
+} from '../client/src/app-init.js';
+
+/* ------------------------------------------------------------------ *
+ * jsdom + global stubs. The module reads the global `window` and
+ * `localStorage`, so both are installed on the test global. A minimal
+ * in-memory localStorage stand-in keeps the init read and the change
+ * listener write hitting the same store.
+ * ------------------------------------------------------------------ */
+
+function installLocalStorage(initial) {
+  const store = new Map(Object.entries(initial || {}));
+  globalThis.localStorage = {
+    getItem(key) {
+      return store.has(key) ? store.get(key) : null;
+    },
+    setItem(key, value) {
+      store.set(key, String(value));
+    },
+    removeItem(key) {
+      store.delete(key);
+    },
+    _store: store,
+  };
+  return store;
+}
+
+function installWindow(props) {
+  globalThis.window = Object.assign({}, props || {});
+  return globalThis.window;
+}
+
+function cleanup() {
+  delete globalThis.localStorage;
+  delete globalThis.window;
+}
+
+function fireChange(dom, el) {
+  el.dispatchEvent(new dom.window.Event('change'));
+}
+
+/* ============================ language selector ============================ */
+
+function mountLang() {
+  const dom = new JSDOM(`<!DOCTYPE html><html><body>
+    <select id="lang-selector" data-testid="select-lang">
+      <option value="pt">Português</option>
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+    </select>
+  </body></html>`);
+  return dom;
+}
+
+test('lang: on startup the dropdown reflects the persisted language', () => {
+  const store = installLocalStorage({ relation_lang: 'fr' });
+  installWindow({
+    currentLang: 'pt',
+    RELATION_TRANSLATIONS: { 'relation.common.close': { fr: 'Fermer' } },
+  });
+  const dom = mountLang();
+  try {
+    wireLangSelector(dom.window.document);
+    assert.equal(globalThis.window.currentLang, 'fr');
+    assert.equal(dom.window.document.getElementById('lang-selector').value, 'fr');
+  } finally {
+    cleanup();
+  }
+});
+
+test('lang: a persisted language the translation table lacks is ignored on startup', () => {
+  installLocalStorage({ relation_lang: 'zz' });
+  installWindow({
+    currentLang: 'pt',
+    RELATION_TRANSLATIONS: { 'relation.common.close': { en: 'Close', pt: 'Fechar' } },
+  });
+  const dom = mountLang();
+  try {
+    wireLangSelector(dom.window.document);
+    // Unknown language is not adopted; the prior active language stands.
+    assert.equal(globalThis.window.currentLang, 'pt');
+  } finally {
+    cleanup();
+  }
+});
+
+test('lang: changing the dropdown persists and updates window.currentLang', () => {
+  const store = installLocalStorage({});
+  let applied = 0;
+  let cbRan = 0;
+  installWindow({
+    currentLang: 'pt',
+    RELATION_TRANSLATIONS: { 'relation.common.close': { en: 'Close' } },
+    applyTranslations: () => { applied += 1; },
+  });
+  const dom = mountLang();
+  try {
+    wireLangSelector(dom.window.document, () => { cbRan += 1; });
+    const select = dom.window.document.getElementById('lang-selector');
+
+    select.value = 'en';
+    fireChange(dom, select);
+
+    assert.equal(globalThis.window.currentLang, 'en');
+    assert.equal(store.get('relation_lang'), 'en');
+    assert.equal(applied, 1);
+    assert.equal(cbRan, 1);
+  } finally {
+    cleanup();
+  }
+});
+
+/* ========================= decimal separator input ========================= */
+
+function mountDecimal() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <input id="decimal-sep-input" data-testid="input-decimal-sep" />
+  </body></html>`);
+}
+
+test('decimal: on startup the input reflects window.decimalSeparator', () => {
+  installLocalStorage({});
+  installWindow({ decimalSeparator: ',' });
+  const dom = mountDecimal();
+  try {
+    wireDecimalSepInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('decimal-sep-input').value, ',');
+  } finally {
+    cleanup();
+  }
+});
+
+test('decimal: changing the input persists and updates window.decimalSeparator', () => {
+  const store = installLocalStorage({});
+  installWindow({ decimalSeparator: '.' });
+  const dom = mountDecimal();
+  try {
+    wireDecimalSepInput(dom.window.document);
+    const input = dom.window.document.getElementById('decimal-sep-input');
+
+    input.value = ',';
+    fireChange(dom, input);
+
+    assert.equal(globalThis.window.decimalSeparator, ',');
+    assert.equal(store.get('relation_decimal_sep'), ',');
+  } finally {
+    cleanup();
+  }
+});
+
+test('decimal: an empty input falls back to "."', () => {
+  const store = installLocalStorage({});
+  installWindow({ decimalSeparator: ',' });
+  const dom = mountDecimal();
+  try {
+    wireDecimalSepInput(dom.window.document);
+    const input = dom.window.document.getElementById('decimal-sep-input');
+
+    input.value = '';
+    fireChange(dom, input);
+
+    assert.equal(globalThis.window.decimalSeparator, '.');
+    assert.equal(store.get('relation_decimal_sep'), '.');
+  } finally {
+    cleanup();
+  }
+});
+
+/* ======================== thousands separator input ======================== */
+
+function mountThousands() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <input id="thousands-sep-input" data-testid="input-thousands-sep" />
+  </body></html>`);
+}
+
+test('thousands: on startup the input reflects window.thousandsSeparator', () => {
+  installLocalStorage({});
+  installWindow({ thousandsSeparator: '.' });
+  const dom = mountThousands();
+  try {
+    wireThousandsSepInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('thousands-sep-input').value, '.');
+  } finally {
+    cleanup();
+  }
+});
+
+test('thousands: changing the input persists and updates window.thousandsSeparator', () => {
+  const store = installLocalStorage({});
+  installWindow({ thousandsSeparator: ',' });
+  const dom = mountThousands();
+  try {
+    wireThousandsSepInput(dom.window.document);
+    const input = dom.window.document.getElementById('thousands-sep-input');
+
+    input.value = '.';
+    fireChange(dom, input);
+
+    assert.equal(globalThis.window.thousandsSeparator, '.');
+    assert.equal(store.get('relation_thousands_sep'), '.');
+  } finally {
+    cleanup();
+  }
+});
+
+test('thousands: an empty input falls back to ","', () => {
+  const store = installLocalStorage({});
+  installWindow({ thousandsSeparator: '.' });
+  const dom = mountThousands();
+  try {
+    wireThousandsSepInput(dom.window.document);
+    const input = dom.window.document.getElementById('thousands-sep-input');
+
+    input.value = '';
+    fireChange(dom, input);
+
+    assert.equal(globalThis.window.thousandsSeparator, ',');
+    assert.equal(store.get('relation_thousands_sep'), ',');
+  } finally {
+    cleanup();
+  }
+});
+
+/* ============================= UTC selector ============================= */
+
+function mountUtc() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <select id="utc-selector" data-testid="select-utc"></select>
+  </body></html>`);
+}
+
+test('utc: on startup the selector populates options and pre-selects window.currentUserUTC', () => {
+  installLocalStorage({});
+  installWindow({ currentUserUTC: 1 });
+  const dom = mountUtc();
+  try {
+    wireUtcSelector(dom.window.document);
+    const select = dom.window.document.getElementById('utc-selector');
+    assert.ok(select.options.length > 0, 'options were populated');
+    assert.equal(parseFloat(select.value), 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test('utc: changing the selector persists and updates window.currentUserUTC', () => {
+  const store = installLocalStorage({});
+  installWindow({ currentUserUTC: 0 });
+  const dom = mountUtc();
+  try {
+    wireUtcSelector(dom.window.document);
+    const select = dom.window.document.getElementById('utc-selector');
+
+    select.value = '-5';
+    fireChange(dom, select);
+
+    assert.equal(globalThis.window.currentUserUTC, -5);
+    assert.equal(store.get('relation_utc'), '-5');
+  } finally {
+    cleanup();
+  }
+});
