@@ -1,0 +1,370 @@
+/**
+ * Regression tests for MULTI-VALUE (list-returning) LOOKUP columns evaluated by
+ * the unique-value, filtering and statistics engines.
+ *
+ * The companion suite `lookup-sort-filter-stats.test.js` locks in SINGLE-value
+ * lookups (one linked record → one scalar). This suite covers the distinct code
+ * path where a lookup pulls a LIST of values: the target attribute at the end of
+ * the association path is itself multi-valued (`multiple: true`), so
+ * `core/lookups.js#resolveLookupPath` returns an ARRAY rather than a scalar, and
+ * `core/derived.js#resolveDerivedCell` hands that array straight to the views.
+ *
+ * Why this is a separate path: a multi-value lookup column carries `multiple:true`
+ * on its own att, so `isMultiBehavior` (core/column-introspection.js) reports true
+ * and `core/statistics.js` takes its FLATTEN branch — every row's resolved list is
+ * unrolled into individual values before the per-value frequency/aggregate stats
+ * are computed. A missing or mis-wired flatten step would silently aggregate whole
+ * arrays (or array references) instead of the linked values they contain.
+ *
+ * Fixture: the real `product` demo relation carries a `main_category` association
+ * (cardinality_max=1) → the `category` relation. We give `category` a multi-value
+ * `tags` attribute (a list of strings) and add a lookup column `category_tags`
+ * with path "main_category.tags" that pulls that list. Each product row points at
+ * a known category so every resolved list is deterministic. The spread also
+ * exercises the two list-specific empties:
+ *   - a category whose `tags` list is EMPTY (resolves to [] → contributes nothing)
+ *   - a product with NO related category (resolves to '' → the empty-lookup path)
+ *
+ * Engine behaviour locked in here (each handles the list coherently):
+ *   - calculateStatistics  → FLATTENS every list and aggregates per linked value
+ *     (this is the headline multi-value behaviour; values are counted across
+ *     several different linked records, e.g. "pet" from two distinct categories).
+ *   - getUniqueValuesForColumn → returns the distinct WHOLE lists (deduped by the
+ *     shared category-row array reference), which is what feeds the values-filter.
+ *   - applyFilters → text "includes" matches an individual tag as a substring of
+ *     the list's joined form; a "values" filter matches a whole list, consistent
+ *     with getUniqueValuesForColumn.
+ *
+ * Modules are wired with the same dependency-injection helpers the app uses at
+ * bootstrap, so the tests exercise the production code paths end-to-end.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { PRODUCTS_JSON, CATEGORIES_JSON } from '../client/src/entities_as_json.js';
+import { DEFAULT_ATT } from '../client/src/core/constants.js';
+import {
+  resolveColumnKind,
+  isAttObject,
+  getAtt,
+  isMultiBehavior,
+  getMultiBaseType,
+} from '../client/src/core/column-introspection.js';
+import {
+  isAssociationAtt,
+  getAssociationConfig,
+} from '../client/src/core/associations.js';
+import {
+  setLookupDeps,
+  isLookupAtt,
+  getLookupConfig,
+  resolveLookupPath,
+} from '../client/src/core/lookups.js';
+import {
+  setDerivedDeps,
+  resolveDerivedCell,
+  isDerivedColumn,
+} from '../client/src/core/derived.js';
+import {
+  setFilteringDeps,
+  applyFilters,
+  getUniqueValuesForColumn,
+} from '../client/src/core/filtering.js';
+import {
+  setStatisticsDeps,
+  calculateStatistics,
+} from '../client/src/core/statistics.js';
+import {
+  setFilters,
+  getFilteredIndices,
+} from '../client/src/core/state.js';
+
+/* ------------------------------ fixtures ---------------------------------- */
+
+// Category ids (from CATEGORIES_JSON) mapped across the 15 product rows. The
+// chosen categories carry multi-value `tags` lists (below). Two list-empties are
+// exercised: category 3 has an EMPTY list, and the last two rows have NO related
+// category at all.
+//   4 → ["sweet","snack","treat"]  (4 rows)
+//   5 → ["breakfast","grain"]      (3 rows)
+//   1 → ["pet","food"]             (3 rows)
+//   2 → ["pet"]                    (1 row)
+//   3 → []  (empty list)           (2 rows)
+//   (none)                         (2 rows — empty lookup → '')
+const CATEGORY_BY_ROW = [4, 4, 4, 4, 5, 5, 5, 1, 1, 1, 2, 3, 3, null, null];
+
+const TAGS_BY_CAT = {
+  1: ['pet', 'food'],
+  2: ['pet'],
+  3: [],
+  4: ['sweet', 'snack', 'treat'],
+  5: ['breakfast', 'grain'],
+};
+
+/** Builds a populated association cell (the nested association relation) pointing at a category id. */
+function categoryAssocCell(catId) {
+  return {
+    pot: 'relation', guid: '', name: '',
+    columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+    rel_options: { editable: false },
+    items: [['-1', 'category', String(catId)]],
+  };
+}
+
+/** Builds an empty association cell (no related record selected). */
+function emptyAssocCell() {
+  return {
+    pot: 'relation', guid: '', name: '',
+    columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+    rel_options: { editable: false },
+    items: [],
+  };
+}
+
+/**
+ * Deep-clones the product relation, adds a multi-value `tags` attribute to the
+ * cloned `category` relation, injects a `category_tags` lookup column on product
+ * (path "main_category.tags", multiple: true) and rewrites each product row's
+ * `main_category` cell to the deterministic mapping above.
+ */
+function buildEntities() {
+  const product = JSON.parse(JSON.stringify(PRODUCTS_JSON));
+  const category = JSON.parse(JSON.stringify(CATEGORIES_JSON));
+
+  // Give category a real multi-value attribute and populate each category row.
+  category.columns.tags = { attribute_kind: ['string'], name: 'Tags', multiple: true };
+  const catIdIdx = Object.keys(category.columns).indexOf('id');
+  for (const row of category.items) {
+    const id = Number(row[catIdIdx]);
+    row.push(TAGS_BY_CAT[id] || []);
+  }
+
+  // The lookup column mirrors the multi-ness of its target (multiple: true), so
+  // isMultiBehavior reports true and the stats engine flattens the resolved list.
+  product.columns.category_tags = {
+    attribute_kind: ['lookup'],
+    name: 'Category Tags',
+    short_name: 'Tags',
+    multiple: true,
+    lookup: { path: 'main_category.tags', editable: false },
+  };
+
+  const mainCatIdx = Object.keys(product.columns).indexOf('main_category');
+  for (let i = 0; i < product.items.length; i++) {
+    const catId = CATEGORY_BY_ROW[i];
+    product.items[i][mainCatIdx] = catId === null ? emptyAssocCell() : categoryAssocCell(catId);
+  }
+  return { product, category };
+}
+
+/** Mirror of relation-builder.js#resolveAttColumns (which is module-private). */
+function resolveCols(columns) {
+  const names = [];
+  const types = [];
+  const atts = [];
+  for (const key of Object.keys(columns)) {
+    const val = columns[key];
+    names.push(key);
+    if (isAttObject(val)) {
+      types.push(resolveColumnKind(val));
+      atts.push({ ...DEFAULT_ATT, ...val });
+    } else {
+      types.push(val);
+      atts.push(val);
+    }
+  }
+  return { names, types, atts };
+}
+
+/**
+ * Builds a fresh product relation state (with the multi-value lookup column) and
+ * wires every engine with the real dependency-injection helpers.
+ */
+function buildState() {
+  const { product, category } = buildEntities();
+  const all_entities = { product, category };
+
+  setLookupDeps({ all_entities, isAssociationAtt, getAssociationConfig, resolveColumnKind, isAttObject });
+  setDerivedDeps({ all_entities, getAtt, isLookupAtt, getLookupConfig, resolveLookupPath });
+  setFilteringDeps({
+    resolveDerivedCell,
+    shouldShowHierarchy: () => false,
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+  });
+  setStatisticsDeps({
+    getState: () => null,
+    getAtt,
+    isMultiBehavior,
+    getMultiBaseType,
+    isAttDateColumn: () => false,
+    getAttDateNumeric: () => null,
+    numericToGregorianDisplay: (n) => String(n),
+    resolveDerivedCell,
+    isDerivedColumn,
+  });
+
+  const resolved = resolveCols(product.columns);
+  const st = {
+    relation: product,
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    rel_options: { ...product.rel_options, show_hierarchy: false },
+  };
+  // Seed filteredIndices = every row (empty filters → all rows pass).
+  applyFilters(st);
+  return st;
+}
+
+const TAGS_COL = Object.keys(buildEntities().product.columns).indexOf('category_tags');
+
+/** Resolves the computed value of a derived/lookup cell. */
+function lookupVal(st, rowIdx, colIdx) {
+  const r = resolveDerivedCell(st, rowIdx, colIdx);
+  return r ? r.value : undefined;
+}
+
+/** Expected resolved list for a given row index ('' for the no-related-record rows). */
+function expectedList(rowIdx) {
+  const catId = CATEGORY_BY_ROW[rowIdx];
+  return catId === null ? '' : TAGS_BY_CAT[catId];
+}
+
+/* ------------------------------- sanity ----------------------------------- */
+
+test('fixture: multi-value lookup is derived, multi-behaviour and pulls linked lists', () => {
+  const st = buildState();
+  assert.ok(TAGS_COL >= 0, 'multi-value lookup column must exist in the fixture');
+
+  // Flows through the same unified derived path, always read-only.
+  assert.equal(isDerivedColumn(st, TAGS_COL), true);
+  const r = resolveDerivedCell(st, 0, TAGS_COL);
+  assert.equal(r.kind, 'lookup');
+  assert.equal(r.readonly, true);
+
+  // The lookup column opts into multi-value behaviour (it carries multiple:true),
+  // so the stats engine will flatten the resolved lists.
+  const att = getAtt(st, TAGS_COL);
+  assert.equal(isMultiBehavior(r.type, att), true);
+
+  // Values are pulled across the association as LISTS.
+  assert.deepEqual(lookupVal(st, 0, TAGS_COL), ['sweet', 'snack', 'treat']);
+  assert.deepEqual(lookupVal(st, 7, TAGS_COL), ['pet', 'food']);
+  assert.deepEqual(lookupVal(st, 10, TAGS_COL), ['pet']);
+  // A linked category with an empty list resolves to an empty array (not garbage).
+  assert.deepEqual(lookupVal(st, 11, TAGS_COL), []);
+  // A row with no related record resolves to the empty-lookup value.
+  assert.equal(lookupVal(st, 13, TAGS_COL), '');
+});
+
+test('fixture: rows pointing at the same category share one resolved list reference', () => {
+  const st = buildState();
+  // Rows 0..3 all point at category 4; resolveLookupPath returns the same
+  // category-row array, which is what lets getUniqueValuesForColumn dedupe lists.
+  const a = lookupVal(st, 0, TAGS_COL);
+  const b = lookupVal(st, 3, TAGS_COL);
+  assert.equal(a, b, 'same-category rows must share the resolved list reference');
+});
+
+/* ------------------------------ statistics -------------------------------- */
+
+test('calculateStatistics: flattens every linked list before aggregating', () => {
+  const st = buildState();
+  const stats = calculateStatistics(TAGS_COL, st);
+
+  // The column behaves as multi-value, so totals count flattened values, not rows.
+  assert.equal(stats.isMulti, true);
+
+  // Flattened value count across all 15 rows:
+  //   sweet/snack/treat ×4, breakfast/grain ×3, pet/food (cat1 ×3) + pet (cat2 ×1),
+  //   empty-list rows contribute nothing, the two no-related rows contribute '' each.
+  //   = 12 + 6 + (6 + 1) + 0 + 2 = 27
+  assert.equal(stats.total, 27);
+  assert.equal(stats.nonNull, 27);
+  assert.equal(stats.nullCount, 0);
+
+  // Distinct flattened values: 7 tags + the empty '' from the no-related rows.
+  assert.equal(stats.uniqueCount, 8);
+});
+
+test('calculateStatistics: aggregates a value across several different linked records', () => {
+  const st = buildState();
+  const stats = calculateStatistics(TAGS_COL, st);
+
+  // "pet" appears in TWO distinct linked categories (Dog Food ×3 rows + Cat Food
+  // ×1 row) → it must aggregate to 4, proving cross-record flattening works.
+  const pet = stats.topValues.find(([v]) => v === 'pet');
+  assert.ok(pet, '"pet" must appear in the top values');
+  assert.equal(pet[1], 4);
+
+  // Top-5 frequencies are deterministic: four tags tie at 4, then a tag at 3.
+  assert.deepEqual(stats.topValues.map(([, c]) => c), [4, 4, 4, 4, 3]);
+});
+
+/* --------------------------- unique values -------------------------------- */
+
+test('getUniqueValuesForColumn: returns the distinct WHOLE linked lists', () => {
+  const st = buildState();
+  const unique = getUniqueValuesForColumn(TAGS_COL, st);
+
+  // Six distinct resolved values: the empty list [] (category 3, shared ref), the
+  // empty '' (no related record) and the four distinct tag lists. Whole lists are
+  // returned (not flattened) — this is exactly what the values-filter consumes.
+  assert.deepEqual(unique, [
+    [],
+    '',
+    ['breakfast', 'grain'],
+    ['pet'],
+    ['pet', 'food'],
+    ['sweet', 'snack', 'treat'],
+  ]);
+});
+
+/* ------------------------------ filtering ---------------------------------- */
+
+test('applyFilters: text "includes" matches a tag inside the linked lists', () => {
+  const st = buildState();
+  setFilters(st, { [TAGS_COL]: { type: 'criteria', criteria: { textOp: 'includes', textValue: 'pet' } } });
+  applyFilters(st);
+
+  const fi = getFilteredIndices(st);
+  // "pet" appears in Dog Food (rows 7-9) and Cat Food (row 10): matched across
+  // two different linked lists via substring of the joined representation.
+  assert.deepEqual(fi, [7, 8, 9, 10]);
+});
+
+test('applyFilters: text "includes" on a tag present in only one linked list', () => {
+  const st = buildState();
+  setFilters(st, { [TAGS_COL]: { type: 'criteria', criteria: { textOp: 'includes', textValue: 'food' } } });
+  applyFilters(st);
+
+  const fi = getFilteredIndices(st);
+  // "food" only appears in Dog Food's list (rows 7-9).
+  assert.deepEqual(fi, [7, 8, 9]);
+});
+
+test('applyFilters: a "values" filter matches a whole linked list', () => {
+  const st = buildState();
+  // A value taken from getUniqueValuesForColumn (a whole list) selects the rows
+  // whose resolved list equals it — consistent with the unique-values feed.
+  setFilters(st, { [TAGS_COL]: { type: 'values', values: [['pet', 'food']] } });
+  applyFilters(st);
+
+  const fi = getFilteredIndices(st);
+  assert.deepEqual(fi, [7, 8, 9]);
+});
+
+/* --------------------- self-check of the fixture mapping -------------------- */
+
+test('fixture: every row resolves to its mapped linked list', () => {
+  const st = buildState();
+  for (let i = 0; i < st.relation.items.length; i++) {
+    const expected = expectedList(i);
+    if (Array.isArray(expected)) {
+      assert.deepEqual(lookupVal(st, i, TAGS_COL), expected, `row ${i} list mismatch`);
+    } else {
+      assert.equal(lookupVal(st, i, TAGS_COL), expected, `row ${i} empty-lookup mismatch`);
+    }
+  }
+});
