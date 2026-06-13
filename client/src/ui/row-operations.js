@@ -5339,7 +5339,7 @@ const PAPER_FORM_DEFAULT_COL_WIDTH_UNIT = 'relative';
  * @param {number} colIdx - Column index
  * @returns {{unit: string, widths: Object}|null}
  */
-function getPaperFormConfiguredColWidths(st, colIdx) {
+export function getPaperFormConfiguredColWidths(st, colIdx) {
   const cfg = st.rel_options && st.rel_options.paper_form;
   const colName = st.columnNames[colIdx];
   if (cfg && cfg.col_widths && typeof cfg.col_widths === 'object') {
@@ -5363,7 +5363,7 @@ function getPaperFormConfiguredColWidths(st, colIdx) {
  * @param {{unit: string, widths: Object}|null} colWidths - Width configuration
  * @returns {string} Colgroup HTML (may be empty)
  */
-function buildPaperFormColgroupHtml(headers, colWidths) {
+export function buildPaperFormColgroupHtml(headers, colWidths) {
   if (!colWidths || !colWidths.widths) return '';
   const widths = colWidths.widths;
   const unit = colWidths.unit === 'mm' ? 'mm' : 'relative';
