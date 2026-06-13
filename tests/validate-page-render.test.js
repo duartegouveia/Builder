@@ -105,7 +105,13 @@ async function mountPage(fetchImpl) {
     return origAnchorClick.apply(this, arguments);
   };
 
-  await import(`../client/src/validate.js?case=${++importCounter}`);
+  // The real page loads the i18n engine via a <script> tag before validate.js.
+  // Mirror that here (cache-busted) so window.t/tf/applyTranslations bind to
+  // *this* fresh window, just like in the browser. Without a saved
+  // `relation_lang`, currentLang defaults to 'pt'.
+  const caseId = ++importCounter;
+  await import(`../client/src/relation-translations.js?case=${caseId}`);
+  await import(`../client/src/validate.js?case=${caseId}`);
 
   return {
     document: window.document,

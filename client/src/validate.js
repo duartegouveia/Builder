@@ -9,6 +9,20 @@
 
 const $ = (sel) => document.querySelector(sel);
 
+/** Translation helpers — fall back to the raw key if the i18n engine is missing. */
+const t = (key) => (typeof window.t === 'function' ? window.t(key) : key);
+const tf = (key, vars) => (typeof window.tf === 'function' ? window.tf(key, vars) : t(key));
+
+// Pick up the author's saved language so the whole page renders in it.
+try {
+  const savedLang = window.localStorage.getItem('relation_lang');
+  if (savedLang) window.currentLang = savedLang;
+} catch (_) {
+  /* localStorage may be unavailable */
+}
+document.documentElement.lang = window.currentLang || 'pt';
+if (typeof window.applyTranslations === 'function') window.applyTranslations();
+
 const elInput = $('#json-input');
 const elFile = $('#file-input');
 const elResults = $('#results');
@@ -63,7 +77,7 @@ function renderRelation(rel) {
   const total = erros.length + avisos.length + info.length;
 
   const body = total === 0
-    ? '<div class="validate-relation-ok">Sem problemas encontrados. ✅</div>'
+    ? `<div class="validate-relation-ok">${esc(t('relation.validate.no_issues'))}</div>`
     : `<ul class="validate-issue-list">
         ${renderIssues(erros, 'erros')}
         ${renderIssues(avisos, 'avisos')}
@@ -71,7 +85,7 @@ function renderRelation(rel) {
       </ul>`;
 
   const statusClass = rel.valido ? 'is-valid' : 'is-invalid';
-  const statusText = rel.valido ? 'Válida' : 'Inválida';
+  const statusText = rel.valido ? t('relation.validate.rel_valid') : t('relation.validate.rel_invalid');
 
   return `
     <div class="validate-relation" data-testid="card-relation">
@@ -86,17 +100,26 @@ function renderRelation(rel) {
 /** Builds a plain-text summary of a validation result. */
 function buildReportText(result) {
   const lines = [];
-  const statusText = result.valido ? 'Modelo válido' : 'Modelo inválido';
+  const statusText = result.valido ? t('relation.validate.model_valid') : t('relation.validate.model_invalid');
   const resumo = result.resumo || { relacoes: 0, erros: 0, avisos: 0, informacoes: 0 };
 
-  lines.push('Validador de Modelo — Relatório');
-  lines.push(`Estado: ${statusText}`);
-  lines.push(`Relations: ${resumo.relacoes} | Erros: ${resumo.erros} | Avisos: ${resumo.avisos} | Info: ${resumo.informacoes}`);
+  lines.push(t('relation.validate.report_title'));
+  lines.push(tf('relation.validate.report_state', { state: statusText }));
+  lines.push(tf('relation.validate.report_counts', {
+    relations: resumo.relacoes,
+    errors: resumo.erros,
+    warnings: resumo.avisos,
+    info: resumo.informacoes,
+  }));
 
-  const sevLabel = { erros: 'ERRO', avisos: 'AVISO', informacoes: 'INFO' };
+  const sevLabel = {
+    erros: t('relation.validate.sev_error'),
+    avisos: t('relation.validate.sev_warning'),
+    informacoes: t('relation.validate.sev_info'),
+  };
   (result.relacoes || []).forEach((rel) => {
     lines.push('');
-    lines.push(`[${rel.nome}] — ${rel.valido ? 'Válida' : 'Inválida'}`);
+    lines.push(`[${rel.nome}] — ${rel.valido ? t('relation.validate.rel_valid') : t('relation.validate.rel_invalid')}`);
     const groups = [
       ['erros', rel.erros || []],
       ['avisos', rel.avisos || []],
@@ -110,7 +133,7 @@ function buildReportText(result) {
         lines.push(`  ${sevLabel[sev]}: ${issue.mensagem}${path}`);
       });
     });
-    if (!any) lines.push('  Sem problemas encontrados.');
+    if (!any) lines.push('  ' + t('relation.validate.no_issues_text'));
   });
 
   return lines.join('\n');
@@ -160,23 +183,23 @@ function renderReportActions() {
     <div class="validate-report-actions" data-testid="report-actions">
       <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="copy-text" data-testid="button-copy-text">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        Copiar texto
+        ${esc(t('relation.validate.btn_copy_text'))}
       </button>
       <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="copy-json" data-testid="button-copy-json">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        Copiar JSON
+        ${esc(t('relation.validate.btn_copy_json'))}
       </button>
       <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="download-txt" data-testid="button-download-txt">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-        Descarregar .txt
+        ${esc(t('relation.validate.btn_download_txt'))}
       </button>
       <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="download-json" data-testid="button-download-json">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-        Descarregar .json
+        ${esc(t('relation.validate.btn_download_json'))}
       </button>
       <button type="button" class="btn btn-outline btn-sm gap-2" data-report-action="print" data-testid="button-print">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        Imprimir / Guardar PDF
+        ${esc(t('relation.validate.btn_print'))}
       </button>
       <span class="validate-report-feedback" data-testid="text-report-feedback" role="status" aria-live="polite" hidden></span>
     </div>`;
@@ -193,18 +216,18 @@ function renderResult(result) {
   const resumo = result.resumo || { relacoes: 0, erros: 0, avisos: 0, informacoes: 0 };
   const statusClass = result.valido ? 'is-valid' : 'is-invalid';
   const statusIcon = result.valido ? '✅' : '❌';
-  const statusText = result.valido ? 'Modelo válido' : 'Modelo inválido';
+  const statusText = result.valido ? t('relation.validate.model_valid') : t('relation.validate.model_invalid');
 
   const summary = `
     <div class="validate-summary" data-testid="summary-result">
       <span class="validate-status ${statusClass}" data-testid="text-overall-status">
-        <span aria-hidden="true">${statusIcon}</span> ${statusText}
+        <span aria-hidden="true">${statusIcon}</span> ${esc(statusText)}
       </span>
       <div class="validate-counts">
-        <span class="validate-chip">${resumo.relacoes} relation(s)</span>
-        <span class="validate-chip chip-error" data-testid="chip-erros">🔴 ${resumo.erros} erro(s)</span>
-        <span class="validate-chip chip-warning" data-testid="chip-avisos">🟡 ${resumo.avisos} aviso(s)</span>
-        <span class="validate-chip chip-info" data-testid="chip-informacoes">🔵 ${resumo.informacoes} info</span>
+        <span class="validate-chip">${esc(tf('relation.validate.chip_relations', { count: resumo.relacoes }))}</span>
+        <span class="validate-chip chip-error" data-testid="chip-erros">🔴 ${esc(tf('relation.validate.chip_errors', { count: resumo.erros }))}</span>
+        <span class="validate-chip chip-warning" data-testid="chip-avisos">🟡 ${esc(tf('relation.validate.chip_warnings', { count: resumo.avisos }))}</span>
+        <span class="validate-chip chip-info" data-testid="chip-informacoes">🔵 ${esc(tf('relation.validate.chip_info', { count: resumo.informacoes }))}</span>
       </div>
     </div>`;
 
@@ -212,8 +235,8 @@ function renderResult(result) {
   lastResult = result;
   const printHeader = `
     <div class="validate-print-header" data-testid="print-header" aria-hidden="true">
-      <span class="validate-print-title">Validador de Modelo — Relatório</span>
-      <span class="validate-print-date">${esc(new Date().toLocaleString('pt-PT'))}</span>
+      <span class="validate-print-title">${esc(t('relation.validate.report_title'))}</span>
+      <span class="validate-print-date">${esc(new Date().toLocaleString(window.currentLang || 'pt'))}</span>
     </div>`;
   elResults.innerHTML = printHeader + summary + renderReportActions() + cards;
 }
@@ -239,28 +262,28 @@ async function handleReportAction(e) {
   try {
     if (action === 'copy-text') {
       await copyToClipboard(buildReportText(lastResult));
-      showReportFeedback('Texto copiado ✅');
+      showReportFeedback(t('relation.validate.fb_text_copied'));
     } else if (action === 'copy-json') {
       await copyToClipboard(buildReportJson(lastResult));
-      showReportFeedback('JSON copiado ✅');
+      showReportFeedback(t('relation.validate.fb_json_copied'));
     } else if (action === 'download-txt') {
       downloadReport(buildReportText(lastResult), 'relatorio-validacao.txt', 'text/plain;charset=utf-8');
-      showReportFeedback('Ficheiro .txt descarregado ✅');
+      showReportFeedback(t('relation.validate.fb_txt_downloaded'));
     } else if (action === 'download-json') {
       downloadReport(buildReportJson(lastResult), 'relatorio-validacao.json', 'application/json;charset=utf-8');
-      showReportFeedback('Ficheiro .json descarregado ✅');
+      showReportFeedback(t('relation.validate.fb_json_downloaded'));
     } else if (action === 'print') {
       window.print();
     }
   } catch (err) {
-    showReportFeedback('Não foi possível copiar.');
+    showReportFeedback(t('relation.validate.fb_copy_failed'));
   }
 }
 
 /** Renders a server-side failure (HTTP 500 etc.). */
 function renderServerError(result) {
   const detalhe = result && result.detalhe ? `<div class="validate-issue-path">${esc(result.detalhe)}</div>` : '';
-  const erro = (result && result.erro) || 'Falha ao validar o modelo.';
+  const erro = (result && result.erro) || t('relation.validate.err_validate_failed');
   lastResult = null;
   elResults.innerHTML = `<div class="card"><div class="validate-empty">❌ ${esc(erro)}${detalhe}</div></div>`;
 }
@@ -270,7 +293,7 @@ async function validate() {
   clearInputError();
   const text = elInput.value.trim();
   if (!text) {
-    showInputError('Cole ou carregue um JSON antes de validar.');
+    showInputError(t('relation.validate.err_empty'));
     return;
   }
 
@@ -278,7 +301,7 @@ async function validate() {
   try {
     payload = JSON.parse(text);
   } catch (err) {
-    showInputError('JSON inválido: ' + (err && err.message ? err.message : String(err)));
+    showInputError(tf('relation.validate.err_invalid_json', { msg: err && err.message ? err.message : String(err) }));
     elResults.innerHTML = '';
     return;
   }
@@ -295,7 +318,7 @@ async function validate() {
 
   btnValidate.disabled = true;
   const original = btnValidate.innerHTML;
-  btnValidate.textContent = 'A validar…';
+  btnValidate.textContent = t('relation.validate.validating');
 
   try {
     const res = await fetch('/api/validate', {
@@ -310,7 +333,7 @@ async function validate() {
       renderResult(result);
     }
   } catch (err) {
-    renderServerError({ erro: 'Não foi possível contactar o servidor.', detalhe: err && err.message ? err.message : String(err) });
+    renderServerError({ erro: t('relation.validate.err_network'), detalhe: err && err.message ? err.message : String(err) });
   } finally {
     btnValidate.disabled = false;
     btnValidate.innerHTML = original;
@@ -338,7 +361,7 @@ async function loadExample() {
       } catch (_) {
         serverMsg = '';
       }
-      showInputError(serverMsg || 'Não foi possível carregar o exemplo.');
+      showInputError(serverMsg || t('relation.validate.err_example'));
       return;
     }
     const raw = await res.text();
@@ -348,7 +371,7 @@ async function loadExample() {
       elInput.value = raw;
     }
   } catch (err) {
-    showInputError('Não foi possível carregar o exemplo: ' + (err && err.message ? err.message : String(err)));
+    showInputError(tf('relation.validate.err_example_detail', { msg: err && err.message ? err.message : String(err) }));
   } finally {
     btnExample.disabled = false;
   }
@@ -367,7 +390,7 @@ function handleFile(file) {
       elInput.value = raw;
     }
   };
-  reader.onerror = () => showInputError('Não foi possível ler o ficheiro.');
+  reader.onerror = () => showInputError(t('relation.validate.err_file_read'));
   reader.readAsText(file);
 }
 

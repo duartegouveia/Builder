@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-  <meta property="og:title" content="Validador de Modelo">
-  <meta property="og:description" content="Cole ou carregue o JSON do seu modelo e veja erros, avisos e informações em português.">
+  <meta property="og:title" content="Validador de Modelo" data-i18n="relation.validate.page_title" data-i18n-attr="content">
+  <meta property="og:description" content="Cole ou carregue o JSON do seu modelo e veja erros, avisos e informações em português." data-i18n="relation.validate.meta_description" data-i18n-attr="content">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://replit.com/public/images/opengraph.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@replit">
-  <meta name="twitter:title" content="Validador de Modelo">
-  <meta name="twitter:description" content="Cole ou carregue o JSON do seu modelo e veja erros, avisos e informações em português.">
+  <meta name="twitter:title" content="Validador de Modelo" data-i18n="relation.validate.page_title" data-i18n-attr="content">
+  <meta name="twitter:description" content="Cole ou carregue o JSON do seu modelo e veja erros, avisos e informações em português." data-i18n="relation.validate.meta_description" data-i18n-attr="content">
   <meta name="twitter:image" content="https://replit.com/public/images/opengraph.png">
+  <meta name="description" content="Cole ou carregue o JSON do seu modelo e veja erros, avisos e informações em português." data-i18n="relation.validate.meta_description" data-i18n-attr="content">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
-  <title>Validador de Modelo</title>
+  <title data-i18n="relation.validate.page_title">Validador de Modelo</title>
   <link rel="stylesheet" href="/src/styles.css">
   <link rel="stylesheet" href="/src/styles_validate.css">
 </head>
@@ -28,10 +29,10 @@
         <header class="space-y-2">
           <div class="flex justify-between items-start" style="flex-wrap: wrap; gap: 1rem;">
             <div>
-              <h1 class="text-3xl font-bold text-foreground tracking-tight">
+              <h1 class="text-3xl font-bold text-foreground tracking-tight" data-i18n="relation.validate.page_title">
                 Validador de Modelo
               </h1>
-              <p class="text-muted-foreground text-lg mt-1" style="max-width: 42rem;">
+              <p class="text-muted-foreground text-lg mt-1" style="max-width: 42rem;" data-i18n="relation.validate.page_subtitle">
                 Cole o JSON do seu modelo (uma ou várias relations) ou carregue um ficheiro, e veja o resultado da validação em português.
               </p>
             </div>
@@ -58,8 +59,8 @@
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">Modelo (JSON)</h2>
-            <p class="card-description">
+            <h2 class="card-title" data-i18n="relation.validate.card_title">Modelo (JSON)</h2>
+            <p class="card-description" data-i18n="relation.validate.card_description" data-i18n-html>
               Aceita um objeto <code>relation</code>, <code>{ "relation": {...} }</code>,
               <code>{ "relations": [...] }</code> ou um array de relations.
             </p>
@@ -70,29 +71,30 @@
               class="textarea validate-textarea"
               spellcheck="false"
               placeholder='Cole aqui o JSON do modelo...'
+              data-i18n-placeholder="relation.validate.input_placeholder"
               data-testid="input-json"
             ></textarea>
 
             <div class="validate-toolbar">
               <button id="btn-validate" class="btn btn-primary btn-md gap-2" data-testid="button-validate">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                Validar
+                <span data-i18n="relation.validate.btn_validate">Validar</span>
               </button>
 
               <label class="btn btn-outline btn-md gap-2" for="file-input" data-testid="label-upload">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                Carregar ficheiro
+                <span data-i18n="relation.validate.btn_upload">Carregar ficheiro</span>
               </label>
               <input type="file" id="file-input" accept=".json,application/json" class="sr-only" data-testid="input-file">
 
               <button id="btn-example" class="btn btn-outline btn-md gap-2" data-testid="button-example">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                Carregar exemplo
+                <span data-i18n="relation.validate.btn_example">Carregar exemplo</span>
               </button>
 
               <button id="btn-clear" class="btn btn-ghost btn-md gap-2" data-testid="button-clear">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                Limpar
+                <span data-i18n="relation.validate.btn_clear">Limpar</span>
               </button>
             </div>
 
@@ -107,6 +109,7 @@
   </div>
 
   <script src="/src/touch-tooltip.js"></script>
+  <script src="/src/relation-translations.js"></script>
   <script type="module" src="/src/validate.js"></script>
 </body>
 </html>
