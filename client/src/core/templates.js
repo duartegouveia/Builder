@@ -31,6 +31,8 @@
  * - `totalRecords` is computed in `showTemplateApplyDialog` but never used (dead code).
  */
 
+import { checkPermission } from './rbac.js';
+
 /** @type {Object} Injected dependencies from the host module */
 let _deps = {};
 
@@ -228,15 +230,58 @@ export function ensureTemplateItems(rel) {
 }
 
 /**
+ * Deep-clones a single cell value so applied rows never share nested object/array
+ * references with the template row. This is essential for `bundle` cells (structured
+ * objects) and association/pointer cells (arrays/objects): a shallow spread would make
+ * the template and every applied row mutate the same nested structure.
+ *
+ * Primitives are returned as-is. Uses `structuredClone` when available, falling back to
+ * a JSON round-trip, and finally to the original reference if both fail (e.g. a value
+ * that cannot be serialized — rare for relation cells).
+ *
+ * @param {*} v - The cell value to clone.
+ * @returns {*} A deep copy (for objects/arrays) or the original primitive.
+ */
+function deepCloneCell(v) {
+  if (v === null || typeof v !== 'object') return v;
+  try {
+    if (typeof structuredClone === 'function') return structuredClone(v);
+  } catch (e) { /* fall through to JSON */ }
+  try {
+    return JSON.parse(JSON.stringify(v));
+  } catch (e) {
+    return v;
+  }
+}
+
+/**
+ * Determines whether a column definition represents a derived/calculated column.
+ * Derived columns must NOT be copied as fixed values when a template is applied —
+ * they should be left empty so the derived-field engine recalculates them in the
+ * applied (real) context. Detection is intentionally permissive so it keeps working
+ * regardless of how the derived motor flags its columns.
+ *
+ * @param {*} colDef - The raw column definition (att object or kind string).
+ * @returns {boolean} True if the column is derived/calculated.
+ */
+function isDerivedColumn(colDef) {
+  if (!colDef || typeof colDef !== 'object') return false;
+  if (colDef.derived || colDef.formula || colDef.expression) return true;
+  if (resolveColumnKind(colDef) === 'derived') return true;
+  return false;
+}
+
+/**
  * Applies a named template by copying its rows into each entity's real `items` array.
  * For each template row:
- * 1. Shallow-copies the row array (`[...templateRow]`)
- * 2. Regenerates identity columns (id, guid, ulid, fid) so applied rows get unique IDs
- * 3. Stamps `_template_source` column (if present) with the template name
- * 4. Pushes the new row into `rel.items`
- *
- * ISSUE: Only shallow-copies rows — nested objects/arrays in cells are shared between
- * template and applied rows. Consider using `structuredClone` for full isolation.
+ * 1. Deep-clones every cell (`deepCloneCell`) so nested objects/arrays — including
+ *    `bundle` structured values — are fully isolated from the template row.
+ * 2. Regenerates identity columns (id, guid, ulid, fid) so applied rows get unique IDs.
+ * 3. Clears derived/calculated columns so they recompute in the real context instead of
+ *    carrying a stale fixed value.
+ * 4. Leaves `group` columns untouched — they are layout containers and hold no own data.
+ * 5. Stamps `_template_source` column (if present) with the template name.
+ * 6. Pushes the new row into `rel.items`.
  *
  * @param {string} templateName - The template to apply
  * @returns {{totalCreated: number, entityCount: number}} Summary of rows created and entities affected
@@ -257,7 +302,7 @@ export function applyTemplate(templateName) {
     const colNames = Object.keys(cols);
 
     for (const templateRow of templateRows) {
-      const newRow = [...templateRow];
+      const newRow = templateRow.map(deepCloneCell);
 
       for (let i = 0; i < colNames.length; i++) {
         const colDef = cols[colNames[i]];
@@ -273,6 +318,8 @@ export function applyTemplate(templateName) {
           if (fidCfg) {
             newRow[i] = generateFid(fidCfg, rel);
           }
+        } else if (isDerivedColumn(colDef)) {
+          newRow[i] = null;
         }
       }
 
@@ -288,6 +335,80 @@ export function applyTemplate(templateName) {
   }
 
   return { totalCreated, entityCount };
+}
+
+/**
+ * Deletes a named template across every entity that defines it. If the deleted template
+ * is currently active, template mode is exited first (on the provided state) so the UI
+ * does not remain bound to a now-missing array.
+ *
+ * @param {string} templateName - The template to delete.
+ * @param {Object} [st] - Optional active relation state, used to exit mode if needed.
+ * @returns {number} The number of entities the template was removed from.
+ */
+export function deleteTemplate(templateName, st) {
+  if (!templateName) return 0;
+  const activeName = (typeof window !== 'undefined') ? window.templateName : '';
+  if (isTemplateMode() && activeName === templateName && st) {
+    exitTemplateMode(st);
+  }
+  const all = getAllEntities();
+  let removed = 0;
+  for (const [, entitySt] of Object.entries(all)) {
+    const rel = entitySt.relation || entitySt;
+    if (rel && rel.template_items && rel.template_items[templateName]) {
+      delete rel.template_items[templateName];
+      removed++;
+    }
+  }
+  return removed;
+}
+
+/**
+ * Renames a template across every entity that defines it. If the target name already
+ * exists on an entity, the rows are merged (appended) into the existing target array.
+ * If the renamed template is currently active, the global active name is updated.
+ *
+ * @param {string} oldName - The current template name.
+ * @param {string} newName - The new template name.
+ * @returns {boolean} True if the rename touched at least one entity.
+ */
+export function renameTemplate(oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return false;
+  const all = getAllEntities();
+  let changed = false;
+  for (const [, entitySt] of Object.entries(all)) {
+    const rel = entitySt.relation || entitySt;
+    if (!rel || !rel.template_items || !rel.template_items[oldName]) continue;
+    const rows = rel.template_items[oldName];
+    if (rel.template_items[newName]) {
+      rel.template_items[newName] = rel.template_items[newName].concat(rows);
+    } else {
+      rel.template_items[newName] = rows;
+    }
+    delete rel.template_items[oldName];
+    changed = true;
+  }
+  if (changed && typeof window !== 'undefined' && window.templateName === oldName) {
+    window.templateName = newName;
+  }
+  return changed;
+}
+
+/**
+ * Checks whether the current user is allowed to model/manage templates for a relation.
+ * Templates are a modeling concern, so they are gated behind the relation's `update`
+ * permission. `checkPermission` defaults to open when no RBAC data is configured.
+ *
+ * @param {Object} st - Relation state object.
+ * @returns {boolean} True if the user may create/rename/delete/apply templates.
+ */
+export function canManageTemplates(st) {
+  const username = (typeof window !== 'undefined' && window.currentUser) || '';
+  if (!username) return true;
+  const entityName = st && st.relation && st.relation.name ? st.relation.name : '';
+  if (!entityName) return true;
+  return checkPermission('relation', entityName, 'update', username);
 }
 
 /**
@@ -702,4 +823,189 @@ export function showTemplateApplyDialog(st) {
   overlay.appendChild(dialog);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+}
+
+/**
+ * Central, discoverable management dialog for data templates.
+ *
+ * Unlike the scattered enter/apply dialogs, this is a single hub where the user can:
+ * list every named template (with per-entity record counts and an "active" badge),
+ * create a new template, and per template: edit (enter template mode), apply, rename,
+ * or delete. All mutating actions are gated behind {@link canManageTemplates} (RBAC).
+ *
+ * The dialog re-renders its list in place after each mutation so state stays in sync.
+ *
+ * @param {Object} st - Relation state object (used for enter/exit mode + re-render).
+ */
+export function showTemplateManageDialog(st) {
+  if (!canManageTemplates(st)) {
+    showToast(t('relation.template.no_permission'), 'error');
+    return;
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'nested-relation-overlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+
+  const dialog = document.createElement('div');
+  dialog.setAttribute('data-testid', 'dialog-template-manage');
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:440px;max-width:640px;max-height:84vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);color:var(--foreground,#333);';
+  dialog.addEventListener('click', (e) => e.stopPropagation());
+
+  const title = document.createElement('h3');
+  title.style.cssText = 'margin:0 0 16px 0;';
+  title.textContent = t('relation.template.manage');
+  dialog.appendChild(title);
+
+  const listWrap = document.createElement('div');
+  listWrap.setAttribute('data-testid', 'list-templates');
+  dialog.appendChild(listWrap);
+
+  /** Re-renders the list of templates inside listWrap. */
+  function renderList() {
+    listWrap.innerHTML = '';
+    const names = getTemplateNamesAcrossAllEntities();
+    if (names.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:12px;color:var(--text-muted,#666);font-size:13px;';
+      empty.setAttribute('data-testid', 'text-no-templates');
+      empty.textContent = t('relation.template.no_templates');
+      listWrap.appendChild(empty);
+      return;
+    }
+    for (const name of names) {
+      const isActive = isTemplateMode() && window.templateName === name;
+      const info = getTemplateInfo(name);
+      const total = info.reduce((s, i) => s + i.count, 0);
+
+      const item = document.createElement('div');
+      item.setAttribute('data-testid', 'item-template-' + name);
+      item.style.cssText = 'padding:10px 12px;margin:6px 0;border-radius:6px;border:1px solid ' + (isActive ? 'var(--color-1,#4a90d9)' : 'var(--border-subtle,#ddd)') + ';';
+
+      const headRow = document.createElement('div');
+      headRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px;';
+
+      const nameEl = document.createElement('span');
+      nameEl.style.cssText = 'font-weight:600;';
+      nameEl.textContent = name;
+      headRow.appendChild(nameEl);
+
+      if (isActive) {
+        const badge = document.createElement('span');
+        badge.setAttribute('data-testid', 'badge-active-' + name);
+        badge.style.cssText = 'font-size:11px;padding:1px 8px;border-radius:10px;background:var(--color-1,#4a90d9);color:#fff;';
+        badge.textContent = t('relation.template.active');
+        headRow.appendChild(badge);
+      }
+
+      const countEl = document.createElement('span');
+      countEl.style.cssText = 'font-size:12px;color:var(--text-muted,#666);margin-left:auto;';
+      countEl.textContent = tf('relation.template.total_records', { count: total, entities: info.length });
+      headRow.appendChild(countEl);
+
+      item.appendChild(headRow);
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+
+      const editBtn = document.createElement('button');
+      editBtn.setAttribute('data-testid', 'button-template-edit-' + name);
+      editBtn.style.cssText = 'padding:4px 10px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);font-size:12px;';
+      editBtn.textContent = '📐 ' + t('relation.template.edit');
+      editBtn.addEventListener('click', () => {
+        if (isTemplateMode()) exitTemplateMode(st);
+        enterTemplateMode(st, name);
+        overlay.remove();
+        renderTable(st);
+      });
+      btnRow.appendChild(editBtn);
+
+      const applyBtn = document.createElement('button');
+      applyBtn.setAttribute('data-testid', 'button-template-apply-' + name);
+      applyBtn.style.cssText = 'padding:4px 10px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);font-size:12px;';
+      applyBtn.textContent = '📋 ' + t('relation.template.apply');
+      applyBtn.disabled = isActive;
+      if (isActive) applyBtn.style.opacity = '0.5';
+      applyBtn.addEventListener('click', () => {
+        const result = applyTemplate(name);
+        showToast(tf('relation.template.applied_success', { count: result.totalCreated, entities: result.entityCount }), 'success');
+        renderTable(st);
+        renderList();
+      });
+      btnRow.appendChild(applyBtn);
+
+      const renameBtn = document.createElement('button');
+      renameBtn.setAttribute('data-testid', 'button-template-rename-' + name);
+      renameBtn.style.cssText = 'padding:4px 10px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);font-size:12px;';
+      renameBtn.textContent = '✏️ ' + t('relation.template.rename');
+      renameBtn.addEventListener('click', () => {
+        showNewTemplateNameDialog(function(newName) {
+          if (newName === name) return;
+          if (renameTemplate(name, newName)) {
+            showToast(t('relation.template.renamed'), 'success');
+            renderTable(st);
+            renderList();
+          }
+        });
+      });
+      btnRow.appendChild(renameBtn);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.setAttribute('data-testid', 'button-template-delete-' + name);
+      deleteBtn.style.cssText = 'padding:4px 10px;border-radius:4px;border:1px solid var(--danger,#dc2626);background:var(--surface-base,#fff);cursor:pointer;color:var(--danger,#dc2626);font-size:12px;';
+      deleteBtn.textContent = '🗑️ ' + t('relation.template.delete');
+      deleteBtn.addEventListener('click', () => {
+        if (!confirm(tf('relation.template.confirm_delete', { name: name }))) return;
+        deleteTemplate(name, st);
+        showToast(t('relation.template.deleted'), 'success');
+        renderTable(st);
+        renderList();
+      });
+      btnRow.appendChild(deleteBtn);
+
+      item.appendChild(btnRow);
+      listWrap.appendChild(item);
+    }
+  }
+  renderList();
+
+  const createRow = document.createElement('div');
+  createRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle,#eee);';
+
+  const createInput = document.createElement('input');
+  createInput.type = 'text';
+  createInput.setAttribute('data-testid', 'input-template-create');
+  createInput.placeholder = t('relation.template.template_name');
+  createInput.style.cssText = 'flex:1;padding:6px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;background:var(--input-bg,#fff);color:var(--foreground,#333);';
+  createRow.appendChild(createInput);
+
+  const createBtn = document.createElement('button');
+  createBtn.setAttribute('data-testid', 'button-template-create');
+  createBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:none;background:var(--color-1,#4a90d9);color:#fff;cursor:pointer;';
+  createBtn.textContent = '+ ' + t('relation.template.create_new');
+  createBtn.addEventListener('click', () => {
+    const val = createInput.value.trim();
+    if (!val) return;
+    if (isTemplateMode()) exitTemplateMode(st);
+    enterTemplateMode(st, val);
+    overlay.remove();
+    renderTable(st);
+  });
+  createRow.appendChild(createBtn);
+  dialog.appendChild(createRow);
+
+  const footer = document.createElement('div');
+  footer.style.cssText = 'display:flex;justify-content:flex-end;margin-top:16px;';
+  const closeBtn = document.createElement('button');
+  closeBtn.setAttribute('data-testid', 'button-template-manage-close');
+  closeBtn.style.cssText = 'padding:6px 16px;border-radius:4px;border:1px solid var(--border-subtle,#ccc);background:var(--surface-base,#fff);cursor:pointer;color:var(--foreground,#333);';
+  closeBtn.textContent = t('relation.structure.ro_cancel');
+  closeBtn.addEventListener('click', () => overlay.remove());
+  footer.appendChild(closeBtn);
+  dialog.appendChild(footer);
+
+  overlay.appendChild(dialog);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  createInput.focus();
 }

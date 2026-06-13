@@ -2416,6 +2416,7 @@ function getOperationsMap() {
     'Output State Full': { value: 'output-state-full', icon: '📋', label: t('relation.rowops.output_state_full') },
     'Relation JSON': { value: 'relation-json-toggle', icon: '{ }', label: t('relation.rowops.relation_json') },
     'Superadmin Menu': { value: 'superadmin-menu-toggle', icon: '🛡️', label: t('relation.rowops.superadmin_menu') },
+    'Template Manage': { value: 'template-manage', icon: '🗂️', label: t('relation.template.manage') },
     'Template Enter': { value: 'template-enter', icon: '📐', label: t('relation.template.enter_mode') },
     'Template Exit': { value: 'template-exit', icon: '🚪', label: t('relation.template.exit_mode') },
     'Template Apply': { value: 'template-apply', icon: '📋', label: t('relation.template.apply') },
@@ -2636,6 +2637,14 @@ export function handleAlwaysVisibleAction(st, action) {
   // Integrity Check
   if (action === 'integrity-check') {
     performIntegrityCheck(st);
+    return;
+  }
+
+  // Template Manage
+  if (action === 'template-manage') {
+    if (_deps.showTemplateManageDialog) {
+      _deps.showTemplateManageDialog(st);
+    }
     return;
   }
 
