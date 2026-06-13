@@ -34,6 +34,15 @@ ancestor's own row matched by `_instance_id`.
 child) keeps every entity independently queryable and lets a record gain/drop types
 (specialize/generalize) without schema migration.
 
+**Cycle guard:** `wouldCreateIsACycle(childName, parentName)` (inheritance.js) returns true when
+parent===child or when childName is already in `getIsAChain(parentName)`. The structure-panel
+rel-options Apply handler routes BOTH IS-A surfaces through it before writing: the `is_a_parent`
+dropdown (`wouldCreateIsACycle(currentEntity, newParent)`) and each newly-added `can_be_children`
+entry (`wouldCreateIsACycle(child, currentEntity)`, since can_be_children writes back the child's
+is_a_parent via syncIsAInheritance). On a hit it toasts and `return`s — the whole Apply is blocked,
+nothing is written. The runtime visited-set guard in getIsAChain still exists as a backstop but no
+longer silently truncates user-saved loops.
+
 **Delete sync:** Deleting a child does NOT auto-remove ancestor rows unless the delete flow
 calls cascade. `cascadeUpDelete` (scans ALL entities incl. mixins) exists but was never wired
 in. `cascadeDelete(st, instanceId, entityName, mode)` is the scoped one — walks only the is_a

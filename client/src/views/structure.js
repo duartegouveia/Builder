@@ -7,6 +7,7 @@ import { renderDiagram, setupDiagramClickHandler, runClustering, addClustersAsCo
 import { SEVERITY, getSupportedRuleTypes } from '../core/field-validation.js';
 import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
+import { wouldCreateIsACycle } from '../core/inheritance.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
 import { getValueOptionsForColumn as getValueOptionsForColumnImpl } from '../core/options.js';
@@ -1788,6 +1789,26 @@ export function buildRelOptionsPanel(st, reRender) {
   applyBtn.addEventListener('click', () => {
     const prevIsAParent = ro.is_a_parent ?? null;
     const prevCanBeChildren = Array.isArray(ro.can_be_children) ? [...ro.can_be_children] : [];
+
+    // Guard against circular inheritance before any change is written. Both the
+    // parent dropdown (is_a_parent) and the children checklist (can_be_children)
+    // can close an is_a loop; either one blocks the whole apply with a clear toast.
+    const newIsAParent = ('is_a_parent' in pending) ? (pending.is_a_parent ?? null) : prevIsAParent;
+    if (newIsAParent && wouldCreateIsACycle(currentEntityName, newIsAParent)) {
+      showToast(tf('relation.structure.is_a_cycle_parent', { parent: newIsAParent, child: currentEntityName }), 'error');
+      return;
+    }
+    const newCanBeChildren = ('can_be_children' in pending)
+      ? (Array.isArray(pending.can_be_children) ? pending.can_be_children : [])
+      : prevCanBeChildren;
+    for (const child of newCanBeChildren) {
+      if (prevCanBeChildren.includes(child)) continue;
+      if (child && wouldCreateIsACycle(child, currentEntityName)) {
+        showToast(tf('relation.structure.is_a_cycle_child', { child, parent: currentEntityName }), 'error');
+        return;
+      }
+    }
+
     for (const [key, val] of Object.entries(pending)) {
       if (key === '_order') {
         Object.assign(orderObj, val);

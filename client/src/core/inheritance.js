@@ -194,6 +194,30 @@ export function getIsAChain(entityName) {
 }
 
 /**
+ * @function wouldCreateIsACycle
+ * @description Determines whether making `childName` inherit from `parentName`
+ * (i.e. setting `childName`'s is_a parent to `parentName`) would introduce a
+ * circular inheritance chain. A cycle exists when `parentName` is the child
+ * itself, or when `childName` is already an ancestor of `parentName` (so the
+ * chain would eventually loop back to `childName`).
+ *
+ * This is the guard used by the relation settings UI to warn/block a user before
+ * they save a configuration that the runtime visited-set guard would otherwise
+ * silently truncate mid-chain.
+ *
+ * @param {string} childName - The entity that would gain `parentName` as a parent.
+ * @param {string} parentName - The proposed parent entity.
+ * @returns {boolean} True if the assignment would create an inheritance cycle.
+ */
+export function wouldCreateIsACycle(childName, parentName) {
+  if (!childName || !parentName) return false;
+  if (childName === parentName) return true;
+  // Walk the existing ancestor chain of the proposed parent. If the child is
+  // already up that chain, pointing the child at this parent closes a loop.
+  return getIsAChain(parentName).includes(childName);
+}
+
+/**
  * @function getCanBeChildren
  * @description Finds all entities that declare `entityName` as their is_a parent.
  * Scans all registered entities and checks their `is_a` column's `default_value`.
