@@ -5954,6 +5954,17 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--text-primary, var(--text-primary));
 }
 
+.import-mapping-notice {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--blue-400, var(--primary-400));
+  background: var(--bg-secondary, var(--surface));
+  color: var(--text-secondary, var(--text-muted));
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
 .import-mapping-row {
   display: flex;
   align-items: center;

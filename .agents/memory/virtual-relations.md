@@ -29,4 +29,9 @@ all virtual rows referencing that record and warn with the affected count.
 
 **UI hooks:** open button lives in advanced-search action row; inline edit
 (`updateRelationFromInput`), edit dialog save, new dialog `saveRecord`, and
-delete dialog in `row-operations.js` all branch on `isVirtualRelation`.
+delete dialog in `row-operations.js` all branch on `isVirtualRelation`. File
+import (`data/import.js` confirm handler) also branches: for join relations it
+routes each mapped row through `createVirtualRecord` instead of pushing to
+`items`, and `buildMapping` hides read-only columns + annotates options with the
+source entity name. Both reach the write-back via `window._rb` (service-locator),
+not direct imports.

@@ -39,7 +39,7 @@ import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
 import { setAIDeps, renderAiPromptsList, ensureAiHistoryRelation, renderAiHistoryRelation, addAiHistoryEntry, fetchAIModels, populateModelSelect, initAIView } from './views/ai.js';
-import { setVirtualRelationsDeps, buildVirtualRelationFromPipeline, isVirtualRelation } from './core/virtual-relations.js';
+import { setVirtualRelationsDeps, buildVirtualRelationFromPipeline, isVirtualRelation, createVirtualRecord } from './core/virtual-relations.js';
 import { recomputeRelation } from './data/sync-pending.js';
 import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluateCriterion, evaluateGroup, executePipelineOp, executeSetOp, executeJoinOp, executeGroupByOp, executeAdvancedSearch, pipelineToPortable, pipelineFromPortable, saveAdvancedSearch, loadAdvancedSearch, deleteAdvancedSearch, showSaveSearchDialog, showAdvancedSearchPanel, buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction, getInputTypeForColumn, criteriaToPortable, criteriaFromPortable, findSharedColumns, rowMatchesOnColumns } from './ui/advanced-search.js';
 import { setPivotDeps, getCategoricalOrNumericColumns, initPivotConfig, renderPivotValuesConfig, computePivotData, generatePivotTable, renderPivotChart, downloadPivotChart, getAggLabels, getAggShortLabels, CHART_COLORS } from './views/pivot.js';
@@ -6025,7 +6025,9 @@ window._rb = {
   renderTable,
   checkCalendarConsistency,
   resolveColumnKind,
-  getFilteredIndices
+  getFilteredIndices,
+  isVirtualRelation,
+  createVirtualRecord
 };
 
 /**
