@@ -3309,6 +3309,8 @@ export function showRowViewDialog(st, rowIdx) {
     container.innerHTML = generateRowFormattedContent(st, row, 'view');
     initRelationFieldsInContainer(container, st, row, 'view');
     initFileFieldsInContainer(container, st, row, 'view');
+    initContainerInteractions(container);
+    initConditionalRules(container, st, row);
     
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
@@ -3349,6 +3351,8 @@ export function showRowCopyDialog(st, rowIdx) {
     container.innerHTML = generateRowFormattedContent(st, row, 'view');
     initRelationFieldsInContainer(container, st, row, 'view');
     initFileFieldsInContainer(container, st, row, 'view');
+    initContainerInteractions(container);
+    initConditionalRules(container, st, row);
     
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
