@@ -11,7 +11,13 @@ The demo data engine (`client/src/core/demo.js`) classifies columns via
   bundle leaf inputs/storage (`buildBundleLeafInput`) expect a primitive for number/int/float, unlike
   top-level number columns which keep the wrapped object.
 - **derived/computed** → never generated; left null so recompute machinery fills it.
-- **association/pointer/lookup** (and relation/file/group) → left explicitly null (no synthesized refs).
+- **pointer/association** → generate nested ref relations linking to real loaded records (pointers
+  positive auto-ids, associations negative ids); **lookup/relation/file/group** → left null.
+  GOTCHA: association atts resolve to kind `'relation'` (ATT_KIND_MAP['association']='relation'), NOT
+  `'association'`, so `kind === 'association'` checks are dead — detect associations with
+  `isAssociationAtt(att)` via `resolveReferenceKind(kind, att)`. Associations also mirror the reciprocal
+  link into the target record's counterpart column (two-way), de-duping and honoring
+  `counterpart_association_att`.
 - Per-column override config shape: `{ [colName]: { skip?, fn?, distribution? } }` — `fn` is a named
   generator (string-like cols), `distribution` drives numeric cols.
 

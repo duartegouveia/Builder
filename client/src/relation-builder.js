@@ -823,7 +823,9 @@ setDemoDeps({
   createEmptyPointerRelation: createEmptyPointerRelation,
   createEmptyAssociationRelation: createEmptyAssociationRelation,
   configureAssociationRelation: configureAssociationRelation,
-  getAssociationColumnIndices: getAssociationColumnIndices
+  getAssociationColumnIndices: getAssociationColumnIndices,
+  isAssociationAtt: isAssociationAtt,
+  getNextAssociationId: getNextAssociationId
 });
 
 setInheritanceDeps({

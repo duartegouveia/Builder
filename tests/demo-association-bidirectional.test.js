@@ -1,0 +1,224 @@
+/**
+ * Unit tests for the reciprocal (two-way) association linking added to the demo
+ * data generator in client/src/core/demo.js.
+ *
+ * When `generateDemoDataForEntity` creates an association link from a freshly
+ * generated row to an existing target record, it now mirrors the reciprocal link
+ * back into the target record's counterpart association column — replicating the
+ * bidirectional sync that normal editing performs via `addAssociationBidirectional`.
+ *
+ * These tests lock in:
+ * - the reciprocal item appears on the target record pointing back to the
+ *   generated row (entity name + foreign key),
+ * - `counterpart_attribute` disambiguation is honored when the target column has
+ *   that disambiguation column,
+ * - duplicate reciprocal links are not created,
+ * - generation falls back gracefully (no throw, no reciprocal) when the
+ *   counterpart attribute can't be resolved.
+ *
+ * The real association + introspection helpers are wired via `setDemoDeps` so the
+ * test exercises the same dependency path the Relation Builder uses at runtime.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  setDemoDeps,
+  generateDemoDataForEntity
+} from '../client/src/core/demo.js';
+
+import {
+  resolveColumnKind,
+  isAttObject,
+  getAtt,
+  isMultiType,
+  getMultiBaseType
+} from '../client/src/core/column-introspection.js';
+
+import {
+  isAssociationAtt,
+  getAssociationConfig,
+  createEmptyAssociationRelation,
+  configureAssociationRelation,
+  getAssociationColumnIndices,
+  getNextAssociationId
+} from '../client/src/core/associations.js';
+
+/** Shared registry mutated per-test; demo reads it as the live `all_entities`. */
+let registry = {};
+
+setDemoDeps({
+  resolveColumnKind,
+  isAttObject,
+  getAtt,
+  isMultiType,
+  getMultiBaseType,
+  isAuditAtt: () => false,
+  getAuditKind: () => null,
+  getColumnOptions: () => ({}),
+  all_entities: new Proxy({}, { get: (_t, key) => registry[key] }),
+  getAssociationConfig,
+  createEmptyAssociationRelation,
+  configureAssociationRelation,
+  getAssociationColumnIndices,
+  isAssociationAtt,
+  getNextAssociationId
+});
+
+/** Builds an association attribute pointing at a single counterpart. */
+function assocAtt(counterpartEntity, counterpartAtt) {
+  return {
+    attribute_kind: ['association'],
+    association: {
+      cardinality_min: 1,
+      cardinality_max: 1,
+      counterparts: [
+        { counterpart_entity: counterpartEntity, counterpart_association_att: counterpartAtt }
+      ]
+    }
+  };
+}
+
+/** Builds a state for the source entity "Person" with one association column. */
+function makePersonState(att) {
+  const relation = {
+    name: 'Person',
+    columns: { id: 'id', projects: att },
+    items: []
+  };
+  return { relation, columnAtts: [null, att] };
+}
+
+/** Builds the target "Project" entity JSON with existing rows and a back-link column. */
+function makeProjectEntity(backAtt, ids) {
+  const columns = { id: 'id', members: backAtt };
+  return {
+    name: 'Project',
+    columns,
+    items: ids.map(id => [String(id), null])
+  };
+}
+
+test('reciprocal link is mirrored onto the target record', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  const project = makeProjectEntity(projectBackAtt, [1]);
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 1);
+
+  // Forward link created on the generated Person row.
+  const personRowId = rows[0][0];
+  const fwd = rows[0][1];
+  assert.ok(fwd && fwd.pot === 'relation', 'forward association cell is a relation');
+  assert.equal(fwd.items.length, 1, 'one forward link');
+  const fwdIdx = getAssociationColumnIndices(fwd);
+  assert.equal(fwd.items[0][fwdIdx.entity], 'Project');
+  assert.equal(String(fwd.items[0][fwdIdx.foreignKey]), '1');
+
+  // Reciprocal link mirrored onto Project #1's members column.
+  const back = project.items[0][1];
+  assert.ok(back && back.pot === 'relation', 'reciprocal association cell created');
+  assert.equal(back.items.length, 1, 'one reciprocal link');
+  const backIdx = getAssociationColumnIndices(back);
+  assert.equal(back.items[0][backIdx.entity], 'Person', 'reciprocal points to Person');
+  assert.equal(String(back.items[0][backIdx.foreignKey]), String(personRowId),
+    'reciprocal foreign key is the generated Person row id');
+});
+
+test('reciprocal link is not duplicated when it already exists', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  const project = makeProjectEntity(projectBackAtt, [1]);
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  // Generate twice; both Person rows target the single Project candidate (#1).
+  const rows = generateDemoDataForEntity(st, 2);
+
+  const back = project.items[0][1];
+  const backIdx = getAssociationColumnIndices(back);
+  const personIds = rows.map(r => String(r[0]));
+
+  // Exactly one reciprocal link per distinct generated Person row, no duplicates.
+  const seen = new Set();
+  for (const item of back.items) {
+    assert.equal(item[backIdx.entity], 'Person');
+    const fk = String(item[backIdx.foreignKey]);
+    assert.ok(personIds.includes(fk), 'reciprocal fk matches a generated row');
+    assert.ok(!seen.has(fk), 'no duplicate reciprocal link for the same row');
+    seen.add(fk);
+  }
+});
+
+test('counterpart_attribute disambiguation is honored on the reciprocal side', () => {
+  // Project has TWO association columns back to Person, forcing a
+  // counterpart_attribute disambiguation column on the reciprocal relation.
+  const personAtt = assocAtt('Project', 'leads');
+  const projectColumns = {
+    id: 'id',
+    leads: assocAtt('Person', 'projects'),
+    members: assocAtt('Person', 'projects')
+  };
+  // Make the back attribute's config carry duplicate entity counterparts so
+  // configureAssociationRelation adds the counterpart_attribute column.
+  const dupBackAtt = {
+    attribute_kind: ['association'],
+    association: {
+      cardinality_min: 0, cardinality_max: null,
+      counterparts: [
+        { counterpart_entity: 'Person', counterpart_association_att: 'projects' },
+        { counterpart_entity: 'Person', counterpart_association_att: 'other' }
+      ]
+    }
+  };
+  projectColumns.leads = dupBackAtt;
+  const project = { name: 'Project', columns: projectColumns, items: [['1', null, null]] };
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 1);
+  const personRowId = String(rows[0][0]);
+
+  const back = project.items[0][1]; // leads column (index 1)
+  assert.ok(back && back.pot === 'relation', 'reciprocal created in leads column');
+  const backIdx = getAssociationColumnIndices(back);
+  assert.ok(backIdx.counterpartAttribute >= 0,
+    'reciprocal relation has a counterpart_attribute column');
+  assert.equal(back.items[0][backIdx.entity], 'Person');
+  assert.equal(String(back.items[0][backIdx.foreignKey]), personRowId);
+  assert.equal(back.items[0][backIdx.counterpartAttribute], 'projects',
+    'reciprocal counterpart_attribute is the originating Person attribute name');
+});
+
+test('falls back gracefully when the target record does not exist', () => {
+  const personAtt = assocAtt('Project', 'members');
+  const projectBackAtt = assocAtt('Person', 'projects');
+  // Empty Project entity (no rows) → no resolvable candidates at all.
+  const project = makeProjectEntity(projectBackAtt, []);
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 1);
+
+  // No candidates → forward cell empty, no reciprocal, no throw.
+  assert.equal(rows[0][1], null, 'no forward link when no candidates');
+  assert.equal(project.items.length, 0, 'target entity untouched');
+});
+
+test('falls back gracefully when the counterpart column is absent', () => {
+  const personAtt = assocAtt('Project', 'members');
+  // Project entity has NO association column back to Person.
+  const project = { name: 'Project', columns: { id: 'id', title: 'string' }, items: [['1', 'Demo']] };
+  registry = { Project: project };
+
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 1);
+
+  // Forward link still created; reciprocal silently skipped (target row unchanged).
+  const fwd = rows[0][1];
+  assert.ok(fwd && fwd.items.length === 1, 'forward link still created');
+  assert.equal(project.items[0].length, 2, 'target row not mutated with a new cell');
+});

@@ -935,21 +935,49 @@ function referenceHasResolvableTargets(kind, att) {
 }
 
 /**
+ * Normalizes a resolved column kind into a generatable reference kind
+ * ('pointer' or 'association'), or `null` when the column is not a reference.
+ *
+ * Association attributes resolve to the internal type 'relation' (via ATT_KIND_MAP),
+ * not the literal 'association', so they are detected structurally with
+ * `isAssociationAtt`. Plain nested-relation columns (no association config) are not
+ * treated as references and return `null`.
+ *
+ * @param {string} kind - Resolved column kind/type.
+ * @param {Object} att - Attribute definition.
+ * @returns {('pointer'|'association'|null)}
+ */
+function resolveReferenceKind(kind, att) {
+  if (kind === 'pointer') return 'pointer';
+  if (kind === 'association') return 'association';
+  if (kind === 'relation' && _deps.isAssociationAtt && _deps.isAssociationAtt(att)) return 'association';
+  return null;
+}
+
+/**
  * Builds a reference cell value (nested pointer/association relation) populated with
  * valid references to real loaded records. Returns `null` when no references are
  * resolvable, so the caller leaves the cell explicitly empty.
  *
  * Pointer rows use positive auto-increment ids; association rows use negative ids
  * (the local/unsaved convention) and honor the configured column layout, including
- * the `counterpart_attribute` disambiguation column when present. Note: generated
- * association links are one-directional — no reciprocal link is written back into
- * the target record (demo data is not bidirectionally synced).
+ * the `counterpart_attribute` disambiguation column when present.
+ *
+ * For associations, when `myEntityName`/`myRowId` are supplied the reciprocal link
+ * is mirrored back into each target record's counterpart association column, making
+ * generated demo associations bidirectionally consistent (the same behavior normal
+ * editing produces via `addAssociationBidirectional`). Mirroring respects
+ * `counterpart_attribute` disambiguation, avoids duplicate links, and falls back
+ * gracefully (no-op) when the counterpart attribute or target row can't be resolved.
  *
  * @param {string} kind - Resolved kind ('pointer' or 'association').
  * @param {Object} att - Attribute definition.
+ * @param {string} [myEntityName] - Name of the entity owning the generated row (for reciprocal links).
+ * @param {string} [myRowId] - Id of the generated row (for reciprocal links).
+ * @param {string} [myAttName] - Name of the originating association attribute (for reciprocal disambiguation).
  * @returns {Object|null} A nested relation cell value, or `null` if unresolvable.
  */
-function generateReferenceCellValue(kind, att) {
+function generateReferenceCellValue(kind, att, myEntityName, myRowId, myAttName) {
   const collected = collectReferenceCandidates(kind, att);
   if (!collected || collected.candidates.length === 0) return null;
   const count = pickReferenceCount(collected.cardMin, collected.cardMax, collected.candidates.length);
@@ -980,7 +1008,101 @@ function generateReferenceCellValue(kind, att) {
     if (indices.foreignKey >= 0) item[indices.foreignKey] = String(p.id);
     return item;
   });
+
+  if (myEntityName != null && myRowId != null && myRowId !== '') {
+    for (const p of picks) {
+      mirrorReciprocalAssociation(p, myEntityName, String(myRowId), myAttName);
+    }
+  }
+
   return rel;
+}
+
+/**
+ * Mirrors the reciprocal side of a generated association link into the target
+ * record, replicating the bidirectional sync that normal editing performs.
+ *
+ * Locates the counterpart entity's association column — preferring the explicit
+ * `counterpart_association_att` carried on the candidate (`p.cpAtt`), otherwise
+ * scanning for an association attribute whose counterparts point back at
+ * `myEntityName`. Finds the target row by its id column, ensures it has an
+ * association cell, then appends a reciprocal item pointing back at the generated
+ * row — unless an equivalent link already exists. Any unresolved step (missing
+ * entity, column, or row) results in a graceful no-op.
+ *
+ * @param {{entity:string, id:(string|number), cpAtt:(string|null)}} p - Candidate link.
+ * @param {string} myEntityName - Entity owning the generated row.
+ * @param {string} myRowId - Id of the generated row.
+ * @param {string} [myAttName] - Originating association attribute name (reciprocal disambiguation).
+ */
+function mirrorReciprocalAssociation(p, myEntityName, myRowId, myAttName) {
+  const all_entities = _deps.all_entities || {};
+  const counterpartJson = all_entities[p.entity];
+  if (!counterpartJson || !counterpartJson.columns) return;
+
+  const counterpartCols = Object.keys(counterpartJson.columns);
+  const getAssociationConfig = _deps.getAssociationConfig;
+  const isAssociationAtt = _deps.isAssociationAtt;
+
+  let assocColIdx = -1;
+  if (p.cpAtt) {
+    const idx = counterpartCols.indexOf(p.cpAtt);
+    if (idx >= 0) assocColIdx = idx;
+  }
+  if (assocColIdx < 0) {
+    for (let i = 0; i < counterpartCols.length; i++) {
+      const colVal = counterpartJson.columns[counterpartCols[i]];
+      if (typeof colVal === 'object' && colVal !== null && isAssociationAtt && isAssociationAtt(colVal)) {
+        const cfg = getAssociationConfig ? getAssociationConfig(colVal) : null;
+        if (cfg && cfg.counterparts && cfg.counterparts.some(c =>
+          (typeof c === 'string' ? c : (c && c.counterpart_entity)) === myEntityName)) {
+          assocColIdx = i;
+          break;
+        }
+      }
+    }
+  }
+  if (assocColIdx < 0) return;
+
+  const idIdx = getEntityIdColumnIndex(counterpartJson);
+  if (idIdx < 0) return;
+  const targetRow = (counterpartJson.items || []).find(r => String(r[idIdx]) === String(p.id));
+  if (!targetRow) return;
+
+  let targetAssoc = targetRow[assocColIdx];
+  if (!targetAssoc || !targetAssoc.pot) {
+    targetAssoc = _deps.createEmptyAssociationRelation
+      ? _deps.createEmptyAssociationRelation()
+      : { pot: 'relation', columns: { id: 'id', entity: 'string', foreign_key: 'string' }, rel_options: {}, options: {}, items: [] };
+    const cpAttDef = counterpartJson.columns[counterpartCols[assocColIdx]];
+    if (_deps.configureAssociationRelation) _deps.configureAssociationRelation(targetAssoc, cpAttDef);
+    targetRow[assocColIdx] = targetAssoc;
+  }
+  if (!Array.isArray(targetAssoc.items)) targetAssoc.items = [];
+
+  const indices = _deps.getAssociationColumnIndices
+    ? _deps.getAssociationColumnIndices(targetAssoc)
+    : { id: 0, entity: 1, counterpartAttribute: -1, foreignKey: 2 };
+
+  const reciprocalCpAtt = (indices.counterpartAttribute >= 0 && myAttName) ? myAttName : '';
+  const alreadyLinked = targetAssoc.items.some(item => {
+    if (String(item[indices.entity]) !== myEntityName) return false;
+    if (String(item[indices.foreignKey]) !== String(myRowId)) return false;
+    if (indices.counterpartAttribute >= 0) {
+      return String(item[indices.counterpartAttribute] || '') === String(reciprocalCpAtt || '');
+    }
+    return true;
+  });
+  if (alreadyLinked) return;
+
+  const newId = _deps.getNextAssociationId ? _deps.getNextAssociationId(targetAssoc) : String(-(targetAssoc.items.length + 1));
+  const colCount = Object.keys(targetAssoc.columns).length;
+  const item = new Array(colCount).fill('');
+  if (indices.id >= 0) item[indices.id] = newId;
+  if (indices.entity >= 0) item[indices.entity] = myEntityName;
+  if (indices.counterpartAttribute >= 0) item[indices.counterpartAttribute] = reciprocalCpAtt;
+  if (indices.foreignKey >= 0) item[indices.foreignKey] = String(myRowId);
+  targetAssoc.items.push(item);
 }
 
 /**
@@ -1189,11 +1311,12 @@ export function getColumnGenerationInfo(st) {
     if (REFERENCE_DEMO_KINDS.has(kind) || kind === 'relation' || kind === 'file' || kind === 'group') {
       // Pointer/association columns are generated when their target entities have
       // loaded records; otherwise (and always for lookups) they are skipped.
-      if ((kind === 'pointer' || kind === 'association') && referenceHasResolvableTargets(kind, att)) {
+      const refKind = resolveReferenceKind(kind, att);
+      if (refKind && referenceHasResolvableTargets(refKind, att)) {
         generate.push({ name: colName, kind, customFn: null, numeric: false, stringish: false, bundle: false, reference: true });
         continue;
       }
-      skip.push({ name: colName, kind, reason: REFERENCE_DEMO_KINDS.has(kind) ? 'reference' : 'type' });
+      skip.push({ name: colName, kind, reason: (refKind || REFERENCE_DEMO_KINDS.has(kind)) ? 'reference' : 'type' });
       continue;
     }
 
@@ -1252,11 +1375,13 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
   const rows = [];
   const idCounter = { value: 1 };
 
+  const myEntityName = st.relation.name || null;
+  const myIdIdx = getEntityIdColumnIndex(st.relation);
+
   const existingItems = st.relation.items || [];
   for (const row of existingItems) {
-    const idIdx = colNames.indexOf('id');
-    if (idIdx !== -1) {
-      const id = parseInt(row[idIdx]);
+    if (myIdIdx !== -1) {
+      const id = parseInt(row[myIdIdx]);
       if (!isNaN(id) && id >= idCounter.value) idCounter.value = id + 1;
     }
   }
@@ -1290,8 +1415,12 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
 
       // Pointer/association kinds: link to real loaded records when resolvable,
       // otherwise leave explicitly empty. Lookups stay computed (left empty).
-      if (kind === 'pointer' || kind === 'association') {
-        row[i] = generateReferenceCellValue(kind, att);
+      // Associations also mirror the reciprocal link into the target record so
+      // generated demo data is bidirectionally consistent.
+      const refKind = resolveReferenceKind(kind, att);
+      if (refKind) {
+        const myRowId = (myIdIdx >= 0 && row[myIdIdx] != null) ? String(row[myIdIdx]) : null;
+        row[i] = generateReferenceCellValue(refKind, att, myEntityName, myRowId, colName);
         continue;
       }
 
