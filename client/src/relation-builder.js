@@ -56,7 +56,7 @@ import { setStatisticsDeps, calculateStatistics } from './core/statistics.js';
 import { setFilteringDeps, applyFilters, matchesCriteria, getUniqueValuesForColumn, parseTimeToMs, applyQuickSearch, filterByQuickSearch, buildSearchInputHtml } from './core/filtering.js';
 import { setCellEditorDeps, createInputForType, getInputType, getInputSizeClass, formatValueForInput } from './ui/cell-editors.js';
 import { parseCSV, detectCSVSeparator, parseCSVLine, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './data/parsers.js';
-import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, initRelationFieldsInContainer, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput } from './ui/row-operations.js';
+import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, injectDatapotViewUi, initRelationFieldsInContainer, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput } from './ui/row-operations.js';
 import { setDemoDeps, generateDemoRelation, generateDemoDataForEntity, generateNumberFromDistributions, getColumnGenerationInfo, getDemoGeneratorNames, getDistributionNames } from './core/demo.js';
 import { setCardsDeps, renderCardsView } from './views/cards.js';
 import { setFeedbackDeps, showFeedbackDialog } from './ui/feedback-dialog.js';
@@ -1158,6 +1158,7 @@ setMultiOpsDeps({
   isCardinalityMaxReached: isCardinalityMaxReached,
   generateRowFormattedContent: generateRowFormattedContent,
   formatValueForViewDisplay: formatValueForViewDisplay,
+  injectDatapotViewUi: injectDatapotViewUi,
   initRelationFieldsInContainer: initRelationFieldsInContainer,
   initFileFieldsInContainer: initFileFieldsInContainer,
   showContentBasedOnMode: showContentBasedOnMode,
@@ -1312,6 +1313,7 @@ function convertValue(val, targetKind) {
 }
 
 
+window.showToast = showToast;
 
 /**
  * Updates the JSON textarea element with the current relation state serialized as pretty JSON.

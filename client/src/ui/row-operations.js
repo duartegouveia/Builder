@@ -22,7 +22,9 @@ import {
   initDatapotPanel,
   collectDatapotState,
   recordDatapotSets,
-  getRelationDatapotLog
+  getRelationDatapotLog,
+  buildDatapotViewCaretHtml,
+  initDatapotViewPanels
 } from './datapot-panel.js';
 import { mountDatapotTimeline, hasTimelineData } from './datapot-timeline.js';
 import { initConditionalRules } from '../core/conditional.js';
@@ -116,6 +118,47 @@ function injectDatapotTimelines(container, st, row) {
     });
     host.appendChild(section);
   }
+}
+
+/**
+ * Injects the per-attribute epistemic history caret into a freshly rendered
+ * view / multi_view single-record panel and wires it. Slice 9: read-only
+ * `set` history plus inline belief/justified add forms and accept/reject/
+ * confirm/refute actions. No `set` op is created in view mode.
+ *
+ * Anchors each caret on the field's `.row-field` host (located via the
+ * `data-field-col` attribute stamped on every view field). Idempotent.
+ *
+ * @param {HTMLElement} container Rendered view/multi_view panel.
+ * @param {Object}      st        Relation state.
+ * @param {Object}      row       The row being viewed.
+ * @returns {Array} Output of `collectDatapotAttributes`.
+ */
+export function injectDatapotViewUi(container, st, row) {
+  if (!container || !row) return [];
+  const attrs = collectDatapotAttributes(st);
+  if (!attrs || attrs.length === 0) return attrs;
+  const recordId = getRowId(st, row);
+  for (const a of attrs) {
+    if (!a.showDetails) continue;
+    const caretHtml = buildDatapotViewCaretHtml(a.att, a.colIdx);
+    if (!caretHtml) continue;
+    const host = container.querySelector(`[data-field-col="${a.colIdx}"]`) ||
+      (function () {
+        const target = container.querySelector(
+          `[data-col="${a.colIdx}"], [data-lookup-col="${a.colIdx}"]`
+        );
+        return target ? target.closest('.row-field') : target;
+      })();
+    if (!host) continue;
+    if (host.querySelector(':scope > .datapot-view-details')) continue;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = caretHtml;
+    const caretEl = tmp.firstElementChild;
+    if (caretEl) host.appendChild(caretEl);
+  }
+  initDatapotViewPanels(container, st, row, recordId);
+  return attrs;
 }
 
 /**
@@ -3360,6 +3403,7 @@ export function showRowViewDialog(st, rowIdx) {
     initContainerInteractions(container);
     initConditionalRules(container, st, row);
     injectDatapotTimelines(container, st, row);
+    injectDatapotViewUi(container, st, row);
     
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');

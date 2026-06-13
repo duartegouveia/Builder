@@ -1168,6 +1168,63 @@ tr.drag-over-bottom {
 .datapot-tl-validity-invalid { background: var(--danger-100, #fbe0e0); color: var(--danger-700, #b42318); }
 .datapot-tl-empty-note { font-size: 0.8em; font-style: italic; color: var(--text-muted, var(--neutral-500)); padding: 6px 0; }
 
+/* DataPot epistemic history (slice 9 — view / multi_view) */
+.datapot-view-details {
+  margin-top: 4px; padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle, var(--neutral-150));
+}
+.datapot-view-toggle {
+  background: transparent; border: none; cursor: pointer;
+  font: inherit; font-size: 0.8em; color: var(--text-muted, var(--neutral-500));
+  padding: 2px 0; display: inline-flex; align-items: center; gap: 4px;
+}
+.datapot-view-toggle:hover { text-decoration: underline; }
+.datapot-view-body { padding: 6px 4px 2px; display: flex; flex-direction: column; gap: 8px; }
+.datapot-empty { font-size: 0.8em; color: var(--text-muted, var(--neutral-500)); font-style: italic; }
+.datapot-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.datapot-history-item {
+  border: 1px solid var(--border-subtle, var(--neutral-150));
+  border-radius: 4px; padding: 6px 8px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.datapot-op-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.datapot-op-value { font-weight: 600; font-size: 0.9em; word-break: break-word; }
+.datapot-op-atime { font-size: 0.72em; color: var(--text-muted, var(--neutral-500)); }
+.datapot-op-meta { font-size: 0.78em; color: var(--text-muted, var(--neutral-500)); }
+.datapot-op-validity { font-size: 0.78em; font-weight: 600; }
+.datapot-validity-valid { color: var(--success, #40a02b); }
+.datapot-validity-invalid { color: var(--error, #d20f39); }
+.datapot-validity-pending { color: var(--warning, #df8e1d); }
+.datapot-op-actors { font-size: 0.78em; display: flex; flex-direction: column; gap: 1px; }
+.datapot-actor-role { font-weight: 600; }
+.datapot-op-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.datapot-op-actions button {
+  font: inherit; font-size: 0.78em; cursor: pointer;
+  border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 4px;
+  padding: 2px 8px; background: var(--surface-1, transparent); color: inherit;
+}
+.datapot-op-actions button:hover:not(:disabled) { background: var(--surface-2, var(--neutral-100)); }
+.datapot-op-actions button:disabled { opacity: 0.45; cursor: default; }
+.datapot-op-mystatus, .datapot-op-hint { font-size: 0.76em; color: var(--text-muted, var(--neutral-500)); font-style: italic; }
+.datapot-belief-list, .datapot-justify-list { list-style: none; margin: 0; padding: 0 0 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.datapot-justify-list { border-left: 2px solid var(--border-subtle, var(--neutral-150)); margin-left: 4px; }
+.datapot-belief-item, .datapot-justify-item { font-size: 0.8em; }
+.datapot-belief-actor, .datapot-justify-actor { font-weight: 600; }
+.datapot-justify-atime { font-size: 0.72em; color: var(--text-muted, var(--neutral-500)); }
+.datapot-justify-block { display: flex; flex-direction: column; gap: 4px; }
+.datapot-belief-form, .datapot-justify-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.78em; }
+.datapot-form-label { font-weight: 600; }
+.datapot-form-field { display: inline-flex; align-items: center; gap: 3px; }
+.datapot-form-field input, .datapot-justify-input { font: inherit; font-size: 0.95em; padding: 2px 5px; }
+.datapot-belief-form input[type="number"] { width: 64px; }
+.datapot-justify-input { flex: 1 1 140px; min-width: 120px; }
+.datapot-form-submit {
+  font: inherit; font-size: 0.95em; cursor: pointer;
+  border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 4px;
+  padding: 2px 8px; background: var(--surface-1, transparent); color: inherit;
+}
+.datapot-form-submit:hover { background: var(--surface-2, var(--neutral-100)); }
+
 /* ─── Paper Form (printable fallback) ───────────────────────────── */
 .paper-form-config { margin-bottom: 12px; }
 .paper-form-config-details { border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 4px; padding: 4px 10px; background: var(--surface-1, transparent); }

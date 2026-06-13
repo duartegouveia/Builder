@@ -272,7 +272,7 @@ export function alignMultiPanelFieldHeights(container) {
  * @param {Object} [options={}] - Additional flags: isEdit, isMerge, mergeState.
  */
 export function renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options = {}) {
-  const { generateRowFormattedContent, initRelationFieldsInContainer, initFileFieldsInContainer } = deps;
+  const { generateRowFormattedContent, initRelationFieldsInContainer, initFileFieldsInContainer, injectDatapotViewUi } = deps;
   const { isEdit = false, isMerge = false, mergeState = null } = options;
   const panelsDiv = container.querySelector('.multi-panels-grid');
   if (!panelsDiv) return;
@@ -302,6 +302,9 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
     initFileFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit');
     if (isMerge && p === 0) {
       injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx);
+    }
+    if (panelMode === 'view' && !(isMerge && p > 0) && typeof injectDatapotViewUi === 'function') {
+      injectDatapotViewUi(panelDiv, st, row);
     }
   }
   requestAnimationFrame(() => alignMultiPanelFieldHeights(container));

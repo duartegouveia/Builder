@@ -29,15 +29,32 @@
 //
 // What this module does NOT own:
 //   * Op-log persistence (slice 12).
-//   * View / multi_view UI for op history (slice 9).
 //   * Pending-acts inbox (slice 10) and timeline (slice 11).
-//   * Belief / justified op forms (slices 6 & 7) — only `set` is wired here.
+//
+// Slice 9 (this module): View / multi_view UI for the op history of a
+// (record, attribute) datapot — read-only `set` history plus inline forms
+// to add `belief`/`justified` ops and to act (`accept`/`reject` when the
+// current actor is a pending `actor_saying`; `confirm`/`refute` when the
+// current actor believes/knows but does not say). No `set` creation here.
 
 import {
   createDatapotRegistry,
   getOrCreateRelationLog,
   setOp,
-  makeDatapotRef
+  makeDatapotRef,
+  OP_TYPES,
+  opsForDatapot,
+  opsByParent,
+  beliefOp,
+  justifiedOp,
+  acceptOp,
+  rejectOp,
+  confirmOp,
+  refuteOp,
+  computeDecisions,
+  getAttestations,
+  getLatestAttestationByActor,
+  getJustificationSubtree
 } from '../data/datapot.js';
 
 /** Translation shortcut — delegates to global `window.t`. */
@@ -604,4 +621,449 @@ export function recordDatapotSets(st, recordId, row, attrs, datapotState, onErro
     }
   }
   return created;
+}
+
+// ─── Slice 9 — view / multi_view op-history panel ──────────────────────────
+//
+// These functions render the read-only `set` history of a (record,
+// attribute) datapot in the view/multi_view single-record dialogs, and let
+// the current actor add `belief`/`justified` ops and act on subjective ops
+// (accept/reject when a pending `actor_saying`; confirm/refute when a
+// believer/knower who does not say). No `set` op is ever created here.
+
+/**
+ * The actor acting in view mode. Sourced from `window.currentUser`
+ * (the same global the RBAC panels read). Returns '' when unset, in which
+ * case action buttons are hidden and a hint is shown instead.
+ *
+ * @returns {string}
+ */
+function getCurrentActor() {
+  if (typeof window !== 'undefined' && window.currentUser != null) {
+    return String(window.currentUser).trim();
+  }
+  return '';
+}
+
+/** Formats an ISO atime/btime instant into a locale string, defensively. */
+function fmtInstant(iso) {
+  if (iso == null || iso === '') return '';
+  try {
+    const d = new Date(iso);
+    if (!isNaN(d.getTime())) return d.toLocaleString();
+  } catch (_) { /* fall through */ }
+  return String(iso);
+}
+
+/** Formats a btime `{ since, until }` range, treating null as ±∞. */
+function fmtBtime(bt) {
+  if (!bt) return '';
+  const hasSince = bt.since != null;
+  const hasUntil = bt.until != null;
+  if (hasSince && hasUntil && bt.since === bt.until) return fmtInstant(bt.since);
+  const s = hasSince ? fmtInstant(bt.since) : '-∞';
+  const u = hasUntil ? fmtInstant(bt.until) : '+∞';
+  return s + ' → ' + u;
+}
+
+/** Renders an op `value` for display (objects are JSON-stringified). */
+function displayOpValue(v) {
+  if (v === undefined) return '—';
+  if (v === null) return 'null';
+  if (typeof v === 'object') {
+    try { return JSON.stringify(v); } catch (_) { return String(v); }
+  }
+  return String(v);
+}
+
+/** Builds the per-attribute behavioural flags used by the view panel. */
+function viewFlagsFor(att) {
+  const fuzzy = att.datapot_subjective_fuzzy_belief === true;
+  const justified = att.datapot_subjective_justified === true ||
+                    att.datapot_subjective_justified_fuzzy_belief === true;
+  const subjective = att.datapot_subjective === true || fuzzy || justified;
+  return {
+    temporal: att.datapot_temporal === true,
+    objective: att.datapot_objective === true,
+    subjective,
+    fuzzy,
+    justified,
+    canBelief: att.datapot_subjective === true && fuzzy,
+    canJustify: att.datapot_subjective === true && justified
+  };
+}
+
+/**
+ * Builds the collapsed caret + empty body container for a single attribute's
+ * op history. Rendered into the field's `.row-field` host by
+ * `injectDatapotViewUi`. The body is populated lazily on first expand.
+ *
+ * Returns '' for attributes without `datapot_show_attribute_details` or
+ * without any behavioural flag (no history to show).
+ *
+ * @param {Object} att     Attribute config.
+ * @param {number} colIdx  Column index.
+ * @returns {string}
+ */
+export function buildDatapotViewCaretHtml(att, colIdx) {
+  if (!att || att.datapot_show_attribute_details !== true) return '';
+  if (!attHasDatapotBehaviour(att)) return '';
+  let html = `<div class="datapot-view-details" data-col="${colIdx}" data-testid="datapot-view-details-${colIdx}">`;
+  html += `<button type="button" class="datapot-view-toggle" data-testid="button-datapot-view-toggle-${colIdx}" aria-expanded="false">`;
+  html += '<span class="datapot-caret">▸</span> ';
+  html += escapeHtml(t('relation.datapot.view_history', 'histórico epistémico'));
+  html += '</button>';
+  html += '<div class="datapot-view-body" hidden></div>';
+  html += '</div>';
+  return html;
+}
+
+/**
+ * Wires every `.datapot-view-details` caret found inside `container`: toggles
+ * the body open/closed and lazily renders the op history for its
+ * (record, attribute) datapot on first expand. Idempotent per element.
+ *
+ * @param {HTMLElement} container Rendered view/multi_view panel.
+ * @param {Object}      st        Relation state.
+ * @param {Object}      row       The row being viewed.
+ * @param {*}           recordId  Stable record id (id-column value).
+ */
+export function initDatapotViewPanels(container, st, row, recordId) {
+  if (!container || !st) return;
+  const log = getRelationDatapotLog(st);
+  const relName = (st.relation && st.relation.name) || st.uid || 'default';
+  const wraps = container.querySelectorAll('.datapot-view-details');
+  wraps.forEach(wrap => {
+    if (wrap._dpViewWired) return;
+    wrap._dpViewWired = true;
+    const colIdx = Number(wrap.dataset.col);
+    const att = st.columnAtts ? st.columnAtts[colIdx] : null;
+    if (!att || typeof att !== 'object') return;
+    const attribute = (st.columnNames && st.columnNames[colIdx]) || String(colIdx);
+    const flags = viewFlagsFor(att);
+    const toggle = wrap.querySelector('.datapot-view-toggle');
+    const body = wrap.querySelector('.datapot-view-body');
+    if (!toggle || !body) return;
+    const ctx = {
+      st, log, att, colIdx, attribute,
+      record: recordId,
+      ref: makeDatapotRef(relName, recordId, attribute),
+      canBelief: flags.canBelief,
+      canJustify: flags.canJustify,
+      body
+    };
+    ctx.render = function () { renderDatapotHistory(ctx); };
+    toggle.addEventListener('click', () => {
+      const isOpen = !body.hasAttribute('hidden');
+      if (isOpen) {
+        body.setAttribute('hidden', '');
+      } else {
+        body.removeAttribute('hidden');
+        ctx.render();
+      }
+      toggle.setAttribute('aria-expanded', String(!isOpen));
+      const caret = toggle.querySelector('.datapot-caret');
+      if (caret) caret.textContent = isOpen ? '▸' : '▾';
+    });
+    wireHistoryEvents(ctx);
+  });
+}
+
+/** Re-renders the full op history into `ctx.body`. */
+function renderDatapotHistory(ctx) {
+  const { log, record, attribute, body } = ctx;
+  const setOps = opsForDatapot(log, record, attribute)
+    .filter(op => op.op_type === OP_TYPES.SET);
+  let html = '';
+  if (setOps.length === 0) {
+    html += '<div class="datapot-empty">' +
+      escapeHtml(t('relation.datapot.no_history',
+        'Sem operações registadas para este atributo.')) + '</div>';
+  } else {
+    html += '<ol class="datapot-history-list">';
+    for (const op of setOps) html += renderSetOpHtml(ctx, op);
+    html += '</ol>';
+  }
+  body.innerHTML = html;
+}
+
+/** Renders one `set` op block: value, meta, validity, actions, beliefs, justifications. */
+function renderSetOpHtml(ctx, op) {
+  const { log } = ctx;
+  const saying = Array.isArray(op.actors_saying) ? op.actors_saying : [];
+  const isSubjective = saying.length > 0;
+  let html = `<li class="datapot-history-item" data-op="${op.id}">`;
+  html += '<div class="datapot-op-head">';
+  html += '<span class="datapot-op-value">' + escapeHtml(displayOpValue(op.value)) + '</span>';
+  html += '<span class="datapot-op-atime">' + escapeHtml(fmtInstant(op.atime)) + '</span>';
+  html += '</div>';
+
+  if (op.btime && (op.btime.since != null || op.btime.until != null)) {
+    html += '<div class="datapot-op-meta">' +
+      escapeHtml(t('relation.datapot.btime', 'validade') + ': ' + fmtBtime(op.btime)) + '</div>';
+  }
+
+  if (isSubjective) {
+    const dec = computeDecisions(log, op.id);
+    html += '<div class="datapot-op-validity datapot-validity-' + escapeHtml(dec.validity) + '">';
+    html += escapeHtml(
+      t('relation.datapot.validity_' + dec.validity, dec.validity) +
+      ' · ' + dec.accepted + '/' + dec.total + ' (≥' + dec.threshold + '%)');
+    html += '</div>';
+    html += '<div class="datapot-op-actors">';
+    html += actorLineHtml('relation.datapot.actors_saying', 'actors_saying', saying);
+    if (op.actors_believing && op.actors_believing.length) {
+      html += actorLineHtml('relation.datapot.actors_believing', 'actors_believing', op.actors_believing);
+    }
+    if (op.actors_knowing && op.actors_knowing.length) {
+      html += actorLineHtml('relation.datapot.actors_knowing', 'actors_knowing', op.actors_knowing);
+    }
+    html += '</div>';
+  }
+
+  html += renderOpActionsHtml(ctx, op);
+  html += renderBeliefsHtml(ctx, op);
+
+  const tree = getJustificationSubtree(log, op.id);
+  if (tree.length > 0 || ctx.canJustify) {
+    html += '<div class="datapot-justify-block">';
+    html += renderJustifyTreeHtml(ctx, tree);
+    if (ctx.canJustify) html += buildJustifyFormHtml(op.id);
+    html += '</div>';
+  }
+
+  if (ctx.canBelief) html += buildBeliefFormHtml(op.id);
+
+  html += '</li>';
+  return html;
+}
+
+/** Renders an "actors_x: a, b" line. */
+function actorLineHtml(key, fallback, arr) {
+  return '<div class="datapot-actor-line"><span class="datapot-actor-role">' +
+    escapeHtml(t(key, fallback)) + ':</span> ' +
+    escapeHtml((arr || []).join(', ') || '—') + '</div>';
+}
+
+/** Builds an accept/reject/confirm/refute button. */
+function actBtn(cls, opId, label, kind, disabled) {
+  return '<button type="button" class="' + cls + '" data-op="' + opId + '"' +
+    (disabled ? ' disabled' : '') +
+    ' data-testid="button-datapot-' + kind + '-' + opId + '">' +
+    escapeHtml(label) + '</button>';
+}
+
+/** Renders the inline action buttons for the current actor on a subjective op. */
+function renderOpActionsHtml(ctx, op) {
+  const { log } = ctx;
+  const saying = Array.isArray(op.actors_saying) ? op.actors_saying : [];
+  if (saying.length === 0) return '';
+  const actor = getCurrentActor();
+  if (!actor) {
+    return '<div class="datapot-op-hint">' +
+      escapeHtml(t('relation.datapot.no_actor',
+        'Defina o utilizador atual para agir sobre esta operação.')) + '</div>';
+  }
+  const believing = Array.isArray(op.actors_believing) ? op.actors_believing : [];
+  const knowing = Array.isArray(op.actors_knowing) ? op.actors_knowing : [];
+  let html = '';
+  if (saying.includes(actor)) {
+    const dec = computeDecisions(log, op.id);
+    const my = dec.decisions[actor];
+    if (my === 'pending') {
+      html += '<div class="datapot-op-actions">';
+      html += actBtn('datapot-act-accept', op.id, t('relation.datapot.accept', 'aceitar'), 'accept');
+      html += actBtn('datapot-act-reject', op.id, t('relation.datapot.reject', 'rejeitar'), 'reject');
+      html += '</div>';
+    } else {
+      html += '<div class="datapot-op-mystatus">' + escapeHtml(
+        t('relation.datapot.your_decision', 'a sua decisão') + ': ' +
+        t('relation.datapot.decision_' + my, my)) + '</div>';
+    }
+  } else if (believing.includes(actor) || knowing.includes(actor)) {
+    const last = getLatestAttestationByActor(log, op.id, actor);
+    const stance = last ? last.op_type : null;
+    html += '<div class="datapot-op-actions">';
+    html += actBtn('datapot-act-confirm', op.id, t('relation.datapot.confirm', 'confirmar'),
+      'confirm', stance === OP_TYPES.CONFIRM);
+    html += actBtn('datapot-act-refute', op.id, t('relation.datapot.refute', 'refutar'),
+      'refute', stance === OP_TYPES.REFUTE);
+    html += '</div>';
+    if (stance) {
+      html += '<div class="datapot-op-mystatus">' + escapeHtml(
+        t('relation.datapot.your_stance', 'a sua posição') + ': ' +
+        t('relation.datapot.stance_' + stance, stance)) + '</div>';
+    }
+  }
+  return html;
+}
+
+/** Renders the belief (truth/falsehood) annotations attached to a set op. */
+function renderBeliefsHtml(ctx, setOpObj) {
+  const { log } = ctx;
+  const beliefs = opsByParent(log, setOpObj.id)
+    .filter(o => o.op_type === OP_TYPES.BELIEF);
+  if (beliefs.length === 0) return '';
+  let html = '<ul class="datapot-belief-list">';
+  for (const b of beliefs) {
+    const who = b.actor != null && b.actor !== '' ? String(b.actor) : '—';
+    html += '<li class="datapot-belief-item" data-op="' + b.id + '">';
+    html += '<span class="datapot-belief-vals">' + escapeHtml(
+      t('relation.datapot.truth', 'verdade') + ' ' + b.truth + ' · ' +
+      t('relation.datapot.falsehood', 'falsidade') + ' ' + b.falsehood) + '</span>';
+    html += ' <span class="datapot-belief-actor">' + escapeHtml(who) + '</span>';
+    html += '</li>';
+  }
+  html += '</ul>';
+  return html;
+}
+
+/** Recursively renders the threaded justification tree. */
+function renderJustifyTreeHtml(ctx, nodes) {
+  if (!nodes || nodes.length === 0) return '';
+  let html = '<ul class="datapot-justify-list">';
+  for (const node of nodes) {
+    const op = node.op;
+    const who = op.actor != null && op.actor !== '' ? String(op.actor) : '—';
+    html += '<li class="datapot-justify-item" data-op="' + op.id + '">';
+    html += '<div class="datapot-justify-row">';
+    html += '<span class="datapot-justify-text">' + escapeHtml(String(op.text || '')) + '</span>';
+    html += ' <span class="datapot-justify-actor">' + escapeHtml(who) + '</span>';
+    html += ' <span class="datapot-justify-atime">' + escapeHtml(fmtInstant(op.atime)) + '</span>';
+    html += '</div>';
+    html += renderJustifyTreeHtml(ctx, node.children);
+    if (ctx.canJustify) html += buildJustifyFormHtml(op.id, true);
+    html += '</li>';
+  }
+  html += '</ul>';
+  return html;
+}
+
+/** Builds the add-belief form rooted at a set op. */
+function buildBeliefFormHtml(parentId) {
+  let html = '<form class="datapot-belief-form" data-parent="' + parentId +
+    '" data-testid="form-datapot-belief-' + parentId + '">';
+  html += '<span class="datapot-form-label">' +
+    escapeHtml(t('relation.datapot.add_belief', 'adicionar crença')) + '</span>';
+  html += '<label class="datapot-form-field"><span>' + escapeHtml(t('relation.datapot.truth', 'verdade')) +
+    '</span><input type="number" class="datapot-belief-truth" min="0" max="100" step="0.01" value="100" data-testid="input-datapot-truth-' + parentId + '"></label>';
+  html += '<label class="datapot-form-field"><span>' + escapeHtml(t('relation.datapot.falsehood', 'falsidade')) +
+    '</span><input type="number" class="datapot-belief-falsehood" min="0" max="100" step="0.01" value="0" data-testid="input-datapot-falsehood-' + parentId + '"></label>';
+  html += '<button type="submit" class="datapot-form-submit" data-testid="button-datapot-add-belief-' + parentId + '">' +
+    escapeHtml(t('relation.datapot.add', 'adicionar')) + '</button>';
+  html += '</form>';
+  return html;
+}
+
+/** Builds the add-justification (reply) form for a given parent op. */
+function buildJustifyFormHtml(parentId, isReply) {
+  const labelKey = isReply ? 'relation.datapot.reply' : 'relation.datapot.add_justification';
+  const labelFb = isReply ? 'responder' : 'adicionar justificação';
+  let html = '<form class="datapot-justify-form" data-parent="' + parentId +
+    '" data-testid="form-datapot-justify-' + parentId + '">';
+  html += '<input type="text" class="datapot-justify-input" placeholder="' +
+    escapeHtml(t(labelKey, labelFb)) + '" data-testid="input-datapot-justify-' + parentId + '">';
+  html += '<button type="submit" class="datapot-form-submit" data-testid="button-datapot-add-justify-' + parentId + '">' +
+    escapeHtml(t('relation.datapot.add', 'adicionar')) + '</button>';
+  html += '</form>';
+  return html;
+}
+
+/** Sends a toast via the global helper when available. */
+function notify(msg, type) {
+  if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+    window.showToast(msg, type);
+  }
+}
+
+/**
+ * Attaches delegated click/submit handlers to `ctx.body` once. Survives the
+ * innerHTML rebuilds of `renderDatapotHistory` because the listeners live on
+ * the stable body element, not the regenerated children.
+ */
+function wireHistoryEvents(ctx) {
+  const { body } = ctx;
+  if (body._dpEventsWired) return;
+  body._dpEventsWired = true;
+
+  body.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-op]');
+    if (!btn || btn.disabled) return;
+    const opId = Number(btn.dataset.op);
+    const actor = getCurrentActor();
+    try {
+      if (btn.classList.contains('datapot-act-accept')) {
+        acceptOp(ctx.log, { parent_id: opId, actor });
+      } else if (btn.classList.contains('datapot-act-reject')) {
+        rejectOp(ctx.log, { parent_id: opId, actor });
+      } else if (btn.classList.contains('datapot-act-confirm')) {
+        confirmOp(ctx.log, { parent_id: opId, actor });
+      } else if (btn.classList.contains('datapot-act-refute')) {
+        refuteOp(ctx.log, { parent_id: opId, actor });
+      } else {
+        return;
+      }
+      notify(t('relation.datapot.op_recorded', 'Operação registada.'), 'success');
+      ctx.render();
+    } catch (err) {
+      notify('DataPot: ' + err.message, 'warning');
+    }
+  });
+
+  body.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (form.classList.contains('datapot-belief-form')) {
+      e.preventDefault();
+      submitBelief(ctx, form);
+    } else if (form.classList.contains('datapot-justify-form')) {
+      e.preventDefault();
+      submitJustify(ctx, form);
+    }
+  });
+}
+
+/** Reads the belief form and records a `belief` op. */
+function submitBelief(ctx, form) {
+  const parentId = Number(form.dataset.parent);
+  const truth = parseFloat(form.querySelector('.datapot-belief-truth').value);
+  const falsehood = parseFloat(form.querySelector('.datapot-belief-falsehood').value);
+  const actor = getCurrentActor();
+  const spec = {
+    datapot_ref: ctx.ref,
+    attributeFlags: ctx.att,
+    parent_id: parentId,
+    truth,
+    falsehood
+  };
+  if (actor) { spec.actor = actor; spec.actors_saying = [actor]; }
+  try {
+    beliefOp(ctx.log, spec);
+    notify(t('relation.datapot.belief_added', 'Crença adicionada.'), 'success');
+    ctx.render();
+  } catch (err) {
+    notify('DataPot: ' + err.message, 'warning');
+  }
+}
+
+/** Reads the justification form and records a `justified` op. */
+function submitJustify(ctx, form) {
+  const parentId = Number(form.dataset.parent);
+  const input = form.querySelector('.datapot-justify-input');
+  const text = (input && input.value || '').trim();
+  if (text === '') return;
+  const actor = getCurrentActor();
+  const spec = {
+    datapot_ref: ctx.ref,
+    attributeFlags: ctx.att,
+    parent_id: parentId,
+    text
+  };
+  if (actor) { spec.actor = actor; spec.actors_saying = [actor]; }
+  try {
+    justifiedOp(ctx.log, spec);
+    notify(t('relation.datapot.justification_added', 'Justificação adicionada.'), 'success');
+    ctx.render();
+  } catch (err) {
+    notify('DataPot: ' + err.message, 'warning');
+  }
 }
