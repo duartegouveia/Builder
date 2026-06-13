@@ -83,6 +83,7 @@ export const UI_STRINGS = {
   'material.action.mark_done': { pt: 'Marcar como concluído', en: 'Mark as completed' },
   'material.action.mark_undone': { pt: 'Marcar como não concluído', en: 'Mark as not completed' },
   'material.card.completed': { pt: 'Concluído', en: 'Completed' },
+  'material.progress.completed': { pt: 'concluídos', en: 'completed' },
   'material.empty': { pt: 'Sem material nesta categoria.', en: 'No material in this category.' },
   'material.deck.prev': { pt: 'Anterior', en: 'Previous' },
   'material.deck.next': { pt: 'Seguinte', en: 'Next' },

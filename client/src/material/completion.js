@@ -52,6 +52,21 @@ export function isCompleted(id) {
 }
 
 /**
+ * Counts how many of the given deck ids are marked completed.
+ * @param {Array<{id:string}|string>} decks - Decks or deck ids.
+ * @returns {number}
+ */
+export function countCompleted(decks) {
+  if (!Array.isArray(decks)) return 0;
+  let n = 0;
+  decks.forEach((d) => {
+    const id = typeof d === 'string' ? d : (d && d.id);
+    if (id && completed.has(id)) n += 1;
+  });
+  return n;
+}
+
+/**
  * Sets the completion state for a deck and notifies subscribers when it changes.
  * @param {string} id
  * @param {boolean} value

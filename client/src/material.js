@@ -14,7 +14,7 @@ import './css/material.css';
 import { getLang, setLang, onLangChange, L, tUI } from './material/i18n.js';
 import { mountDeck } from './material/deck-engine.js';
 import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
-import { isCompleted, toggleCompleted, onCompletionChange } from './material/completion.js';
+import { isCompleted, toggleCompleted, onCompletionChange, countCompleted } from './material/completion.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
@@ -240,6 +240,26 @@ function buildDeckCard(deck) {
 
 /* ---------------------------------------------------------------------- Hub */
 
+/** Builds a "X / Y completed" count chip. */
+function buildCountChip(done, total, testid) {
+  return el('span', 'mat-count', {
+    'data-testid': testid,
+    text: done + ' / ' + total + ' ' + tUI('material.progress.completed'),
+  });
+}
+
+/** Renders the overall completed-vs-total progress in the hub header. */
+function renderHeaderProgress() {
+  const host = document.getElementById('material-progress');
+  if (!host) return;
+  host.innerHTML = '';
+  const total = DECKS.length;
+  const done = countCompleted(DECKS);
+  const chip = buildCountChip(done, total, 'text-progress-total');
+  if (total > 0 && done >= total) chip.classList.add('mat-count--complete');
+  host.append(chip);
+}
+
 function renderHub() {
   const grid = document.getElementById('material-groups');
   if (!grid) return;
@@ -253,7 +273,13 @@ function renderHub() {
 
   groups.forEach((group) => {
     const section = el('section', 'mat-group', { 'data-testid': 'group-' + group.key });
-    section.append(el('h2', 'mat-group__title', { text: groupLabel(group.label) }));
+    const titleRow = el('div', 'mat-group__head');
+    titleRow.append(el('h2', 'mat-group__title', { text: groupLabel(group.label) }));
+    const done = countCompleted(group.decks);
+    const chip = buildCountChip(done, group.decks.length, 'text-progress-group-' + group.key);
+    if (group.decks.length > 0 && done >= group.decks.length) chip.classList.add('mat-count--complete');
+    titleRow.append(chip);
+    section.append(titleRow);
     const cards = el('div', 'mat-card-grid');
     group.decks.forEach((deck) => cards.append(buildDeckCard(deck)));
     section.append(cards);
@@ -313,15 +339,18 @@ document.addEventListener('DOMContentLoaded', () => {
   initThemeToggle();
   applyChrome();
   renderLensTabs();
+  renderHeaderProgress();
   renderHub();
 
   onLangChange(() => {
     applyChrome();
     renderLensTabs();
+    renderHeaderProgress();
     renderHub();
   });
 
   onCompletionChange(() => {
+    renderHeaderProgress();
     renderHub();
   });
 });
