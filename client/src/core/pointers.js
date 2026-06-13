@@ -10,6 +10,8 @@
  * the only dependency used is `all_entities` (the full entity registry).
  */
 
+import { makeSchemaError } from './schema-validation.js';
+
 let _deps = {};
 
 /**
@@ -80,15 +82,18 @@ export function getPointerConfig(att) {
  *   1. The target has a `target_entity` property defined.
  *   2. The referenced entity exists in `all_entities`.
  *
- * Logs `console.error` for each violation found. Does not throw — validation is
- * advisory and non-blocking.
+ * Returns an array of structured schema-validation errors (see core/schema-validation.js)
+ * rather than logging — callers (relation-builder init) aggregate and surface them in the UI.
+ * Does not throw — validation is advisory and non-blocking.
  *
  * @param {string} relationName - Name of the relation being validated (used in error messages).
  * @param {string[]} columnNames - Ordered list of column names in the relation.
  * @param {Object} columns - Map of column name → attribute definition.
+ * @returns {Array<Object>} Array of structured schema-validation error objects (empty when valid)
  */
 export function validatePointerTargets(relationName, columnNames, columns) {
   const all_entities = getAllEntities();
+  const errors = [];
   for (let i = 0; i < columnNames.length; i++) {
     const colName = columnNames[i];
     const colDef = columns[colName];
@@ -99,13 +104,22 @@ export function validatePointerTargets(relationName, columnNames, columns) {
     for (const t of cfg.targets) {
       const targetEntity = t.target_entity;
       if (!targetEntity) {
-        console.error(`[Relation "${relationName}"] Pointer "${colName}": target has no entity defined.`);
+        errors.push(makeSchemaError({
+          code: 'pointer_no_entity', relation: relationName, attribute: colName,
+          messageKey: 'relation.schema.pointer_no_entity', params: { col: colName },
+          message: `Pointer "${colName}": target has no entity defined.`,
+        }));
         continue;
       }
       const targetJson = all_entities[targetEntity];
       if (!targetJson) {
-        console.error(`[Relation "${relationName}"] Pointer "${colName}": target entity "${targetEntity}" not found in all_entities.`);
+        errors.push(makeSchemaError({
+          code: 'pointer_entity_not_found', relation: relationName, attribute: colName,
+          messageKey: 'relation.schema.pointer_entity_not_found', params: { col: colName, entity: targetEntity },
+          message: `Pointer "${colName}": target entity "${targetEntity}" not found in all_entities.`,
+        }));
       }
     }
   }
+  return errors;
 }

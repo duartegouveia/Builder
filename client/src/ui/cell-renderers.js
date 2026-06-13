@@ -1,5 +1,5 @@
 import { CALENDAR_DEFINITIONS, gregorianToJDN, jdnToGregorian, weekdayFromJDN, calendarToJDN, jdnToCalendar, getCalendarUnitRange } from '../calendar-engine.js';
-import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, getNextAssociationId } from '../core/associations.js';
+import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, getNextAssociationId, getAssociationForeignKey, getAssociationEntity } from '../core/associations.js';
 import { getPointerConfig } from '../core/pointers.js';
 import { relationInstances, unregisterRelation, getSelectedRows } from '../core/state.js';
 import { escapeHtml } from '../core/utils.js';
@@ -405,6 +405,7 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
   const att = getAtt(st, colIdx);
   const config = getAssociationConfig(att);
   const maxOne = config && config.cardinality_max === 1;
+  const assocRel = value?._sourceAssocRelation || value;
   const sourceItems = value?._sourceAssocRelation?.items;
   const items = (Array.isArray(sourceItems) ? sourceItems : value?.items) || [];
   const actualRow = rowRef || st.relation.items[rowIdx];
@@ -435,8 +436,8 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
       }
     } else {
       const assocItem = items[0];
-      const entity = assocItem[1] || '';
-      const fk = assocItem[2] || '';
+      const entity = getAssociationEntity(assocItem, assocRel) || '';
+      const fk = getAssociationForeignKey(assocItem, assocRel) || '';
       const labelText = resolveAssociationFkLabel(entity, fk, config);
       const titleText = t('relation.assoc.entity_prefix') + entity + ', ID: ' + fk;
       const label = document.createElement('span');
@@ -463,7 +464,7 @@ export function buildAssociationCell(value, rowIdx, colIdx, editable, st, rowRef
     const btn = document.createElement('button');
     btn.className = 'relation-cell-btn';
     const count = items.length;
-    const labels = items.map(it => resolveAssociationFkLabel(it[1] || '', it[2] || '', config)).filter(s => s);
+    const labels = items.map(it => resolveAssociationFkLabel(getAssociationEntity(it, assocRel) || '', getAssociationForeignKey(it, assocRel) || '', config)).filter(s => s);
     const previewMax = 3;
     const previewLabels = labels.slice(0, previewMax);
     const previewText = previewLabels.join(', ') + (labels.length > previewMax ? ', …' : '');
@@ -1743,28 +1744,29 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   }
 
   const newSet = new Set(newSelectedIds.map(String));
-  const oldItems = assocRelation.items.filter(row => row[1] === counterpartName);
-  const oldFks = new Set(oldItems.map(row => String(row[2])));
+  const oldItems = assocRelation.items.filter(row => getAssociationEntity(row, assocRelation) === counterpartName);
+  const oldFks = new Set(oldItems.map(row => String(getAssociationForeignKey(row, assocRelation))));
   const myEntityName = parentSt.relation.name || '';
   const myRowId = String(parentRow[0]);
 
   const toRemove = [];
   oldItems.forEach(row => {
-    if (!newSet.has(String(row[2]))) {
+    if (!newSet.has(String(getAssociationForeignKey(row, assocRelation)))) {
       toRemove.push(row);
     }
   });
   toRemove.forEach(row => {
     const idx = assocRelation.items.indexOf(row);
     if (idx >= 0) {
+      const removedFk = getAssociationForeignKey(row, assocRelation);
       assocRelation.items.splice(idx, 1);
-      syncCounterpartAssociation(counterpartName, row[2], myEntityName, myRowId, 'remove', counterpartAttName);
+      syncCounterpartAssociation(counterpartName, removedFk, myEntityName, myRowId, 'remove', counterpartAttName);
       logOperation(parentSt, {
         op: 'association_remove',
         id: myRowId,
         column: parentSt.columnNames[parentColIdx],
         counterpart: counterpartName,
-        counterpartId: row[2]
+        counterpartId: removedFk
       });
     }
   });

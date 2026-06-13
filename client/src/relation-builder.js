@@ -2372,6 +2372,14 @@ function renderTable(st = state) {
     // Check for bin info badge
     const binConfig = getBinningConfig(st, idx);
     const binInfoBadge = binConfig ? `<span class="bin-info-badge" data-col="${idx}" title="${t('relation.hierarchy.bin_intervals')}">ⓘ</span>` : '';
+
+    // Schema validation badge: surface init-time configuration errors on the column header
+    const colSchemaErrors = (st.schemaErrorsByColumn && st.schemaErrorsByColumn[st.columnNames[idx]]) || [];
+    let schemaErrorBadge = '';
+    if (colSchemaErrors.length > 0) {
+      const msgs = colSchemaErrors.map(e => (e.messageKey ? tf(e.messageKey, e.params) : e.message) || e.message).join('\n');
+      schemaErrorBadge = `<span class="schema-error-badge" data-col="${idx}" title="${msgs.replace(/"/g, '&quot;')}">⚠</span>`;
+    }
     
     let displayType = att ? (att._active_kind || att.attribute_kind[0]) : type;
     if (type === 'lookup' && isLookupAtt(att)) {
@@ -2389,7 +2397,7 @@ function renderTable(st = state) {
     const colNameTitleAttr = attDescription ? ` title="${attDescription.replace(/"/g, '&quot;')}"` : '';
     th.innerHTML = `
       <div class="relation-th-content${filterActive}${colSelected}">
-        <span class="relation-col-name"${colNameTitleAttr}>${headerName}${binInfoBadge}${sortIndicator}${filterIcon}</span>
+        <span class="relation-col-name"${colNameTitleAttr}>${headerName}${binInfoBadge}${schemaErrorBadge}${sortIndicator}${filterIcon}</span>
         ${showColumnKind ? `<span class="relation-col-type">${translateKind(displayType).toUpperCase()}</span>` : ''}
         ${colorScaleLegend}
       </div>
@@ -4202,9 +4210,20 @@ function initRelationInstance(container, relationData, options = {}) {
   }
   
   if (relationData.name && Object.keys(all_entities).length > 0) {
-    validateAssociationCounterparts(relationData.name, instanceState.columnNames, relationData.columns);
-    validatePointerTargets(relationData.name, instanceState.columnNames, relationData.columns);
-    validateLookupPaths(relationData.name, instanceState.columnNames, relationData.columns);
+    const schemaErrors = [
+      ...validateAssociationCounterparts(relationData.name, instanceState.columnNames, relationData.columns),
+      ...validatePointerTargets(relationData.name, instanceState.columnNames, relationData.columns),
+      ...validateLookupPaths(relationData.name, instanceState.columnNames, relationData.columns),
+    ];
+    instanceState.schemaErrors = schemaErrors;
+    instanceState.schemaErrorsByColumn = {};
+    schemaErrors.forEach(e => {
+      if (!instanceState.schemaErrorsByColumn[e.attribute]) instanceState.schemaErrorsByColumn[e.attribute] = [];
+      instanceState.schemaErrorsByColumn[e.attribute].push(e);
+    });
+  } else {
+    instanceState.schemaErrors = [];
+    instanceState.schemaErrorsByColumn = {};
   }
 
   buildColumnDependencies(instanceState);
@@ -5426,11 +5445,9 @@ function renderPaginationWithState(st, paginationDiv) {
  * @deprecated Use createInputForType directly
  */
 function createInputForTypeWithState(st, type, value, rowIdx, colIdx, editable) {
-  const colName = st.columnNames[colIdx];
-  const options = st.options;
-  
-  // Reuse the existing createInputForType logic but with st context
-  return createInputForType(type, value, rowIdx, colIdx, editable);
+  // Delegate to createInputForType, forwarding the per-instance state `st` so rendering
+  // never falls back to the global `state` singleton.
+  return createInputForType(type, value, rowIdx, colIdx, editable, st);
 }
 
 /**

@@ -9,3 +9,4 @@
 - [Data templates](data-templates.md) — applyTemplate deep-clones cells + clears derived; `show_templates` is a no-op flag, real menu gate is general_always_visible_options checklist.
 - [IS-A inheritance in Relations](isa-inheritance.md) — child rows mirror into each ancestor entity via a shared hidden `_instance_id`; lazily provisioned, runtime-configured.
 - [Lessons milestone engine](lessons-milestone-engine.md) — declarative Guide cells; capture-phase detector must defer ~40ms to read live st.sortCriteria; demo never fires real events; server /api/progress union-merge + version-keyed migration.
+- [Kind capability layer](kind-capability-layer.md) — getKindCapabilities() in kind-registry.js is canonical render/edit/validate/calculate source; ATT_KIND_MAP=known kinds, KIND_REGISTRY=specialized only.

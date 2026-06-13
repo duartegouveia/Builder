@@ -19,6 +19,8 @@
  * - Pure-function style for config accessors; mutation limited to relation building.
  */
 
+import { makeSchemaError } from './schema-validation.js';
+
 let _deps = {};
 
 /**
@@ -76,18 +78,18 @@ export function getAssociationConfig(att) {
  * 2. If a specific counterpart attribute is referenced, it exists and is itself an association.
  * 3. The counterpart association points back to the originating relation+attribute (symmetry check).
  *
- * Logs `console.error` for each violation found.
- *
- * Note: This performs validation only — it does not mutate any data. Errors are logged
- * but not collected into a return value, which limits programmatic use. A refactor could
- * return an array of error objects instead.
+ * Returns an array of structured schema-validation errors (see core/schema-validation.js)
+ * rather than logging — callers (relation-builder init) aggregate and surface them in the UI.
+ * This performs validation only — it does not mutate any data.
  *
  * @param {string} relationName - The name of the relation being validated.
  * @param {string[]} columnNames - Ordered list of column names in the relation.
  * @param {Object} columns - Map of column name → attribute definition.
+ * @returns {Array<Object>} Array of structured schema-validation error objects (empty when valid)
  */
 export function validateAssociationCounterparts(relationName, columnNames, columns) {
   const all_entities = getAllEntities();
+  const errors = [];
   for (let i = 0; i < columnNames.length; i++) {
     const colName = columnNames[i];
     const colDef = columns[colName];
@@ -99,22 +101,38 @@ export function validateAssociationCounterparts(relationName, columnNames, colum
       const cpEntity = typeof cp === 'string' ? cp : cp.counterpart_entity;
       const cpAtt = typeof cp === 'string' ? null : cp.counterpart_association_att;
       if (!cpEntity) {
-        console.error(`[Relation "${relationName}"] Association "${colName}": counterpart has no entity defined.`);
+        errors.push(makeSchemaError({
+          code: 'assoc_no_entity', relation: relationName, attribute: colName,
+          messageKey: 'relation.schema.assoc_no_entity', params: { col: colName },
+          message: `Association "${colName}": counterpart has no entity defined.`,
+        }));
         continue;
       }
       const cpJson = all_entities[cpEntity];
       if (!cpJson) {
-        console.error(`[Relation "${relationName}"] Association "${colName}": counterpart entity "${cpEntity}" not found in all_entities.`);
+        errors.push(makeSchemaError({
+          code: 'assoc_entity_not_found', relation: relationName, attribute: colName,
+          messageKey: 'relation.schema.assoc_entity_not_found', params: { col: colName, entity: cpEntity },
+          message: `Association "${colName}": counterpart entity "${cpEntity}" not found in all_entities.`,
+        }));
         continue;
       }
       if (cpAtt) {
         const cpColDef = cpJson.columns ? cpJson.columns[cpAtt] : undefined;
         if (!cpColDef) {
-          console.error(`[Relation "${relationName}"] Association "${colName}": counterpart attribute "${cpAtt}" not found in entity "${cpEntity}".`);
+          errors.push(makeSchemaError({
+            code: 'assoc_attr_not_found', relation: relationName, attribute: colName,
+            messageKey: 'relation.schema.assoc_attr_not_found', params: { col: colName, attr: cpAtt, entity: cpEntity },
+            message: `Association "${colName}": counterpart attribute "${cpAtt}" not found in entity "${cpEntity}".`,
+          }));
           continue;
         }
         if (!isAssociationAtt(cpColDef)) {
-          console.error(`[Relation "${relationName}"] Association "${colName}": counterpart attribute "${cpAtt}" in entity "${cpEntity}" is not an association.`);
+          errors.push(makeSchemaError({
+            code: 'assoc_attr_not_association', relation: relationName, attribute: colName,
+            messageKey: 'relation.schema.assoc_attr_not_association', params: { col: colName, attr: cpAtt, entity: cpEntity },
+            message: `Association "${colName}": counterpart attribute "${cpAtt}" in entity "${cpEntity}" is not an association.`,
+          }));
           continue;
         }
         const cpCfg = getAssociationConfig(cpColDef);
@@ -125,12 +143,68 @@ export function validateAssociationCounterparts(relationName, columnNames, colum
             return backEntity === relationName && (!backAtt || backAtt === colName);
           });
           if (!pointsBack) {
-            console.error(`[Relation "${relationName}"] Association "${colName}": counterpart "${cpEntity}.${cpAtt}" does not point back to "${relationName}.${colName}".`);
+            errors.push(makeSchemaError({
+              code: 'assoc_no_backref', relation: relationName, attribute: colName,
+              messageKey: 'relation.schema.assoc_no_backref', params: { col: colName, entity: cpEntity, attr: cpAtt, relation: relationName },
+              message: `Association "${colName}": counterpart "${cpEntity}.${cpAtt}" does not point back to "${relationName}.${colName}".`,
+            }));
           }
         }
       }
     }
   }
+  return errors;
+}
+
+/**
+ * Resolves the column positions of an association relation's tuple by name, so callers
+ * never assume a fixed index for the foreign key, entity, or counterpart attribute.
+ *
+ * Association rows are stored as `[id, entity, foreign_key]` or, when duplicate
+ * counterpart entities require disambiguation, `[id, entity, counterpart_attribute,
+ * foreign_key]` (see {@link configureAssociationRelation}). This accessor returns the
+ * actual indices for whichever shape is in use.
+ *
+ * @param {Object} assocRelation - The association relation (must have `.columns`).
+ * @returns {{id:number, entity:number, counterpartAttribute:number, foreignKey:number}}
+ *   Index of each known tuple position; `-1` when a column is absent.
+ */
+export function getAssociationColumnIndices(assocRelation) {
+  const colNames = (assocRelation && assocRelation.columns) ? Object.keys(assocRelation.columns) : [];
+  return {
+    id: colNames.indexOf('id'),
+    entity: colNames.indexOf('entity'),
+    counterpartAttribute: colNames.indexOf('counterpart_attribute'),
+    foreignKey: colNames.indexOf('foreign_key'),
+  };
+}
+
+/**
+ * Extracts the foreign key from a single association tuple, using the relation's column
+ * layout when available and falling back to the last tuple element otherwise.
+ *
+ * @param {Array} row - An association tuple (row of `assocRelation.items`).
+ * @param {Object} [assocRelation] - The owning association relation (for column lookup).
+ * @returns {*} The foreign-key value (may be `undefined` for malformed rows).
+ */
+export function getAssociationForeignKey(row, assocRelation) {
+  if (!Array.isArray(row)) return undefined;
+  const fkIdx = getAssociationColumnIndices(assocRelation).foreignKey;
+  if (fkIdx >= 0) return row[fkIdx];
+  return row[row.length - 1];
+}
+
+/**
+ * Extracts the target entity name from a single association tuple.
+ *
+ * @param {Array} row - An association tuple (row of `assocRelation.items`).
+ * @param {Object} [assocRelation] - The owning association relation (for column lookup).
+ * @returns {*} The entity name (may be `undefined` for malformed rows).
+ */
+export function getAssociationEntity(row, assocRelation) {
+  if (!Array.isArray(row)) return undefined;
+  const entIdx = getAssociationColumnIndices(assocRelation).entity;
+  return entIdx >= 0 ? row[entIdx] : row[1];
 }
 
 /**

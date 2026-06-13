@@ -1,3 +1,4 @@
+import { ATT_KIND_MAP, CONTAINER_KINDS, NUMERIC_EXPRESSION_KINDS, PROPOSITION_KINDS, SET_KINDS } from './constants.js';
 import { generateGuid, validateGuid, formatGuidValue } from '../kinds/guid.js';
 import { generateUlid, validateUlid, formatUlidValue, ulidTimestamp } from '../kinds/ulid.js';
 import { detectCardNetwork, validateLuhn, formatCardNumber, maskCardNumber, parseCreditCardValue } from '../kinds/credit-card.js';
@@ -126,4 +127,86 @@ registerKind('fid', {
   getDefaultConfig: getDefaultFidConfig,
 });
 
-export { KIND_REGISTRY, registerKind, getKind, getKindMethod };
+/**
+ * @constant {Set<string>} AUDIT_KINDS
+ * Audit kinds whose values are written by the system, never edited by the user.
+ */
+const AUDIT_KINDS = new Set(['created_by', 'last_modified_by', 'created_when', 'last_modified_when']);
+
+/**
+ * @constant {Set<string>} NON_EDITABLE_KINDS
+ * Kinds that are rendered but never produce a directly-editable data input:
+ * layout containers (group/tabsheet/accordion), action buttons, and audit fields.
+ */
+const NON_EDITABLE_KINDS = new Set([...CONTAINER_KINDS, 'button', ...AUDIT_KINDS]);
+
+/**
+ * @constant {Set<string>} EXPRESSION_KINDS
+ * Union of all kinds that represent a computable expression tree (numeric, logical,
+ * set-theoretic). These advertise the `calculate` capability.
+ */
+const EXPRESSION_KINDS = new Set([...NUMERIC_EXPRESSION_KINDS, ...PROPOSITION_KINDS, ...SET_KINDS]);
+
+/**
+ * @constant {Set<string>} VALIDATABLE_TYPES
+ * Internal type tokens (resolved via ATT_KIND_MAP) that carry built-in value validation
+ * beyond what a registered kind definition provides (see core/validation.js and
+ * core/field-validation.js).
+ */
+const VALIDATABLE_TYPES = new Set(['number', 'email', 'tel', 'url', 'i18n', 'object']);
+
+/**
+ * Returns the full list of registered kind identifiers (the canonical kind enumeration).
+ * @returns {string[]} All kind keys from ATT_KIND_MAP.
+ */
+function getAllKinds() {
+  return Object.keys(ATT_KIND_MAP);
+}
+
+/**
+ * Resolves a kind identifier to its internal type token.
+ * Unknown kinds resolve to themselves so callers always get a usable string.
+ * @param {string} kind - Kind identifier (e.g. 'text', 'checkbox', 'association').
+ * @returns {string} Internal type token (e.g. 'string', 'boolean', 'relation').
+ */
+function resolveKindType(kind) {
+  return ATT_KIND_MAP[kind] || kind;
+}
+
+/**
+ * Reports the capabilities of a kind in a single canonical place, so every consumer
+ * agrees on whether a kind renders, edits, validates, or calculates.
+ *
+ * @param {string} kind - Kind identifier.
+ * @returns {{kind:string, type:string, known:boolean, render:boolean, edit:boolean, validate:boolean, calculate:boolean}}
+ *   - `known`: whether the kind exists in ATT_KIND_MAP.
+ *   - `render`: every known kind produces a cell/field rendering.
+ *   - `edit`: kind yields a user-editable data input (false for containers, buttons, audit).
+ *   - `validate`: kind has value-level validation (registered validate method or a
+ *     validatable internal type such as number/email/tel/url/i18n/object).
+ *   - `calculate`: kind is a computable expression, or a derived `lookup`.
+ */
+function getKindCapabilities(kind) {
+  const type = resolveKindType(kind);
+  const known = Object.prototype.hasOwnProperty.call(ATT_KIND_MAP, kind);
+  const hasValidateMethod = !!getKindMethod(kind, 'validate');
+  return {
+    kind,
+    type,
+    known,
+    render: known,
+    edit: known && !NON_EDITABLE_KINDS.has(kind),
+    validate: hasValidateMethod || VALIDATABLE_TYPES.has(type),
+    calculate: EXPRESSION_KINDS.has(kind) || kind === 'lookup',
+  };
+}
+
+export {
+  KIND_REGISTRY,
+  registerKind,
+  getKind,
+  getKindMethod,
+  getAllKinds,
+  resolveKindType,
+  getKindCapabilities,
+};

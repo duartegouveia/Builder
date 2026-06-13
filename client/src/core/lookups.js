@@ -15,17 +15,18 @@
  * - `resolveLookupColumnDef` is a schema-only variant that resolves the target column
  *   definition without needing row data (used for type inference and rendering hints).
  *
- * Potential issues / refactoring notes:
- * - All validation errors are logged to `console.error` with no structured error collection;
- *   callers cannot programmatically detect failures. Consider returning an errors array.
+ * Notes:
+ * - `validateLookupPaths` returns an array of structured schema-validation errors
+ *   (see core/schema-validation.js); it no longer logs to `console.error`.
+ * - Foreign key extraction goes through `getAssociationForeignKey` (core/associations.js),
+ *   which resolves the FK position by column name instead of a hardcoded tuple index.
  * - `resolveLookupPath` silently returns EMPTY on any resolution failure — no distinction
  *   between "path misconfigured" vs "row has no association value" vs "target row deleted".
- * - Foreign key extraction at line `String(assocVal.items[0][2])` hardcodes column index 2
- *   as the foreign key position within association item tuples — fragile if tuple format changes.
- * - The `[n, t]` destructuring in `cpColEntries.findIndex` leaves `n` unused (lint warning).
  */
 
 import { DEFAULT_ATT, DEFAULT_LOOKUP_ELIGIBILITY } from './constants.js';
+import { getAssociationForeignKey } from './associations.js';
+import { makeSchemaError } from './schema-validation.js';
 
 /**
  * @private
@@ -123,18 +124,19 @@ export function getLookupConfig(att) {
  * 2. Walks each segment of the dot-separated path
  * 3. Verifies intermediate segments are associations with cardinality_max=1
  * 4. Verifies counterpart entities exist in the entity registry
- * 5. Logs `console.error` for any misconfiguration found
  *
- * Note: This function only logs errors — it does not return them or prevent
- * the relation from loading. A future improvement could return a structured
- * error list for integration with the integrity check system.
+ * Returns an array of structured schema-validation errors (see core/schema-validation.js)
+ * rather than logging — callers (relation-builder init) aggregate and surface them in the UI.
+ * Validation is advisory: it does not prevent the relation from loading.
  *
  * @param {string} relationName - Name of the relation being validated (for error messages)
  * @param {string[]} columnNames - Ordered list of column names
  * @param {Object} columns - Column definitions keyed by name
+ * @returns {Array<Object>} Array of structured schema-validation error objects (empty when valid)
  */
 export function validateLookupPaths(relationName, columnNames, columns) {
   const all_entities = _allEntities();
+  const errors = [];
   for (let i = 0; i < columnNames.length; i++) {
     const colName = columnNames[i];
     const colDef = columns[colName];
@@ -142,12 +144,20 @@ export function validateLookupPaths(relationName, columnNames, columns) {
     if (!isLookupAtt(colDef)) continue;
     const lookupCfg = getLookupConfig(colDef);
     if (!lookupCfg || !lookupCfg.path) {
-      console.error(`[Relation "${relationName}"] Lookup "${colName}": no path defined.`);
+      errors.push(makeSchemaError({
+        code: 'lookup_no_path', relation: relationName, attribute: colName,
+        messageKey: 'relation.schema.lookup_no_path', params: { col: colName },
+        message: `Lookup "${colName}": no path defined.`,
+      }));
       continue;
     }
     const segments = lookupCfg.path.split('.');
     if (segments.length < 2) {
-      console.error(`[Relation "${relationName}"] Lookup "${colName}": path "${lookupCfg.path}" must have at least 2 segments (association.attribute).`);
+      errors.push(makeSchemaError({
+        code: 'lookup_min_segments', relation: relationName, attribute: colName,
+        messageKey: 'relation.schema.lookup_min_segments', params: { col: colName, path: lookupCfg.path },
+        message: `Lookup "${colName}": path "${lookupCfg.path}" must have at least 2 segments (association.attribute).`,
+      }));
       continue;
     }
     let currentColumns = columns;
@@ -156,18 +166,30 @@ export function validateLookupPaths(relationName, columnNames, columns) {
       const seg = segments[s];
       const isLast = s === segments.length - 1;
       if (!currentColumns || !currentColumns[seg]) {
-        console.error(`[Relation "${relationName}"] Lookup "${colName}": attribute "${seg}" not found in entity "${currentEntityName}" (path: "${lookupCfg.path}").`);
+        errors.push(makeSchemaError({
+          code: 'lookup_attr_not_found', relation: relationName, attribute: colName,
+          messageKey: 'relation.schema.lookup_attr_not_found', params: { col: colName, seg, entity: currentEntityName, path: lookupCfg.path },
+          message: `Lookup "${colName}": attribute "${seg}" not found in entity "${currentEntityName}" (path: "${lookupCfg.path}").`,
+        }));
         break;
       }
       if (!isLast) {
         const segDef = currentColumns[seg];
         if (!_isAssociationAtt(segDef)) {
-          console.error(`[Relation "${relationName}"] Lookup "${colName}": intermediate segment "${seg}" in entity "${currentEntityName}" is not an association (path: "${lookupCfg.path}").`);
+          errors.push(makeSchemaError({
+            code: 'lookup_not_association', relation: relationName, attribute: colName,
+            messageKey: 'relation.schema.lookup_not_association', params: { col: colName, seg, entity: currentEntityName, path: lookupCfg.path },
+            message: `Lookup "${colName}": intermediate segment "${seg}" in entity "${currentEntityName}" is not an association (path: "${lookupCfg.path}").`,
+          }));
           break;
         }
         const segCfg = _getAssociationConfig(segDef);
         if (!segCfg || segCfg.cardinality_max !== 1) {
-          console.error(`[Relation "${relationName}"] Lookup "${colName}": intermediate association "${seg}" in entity "${currentEntityName}" must have cardinality_max=1 (path: "${lookupCfg.path}").`);
+          errors.push(makeSchemaError({
+            code: 'lookup_cardinality', relation: relationName, attribute: colName,
+            messageKey: 'relation.schema.lookup_cardinality', params: { col: colName, seg, entity: currentEntityName, path: lookupCfg.path },
+            message: `Lookup "${colName}": intermediate association "${seg}" in entity "${currentEntityName}" must have cardinality_max=1 (path: "${lookupCfg.path}").`,
+          }));
           break;
         }
         if (segCfg.counterparts && segCfg.counterparts.length > 0) {
@@ -175,18 +197,27 @@ export function validateLookupPaths(relationName, columnNames, columns) {
           const cpEntityName = typeof cpDef === 'string' ? cpDef : cpDef.counterpart_entity;
           const cpJson = all_entities[cpEntityName];
           if (!cpJson) {
-            console.error(`[Relation "${relationName}"] Lookup "${colName}": counterpart entity "${cpEntityName}" for segment "${seg}" not found in all_entities (path: "${lookupCfg.path}").`);
+            errors.push(makeSchemaError({
+              code: 'lookup_counterpart_missing', relation: relationName, attribute: colName,
+              messageKey: 'relation.schema.lookup_counterpart_missing', params: { col: colName, entity: cpEntityName, seg, path: lookupCfg.path },
+              message: `Lookup "${colName}": counterpart entity "${cpEntityName}" for segment "${seg}" not found in all_entities (path: "${lookupCfg.path}").`,
+            }));
             break;
           }
           currentColumns = cpJson.columns;
           currentEntityName = cpEntityName;
         } else {
-          console.error(`[Relation "${relationName}"] Lookup "${colName}": association "${seg}" in entity "${currentEntityName}" has no counterparts defined (path: "${lookupCfg.path}").`);
+          errors.push(makeSchemaError({
+            code: 'lookup_no_counterparts', relation: relationName, attribute: colName,
+            messageKey: 'relation.schema.lookup_no_counterparts', params: { col: colName, seg, entity: currentEntityName, path: lookupCfg.path },
+            message: `Lookup "${colName}": association "${seg}" in entity "${currentEntityName}" has no counterparts defined (path: "${lookupCfg.path}").`,
+          }));
           break;
         }
       }
     }
   }
+  return errors;
 }
 
 /**
@@ -203,9 +234,9 @@ export function validateLookupPaths(relationName, columnNames, columns) {
  * Returns an EMPTY sentinel object on any resolution failure (missing path, missing column,
  * no association value, target row not found, etc.).
  *
- * Important: Foreign key is extracted via `assocVal.items[0][2]` — this assumes the
- * association tuple format is `[localKey, label, foreignKey, ...]`. If the tuple format
- * changes, this hardcoded index will break silently.
+ * Foreign key is extracted via `getAssociationForeignKey` (core/associations.js), which
+ * resolves the FK position from the association relation's column layout rather than a
+ * hardcoded tuple index.
  *
  * @param {Object} st - Relation state object containing `st.relation` with columns and items
  * @param {number} rowIdx - Index of the row in `st.relation.items` to resolve from
@@ -257,7 +288,7 @@ export function resolveLookupPath(st, rowIdx, path) {
     const assocVal = currentRow[segColIdx];
     if (!assocVal || !assocVal.items || assocVal.items.length === 0) return EMPTY;
 
-    const foreignKey = String(assocVal.items[0][2]);
+    const foreignKey = String(getAssociationForeignKey(assocVal.items[0], assocVal));
     const counterpartDef = cfg.counterparts && cfg.counterparts[0];
     if (!counterpartDef) return EMPTY;
 
@@ -402,7 +433,7 @@ export function getLookupImmediateTarget(st, row, path) {
   if (!cfg) return null;
   const assocVal = row[segColIdx];
   if (!assocVal || !assocVal.items || assocVal.items.length === 0) return null;
-  const foreignKey = String(assocVal.items[0][2]);
+  const foreignKey = String(getAssociationForeignKey(assocVal.items[0], assocVal));
   const counterpartDef = cfg.counterparts && cfg.counterparts[0];
   if (!counterpartDef) return null;
   const counterpartName = typeof counterpartDef === 'string' ? counterpartDef : counterpartDef.counterpart_entity;
@@ -461,7 +492,7 @@ export function detectLookupCycle(st, row, path) {
 
     const assocVal = currentRow[segColIdx];
     if (!assocVal || !assocVal.items || assocVal.items.length === 0) break;
-    const foreignKey = String(assocVal.items[0][2]);
+    const foreignKey = String(getAssociationForeignKey(assocVal.items[0], assocVal));
 
     const counterpartDef = cfg.counterparts && cfg.counterparts[0];
     if (!counterpartDef) break;

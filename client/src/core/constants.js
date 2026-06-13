@@ -20,10 +20,16 @@
 //    renaming for consistency.
 // 5. EXPRESSION_OPERATOR_REGISTRY duplicates `not_contained_in` and `not_strictly_contained_in`
 //    both using infix '⊄' — the latter should likely be '⊄' vs '⊊' for strict non-containment.
-// 6. `modulus` appears in NUMERIC_EXPRESSION_KINDS and EXPRESSION_OPERATOR_REGISTRY but is
-//    missing from ATT_KIND_MAP. This means it cannot be selected as an attribute kind in the
-//    UI, yet it participates in expression validation and rendering — add
-//    `'modulus': 'modulus'` to ATT_KIND_MAP for consistency.
+// 6. `modulus` is registered in ATT_KIND_MAP (alongside NUMERIC_EXPRESSION_KINDS and
+//    EXPRESSION_OPERATOR_REGISTRY) so it can be selected as an attribute kind in the UI
+//    and participate in expression validation and rendering.
+//
+// Canonical type registry: ATT_KIND_MAP is the raw data table (kind identifier → internal
+// type token). The canonical *accessor* layer lives in `core/kind-registry.js`, which
+// imports ATT_KIND_MAP and layers per-kind capabilities (render/edit/validate/calculate)
+// plus the specialized operation definitions (guid, isbn, …) on top. Consumers should
+// prefer kind-registry's getAllKinds()/resolveKindType()/getKindCapabilities() rather than
+// reading ATT_KIND_MAP directly, so there is a single source of truth for kind metadata.
 
 /**
  * @constant {string[]} ALL_FILES_JS
@@ -378,6 +384,7 @@ export const ATT_KIND_MAP = {
   'exponentiation': 'exponentiation',
   'square_root': 'square_root',
   'nth_root': 'nth_root',
+  'modulus': 'modulus',
   'negation_sign': 'negation_sign',
   'sine': 'sine',
   'cosine': 'cosine',

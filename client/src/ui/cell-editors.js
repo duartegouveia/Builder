@@ -390,6 +390,9 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
       return wrapper;
     }
 
+    // Generic read-only fallback for all remaining basic types (string, email, tel, url,
+    // int, float, range, search, date/datetime/time, password-less text, etc.). Specialized
+    // types are handled by the dedicated branches above; everything else renders here.
     const span = document.createElement('span');
     span.className = 'relation-cell-readonly';
     if (type === 'textarea') {
@@ -1289,6 +1292,9 @@ export function createInputForType(type, value, rowIdx, colIdx, editable, st = s
     colorRow.appendChild(namedBtn);
     wrapper.appendChild(colorRow);
   } else {
+    // Generic editable fallback for all remaining basic types. getInputType() maps the kind
+    // to the right native HTML input type (text/number/date/email/tel/url/search/...), so
+    // basic-type editing is complete here without a dedicated branch per kind.
     const input = document.createElement('input');
     input.type = getInputType(type);
     input.value = formatValueForInput(type, value);

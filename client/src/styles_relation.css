@@ -1501,6 +1501,22 @@ table.relation-table tbody tr.row-highlighted:hover .relation-select {
   opacity: 1;
 }
 
+.schema-error-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  font-size: var(--text-sm);
+  color: var(--red, #e64553);
+  cursor: help;
+  opacity: 0.9;
+  transition: opacity 0.15s;
+}
+
+.schema-error-badge:hover {
+  opacity: 1;
+}
+
 .bin-intervals-popup {
   position: fixed;
   background: var(--card);
