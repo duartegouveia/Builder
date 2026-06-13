@@ -74,3 +74,79 @@ test('resetMyProgress: calls the per-user server reset endpoint exactly once', (
   assert.equal(call.opts.method, 'POST', 'reset uses POST');
   assert.deepEqual(JSON.parse(call.opts.body), { username: 'tester' }, 'reset is scoped to the current user');
 });
+
+/* ---------------------------------------------------------------------------
+ * Undo path: the reset toast's onAction restores the pre-reset snapshot to the
+ * local cache and re-pushes it to the server. The snapshot is private to
+ * resetMyProgress, so we capture the Undo callback through a showToast double
+ * (the same seam the production toast uses) rather than calling the private
+ * restoreProgressSnapshot directly.
+ * ------------------------------------------------------------------------- */
+
+function freshEnvWithToast() {
+  globalThis.localStorage.clear();
+  globalThis.window = globalThis.window || {};
+  globalThis.window.currentUser = 'tester';
+  fakeFetch.calls.length = 0;
+  let captured = null;
+  setLessonPanelDeps({
+    showToast: (_msg, _type, _dur, opts) => {
+      // The reset toast carries the Undo callback; keep the first one.
+      if (opts && opts.onAction && !captured) captured = opts.onAction;
+    }
+  });
+  return () => captured;
+}
+
+test('undo (restoreProgressSnapshot): restores completed actions, lessons, and score to pre-reset values', () => {
+  const getUndo = freshEnvWithToast();
+  seedProgress();
+
+  resetMyProgress(null, {});
+
+  // After the reset the cache is wiped — the precondition for a meaningful undo.
+  assert.equal(globalThis.localStorage.getItem('lesson_completed_actions'), null, 'actions cleared by reset');
+  assert.equal(globalThis.localStorage.getItem('lesson_completed_lessons'), null, 'lessons cleared by reset');
+  assert.equal(score(), 0, 'score zeroed by reset');
+
+  const undo = getUndo();
+  assert.equal(typeof undo, 'function', 'reset toast exposed an Undo action');
+
+  undo();
+
+  assert.deepEqual(
+    JSON.parse(globalThis.localStorage.getItem('lesson_completed_actions')),
+    { A1: 'iso-1', A2: 'iso-2' },
+    'completed actions restored'
+  );
+  assert.deepEqual(
+    JSON.parse(globalThis.localStorage.getItem('lesson_completed_lessons')),
+    { L1: { date: 'iso', points: 50 } },
+    'completed lessons restored'
+  );
+  assert.equal(score(), 80, 'score restored to pre-reset value');
+});
+
+test('undo (restoreProgressSnapshot): re-pushes the snapshot to /api/progress to rebuild the wiped server record', () => {
+  const getUndo = freshEnvWithToast();
+  seedProgress();
+
+  resetMyProgress(null, {});
+
+  // Ignore network traffic from the reset itself; only the undo push matters here.
+  fakeFetch.calls.length = 0;
+
+  getUndo()();
+
+  const pushCalls = fakeFetch.calls.filter(c => c.url === '/api/progress');
+  assert.equal(pushCalls.length, 1, 'progress push endpoint hit exactly once on undo');
+
+  const call = pushCalls[0];
+  assert.equal(call.opts.method, 'POST', 'push uses POST');
+
+  const body = JSON.parse(call.opts.body);
+  assert.equal(body.username, 'tester', 'push is scoped to the current user');
+  assert.equal(body.score, 80, 'pushed score matches the restored value');
+  assert.deepEqual(body.completedActions, { A1: 'iso-1', A2: 'iso-2' }, 'pushed actions match the restored cache');
+  assert.deepEqual(body.completedLessons, { L1: { date: 'iso', points: 50 } }, 'pushed lessons match the restored cache');
+});
