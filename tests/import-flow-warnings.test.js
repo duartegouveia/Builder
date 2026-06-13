@@ -12,12 +12,13 @@
  * sampleWarnings reporting so the two stay in step.
  *
  * A warning-bearing row (a `recomended` column left empty) is suspicious but
- * NEVER blocked. Because the batch carries a warning, the flow opens the
- * editable pre-commit review (in its all-ready state, with the warned rows
- * flagged inline) instead of committing immediately; the user then confirms
- * from the review to commit. We confirm the warned row is committed once the
- * review is confirmed AND that the warned-count + warning-message summary
- * toasts are emitted, for both the regular and join flows.
+ * NEVER blocked. It DOES route through the pre-commit review (so the user can
+ * see the flagged rows) and is committed only when the review's Confirm button
+ * is pressed. We confirm the warned row is committed AND that the warned-count +
+ * warning-message summary toasts are emitted, for both the regular and join
+ * flows. (The inline flagging in that review is covered by
+ * import-review-warning-flagging.test.js; here we lock down the commit path's
+ * warning counting and sampleWarnings reporting.)
  */
 
 import test from 'node:test';
@@ -120,13 +121,15 @@ test('regular flow: warned-but-accepted row commits and is reported with a count
   assert.ok(confirmBtn, 'confirm button present after upload');
   confirmBtn.click();
 
-  // The warning opens the editable review in its all-ready state (no failures);
-  // confirming there commits the batch. Warnings never block.
+  // Warnings never block, but they DO route through the pre-commit review so the
+  // user can see the flagged rows. Nothing is committed until that review is
+  // confirmed; clicking its Confirm button then commits the whole batch.
   const reviewConfirm = q('.import-confirm-btn');
-  assert.ok(reviewConfirm, 'review confirm button present (warnings opened review)');
+  assert.ok(reviewConfirm, 'review Confirm button present (warnings stop at the review)');
+  assert.equal(st.relation.items.length, 0, 'nothing committed until the review is confirmed');
   reviewConfirm.click();
 
-  // Both rows committed once the review is confirmed, warning row included.
+  // Both rows committed, warning row included.
   assert.equal(st.relation.items.length, 2, 'both rows committed, warning row included');
   const names = st.relation.items.map((r) => r[1]).sort();
   assert.deepEqual(names, ['Alice', 'Bob']);
@@ -223,13 +226,14 @@ test('join flow: warned-but-accepted row routes and is reported with a count and
   assert.ok(confirmBtn, 'confirm button present after upload');
   confirmBtn.click();
 
-  // The warning opens the editable review in its all-ready state (no failures);
-  // confirming there commits the batch. Warnings never block.
+  // Warnings never block, but they DO route through the pre-commit review.
+  // Nothing is routed until that review is confirmed.
   const reviewConfirm = q('.import-confirm-btn');
-  assert.ok(reviewConfirm, 'review confirm button present (warnings opened review)');
+  assert.ok(reviewConfirm, 'review Confirm button present (warnings stop at the review)');
+  assert.equal(routed.length, 0, 'nothing routed until the review is confirmed');
   reviewConfirm.click();
 
-  // Both rows routed through createVirtualRecord once the review is confirmed.
+  // Both rows routed through createVirtualRecord.
   assert.equal(routed.length, 2, 'both rows routed, warning row included');
 
   // The join success toast reports both imported rows.
