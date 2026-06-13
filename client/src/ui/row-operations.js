@@ -2615,6 +2615,25 @@ function compositeOrientationOf(cfg) {
 }
 
 /**
+ * @function resolveSelectLabel
+ * @description Resolves a select bundle member's stored value to its human-friendly option label for
+ * the active language. Labels may be plain strings or per-language i18n objects. Falls back to the raw
+ * value when no matching option exists.
+ * @param {*} value - The stored option key
+ * @param {Object} m - The member descriptor (may carry `options`)
+ * @returns {string} The resolved label (or raw value)
+ */
+function resolveSelectLabel(value, m) {
+  if (value === null || value === undefined || value === '') return '';
+  const raw = String(value);
+  const opts = (m && m.options && typeof m.options === 'object') ? m.options : {};
+  if (!Object.prototype.hasOwnProperty.call(opts, raw)) return raw;
+  const lbl = opts[raw];
+  if (lbl && typeof lbl === 'object') return getI18nText(lbl) || raw;
+  return (lbl != null && lbl !== '') ? String(lbl) : raw;
+}
+
+/**
  * @function renderBundleView
  * @description Renders a bundle value as a read-only composite (shared shell). Each member shows its
  * label (unless omitted) and formatted value; nested bundle members recurse.
@@ -2635,6 +2654,7 @@ function renderBundleView(value, members, orientation) {
       const v = obj[name];
       let valHtml;
       if (kind === 'bundle') valHtml = renderBundleView(v, bundleMemberSub(m), compositeOrientationOf(m));
+      else if (kind === 'select') valHtml = escapeHtml(resolveSelectLabel(v, m));
       else valHtml = formatValueForViewDisplay(v, kind, null, -1);
       const labelHtml = omit ? '' : '<span class="bundle-member-label">' + escapeHtml(bundleMemberLabel(m)) + '</span>';
       items.push(labelHtml + '<span class="bundle-member-value">' + (valHtml || '') + '</span>');
