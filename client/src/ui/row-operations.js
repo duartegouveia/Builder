@@ -3957,7 +3957,11 @@ export function showRowDeleteDialog(st, rowIdx) {
     showConfirmDialog(tf('relation.virtual.confirm_delete', { sources: sourceList || st.relation.name }), () => {
       const res = deleteVirtualRecord(st.relation, rowIdx);
       if (!res.ok) {
-        showToast(t('relation.virtual.err_delete'), 'error');
+        const generic = t('relation.virtual.err_delete');
+        const specificKey = res.reason ? 'relation.virtual.err_delete_' + res.reason : null;
+        const specific = specificKey ? t(specificKey) : null;
+        // t() returns the key itself when missing; fall back to the generic message then.
+        showToast(specific && specific !== specificKey ? specific : generic, 'error');
         return;
       }
       getSelectedRows(st).delete(rowIdx);

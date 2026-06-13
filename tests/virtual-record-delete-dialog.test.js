@@ -305,6 +305,36 @@ test('virtual delete FAILURE: ok:false shows an error toast and changes nothing'
   }
 });
 
+test('virtual delete FAILURE: shows the reason-specific message (no_row)', () => {
+  // A translator that returns a DISTINCT message for the reason-specific key so we
+  // can prove the dialog mapped res.reason → relation.virtual.err_delete_no_row.
+  const reasonOpts = {
+    t: (k) => (k === 'relation.virtual.err_delete_no_row'
+      ? 'Row gone — refresh and retry' : k),
+    tf: tOpts.tf,
+  };
+  const dom = installElDocument(reasonOpts);
+  try {
+    makeWorld();
+    const calls = installDeps();
+    const st = makeVirtualState();
+
+    // Missing provenance → engine returns { ok:false, reason:'no_row' }.
+    st.relation._virtual.rowProv[0] = null;
+
+    showRowDeleteDialog(st, 0);
+    fireClick(dom.query('.btn-danger'));
+
+    const error = calls.toasts.find(t => t.type === 'error');
+    assert.ok(error, 'error toast shown');
+    // The reason-specific message is shown, NOT the generic fallback key.
+    assert.equal(error.msg, 'Row gone — refresh and retry');
+    assert.notEqual(error.msg, 'relation.virtual.err_delete');
+  } finally {
+    dom.restore();
+  }
+});
+
 test('virtual delete FAILURE: a missing source record id also aborts cleanly', () => {
   const dom = installElDocument(tOpts);
   try {
