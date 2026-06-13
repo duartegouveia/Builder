@@ -343,6 +343,7 @@
 .mat-badge--avancado { background: var(--primary-100); color: var(--primary-700); }
 .mat-badge--completed { background: var(--success-700); color: var(--success-100); }
 .mat-badge--custom { background: var(--primary-700); color: var(--primary-100); }
+.mat-badge--shared { background: var(--success-100); color: var(--success-700); }
 
 .mat-card.is-custom { border-color: var(--primary-300, var(--primary-100)); }
 

@@ -16,7 +16,7 @@ import { mountDeck } from './material/deck-engine.js';
 import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
 import { isCompleted, toggleCompleted, onCompletionChange, countCompleted } from './material/completion.js';
 import { openDeckEditor } from './material/deck-editor.js';
-import { saveCustomDeck, deleteCustomDeck, onCustomDecksChange } from './material/custom-decks.js';
+import { saveCustomDeck, deleteCustomDeck, setDeckShared, onCustomDecksChange, syncCustomDecksFromServer } from './material/custom-decks.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
@@ -282,16 +282,28 @@ function buildDeckCard(deck) {
     const head2 = card.querySelector('.mat-card__badges');
     if (head2) {
       head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
+      if (deck._shared) {
+        head2.append(el('span', 'mat-badge mat-badge--shared', { 'data-testid': 'badge-shared-' + deck.id, text: tUI('material.editor.shared_tag') }));
+      }
     }
-    const ownerRow = el('div', 'mat-card__owner');
-    const btnEdit = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-edit-' + deck.id, text: tUI('material.editor.edit') });
-    btnEdit.addEventListener('click', () => openDeckEditor(deck));
-    const btnDelete = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-delete-' + deck.id, text: tUI('material.editor.delete') });
-    btnDelete.addEventListener('click', () => {
-      if (window.confirm(tUI('material.editor.confirm_delete'))) deleteCustomDeck(deck.id);
-    });
-    ownerRow.append(btnEdit, btnDelete);
-    card.append(ownerRow);
+    // Decks shared by another teacher are read-only here: no edit/delete/share.
+    if (deck._owned !== false) {
+      const ownerRow = el('div', 'mat-card__owner');
+      const btnEdit = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-edit-' + deck.id, text: tUI('material.editor.edit') });
+      btnEdit.addEventListener('click', () => openDeckEditor(deck));
+      const btnDelete = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-delete-' + deck.id, text: tUI('material.editor.delete') });
+      btnDelete.addEventListener('click', () => {
+        if (window.confirm(tUI('material.editor.confirm_delete'))) deleteCustomDeck(deck.id);
+      });
+      const btnShare = el('button', 'btn btn-outline btn-sm', {
+        type: 'button',
+        'data-testid': 'button-share-' + deck.id,
+        text: tUI(deck._shared ? 'material.editor.unshare' : 'material.editor.share'),
+      });
+      btnShare.addEventListener('click', () => setDeckShared(deck.id, !deck._shared));
+      ownerRow.append(btnEdit, btnDelete, btnShare);
+      card.append(ownerRow);
+    }
   }
 
   return card;
@@ -508,4 +520,9 @@ document.addEventListener('DOMContentLoaded', () => {
   onCustomDecksChange(() => {
     renderHub();
   });
+
+  // Pull the durable, server-stored decks and merge them into the local cache so a
+  // teacher's decks survive a cleared browser / device switch and shared decks from
+  // other teachers appear. The cache renders instantly above; this updates in place.
+  syncCustomDecksFromServer().then((changed) => { if (changed) renderHub(); });
 });

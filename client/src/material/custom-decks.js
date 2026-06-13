@@ -128,6 +128,12 @@ export function normalizeDeck(raw) {
     slides,
   };
 
+  // Sharing + ownership flags. `_shared` is durable (persisted + sent to the
+  // server); `_owned` is a runtime hint (default true for locally-authored decks,
+  // set false by the server for decks shared by other teachers).
+  if (raw._shared === true) deck._shared = true;
+  deck._owned = raw._owned === false ? false : true;
+
   const subtitle = toBilingual(raw.subtitle);
   if (hasText(subtitle)) deck.subtitle = subtitle;
 
@@ -170,6 +176,15 @@ function normalizeHandout(handout) {
 
 /* --------------------------------------------------------------- Storage */
 
+/*
+ * Persistence model: the server (`/api/decks`) is the durable, shareable source
+ * of truth; localStorage is a synchronous cache so the hub renders instantly and
+ * keeps working offline. `getCustomDecks()` stays synchronous (reads the cache) so
+ * the registry's `getAllDecks()` callers don't have to await. On open we pull the
+ * server copy and merge it into the cache; on every save/delete we update the cache
+ * first (instant UI) and push to the server in the background.
+ */
+
 /**
  * Reads and normalises the persisted custom decks.
  * @returns {object[]} Valid custom decks (invalid entries are dropped).
@@ -199,6 +214,92 @@ function persist(decks) {
   notify();
 }
 
+/** Current user the decks belong to (mirrors the lesson-progress convention). */
+function getUsername() {
+  try {
+    return (typeof window !== 'undefined' && window.currentUser) || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+/** True when a working `fetch` is available (browser / test with a stub). */
+function canFetch() {
+  return typeof fetch === 'function';
+}
+
+/** Pushes a single deck to the server (fire-and-forget). */
+function pushDeckToServer(deck) {
+  if (!canFetch()) return;
+  try {
+    fetch('/api/decks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: getUsername(), deck }),
+    }).catch(() => {});
+  } catch (_) { /* offline: cache still holds the truth */ }
+}
+
+/** Asks the server to delete a deck (fire-and-forget). */
+function deleteDeckOnServer(id) {
+  if (!canFetch()) return;
+  try {
+    fetch('/api/decks/' + encodeURIComponent(id) + '?username=' + encodeURIComponent(getUsername()), {
+      method: 'DELETE',
+    }).catch(() => {});
+  } catch (_) { /* offline: cache already updated */ }
+}
+
+/**
+ * Merges an array of server decks into the local cache. Server decks (owned or
+ * shared) overwrite the cached copy with the same id; cached decks the server does
+ * not know about yet are kept and re-pushed so a fresh server never loses them.
+ * @param {object[]} serverDecks
+ * @returns {boolean} Whether the cache changed.
+ */
+export function mergeServerDecksIntoCache(serverDecks) {
+  if (!Array.isArray(serverDecks)) return false;
+  const byId = new Map();
+  getCustomDecks().forEach((d) => byId.set(d.id, d));
+
+  const pushBack = [];
+  byId.forEach((d) => {
+    // Owned, locally-authored decks not yet seen by the server get re-pushed.
+    if (d._owned !== false) pushBack.push(d);
+  });
+
+  let changed = false;
+  serverDecks.forEach((raw) => {
+    const res = normalizeDeck(raw);
+    if (!res.ok) return;
+    byId.set(res.deck.id, res.deck);
+    changed = true;
+  });
+
+  const merged = Array.from(byId.values());
+  persist(merged);
+
+  // Re-push owned decks the server hadn't returned (e.g. created while offline).
+  const serverIds = new Set(serverDecks.map((d) => d && d.id).filter(Boolean));
+  pushBack.forEach((d) => { if (!serverIds.has(d.id)) pushDeckToServer(d); });
+
+  return changed;
+}
+
+/**
+ * Pulls the durable deck set from the server and merges it into the cache.
+ * Resolves to whether the cache changed; never rejects (offline is non-fatal).
+ * @returns {Promise<boolean>}
+ */
+export function syncCustomDecksFromServer() {
+  if (!canFetch()) return Promise.resolve(false);
+  const url = '/api/decks?username=' + encodeURIComponent(getUsername());
+  return fetch(url)
+    .then((res) => (res && res.ok) ? res.json() : null)
+    .then((data) => mergeServerDecksIntoCache(data && data.decks))
+    .catch(() => false);
+}
+
 /**
  * Inserts or updates a custom deck (matched by id). Returns the saved, normalised deck.
  * @param {object} raw
@@ -212,7 +313,26 @@ export function saveCustomDeck(raw) {
   if (idx >= 0) decks[idx] = res.deck;
   else decks.push(res.deck);
   persist(decks);
+  pushDeckToServer(res.deck);
   return res;
+}
+
+/**
+ * Toggles whether a deck is shared with other teachers. Shared decks appear in
+ * every user's hub. Returns the updated deck, or null when the id is unknown.
+ * @param {string} id
+ * @param {boolean} shared
+ * @returns {object|null}
+ */
+export function setDeckShared(id, shared) {
+  const decks = getCustomDecks();
+  const idx = decks.findIndex((d) => d.id === id);
+  if (idx < 0) return null;
+  const deck = decks[idx];
+  if (shared) deck._shared = true; else delete deck._shared;
+  persist(decks);
+  pushDeckToServer(deck);
+  return deck;
 }
 
 /**
@@ -225,6 +345,7 @@ export function deleteCustomDeck(id) {
   const next = decks.filter((d) => d.id !== id);
   if (next.length === decks.length) return false;
   persist(next);
+  deleteDeckOnServer(id);
   return true;
 }
 
