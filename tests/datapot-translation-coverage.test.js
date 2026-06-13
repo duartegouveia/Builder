@@ -43,6 +43,7 @@ const DYNAMIC_KEY_FAMILIES = {
   'relation.datapot.validity_': ['valid', 'invalid', 'pending'],
   'relation.datapot.decision_': ['accepted', 'rejected', 'pending'],
   'relation.datapot.stance_': ['confirm', 'refute'],
+  'relation.datapot.timeline.span_unit_': ['min', 'hours', 'days', 'weeks', 'months', 'years'],
 };
 
 /**

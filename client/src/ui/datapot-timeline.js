@@ -48,6 +48,49 @@ function escapeHtml(s) {
 
 /** One day in milliseconds — the default half-window when no finite bounds. */
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MIN_MS = 60 * 1000;
+const HOUR_MS = 60 * MIN_MS;
+const WEEK_MS = 7 * DAY_MS;
+const MONTH_MS = 30 * DAY_MS;
+const YEAR_MS = 365 * DAY_MS;
+
+/**
+ * The selectable units for the "zoom to span" control. `key` doubles as the
+ * translation suffix (`relation.datapot.timeline.span_unit_<key>`).
+ */
+const SPAN_UNITS = [
+  { key: 'min', ms: MIN_MS },
+  { key: 'hours', ms: HOUR_MS },
+  { key: 'days', ms: DAY_MS },
+  { key: 'weeks', ms: WEEK_MS },
+  { key: 'months', ms: MONTH_MS },
+  { key: 'years', ms: YEAR_MS }
+];
+
+/**
+ * Formats a numeric instant as a `datetime-local` input value (`YYYY-MM-DDTHH:MM`)
+ * in UTC, matching the axis labels (which also render in UTC).
+ *
+ * @param {number} n
+ * @returns {string}
+ */
+function toDatetimeLocalValue(n) {
+  if (!Number.isFinite(n)) return '';
+  return new Date(n).toISOString().slice(0, 16);
+}
+
+/**
+ * Parses a `datetime-local` input value as a UTC instant so it round-trips with
+ * {@link toDatetimeLocalValue} and lines up with the UTC axis ticks.
+ *
+ * @param {string} v
+ * @returns {number} ms instant, or `NaN` when blank/unparseable.
+ */
+function parseDatetimeLocalValue(v) {
+  if (!v) return NaN;
+  const iso = v.length === 16 ? v + ':00Z' : v + 'Z';
+  return Date.parse(iso);
+}
 
 /**
  * Parses a btime endpoint into a numeric instant. `null`/`undefined` map to
@@ -371,6 +414,36 @@ export function renderDatapotTimeline(container, ctx) {
   }
 
   /**
+   * Zooms to a window of exactly `ms` milliseconds ending at the right edge of
+   * the current view (so "30 days" shows the most recent 30 days of the
+   * timeline). Mirrors the drag-to-zoom outcome of writing `view.viewRange`.
+   *
+   * @param {number} ms  Positive span in milliseconds.
+   */
+  function applySpanMs(ms) {
+    if (!(ms > 0)) return;
+    const m = currentModel();
+    const untilN = m.domain.untilN;
+    view.viewRange = { sinceN: untilN - ms, untilN };
+    view.selected = null;
+    render();
+  }
+
+  /**
+   * Zooms to an explicit `[sinceN, untilN)` window. No-ops on a non-finite or
+   * inverted range. Mirrors the drag-to-zoom outcome of writing `view.viewRange`.
+   *
+   * @param {number} sinceN
+   * @param {number} untilN
+   */
+  function applyRange(sinceN, untilN) {
+    if (!Number.isFinite(sinceN) || !Number.isFinite(untilN) || !(untilN > sinceN)) return;
+    view.viewRange = { sinceN, untilN };
+    view.selected = null;
+    render();
+  }
+
+  /**
    * Wires click-and-drag "brush" zoom onto a timeline bar. Dragging across the
    * bar paints a selection overlay; on release the current domain is zoomed to
    * the dragged span. A drag shorter than `MIN_DRAG_PX` is treated as a plain
@@ -478,6 +551,101 @@ export function renderDatapotTimeline(container, ctx) {
       `<button type="button" class="datapot-tl-btn" data-tl="reset" title="${escapeHtml(t('relation.datapot.timeline.fit', 'Ajustar'))}" data-testid="button-tl-fit">⤢</button>` +
       `<button type="button" class="datapot-tl-btn" data-tl="pan-right" title="${escapeHtml(t('relation.datapot.timeline.pan_right', 'Avançar'))}" data-testid="button-tl-pan-right">▶</button>` +
       '</div>';
+
+    // ── zoom-to span / range picker ───────────────────────────────────────
+    const picker = document.createElement('div');
+    picker.className = 'datapot-tl-rangepick';
+
+    // Span quick-pick: a number + unit → zoom to the most recent N units.
+    const spanGroup = document.createElement('div');
+    spanGroup.className = 'datapot-tl-span';
+    const spanLabel = t('relation.datapot.timeline.span_label', 'Período');
+    spanGroup.setAttribute('role', 'group');
+    spanGroup.setAttribute('aria-label', spanLabel);
+
+    const spanAmount = document.createElement('input');
+    spanAmount.type = 'number';
+    spanAmount.min = '0';
+    spanAmount.step = 'any';
+    spanAmount.value = '30';
+    spanAmount.className = 'datapot-tl-span-amount';
+    spanAmount.setAttribute('aria-label', spanLabel);
+    spanAmount.setAttribute('title', spanLabel);
+    spanAmount.setAttribute('data-testid', 'input-tl-span-amount');
+
+    const spanUnit = document.createElement('select');
+    spanUnit.className = 'datapot-tl-span-unit';
+    spanUnit.setAttribute('aria-label', spanLabel);
+    spanUnit.setAttribute('data-testid', 'select-tl-span-unit');
+    for (const u of SPAN_UNITS) {
+      const opt = document.createElement('option');
+      opt.value = u.key;
+      opt.textContent = t('relation.datapot.timeline.span_unit_' + u.key, u.key);
+      if (u.key === 'days') opt.selected = true;
+      spanUnit.appendChild(opt);
+    }
+
+    const spanApply = document.createElement('button');
+    spanApply.type = 'button';
+    spanApply.className = 'datapot-tl-btn';
+    spanApply.textContent = t('relation.datapot.timeline.span_apply', 'Ir');
+    spanApply.setAttribute('title', t('relation.datapot.timeline.span_apply_title', 'Ampliar para o período'));
+    spanApply.setAttribute('data-testid', 'button-tl-span-apply');
+    const doSpan = () => {
+      const amount = parseFloat(spanAmount.value);
+      const unit = SPAN_UNITS.find(u => u.key === spanUnit.value) || SPAN_UNITS[2];
+      if (Number.isFinite(amount) && amount > 0) applySpanMs(amount * unit.ms);
+    };
+    spanApply.addEventListener('click', doSpan);
+    spanAmount.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); doSpan(); }
+    });
+
+    spanGroup.appendChild(spanAmount);
+    spanGroup.appendChild(spanUnit);
+    spanGroup.appendChild(spanApply);
+
+    // Exact range: from / to instants → zoom to that exact window.
+    const rangeGroup = document.createElement('div');
+    rangeGroup.className = 'datapot-tl-range';
+    rangeGroup.setAttribute('role', 'group');
+    rangeGroup.setAttribute('aria-label', t('relation.datapot.timeline.range_label', 'Intervalo'));
+
+    const fromInput = document.createElement('input');
+    fromInput.type = 'datetime-local';
+    fromInput.className = 'datapot-tl-range-input';
+    fromInput.value = toDatetimeLocalValue(model.domain.sinceN);
+    fromInput.setAttribute('aria-label', t('relation.datapot.timeline.range_from', 'De'));
+    fromInput.setAttribute('title', t('relation.datapot.timeline.range_from', 'De'));
+    fromInput.setAttribute('data-testid', 'input-tl-range-from');
+
+    const toInput = document.createElement('input');
+    toInput.type = 'datetime-local';
+    toInput.className = 'datapot-tl-range-input';
+    toInput.value = toDatetimeLocalValue(model.domain.untilN);
+    toInput.setAttribute('aria-label', t('relation.datapot.timeline.range_to', 'Até'));
+    toInput.setAttribute('title', t('relation.datapot.timeline.range_to', 'Até'));
+    toInput.setAttribute('data-testid', 'input-tl-range-to');
+
+    const rangeApply = document.createElement('button');
+    rangeApply.type = 'button';
+    rangeApply.className = 'datapot-tl-btn';
+    rangeApply.textContent = t('relation.datapot.timeline.range_apply', 'Aplicar');
+    rangeApply.setAttribute('title', t('relation.datapot.timeline.range_apply_title', 'Ampliar para o intervalo'));
+    rangeApply.setAttribute('data-testid', 'button-tl-range-apply');
+    const doRange = () => {
+      applyRange(parseDatetimeLocalValue(fromInput.value), parseDatetimeLocalValue(toInput.value));
+    };
+    rangeApply.addEventListener('click', doRange);
+
+    rangeGroup.appendChild(fromInput);
+    rangeGroup.appendChild(toInput);
+    rangeGroup.appendChild(rangeApply);
+
+    picker.appendChild(spanGroup);
+    picker.appendChild(rangeGroup);
+    controls.appendChild(picker);
+
     container.appendChild(controls);
 
     // ── layer visibility toggles ──────────────────────────────────────────

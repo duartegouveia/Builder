@@ -40,3 +40,4 @@
 - [Validate page i18n](validate-page-i18n.md) — validate.js reads window.t at call time; page loads relation-translations.js via classic <script>; jsdom tests must re-import the engine cache-busted per fresh window (module imports bind to first window only).
 - [Testing CSS-importing entry modules](testing-css-importing-entry-modules.md) — to test a page entry's real DOM wiring under node --test, module.register() a CSS-stub loader, then dynamic-import + jsdom + dispatch DOMContentLoaded (no extraction needed).
 - [Server store durability](server-store-durability.md) — decks/progress/feedback are Drizzle/Postgres; sync stays in-memory (sync ingestBatch is called synchronously by a test + client localStorage is its source of truth).
+- [DataPot i18n coverage test](datapot-i18n-coverage-test.md) — concatenated relation.datapot.* keys scan as the bare prefix; register them in the test's DYNAMIC_KEY_FAMILIES or it fails MISSING KEY.

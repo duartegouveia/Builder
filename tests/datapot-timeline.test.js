@@ -532,6 +532,101 @@ test('renderDatapotTimeline: pan shifts the axis window without changing its spa
     'left edge advances');
 });
 
+/* --------------------------- zoom-to span / range ------------------------ */
+
+test('renderDatapotTimeline: zoom-to-span narrows to the most recent N units, fit restores', () => {
+  const log = createOpLog();
+  // A year-long objective interval so a 30-day span is clearly narrower.
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-12-31T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const ticks = () => Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent);
+  const parseTick = (s) => Date.parse(s.replace(' ', 'T') + ':00Z');
+  const spanMs = () => { const tk = ticks(); return parseTick(tk[2]) - parseTick(tk[0]); };
+
+  const original = spanMs();
+  const rightBefore = parseTick(ticks()[2]);
+
+  // Set the span control to 30 days and apply.
+  const amount = container.querySelector('[data-testid="input-tl-span-amount"]');
+  const unit = container.querySelector('[data-testid="select-tl-span-unit"]');
+  assert.ok(amount && unit, 'span controls rendered');
+  amount.value = '30';
+  unit.value = 'days';
+  container.querySelector('[data-testid="button-tl-span-apply"]').click();
+
+  const spanned = spanMs();
+  assert.ok(spanned < original, 'span zoom narrows the visible axis span');
+  const DAY = 24 * 60 * 60 * 1000;
+  assert.ok(Math.abs(spanned - 30 * DAY) < 60 * 1000,
+    'visible span is ~30 days');
+  // The window keeps the previous right edge (most recent N units).
+  assert.ok(Math.abs(parseTick(ticks()[2]) - rightBefore) < 60 * 1000,
+    'span zoom keeps the right edge anchored');
+
+  container.querySelector('[data-testid="button-tl-fit"]').click();
+  assert.equal(spanMs(), original, 'fit restores the original auto-fit span');
+});
+
+test('renderDatapotTimeline: zoom-to-range sets the exact typed window', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const from = container.querySelector('[data-testid="input-tl-range-from"]');
+  const to = container.querySelector('[data-testid="input-tl-range-to"]');
+  assert.ok(from && to, 'range inputs rendered');
+  // Pre-filled with the current (auto-fit) domain.
+  assert.match(from.value, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'from prefilled');
+
+  from.value = '2024-02-10T00:00';
+  to.value = '2024-02-20T00:00';
+  container.querySelector('[data-testid="button-tl-range-apply"]').click();
+
+  const ticks = Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent);
+  assert.equal(ticks[0], '2024-02-10 00:00', 'left edge is the typed start');
+  assert.equal(ticks[2], '2024-02-20 00:00', 'right edge is the typed end');
+
+  // Only the 'closed' interval intersects this window.
+  const labels = Array.from(container.querySelectorAll('.datapot-tl-seg-label'))
+    .map(s => s.textContent);
+  assert.deepEqual(labels, ['closed'], 'only the in-range value is shown');
+});
+
+test('renderDatapotTimeline: an inverted or blank typed range is ignored', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const ticksStr = () => Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent).join('|');
+  const before = ticksStr();
+
+  const from = container.querySelector('[data-testid="input-tl-range-from"]');
+  const to = container.querySelector('[data-testid="input-tl-range-to"]');
+
+  // Inverted (to < from): no change.
+  from.value = '2024-03-01T00:00';
+  to.value = '2024-01-01T00:00';
+  container.querySelector('[data-testid="button-tl-range-apply"]').click();
+  assert.equal(ticksStr(), before, 'inverted range is ignored');
+
+  // Blank: no change.
+  from.value = '';
+  to.value = '';
+  container.querySelector('[data-testid="button-tl-range-apply"]').click();
+  assert.equal(ticksStr(), before, 'blank range is ignored');
+});
+
 /* --------------------------- drag-to-zoom brush label --------------------- */
 
 test('attachBrush: dragging shows a live range label that disappears on release', () => {

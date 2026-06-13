@@ -1093,8 +1093,22 @@ tr.drag-over-bottom {
 .datapot-tl-toggle:hover { text-decoration: underline; }
 .datapot-tl-body { padding: 6px 2px 2px; }
 .datapot-timeline { display: flex; flex-direction: column; gap: 8px; }
-.datapot-tl-controls { display: flex; align-items: center; gap: 8px; }
+.datapot-tl-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .datapot-tl-zoom { display: inline-flex; gap: 4px; }
+.datapot-tl-rangepick { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.datapot-tl-span, .datapot-tl-range { display: inline-flex; align-items: center; gap: 4px; }
+.datapot-tl-span-amount {
+  width: 4.5em; font: inherit; font-size: 0.85em;
+  padding: 3px 6px; border-radius: 4px;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  background: var(--surface-1, transparent); color: var(--text-primary, inherit);
+}
+.datapot-tl-span-unit, .datapot-tl-range-input {
+  font: inherit; font-size: 0.85em;
+  padding: 3px 6px; border-radius: 4px;
+  border: 1px solid var(--border-subtle, var(--neutral-200));
+  background: var(--surface-1, transparent); color: var(--text-primary, inherit);
+}
 .datapot-tl-btn {
   font: inherit; font-size: 0.85em; line-height: 1;
   padding: 3px 7px; cursor: pointer;
