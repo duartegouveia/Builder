@@ -22,3 +22,4 @@
 - [Material custom decks](material-custom-decks.md) — teacher-authored decks in localStorage; lens grouping/getDeck must read getAllDecks() live, not the built-in DECKS const.
 - [DataPot timeline DOM tests](datapot-timeline-dom-tests.md) — jsdom is a devDep; testid keys sanitize `__objective__`→`-objective-`; atime is system-assigned so patch op.atime post-insert to test the time-travel slider.
 - [Conditional visibility in view mode](conditional-view-mode.md) — read-only dialogs (view/copy/print) use applyConditionalVisibility (showhide-only); initConditionalRules stays edit/new only so setvalue never mutates data while viewing.
+- [Illustration allowlist drift](illustration-allowlist-drift.md) — material-deck illustration guard's PENDING_ILLUSTRATION_TOPICS self-prunes; unrelated tasks fail npm test when topics get illustrated → prune/empty it.

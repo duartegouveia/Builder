@@ -332,10 +332,6 @@ export function showImportDialog(st) {
   // For join (virtual) imports: per-segment-id source-column index to match
   // existing records by (instead of always creating a new record).
   let matchBySegment = {};
-  // Mapped editable destination fields for the current join import, and a snapshot
-  // of the match configuration — both reused by the per-row retry flow.
-  let joinFields = [];
-  let joinMatchConfig = {};
 
   dropzone.addEventListener('click', () => fileInput.click());
   dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -741,72 +737,117 @@ export function showImportDialog(st) {
     return { destCols, fields };
   }
 
-  /** Resolves the write-back dependencies for the join import functions. */
-  function joinDeps() {
-    return { convertValue: _rb('convertValue'), createVirtualRecord: _rb('createVirtualRecord') };
-  }
-
-  function importIntoJoin() {
+  /**
+   * Builds the import "flow" object for a join (virtual) relation. The flow knows
+   * how to dry-run a source row (convert + validate, NO write-back / mutation) and
+   * how to commit a batch of already-prepared rows by routing them to their source
+   * relations via `createVirtualRecord`. Returns `null` (after surfacing a toast)
+   * when the relation cannot accept an import at all.
+   * @returns {Object|null}
+   */
+  function buildJoinFlow() {
     const createVirtualRecord = _rb('createVirtualRecord');
-
     if (!createVirtualRecord) {
       _rb('showToast')(t('relation.virtual.err_create'), 'error');
-      return;
+      return null;
     }
     if (st.relation._virtual && st.relation._virtual.provenanceLost) {
       _rb('showToast')(t('relation.virtual.err_create_provenance_lost'), 'error');
-      return;
+      return null;
     }
 
     // Require at least one editable destination column to be mapped, otherwise
     // imported rows cannot be routed to any source relation.
-    joinFields = computeJoinFields().fields;
-    if (joinFields.length === 0) {
+    const fields = computeJoinFields().fields;
+    if (fields.length === 0) {
       _rb('showToast')(t('relation.import.join_no_writable'), 'warning');
-      return;
+      return null;
     }
 
     // Snapshot the per-segment match configuration (segmentId → source-column idx).
-    joinMatchConfig = { ...matchBySegment };
-
+    const matchConfig = { ...matchBySegment };
+    const destColCount = Object.keys(st.relation.columns).length;
+    const convertValue = _rb('convertValue');
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
 
-    const { imported: ok, corrected: correctedCount, matched: matchedRecords, updated: updatedRecords, failures, sampleErrors } =
-      importRowsIntoJoin(st, currentTable, joinFields, joinMatchConfig, joinDeps());
-
-    const failed = failures.length;
-    const rejectedCount = failures.filter(f => f.reason === 'validation_error').length;
-    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, matched: matchedRecords, updated: updatedRecords, column_mapping: importedMapping, match_by_segment: joinMatchConfig, virtual: true });
-
-    if (ok === 0 && failed > 0) {
-      _rb('showToast')(t('relation.import.join_all_failed'), 'error');
-    } else if (failed > 0) {
-      _rb('showToast')(tf('relation.import.join_partial', { ok: ok, failed: failed }), 'warning');
-    } else if (updatedRecords > 0) {
-      _rb('showToast')(tf('relation.import.join_imported_updated', { count: ok, updated: updatedRecords }), 'success');
-    } else if (matchedRecords > 0) {
-      _rb('showToast')(tf('relation.import.join_imported_matched', { count: ok, matched: matchedRecords }), 'success');
-    } else {
-      _rb('showToast')(tf('relation.import.join_imported', { count: ok }), 'success');
-    }
-    if (correctedCount > 0) {
-      _rb('showToast')(tf('relation.import.summary_corrected', { corrected: correctedCount }), 'info');
-    }
-    if (sampleErrors.length) {
-      const msgs = sampleErrors.slice(0, 5).map(r => r.message).filter(Boolean);
-      if (msgs.length) _rb('showToast')(msgs.join('\n'), 'error');
-    }
-
-    _rb('renderTable')(st);
-
-    if (failed > 0) {
-      showJoinImportResults(ok, failures);
-    } else {
-      closeDialog();
-    }
+    return {
+      fields,
+      reasonText: joinReasonText,
+      /**
+       * Dry-run a source row: convert + validate (auto-correcting in place) without
+       * routing it anywhere. Returns the prepared destination row on success.
+       */
+      prepareRow(srcRow) {
+        const newRow = new Array(destColCount).fill(null);
+        let conversionError = null;
+        fields.forEach(f => {
+          let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
+          if (convertValue) {
+            try {
+              val = convertValue(val, f.kind);
+            } catch (e) {
+              if (!conversionError) conversionError = f.destCol;
+              return;
+            }
+          }
+          newRow[f.destIdx] = val;
+        });
+        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+        const vres = validateImportedRow(st, newRow);
+        if (vres.hasErrors) {
+          const first = (vres.errors[0] && vres.errors[0].message) || '';
+          return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+        }
+        return { ok: true, corrected: vres.corrected, payload: newRow };
+      },
+      /**
+       * Commit prepared rows by creating the underlying virtual records. Rows whose
+       * write-back fails (rare — validation already passed) are returned so they can
+       * be re-surfaced for review.
+       */
+      commit(prepared) {
+        let imported = 0, corrected = 0, matched = 0, updated = 0;
+        const commitFailures = [];
+        prepared.forEach((p, i) => {
+          const res = createVirtualRecord(st.relation, p.payload, matchConfig);
+          if (res && res.ok) {
+            imported++;
+            if (p.corrected) corrected++;
+            if (Array.isArray(res.created) && res.created.some(c => c && c.matched)) matched++;
+            if (res.updatedCount > 0) updated++;
+          } else {
+            commitFailures.push({ index: p.index || (i + 1), reason: (res && res.reason) || 'unknown', srcRow: Array.isArray(p.srcRow) ? p.srcRow.slice() : [] });
+          }
+        });
+        return { imported, corrected, matched, updated, records: [], commitFailures };
+      },
+      /** Log the committed batch in the op-log so it mirrors `items`. */
+      logImport(result, rejected) {
+        if (result.imported > 0 || rejected > 0) {
+          _rb('logOperation')(st, { op: 'import', count: result.imported, rejected: rejected, corrected: result.corrected, matched: result.matched, updated: result.updated, column_mapping: importedMapping, match_by_segment: matchConfig, virtual: true });
+        }
+      },
+      /** Friendly per-flow summary toast(s) after the final commit. */
+      reportSummary(result, rejected) {
+        if (result.imported === 0 && rejected > 0) {
+          _rb('showToast')(t('relation.import.join_all_failed'), 'error');
+        } else if (rejected > 0) {
+          _rb('showToast')(tf('relation.import.join_partial', { ok: result.imported, failed: rejected }), 'warning');
+        } else if (result.updated > 0) {
+          _rb('showToast')(tf('relation.import.join_imported_updated', { count: result.imported, updated: result.updated }), 'success');
+        } else if (result.matched > 0) {
+          _rb('showToast')(tf('relation.import.join_imported_matched', { count: result.imported, matched: result.matched }), 'success');
+        } else {
+          _rb('showToast')(tf('relation.import.join_imported', { count: result.imported }), 'success');
+        }
+        if (result.corrected > 0) {
+          _rb('showToast')(tf('relation.import.summary_corrected', { corrected: result.corrected }), 'info');
+        }
+      },
+    };
   }
 
   /**
@@ -830,23 +871,78 @@ export function showImportDialog(st) {
   }
 
   /**
-   * Replaces the import dialog body with a per-row error summary after a join
-   * import that had at least one failed row. Lists each failed row number and the
-   * friendly reason it could not be routed to a source relation.
-   * @param {number} ok - Number of rows successfully imported.
-   * @param {Array<{index:number, reason:string, detail?:string}>} failures
+   * Runs an import "flow" (join or regular) with a PRE-COMMIT review. Every source
+   * row is first dry-run validated (no mutation, no write-back). If every row is
+   * valid the batch is committed immediately. If any row would be rejected, the
+   * dialog switches to an editable review where the user fixes offending cells and
+   * re-validates BEFORE anything is committed. Only on the final "Confirm import"
+   * are the valid rows committed and the still-failing rows dropped.
+   * @param {Object} flow - From {@link buildJoinFlow} / {@link buildRegularFlow}.
    */
-  function showJoinImportResults(ok, failures) {
+  function runImportFlow(flow) {
+    const prepared = [];
+    const failures = [];
+    currentTable.rows.forEach((srcRow, rowIdx) => {
+      const res = flow.prepareRow(srcRow);
+      if (res.ok) {
+        prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected });
+      } else {
+        failures.push({ index: rowIdx + 1, reason: res.reason, detail: res.detail, srcRow: srcRow.slice() });
+      }
+    });
+
+    if (failures.length === 0) {
+      finalizeImport(flow, prepared, 0);
+    } else {
+      showImportReview(flow, prepared, failures);
+    }
+  }
+
+  /**
+   * Commits the prepared (valid) rows for a flow, drops the given number of
+   * unfixable rows, reports the result and closes the dialog. If committing
+   * surfaces late write-back failures (join only), those are re-opened for review.
+   * @param {Object} flow
+   * @param {Array<{index:number, srcRow:Array, payload:*, corrected:boolean}>} prepared
+   * @param {number} droppedCount - Rows the user chose to leave unfixed.
+   */
+  function finalizeImport(flow, prepared, droppedCount) {
+    const result = flow.commit(prepared);
+    const rejected = droppedCount + result.commitFailures.length;
+    flow.logImport(result, rejected);
+    flow.reportSummary(result, rejected);
+    _rb('renderTable')(st);
+
+    if (result.commitFailures.length > 0) {
+      // Rare: rows that passed validation but failed at write-back time. The valid
+      // ones are already committed, so re-open review only for the stragglers.
+      showImportReview(flow, [], result.commitFailures);
+    } else {
+      closeDialog();
+    }
+  }
+
+  /**
+   * Replaces the import dialog body with an editable PRE-COMMIT review. Rows that
+   * would be rejected are listed with their number, the friendly reason, and an
+   * inline input for every mapped field. "Re-validate" re-checks the edited rows
+   * (moving now-valid ones into the ready set) without committing anything;
+   * "Confirm import" commits the ready rows and drops any still-failing rows.
+   * @param {Object} flow
+   * @param {Array<{index:number, srcRow:Array, payload:*, corrected:boolean}>} prepared - Already-valid rows.
+   * @param {Array<{index:number, reason:string, detail?:string, srcRow:Array}>} initialFailures
+   */
+  function showImportReview(flow, prepared, initialFailures) {
+    const { fields, reasonText } = flow;
     const body = dialog.querySelector('.import-dialog-body');
     const footer = dialog.querySelector('.import-dialog-footer');
-    if (!body) { closeDialog(); return; }
+    if (!body) { finalizeImport(flow, prepared, initialFailures.length); return; }
 
-    let currentFailures = failures;
-    let totalOk = ok;
+    const readyRows = prepared.slice();
+    let currentFailures = initialFailures;
 
     // Pull the user's edited values out of the rendered inputs back into each
-    // failure's source row, so edits survive a re-render whether the row passes
-    // on retry or fails again.
+    // failure's source row, so edits survive a re-render and the re-validate pass.
     function captureEdits() {
       const listEl = body.querySelector('.import-results-list');
       if (!listEl) return;
@@ -863,15 +959,17 @@ export function showImportDialog(st) {
       });
     }
 
-    function doRetry() {
+    // Re-run the dry-run validation on the edited rows. Nothing is committed here;
+    // rows that now pass move into the ready set, the rest stay listed for editing.
+    function doRevalidate() {
       captureEdits();
-      let succeeded = 0;
+      let fixed = 0;
       const remaining = [];
       currentFailures.forEach(f => {
-        const res = processJoinRow(st, f.srcRow, joinFields, joinMatchConfig, joinDeps());
+        const res = flow.prepareRow(f.srcRow);
         if (res.ok) {
-          succeeded++;
-          totalOk++;
+          fixed++;
+          readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected });
         } else {
           f.reason = res.reason;
           f.detail = res.detail;
@@ -880,34 +978,38 @@ export function showImportDialog(st) {
       });
       currentFailures = remaining;
 
-      _rb('renderTable')(st);
-      if (succeeded > 0) {
-        _rb('showToast')(tf('relation.import.retry_result', { ok: succeeded, failed: remaining.length }),
+      if (fixed > 0) {
+        _rb('showToast')(tf('relation.import.review_revalidate_result', { ok: fixed, failed: remaining.length }),
           remaining.length > 0 ? 'warning' : 'success');
       } else {
-        _rb('showToast')(t('relation.import.retry_none'), 'error');
+        _rb('showToast')(t('relation.import.review_revalidate_none'), 'error');
       }
-      renderResults();
+      renderReview();
     }
 
-    function renderResults() {
-      // All failures resolved — show a clean success state with only a close button.
+    function renderReview() {
+      // Everything is valid now — show a ready-to-confirm state.
       if (currentFailures.length === 0) {
         body.innerHTML = `
           <div class="import-step import-step-results">
-            <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.join_results_all_fixed', { ok: totalOk })}</p>
+            <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.review_all_ready', { ok: readyRows.length })}</p>
           </div>
         `;
         if (footer) {
-          footer.innerHTML = `<button class="btn btn-primary import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>`;
+          footer.innerHTML = `
+            <button class="btn btn-outline import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>
+            <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${t('relation.import.confirm_btn')}</button>
+          `;
           const closeResultsBtn = footer.querySelector('.import-results-close');
           if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
+          const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
+          if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => finalizeImport(flow, readyRows, 0));
         }
         return;
       }
 
       const rowsHtml = currentFailures.map((f, fi) => {
-        const inputs = joinFields.map(field => {
+        const inputs = fields.map(field => {
           const raw = field.srcIdx < f.srcRow.length ? f.srcRow[field.srcIdx] : '';
           return `
             <label class="import-retry-field">
@@ -919,7 +1021,7 @@ export function showImportDialog(st) {
           <li class="import-results-row" data-fi="${fi}" data-testid="row-import-failure-${f.index}">
             <div class="import-results-rowhead">
               <span class="import-results-rownum">${tf('relation.import.join_row_label', { n: f.index })}</span>
-              <span class="import-results-reason">${joinReasonText(f)}</span>
+              <span class="import-results-reason">${reasonText(f)}</span>
             </div>
             <div class="import-retry-fields">${inputs}</div>
           </li>`;
@@ -927,8 +1029,8 @@ export function showImportDialog(st) {
 
       body.innerHTML = `
         <div class="import-step import-step-results">
-          <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.join_results_summary', { ok: totalOk, failed: currentFailures.length })}</p>
-          <p class="import-results-hint">${t('relation.import.retry_hint')}</p>
+          <p class="import-results-summary" data-testid="text-import-results-summary">${tf('relation.import.review_summary', { ok: readyRows.length, failed: currentFailures.length })}</p>
+          <p class="import-results-hint">${t('relation.import.review_hint')}</p>
           <label class="import-label">${t('relation.import.join_failed_rows_title')}</label>
           <ul class="import-results-list" data-testid="list-import-failures">${rowsHtml}</ul>
         </div>
@@ -938,28 +1040,32 @@ export function showImportDialog(st) {
         footer.innerHTML = `
           <button class="btn btn-outline import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>
           <button class="btn btn-secondary import-results-download" data-testid="button-import-results-download">${t('relation.import.download_failures_btn')}</button>
-          <button class="btn btn-primary import-retry-btn" data-testid="button-import-retry">${t('relation.import.retry_btn')}</button>
+          <button class="btn btn-secondary import-revalidate-btn" data-testid="button-import-revalidate">${t('relation.import.revalidate_btn')}</button>
+          <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${t('relation.import.confirm_btn')}</button>
         `;
         const closeResultsBtn = footer.querySelector('.import-results-close');
         if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
         const downloadBtn = footer.querySelector('.import-results-download');
-        if (downloadBtn) downloadBtn.addEventListener('click', () => { captureEdits(); downloadJoinImportFailures(currentFailures); });
-        const retryBtn = footer.querySelector('.import-retry-btn');
-        if (retryBtn) retryBtn.addEventListener('click', doRetry);
+        if (downloadBtn) downloadBtn.addEventListener('click', () => { captureEdits(); downloadImportFailures(currentFailures, reasonText); });
+        const revalidateBtn = footer.querySelector('.import-revalidate-btn');
+        if (revalidateBtn) revalidateBtn.addEventListener('click', doRevalidate);
+        const confirmReviewBtn = footer.querySelector('.import-confirm-btn');
+        if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); finalizeImport(flow, readyRows, currentFailures.length); });
       }
     }
 
-    renderResults();
+    renderReview();
   }
 
   /**
-   * Builds and downloads a CSV report of the failed rows from a join import.
+   * Builds and downloads a CSV report of the failed rows from an import.
    * Each line contains the row number, the friendly (translated) failure reason,
    * and the original source-row values exactly as they appeared in the imported
    * file (so the user can fix them offline and retry).
-   * @param {Array<{index:number, reason:string, detail?:string}>} failures
+   * @param {Array<{index:number, reason:string, detail?:string, srcRow?:Array}>} failures
+   * @param {Function} reasonText - `(failure) => string` friendly, translated reason.
    */
-  function downloadJoinImportFailures(failures) {
+  function downloadImportFailures(failures, reasonText) {
     const srcHeaders = (currentTable && Array.isArray(currentTable.headers)) ? currentTable.headers : [];
     const srcRows = (currentTable && Array.isArray(currentTable.rows)) ? currentTable.rows : [];
     const columnNames = [
@@ -971,7 +1077,7 @@ export function showImportDialog(st) {
       // Prefer the failure's own (possibly inline-edited) source row; fall back
       // to the originally parsed row when no edited copy is available.
       const original = (Array.isArray(f.srcRow) ? f.srcRow : srcRows[f.index - 1]) || [];
-      return [f.index, joinReasonText(f), ...srcHeaders.map((_, i) => original[i])];
+      return [f.index, reasonText(f), ...srcHeaders.map((_, i) => original[i])];
     });
     const csv = exportToCSV(items, columnNames);
     const relName = (st.relation && st.relation.name) ? st.relation.name : 'import';
@@ -979,27 +1085,135 @@ export function showImportDialog(st) {
     downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8');
   }
 
-  confirmBtn.addEventListener('click', () => {
-    if (!currentTable) return;
-
-    if (_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation)) {
-      importIntoJoin();
-      return;
+  /**
+   * Maps a regular (non-join) import failure reason code to a friendly,
+   * translated message. Regular imports only fail on value conversion or
+   * field validation; the reason keys are shared with the join flow because
+   * their wording is generic.
+   * @param {{reason:string, detail?:string}} failure
+   * @returns {string}
+   */
+  function regularReasonText(failure) {
+    if (failure.reason === 'conversion_error' && failure.detail) {
+      return tf('relation.import.join_reason_conversion_error', { column: failure.detail });
     }
+    if (failure.reason === 'validation_error') {
+      return failure.detail
+        ? tf('relation.import.join_reason_validation_error', { detail: failure.detail })
+        : t('relation.import.join_reason_validation_error_generic');
+    }
+    return t('relation.import.join_reason_unknown');
+  }
 
-    const { imported: newItemsCount, corrected: correctedCount, rejected: rejectedCount, sampleErrors } =
-      importRowsIntoRelation(st, currentTable, columnMapping, { convertValue: _rb('convertValue') });
+  /**
+   * Computes the mapped, non-id destination fields for a regular import. Each
+   * field carries the source column index, destination column name/index and the
+   * raw destination kind, so a single source row can be converted consistently by
+   * both the initial import and the per-row retry flow.
+   * @returns {{destCols:string[], destKinds:Array, idColIdx:number, fields:Array<{srcIdx:number, destCol:string, destIdx:number, kind:*}>}}
+   */
+  function computeRegularFields() {
+    const destCols = Object.keys(st.relation.columns);
+    const destKinds = Object.values(st.relation.columns);
+    const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
+    const fields = [];
+    columnMapping.forEach(({ srcIdx, destSelect }) => {
+      const destCol = destSelect.value;
+      if (!destCol) return;
+      const destIdx = destCols.indexOf(destCol);
+      if (destIdx < 0 || destKinds[destIdx] === 'id') return;
+      fields.push({ srcIdx, destCol, destIdx, kind: destKinds[destIdx] });
+    });
+    return { destCols, destKinds, idColIdx, fields };
+  }
 
+  /**
+   * Builds the import "flow" object for a regular (non-join) relation. The flow
+   * dry-runs a source row (convert + validate, NO mutation) and commits a batch of
+   * already-prepared rows by assigning contiguous ids and appending them to
+   * `st.relation.items`.
+   * @returns {Object}
+   */
+  function buildRegularFlow() {
+    const { destKinds, idColIdx, fields } = computeRegularFields();
+    const destColCount = Object.keys(st.relation.columns).length;
+    const convertValue = _rb('convertValue');
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
-    if (newItemsCount > 0) {
-      const importedRecords = st.relation.items.slice(-newItemsCount).map(row => _rb('buildRowRecord')(st, row));
-      _rb('logOperation')(st, { op: 'import', count: newItemsCount, corrected: correctedCount, rejected: rejectedCount, column_mapping: importedMapping, records: importedRecords });
-    }
-    reportImportSummary(newItemsCount, correctedCount, rejectedCount, sampleErrors);
-    _rb('renderTable')(st);
-    closeDialog();
+
+    return {
+      fields,
+      reasonText: regularReasonText,
+      /**
+       * Dry-run a source row: convert + validate (auto-correcting in place) without
+       * touching `st.relation.items`. Returns the prepared row on success.
+       */
+      prepareRow(srcRow) {
+        const newRow = new Array(destColCount).fill('');
+        let conversionError = null;
+        fields.forEach(f => {
+          let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
+          if (convertValue) {
+            try {
+              val = convertValue(val, destKinds[f.destIdx]);
+            } catch (e) {
+              if (!conversionError) conversionError = f.destCol;
+              return;
+            }
+          }
+          newRow[f.destIdx] = val;
+        });
+        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError };
+        const vres = validateImportedRow(st, newRow);
+        if (vres.hasErrors) {
+          const first = (vres.errors[0] && vres.errors[0].message) || '';
+          return { ok: false, reason: 'validation_error', detail: first, errors: vres.errors };
+        }
+        return { ok: true, corrected: vres.corrected, payload: newRow };
+      },
+      /** Commit prepared rows: assign contiguous ids and append them. */
+      commit(prepared) {
+        const buildRowRecord = _rb('buildRowRecord');
+        let nextId = st.relation.items.reduce((max, row) => {
+          if (idColIdx < 0) return max;
+          const val = parseInt(row[idColIdx]);
+          return isNaN(val) ? max : Math.max(max, val);
+        }, 0) + 1;
+        let corrected = 0;
+        const records = [];
+        prepared.forEach(p => {
+          const newRow = p.payload;
+          if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
+          st.relation.items.push(newRow);
+          if (p.corrected) corrected++;
+          if (buildRowRecord) records.push(buildRowRecord(st, newRow));
+        });
+        return { imported: prepared.length, corrected, matched: 0, records, commitFailures: [] };
+      },
+      /** Log the committed batch in the op-log so it mirrors `items`. */
+      logImport(result, rejected) {
+        if (result.imported > 0 || rejected > 0) {
+          _rb('logOperation')(st, { op: 'import', count: result.imported, corrected: result.corrected, rejected: rejected, column_mapping: importedMapping, records: result.records });
+        }
+      },
+      /** Friendly summary toast(s) after the final commit. */
+      reportSummary(result, rejected) {
+        reportImportSummary(result.imported, result.corrected, rejected, []);
+      },
+    };
+  }
+
+  confirmBtn.addEventListener('click', () => {
+    if (!currentTable) return;
+
+    const flow = (_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation))
+      ? buildJoinFlow()
+      : buildRegularFlow();
+    // buildJoinFlow returns null (after a toast) when the relation cannot import.
+    if (!flow) return;
+
+    runImportFlow(flow);
   });
 }
