@@ -464,6 +464,43 @@ test('renderDatapotTimeline: pan shifts the axis window without changing its spa
     'left edge advances');
 });
 
+/* --------------------------- drag-to-zoom brush label --------------------- */
+
+test('attachBrush: dragging shows a live range label that disappears on release', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const bar = container.querySelector('.datapot-tl-bar');
+  assert.ok(bar, 'a timeline bar is rendered');
+  // jsdom has no layout: give the bar a real rect so the brush math runs.
+  bar.getBoundingClientRect = () => ({
+    left: 0, right: 200, top: 0, bottom: 26, width: 200, height: 26,
+  });
+
+  const pointer = (type, clientX) => bar.dispatchEvent(
+    new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 }));
+
+  pointer('pointerdown', 20);
+  pointer('pointermove', 140); // > MIN_DRAG_PX → brush + label appear
+
+  const label = container.querySelector('[data-testid="text-tl-brush-range"]');
+  assert.ok(label, 'a range label appears while dragging');
+  assert.match(label.textContent, /\d{4}-\d{2}-\d{2}.*→.*\d{4}-\d{2}-\d{2}/,
+    'label shows a start → end instant range');
+  const firstText = label.textContent;
+
+  pointer('pointermove', 180); // grow the selection → label updates live
+  assert.notEqual(container.querySelector('[data-testid="text-tl-brush-range"]').textContent,
+    firstText, 'label updates as the drag grows');
+
+  pointer('pointerup', 180);
+  assert.equal(container.querySelector('[data-testid="text-tl-brush-range"]'), null,
+    'label is removed on release');
+});
+
 test('renderDatapotTimeline: a no-data datapot still renders controls and an empty axis', () => {
   const log = createOpLog();
   const container = freshContainer();

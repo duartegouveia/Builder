@@ -342,12 +342,26 @@ export function renderDatapotTimeline(container, ctx) {
       const startX = e.clientX;
       let moved = false;
       let overlay = null;
+      let label = null;
+      const { sinceN: domSince, untilN: domUntil } = model.domain;
+      const domSpan = domUntil - domSince;
       const clampX = (x) => Math.max(rect.left, Math.min(rect.right, x)) - rect.left;
       const paint = (curClientX) => {
         const a = clampX(startX);
         const b = clampX(curClientX);
-        overlay.style.left = Math.min(a, b) + 'px';
-        overlay.style.width = Math.abs(b - a) + 'px';
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        overlay.style.left = lo + 'px';
+        overlay.style.width = (hi - lo) + 'px';
+        if (label && domSpan > 0) {
+          const tLo = domSince + (lo / rect.width) * domSpan;
+          const tHi = domSince + (hi / rect.width) * domSpan;
+          label.textContent = formatInstant(tLo) + ' → ' + formatInstant(tHi);
+          const mid = (lo + hi) / 2;
+          let lx = mid - label.offsetWidth / 2;
+          lx = Math.max(0, Math.min(rect.width - label.offsetWidth, lx));
+          label.style.left = lx + 'px';
+        }
       };
       const onMove = (ev) => {
         if (!moved && Math.abs(ev.clientX - startX) > MIN_DRAG_PX) {
@@ -355,6 +369,10 @@ export function renderDatapotTimeline(container, ctx) {
           overlay = document.createElement('div');
           overlay.className = 'datapot-tl-brush';
           bar.appendChild(overlay);
+          label = document.createElement('div');
+          label.className = 'datapot-tl-brush-label';
+          label.setAttribute('data-testid', 'text-tl-brush-range');
+          bar.appendChild(label);
         }
         if (moved) { paint(ev.clientX); ev.preventDefault(); }
       };
@@ -364,6 +382,7 @@ export function renderDatapotTimeline(container, ctx) {
         bar.removeEventListener('pointercancel', onUp);
         try { bar.releasePointerCapture(e.pointerId); } catch (_) { /* noop */ }
         if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (label && label.parentNode) label.parentNode.removeChild(label);
         if (!moved) return; // plain click → let segment handlers act
         const x0 = clampX(startX);
         const x1 = clampX(ev.clientX);
