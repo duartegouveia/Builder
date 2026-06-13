@@ -196,6 +196,13 @@
   color: var(--text-muted, #94a3b8);
 }
 
+.lesson-item-date {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  color: var(--text-muted, #94a3b8);
+  font-style: italic;
+}
+
 .lesson-group-toggle {
   flex-shrink: 0;
   width: 14px;
@@ -251,6 +258,12 @@
   font-size: var(--text-xs, 0.75rem);
   color: var(--accent-color, #6366f1);
   font-weight: 600;
+}
+
+.lesson-detail-date {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-muted, #64748b);
+  font-style: italic;
 }
 
 .lesson-detail-summary {

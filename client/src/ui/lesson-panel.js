@@ -299,6 +299,29 @@ function getCompletedLessons() {
   return stored ? JSON.parse(stored) : {};
 }
 
+/**
+ * Formats a lesson-completion ISO instant into a short locale date string,
+ * respecting the app's current language. Returns '' when the value is missing
+ * or unparseable so callers can skip rendering.
+ */
+function formatCompletionDate(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const lang = window.currentLang || 'pt';
+    return d.toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' });
+  } catch (_) {
+    return '';
+  }
+}
+
+/** Returns the formatted completion date for a lesson, or '' if not completed. */
+function getLessonCompletionDate(lessonId) {
+  const entry = getCompletedLessons()[lessonId];
+  return entry ? formatCompletionDate(entry.date) : '';
+}
+
 function markLessonCompleted(lessonId, points) {
   const completed = getCompletedLessons();
   if (!completed[lessonId]) {
@@ -737,6 +760,10 @@ function renderNodeItem(node, depth, locked) {
       const statusIcon = getStatusIcon(node.id);
       html += '<span class="lesson-status-icon">' + statusIcon + '</span>';
       html += '<span class="lesson-item-label">' + node.topic + '</span>';
+      const completedDate = getLessonCompletionDate(node.id);
+      if (completedDate) {
+        html += '<span class="lesson-item-date" data-testid="lesson-date-' + node.id + '">' + tf('relation.lessons.completed_on', { date: completedDate }) + '</span>';
+      }
       html += '<span class="lesson-item-points">' + node.points + ' ' + t('relation.lessons.points_unit') + '</span>';
     }
   } else {
@@ -793,6 +820,10 @@ function renderLessonDetail(st) {
   html += '<div class="lesson-detail-header">';
   html += '<h4>' + topic + '</h4>';
   html += '<span class="lesson-detail-points">' + tf('relation.lessons.points_value', { points: points }) + '</span>';
+  const detailCompletedDate = getLessonCompletionDate(_currentLessonId);
+  if (detailCompletedDate) {
+    html += '<span class="lesson-detail-date" data-testid="lesson-detail-date">' + tf('relation.lessons.completed_on', { date: detailCompletedDate }) + '</span>';
+  }
   html += '</div>';
 
   if (summary) {
