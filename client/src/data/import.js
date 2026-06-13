@@ -1,5 +1,47 @@
 // ─── Import from File ───────────────────────────────────────────────────
 import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
+import { evaluateRow } from '../core/field-validation.js';
+import { getAtt } from '../core/column-introspection.js';
+import { getAttDisplayName } from '../core/attribute-display.js';
+
+/**
+ * Runs the severity-based field-validation engine on a single imported row.
+ * Corrections are applied in place (mutating `row`); rows with errors are flagged.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} row - The imported row array (mutated when corrections apply).
+ * @returns {{hasErrors:boolean, corrected:boolean, errors:Array}}
+ */
+function validateImportedRow(st, row) {
+  const vr = evaluateRow(st, row, {
+    excludeRowIdx: -1,
+    getAtt: (s, c) => getAtt(s, c),
+    getLabel: (s, c) => getAttDisplayName(s, c),
+  });
+  return { hasErrors: vr.hasErrors, corrected: vr.corrections.length > 0, errors: vr.errors };
+}
+
+/**
+ * Surfaces a post-import summary describing how many rows were imported,
+ * auto-corrected, and rejected for validation errors.
+ *
+ * @param {number} imported - Count of rows accepted.
+ * @param {number} corrected - Count of accepted rows that had auto-corrections.
+ * @param {number} rejected - Count of rows skipped due to validation errors.
+ * @param {Array} sampleErrors - A few representative error result objects.
+ */
+function reportImportSummary(imported, corrected, rejected, sampleErrors) {
+  if (imported > 0) {
+    _rb('showToast')(tf('relation.import.summary', { imported, corrected, rejected }),
+      rejected > 0 ? 'warning' : 'success');
+  } else if (rejected > 0) {
+    _rb('showToast')(tf('relation.import.all_rejected', { rejected }), 'error');
+  }
+  if (rejected > 0 && sampleErrors && sampleErrors.length) {
+    const msgs = sampleErrors.slice(0, 5).map(r => r.message).filter(Boolean);
+    if (msgs.length) _rb('showToast')(msgs.join('\n'), 'error');
+  }
+}
 
 /**
  * Retrieves a named function from the global `window._rb` registry.
@@ -441,6 +483,9 @@ export function showImportDialog(st) {
 
     let ok = 0;
     const failures = [];
+    let correctedCount = 0;
+    let rejectedCount = 0;
+    const sampleErrors = [];
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
@@ -474,20 +519,38 @@ export function showImportDialog(st) {
         return;
       }
 
+      // Validate (and auto-correct) before routing the row to its source relations.
+      const vres = validateImportedRow(st, newRow);
+      if (vres.hasErrors) {
+        rejectedCount++;
+        if (sampleErrors.length < 5) sampleErrors.push(...vres.errors);
+        return;
+      }
+      if (vres.corrected) correctedCount++;
+
       const res = createVirtualRecord(st.relation, newRow);
       if (res && res.ok) ok++;
       else failures.push({ index: rowIdx + 1, reason: (res && res.reason) || 'unknown' });
     });
 
     const failed = failures.length;
-    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, column_mapping: importedMapping, virtual: true });
+    _rb('logOperation')(st, { op: 'import', count: ok, failed: failed, corrected: correctedCount, rejected: rejectedCount, column_mapping: importedMapping, virtual: true });
 
-    if (ok === 0) {
+    if (ok === 0 && rejectedCount > 0 && failed === 0) {
+      _rb('showToast')(tf('relation.import.all_rejected', { rejected: rejectedCount }), 'error');
+    } else if (ok === 0) {
       _rb('showToast')(t('relation.import.join_all_failed'), 'error');
-    } else if (failed > 0) {
-      _rb('showToast')(tf('relation.import.join_partial', { ok: ok, failed: failed }), 'warning');
+    } else if (failed > 0 || rejectedCount > 0) {
+      _rb('showToast')(tf('relation.import.join_partial', { ok: ok, failed: failed + rejectedCount }), 'warning');
     } else {
       _rb('showToast')(tf('relation.import.join_imported', { count: ok }), 'success');
+    }
+    if (correctedCount > 0) {
+      _rb('showToast')(tf('relation.import.summary_corrected', { corrected: correctedCount }), 'info');
+    }
+    if (rejectedCount > 0 && sampleErrors.length) {
+      const msgs = sampleErrors.slice(0, 5).map(r => r.message).filter(Boolean);
+      if (msgs.length) _rb('showToast')(msgs.join('\n'), 'error');
     }
 
     _rb('renderTable')(st);
@@ -568,11 +631,13 @@ export function showImportDialog(st) {
       return max;
     }, 0);
     let nextId = maxId + 1;
+    let correctedCount = 0;
+    let rejectedCount = 0;
+    const sampleErrors = [];
 
     currentTable.rows.forEach(srcRow => {
       const newRow = new Array(destCols.length).fill('');
       const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
-      if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
 
       columnMapping.forEach(({ srcIdx, destSelect }) => {
         const destCol = destSelect.value;
@@ -585,6 +650,19 @@ export function showImportDialog(st) {
         newRow[destIdx] = val;
       });
 
+      // Run the same severity-based validation as the manual save flows.
+      // Corrections are applied in place; rows with errors are skipped.
+      const vres = validateImportedRow(st, newRow);
+      if (vres.hasErrors) {
+        rejectedCount++;
+        if (sampleErrors.length < 5) sampleErrors.push(...vres.errors);
+        return;
+      }
+      if (vres.corrected) correctedCount++;
+
+      // Assign the id only after validation passes so ids stay contiguous.
+      if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
+
       st.relation.items.push(newRow);
       newItemsCount++;
     });
@@ -593,9 +671,11 @@ export function showImportDialog(st) {
     columnMapping.forEach(({ srcIdx, destSelect }) => {
       if (destSelect.value) importedMapping[currentTable.headers[srcIdx] || ('col_' + srcIdx)] = destSelect.value;
     });
-    const importedRecords = st.relation.items.slice(-newItemsCount).map(row => _rb('buildRowRecord')(st, row));
-    _rb('logOperation')(st, { op: 'import', count: newItemsCount, column_mapping: importedMapping, records: importedRecords });
-    _rb('showToast')(tf('relation.toast.imported', {count: newItemsCount}), 'success');
+    if (newItemsCount > 0) {
+      const importedRecords = st.relation.items.slice(-newItemsCount).map(row => _rb('buildRowRecord')(st, row));
+      _rb('logOperation')(st, { op: 'import', count: newItemsCount, corrected: correctedCount, rejected: rejectedCount, column_mapping: importedMapping, records: importedRecords });
+    }
+    reportImportSummary(newItemsCount, correctedCount, rejectedCount, sampleErrors);
     _rb('renderTable')(st);
     closeDialog();
   });
