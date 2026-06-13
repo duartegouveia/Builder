@@ -3055,6 +3055,27 @@ html.structure-touch-dragging .structure-columns-table tbody tr.dragging {
   color: var(--primary);
   vertical-align: middle;
 }
+.structure-unlink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--space-1);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted-foreground, var(--slate-400));
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.structure-unlink-btn:hover {
+  background: color-mix(in srgb, var(--destructive, #e11d48) 16%, transparent);
+  color: var(--destructive, #e11d48);
+}
 .structure-inline-name {
   font-weight: var(--font-semibold);
 }

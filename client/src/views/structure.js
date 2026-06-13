@@ -1980,6 +1980,34 @@ export function renderStructure(st = state) {
           mb.className = 'structure-badge structure-badge-member';
           mb.textContent = tf('relation.structure.member_badge', { group: rowInGroup });
           tdName2.appendChild(mb);
+          const unlinkBtn = document.createElement('button');
+          unlinkBtn.type = 'button';
+          unlinkBtn.className = 'structure-unlink-btn';
+          unlinkBtn.textContent = '⛌';
+          unlinkBtn.setAttribute('aria-label', t('relation.structure.remove_from_container') || 'Remove from container');
+          unlinkBtn.title = t('relation.structure.remove_from_container') || 'Remove from container';
+          unlinkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const colName = row.name;
+            const membershipChanged = setColInGroup(st, colName, '');
+            if (!membershipChanged) return;
+            const resolved = resolveAttColumns(st.relation.columns);
+            st.columnNames = resolved.names;
+            st.columnTypes = resolved.types;
+            st.columnAtts = resolved.atts;
+            buildColumnDependencies(st);
+            resolveGroupDynamicItems(st);
+            structureRows = buildStructureColumnRows(st);
+            pendingChanges = {};
+            selectedIdx = null;
+            editingIdx = null;
+            detailIdx = null;
+            render();
+            renderTable(st);
+            updateJsonOutput(st);
+            showToast(tf('relation.toast.field_unassigned', { col: colName }), 'success');
+          });
+          tdName2.appendChild(unlinkBtn);
         }
         if (rowContainerKind) {
           tr.title = t('relation.structure.drop_into_container');
