@@ -62,6 +62,7 @@ export const ALL_FILES_JS = [
   'core/demo.js',
   'core/filtering.js',
   'core/sorting.js',
+  'core/conditional.js',
   'ui/color-wheel.js',
   'ui/charts.js',
   'ui/menu-engine.js',

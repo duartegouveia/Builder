@@ -31,6 +31,7 @@ import { setPointerDeps, isPointerAtt, getPointerConfig, validatePointerTargets 
 import { setCorrelationDeps, initCorrelationConfig, calculateCorrelation, analyzeAllPairs } from './views/correlation.js';
 import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, calculateMatrix, initMultivariateView, updateMultivariateUI } from './views/matrix.js';
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
+import { setConditionalDeps } from './core/conditional.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId } from './core/associations.js';
 import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
@@ -1165,6 +1166,15 @@ setLookupDeps({
   getAssociationConfig: getAssociationConfig,
   resolveColumnKind: resolveColumnKind,
   isAttObject: isAttObject
+});
+
+setConditionalDeps({
+  all_entities: all_entities,
+  resolveLookupPath: resolveLookupPath,
+  isLookupAtt: isLookupAtt,
+  getLookupConfig: getLookupConfig,
+  formatValueForViewDisplay: formatValueForViewDisplay,
+  showToast: showToast
 });
 
 setAuditDeps({

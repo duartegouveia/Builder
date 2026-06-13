@@ -99,7 +99,8 @@ export const KNOWN_ATT_KEYS = new Set([
   'number', 'group', 'tabsheet', 'object', 'html', 'button', 'qr_code', 'gps',
   'credit_card', 'bank_account', 'regexp', 'guid', 'ulid',
   'fid', 'isbn_sites', 'code',
-  'in_group', 'filters', 'allow_new', 'allow_new_fast'
+  'in_group', 'filters', 'allow_new', 'allow_new_fast',
+  'showhide', 'setvalue'
 ]);
 /** @type {Set<string>|null} Lazily-initialized cache for known rel_options keys. */
 let _knownRelOptionsKeys = null;
@@ -227,6 +228,50 @@ export function checkRelationIntegrity(relation, path = 'root') {
   if (!hasId) {
     warnings.push({ path, severity: 'warning', msg: 'Nenhuma coluna do tipo "id" encontrada.' });
   }
+
+  // ShowHide / SetValue: validate that referenced columns exist.
+  const columnNameSet = new Set(columnNames);
+  /** @param {Array} list @param {string} colName @param {string} ctx @description Reports condition columns that do not exist. */
+  const checkConditionColumns = (list, colName, ctx) => {
+    if (!Array.isArray(list)) return;
+    list.forEach(cond => {
+      if (!cond || typeof cond !== 'object') return;
+      if (!cond.column) {
+        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${ctx}): condição sem "column".` });
+        return;
+      }
+      if (!columnNameSet.has(cond.column)) {
+        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" (${ctx}): condição refere coluna inexistente "${cond.column}".` });
+      }
+    });
+  };
+  columnKinds.forEach((kind, idx) => {
+    if (typeof kind !== 'object' || kind === null || !Array.isArray(kind.attribute_kind)) return;
+    const colName = columnNames[idx];
+    const sh = kind.showhide;
+    if (sh && typeof sh === 'object') {
+      checkConditionColumns(sh.conditions_and, colName, 'showhide AND');
+      checkConditionColumns(sh.conditions_or, colName, 'showhide OR');
+    }
+    const sv = kind.setvalue;
+    if (Array.isArray(sv)) {
+      sv.forEach((rule, ri) => {
+        if (!rule || typeof rule !== 'object') return;
+        checkConditionColumns(rule.conditions_and, colName, `setvalue[${ri}] AND`);
+        checkConditionColumns(rule.conditions_or, colName, `setvalue[${ri}] OR`);
+        if (Array.isArray(rule.actions)) {
+          rule.actions.forEach((action, ai) => {
+            if (!action || typeof action !== 'object') return;
+            if (!action.target) {
+              warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (setvalue[${ri}].actions[${ai}]): acção sem "target".` });
+            } else if (!columnNameSet.has(action.target)) {
+              issues.push({ path, severity: 'error', msg: `Coluna "${colName}" (setvalue[${ri}].actions[${ai}]): "target" refere coluna inexistente "${action.target}".` });
+            }
+          });
+        }
+      });
+    }
+  });
 
   const relationName = relation.name || '(sem nome)';
   columnKinds.forEach((kind, idx) => {

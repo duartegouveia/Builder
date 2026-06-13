@@ -2076,6 +2076,277 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       });
     }));
 
+    // ---- Conditional Visibility (ShowHide) + SetValue ----
+    const allColumnNames = st.columnNames.slice();
+
+    /**
+     * Builds an editor for a list of {column, value[]} conditions.
+     * @param {HTMLElement} parent - Container to append to.
+     * @param {Array} conditions - Initial condition list.
+     * @param {function(Array):void} onChange - Called with the rebuilt condition array on every edit.
+     */
+    const buildConditionListEditor = (parent, conditions, onChange) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'conditional-cond-list';
+      parent.appendChild(wrap);
+
+      const readAll = () => {
+        const out = [];
+        wrap.querySelectorAll('.conditional-cond-row').forEach(rowEl => {
+          const col = rowEl.querySelector('.conditional-cond-col').value;
+          const valRaw = rowEl.querySelector('.conditional-cond-val').value;
+          const value = valRaw.split(',').map(s => s.trim()).filter(s => s !== '');
+          if (col) out.push({ column: col, value });
+        });
+        return out;
+      };
+
+      const addRow = (cond) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'conditional-cond-row';
+        rowEl.style.cssText = 'display:flex;gap:4px;align-items:center;margin-bottom:4px;';
+
+        const colSel = document.createElement('select');
+        colSel.className = 'conditional-cond-col';
+        colSel.style.cssText = 'font-size:12px;flex:0 0 38%;';
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '—';
+        colSel.appendChild(emptyOpt);
+        allColumnNames.forEach(cn => {
+          const o = document.createElement('option');
+          o.value = cn;
+          o.textContent = cn;
+          if (cond && cond.column === cn) o.selected = true;
+          colSel.appendChild(o);
+        });
+
+        const valInput = document.createElement('input');
+        valInput.type = 'text';
+        valInput.className = 'conditional-cond-val';
+        valInput.style.cssText = 'font-size:12px;flex:1;';
+        valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
+        valInput.value = (cond && Array.isArray(cond.value)) ? cond.value.join(', ') : '';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '✕';
+        delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+        delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readAll()); });
+
+        colSel.addEventListener('change', () => onChange(readAll()));
+        valInput.addEventListener('input', () => onChange(readAll()));
+
+        rowEl.appendChild(colSel);
+        rowEl.appendChild(valInput);
+        rowEl.appendChild(delBtn);
+        wrap.appendChild(rowEl);
+      };
+
+      (Array.isArray(conditions) ? conditions : []).forEach(c => addRow(c));
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.textContent = '+ ' + (t('relation.conditional.add_condition') || 'Add condition');
+      addBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
+      addBtn.addEventListener('click', () => { addRow(null); onChange(readAll()); });
+      parent.appendChild(addBtn);
+    };
+
+    editor.appendChild(makeSection(t('relation.conditional.showhide_section') || 'Conditional Visibility', true, (body) => {
+      const sh = (currentAtt && currentAtt.showhide && typeof currentAtt.showhide === 'object') ? currentAtt.showhide : null;
+      const state = {
+        is_show: sh ? sh.is_show !== false : true,
+        conditions_and: sh && Array.isArray(sh.conditions_and) ? sh.conditions_and.slice() : [],
+        conditions_or: sh && Array.isArray(sh.conditions_or) ? sh.conditions_or.slice() : []
+      };
+
+      const commit = () => {
+        ensureChanges();
+        const hasConds = state.conditions_and.length > 0 || state.conditions_or.length > 0;
+        if (!hasConds && state.is_show === true) {
+          pendingChanges[idx].att.showhide = undefined;
+        } else {
+          pendingChanges[idx].att.showhide = {
+            is_show: state.is_show,
+            conditions_and: state.conditions_and,
+            conditions_or: state.conditions_or
+          };
+        }
+      };
+
+      makeField(body, t('relation.conditional.is_show') || 'Is Show (starts hidden, shows when met)', 'checkbox', state.is_show, (val) => {
+        state.is_show = val;
+        commit();
+      });
+
+      const andLabel = document.createElement('div');
+      andLabel.style.cssText = 'font-size:11px;font-weight:600;margin:6px 0 2px;';
+      andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND — all must match)';
+      body.appendChild(andLabel);
+      buildConditionListEditor(body, state.conditions_and, (arr) => { state.conditions_and = arr; commit(); });
+
+      const orLabel = document.createElement('div');
+      orLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
+      orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR — any must match)';
+      body.appendChild(orLabel);
+      buildConditionListEditor(body, state.conditions_or, (arr) => { state.conditions_or = arr; commit(); });
+    }));
+
+    editor.appendChild(makeSection(t('relation.conditional.setvalue_section') || 'Set Value Rules', true, (body) => {
+      const rulesInit = (currentAtt && Array.isArray(currentAtt.setvalue)) ? currentAtt.setvalue.map(r => ({
+        conditions_and: Array.isArray(r.conditions_and) ? r.conditions_and.slice() : [],
+        conditions_or: Array.isArray(r.conditions_or) ? r.conditions_or.slice() : [],
+        actions: Array.isArray(r.actions) ? r.actions.slice() : []
+      })) : [];
+      const state = { rules: rulesInit };
+
+      const commit = () => {
+        ensureChanges();
+        pendingChanges[idx].att.setvalue = state.rules.length > 0 ? state.rules : undefined;
+      };
+
+      const rulesWrap = document.createElement('div');
+      body.appendChild(rulesWrap);
+
+      const renderRules = () => {
+        rulesWrap.innerHTML = '';
+        state.rules.forEach((rule, ri) => {
+          const card = document.createElement('div');
+          card.style.cssText = 'border:1px solid var(--border,#ccc);border-radius:4px;padding:6px;margin-bottom:8px;';
+
+          const header = document.createElement('div');
+          header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
+          const hLabel = document.createElement('span');
+          hLabel.style.cssText = 'font-size:11px;font-weight:600;';
+          hLabel.textContent = (t('relation.conditional.rule') || 'Rule') + ' ' + (ri + 1);
+          const delRule = document.createElement('button');
+          delRule.type = 'button';
+          delRule.textContent = '✕';
+          delRule.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+          delRule.addEventListener('click', () => { state.rules.splice(ri, 1); commit(); renderRules(); });
+          header.appendChild(hLabel);
+          header.appendChild(delRule);
+          card.appendChild(header);
+
+          const andLabel = document.createElement('div');
+          andLabel.style.cssText = 'font-size:11px;margin:4px 0 2px;';
+          andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND)';
+          card.appendChild(andLabel);
+          buildConditionListEditor(card, rule.conditions_and, (arr) => { rule.conditions_and = arr; commit(); });
+
+          const orLabel = document.createElement('div');
+          orLabel.style.cssText = 'font-size:11px;margin:6px 0 2px;';
+          orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR)';
+          card.appendChild(orLabel);
+          buildConditionListEditor(card, rule.conditions_or, (arr) => { rule.conditions_or = arr; commit(); });
+
+          const actLabel = document.createElement('div');
+          actLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
+          actLabel.textContent = t('relation.conditional.actions') || 'Actions';
+          card.appendChild(actLabel);
+
+          const actWrap = document.createElement('div');
+          card.appendChild(actWrap);
+
+          const readActions = () => {
+            const out = [];
+            actWrap.querySelectorAll('.conditional-action-row').forEach(rowEl => {
+              const target = rowEl.querySelector('.conditional-action-target').value;
+              const action = rowEl.querySelector('.conditional-action-mode').value;
+              const valRaw = rowEl.querySelector('.conditional-action-val').value;
+              if (target) {
+                const obj = { target, action };
+                if (action === 'set') obj.value = valRaw;
+                out.push(obj);
+              }
+            });
+            return out;
+          };
+
+          const addActionRow = (action) => {
+            const rowEl = document.createElement('div');
+            rowEl.className = 'conditional-action-row';
+            rowEl.style.cssText = 'display:flex;gap:4px;align-items:center;margin-bottom:4px;';
+
+            const targetSel = document.createElement('select');
+            targetSel.className = 'conditional-action-target';
+            targetSel.style.cssText = 'font-size:12px;flex:0 0 36%;';
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = '—';
+            targetSel.appendChild(emptyOpt);
+            allColumnNames.forEach(cn => {
+              const o = document.createElement('option');
+              o.value = cn;
+              o.textContent = cn;
+              if (action && action.target === cn) o.selected = true;
+              targetSel.appendChild(o);
+            });
+
+            const modeSel = document.createElement('select');
+            modeSel.className = 'conditional-action-mode';
+            modeSel.style.cssText = 'font-size:12px;flex:0 0 22%;';
+            [['set', t('relation.conditional.action_set') || 'set'], ['clear', t('relation.conditional.action_clear') || 'clear']].forEach(([v, lbl]) => {
+              const o = document.createElement('option');
+              o.value = v;
+              o.textContent = lbl;
+              if (action && action.action === v) o.selected = true;
+              modeSel.appendChild(o);
+            });
+
+            const valInput = document.createElement('input');
+            valInput.type = 'text';
+            valInput.className = 'conditional-action-val';
+            valInput.style.cssText = 'font-size:12px;flex:1;';
+            valInput.placeholder = t('relation.conditional.value_placeholder') || 'value';
+            valInput.value = (action && action.value != null) ? String(action.value) : '';
+            const syncValDisabled = () => { valInput.disabled = modeSel.value === 'clear'; };
+            syncValDisabled();
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.textContent = '✕';
+            delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+            delBtn.addEventListener('click', () => { rowEl.remove(); rule.actions = readActions(); commit(); });
+
+            targetSel.addEventListener('change', () => { rule.actions = readActions(); commit(); });
+            modeSel.addEventListener('change', () => { syncValDisabled(); rule.actions = readActions(); commit(); });
+            valInput.addEventListener('input', () => { rule.actions = readActions(); commit(); });
+
+            rowEl.appendChild(targetSel);
+            rowEl.appendChild(modeSel);
+            rowEl.appendChild(valInput);
+            rowEl.appendChild(delBtn);
+            actWrap.appendChild(rowEl);
+          };
+
+          (Array.isArray(rule.actions) ? rule.actions : []).forEach(a => addActionRow(a));
+
+          const addActBtn = document.createElement('button');
+          addActBtn.type = 'button';
+          addActBtn.textContent = '+ ' + (t('relation.conditional.add_action') || 'Add action');
+          addActBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
+          addActBtn.addEventListener('click', () => { addActionRow(null); rule.actions = readActions(); commit(); });
+          card.appendChild(addActBtn);
+
+          rulesWrap.appendChild(card);
+        });
+      };
+      renderRules();
+
+      const addRuleBtn = document.createElement('button');
+      addRuleBtn.type = 'button';
+      addRuleBtn.textContent = '+ ' + (t('relation.conditional.add_rule') || 'Add rule');
+      addRuleBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;';
+      addRuleBtn.addEventListener('click', () => {
+        state.rules.push({ conditions_and: [], conditions_or: [], actions: [] });
+        commit();
+        renderRules();
+      });
+      body.appendChild(addRuleBtn);
+    }));
+
     const kindSpecificKinds = ['select', 'radio', 'range', 'pointer', 'association'];
     if (kindSpecificKinds.includes(currentKind)) {
       editor.appendChild(makeSection('Kind-specific (' + currentKind + ')', false, (body) => {

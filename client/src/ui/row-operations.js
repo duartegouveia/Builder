@@ -22,6 +22,7 @@ import {
   collectDatapotState,
   recordDatapotSets
 } from './datapot-panel.js';
+import { initConditionalRules } from '../core/conditional.js';
 
 /**
  * Injects the shared DataPot panel + per-attribute carets into a freshly
@@ -705,6 +706,9 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown) {
       html += `</div>`;
     }
   }
+  if (html && html.indexOf('data-field-col=') === -1) {
+    html = html.replace('class="row-field', `data-field-col="${colIdx}" class="row-field`);
+  }
   return html;
 }
 
@@ -737,7 +741,7 @@ function generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown, _visite
   const displayName = getAttFullName(st, colIdx);
   const showLabel = att.show_label !== false;
 
-  var html = '<div class="att-group-container att-group-' + orientation + '">';
+  var html = '<div class="att-group-container att-group-' + orientation + '" data-field-col="' + colIdx + '">';
   if (showLabel) {
     html += '<div class="att-group-label">' + escapeHtml(displayName) + '</div>';
   }
@@ -2942,6 +2946,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     initRelationFieldsInContainer(container, st, defaultRow, 'edit');
     initFileFieldsInContainer(container, st, defaultRow, 'edit');
     initLookupDependencyListeners(container, st, defaultRow);
+    initConditionalRules(container, st, defaultRow);
     const _datapotAttrs = injectDatapotUi(container, st);
 
     /** @function clearForm @description Resets all form inputs to their default/empty values. Handles each type specifically: associations get empty relation, pointers get empty pointer, multi-value editors get empty arrays, i18n/object editors get empty objects, boolean unchecks, selects reset to index 0, radios uncheck all, and text inputs clear. */
@@ -3447,6 +3452,7 @@ export function showRowEditDialog(st, rowIdx) {
     initRelationFieldsInContainer(container, st, row, 'edit');
     initFileFieldsInContainer(container, st, row, 'edit');
     initLookupDependencyListeners(container, st, row);
+    initConditionalRules(container, st, row);
     const _datapotAttrs = injectDatapotUi(container, st);
 
     const idColIdx = st.columnTypes.findIndex(t => t === 'id');
