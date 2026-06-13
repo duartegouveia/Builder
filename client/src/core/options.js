@@ -168,6 +168,69 @@ export function getColumnOptions(st, colName) {
 }
 
 /**
+ * Resolves the set of value options a column offers for a conditional rule's
+ * value picker. The result drives whether the rule editor shows a dropdown
+ * (when options are returned) or a free-text field (when `null` is returned).
+ *
+ * Resolution order:
+ * - boolean columns → fixed `true`/`false` choices (labels via `deps.t`)
+ * - select/radio (and any column with defined options) → its option keys
+ * - lookup columns → distinct non-empty values already present in the data
+ * - everything else → `null` (free text)
+ *
+ * @param {Object} st - Relation state (uses columnNames, columnTypes, relation.items).
+ * @param {string} colName - The column to resolve options for.
+ * @param {Object} [deps] - Injected accessors to avoid import cycles.
+ * @param {function(Object, number):(Object|null)} [deps.getAtt] - Returns the att config for a column index.
+ * @param {function(Object):boolean} [deps.isLookupAtt] - True when an att is a lookup kind.
+ * @param {function(string):string} [deps.t] - Translation function for boolean labels.
+ * @returns {Array<{value: string, label: string}>|null} Option list, or `null` for free text.
+ */
+export function getValueOptionsForColumn(st, colName, deps = {}) {
+  if (!st || !Array.isArray(st.columnNames)) return null;
+  const getAtt = typeof deps.getAtt === 'function' ? deps.getAtt : null;
+  const isLookupAtt = typeof deps.isLookupAtt === 'function' ? deps.isLookupAtt : null;
+  const t = typeof deps.t === 'function' ? deps.t : (k) => k;
+
+  const colIdx = st.columnNames.indexOf(colName);
+  if (colIdx < 0) return null;
+  const type = st.columnTypes ? st.columnTypes[colIdx] : undefined;
+  const att = getAtt ? getAtt(st, colIdx) : null;
+
+  if (type === 'boolean') {
+    return [
+      { value: 'true', label: t('relation.common.yes') },
+      { value: 'false', label: t('relation.common.no') }
+    ];
+  }
+
+  const opts = getColumnOptions(st, colName) || {};
+  const keys = Object.keys(opts);
+  if (keys.length) {
+    return keys.map(k => {
+      const lbl = opts[k];
+      return { value: k, label: (lbl != null && String(lbl) !== '') ? String(lbl) : k };
+    });
+  }
+
+  if (att && isLookupAtt && isLookupAtt(att)) {
+    const seen = new Set();
+    const out = [];
+    (st.relation?.items || []).forEach(rowArr => {
+      const v = rowArr[colIdx];
+      if (v === null || v === undefined || v === '') return;
+      const key = String(v);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ value: key, label: key });
+    });
+    if (out.length) return out;
+  }
+
+  return null;
+}
+
+/**
  * Resolves raw option values for display, handling i18n objects and array values.
  *
  * Supports three value formats:

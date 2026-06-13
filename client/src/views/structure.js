@@ -9,6 +9,7 @@ import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
+import { getValueOptionsForColumn as getValueOptionsForColumnImpl } from '../core/options.js';
 
 /** @const {number} Hold time (ms) before a structure-row touch becomes a drag. */
 const TOUCH_DRAG_LONG_PRESS_MS = 400;
@@ -3574,44 +3575,12 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
      * @param {string} colName - Column name.
      * @returns {Array<{value:string,label:string}>|null}
      */
-    const getValueOptionsForColumn = (colName) => {
-      const colIdx = st.columnNames.indexOf(colName);
-      if (colIdx < 0) return null;
-      const type = st.columnTypes[colIdx];
-      const att = getAtt(st, colIdx);
-
-      if (type === 'boolean') {
-        return [
-          { value: 'true', label: t('relation.common.yes') },
-          { value: 'false', label: t('relation.common.no') }
-        ];
-      }
-
-      const opts = getColumnOptionsDep(st, colName) || {};
-      const keys = Object.keys(opts);
-      if (keys.length) {
-        return keys.map(k => {
-          const lbl = opts[k];
-          return { value: k, label: (lbl != null && String(lbl) !== '') ? String(lbl) : k };
-        });
-      }
-
-      if (att && isLookupAttDep(att)) {
-        const seen = new Set();
-        const out = [];
-        (st.relation?.items || []).forEach(rowArr => {
-          const v = rowArr[colIdx];
-          if (v === null || v === undefined || v === '') return;
-          const key = String(v);
-          if (seen.has(key)) return;
-          seen.add(key);
-          out.push({ value: key, label: key });
-        });
-        if (out.length) return out;
-      }
-
-      return null;
-    };
+    const getValueOptionsForColumn = (colName) =>
+      getValueOptionsForColumnImpl(st, colName, {
+        getAtt,
+        isLookupAtt: isLookupAttDep,
+        t
+      });
 
     /**
      * Builds an editor for a list of {column, value[]} conditions.
