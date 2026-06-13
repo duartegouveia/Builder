@@ -12,7 +12,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { keyboardKeys, searchGlass, transliterate, team } from './_illustrations.js';
+import { keyboardKeys, searchGlass, transliterate, keyboardTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -347,8 +347,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros antes de abrir a ferramenta.', en: 'Set clear roles before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        svg: keyboardTeam,
+        alt: { pt: 'Três pessoas, cada uma a escrever num alfabeto diferente.', en: 'Three people, each writing in a different script.' },
         caption: { pt: 'Cada equipa escreve num alfabeto diferente.', en: 'Each team writes in a different script.' },
       },
       seconds: 120,

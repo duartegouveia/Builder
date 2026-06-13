@@ -105,12 +105,6 @@ export const sortFilter = svg(
   '<circle cx="176" cy="138" r="4" fill="var(--primary)"/>'
 );
 
-/** Three people around a shared base line (group work). */
-export const team = svg(
-  '<path d="M40 134 q80 -30 160 0" fill="none" stroke="var(--border)" stroke-width="2"/>' +
-  person(72, 86, false) + person(168, 86, false) + person(120, 66, true)
-);
-
 /* ---------------------------------------------------- Virtual Keyboard set */
 
 /** A keyboard whose keys carry Unicode glyphs, some highlighted. */
@@ -166,6 +160,17 @@ export const transliterate = svg(
   '<path d="M146 72 l13 8 l-13 8 z" fill="var(--primary)"/>' +
   '<rect x="166" y="52" width="64" height="56" rx="10" fill="var(--primary)"/>' +
   '<text x="198" y="88" text-anchor="middle" font-size="22" fill="#ffffff" font-family="inherit">\u03b1\u03b2\u03b3</text>'
+);
+
+/** Three figures, each writing in a different script (Latin / Greek / Han). */
+export const keyboardTeam = svg(
+  person(56, 72, false) + person(120, 66, true) + person(184, 72, false) +
+  '<circle cx="56" cy="36" r="14" fill="var(--primary)" opacity="0.16" stroke="var(--primary)" stroke-width="2"/>' +
+  '<text x="56" y="42" text-anchor="middle" font-size="14" fill="var(--primary)" font-family="inherit">A</text>' +
+  '<circle cx="120" cy="30" r="14" fill="var(--primary)"/>' +
+  '<text x="120" y="36" text-anchor="middle" font-size="14" fill="#ffffff" font-family="inherit">\u03b1</text>' +
+  '<circle cx="184" cy="36" r="14" fill="var(--primary)" opacity="0.16" stroke="var(--primary)" stroke-width="2"/>' +
+  '<text x="184" y="42" text-anchor="middle" font-size="14" fill="var(--primary)" font-family="inherit">\u6587</text>'
 );
 
 /* ------------------------------------------------------------- Agenda set */
@@ -228,6 +233,33 @@ export const multiCalendar = svg(
   '<circle cx="119" cy="92" r="16" fill="var(--primary)"/>' +
   '<path d="M119 82 l3.4 6.9 l7.6 1.1 l-5.5 5.4 l1.3 7.6 l-6.8 -3.6 l-6.8 3.6 l1.3 -7.6 l-5.5 -5.4 l7.6 -1.1 z" fill="#ffffff"/>'
 );
+
+/** Three figures, each over a mini calendar marking a different date/system. */
+export const agendaTeam = (function () {
+  function miniCal(x, hotR, hotC) {
+    let cells = '';
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cx = x + 6 + c * 16;
+        const cy = 88 + r * 14;
+        const hot = r === hotR && c === hotC;
+        cells +=
+          '<rect x="' + cx + '" y="' + cy + '" width="12" height="10" rx="2" fill="' +
+          (hot ? 'var(--primary)' : 'var(--bg-subtle)') + '" stroke="' +
+          (hot ? 'var(--primary)' : 'var(--border)') + '" stroke-width="1"/>';
+      }
+    }
+    return (
+      '<rect x="' + x + '" y="68" width="58" height="62" rx="8" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="2"/>' +
+      '<path d="M' + x + ' 78 a8 8 0 0 1 8 -10 h42 a8 8 0 0 1 8 10 v4 h-58 z" fill="var(--primary)"/>' +
+      cells
+    );
+  }
+  return svg(
+    person(50, 24, false) + person(120, 18, true) + person(190, 24, false) +
+    miniCal(22, 0, 1) + miniCal(91, 1, 2) + miniCal(160, 2, 0)
+  );
+})();
 
 /* ------------------------------------------- Advanced Relation Builder set */
 
@@ -595,13 +627,14 @@ export const errorTeam = svg(
 export const ILLUSTRATIONS = {
   dataTable,
   sortFilter,
-  team,
   keyboardKeys,
   searchGlass,
   transliterate,
+  keyboardTeam,
   calendarGrid,
   drilldown,
   multiCalendar,
+  agendaTeam,
   pivotTable,
   accessControl,
   formulaFlow,

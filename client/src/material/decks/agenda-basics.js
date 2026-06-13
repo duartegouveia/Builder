@@ -13,7 +13,7 @@
  */
 
 import { buildTopicDecks } from './_method.js';
-import { calendarGrid, drilldown, multiCalendar, team } from './_illustrations.js';
+import { calendarGrid, drilldown, multiCalendar, agendaTeam } from './_illustrations.js';
 
 /** Shared topic definition (same for all four methods). */
 const BASE = {
@@ -353,8 +353,8 @@ const grupo = {
       },
       method: { pt: 'Defina papéis claros e a data comum antes de abrir a ferramenta.', en: 'Set clear roles and the common date before opening the tool.' },
       image: {
-        svg: team,
-        alt: { pt: 'Três pessoas a trabalhar em equipa.', en: 'Three people working as a team.' },
+        svg: agendaTeam,
+        alt: { pt: 'Três pessoas, cada uma com um calendário diferente.', en: 'Three people, each with a different calendar.' },
         caption: { pt: 'Cada equipa analisa um calendário diferente.', en: 'Each team analyses a different calendar.' },
       },
       seconds: 120,
