@@ -7,7 +7,7 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
-import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices } from '../core/virtual-relations.js';
+import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices, describeVirtualJoinKeyEdit } from '../core/virtual-relations.js';
 import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
 import { evaluateRow, evaluateSingleColumn, SEVERITY } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
@@ -4113,6 +4113,117 @@ function showIsADeleteChoiceDialog({ message, onDeleteOnly, onCascade, onDetach 
 }
 
 /**
+ * @function describeJoinKeyPairs
+ * @description Builds a human-readable "{count} in {relation}" list of the linked
+ * records affected by a join-key edit, joining the per-pair descriptions with
+ * commas. Used by the join-key confirmation dialog message.
+ * @param {Array<{relationName:string, recordCount:number}>} pairs
+ * @returns {string}
+ */
+function describeJoinKeyPairs(pairs) {
+  return (pairs || [])
+    .map(p => tf('relation.virtual.joinkey_confirm_record', { count: p.recordCount, relation: p.relationName }))
+    .join(', ');
+}
+
+/**
+ * @function showJoinKeyEditChoiceDialog
+ * @description Confirmation dialog shown before an edit to a JOIN-KEY cell (a
+ * column a join was built on) is written. It lists the linked records that will
+ * be updated to keep the join consistent and lets the user:
+ *   - cascade: update the linked record(s) so the join keeps matching;
+ *   - break: proceed without cascading (the link may go stale);
+ *   - cancel: abort, writing nothing.
+ * When NO counterpart can be updated (cascadable === false, breaks === true) the
+ * cascade option is meaningless, so only a "continue anyway / cancel" choice is
+ * offered (proceeding routes through onBreak). Mirrors the styling of
+ * `showIsADeleteChoiceDialog`.
+ * @param {{cascadable:boolean, breaks:boolean, pairs:Array<Object>}} info -
+ *   Result of `describeVirtualJoinKeyEdit` (or a combined equivalent).
+ * @param {Object} cfg
+ * @param {Function} cfg.onCascade - Called to update the linked records (cascade).
+ * @param {Function} cfg.onBreak - Called to proceed without updating linked records.
+ * @param {Function} [cfg.onCancel] - Called when the user cancels.
+ */
+function showJoinKeyEditChoiceDialog(info, { onCascade, onBreak, onCancel }) {
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  overlay.setAttribute('data-testid', 'joinkey-confirm-overlay');
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+  const msg = document.createElement('p');
+  msg.className = 'confirm-dialog-message';
+  const records = describeJoinKeyPairs(info.pairs);
+  msg.textContent = info.cascadable
+    ? tf('relation.virtual.joinkey_confirm_cascade_msg', { records })
+    : tf('relation.virtual.joinkey_confirm_break_msg', { records });
+  dialog.appendChild(msg);
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'confirm-dialog-buttons';
+  btnRow.style.flexWrap = 'wrap';
+  const mkBtn = (cls, label, testid, handler) => {
+    const b = document.createElement('button');
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-testid', testid);
+    b.addEventListener('click', () => { overlay.remove(); if (handler) handler(); });
+    return b;
+  };
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-outline';
+  cancelBtn.textContent = t('relation.common.cancel');
+  cancelBtn.setAttribute('data-testid', 'button-joinkey-cancel');
+  cancelBtn.addEventListener('click', () => { overlay.remove(); if (onCancel) onCancel(); });
+  btnRow.appendChild(cancelBtn);
+
+  let focusBtn;
+  if (info.cascadable) {
+    // Some counterpart is editable: offer both cascade and break.
+    btnRow.appendChild(mkBtn('btn btn-outline', t('relation.virtual.joinkey_btn_break'), 'button-joinkey-break', onBreak));
+    focusBtn = mkBtn('btn btn-primary', t('relation.virtual.joinkey_btn_cascade'), 'button-joinkey-cascade', onCascade);
+    btnRow.appendChild(focusBtn);
+  } else {
+    // Nothing can be cascaded: the only way forward breaks the link.
+    focusBtn = mkBtn('btn btn-danger', t('relation.virtual.joinkey_btn_break_only'), 'button-joinkey-break', onBreak);
+    btnRow.appendChild(focusBtn);
+  }
+
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  if (focusBtn) focusBtn.focus();
+}
+
+/**
+ * @function combineJoinKeyInfos
+ * @description Merges several `describeVirtualJoinKeyEdit` results (one per changed
+ * join-key column) into a single info object for one consolidated confirmation
+ * dialog. Pairs are de-duplicated by relation + source column (keeping the largest
+ * record count); `cascadable`/`breaks` are OR-ed across all infos.
+ * @param {Array<Object>} infos
+ * @returns {{isJoinKey:boolean, cascadable:boolean, breaks:boolean, pairs:Array<Object>}}
+ */
+function combineJoinKeyInfos(infos) {
+  const out = { isJoinKey: false, cascadable: false, breaks: false, pairs: [] };
+  const byKey = new Map();
+  (infos || []).forEach(info => {
+    if (!info || !info.isJoinKey) return;
+    out.isJoinKey = true;
+    if (info.cascadable) out.cascadable = true;
+    if (info.breaks) out.breaks = true;
+    (info.pairs || []).forEach(p => {
+      const key = p.relationName + '\u0000' + p.sourceColName;
+      const prev = byKey.get(key);
+      if (!prev || p.recordCount > prev.recordCount) byKey.set(key, p);
+    });
+  });
+  out.pairs = Array.from(byKey.values());
+  return out;
+}
+
+/**
  * @function buildVirtualSegmentChoicePanel
  * @description For a virtual (editable join) relation's new-record form, builds a panel that lets the
  * user pick, per source segment, whether to "create new" or "use existing" and (for existing) choose
@@ -5905,62 +6016,96 @@ export function showRowEditDialog(st, rowIdx) {
               }
             }
           });
+          // The steps that run AFTER the row's values are committed (is-a panel,
+          // datapot, render, close). Shared by the virtual and non-virtual paths
+          // and deferred behind the join-key confirmation dialog when needed.
+          const finishSave = () => {
+            if (_isaPanel && _deps.saveIsAEditPanel) {
+              _deps.saveIsAEditPanel(container, st, targetRowIdx);
+            }
+            updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
+            if (_datapotAttrs && _datapotAttrs.length > 0) {
+              try {
+                const dpState = collectDatapotState(container, _datapotAttrs);
+                const recId = idColIdx !== -1 ? st.relation.items[targetRowIdx][idColIdx] : targetRowIdx;
+                recordDatapotSets(st, recId, st.relation.items[targetRowIdx], _datapotAttrs, dpState, (err) => {
+                  showToast('DataPot: ' + err.message, 'warning');
+                });
+              } catch (_) { /* swallow — record save already succeeded */ }
+            }
+            renderTable(st);
+            outputRelationState(st);
+            closeRowOperationPanel(st);
+            showToast(t('relation.toast.record_saved'), 'success');
+          };
+
           if (isVirtualRelation(st.relation)) {
             // Route each changed cell back to its source record; warn on shared
-            // impact and on join-key changes (cascaded or broken).
-            let maxImpact = 0;
-            const touchedRelations = new Set();
-            const cascadeRelations = new Set();
-            let cascadeCount = 0;
-            let joinKeyBroke = false;
-            const breakRelations = new Set();
-            Object.keys(changes).forEach(cName => {
-              const ci = st.columnNames.indexOf(cName);
-              if (ci < 0) return;
-              const impact = countVirtualSharedImpact(st.relation, targetRowIdx, ci);
-              const res = writeBackVirtualCell(st.relation, targetRowIdx, ci, changes[cName].new);
-              if (res.ok && res.relationName) {
-                touchedRelations.add(res.relationName);
-                if (impact > maxImpact) maxImpact = impact;
-                if (res.joinKey) {
-                  cascadeCount += (res.joinKeyCascaded || 0);
-                  (res.joinKeyRelations || []).forEach(r => cascadeRelations.add(r));
-                  if (res.joinKeyBroke) { joinKeyBroke = true; (res.joinKeyRelations || []).forEach(r => breakRelations.add(r)); breakRelations.add(res.relationName); }
+            // impact and on join-key changes (cascaded or broken). `cascade`
+            // controls whether join-key edits propagate into the linked records.
+            const applyVirtualWrites = (cascade) => {
+              let maxImpact = 0;
+              const touchedRelations = new Set();
+              const cascadeRelations = new Set();
+              let cascadeCount = 0;
+              let joinKeyBroke = false;
+              const breakRelations = new Set();
+              Object.keys(changes).forEach(cName => {
+                const ci = st.columnNames.indexOf(cName);
+                if (ci < 0) return;
+                const impact = countVirtualSharedImpact(st.relation, targetRowIdx, ci);
+                const res = writeBackVirtualCell(st.relation, targetRowIdx, ci, changes[cName].new, { cascadeJoinKeys: cascade });
+                if (res.ok && res.relationName) {
+                  touchedRelations.add(res.relationName);
+                  if (impact > maxImpact) maxImpact = impact;
+                  if (res.joinKey) {
+                    cascadeCount += (res.joinKeyCascaded || 0);
+                    (res.joinKeyRelations || []).forEach(r => cascadeRelations.add(r));
+                    if (res.joinKeyBroke) { joinKeyBroke = true; (res.joinKeyRelations || []).forEach(r => breakRelations.add(r)); breakRelations.add(res.relationName); }
+                  }
                 }
+              });
+              if (maxImpact > 1) {
+                showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
               }
-            });
-            if (maxImpact > 1) {
-              showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
+              if (cascadeCount > 0) {
+                showToast(tf('relation.virtual.joinkey_cascade', { count: cascadeCount, relation: Array.from(cascadeRelations).join(', ') }), 'info');
+              }
+              if (joinKeyBroke) {
+                showToast(tf('relation.virtual.joinkey_break', { relation: Array.from(breakRelations).join(', ') }), 'warning');
+              }
+            };
+
+            // Detect join-key edits among the changed cells and, if any, confirm
+            // before writing so the user can cascade, break, or cancel.
+            const jkInfos = Object.keys(changes).map(cName => {
+              const ci = st.columnNames.indexOf(cName);
+              return ci < 0 ? null : describeVirtualJoinKeyEdit(st.relation, targetRowIdx, ci);
+            }).filter(info => info && info.isJoinKey);
+
+            if (jkInfos.length > 0) {
+              const combined = combineJoinKeyInfos(jkInfos);
+              showJoinKeyEditChoiceDialog(combined, {
+                onCascade: () => { applyVirtualWrites(true); finishSave(); },
+                onBreak: () => { applyVirtualWrites(false); finishSave(); },
+                onCancel: () => {
+                  // Abort the save: restore the row + lookups and re-render.
+                  const tgt = st.relation.items[targetRowIdx];
+                  for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
+                  lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
+                  renderTable(st);
+                },
+              });
+              return;
             }
-            if (cascadeCount > 0) {
-              showToast(tf('relation.virtual.joinkey_cascade', { count: cascadeCount, relation: Array.from(cascadeRelations).join(', ') }), 'info');
-            }
-            if (joinKeyBroke) {
-              showToast(tf('relation.virtual.joinkey_break', { relation: Array.from(breakRelations).join(', ') }), 'warning');
-            }
+            applyVirtualWrites(true);
           } else if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
             stampAuditFields(st, st.relation.items[targetRowIdx], false);
             const logEntry = { op: 'edit_row', id: rowId, changes };
             if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
             logOperation(st, logEntry);
           }
-          if (_isaPanel && _deps.saveIsAEditPanel) {
-            _deps.saveIsAEditPanel(container, st, targetRowIdx);
-          }
-          updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
-          if (_datapotAttrs && _datapotAttrs.length > 0) {
-            try {
-              const dpState = collectDatapotState(container, _datapotAttrs);
-              const recId = idColIdx !== -1 ? st.relation.items[targetRowIdx][idColIdx] : targetRowIdx;
-              recordDatapotSets(st, recId, st.relation.items[targetRowIdx], _datapotAttrs, dpState, (err) => {
-                showToast('DataPot: ' + err.message, 'warning');
-              });
-            } catch (_) { /* swallow — record save already succeeded */ }
-          }
-          renderTable(st);
-          outputRelationState(st);
-          closeRowOperationPanel(st);
-          showToast(t('relation.toast.record_saved'), 'success');
+          finishSave();
         });
       }
     }, 0);
@@ -6363,14 +6508,29 @@ export function updateRelationFromInput(input, stArg) {
 
   // Virtual (editable join) relation: route the edit back to the source record.
   if (isVirtualRelation(st.relation)) {
-    const impact = countVirtualSharedImpact(st.relation, rowIdx, colIdx);
-    const res = writeBackVirtualCell(st.relation, rowIdx, colIdx, value);
-    if (!res.ok) {
-      input.value = st.relation.items[rowIdx][colIdx];
+    const commit = (opts) => {
+      const impact = countVirtualSharedImpact(st.relation, rowIdx, colIdx);
+      const res = writeBackVirtualCell(st.relation, rowIdx, colIdx, value, opts);
+      if (!res.ok) {
+        input.value = st.relation.items[rowIdx][colIdx];
+        return;
+      }
+      notifyVirtualWriteback(res, impact);
+      renderTable(st);
+    };
+    // Editing a join key would change which records the two sides match on, so
+    // confirm before writing: cascade into the linked record(s), proceed without
+    // cascading (break the link), or cancel and restore the cell.
+    const jkInfo = describeVirtualJoinKeyEdit(st.relation, rowIdx, colIdx);
+    if (jkInfo.isJoinKey) {
+      showJoinKeyEditChoiceDialog(jkInfo, {
+        onCascade: () => commit(),
+        onBreak: () => commit({ cascadeJoinKeys: false }),
+        onCancel: () => { renderTable(st); },
+      });
       return;
     }
-    notifyVirtualWriteback(res, impact);
-    renderTable(st);
+    commit();
     return;
   }
 

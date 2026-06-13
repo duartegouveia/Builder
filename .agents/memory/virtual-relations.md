@@ -67,6 +67,17 @@ UI warns. Opts `{cascadeJoinKeys:false}` suppresses. `describeVirtualJoinKeyEdit
 is the pure pre-write inspector. Cascade logs `virtual_writeback` with
 `joinKeyCascade:true`.
 
+**Confirm-before-cascade (UX gate):** a join-key edit must ASK first, not silently
+cascade. Both write paths in row-operations (`updateRelationFromInput` inline, and
+the edit-dialog save) call `describeVirtualJoinKeyEdit` and, when `isJoinKey`, open
+`showJoinKeyEditChoiceDialog` (3-way: cascade / proceed-without-cascading=break /
+cancel; break-only + cancel when `cascadable:false`). The dialog defers the actual
+write behind its callbacks; cancel must restore (inline: re-render; dialog: restore
+originalRow + lookupRestores then re-render). The dialog save consolidates several
+changed join-key cols into one prompt via `combineJoinKeyInfos`. **Gotcha for tests:**
+number cells round-trip through a typed-cell `{error,input,value}` object, so a
+non-join-key write-back assertion must unwrap `.value`.
+
 **Overwrite warning (import upsert):** `previewVirtualUpdate(rel, virtualRow,
 segmentChoices)` is a pure, no-mutation twin of the `{mode:'match',update:true}`
 branch — same skip rules (id, match key, null/unmapped, equal values) — returning
