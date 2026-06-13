@@ -92,6 +92,49 @@ test('resolving against a built-in adds an info note naming the entity', () => {
   assert.ok(note, 'should add an info note that "account" came from the built-in catalog');
 });
 
+test('the info note names the specific catalog (CDM) the match came from', () => {
+  const result = validateModel({ relations: [ordersReferencing('owner')] });
+  const rel = result.relacoes[0];
+  const note = rel.informacoes.find((i) => /"account"/.test(i.mensagem));
+  assert.ok(note, 'an info note for "account" should exist');
+  assert.match(note.mensagem, /CDM applicationCommon/, 'names the CDM catalog specifically');
+  assert.doesNotMatch(
+    note.mensagem,
+    /CDM, exemplos ou schema\.org/,
+    'should no longer lump all catalogs together',
+  );
+});
+
+/** A relation that associates to the built-in schema.org `Person` entity. */
+function teamReferencingPerson() {
+  return {
+    pot: 'relation',
+    name: 'my_team',
+    columns: {
+      id: 'id',
+      lead: {
+        name: 'lead',
+        attribute_kind: ['association'],
+        association: {
+          counterparts: [
+            { counterpart_entity: 'Person', counterpart_association_att: 'does_not_exist' },
+          ],
+        },
+      },
+    },
+    items: [],
+  };
+}
+
+test('a schema.org match is labeled schema.org, not CDM', () => {
+  const result = validateModel({ relations: [teamReferencingPerson()] });
+  const rel = result.relacoes[0];
+  const note = rel.informacoes.find((i) => /"Person"/.test(i.mensagem));
+  assert.ok(note, 'an info note for "Person" should exist');
+  assert.match(note.mensagem, /schema\.org/, 'names the schema.org catalog specifically');
+  assert.doesNotMatch(note.mensagem, /CDM applicationCommon/, 'not attributed to CDM');
+});
+
 test('the built-in info note adds no errors/warnings', () => {
   const result = validateModel({ relations: [ordersReferencing('owner')] });
   const rel = result.relacoes[0];

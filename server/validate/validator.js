@@ -8,7 +8,7 @@
  */
 
 import { configureIntegrityGlobals, checkRelationIntegrity } from './harness.js';
-import { getBuiltinEntities } from './builtin-entities.js';
+import { getBuiltinEntities, getBuiltinSourceLabel } from './builtin-entities.js';
 
 /**
  * Normalizes the request payload into a flat array of relation objects.
@@ -137,10 +137,11 @@ function builtinReferenceNotes(rel, submittedNames, builtinMap) {
   for (const name of refs) {
     if (submittedNames.has(name)) continue;
     if (!(name in builtinMap)) continue;
+    const source = getBuiltinSourceLabel(name) || 'CDM, exemplos ou schema.org';
     notes.push({
       caminho: 'root',
       mensagem: `A referência à entidade "${name}" foi resolvida pelo catálogo de entidades ` +
-        `incorporadas (built-in: CDM, exemplos ou schema.org), e não por uma relation enviada. ` +
+        `incorporadas (built-in: ${source}), e não por uma relation enviada. ` +
         `Se esperava uma relation sua com este nome, verifique se não há colisão de nomes.`,
     });
   }
