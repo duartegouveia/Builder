@@ -57,8 +57,11 @@ export function showConfirmDialog(message, onConfirm, options = {}) {
  * @param {string} message - Toast message text
  * @param {string} [type='info'] - Toast type ('info', 'success', 'error', 'warning')
  * @param {number} [duration=3000] - Auto-dismiss duration in milliseconds
+ * @param {object} [options] - Optional action button config
+ * @param {string} [options.actionLabel] - Label for an inline action button (e.g. "Undo")
+ * @param {Function} [options.onAction] - Callback invoked when the action button is clicked; the toast is dismissed afterward
  */
-export function showToast(message, type = 'info', duration = 3000) {
+export function showToast(message, type = 'info', duration = 3000, options = {}) {
   let container = document.querySelector('.toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -72,6 +75,17 @@ export function showToast(message, type = 'info', duration = 3000) {
   const msgSpan = document.createElement('span');
   msgSpan.textContent = message;
   toast.appendChild(msgSpan);
+
+  if (options && options.actionLabel && typeof options.onAction === 'function') {
+    const actionBtn = document.createElement('button');
+    actionBtn.className = 'toast-action';
+    actionBtn.textContent = options.actionLabel;
+    actionBtn.addEventListener('click', () => {
+      options.onAction();
+      removeToast(toast);
+    });
+    toast.appendChild(actionBtn);
+  }
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'toast-close';

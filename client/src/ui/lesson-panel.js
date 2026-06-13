@@ -525,6 +525,14 @@ function pushProgressToServer() {
  * The server reset is per-user — only this learner's record is wiped.
  */
 function resetMyProgress(panel, st) {
+  // Capture a pre-reset snapshot so the learner can undo an accidental wipe
+  // within the toast window. Read it before touching localStorage.
+  const snapshot = {
+    score: getInterfaceScore(),
+    completedActions: getCompletedActions(),
+    completedLessons: getCompletedLessons()
+  };
+
   try {
     localStorage.removeItem('lesson_completed_actions');
     localStorage.removeItem('lesson_completed_lessons');
@@ -544,7 +552,35 @@ function resetMyProgress(panel, st) {
   _currentActionIdx = 0;
 
   if (_deps.showToast) {
-    _deps.showToast(t('relation.lessons.progress_reset_done'), 'success', 3000);
+    _deps.showToast(t('relation.lessons.progress_reset_done'), 'success', 8000, {
+      actionLabel: t('relation.lessons.progress_reset_undo'),
+      onAction: () => restoreProgressSnapshot(snapshot, panel, st)
+    });
+  }
+
+  const target = panel || document.querySelector('.lesson-panel');
+  if (target) renderPanelContent(target, st);
+}
+
+/**
+ * Restores a pre-reset progress snapshot: rewrites the local cache, re-pushes it
+ * to the server (the union-merge save path rebuilds the wiped record), and
+ * re-renders the panel. Used by the "Undo" action on the reset toast.
+ * @param {{score:number, completedActions:object, completedLessons:object}} snapshot
+ * @param {HTMLElement} panel
+ * @param {object} st
+ */
+function restoreProgressSnapshot(snapshot, panel, st) {
+  try {
+    localStorage.setItem('lesson_completed_actions', JSON.stringify(snapshot.completedActions || {}));
+    localStorage.setItem('lesson_completed_lessons', JSON.stringify(snapshot.completedLessons || {}));
+    setInterfaceScore(snapshot.score || 0);
+  } catch (e) { /* localStorage unavailable: still try the server */ }
+
+  pushProgressToServer();
+
+  if (_deps.showToast) {
+    _deps.showToast(t('relation.lessons.progress_reset_restored'), 'success', 3000);
   }
 
   const target = panel || document.querySelector('.lesson-panel');

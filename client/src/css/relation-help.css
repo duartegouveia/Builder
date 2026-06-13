@@ -177,6 +177,21 @@
 .toast-info { background: var(--primary-600); }
 .toast-warning { background: var(--amber-600); }
 
+.toast-action {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: white;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.toast-action:hover { background: rgba(255, 255, 255, 0.32); }
+
 .toast-close {
   background: none;
   border: none;
@@ -188,6 +203,8 @@
   margin-left: auto;
   flex-shrink: 0;
 }
+
+.toast-action + .toast-close { margin-left: var(--space-1); }
 
 .toast-close:hover { opacity: 1; }
 
