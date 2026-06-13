@@ -657,6 +657,105 @@ export function buildKindSelect(currentKind, onChange) {
 }
 
 /**
+ * Returns the persisted `rel_options` object for a named entity, creating an empty
+ * one if missing. Entities in the registry are stored as relation objects, so their
+ * options live directly under `.rel_options`.
+ * @param {string} entityName - Entity name to resolve.
+ * @returns {Object|null} The entity's rel_options object, or null if not registered.
+ */
+function getEntityRelOptionsObj(entityName) {
+  const rel = getAllEntities()[entityName];
+  if (!rel) return null;
+  if (!rel.rel_options) rel.rel_options = {};
+  return rel.rel_options;
+}
+
+/**
+ * Adds `childName` to `parentName`'s `can_be_children` list (idempotent) and enables
+ * IS-A on the parent so the relationship is actually resolvable by the engine.
+ * @param {string} parentName - Parent entity name.
+ * @param {string} childName - Child entity name to register under the parent.
+ */
+function addToCanBeChildren(parentName, childName) {
+  const ro = getEntityRelOptionsObj(parentName);
+  if (!ro) return;
+  if (!Array.isArray(ro.can_be_children)) ro.can_be_children = [];
+  if (!ro.can_be_children.includes(childName)) ro.can_be_children.push(childName);
+  ro.show_is_a = true;
+}
+
+/**
+ * Removes `childName` from `parentName`'s `can_be_children` list, if present.
+ * @param {string} parentName - Parent entity name.
+ * @param {string} childName - Child entity name to remove from the parent.
+ */
+function removeFromCanBeChildren(parentName, childName) {
+  const ro = getEntityRelOptionsObj(parentName);
+  if (!ro || !Array.isArray(ro.can_be_children)) return;
+  const idx = ro.can_be_children.indexOf(childName);
+  if (idx !== -1) ro.can_be_children.splice(idx, 1);
+}
+
+/**
+ * Sets `childName`'s `is_a_parent` to `parentName` and enables IS-A on the child so
+ * that `getIsAChain` resolves the ancestor and the child's edit form shows the
+ * inherited sections.
+ * @param {string} childName - Child entity name.
+ * @param {string} parentName - Parent entity name to assign as the child's IS-A parent.
+ */
+function setChildIsAParent(childName, parentName) {
+  const ro = getEntityRelOptionsObj(childName);
+  if (!ro) return;
+  ro.is_a_parent = parentName;
+  ro.show_is_a = true;
+}
+
+/**
+ * Clears `childName`'s `is_a_parent` only when it currently points at `parentName`.
+ * Used when a parent unchecks a child from its "Possible Children" list so the child's
+ * own parent setting is unset in lockstep, without clobbering an unrelated parent.
+ * @param {string} childName - Child entity name.
+ * @param {string} parentName - Parent expected to currently own the child.
+ */
+function clearChildIsAParent(childName, parentName) {
+  const ro = getEntityRelOptionsObj(childName);
+  if (ro && ro.is_a_parent === parentName) ro.is_a_parent = null;
+}
+
+/**
+ * Keeps the two IS-A configuration directions consistent after the relation options
+ * are applied. A parent's `can_be_children` checklist writes back each child's
+ * `is_a_parent`, and a child's `is_a_parent` dropdown writes back to the relevant
+ * parents' `can_be_children` lists. Newly linked entities also get `show_is_a`
+ * enabled so the inheritance engine actually resolves the relationship.
+ * @param {string} currentName - The entity whose options were just applied.
+ * @param {string|null} prevIsAParent - The `is_a_parent` value before applying.
+ * @param {string[]} prevCanBeChildren - The `can_be_children` list before applying.
+ * @param {Object} ro - The just-applied rel_options object for `currentName`.
+ */
+function syncIsAInheritance(currentName, prevIsAParent, prevCanBeChildren, ro) {
+  if (!currentName || !ro) return;
+  const newCanBeChildren = Array.isArray(ro.can_be_children) ? ro.can_be_children : [];
+  const newIsAParent = ro.is_a_parent ?? null;
+
+  // Direction 1: parent's "Possible Children" → each child's is_a_parent.
+  const added = newCanBeChildren.filter(c => !prevCanBeChildren.includes(c));
+  const removed = prevCanBeChildren.filter(c => !newCanBeChildren.includes(c));
+  for (const child of added) {
+    if (child && child !== currentName) setChildIsAParent(child, currentName);
+  }
+  for (const child of removed) {
+    if (child && child !== currentName) clearChildIsAParent(child, currentName);
+  }
+
+  // Direction 2: child's "Parent Entity" → parents' can_be_children.
+  if (newIsAParent !== prevIsAParent) {
+    if (prevIsAParent && prevIsAParent !== currentName) removeFromCanBeChildren(prevIsAParent, currentName);
+    if (newIsAParent && newIsAParent !== currentName) addToCanBeChildren(newIsAParent, currentName);
+  }
+}
+
+/**
  * Builds the collapsible "Relation Options" panel for the structure view.
  * Renders all rel_options fields organized into sections: General (editable,
  * show_multicheck, etc.), Behavior (single_item_mode, double-click action),
@@ -1160,6 +1259,8 @@ export function buildRelOptionsPanel(st, reRender) {
   applyBtn.className = 'btn btn-primary btn-sm';
   applyBtn.textContent = t('relation.structure.ro_apply');
   applyBtn.addEventListener('click', () => {
+    const prevIsAParent = ro.is_a_parent ?? null;
+    const prevCanBeChildren = Array.isArray(ro.can_be_children) ? [...ro.can_be_children] : [];
     for (const [key, val] of Object.entries(pending)) {
       if (key === '_order') {
         Object.assign(orderObj, val);
@@ -1169,6 +1270,7 @@ export function buildRelOptionsPanel(st, reRender) {
         st.relation.rel_options[key] = Array.isArray(val) ? [...val] : val;
       }
     }
+    syncIsAInheritance(currentEntityName, prevIsAParent, prevCanBeChildren, st.relation.rel_options);
     showToast(t('relation.toast.changes_applied'), 'success');
     reinitRelationFromStructure(st);
   });
