@@ -277,6 +277,24 @@ export const CHART_COLORS = [
   '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'
 ];
 
+/**
+ * Returns a stable color for chart series index `idx`. Uses the curated
+ * CHART_COLORS palette for the first entries, then generates additional
+ * distinct hues via the golden-angle (137.5°) so charts with more series than
+ * the palette length still get visually separable colors instead of cycling
+ * back to the start.
+ *
+ * @param {number} idx - Zero-based series index.
+ * @returns {string} A CSS color string.
+ */
+export function seriesColor(idx) {
+  const i = Number.isFinite(idx) && idx >= 0 ? Math.floor(idx) : 0;
+  if (i < CHART_COLORS.length) return CHART_COLORS[i];
+  const hue = ((i - CHART_COLORS.length + 1) * 137.508) % 360;
+  const lightness = 45 + ((i % 3) * 8);
+  return `hsl(${hue.toFixed(1)}, 62%, ${lightness}%)`;
+}
+
 /** @returns {Object<string,string>} Map of aggregation type to full translated label. */
 export function getAggLabels() { return { count: t('relation.pivot.agg_count'), sum: t('relation.pivot.agg_sum'), average: t('relation.pivot.agg_average'), median: t('relation.pivot.agg_median'), stddev: t('relation.pivot.agg_stddev'), pctTotal: t('relation.pivot.agg_pct_total'), pctRow: t('relation.pivot.agg_pct_row'), pctCol: t('relation.pivot.agg_pct_col') }; }
 /** @returns {Object<string,string>} Map of aggregation type to abbreviated translated label for table headers. */
@@ -1337,7 +1355,7 @@ export function renderPivotChart(st = _deps.state) {
       if (barMode === 'grouped') {
         const barW = barAreaWidth / numSeries;
         series.forEach((s, si) => {
-          ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+          ctx.fillStyle = seriesColor(s.colorIdx);
           s.values.forEach((v, ri) => {
             if (typeof v !== 'number' || !isFinite(v)) return;
             const x = marginLeft + ri * catWidth + gap + si * barW;
@@ -1351,7 +1369,7 @@ export function renderPivotChart(st = _deps.state) {
               ctx.font = '10px sans-serif';
               ctx.textAlign = 'center';
               ctx.fillText(v % 1 === 0 ? String(v) : v.toFixed(1), x + barW / 2, barTop - 4);
-              ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+              ctx.fillStyle = seriesColor(s.colorIdx);
             }
 
             if (opts.showErrorBars && s.stddevs[ri] > 0) {
@@ -1373,7 +1391,7 @@ export function renderPivotChart(st = _deps.state) {
           let stackPos = 0, stackNeg = 0;
           series.forEach((s, si) => {
             const v = s.values[ri] || 0;
-            ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+            ctx.fillStyle = seriesColor(s.colorIdx);
             const x = marginLeft + ri * catWidth + gap;
             if (v >= 0) {
               const barTop = toCanvasY(stackPos + v);
@@ -1397,7 +1415,7 @@ export function renderPivotChart(st = _deps.state) {
       if (barMode === 'grouped') {
         const barH = barAreaH / numSeries;
         series.forEach((s, si) => {
-          ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+          ctx.fillStyle = seriesColor(s.colorIdx);
           s.values.forEach((v, ri) => {
             if (typeof v !== 'number' || !isFinite(v)) return;
             const y = marginTop + ri * catHeight + gap + si * barH;
@@ -1410,7 +1428,7 @@ export function renderPivotChart(st = _deps.state) {
               ctx.font = '10px sans-serif';
               ctx.textAlign = 'left';
               ctx.fillText(v % 1 === 0 ? String(v) : v.toFixed(1), barRight + 4, y + barH / 2 + 4);
-              ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+              ctx.fillStyle = seriesColor(s.colorIdx);
             }
           });
         });
@@ -1419,7 +1437,7 @@ export function renderPivotChart(st = _deps.state) {
           let stack = 0;
           series.forEach((s, si) => {
             const v = s.values[ri] || 0;
-            ctx.fillStyle = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+            ctx.fillStyle = seriesColor(s.colorIdx);
             const y = marginTop + ri * catHeight + gap;
             const x0 = marginLeft + ((stack - yMin) / (yMax - yMin)) * chartW;
             const x1 = marginLeft + ((stack + v - yMin) / (yMax - yMin)) * chartW;
@@ -1433,7 +1451,7 @@ export function renderPivotChart(st = _deps.state) {
 
   if (chartType === 'line' || chartType === 'area') {
     series.forEach((s, si) => {
-      const color = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+      const color = seriesColor(s.colorIdx);
       const points = [];
       s.values.forEach((v, ri) => {
         if (typeof v === 'number' && isFinite(v)) {
@@ -1496,7 +1514,7 @@ export function renderPivotChart(st = _deps.state) {
       const trend = getTrendlineForType(pts, opts.trendline);
       if (!trend) return;
 
-      const color = CHART_COLORS[s.colorIdx % CHART_COLORS.length];
+      const color = seriesColor(s.colorIdx);
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 4]);
@@ -1598,7 +1616,7 @@ function drawPieChart(ctx, w, h, series, labels, opts, title) {
   vals.forEach((v, i) => {
     if (!v || v <= 0) return;
     const sliceAngle = (v / total) * Math.PI * 2;
-    const color = CHART_COLORS[i % CHART_COLORS.length];
+    const color = seriesColor(i);
 
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -1660,7 +1678,7 @@ function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
     items.forEach((s, i) => {
       const label = s.label || '';
       const textW = ctx.measureText(label).width;
-      ctx.fillStyle = CHART_COLORS[(s.colorIdx || i) % CHART_COLORS.length];
+      ctx.fillStyle = seriesColor((s.colorIdx || i));
       ctx.fillRect(x, y - boxSize, boxSize, boxSize);
       ctx.fillStyle = '#475569';
       ctx.textAlign = 'left';
@@ -1673,7 +1691,7 @@ function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
     items.forEach((s, i) => {
       const label = s.label || '';
       const textW = ctx.measureText(label).width;
-      ctx.fillStyle = CHART_COLORS[(s.colorIdx || i) % CHART_COLORS.length];
+      ctx.fillStyle = seriesColor((s.colorIdx || i));
       ctx.fillRect(x, y - boxSize, boxSize, boxSize);
       ctx.fillStyle = '#475569';
       ctx.textAlign = 'left';
@@ -1685,7 +1703,7 @@ function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
     items.forEach((s, i) => {
       const y = mt + 10 + i * itemHeight;
       const label = s.label || '';
-      ctx.fillStyle = CHART_COLORS[(s.colorIdx || i) % CHART_COLORS.length];
+      ctx.fillStyle = seriesColor((s.colorIdx || i));
       ctx.fillRect(x, y, boxSize, boxSize);
       ctx.fillStyle = '#475569';
       ctx.textAlign = 'left';
@@ -1695,7 +1713,7 @@ function drawLegend(ctx, items, position, ml, mt, cw, ch, dw, dh) {
     let y = mt + 10;
     items.forEach((s, i) => {
       const label = s.label || '';
-      ctx.fillStyle = CHART_COLORS[(s.colorIdx || i) % CHART_COLORS.length];
+      ctx.fillStyle = seriesColor((s.colorIdx || i));
       ctx.fillRect(ml - 110, y, boxSize, boxSize);
       ctx.fillStyle = '#475569';
       ctx.textAlign = 'left';

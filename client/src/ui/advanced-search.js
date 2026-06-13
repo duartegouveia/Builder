@@ -6,7 +6,8 @@ import {
   getFieldRefName,
   fieldRefToPortable,
   fieldRefFromPortable,
-  firstLeafRef
+  firstLeafRef,
+  isFieldRefResolvable
 } from './field-tree-selector.js';
 
 let _deps = {};
@@ -65,6 +66,24 @@ function getPointerConfig(att) { return _deps.getPointerConfig ? _deps.getPointe
 function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolveAttColumns(cols) : { names: [], types: [], atts: [] }; }
 /** Displays a toast notification with `msg` and severity `type`. */
 function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+
+/**
+ * Runs `validatePipeline` and surfaces any problems to the user via toasts:
+ * a single grouped warning for missing columns and one error per invalid regex.
+ * @param {Object} st - Relation state.
+ * @param {Array} pipeline - Internal pipeline about to be executed.
+ * @returns {boolean} True when the pipeline is free of detected issues.
+ */
+function reportPipelineIssues(st, pipeline) {
+  const { regexErrors, missingColumns } = validatePipeline(st, pipeline);
+  if (missingColumns.length) {
+    showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
+  }
+  regexErrors.forEach(detail => {
+    showToast(tf('relation.toast.search_regex_error', { detail }), 'error');
+  });
+  return regexErrors.length === 0 && missingColumns.length === 0;
+}
 /** Re-renders the table view for relation state `st`. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
 /** Applies column-level filters to relation state `st`. */
@@ -782,6 +801,59 @@ export function executeAdvancedSearch(st, pipeline, mode) {
 }
 
 /**
+ * Validates a pipeline before execution, collecting user-facing problems that
+ * would otherwise fail silently:
+ *  - `regexErrors`: invalid regular-expression patterns in `regex` criteria.
+ *  - `missingColumns`: column references that no longer resolve against the
+ *    current relation (e.g. a saved search loaded after a column was renamed).
+ *
+ * Detection is read-only; it never mutates the pipeline. Callers surface the
+ * results via toasts so the user understands why results may be incomplete.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Array} pipeline - Internal (index/path-based) pipeline.
+ * @returns {{regexErrors: string[], missingColumns: string[]}} Deduplicated issues.
+ */
+export function validatePipeline(st, pipeline) {
+  const regexErrors = [];
+  const missingColumns = [];
+
+  const noteMissing = (ref) => {
+    if (ref === null || ref === undefined || ref === '') return;
+    if (isFieldRefResolvable(st, ref)) return;
+    const label = typeof ref === 'string' ? ref : String(ref);
+    if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
+  };
+
+  const checkCriteria = (criteria) => {
+    (criteria || []).forEach(c => {
+      noteMissing(c.col);
+      if (c.op === 'regex' && c.value) {
+        try { new RegExp(String(c.value)); }
+        catch (e) {
+          const detail = String(c.value) + ' (' + (e && e.message ? e.message : 'invalid') + ')';
+          if (regexErrors.indexOf(detail) < 0) regexErrors.push(detail);
+        }
+      }
+    });
+  };
+
+  (pipeline || []).forEach(op => {
+    const type = op.type || 'filter';
+    if (type === 'filter') {
+      checkCriteria(op.criteria);
+    } else if (type === 'join') {
+      (op.onColumns || []).forEach(m => noteMissing(m.left));
+    } else if (type === 'groupby') {
+      (op.groupColumns || []).forEach(noteMissing);
+      (op.aggregations || []).forEach(a => noteMissing(a.col));
+    }
+  });
+
+  return { regexErrors, missingColumns };
+}
+
+/**
  * Converts an array of criteria from internal (column-index-based) format to
  * portable (column-name-based) format for serialization/saved searches.
  *
@@ -870,8 +942,9 @@ export function pipelineToPortable(pipeline, st) {
  * @param {Object} st - Relation state with `columnNames`.
  * @returns {Array} Internal pipeline with numeric column indices.
  *
- * @issue Uses `Math.max(0, indexOf(...))` for unresolved names, which silently
- *   maps missing columns to index 0 instead of flagging an error.
+ * Unresolved column names are preserved as string tokens by `fieldRefFromPortable`
+ * (never silently mapped to index 0); callers use `validatePipeline` to surface
+ * those as "missing column" feedback to the user.
  */
 export function pipelineFromPortable(pipeline, st) {
   return pipeline.map(op => {
@@ -983,6 +1056,12 @@ export function loadAdvancedSearch(st, name, scope, user) {
   const mode = entry.mode;
   const uiState = getUiState(st);
   uiState.advancedSearch = { mode, pipeline: pipelineToPortable(pipeline, st) };
+  // Warn early if the saved pipeline references columns that no longer exist
+  // (e.g. loaded against a relation whose columns were renamed/removed).
+  const { missingColumns } = validatePipeline(st, pipeline);
+  if (missingColumns.length) {
+    showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
+  }
   return { pipeline, mode };
 }
 
@@ -2245,6 +2324,7 @@ export function showAdvancedSearchPanel(st) {
     executeBtn.setAttribute('data-testid', 'adv-execute');
     executeBtn.addEventListener('click', () => {
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
+      reportPipelineIssues(st, validPipeline);
       const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
       renderResultsPreview(body, resultIndices);
       updateJsonOutput(st);
@@ -2299,6 +2379,7 @@ export function showAdvancedSearchPanel(st) {
     applyBtn.addEventListener('click', () => {
       persistState();
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
+      reportPipelineIssues(st, validPipeline);
       const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
       renderResultsPreview(body, resultIndices);
       setFilteredIndices(st, resultIndices);

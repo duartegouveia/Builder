@@ -31,6 +31,30 @@ function t(key) { return window.t ? window.t(key) : key; }
 function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
 
 /**
+ * Resolves the locale to use for date/number formatting from the user's chosen
+ * language (`window.currentLang`, a 2-char code such as 'pt', 'en', 'fr').
+ * `Intl`/`toLocale*` accept bare language codes, so no region mapping is needed.
+ * @returns {string} BCP-47-compatible locale tag (defaults to 'pt').
+ */
+function getUserLocale() {
+  return (typeof window !== 'undefined' && window.currentLang) ? window.currentLang : 'pt';
+}
+
+/**
+ * Deep-clones a JSON-serializable value. Prefers the native `structuredClone`
+ * (faster and far lighter on memory than the `JSON.parse(JSON.stringify())`
+ * round-trip) and falls back to the JSON round-trip on older runtimes.
+ * @param {*} value - The value to clone.
+ * @returns {*} A deep copy of `value`.
+ */
+function deepClone(value) {
+  if (typeof structuredClone === 'function') {
+    try { return structuredClone(value); } catch (_e) { /* fall through */ }
+  }
+  return JSON.parse(JSON.stringify(value));
+}
+
+/**
  * Scoped DOM query helper — queries within the instance container if available,
  * otherwise falls back to `.relation-main` or `document`.
  * @param {string} selector - CSS selector to query.
@@ -188,6 +212,7 @@ export function initSavedView(st = state) {
         includes,
         scope,
         createdBy: priorCreatedBy || currentUser,
+        meta: computeSnapshotMeta(snapshot),
         data: JSON.stringify(snapshot)
       };
       if (scope === 'you') entry.user = currentUser;
@@ -257,13 +282,13 @@ export function createSavedSnapshot(st, type) {
   const snapshot = {};
   if (type === 'format' || type === 'both') {
     snapshot.uiState = serializeUiState(getUiState(st));
-    snapshot.columns = JSON.parse(JSON.stringify(st.relation.columns));
+    snapshot.columns = deepClone(st.relation.columns);
   }
   if (type === 'records' || type === 'both') {
-    snapshot.items = JSON.parse(JSON.stringify(st.relation.items));
+    snapshot.items = deepClone(st.relation.items);
   }
   if (type === 'log') {
-    snapshot.log = JSON.parse(JSON.stringify(st.relation.log || []));
+    snapshot.log = deepClone(st.relation.log || []);
   }
   return snapshot;
 }
@@ -303,15 +328,30 @@ export function createSavedSnapshotMulti(st, includes) {
   const snapshot = {};
   if (includes.format) {
     snapshot.uiState = serializeUiState(getUiState(st));
-    snapshot.columns = JSON.parse(JSON.stringify(st.relation.columns));
+    snapshot.columns = deepClone(st.relation.columns);
   }
   if (includes.records) {
-    snapshot.items = JSON.parse(JSON.stringify(st.relation.items));
+    snapshot.items = deepClone(st.relation.items);
   }
   if (includes.log) {
-    snapshot.log = JSON.parse(JSON.stringify(st.relation.log || []));
+    snapshot.log = deepClone(st.relation.log || []);
   }
   return snapshot;
+}
+
+/**
+ * Computes lightweight count metadata for a snapshot so the saved-views list can
+ * render row/column/log counts without re-parsing the full serialized snapshot
+ * JSON on every render.
+ * @param {Object} snapshot - Snapshot object from `createSavedSnapshotMulti`.
+ * @returns {{rowCount:number, colCount:number, logCount:number}} Cached counts.
+ */
+export function computeSnapshotMeta(snapshot) {
+  return {
+    rowCount: snapshot && snapshot.items ? snapshot.items.length : 0,
+    colCount: snapshot && snapshot.columns ? Object.keys(snapshot.columns).length : 0,
+    logCount: snapshot && snapshot.log ? snapshot.log.length : 0
+  };
 }
 
 /**
@@ -373,20 +413,33 @@ export function restoreSavedSnapshot(st, savedEntry) {
       st.rel_options.uiState = deserializeUiState(snapshot.uiState);
     }
     if (snapshot.columns) {
-      st.relation.columns = JSON.parse(JSON.stringify(snapshot.columns));
+      st.relation.columns = deepClone(snapshot.columns);
       st.columnNames = Object.keys(st.relation.columns);
       st.columnTypes = Object.values(st.relation.columns);
     }
   }
   if (restoreRecords) {
     if (snapshot.items) {
-      st.relation.items = JSON.parse(JSON.stringify(snapshot.items));
+      st.relation.items = deepClone(snapshot.items);
     }
   }
   if (restoreLog) {
     if (snapshot.log) {
-      st.relation.log = JSON.parse(JSON.stringify(snapshot.log));
+      st.relation.log = deepClone(snapshot.log);
       if (_deps.showToast) _deps.showToast(tf('relation.toast.log_restored', {count: snapshot.log.length}), 'info');
+    }
+  }
+
+  // Snapshot semantics: "records" views replace the live data with a point-in-time
+  // copy that can be stale, so warn explicitly; "format-only" views simply re-apply
+  // layout/formatting to whatever data is currently loaded.
+  if (_deps.showToast) {
+    if (restoreRecords && snapshot.items) {
+      const d = new Date(savedEntry.datetime);
+      const when = isNaN(d.getTime()) ? '' : d.toLocaleString(getUserLocale());
+      _deps.showToast(tf('relation.toast.records_snapshot_restored', {when}), 'warning');
+    } else if (restoreFormat && !restoreRecords) {
+      _deps.showToast(t('relation.toast.format_restored'), 'info');
     }
   }
 
@@ -613,8 +666,9 @@ export function renderSavedViewsList(st) {
   let html = '<div class="saved-items">';
   saved.forEach((entry, idx) => {
     const d = new Date(entry.datetime);
-    const dateStr = d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    const timeStr = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+    const userLocale = getUserLocale();
+    const dateStr = d.toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const timeStr = d.toLocaleTimeString(userLocale, { hour: '2-digit', minute: '2-digit' });
     if (entry.kind === 'search') {
       const searchLabel = t('relation.saved.type_search');
       const opCount = (entry._raw.pipeline || []).length;
@@ -646,18 +700,28 @@ export function renderSavedViewsList(st) {
     const hasLog = inc.log || entry.type === 'log' || entry.type === 'all';
     const hasRecords = inc.records || entry.type === 'records' || entry.type === 'both' || entry.type === 'all';
     const hasFormat = inc.format || entry.type === 'format' || entry.type === 'both' || entry.type === 'all';
-    if (hasLog) {
-      try { const logLen = (JSON.parse(entry.data).log || []).length; if (logLen > 0) extraMeta += ` (${logLen} ops)`; } catch(e) {}
-    }
-    if (hasRecords) {
+    // Prefer the counts cached at save time; only parse the full snapshot JSON
+    // as a fallback for older entries saved before `meta` existed.
+    let meta = entry.meta;
+    if (!meta && (hasLog || hasRecords)) {
       try {
         const parsed = JSON.parse(entry.data);
-        const itemCount = parsed.items ? parsed.items.length : 0;
-        const colCount = parsed.columns ? Object.keys(parsed.columns).length : 0;
-        if (itemCount > 0) extraMeta += ` (${itemCount} rows`;
-        if (colCount > 0) extraMeta += `, ${colCount} cols`;
-        if (itemCount > 0 || colCount > 0) extraMeta += ')';
-      } catch(e) {}
+        meta = {
+          rowCount: parsed.items ? parsed.items.length : 0,
+          colCount: parsed.columns ? Object.keys(parsed.columns).length : 0,
+          logCount: parsed.log ? parsed.log.length : 0
+        };
+      } catch(e) { meta = { rowCount: 0, colCount: 0, logCount: 0 }; }
+    }
+    if (hasLog && meta && meta.logCount > 0) {
+      extraMeta += ` (${meta.logCount} ops)`;
+    }
+    if (hasRecords && meta) {
+      const itemCount = meta.rowCount || 0;
+      const colCount = meta.colCount || 0;
+      if (itemCount > 0) extraMeta += ` (${itemCount} rows`;
+      if (colCount > 0) extraMeta += `, ${colCount} cols`;
+      if (itemCount > 0 || colCount > 0) extraMeta += ')';
     }
     html += `
       <div class="saved-item" data-saved-idx="${idx}" title="${t('relation.saved.dblclick_restore_label')}">
@@ -698,8 +762,9 @@ export function renderSavedViewsList(st) {
       }
       return;
     }
+    // restoreSavedSnapshot emits context-specific feedback (stale-records warning,
+    // format-applied info, or log-restored info), so no generic toast is needed.
     restoreSavedSnapshot(st, entry);
-    if (_deps.showToast) _deps.showToast(t('relation.toast.view_restored'), 'success');
   }
 
   container.querySelectorAll('.saved-item').forEach(item => {

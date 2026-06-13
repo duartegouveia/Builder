@@ -10,6 +10,31 @@ export function setClusteringDeps(deps) {
   _deps = deps;
 }
 
+/** Curated palette for cluster coloring; extended on demand by `clusterColor`. */
+const CLUSTER_COLORS = [
+  '#e41a1c', '#377eb8', '#4daf4a', '#984ea3',
+  '#ff7f00', '#ffff33', '#a65628', '#f781bf',
+  '#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3',
+  '#a6d854', '#ffd92f', '#e5c494', '#b3b3b3',
+  '#1b9e77', '#d95f02', '#7570b3', '#e7298a'
+];
+
+/**
+ * Returns a stable color for cluster index `idx`. Uses CLUSTER_COLORS for the
+ * first clusters, then generates distinct golden-angle hues so analyses with
+ * more clusters than the palette length still get separable colors instead of
+ * repeating.
+ * @param {number} idx - Zero-based cluster index.
+ * @returns {string} CSS color string.
+ */
+function clusterColor(idx) {
+  const i = Number.isFinite(idx) && idx >= 0 ? Math.floor(idx) : 0;
+  if (i < CLUSTER_COLORS.length) return CLUSTER_COLORS[i];
+  const hue = ((i - CLUSTER_COLORS.length + 1) * 137.508) % 360;
+  const lightness = 45 + ((i % 3) * 8);
+  return `hsl(${hue.toFixed(1)}, 65%, ${lightness}%)`;
+}
+
 /** @returns {Object} Current relation instance state from deps. */
 function getState() { return _deps.state; }
 /** @returns {HTMLElement|null} DOM element matching selector within the instance container. */
@@ -199,18 +224,11 @@ export function runClustering(st) {
     }));
     
     const effectiveClusters = Math.min(numClusters, nRows);
-    const clusterColors = [
-      '#e41a1c', '#377eb8', '#4daf4a', '#984ea3',
-      '#ff7f00', '#ffff33', '#a65628', '#f781bf',
-      '#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3',
-      '#a6d854', '#ffd92f', '#e5c494', '#b3b3b3',
-      '#1b9e77', '#d95f02', '#7570b3', '#e7298a'
-    ];
-    
+
     const clusterAssignments = kMeansClustering(result, effectiveClusters);
     nodes.forEach((node, i) => {
       node.cluster = clusterAssignments[i];
-      node.color = clusterColors[clusterAssignments[i] % clusterColors.length];
+      node.color = clusterColor(clusterAssignments[i]);
     });
     
     nodes = applyCollisionDetection(nodes, width, height, padding);
@@ -709,15 +727,11 @@ export function renderDiagram(st) {
   });
   
   const clusters = [...new Set(getDiagramNodes(st).map(n => n.cluster))].sort((a, b) => a - b);
-  const clusterColors = [
-    '#e41a1c', '#377eb8', '#4daf4a', '#984ea3',
-    '#ff7f00', '#ffff33', '#a65628', '#f781bf'
-  ];
-  
+
   let legendX = 10;
   ctx.font = '11px sans-serif';
   clusters.forEach((cluster, i) => {
-    const color = clusterColors[cluster % clusterColors.length];
+    const color = clusterColor(cluster);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(legendX + 6, canvas.height - 20, 6, 0, Math.PI * 2);

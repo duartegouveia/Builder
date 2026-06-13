@@ -218,6 +218,32 @@ export function fieldRefFromPortable(token, st) {
   return token;
 }
 
+/**
+ * Reports whether a field reference resolves against the current relation state.
+ * Numeric refs must be in range; string refs must be a known column name or a
+ * dot-path whose head is a known column. Used to surface "missing column"
+ * feedback for portable pipelines loaded against a renamed/changed relation.
+ *
+ * @param {Object} st - Relation state.
+ * @param {number|string} ref - Field reference to test.
+ * @returns {boolean} True if the reference resolves to a real column/path.
+ */
+export function isFieldRefResolvable(st, ref) {
+  if (typeof ref === 'number') {
+    return !!(st.columnNames && ref >= 0 && ref < st.columnNames.length);
+  }
+  if (typeof ref === 'string') {
+    if (!st.columnNames) return false;
+    if (st.columnNames.indexOf(ref) >= 0) return true;
+    if (ref.indexOf('.') >= 0) {
+      const head = ref.split('.')[0];
+      return st.columnNames.indexOf(head) >= 0;
+    }
+    return false;
+  }
+  return false;
+}
+
 /* ------------------------------ tree model ------------------------------- */
 
 /**

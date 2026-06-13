@@ -14,6 +14,22 @@
  */
 function _rb(name) { return window._rb && window._rb[name]; }
 
+/**
+ * Resolves the user's preferred BCP-47 locale for date/number formatting.
+ * Prefers the app's current language (`window.currentLang`), then the browser
+ * language, falling back to `undefined` so `toLocaleString` uses the runtime
+ * default rather than a hardcoded one.
+ *
+ * @returns {string|undefined} A locale tag (e.g. "pt", "en") or undefined.
+ */
+function getUserLocale() {
+  if (typeof window !== 'undefined') {
+    if (window.currentLang) return window.currentLang;
+    if (window.navigator && window.navigator.language) return window.navigator.language;
+  }
+  return undefined;
+}
+
 
 /**
  * Retrieves the items (rows) to export based on the specified scope.
@@ -185,8 +201,8 @@ export function escapeXML(s) {
  * @issue Cell values are inserted raw into `<td>` elements without HTML escaping. If cell values
  *        contain HTML tags or `<script>` elements, they will be rendered/executed. This is an
  *        XSS vulnerability when opening the exported file in a browser. Should escape `<`, `>`, `&`.
- * @issue The footer text uses hardcoded Portuguese ("registos exportados") and locale `pt-PT`.
- *        Should use the `t()` translation function or at least be configurable.
+ * @issue The footer text "registos exportados" is still hardcoded Portuguese; the date now
+ *        formats with the user's locale via `getUserLocale()`. The label should still use `t()`.
  * @issue `columnKinds` parameter is accepted but never used — could be leveraged for
  *        type-specific cell formatting (e.g., right-aligning numbers).
  */
@@ -217,7 +233,7 @@ ${forPdf ? '@media print { body { margin: 0; } }' : ''}
     html += '</tr>';
   });
   html += `</tbody></table>
-<div class="footer">${items.length} registos exportados · ${new Date().toLocaleString('pt-PT')}</div>
+<div class="footer">${items.length} registos exportados · ${new Date().toLocaleString(getUserLocale())}</div>
 </body></html>`;
   return html;
 }
@@ -749,7 +765,7 @@ export function getMimeType(format) {
  * Supports the following template variables and block constructs:
  *
  * - `{{relation_name}}` — replaced with the relation name
- * - `{{date}}` — replaced with the current date/time in `pt-PT` locale
+ * - `{{date}}` — replaced with the current date/time in the user's locale
  * - `{{count}}` — replaced with the number of items
  * - `{{columns_json}}` — replaced with JSON array of column names
  * - `{{#header}}...{{/header}}` — repeated for each column; `{{column_name}}` available inside
@@ -779,7 +795,7 @@ export function getMimeType(format) {
 export function interpolateTemplate(template, items, columnNames, columnKinds, relationName) {
   let result = template;
   result = result.replace(/\{\{relation_name\}\}/g, relationName || 'Relation');
-  result = result.replace(/\{\{date\}\}/g, new Date().toLocaleString('pt-PT'));
+  result = result.replace(/\{\{date\}\}/g, new Date().toLocaleString(getUserLocale()));
   result = result.replace(/\{\{count\}\}/g, String(items.length));
   result = result.replace(/\{\{columns_json\}\}/g, JSON.stringify(columnNames));
 
