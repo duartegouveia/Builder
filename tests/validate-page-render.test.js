@@ -105,6 +105,12 @@ async function mountPage(fetchImpl) {
     return origAnchorClick.apply(this, arguments);
   };
 
+  // window.print → jsdom doesn't implement it; count invocations instead.
+  const printCalls = [];
+  window.print = () => {
+    printCalls.push(true);
+  };
+
   // The real page loads the i18n engine via a <script> tag before validate.js.
   // Mirror that here (cache-busted) so window.t/tf/applyTranslations bind to
   // *this* fresh window, just like in the browser. Without a saved
@@ -120,6 +126,7 @@ async function mountPage(fetchImpl) {
     fetchCalls,
     clipboardWrites,
     downloads,
+    printCalls,
     restore() {
       window.HTMLAnchorElement.prototype.click = origAnchorClick;
       if (prevCreate) globalThis.URL.createObjectURL = prevCreate;
@@ -558,6 +565,26 @@ test('report actions are inert before any result exists (no result, no copy)', a
     await flush();
 
     assert.equal(page.clipboardWrites.length, 0, 'nothing copied without a result');
+  } finally {
+    page.restore();
+  }
+});
+
+test('"Imprimir / Guardar PDF" invokes window.print and renders the print-only header', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document } = page;
+    await renderReport(page);
+
+    // The print-only header is rendered with the results, ready for print output.
+    const header = document.querySelector('[data-testid="print-header"]');
+    assert.ok(header, 'print-only header is present in the rendered results');
+
+    assert.equal(page.printCalls.length, 0, 'window.print not called before clicking');
+    document.querySelector('[data-testid="button-print"]').click();
+    await flush();
+
+    assert.equal(page.printCalls.length, 1, 'clicking print invokes window.print exactly once');
   } finally {
     page.restore();
   }
