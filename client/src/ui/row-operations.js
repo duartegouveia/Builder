@@ -28,7 +28,7 @@ import {
   initDatapotViewPanels
 } from './datapot-panel.js';
 import { mountDatapotTimeline, hasTimelineData } from './datapot-timeline.js';
-import { initConditionalRules } from '../core/conditional.js';
+import { initConditionalRules, applyConditionalVisibility } from '../core/conditional.js';
 
 /**
  * Injects the shared DataPot panel + per-attribute carets into a freshly
@@ -3639,7 +3639,7 @@ export function showRowViewDialog(st, rowIdx) {
     initRelationFieldsInContainer(container, st, row, 'view');
     initFileFieldsInContainer(container, st, row, 'view');
     initContainerInteractions(container);
-    initConditionalRules(container, st, row);
+    applyConditionalVisibility(container, st, row);
     injectDatapotTimelines(container, st, row);
     injectDatapotViewUi(container, st, row);
     
@@ -3683,7 +3683,7 @@ export function showRowCopyDialog(st, rowIdx) {
     initRelationFieldsInContainer(container, st, row, 'view');
     initFileFieldsInContainer(container, st, row, 'view');
     initContainerInteractions(container);
-    initConditionalRules(container, st, row);
+    applyConditionalVisibility(container, st, row);
     
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
@@ -5020,7 +5020,7 @@ export function showRowPrintDialog(st, rowIdx) {
   showContentBasedOnMode(st, (container) => {
     container.innerHTML = generateRowFormattedContent(st, row, 'view');
     initContainerInteractions(container);
-    initConditionalRules(container, st, row);
+    applyConditionalVisibility(container, st, row);
 
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
