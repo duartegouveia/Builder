@@ -1,5 +1,11 @@
 # Relations as Set-Only DataPots — Design & Migration Plan
 
+> ⚠️ **SUPERSEDED.** Esta redução *set-only* (sem `btime` nem subjectividade)
+> **não** é a direção pretendida. Foi substituída pela camada epistémica
+> completa descrita em `docs/datapot-epistemic-layer-master-plan.md` (temporal,
+> subjective, social, fuzzy belief, justificação em árvore, timeline). Mantido
+> apenas como referência histórica do mapeamento do estado atual (§1).
+
 > Task #99 — planeamento. A implementação será dividida nas tasks listadas em §4.
 
 ## Objectivo

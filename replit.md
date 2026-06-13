@@ -29,8 +29,10 @@ The JavaScript architecture is highly modular, with core modules for constants, 
 -   **Touch-Friendly Tooltip System**: Global accessibility for touch devices, displaying custom tooltips on long-press.
 -   **Sincronizar (Sync)**: A header button (next to the preferences gear) opens an accordion panel listing every pending record-level operation (create/update/delete) and DataPot op (`set`, `belief`, `justified`, `accept`, `reject`, `confirm`, `refute`) per relation. A badge shows the total pending count. Per-relation and global "Sincronizar" actions POST batched ops to an isolated `/api/sync` server module (`server/sync/`) that mirrors the DataPot op-log shape in memory. Pending state is computed by diffing each open relation against the last successful-sync snapshot persisted in `localStorage` (`relbuilder_sync_v1`).
 
-## Pendências (Sync)
-- Integrar a lógica do DataPot dentro das próprias Relations. Plano de desenho aprovado em `docs/relations-set-only-datapot-plan.md` (Relations como DataPots `set`-only, sem `btime` nem subjectividade). Implementação dividida em tasks T-A…T-G.
+## Camada Epistémica DataPot (direção escolhida)
+- **Direção fixada**: integrar o DataPot nos atributos das Relations como uma **camada epistémica completa** — temporal (`btime`/`atime`), objective, subjective (actores saying/believing/knowing), atos sociais (`accept`/`reject` com `approval_threshold`), atos autónomos (`confirm`/`refute`), fuzzy belief (`truth`/`falsehood`) e justificação em árvore (`justified`), com timeline por atributo e sincronização in-memory ↔ servidor por troca de ids negativos. Cada par (registo, atributo com flag `datapot_*` ativa) é conceptualmente um datapot; um op-log por relation é a fonte de verdade e `items` torna-se uma projeção do log.
+- **Plano-mestre**: `docs/datapot-epistemic-layer-master-plan.md` — fixa o modelo, a arquitetura e a sequência. Não é implementado de uma vez; está fatiado em 13 tarefas independentes (modelo em memória → `set` → time_blocks → subjective/sociais → `confirm`/`refute` → `belief` → `justified` → UI new/edit → UI view → pendências sociais → timeline → sincronização → i18n/docs).
+- **Plano substituído**: a redução *set-only* em `docs/relations-set-only-datapot-plan.md` (Relations como DataPots só `set`, sem `btime` nem subjectividade) **não** é a direção pretendida e fica **superseded** por este plano-mestre.
 
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.
