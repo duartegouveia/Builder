@@ -678,20 +678,27 @@ export function deleteVirtualRecord(rel, rowIdx) {
 /**
  * Produces a human-readable summary of a virtual relation's provenance for UI.
  * @param {Object} rel - Virtual relation.
- * @returns {{sources:string[], readonlyColumns:string[], editableColumns:string[]}}
+ * @returns {{sources:string[], readonlyColumns:string[], editableColumns:string[], readonlyDetails:Array<{name:string, reason:string}>}}
  */
 export function describeVirtualProvenance(rel) {
   const v = rel && rel._virtual;
-  if (!v) return { sources: [], readonlyColumns: [], editableColumns: [] };
+  if (!v) return { sources: [], readonlyColumns: [], editableColumns: [], readonlyDetails: [] };
   const names = Object.keys(rel.columns);
   const readonlyColumns = [];
   const editableColumns = [];
+  const readonlyDetails = [];
   v.colProv.forEach((cp, i) => {
-    (cp.editable ? editableColumns : readonlyColumns).push(names[i]);
+    if (cp.editable) {
+      editableColumns.push(names[i]);
+    } else {
+      readonlyColumns.push(names[i]);
+      readonlyDetails.push({ name: names[i], reason: cp.reason || 'readonly' });
+    }
   });
   return {
     sources: v.segments.map(s => s.relationName),
     readonlyColumns,
-    editableColumns
+    editableColumns,
+    readonlyDetails
   };
 }

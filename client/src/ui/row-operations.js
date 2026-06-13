@@ -5067,10 +5067,15 @@ function buildVirtualProvenanceBanner(relationData) {
   const sources = (prov.sources || []).filter(Boolean);
   const editable = prov.editableColumns || [];
   const readonly = prov.readonlyColumns || [];
+  const readonlyDetails = prov.readonlyDetails || [];
   const none = t('relation.virtual.banner_none');
   const chip = (name) => `<span class="virtual-banner-chip">${escapeHtml(name)}</span>`;
+  const readonlyChip = ({ name, reason }) => {
+    const why = t('relation.virtual.readonly_reason_' + reason) || t('relation.virtual.banner_readonly');
+    return `<span class="virtual-banner-chip" tabindex="0" data-tooltip="${escapeHtml(why)}" title="${escapeHtml(why)}">${escapeHtml(name)}</span>`;
+  };
   const editableHtml = editable.length ? editable.map(chip).join('') : `<span class="virtual-banner-none">${escapeHtml(none)}</span>`;
-  const readonlyHtml = readonly.length ? readonly.map(chip).join('') : `<span class="virtual-banner-none">${escapeHtml(none)}</span>`;
+  const readonlyHtml = readonlyDetails.length ? readonlyDetails.map(readonlyChip).join('') : `<span class="virtual-banner-none">${escapeHtml(none)}</span>`;
   const sourcesText = sources.length ? sources.join(', ') : none;
   return `
     <div class="virtual-provenance-banner" data-testid="banner-virtual-provenance">
