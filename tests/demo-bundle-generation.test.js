@@ -214,3 +214,115 @@ test('without a skip override the bundle cell is populated', () => {
   assert.ok(cell && typeof cell === 'object',
     'unskipped bundle column is generated');
 });
+
+/* --------------- pointer/association members resolve refs ---------------- */
+
+/** Base deps shared by the reference tests (no reference resolution wired). */
+const BASE_DEPS = {
+  resolveColumnKind,
+  isAttObject,
+  getAtt,
+  isMultiType,
+  getMultiBaseType,
+  isAuditAtt: () => false,
+  getAuditKind: () => null,
+  getColumnOptions: () => ({})
+};
+
+/** Restores the module deps to the baseline used by the rest of this suite. */
+function restoreBaseDeps() {
+  setDemoDeps(BASE_DEPS);
+}
+
+test('pointer member resolves to a real loaded record when available', () => {
+  setDemoDeps(Object.assign({}, BASE_DEPS, {
+    all_entities: {
+      Company: {
+        columns: { id: 'id', name: 'string' },
+        items: [['7', 'Acme'], ['9', 'Globex']]
+      }
+    },
+    getPointerConfig: () => ({
+      cardinality_min: 1,
+      cardinality_max: 1,
+      targets: [{ target_entity: 'Company' }]
+    })
+  }));
+
+  try {
+    const members = [
+      member('label', 'string'),
+      { name: 'company', attribute_kind: ['pointer'] }
+    ];
+    const cell = generateBundleCell(members);
+
+    assert.ok(cell.company && typeof cell.company === 'object',
+      'pointer member is a nested relation object');
+    assert.ok(Array.isArray(cell.company.items) && cell.company.items.length >= 1,
+      'pointer member references at least one record');
+    const [, entity, fk] = cell.company.items[0];
+    assert.equal(entity, 'Company', 'reference points at the configured entity');
+    assert.ok(['7', '9'].includes(fk), 'reference foreign key is a real loaded id');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('association member resolves to a real loaded record when available', () => {
+  setDemoDeps(Object.assign({}, BASE_DEPS, {
+    all_entities: {
+      Person: {
+        columns: { id: 'id', name: 'string' },
+        items: [['3', 'Ana']]
+      }
+    },
+    getAssociationConfig: () => ({
+      cardinality_min: 1,
+      cardinality_max: 1,
+      counterparts: [{ counterpart_entity: 'Person', counterpart_association_att: 'projects' }]
+    })
+  }));
+
+  try {
+    const members = [{ name: 'owner', attribute_kind: ['association'] }];
+    const cell = generateBundleCell(members);
+
+    assert.ok(cell.owner && typeof cell.owner === 'object',
+      'association member is a nested relation object');
+    assert.ok(Array.isArray(cell.owner.items) && cell.owner.items.length >= 1,
+      'association member references at least one record');
+    const row = cell.owner.items[0];
+    assert.ok(row.includes('Person'), 'reference points at the configured entity');
+    assert.ok(row.includes('3'), 'reference foreign key is a real loaded id');
+  } finally {
+    restoreBaseDeps();
+  }
+});
+
+test('pointer member falls back to empty when no records are resolvable', () => {
+  setDemoDeps(Object.assign({}, BASE_DEPS, {
+    all_entities: {
+      Company: { columns: { id: 'id', name: 'string' }, items: [] }
+    },
+    getPointerConfig: () => ({
+      cardinality_min: 0,
+      cardinality_max: 1,
+      targets: [{ target_entity: 'Company' }]
+    })
+  }));
+
+  try {
+    const members = [
+      member('label', 'string'),
+      { name: 'company', attribute_kind: ['pointer'] }
+    ];
+    const cell = generateBundleCell(members);
+
+    assert.equal(cell.company, null,
+      'pointer member is empty when no target records exist');
+    assert.equal(typeof cell.label, 'string',
+      'sibling scalar members still generate normally');
+  } finally {
+    restoreBaseDeps();
+  }
+});

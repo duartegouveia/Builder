@@ -1007,6 +1007,14 @@ function generateBundleValue(members, idCounter) {
     }
     const memberKind = bundleMemberKind(m);
     const memberAtt = (typeof m === 'object' && m) ? m : {};
+    // Pointer/association members resolve to real loaded records when available,
+    // matching top-level reference columns; otherwise the member is left empty.
+    if (memberKind === 'pointer' || memberKind === 'association') {
+      obj[name] = referenceHasResolvableTargets(memberKind, memberAtt)
+        ? generateReferenceCellValue(memberKind, memberAtt)
+        : null;
+      continue;
+    }
     const gen = DEMO_GENERATORS[memberKind];
     let value = gen ? gen(memberAtt, 0, [], {}, idCounter) : null;
     // Bundle leaf inputs/storage expect a raw scalar for number/int/float members,
