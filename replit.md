@@ -34,6 +34,14 @@ The JavaScript architecture is highly modular, with core modules for constants, 
 - **Plano-mestre**: `docs/datapot-epistemic-layer-master-plan.md` — fixa o modelo, a arquitetura e a sequência. Não é implementado de uma vez; está fatiado em 13 tarefas independentes (modelo em memória → `set` → time_blocks → subjective/sociais → `confirm`/`refute` → `belief` → `justified` → UI new/edit → UI view → pendências sociais → timeline → sincronização → i18n/docs).
 - **Plano substituído**: a redução *set-only* em `docs/relations-set-only-datapot-plan.md` (Relations como DataPots só `set`, sem `btime` nem subjectividade) **não** é a direção pretendida e fica **superseded** por este plano-mestre.
 
+### Ferramentas epistémicas (UI) e i18n
+A camada epistémica DataPot expõe quatro superfícies de UI, todas agora totalmente traduzidas nos seis idiomas suportados (pt, en, es, fr, it, de):
+- **Painel partilhado / carets por atributo** (`client/src/ui/datapot-panel.js`): controlos de `btime` (momento/intervalo, desde/até, ±∞), actores (`saying`/`believing`/`knowing`), `actor` registador e `approval_threshold`, mais o histórico epistémico em modo de visualização (validade, decisões, crenças `truth`/`falsehood` e árvore de justificações).
+- **Timeline por atributo** (`client/src/ui/datapot-timeline.js`): zoom, pan, ajuste e viagem no tempo (`atime`) sobre os `time_blocks`.
+- **Caixa de pendências sociais** (`client/src/ui/datapot-inbox.js`): inbox por relation com `accept`/`reject`, contagem de decisões contra o limiar, e formulários inline de crença e justificação.
+- **Painel Sincronizar** (`client/src/ui/sync-panel.js`): lista de operações pendentes (registos + ops DataPot) por relation.
+As chaves vivem em `client/src/relation-translations.js` sob os prefixos `relation.datapot.*` (incluindo `relation.datapot.timeline.*`) e `relation.sync.*`. Chaves dinâmicas seguem o padrão sufixo-por-valor: `validity_{valid|invalid|pending}`, `decision_{accepted|rejected|pending}` e `stance_{confirm|refute}`. Os módulos de UI continuam a passar um fallback pt/en a `t()`/`tt()`, pelo que qualquer chave em falta degrada de forma graciosa.
+
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.
 -   **Vite**: Frontend build tool and development server.
