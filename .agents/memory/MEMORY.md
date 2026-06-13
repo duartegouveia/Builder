@@ -27,3 +27,4 @@
 - [Illustration allowlist drift](illustration-allowlist-drift.md) — material-deck illustration guard's PENDING_ILLUSTRATION_TOPICS self-prunes; unrelated tasks fail npm test when topics get illustrated → prune/empty it.
 - [Relation display-logic tests](relation-display-tests.md) — cell-format/table/relation-instance need jsdom (not fake-dom) + dep-injection stubs; set window.t/tf, reset body between cases, use Table+Pivot for switch tests.
 - [Import dual path](import-dual-path.md) — import.js validates/aggregates in two parallel places (pure importRowsInto* + dialog build*Flow); severity changes must touch both or tests pass while UI diverges.
+- [rel_options merge dual path](rel-options-merge-dual-path.md) — parseRelation + initRelationInstance both merge rel_options; use shared mergeRelOptions(constants.js) keyed off DEFAULT_REL_OPTIONS so no path drops a saved field.

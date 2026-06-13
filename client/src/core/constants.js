@@ -1254,6 +1254,47 @@ export function resolveShowTemplatesFlag(parsedRelOptions) {
 }
 
 /**
+ * Shallow-clones a default value so callers never share (and mutate) the
+ * arrays/objects baked into DEFAULT_REL_OPTIONS.
+ * @param {*} val - A default value from DEFAULT_REL_OPTIONS
+ * @returns {*} A safe-to-mutate copy (or the value itself for primitives)
+ */
+function cloneRelOptionDefault(val) {
+  if (Array.isArray(val)) return [...val];
+  if (val && typeof val === 'object') return { ...val };
+  return val;
+}
+
+/**
+ * Merges a relation's persisted rel_options over DEFAULT_REL_OPTIONS, applying
+ * defaults for every missing/null field. This is the single source of truth for
+ * the rel_options merge so every load path (parseRelation, initRelationInstance)
+ * preserves exactly the same set of saved options — no path can silently drop a
+ * field (e.g. inheritance/hierarchy settings) by forgetting to list it.
+ *
+ * Every key declared in DEFAULT_REL_OPTIONS is carried through; default
+ * arrays/objects are cloned so the shared DEFAULT_REL_OPTIONS is never mutated.
+ * The `show_templates` flag is resolved via resolveShowTemplatesFlag to keep the
+ * legacy migration consistent. Non-DEFAULT keys (e.g. the deserialized `uiState`)
+ * are left to the caller to apply on top of the returned object.
+ *
+ * @param {object} parsedRelOptions - The raw, pre-merge rel_options from input
+ * @returns {object} A fresh, fully-populated rel_options object
+ */
+export function mergeRelOptions(parsedRelOptions) {
+  const src = parsedRelOptions || {};
+  const merged = {};
+  for (const key of Object.keys(DEFAULT_REL_OPTIONS)) {
+    if (key === 'show_templates') {
+      merged.show_templates = resolveShowTemplatesFlag(src);
+      continue;
+    }
+    merged[key] = src[key] ?? cloneRelOptionDefault(DEFAULT_REL_OPTIONS[key]);
+  }
+  return merged;
+}
+
+/**
  * @constant {Object} DEFAULT_UI_STATE
  * Default transient UI state for a relation instance.
  * Unlike DEFAULT_REL_OPTIONS (which is saved with the relation), UI state is ephemeral

@@ -18,7 +18,7 @@
    */
 
   import { validateAssociationCounterparts } from '../core/associations.js';
-  import { DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, resolveShowTemplatesFlag } from '../core/constants.js';
+  import { DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, mergeRelOptions } from '../core/constants.js';
   import { applyQuickSearch } from '../core/filtering.js';
   import { validateLookupPaths } from '../core/lookups.js';
   import { recalcMostUsedForAllSelectColumns } from '../core/options.js';
@@ -116,52 +116,11 @@ export function initRelationInstance(container, relationData, options = {}) {
   if (!relationData.log) relationData.log = [];
   
   const parsedRelOptions = relationData.rel_options || {};
-  instanceState.rel_options = {
-    editable: parsedRelOptions.editable ?? DEFAULT_REL_OPTIONS.editable,
-    show_multicheck: parsedRelOptions.show_multicheck ?? DEFAULT_REL_OPTIONS.show_multicheck,
-    show_natural_order: parsedRelOptions.show_natural_order ?? DEFAULT_REL_OPTIONS.show_natural_order,
-    show_id: parsedRelOptions.show_id ?? DEFAULT_REL_OPTIONS.show_id,
-    show_column_kind: parsedRelOptions.show_column_kind ?? DEFAULT_REL_OPTIONS.show_column_kind,
-    show_stats: parsedRelOptions.show_stats ?? DEFAULT_REL_OPTIONS.show_stats,
-    show_hierarchy: parsedRelOptions.show_hierarchy ?? DEFAULT_REL_OPTIONS.show_hierarchy,
-    hierarchy_column: parsedRelOptions.hierarchy_column ?? DEFAULT_REL_OPTIONS.hierarchy_column,
-    hierarchy_childs_column: parsedRelOptions.hierarchy_childs_column ?? DEFAULT_REL_OPTIONS.hierarchy_childs_column,
-    hierarchy_show_column: parsedRelOptions.hierarchy_show_column ?? DEFAULT_REL_OPTIONS.hierarchy_show_column,
-    hierarchy_root_value: parsedRelOptions.hierarchy_root_value ?? DEFAULT_REL_OPTIONS.hierarchy_root_value,
-    hierarchy_initial_value: parsedRelOptions.hierarchy_initial_value ?? DEFAULT_REL_OPTIONS.hierarchy_initial_value,
-    show_is_a: parsedRelOptions.show_is_a ?? DEFAULT_REL_OPTIONS.show_is_a,
-    is_a_column: parsedRelOptions.is_a_column ?? DEFAULT_REL_OPTIONS.is_a_column,
-    can_be_column: parsedRelOptions.can_be_column ?? DEFAULT_REL_OPTIONS.can_be_column,
-    show_templates: resolveShowTemplatesFlag(parsedRelOptions),
-    single_item_mode: parsedRelOptions.single_item_mode ?? DEFAULT_REL_OPTIONS.single_item_mode,
-    label_field_top_down: parsedRelOptions.label_field_top_down ?? DEFAULT_REL_OPTIONS.label_field_top_down,
-    OnDoubleClickAction: parsedRelOptions.OnDoubleClickAction ?? DEFAULT_REL_OPTIONS.OnDoubleClickAction,
-    general_view_options: parsedRelOptions.general_view_options ?? [...DEFAULT_REL_OPTIONS.general_view_options],
-    general_always_visible_options: parsedRelOptions.general_always_visible_options ?? [...DEFAULT_REL_OPTIONS.general_always_visible_options],
-    general_superadmin_options: parsedRelOptions.general_superadmin_options ?? [...DEFAULT_REL_OPTIONS.general_superadmin_options],
-    general_line_options: parsedRelOptions.general_line_options ?? [...DEFAULT_REL_OPTIONS.general_line_options],
-    general_multi_options: parsedRelOptions.general_multi_options ?? [...DEFAULT_REL_OPTIONS.general_multi_options],
-    show_filter_comparison: parsedRelOptions.show_filter_comparison ?? DEFAULT_REL_OPTIONS.show_filter_comparison,
-    show_filter_criteria: parsedRelOptions.show_filter_criteria ?? DEFAULT_REL_OPTIONS.show_filter_criteria,
-    show_filter_topn: parsedRelOptions.show_filter_topn ?? DEFAULT_REL_OPTIONS.show_filter_topn,
-    show_filter_outliers: parsedRelOptions.show_filter_outliers ?? DEFAULT_REL_OPTIONS.show_filter_outliers,
-    show_binning: parsedRelOptions.show_binning ?? DEFAULT_REL_OPTIONS.show_binning,
-    show_derived_columns: parsedRelOptions.show_derived_columns ?? DEFAULT_REL_OPTIONS.show_derived_columns,
-    show_cartesian_product: parsedRelOptions.show_cartesian_product ?? DEFAULT_REL_OPTIONS.show_cartesian_product,
-    show_formatting: parsedRelOptions.show_formatting ?? DEFAULT_REL_OPTIONS.show_formatting,
-    show_groupby: parsedRelOptions.show_groupby ?? DEFAULT_REL_OPTIONS.show_groupby,
-    kind_specific: parsedRelOptions.kind_specific ?? DEFAULT_REL_OPTIONS.kind_specific,
-    cardinality_min: parsedRelOptions.cardinality_min ?? DEFAULT_REL_OPTIONS.cardinality_min,
-    cardinality_max: parsedRelOptions.cardinality_max ?? DEFAULT_REL_OPTIONS.cardinality_max,
-    unique_candidate_keys: parsedRelOptions.unique_candidate_keys ?? DEFAULT_REL_OPTIONS.unique_candidate_keys,
-    columns_visible: parsedRelOptions.columns_visible ?? null,
-    sortCriteria: parsedRelOptions.sortCriteria ?? [],
-    filters: parsedRelOptions.filters ?? {},
-    formatting: parsedRelOptions.formatting ?? {},
-    groupByColumns: parsedRelOptions.groupByColumns ?? [],
-    drill_down_rel_options: parsedRelOptions.drill_down_rel_options ?? DEFAULT_REL_OPTIONS.drill_down_rel_options,
-    uiState: deserializeUiState(parsedRelOptions.uiState || { ...DEFAULT_UI_STATE })
-  };
+  // mergeRelOptions is the shared merge so this path preserves exactly the same
+  // set of saved options as parseRelation (no silently dropped fields). uiState
+  // is not a DEFAULT_REL_OPTIONS key, so it is deserialized and applied on top.
+  instanceState.rel_options = mergeRelOptions(parsedRelOptions);
+  instanceState.rel_options.uiState = deserializeUiState(parsedRelOptions.uiState || { ...DEFAULT_UI_STATE });
 
   if (instanceState._parentAssociation && instanceState.rel_options.drill_down_rel_options) {
     const ddOpts = instanceState.rel_options.drill_down_rel_options;
