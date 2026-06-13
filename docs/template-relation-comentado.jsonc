@@ -1,0 +1,216 @@
+// =============================================================================
+// MODELO COMENTADO DE UMA RELATION
+// -----------------------------------------------------------------------------
+// Copie este ficheiro e adapte-o ao seu dominio. Os comentarios (//) servem so
+// para o ajudar — APAGUE-OS antes de enviar para validacao, porque JSON puro
+// nao permite comentarios. Em alternativa, mantenha-os e envie ao endpoint a
+// versao .json (sem comentarios).
+//
+// Para validar: POST /api/validate  com  Content-Type: application/json
+//
+// Este modelo cobre uma so Relation com MUITAS funcionalidades. Para ver
+// associacoes bidirecionais, pointer e heranca IS-A entre VARIAS Relations,
+// veja docs/exemplo-modelo-completo.json (validado: 0 erros, 0 avisos).
+// =============================================================================
+{
+  // OBRIGATORIO: identifica isto como uma Relation. Tem de ser exatamente "relation".
+  "pot": "relation",
+
+  // RECOMENDADO: nome tecnico. E por aqui que outras Relations a referenciam
+  // nas associacoes (counterpart_entity). Use minusculas, sem espacos.
+  "name": "exemplo_entidade",
+
+  // OPCIONAL: titulo legivel, em formato i18n (objeto por lingua). Uma string
+  // simples funciona mas gera um aviso. Linguas principais: pt, en, es, fr, it, de.
+  "title": { "pt": "Exemplo de Entidade", "en": "Example Entity", "es": "Entidad de Ejemplo" },
+
+  // OBRIGATORIO: as colunas. Chave = nome da coluna; valor = tipo.
+  "columns": {
+
+    // --- Forma SIMPLES: o tipo e uma string (Apendice A do guia) ---------------
+    "id": "id",                 // toda a Relation devia ter uma coluna "id"
+    "criado_em": "date",        // data (forma simples)
+
+    // --- TEXTO com validacoes e i18n no rotulo ---------------------------------
+    "nome": {
+      "attribute_kind": ["text"],
+      "name": "Nome",
+      "mandatory": true,        // vazio -> ERRO
+      "length_min": 2,
+      "length_max": 120,
+      "show_label": true,
+      "validations": [
+        { "type": "trim" },              // correcao: tira espacos
+        { "type": "length", "min": 2, "max": 120, "severity": "warning" }
+      ]
+    },
+
+    // --- EMAIL: obrigatorio + minusculas + formato (regex) --------------------
+    "email": {
+      "attribute_kind": ["text"],
+      "name": "Email",
+      "mandatory": true,
+      "validations": [
+        { "type": "trim" },
+        { "type": "lowercase" },         // correcao automatica
+        { "type": "regex", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "severity": "error" }
+      ]
+    },
+
+    // --- NUMERO com conjunto numerico (R0+), limites e apresentacao -----------
+    "preco": {
+      "attribute_kind": ["number"],
+      "name": "Preco",
+      "prefix": "EUR ",                  // texto colado ao valor
+      "number": {
+        "group": "R0+",                  // reais >= 0 (ver tabela na secao 4.2)
+        "min": 0,
+        "max": null,
+        "decimal_units": 2,
+        "show_thousands_separator": true
+      }
+    },
+
+    // --- CAMPO CALCULADO (derived): valor = preco * (1 + taxa) ----------------
+    // As chaves "derived"/"expression" sao reconhecidas pelo motor de calculo;
+    // o validador assinala-as como INFORMACAO (nao erro). Deixe a celula vazia.
+    "preco_com_iva": {
+      "attribute_kind": ["number"],
+      "name": "Preco c/ IVA",
+      "readonly": true,
+      "number": { "group": "R0+", "decimal_units": 2 },
+      "derived": true,
+      "expression": {
+        "kind": "multiplication",
+        "terms": [
+          { "kind": "variable", "name": "preco" },
+          { "kind": "constant", "value": 1.23 }
+        ]
+      }
+    },
+
+    // --- SELECT com opcoes -----------------------------------------------------
+    "estado": {
+      "attribute_kind": ["select"],   // OBRIGATORIO, e sempre um array
+      "name": "Estado",
+      "mandatory": true,
+      "options": ["Rascunho", "Ativo", "Arquivado"]
+    },
+
+    // --- DATA detalhada: precisa de date.calendar_s com um calendario valido --
+    "data_evento": {
+      "attribute_kind": ["date"],
+      "name": "Data do evento",
+      "date": { "calendar_s": [ { "calendar": "gregorian" } ] }
+    },
+
+    // --- MULTI-KIND: guardar como texto OU como numero ------------------------
+    // Na celula, o valor e um objeto por tipo, ex.: { "text": "grande" }.
+    "tamanho": {
+      "attribute_kind": ["text", "number"],
+      "_active_kind": "text",
+      "name": "Tamanho (texto ou numero)"
+    },
+
+    // --- SHOWHIDE: so aparece quando "estado" = "Arquivado" -------------------
+    // As colunas referidas nas condicoes TEM de existir (senao: ERRO).
+    "motivo_arquivo": {
+      "attribute_kind": ["textarea"],
+      "name": "Motivo do arquivo",
+      "showhide": {
+        "is_show": true,                 // escondida por omissao
+        "conditions_and": [ { "column": "estado", "value": ["Arquivado"] } ],
+        "conditions_or": []
+      }
+    },
+
+    // --- SETVALUE: quando "estado"=="Rascunho", limpa a data do evento --------
+    "gatilho_estado": {
+      "attribute_kind": ["text"],
+      "name": "(regra) ao mudar estado",
+      "visible": false,
+      "setvalue": [
+        {
+          "conditions_and": [ { "column": "estado", "value": ["Rascunho"] } ],
+          "actions": [ { "target": "data_evento", "action": "clear" } ]
+        }
+      ]
+    },
+
+    // --- GROUP: agrupa visualmente colunas existentes (sem dados proprios) ----
+    // Os membros marcam-se com "in_group"; o group lista-os em "dynamic_items".
+    "ficha_comercial": {
+      "attribute_kind": ["group"],
+      "name": "Ficha comercial",
+      "group": { "orientation": "horizontal", "dynamic_items": ["preco", "preco_com_iva"] }
+    },
+
+    // --- ATRIBUTO com camada epistemica DataPot (so ligar flags) --------------
+    "notas": {
+      "attribute_kind": ["textarea"],
+      "name": "Notas",
+      "datapot_temporal": true,          // valor com validade no tempo
+      "datapot_subjective": true         // regista quem diz/acredita
+    },
+
+    // --- ASSOCIACAO (bidirecional): liga a outra Relation ---------------------
+    // A Relation do outro lado TEM de ter uma associacao a apontar de volta.
+    "categoria": {
+      "attribute_kind": ["association"],
+      "name": "Categoria",
+      "association": {
+        "cardinality_min": 0,
+        "cardinality_max": 1,
+        "counterparts": [
+          {
+            "counterpart_entity": "categoria",        // o "name" da outra Relation
+            "counterpart_association_att": "exemplos"  // a coluna de regresso la
+          }
+        ]
+      }
+    },
+
+    // --- POINTER (unidirecional): referencia que NAO exige contraparte --------
+    "fornecedor": {
+      "attribute_kind": ["pointer"],
+      "name": "Fornecedor",
+      "pointer": {
+        "cardinality_min": 0,
+        "cardinality_max": 1,
+        "targets": [ { "target_entity": "fornecedor" } ]
+      }
+    },
+
+    // --- LOOKUP: mostra um valor da Relation ligada, via a associacao acima ----
+    "categoria_nome": {
+      "attribute_kind": ["lookup"],
+      "name": "Nome da Categoria",
+      "lookup": {
+        "path": "categoria.nome",
+        "editable": false,
+        "eligibility": { "prevent_cycles": true, "exclude_self": true }
+      }
+    }
+  },
+
+  // OBRIGATORIO: os dados. Cada linha e um array com EXATAMENTE tantos valores
+  // quantas as colunas, PELA MESMA ORDEM. Pode ser [] (vazio).
+  // Deixe vazias (null) as celulas derivadas e os contentores (group).
+  // Ordem: id, criado_em, nome, email, preco, preco_com_iva, estado, data_evento,
+  //        tamanho, motivo_arquivo, gatilho_estado, ficha_comercial, notas,
+  //        categoria, fornecedor, categoria_nome
+  "items": [
+    ["1", "2026-01-15", "Primeiro item", "a@example.org", 9.99, null, "Ativo", "2026-03-01", { "text": "grande" }, null, null, null, "ok", null, null, null],
+    ["2", "2026-02-01", "Segundo item", "b@example.org", 4.50, null, "Rascunho", null, { "text": "pequeno" }, null, null, null, "rever", null, null, null]
+  ],
+
+  // OPCIONAL: apresentacao. Tudo o que nao indicar usa o valor por omissao.
+  // (lista completa com defaults no Apendice D do guia)
+  "rel_options": {
+    "editable": true,
+    "show_id": true,
+    "general_view_options": ["Table", "Cards", "Agenda"],   // tem de ser array
+    "general_always_visible_options": ["New", "Paper Form", "Import from File"],
+    "general_line_options": ["View", "Edit", "Delete", "Paper Form"]
+  }
+}

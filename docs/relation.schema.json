@@ -1,0 +1,425 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replit.app/schemas/relation.schema.json",
+  "title": "Relation",
+  "description": "Estrutura de uma Relation (tabela com colunas, dados e apresentacao). Cobre a FORMA do JSON. A verificacao completa (bidirecionalidade de associacoes, IDs unicos, coerencia de hierarquia) e feita pelo endpoint POST /api/validate.",
+  "type": "object",
+  "required": ["pot", "columns", "items"],
+  "additionalProperties": true,
+  "properties": {
+    "pot": {
+      "const": "relation",
+      "description": "Tem de ser exatamente 'relation'."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome tecnico da Relation. E por este nome que outras Relations a referenciam (counterpart_entity)."
+    },
+    "title": {
+      "type": "object",
+      "description": "Titulo legivel, em formato i18n: um objeto com codigos de lingua (ex.: {\"pt\": \"Autores\", \"en\": \"Authors\"}). Se for uma string simples, o validador gera um aviso.",
+      "additionalProperties": { "type": "string" }
+    },
+    "guid": {
+      "type": "string",
+      "description": "Identificador global opcional."
+    },
+    "columns": {
+      "type": "object",
+      "description": "Mapa nome-da-coluna -> tipo. O tipo pode ser uma string (Apendice A) ou um objeto-coluna.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "items": {
+      "type": "array",
+      "description": "Linhas de dados. Cada linha e um array com o mesmo numero de valores que ha colunas, pela mesma ordem.",
+      "items": {
+        "type": "array"
+      }
+    },
+    "rel_options": {
+      "$ref": "#/$defs/rel_options"
+    },
+    "options": {
+      "description": "Reservado."
+    },
+    "saved": {
+      "description": "Vistas guardadas."
+    },
+    "log": {
+      "description": "Registo de operacoes."
+    }
+  },
+  "$defs": {
+    "column": {
+      "description": "Definicao de uma coluna: string (tipo simples) ou objeto-coluna detalhado.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/columnKindString"
+        },
+        {
+          "$ref": "#/$defs/columnObject"
+        }
+      ]
+    },
+    "columnKindString": {
+      "type": "string",
+      "description": "Tipo simples. Lista canonica no Apendice A (KNOWN_COLUMN_KINDS).",
+      "enum": [
+        "id", "string", "int", "float", "boolean", "textarea", "relation", "date",
+        "datetime", "time", "select", "password", "email", "tel", "url", "search",
+        "color", "radio", "file", "multi_text", "multi_string", "multi_int",
+        "multi_float", "multi_boolean", "multi_date", "multi_datetime", "multi_time",
+        "multi_select", "multi_textarea", "multi_email", "multi_tel", "multi_url",
+        "multi_color", "multi_search", "guid", "ulid", "credit_card", "bank_account",
+        "isbn", "regular_expression", "fid", "code", "object", "set", "bag", "tuple",
+        "sequence", "variable", "constant", "addition", "subtraction", "multiplication",
+        "division", "exponentiation", "square_root", "nth_root", "modulus",
+        "negation_sign", "sine", "cosine", "tangent", "arcsine", "arccosine",
+        "arctangent", "cosecant", "secant", "cotangent", "arccosecant", "arcsecant",
+        "arccotangent", "sinh", "cosh", "tanh", "coth", "sech", "csch", "arcsinh",
+        "arccosh", "arctanh", "arccoth", "arcsech", "arccsch", "natural_log",
+        "logarithm", "derivative", "integral", "summation", "product_op", "factorial",
+        "parentheses", "equals", "not_equals", "greater_than", "less_than",
+        "greater_or_equal", "less_or_equal", "not", "and", "or", "xor", "implies",
+        "equivalent", "belongs_to", "not_belongs_to", "contained_in", "not_contained_in",
+        "strictly_contained_in", "not_strictly_contained_in", "contains",
+        "strictly_contains", "universal_quantifier", "existential_quantifier",
+        "monomial", "polynomial", "floor", "ceiling", "min", "max", "gcd", "lcm",
+        "binomial_coefficient", "percentage", "union_set", "intersection_set",
+        "set_difference", "complement", "cartesian_product", "power_set", "cardinality",
+        "empty_set", "interval", "function_application", "function_definition",
+        "composition", "partial_derivative", "limit", "vector", "matrix", "determinant",
+        "transpose", "dot_product", "cross_product", "nand", "nor", "tautology",
+        "contradiction", "unique_existence", "pi", "euler_number", "imaginary_unit",
+        "number_set"
+      ]
+    },
+    "columnObject": {
+      "type": "object",
+      "description": "Coluna detalhada. 'attribute_kind' e obrigatorio. Chaves desconhecidas geram aviso (nao erro) no validador.",
+      "required": ["attribute_kind"],
+      "additionalProperties": true,
+      "properties": {
+        "attribute_kind": {
+          "type": "array",
+          "description": "Tipos do atributo. Lista canonica no Apendice B (KNOWN_ATTRIBUTE_KINDS_LOOK_AND_BEHAVE).",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "text", "checkbox", "color", "date", "number", "password", "media",
+              "radio_button", "association", "search", "select", "textarea", "range",
+              "button", "file", "gps", "html", "lookup", "pointer", "multi_text",
+              "multi_string", "multi_int", "multi_float", "multi_boolean", "multi_date",
+              "multi_datetime", "multi_time", "multi_select", "multi_textarea",
+              "multi_email", "multi_tel", "multi_url", "multi_color", "multi_search",
+              "qr_code", "tabsheet", "accordion", "object", "group", "bundle", "set",
+              "bag", "tuple", "sequence", "email", "tel", "url", "i18n", "created_by",
+              "last_modified_by", "created_when", "last_modified_when", "guid", "ulid",
+              "credit_card", "bank_account", "isbn", "regular_expression", "fid", "code"
+            ]
+          }
+        },
+        "_active_kind": {
+          "type": "string",
+          "description": "Quando ha varios attribute_kind, indica o tipo ativo (tem de ser um dos declarados)."
+        },
+        "name": { "type": "string", "description": "Rotulo legivel da coluna." },
+        "short_name": { "type": "string" },
+        "display_name": { "type": "string" },
+        "description": { "type": "string" },
+        "mandatory": { "type": "boolean", "description": "Campo obrigatorio (vazio -> erro)." },
+        "recomended": { "type": "boolean", "description": "Campo recomendado (atencao: escreve-se com um unico 'm'; vazio -> aviso)." },
+        "readonly": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "default_value": {},
+        "length_min": { "type": "integer" },
+        "length_max": { "type": "integer" },
+        "unique_in_relation": { "type": "boolean" },
+        "unique_in_multiple": {},
+        "in_group": { "type": "string", "description": "Nome do group/contentor a que esta coluna pertence." },
+        "show_label": { "type": "boolean" },
+        "label_prefix": { "type": "string" },
+        "label_suffix": { "type": "string" },
+        "prefix": { "type": "string", "description": "Texto colado ao valor (ex.: euro)." },
+        "suffix": { "type": "string" },
+        "datapot_show_attribute_details": { "type": "boolean" },
+        "datapot_temporal": { "type": "boolean" },
+        "datapot_objective": { "type": "boolean" },
+        "datapot_subjective": { "type": "boolean" },
+        "datapot_subjective_fuzzy_belief": { "type": "boolean" },
+        "datapot_subjective_justified": { "type": "boolean" },
+        "datapot_subjective_justified_fuzzy_belief": { "type": "boolean" },
+        "options": {
+          "type": "array",
+          "description": "Opcoes para select/radio_button.",
+          "items": {}
+        },
+        "validations": { "$ref": "#/$defs/validations" },
+        "number": { "$ref": "#/$defs/number" },
+        "date": { "$ref": "#/$defs/date" },
+        "range": { "$ref": "#/$defs/range" },
+        "group": { "$ref": "#/$defs/container" },
+        "tabsheet": { "$ref": "#/$defs/container" },
+        "accordion": { "$ref": "#/$defs/container" },
+        "bundle": { "$ref": "#/$defs/bundle" },
+        "showhide": { "$ref": "#/$defs/showhide" },
+        "setvalue": { "$ref": "#/$defs/setvalue" },
+        "association": { "$ref": "#/$defs/association" },
+        "lookup": { "$ref": "#/$defs/lookup" },
+        "pointer": { "$ref": "#/$defs/pointer" }
+      }
+    },
+    "validations": {
+      "type": "array",
+      "description": "Regras de validacao reutilizaveis. Cada regra tem um 'type' e uma 'severity' (error|warning|correction). Os tipos 'trim','uppercase','lowercase' sao correcoes.",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "required", "required_if", "length", "range", "regex",
+              "compare_field", "in_list", "not_in_list", "trim", "uppercase", "lowercase"
+            ]
+          },
+          "severity": { "enum": ["error", "warning", "correction"] }
+        }
+      }
+    },
+    "number": {
+      "type": "object",
+      "description": "Configuracao de um numero: conjunto numerico (group), limites, casas decimais e apresentacao.",
+      "additionalProperties": true,
+      "properties": {
+        "group": {
+          "type": "string",
+          "description": "Conjunto numerico: N, N0, Z, Z+, Z-, Z0+, Z0-, Q (e variantes), R (e variantes), C.",
+          "enum": [
+            "N", "N0", "Z", "Z+", "Z-", "Z0+", "Z0-",
+            "Q", "Q+", "Q-", "Q0+", "Q0-",
+            "R", "R+", "R-", "R0+", "R0-", "C"
+          ]
+        },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "decimal_units": { "type": "integer" },
+        "step": { "type": "number" },
+        "show_thousands_separator": { "type": "boolean" },
+        "show_spin_buttons": { "type": "boolean" }
+      }
+    },
+    "range": {
+      "type": "object",
+      "description": "Numero apresentado como deslizador.",
+      "additionalProperties": true,
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number" }
+      }
+    },
+    "date": {
+      "type": "object",
+      "description": "Configuracao de data. 'calendar_s' tem de ter pelo menos um calendario com um 'calendar' conhecido (ex.: gregorian).",
+      "required": ["calendar_s"],
+      "additionalProperties": true,
+      "properties": {
+        "calendar_s": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["calendar"],
+            "properties": {
+              "calendar": { "type": "string" },
+              "min_unit": { "type": "string" },
+              "max_unit": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "container": {
+      "type": "object",
+      "description": "Contentor visual (group/tabsheet/accordion). Referencia os membros por nome em 'dynamic_items'.",
+      "additionalProperties": true,
+      "properties": {
+        "dynamic_items": {
+          "type": "array",
+          "description": "Nomes de colunas membros do contentor.",
+          "items": { "type": "string" }
+        },
+        "orientation": { "enum": ["horizontal", "vertical"] },
+        "position": { "type": "string" },
+        "collapsed": { "type": "boolean" }
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "description": "Agrupamento composto com dados proprios. Os membros vivem em 'members'.",
+      "additionalProperties": true,
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "attribute_kind": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "description": "Condicao sobre outra coluna. 'value' e um array de valores aceites (OU dentro do array).",
+      "required": ["column"],
+      "properties": {
+        "column": { "type": "string", "description": "Coluna referida (tem de existir, senao: erro)." },
+        "value": { "type": "array" }
+      }
+    },
+    "showhide": {
+      "type": "object",
+      "description": "Visibilidade condicional. is_show=true esconde por omissao e mostra quando as condicoes se cumprem.",
+      "additionalProperties": true,
+      "properties": {
+        "is_show": { "type": "boolean" },
+        "conditions_and": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        "conditions_or": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
+      }
+    },
+    "setvalue": {
+      "type": "array",
+      "description": "Regras que escrevem/limpam o valor de outras colunas quando as condicoes se cumprem.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "conditions_and": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+          "conditions_or": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["target", "action"],
+              "properties": {
+                "target": { "type": "string", "description": "Coluna-alvo (tem de existir, senao: erro)." },
+                "action": { "enum": ["set", "clear"] },
+                "value": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "association": {
+      "type": "object",
+      "description": "Configuracao de uma coluna de associacao. As associacoes sao bidirecionais (verificado por /api/validate).",
+      "properties": {
+        "cardinality_min": { "type": "integer" },
+        "cardinality_max": { "type": ["integer", "null"] },
+        "counterparts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["counterpart_entity", "counterpart_association_att"],
+            "properties": {
+              "counterpart_entity": {
+                "type": "string",
+                "description": "O 'name' da Relation do outro lado."
+              },
+              "counterpart_association_att": {
+                "type": "string",
+                "description": "O nome da coluna de associacao no outro lado que aponta de volta."
+              }
+            }
+          }
+        },
+        "filters": {
+          "type": "object",
+          "description": "Filtros opcionais. Cada entrada e {type:'values',values:[...]} ou {type:'criteria',criteria:{...}}.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": { "enum": ["values", "criteria"] },
+              "values": { "type": "array" },
+              "criteria": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    "lookup": {
+      "type": "object",
+      "description": "Configuracao de uma coluna lookup (vai buscar um valor atraves de uma associacao).",
+      "additionalProperties": true,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Formato 'coluna_de_associacao.campo_no_destino' (pode ter mais saltos)."
+        },
+        "editable": { "type": "boolean" },
+        "eligibility": {
+          "type": "object",
+          "description": "Regras de elegibilidade/anti-circularidade dos alvos do lookup.",
+          "additionalProperties": true,
+          "properties": {
+            "prevent_cycles": { "type": "boolean" },
+            "exclude_self": { "type": "boolean" },
+            "target_filters": { "type": "array" }
+          }
+        }
+      }
+    },
+    "pointer": {
+      "type": "object",
+      "description": "Referencia unidirecional (nao exige contraparte, ao contrario de association).",
+      "additionalProperties": true,
+      "properties": {
+        "cardinality_min": { "type": "integer" },
+        "cardinality_max": { "type": ["integer", "null"] },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_entity": { "type": "string", "description": "O 'name' da Relation apontada." }
+            }
+          }
+        }
+      }
+    },
+    "rel_options": {
+      "type": "object",
+      "description": "Opcoes de apresentacao. Todas opcionais. Lista canonica com valores por omissao no Apendice D. Chaves desconhecidas geram aviso.",
+      "additionalProperties": true,
+      "properties": {
+        "editable": { "type": "boolean" },
+        "show_id": { "type": "boolean" },
+        "show_hierarchy": { "type": "boolean" },
+        "hierarchy_show_column": {
+          "type": "string",
+          "description": "Se preenchida, tem de ser o nome de uma coluna existente (senao: erro)."
+        },
+        "show_is_a": { "type": "boolean", "description": "Ativa heranca IS-A (exige coluna is_a; ver guia secao 10.3)." },
+        "is_a_column": { "type": "string" },
+        "can_be_column": { "type": "string" },
+        "formatting": { "type": "object", "description": "Formatacao condicional." },
+        "order": { "type": "object" },
+        "general_view_options": { "type": "array", "items": { "type": "string" } },
+        "general_always_visible_options": { "type": "array", "items": { "type": "string" } },
+        "general_line_options": { "type": "array", "items": { "type": "string" } },
+        "general_multi_options": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

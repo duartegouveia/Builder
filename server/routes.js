@@ -6,6 +6,7 @@ import { AI_CONFIG } from "./ai-config.js";
 import { createSyncRouter } from "./sync/router.js";
 import { createFeedbackRouter } from "./feedback/router.js";
 import { createProgressRouter } from "./progress/router.js";
+import { createValidateRouter } from "./validate/router.js";
 
 const clients = {};
 for (const [providerKey, providerCfg] of Object.entries(AI_CONFIG.providers)) {
@@ -55,6 +56,8 @@ export async function registerRoutes(httpServer, app) {
   app.use("/api/feedback", createFeedbackRouter());
 
   app.use("/api/progress", createProgressRouter());
+
+  app.use("/api/validate", createValidateRouter());
 
   app.get("/api/docs", (req, res) => {
     const docsDir = path.join(process.cwd(), "docs");

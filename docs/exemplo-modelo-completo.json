@@ -1,0 +1,354 @@
+{
+  "relations": [
+    {
+      "pot": "relation",
+      "name": "pessoa",
+      "title": {
+        "pt": "Pessoas",
+        "en": "People",
+        "es": "Personas",
+        "fr": "Personnes",
+        "it": "Persone",
+        "de": "Personen"
+      },
+      "columns": {
+        "id": "id",
+        "_instance_id": {
+          "attribute_kind": ["guid"],
+          "name": "ID de instância",
+          "visible_in_list": false,
+          "visible_in_new": false,
+          "visible_in_edit": false,
+          "visible_in_view": false
+        },
+        "nome": {
+          "attribute_kind": ["text"],
+          "name": "Nome",
+          "mandatory": true,
+          "validations": [
+            { "type": "trim" },
+            { "type": "length", "min": 2, "max": 120, "severity": "warning" }
+          ]
+        },
+        "email": {
+          "attribute_kind": ["text"],
+          "name": "Email",
+          "label_prefix": "✉",
+          "validations": [
+            { "type": "trim" },
+            { "type": "lowercase" },
+            { "type": "regex", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "severity": "error" }
+          ],
+          "datapot_temporal": true
+        },
+        "data_nascimento": {
+          "attribute_kind": ["date"],
+          "name": "Data de nascimento",
+          "date": { "calendar_s": [{ "calendar": "gregorian" }] }
+        }
+      },
+      "items": [
+        ["1", "ii-0001", "Eça de Queirós", "eca@example.org", "1845-11-25"],
+        ["2", "ii-0002", "José Saramago", "jose@example.org", "1922-11-16"]
+      ],
+      "rel_options": {
+        "editable": true,
+        "show_id": true
+      }
+    },
+    {
+      "pot": "relation",
+      "name": "autor",
+      "title": {
+        "pt": "Autores",
+        "en": "Authors",
+        "es": "Autores",
+        "fr": "Auteurs",
+        "it": "Autori",
+        "de": "Autoren"
+      },
+      "columns": {
+        "id": "id",
+        "_instance_id": {
+          "attribute_kind": ["guid"],
+          "name": "ID de instância",
+          "visible_in_list": false,
+          "visible_in_new": false,
+          "visible_in_edit": false,
+          "visible_in_view": false
+        },
+        "is_a": {
+          "attribute_kind": ["text"],
+          "name": "É um(a)",
+          "default_value": "pessoa",
+          "readonly": true
+        },
+        "can_be": {
+          "attribute_kind": ["text"],
+          "name": "Pode ser"
+        },
+        "nacionalidade": {
+          "attribute_kind": ["select"],
+          "name": "Nacionalidade",
+          "options": ["Portugal", "Brasil", "Outra"],
+          "setvalue": [
+            {
+              "conditions_and": [{ "column": "nacionalidade", "value": ["Portugal", "Brasil"] }],
+              "actions": [{ "target": "can_be", "action": "set", "value": "escritor" }]
+            }
+          ]
+        },
+        "livros": {
+          "attribute_kind": ["association"],
+          "name": "Livros",
+          "association": {
+            "cardinality_min": 0,
+            "cardinality_max": null,
+            "counterparts": [
+              { "counterpart_entity": "livro", "counterpart_association_att": "autor" }
+            ]
+          }
+        },
+        "premios": {
+          "attribute_kind": ["number"],
+          "name": "Prémios",
+          "number": { "group": "N0", "min": 0, "max": null, "decimal_units": 0 }
+        }
+      },
+      "items": [
+        ["1", "ii-0001", "pessoa", "escritor", "Portugal", null, 3],
+        ["2", "ii-0002", "pessoa", "escritor", "Portugal", null, 1]
+      ],
+      "rel_options": {
+        "editable": true,
+        "show_id": true,
+        "show_is_a": true,
+        "is_a_column": "is_a",
+        "can_be_column": "can_be",
+        "general_view_options": ["Table", "Cards"],
+        "general_line_options": ["View", "Edit", "Delete"]
+      }
+    },
+    {
+      "pot": "relation",
+      "name": "editora",
+      "title": {
+        "pt": "Editoras",
+        "en": "Publishers",
+        "es": "Editoriales",
+        "fr": "Éditeurs",
+        "it": "Editori",
+        "de": "Verlage"
+      },
+      "columns": {
+        "id": "id",
+        "nome": {
+          "attribute_kind": ["text"],
+          "name": "Nome",
+          "mandatory": true
+        },
+        "pais": {
+          "attribute_kind": ["text"],
+          "name": "País"
+        }
+      },
+      "items": [
+        ["1", "Companhia das Letras", "Brasil"],
+        ["2", "Edições Afrontamento", "Portugal"]
+      ],
+      "rel_options": {
+        "editable": true,
+        "show_id": true
+      }
+    },
+    {
+      "pot": "relation",
+      "name": "livro",
+      "title": {
+        "pt": "Livros",
+        "en": "Books",
+        "es": "Libros",
+        "fr": "Livres",
+        "it": "Libri",
+        "de": "Bücher"
+      },
+      "columns": {
+        "id": "id",
+        "titulo": {
+          "attribute_kind": ["text"],
+          "name": "Título",
+          "mandatory": true,
+          "validations": [
+            { "type": "required", "severity": "error" },
+            { "type": "length", "min": 1, "max": 200, "severity": "warning" }
+          ]
+        },
+        "autor": {
+          "attribute_kind": ["association"],
+          "name": "Autor",
+          "association": {
+            "cardinality_min": 0,
+            "cardinality_max": 1,
+            "counterparts": [
+              { "counterpart_entity": "autor", "counterpart_association_att": "livros" }
+            ]
+          }
+        },
+        "autor_nome": {
+          "attribute_kind": ["lookup"],
+          "name": "Nome do autor",
+          "lookup": {
+            "path": "autor.nome",
+            "editable": false,
+            "eligibility": { "prevent_cycles": true, "exclude_self": true }
+          }
+        },
+        "editora": {
+          "attribute_kind": ["pointer"],
+          "name": "Editora",
+          "pointer": {
+            "targets": [{ "target_entity": "editora" }],
+            "cardinality_min": 0,
+            "cardinality_max": 1
+          }
+        },
+        "preco": {
+          "attribute_kind": ["number"],
+          "name": "Preço",
+          "prefix": "€",
+          "number": { "group": "R0+", "min": 0, "max": null, "decimal_units": 2, "show_thousands_separator": true },
+          "in_group": "ficha_comercial"
+        },
+        "taxa_iva": {
+          "attribute_kind": ["number"],
+          "name": "Taxa de IVA",
+          "suffix": "%",
+          "number": { "group": "R0+", "min": 0, "max": 1, "decimal_units": 2 },
+          "in_group": "ficha_comercial"
+        },
+        "preco_total": {
+          "attribute_kind": ["number"],
+          "name": "Preço com IVA",
+          "readonly": true,
+          "derived": true,
+          "expression": {
+            "kind": "multiplication",
+            "terms": [
+              { "kind": "variable", "name": "preco" },
+              {
+                "kind": "addition",
+                "terms": [
+                  { "kind": "constant", "value": 1 },
+                  { "kind": "variable", "name": "taxa_iva" }
+                ]
+              }
+            ]
+          }
+        },
+        "capa_dura": {
+          "attribute_kind": ["checkbox"],
+          "name": "Capa dura"
+        },
+        "num_paginas": {
+          "attribute_kind": ["number"],
+          "name": "Número de páginas",
+          "number": { "group": "N", "min": 1, "decimal_units": 0 },
+          "showhide": {
+            "is_show": true,
+            "conditions_and": [{ "column": "capa_dura", "value": ["true", "1", true] }]
+          }
+        },
+        "genero": {
+          "attribute_kind": ["select"],
+          "name": "Género",
+          "options": ["Romance", "Poesia", "Ensaio"]
+        },
+        "isbn": {
+          "attribute_kind": ["isbn"],
+          "name": "ISBN",
+          "validations": [
+            { "type": "regex", "pattern": "^[0-9-]{10,17}$", "severity": "warning" }
+          ]
+        },
+        "formato": {
+          "attribute_kind": ["text", "number"],
+          "name": "Formato (texto ou número)",
+          "_active_kind": "text"
+        },
+        "ficha_comercial": {
+          "attribute_kind": ["group"],
+          "name": "Ficha comercial",
+          "group": { "orientation": "horizontal", "dynamic_items": ["preco", "taxa_iva"] }
+        },
+        "separadores": {
+          "attribute_kind": ["tabsheet"],
+          "name": "Separadores",
+          "tabsheet": { "position": "top", "dynamic_items": ["ficha_comercial"] }
+        },
+        "notas": {
+          "attribute_kind": ["textarea"],
+          "name": "Notas editoriais",
+          "datapot_temporal": true,
+          "datapot_subjective": true,
+          "datapot_subjective_fuzzy_belief": true
+        }
+      },
+      "items": [
+        [
+          "1",
+          "Os Maias",
+          {
+            "pot": "relation",
+            "name": "",
+            "columns": { "id": "id", "entity": "string", "foreign_key": "string" },
+            "rel_options": { "editable": false },
+            "items": [["-1", "autor", "1"]]
+          },
+          "Eça de Queirós",
+          null,
+          24.9,
+          0.06,
+          null,
+          true,
+          512,
+          "Romance",
+          "978-972-0-00000-1",
+          { "text": "brochura" },
+          null,
+          null,
+          null
+        ],
+        [
+          "2",
+          "Memorial do Convento",
+          {
+            "pot": "relation",
+            "name": "",
+            "columns": { "id": "id", "entity": "string", "foreign_key": "string" },
+            "rel_options": { "editable": false },
+            "items": [["-1", "autor", "2"]]
+          },
+          "José Saramago",
+          null,
+          19.5,
+          0.06,
+          null,
+          false,
+          null,
+          "Romance",
+          "978-972-0-00000-2",
+          null,
+          null,
+          null,
+          null
+        ]
+      ],
+      "rel_options": {
+        "editable": true,
+        "show_id": true,
+        "general_view_options": ["Table", "Cards", "Agenda"],
+        "general_line_options": ["View", "Edit", "Delete"]
+      }
+    }
+  ]
+}
