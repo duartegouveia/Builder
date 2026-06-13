@@ -163,8 +163,8 @@ test('estimated-spread distribution (normal) surfaces an estimated clamp warning
   // mean far above the column max ⇒ the estimated spread crosses the bound.
   const { warnBox } = openAndConfigure(0, 100, 'normal', { mean: 500, stddev: 50 });
   assert.equal(warnBox.style.display, 'block', 'warning box is visible');
-  assert.match(warnBox.textContent, /meaningful share/, 'estimate-flavored wording is used');
-  assert.match(warnBox.textContent, /\(100\)/, 'message names the column max bound');
+  assert.match(warnBox.textContent, /maximum \(100\)/, 'message names the column max bound');
+  assert.match(warnBox.textContent, /clamped to 100/, 'message states the clamp target');
 });
 
 test('warning clears when params are corrected back into range', () => {
