@@ -1265,6 +1265,13 @@ tr.drag-over-bottom {
 .paper-form-config-rows { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75em; color: var(--text-muted, inherit); white-space: nowrap; }
 .paper-form-config-rows input { width: 3.5em; font: inherit; font-size: 1em; padding: 1px 3px; border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 3px; background: var(--surface-1, inherit); color: var(--text-default, inherit); }
 .paper-form-config-rows input:disabled { opacity: 0.35; }
+.paper-form-config-widths { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 0.75em; color: var(--text-muted, inherit); }
+.paper-form-config-widths-label { white-space: nowrap; }
+.paper-form-config-widths select.pf-width-unit { font: inherit; font-size: 1em; padding: 1px 3px; border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 3px; background: var(--surface-1, inherit); color: var(--text-default, inherit); }
+.paper-form-config-width { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.paper-form-config-width-hd { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+.paper-form-config-width input { width: 3.5em; font: inherit; font-size: 1em; padding: 1px 3px; border: 1px solid var(--border-subtle, var(--neutral-150)); border-radius: 3px; background: var(--surface-1, inherit); color: var(--text-default, inherit); }
+.paper-form-config-widths select:disabled, .paper-form-config-width input:disabled { opacity: 0.35; }
 
 .paper-form-pages { display: flex; flex-direction: column; align-items: center; gap: 8mm; overflow-x: auto; }
 .paper-form-page { width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; background: #fff; color: #000; box-shadow: 0 0 6px rgba(0,0,0,0.25); flex-shrink: 0; }
@@ -1284,9 +1291,12 @@ tr.drag-over-bottom {
 .paper-form-date-row .paper-form-boxes-group { display: flex; gap: 1mm; }
 .paper-form-hint { font-size: 8pt; color: #555; margin-left: 2mm; font-style: italic; }
 .paper-form-subtable { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+.paper-form-subtable-fixed { table-layout: fixed; }
+.paper-form-subtable-fixed th { overflow-wrap: break-word; }
 .paper-form-subtable th { border: 1px solid #000; font-size: 9pt; padding: 1mm 2mm; text-align: left; font-weight: bold; color: #000; }
 .paper-form-subtable td { border: 1px solid #000; height: 9mm; }
-.paper-form-subtable-num { width: 8mm; text-align: center; color: #555; font-size: 8pt; }
+.paper-form-subtable-num, .paper-form-subtable-num-col { width: 8mm; }
+.paper-form-subtable-num { text-align: center; color: #555; font-size: 8pt; }
 .paper-form-section { margin-bottom: 6mm; }
 .paper-form-section-title { font-size: 12pt; font-weight: bold; margin: 0 0 3mm 0; padding-bottom: 1mm; border-bottom: 1.5px solid #000; }
 .paper-form-section-body { padding-left: 4mm; border-left: 1px solid #999; }

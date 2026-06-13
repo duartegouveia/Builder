@@ -4655,6 +4655,22 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
         html += `<option value="${sz}" ${rowHeight === sz ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.row_height_' + sz))}</option>`;
       });
       html += `</select></label>`;
+      const colWidthCfg = getPaperFormConfiguredColWidths(st, ci);
+      const widthUnit = colWidthCfg ? colWidthCfg.unit : PAPER_FORM_DEFAULT_COL_WIDTH_UNIT;
+      const widthVals = (colWidthCfg && colWidthCfg.widths) || {};
+      html += `<span class="paper-form-config-widths" title="${escapeHtml(t('relation.paper_form.col_widths'))}">`;
+      html += `<span class="paper-form-config-widths-label">${escapeHtml(t('relation.paper_form.col_widths'))}</span>`;
+      html += `<select class="pf-width-unit" data-col="${ci}" data-testid="select-paper-width-unit-${ci}" ${included ? '' : 'disabled'} title="${escapeHtml(t('relation.paper_form.col_width_unit'))}">`;
+      ['relative', 'mm'].forEach(u => {
+        html += `<option value="${u}" ${widthUnit === u ? 'selected' : ''}>${escapeHtml(t('relation.paper_form.col_width_unit_' + u))}</option>`;
+      });
+      html += `</select>`;
+      subMeta.headers.forEach((hd, hi) => {
+        const wv = widthVals[hi];
+        const wval = (wv == null) ? '' : wv;
+        html += `<label class="paper-form-config-width" title="${escapeHtml(hd)}"><span class="paper-form-config-width-hd">${escapeHtml(hd)}</span><input type="number" min="0" step="1" class="pf-col-width" data-col="${ci}" data-header="${hi}" data-testid="input-paper-col-width-${ci}-${hi}" value="${wval}" ${included ? '' : 'disabled'}></label>`;
+      });
+      html += `</span>`;
     }
     html += `<button type="button" class="pf-up" data-col="${ci}" data-testid="button-paper-up-${ci}" ${(!included || isFirst) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_up'))}">▲</button>`;
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
@@ -4682,6 +4698,45 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
   };
   const persistRowCount = (colName, value) => persistPaperFormRowCount(st, colName, value);
   const persistRowHeight = (colName, value) => persistPaperFormRowHeight(st, colName, value);
+  const ensureColWidthEntry = (colName) => {
+    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+    if (!st.rel_options.paper_form.col_widths || typeof st.rel_options.paper_form.col_widths !== 'object') {
+      st.rel_options.paper_form.col_widths = {};
+    }
+    let entry = st.rel_options.paper_form.col_widths[colName];
+    if (!entry || typeof entry !== 'object') {
+      entry = {};
+      st.rel_options.paper_form.col_widths[colName] = entry;
+    }
+    return entry;
+  };
+  const cleanupColWidthEntry = (colName) => {
+    const cw = st.rel_options.paper_form && st.rel_options.paper_form.col_widths;
+    if (!cw) return;
+    const entry = cw[colName];
+    if (!entry) return;
+    const hasWidths = entry.widths && Object.keys(entry.widths).length > 0;
+    if (!hasWidths && entry.unit !== 'mm') delete cw[colName];
+  };
+  const persistColWidthUnit = (colName, value) => {
+    const entry = ensureColWidthEntry(colName);
+    if (value === 'mm') entry.unit = 'mm';
+    else delete entry.unit;
+    cleanupColWidthEntry(colName);
+    if (typeof outputRelationState === 'function') outputRelationState(st);
+  };
+  const persistColWidth = (colName, headerIdx, value) => {
+    const entry = ensureColWidthEntry(colName);
+    if (!entry.widths || typeof entry.widths !== 'object') entry.widths = {};
+    const n = parseFloat(value);
+    if (Number.isFinite(n) && n > 0) {
+      entry.widths[headerIdx] = n;
+    } else {
+      delete entry.widths[headerIdx];
+    }
+    cleanupColWidthEntry(colName);
+    if (typeof outputRelationState === 'function') outputRelationState(st);
+  };
 
   configEl.querySelectorAll('.pf-include').forEach(cb => {
     cb.addEventListener('change', () => {
@@ -4731,6 +4786,20 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     select.addEventListener('change', () => {
       const name = st.columnNames[parseInt(select.dataset.col)];
       persistRowHeight(name, select.value);
+      renderPaperFormPages(st, pagesEl, relationTitle);
+    });
+  });
+  configEl.querySelectorAll('.pf-width-unit').forEach(select => {
+    select.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(select.dataset.col)];
+      persistColWidthUnit(name, select.value);
+      renderPaperFormPages(st, pagesEl, relationTitle);
+    });
+  });
+  configEl.querySelectorAll('.pf-col-width').forEach(input => {
+    input.addEventListener('change', () => {
+      const name = st.columnNames[parseInt(input.dataset.col)];
+      persistColWidth(name, parseInt(input.dataset.header, 10), input.value);
       renderPaperFormPages(st, pagesEl, relationTitle);
     });
   });
@@ -4993,6 +5062,78 @@ export function getPaperFormConfiguredRowHeight(st, colIdx) {
 }
 
 /**
+ * @constant PAPER_FORM_DEFAULT_COL_WIDTH_UNIT
+ * @description Default width unit for sub-table columns: `relative` (proportional weights) vs `mm`
+ * (absolute millimetres). Relative is the default so unset fields keep the historical auto layout.
+ */
+const PAPER_FORM_DEFAULT_COL_WIDTH_UNIT = 'relative';
+
+/**
+ * @function getPaperFormConfiguredColWidths
+ * @description Resolves the per-header column-width configuration for a sub-table field from
+ * `st.rel_options.paper_form.col_widths[columnName]`. Returns `{unit, widths}` where `unit` is
+ * `relative`/`mm` and `widths` maps header index → positive number, or null when unset.
+ * @param {Object} st - Relation state object
+ * @param {number} colIdx - Column index
+ * @returns {{unit: string, widths: Object}|null}
+ */
+function getPaperFormConfiguredColWidths(st, colIdx) {
+  const cfg = st.rel_options && st.rel_options.paper_form;
+  const colName = st.columnNames[colIdx];
+  if (cfg && cfg.col_widths && typeof cfg.col_widths === 'object') {
+    const raw = cfg.col_widths[colName];
+    if (raw && typeof raw === 'object') {
+      const unit = raw.unit === 'mm' ? 'mm' : PAPER_FORM_DEFAULT_COL_WIDTH_UNIT;
+      const widths = (raw.widths && typeof raw.widths === 'object') ? raw.widths : {};
+      return { unit, widths };
+    }
+  }
+  return null;
+}
+
+/**
+ * @function buildPaperFormColgroupHtml
+ * @description Builds the `<colgroup>` for a sub-table when explicit column widths are configured.
+ * The leading `#` column gets a fixed narrow width; data columns get either absolute `mm` widths or
+ * proportional percentages derived from relative weights (unset weights default to 1). Returns an
+ * empty string when no positive width is configured, so the table keeps its automatic layout.
+ * @param {string[]} headers - Sub-table data header labels
+ * @param {{unit: string, widths: Object}|null} colWidths - Width configuration
+ * @returns {string} Colgroup HTML (may be empty)
+ */
+function buildPaperFormColgroupHtml(headers, colWidths) {
+  if (!colWidths || !colWidths.widths) return '';
+  const widths = colWidths.widths;
+  const unit = colWidths.unit === 'mm' ? 'mm' : 'relative';
+  let hasAny = false;
+  headers.forEach((_, i) => {
+    const v = parseFloat(widths[i]);
+    if (Number.isFinite(v) && v > 0) hasAny = true;
+  });
+  if (!hasAny) return '';
+  let cg = '<colgroup><col class="paper-form-subtable-num-col">';
+  if (unit === 'mm') {
+    headers.forEach((_, i) => {
+      const v = parseFloat(widths[i]);
+      if (Number.isFinite(v) && v > 0) cg += `<col style="width:${v}mm;">`;
+      else cg += '<col>';
+    });
+  } else {
+    const weights = headers.map((_, i) => {
+      const v = parseFloat(widths[i]);
+      return (Number.isFinite(v) && v > 0) ? v : 1;
+    });
+    const total = weights.reduce((a, b) => a + b, 0) || 1;
+    headers.forEach((_, i) => {
+      const pct = (weights[i] / total) * 100;
+      cg += `<col style="width:${pct.toFixed(2)}%;">`;
+    });
+  }
+  cg += '</colgroup>';
+  return cg;
+}
+
+/**
  * @function paperFormHumanize
  * @description Converts a raw attribute/identifier name into a human-friendly label for sub-table
  * headers (snake/camel case → spaced words, capitalized).
@@ -5016,12 +5157,15 @@ function paperFormHumanize(name) {
  * @param {string[]} headers - Column header labels
  * @param {number} rowCount - Number of blank rows
  * @param {string} [rowHeight] - Row-height preset key (`small`/`medium`/`large`)
+ * @param {{unit: string, widths: Object}|null} [colWidths] - Per-header column-width configuration
  * @returns {string} Sub-table HTML
  */
-export function buildPaperFormSubTableHtml(headers, rowCount, rowHeight) {
+export function buildPaperFormSubTableHtml(headers, rowCount, rowHeight, colWidths) {
   const mm = PAPER_FORM_ROW_HEIGHTS[rowHeight] || PAPER_FORM_ROW_HEIGHTS[PAPER_FORM_DEFAULT_ROW_HEIGHT];
   const rowStyle = ` style="height:${mm}mm;"`;
-  let h = '<table class="paper-form-subtable"><thead><tr>';
+  const colgroup = buildPaperFormColgroupHtml(headers, colWidths);
+  const tableClass = colgroup ? 'paper-form-subtable paper-form-subtable-fixed' : 'paper-form-subtable';
+  let h = `<table class="${tableClass}">${colgroup}<thead><tr>`;
   h += '<th class="paper-form-subtable-num">#</th>';
   headers.forEach(hd => { h += `<th>${escapeHtml(hd)}</th>`; });
   h += '</tr></thead><tbody>';
@@ -5146,7 +5290,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx), getPaperFormConfiguredColWidths(st, colIdx));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }
@@ -5155,7 +5299,7 @@ function buildPaperFormFieldHtml(st, colIdx, type, labelText) {
     const multiple = (meta.max == null || meta.max > 1);
     if (multiple) {
       isSubTable = true;
-      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx));
+      inner = buildPaperFormSubTableHtml(meta.headers, getPaperFormConfiguredRowCount(st, colIdx, meta), getPaperFormConfiguredRowHeight(st, colIdx), getPaperFormConfiguredColWidths(st, colIdx));
     } else {
       inner = '<div class="paper-form-input-placeholder" style="height: 10mm;"></div>';
     }
