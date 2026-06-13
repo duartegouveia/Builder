@@ -13,30 +13,46 @@ import { listDecks, saveDeck, deleteDeck, resetDecksStorage } from './storage.js
 export function createDecksRouter() {
   const router = express.Router();
 
-  router.get('/', (req, res) => {
-    const username = (req.query && req.query.username) || '';
-    res.json({ decks: listDecks(username) });
-  });
-
-  router.post('/', (req, res) => {
-    const body = (req.body && typeof req.body === 'object') ? req.body : {};
-    const username = typeof body.username === 'string' ? body.username : '';
-    const result = saveDeck(username, body.deck);
-    if (!result.ok) {
-      return res.status(400).json({ ok: false, error: result.error || 'invalid deck' });
+  router.get('/', async (req, res) => {
+    try {
+      const username = (req.query && req.query.username) || '';
+      res.json({ decks: await listDecks(username) });
+    } catch (err) {
+      res.status(500).json({ decks: [], error: 'server_error' });
     }
-    res.json({ ok: true, deck: result.deck });
   });
 
-  router.delete('/:id', (req, res) => {
-    const username = (req.query && req.query.username) || '';
-    const removed = deleteDeck(username, req.params.id);
-    res.json({ ok: true, removed });
+  router.post('/', async (req, res) => {
+    try {
+      const body = (req.body && typeof req.body === 'object') ? req.body : {};
+      const username = typeof body.username === 'string' ? body.username : '';
+      const result = await saveDeck(username, body.deck);
+      if (!result.ok) {
+        return res.status(400).json({ ok: false, error: result.error || 'invalid deck' });
+      }
+      res.json({ ok: true, deck: result.deck });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'server_error' });
+    }
   });
 
-  router.post('/_reset', (_req, res) => {
-    resetDecksStorage();
-    res.json({ ok: true });
+  router.delete('/:id', async (req, res) => {
+    try {
+      const username = (req.query && req.query.username) || '';
+      const removed = await deleteDeck(username, req.params.id);
+      res.json({ ok: true, removed });
+    } catch (err) {
+      res.status(500).json({ ok: false, removed: false, error: 'server_error' });
+    }
+  });
+
+  router.post('/_reset', async (_req, res) => {
+    try {
+      await resetDecksStorage();
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'server_error' });
+    }
   });
 
   return router;

@@ -1,23 +1,27 @@
 /**
- * @file server/decks/storage.js — In-memory store for teacher-authored Material decks.
+ * @file server/decks/storage.js — Durable (Postgres/Drizzle) store for
+ * teacher-authored Material decks.
  *
- * Kept isolated (like server/feedback/, server/progress/ and server/sync/) so a
- * future Drizzle/Postgres swap only needs to touch this folder. Holds one record
- * per deck id: the normalised deck object, its owner username and when it was last
- * touched. The client treats localStorage as a cache and this store as the durable
- * source of truth, so a teacher's decks survive a localStorage clear or a device
- * switch (the client re-pulls on next open).
+ * Kept isolated (like server/feedback/, server/progress/ and server/sync/) so
+ * the persistence backend only ever touches this folder. Each deck is one row
+ * in the `decks` table (shared/schema.js): the normalised deck object (`data`),
+ * its owner username and when it was last touched. Decks now survive a server
+ * restart/redeploy, not just a cleared browser. The client still treats
+ * localStorage as a cache and this store as the durable source of truth, so a
+ * teacher's decks survive a localStorage clear or a device switch (the client
+ * re-pulls on next open).
  *
- * Visibility policy: a deck is returned to a caller when the caller owns it OR the
- * deck is marked shared (`deck._shared === true`). Only the owner may update or
- * delete a deck. Returned decks carry a runtime `_owned` flag so the UI can hide
- * edit/delete controls on decks shared by other teachers.
+ * Visibility policy: a deck is returned to a caller when the caller owns it OR
+ * the deck is marked shared (`deck._shared === true`). Only the owner may update
+ * or delete a deck. Returned decks carry a runtime `_owned` flag so the UI can
+ * hide edit/delete controls on decks shared by other teachers.
  */
 
-const SCHEMA_VERSION = 1;
+import { eq, and } from "drizzle-orm";
+import { db } from "../db.js";
+import { decks } from "../../shared/schema.js";
 
-/** @type {Map<string, {deck: object, owner: string, updatedAt: number}>} */
-let _decks = new Map();
+const SCHEMA_VERSION = 1;
 
 function normalizeUsername(username) {
   return typeof username === 'string' ? username : '';
@@ -41,12 +45,12 @@ function isValidDeck(deck) {
 
 /**
  * Returns the deck decorated with the runtime `_owned` flag for a given viewer.
- * @param {{deck: object, owner: string}} rec
+ * @param {{data: object, owner: string}} rec
  * @param {string} viewer
  * @returns {object}
  */
 function decorate(rec, viewer) {
-  return Object.assign({}, rec.deck, {
+  return Object.assign({}, rec.data, {
     _custom: true,
     _owned: rec.owner === viewer,
   });
@@ -55,13 +59,14 @@ function decorate(rec, viewer) {
 /**
  * Lists every deck visible to a user: the ones they own plus any shared decks.
  * @param {string} username
- * @returns {object[]}
+ * @returns {Promise<object[]>}
  */
-export function listDecks(username) {
+export async function listDecks(username) {
   const viewer = normalizeUsername(username);
+  const rows = await db.select().from(decks);
   const out = [];
-  for (const rec of _decks.values()) {
-    if (rec.owner === viewer || rec.deck._shared === true) {
+  for (const rec of rows) {
+    if (rec.owner === viewer || (rec.data && rec.data._shared === true)) {
       out.push(decorate(rec, viewer));
     }
   }
@@ -73,40 +78,52 @@ export function listDecks(username) {
  * they own; an attempt to overwrite another owner's deck is rejected.
  * @param {string} username
  * @param {object} deck - A client-normalised deck object (must carry an id).
- * @returns {{ok: boolean, deck: object|null, error?: string}}
+ * @returns {Promise<{ok: boolean, deck: object|null, error?: string}>}
  */
-export function saveDeck(username, deck) {
+export async function saveDeck(username, deck) {
   const owner = normalizeUsername(username);
   if (!isValidDeck(deck)) return { ok: false, deck: null, error: 'invalid_deck' };
 
-  const existing = _decks.get(deck.id);
+  const existingRows = await db.select().from(decks).where(eq(decks.id, deck.id));
+  const existing = existingRows[0];
   if (existing && existing.owner !== owner) {
     return { ok: false, deck: null, error: 'not_owner' };
   }
 
   const stored = Object.assign({}, deck, { _custom: true });
   delete stored._owned; // runtime-only hint, never persisted
-  _decks.set(deck.id, { deck: stored, owner, updatedAt: Date.now() });
-  return { ok: true, deck: decorate(_decks.get(deck.id), owner) };
+
+  const now = Date.now();
+  await db
+    .insert(decks)
+    .values({ id: deck.id, owner, data: stored, updatedAt: now })
+    .onConflictDoUpdate({
+      target: decks.id,
+      set: { owner, data: stored, updatedAt: now },
+    });
+
+  return { ok: true, deck: decorate({ data: stored, owner }, owner) };
 }
 
 /**
  * Deletes a deck by id, but only when `username` owns it.
  * @param {string} username
  * @param {string} id
- * @returns {boolean} Whether a deck owned by the user was removed.
+ * @returns {Promise<boolean>} Whether a deck owned by the user was removed.
  */
-export function deleteDeck(username, id) {
+export async function deleteDeck(username, id) {
   const owner = normalizeUsername(username);
-  const existing = _decks.get(id);
-  if (!existing || existing.owner !== owner) return false;
-  _decks.delete(id);
-  return true;
+  const removed = await db
+    .delete(decks)
+    .where(and(eq(decks.id, id), eq(decks.owner, owner)))
+    .returning({ id: decks.id });
+  return removed.length > 0;
 }
 
-/** Test/debug helper: wipes all deck state. */
-export function resetDecksStorage() {
-  _decks = new Map();
+/** Test/debug helper: wipes all deck state. Refused in production. */
+export async function resetDecksStorage() {
+  if (process.env.NODE_ENV === 'production') return;
+  await db.delete(decks);
 }
 
 export { SCHEMA_VERSION };
