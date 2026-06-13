@@ -18,23 +18,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// buildRetryInputHtml reads window.t for option labels (boolean yes/no).
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => {
+const { buildRetryInputHtml: _buildRetryInputHtml } = await import('../client/src/data/import.js');
+const { setOptionsDeps } = await import('../client/src/core/options.js');
+
+// buildRetryInputHtml resolves boolean option labels through an injected `t`.
+// Pass an isolated stub via opts instead of mutating the shared global
+// `window.t`, so these tests render the dropdown branch deterministically and
+// can't be perturbed by (or perturb) other test files' globals.
+const t = (k) => {
   if (k === 'relation.common.yes') return 'Yes';
   if (k === 'relation.common.no') return 'No';
   return k;
 };
 
-const { buildRetryInputHtml } = await import('../client/src/data/import.js');
-const { setOptionsDeps } = await import('../client/src/core/options.js');
+/** Wrapper that injects the isolated `t` stub into every call. */
+function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
+  return _buildRetryInputHtml(st, field, raw, rowIndex, { ...opts, t });
+}
 
 // getAssociationRecordOptions reads existing source records from the injected
 // all_entities map. A shared registry lets each test populate counterpart data.
 const entityRegistry = {};
-setOptionsDeps({
-  isAttObject: (v) => !!(v && typeof v === 'object' && Array.isArray(v.attribute_kind)),
-  all_entities: entityRegistry,
+// Re-assert before every test so the injected deps are restored even if another
+// test file (sharing the same options.js module instance) overwrote them.
+test.beforeEach(() => {
+  setOptionsDeps({
+    isAttObject: (v) => !!(v && typeof v === 'object' && Array.isArray(v.attribute_kind)),
+    all_entities: entityRegistry,
+  });
 });
 
 /** Replaces the injected entity registry contents for an association test. */

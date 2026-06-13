@@ -21,15 +21,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// buildRetryInputHtml reads window.t for option labels (boolean yes/no).
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => {
+const { buildRetryInputHtml: _buildRetryInputHtml } = await import('../client/src/data/import.js');
+
+// buildRetryInputHtml resolves boolean option labels through an injected `t`.
+// Pass an isolated stub via opts rather than mutating the shared global
+// `window.t`, so this file neither perturbs nor is perturbed by other test
+// files' globals and the editor variant under test renders deterministically.
+const t = (k) => {
   if (k === 'relation.common.yes') return 'Yes';
   if (k === 'relation.common.no') return 'No';
   return k;
 };
 
-const { buildRetryInputHtml } = await import('../client/src/data/import.js');
+/** Wrapper that injects the isolated `t` stub into every call. */
+function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
+  return _buildRetryInputHtml(st, field, raw, rowIndex, { ...opts, t });
+}
 
 // A couple of classic injection payloads an uploaded file could carry.
 const SCRIPT_PAYLOAD = '<script>alert(1)</script>';

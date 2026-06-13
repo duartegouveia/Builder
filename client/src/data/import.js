@@ -470,7 +470,10 @@ function toISODate(s) {
  * @param {{srcIdx:number, destCol:string, kind:*}} field - Mapped destination field.
  * @param {*} raw - Current source value for this field.
  * @param {number} rowIndex - 1-based failing-row index (for stable test ids).
- * @param {{invalid?:boolean, errId?:string}} [opts] - Per-field error state.
+ * @param {{invalid?:boolean, errId?:string, t?:function(string):string}} [opts] -
+ *   Per-field error state, plus an optional translation function for option
+ *   labels (boolean yes/no). Defaults to the global `window.t`, then identity;
+ *   injecting it avoids depending on mutable global state (e.g. in tests).
  * @returns {string} HTML string for the editor element.
  */
 export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
@@ -482,9 +485,15 @@ export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
   const idAttrs = `class="${cls}" data-field-idx="${field.srcIdx}" data-testid="input-retry-${rowIndex}-${field.srcIdx}"${ariaAttrs}`;
 
   // Option-backed columns (select / radio / boolean / lookup) → dropdown.
+  // The translation function is injectable (opts.t) so callers/tests can supply
+  // an isolated stub instead of relying on a mutable global `window.t`; it falls
+  // back to the global in production and to identity when neither is available.
+  const t = typeof opts.t === 'function'
+    ? opts.t
+    : ((typeof window !== 'undefined' && typeof window.t === 'function') ? window.t : (k) => k);
   let options = null;
   try {
-    options = getValueOptionsForColumn(st, field.destCol, { getAtt, isLookupAtt, t: window.t });
+    options = getValueOptionsForColumn(st, field.destCol, { getAtt, isLookupAtt, t });
   } catch (e) {
     options = null;
   }

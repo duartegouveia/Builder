@@ -51,6 +51,24 @@ function getAllEntities() {
   return _deps.all_entities || {};
 }
 
+/**
+ * Reads the active language without assuming a global `window` exists.
+ * Falls back to `'pt'` so the module works under Node tests with no DOM.
+ * @returns {string} The current language code.
+ */
+function currentLang() {
+  return (typeof window !== 'undefined' && window.currentLang) || 'pt';
+}
+
+/**
+ * Reads the current user without assuming a global `window` exists.
+ * Falls back to `''` so the module works under Node tests with no DOM.
+ * @returns {string} The current user identifier, or empty string.
+ */
+function currentUser() {
+  return (typeof window !== 'undefined' && window.currentUser) || '';
+}
+
 const _optionsSourceCache = new Map();
 
 /**
@@ -91,7 +109,7 @@ export function loadOptionsFromSource(att) {
   const activeIdx = cols.indexOf('active');
   const orderIdx = cols.indexOf('order');
   if (nameIdx < 0 || keyIdx < 0 || valueIdx < 0) return null;
-  const lang = window.currentLang || 'pt';
+  const lang = currentLang();
   let filtered = sourceRel.items.filter(row => {
     if (String(row[nameIdx]) !== name) return false;
     if (activeIdx >= 0 && row[activeIdx] === false) return false;
@@ -332,7 +350,7 @@ export function getAssociationRecordOptions(st, colName, deps = {}) {
  */
 export function resolveOptionsForDisplay(opts) {
   if (!opts || typeof opts !== 'object') return {};
-  const lang = window.currentLang || 'pt';
+  const lang = currentLang();
   const resolved = {};
   for (const [k, v] of Object.entries(opts)) {
     if (Array.isArray(v)) {
@@ -387,7 +405,7 @@ export function getFixedOptions(st, colName) {
   if (!st || !colName) return [];
   const fixedData = st.options?.[colName + '_fixed'];
   if (!fixedData || typeof fixedData !== 'object') return [];
-  const user = window.currentUser || '';
+  const user = currentUser();
   let keys = null;
   if (user && Array.isArray(fixedData[user])) {
     keys = fixedData[user];
@@ -417,7 +435,7 @@ export function getRecentlyUsedOptions(st, colName, threshold) {
   if (threshold > 0 && mainCount <= threshold) return [];
   const recentData = st.options?.[colName + '_recently_used'];
   if (!recentData || typeof recentData !== 'object') return [];
-  const user = window.currentUser || '';
+  const user = currentUser();
   const userList = recentData[user];
   if (!Array.isArray(userList) || userList.length === 0) return [];
   return userList.filter(k => k in mainOpts).slice(0, 5);
@@ -502,7 +520,7 @@ export function updateRecentlyUsed(st, colName, selectedKey) {
   if (!st.options[recentKey] || typeof st.options[recentKey] !== 'object') {
     st.options[recentKey] = {};
   }
-  const user = window.currentUser || '';
+  const user = currentUser();
   if (!user) return;
   let userList = st.options[recentKey][user];
   if (!Array.isArray(userList)) userList = [];

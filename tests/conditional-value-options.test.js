@@ -17,11 +17,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// getColumnOptions resolves i18n option labels through window.currentLang for
-// inline att definitions. In Node there is no window, so provide a minimal one
-// before importing the module under test.
-globalThis.window = globalThis.window || {};
-
+// getColumnOptions resolves i18n option labels through the current language,
+// which options.js now reads defensively (defaulting to 'pt' when no global
+// `window` exists), so this test needs neither a global window nor to mutate
+// shared global state.
 import { getValueOptionsForColumn } from '../client/src/core/options.js';
 import { getAtt } from '../client/src/core/column-introspection.js';
 import { isLookupAtt } from '../client/src/core/lookups.js';
