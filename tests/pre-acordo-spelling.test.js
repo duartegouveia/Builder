@@ -23,6 +23,8 @@
  *
  * @see client/src/relation-translations.js — the translation dictionary
  * @see client/src/material/decks/ — Material deck `pt:` copy
+ * @see client/src/dictionaries.js — virtual keyboard autocomplete word lists
+ * @see client/src/cdm/cdm-i18n.js — CDM entity i18n (incl. common/hr/ps)
  */
 
 import test from 'node:test';
@@ -103,6 +105,20 @@ function collectPt(node, source, out) {
   }
 }
 
+/**
+ * Load the virtual-keyboard autocomplete word lists (`dictionaries.js`) and the
+ * CDM entity i18n (`cdm-i18n.js`, which re-exports common/hr/ps) and collect
+ * their pt strings. Both are plain ES module exports.
+ */
+async function collectFromWordLists() {
+  const out = [];
+  const { dictionaries } = await import('../client/src/dictionaries.js');
+  collectPt(dictionaries, 'dictionaries.js:dictionaries', out);
+  const { CDM_I18N } = await import('../client/src/cdm/cdm-i18n.js');
+  collectPt(CDM_I18N, 'cdm-i18n.js:CDM_I18N', out);
+  return out;
+}
+
 /** Collect pt strings from the translation dictionary, tagged by their key. */
 function collectFromDictionary(dict) {
   const out = [];
@@ -136,6 +152,7 @@ test('no pre-Acordo Portuguese spellings in pt: strings', async () => {
   const ptStrings = [
     ...collectFromDictionary(dict),
     ...await collectFromDecks(),
+    ...await collectFromWordLists(),
   ];
   assert.ok(ptStrings.length > 0, 'expected to collect pt: strings to scan');
 
