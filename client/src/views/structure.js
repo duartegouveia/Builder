@@ -1,4 +1,5 @@
 import { ATT_KIND_MAP, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG } from '../core/constants.js';
+import { getAllKinds, getKindFromType, isContainerKind } from '../core/kind-registry.js';
 import { state } from '../core/state.js';
 import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
@@ -122,14 +123,8 @@ export function getAllKindTypes() {
  * @returns {string} The ATT_KIND_MAP key, or the type unchanged if no mapping exists.
  */
 export function getAttKindFromType(type) {
-  for (const [kind, mapped] of Object.entries(ATT_KIND_MAP)) {
-    if (mapped === type) return kind;
-  }
-  return type;
+  return getKindFromType(type);
 }
-
-/** Container kinds that can hold grouped member fields. */
-const CONTAINER_KINDS = ['group', 'tabsheet', 'accordion'];
 
 /**
  * Returns the active container kind ('group' | 'tabsheet' | 'accordion') for a
@@ -144,7 +139,7 @@ export function getColContainerKind(st, name) {
   const ca = st.columnAtts ? st.columnAtts[idx] : null;
   if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return null;
   const ak = ca._active_kind || ca.attribute_kind[0];
-  return CONTAINER_KINDS.indexOf(ak) !== -1 ? ak : null;
+  return isContainerKind(ak) ? ak : null;
 }
 
 /**
@@ -409,7 +404,7 @@ export function buildKindSelect(currentKind, onChange) {
   const select = document.createElement('select');
 
   const simpleKinds = ['id', 'string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'select', 'radio', 'color', 'relation'];
-  const attKinds = Object.keys(ATT_KIND_MAP);
+  const attKinds = getAllKinds();
 
   const grpSimple = document.createElement('optgroup');
   grpSimple.label = t('relation.structure.simple_types');
@@ -2724,7 +2719,7 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
         var ca = st.columnAtts[ci];
         if (!ca || typeof ca !== 'object' || !Array.isArray(ca.attribute_kind)) return false;
         var ak = ca._active_kind || ca.attribute_kind[0];
-        return (ak === 'group' || ak === 'tabsheet' || ak === 'accordion') && cn !== row.name;
+        return isContainerKind(ak) && cn !== row.name;
       });
       var inGroupOptions = ['', ...groupColumnNames];
       makeField(body, t('relation.att.in_group') || 'In Group', 'select', [currentAtt?.in_group || '', inGroupOptions], (val) => {

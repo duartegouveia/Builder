@@ -17,4 +17,9 @@ Consumers should call `getKindCapabilities(kind)` instead of re-deriving answers
 **Why:** before this layer, modules each re-derived kind behavior from raw maps/hardcoded lists and disagreed.
 **How to apply:** kind-registry imports constants (one-directional, no cycle). Add new capability questions here, not in consumers.
 
+Canonical helpers also include `getKindFromType(type)` (reverse type→kind) and `isContainerKind(kind)`.
+The central column resolver `resolveColumnKind` (core/column-introspection.js) delegates to `resolveKindType`.
+Gotcha: structure.js `getAllKindTypes()` returns resolved *types* (id/string/int/relation), NOT kinds — it is NOT interchangeable with `getAllKinds()` (which returns ATT_KIND_MAP keys). Only `buildKindSelect`'s `Object.keys(ATT_KIND_MAP)` was swapped to `getAllKinds()`.
+cell-renderers.js / cell-editors.js have no capability-layer decisions — only kind-specific render branches (regular_expression, date/id shape checks); intentionally left as-is.
+
 Contract doc: `docs/att-type-system-contract.md`.

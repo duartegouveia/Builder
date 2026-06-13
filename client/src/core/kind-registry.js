@@ -174,6 +174,30 @@ function resolveKindType(kind) {
 }
 
 /**
+ * Reverse-resolves an internal type token back to the first kind that maps to it.
+ * Falls back to returning the type itself when no kind maps to it, making it safe
+ * for self-mapping kinds (e.g. 'string', 'int') and unknown tokens.
+ * @param {string} type - Internal type token (e.g. 'string', 'relation').
+ * @returns {string} The matching kind key, or the type unchanged.
+ */
+function getKindFromType(type) {
+  for (const [kind, mapped] of Object.entries(ATT_KIND_MAP)) {
+    if (mapped === type) return kind;
+  }
+  return type;
+}
+
+/**
+ * Reports whether a kind is a layout container (group / tabsheet / accordion),
+ * i.e. it hosts member fields rather than holding its own editable value.
+ * @param {string} kind - Kind identifier.
+ * @returns {boolean} True if the kind is a container kind.
+ */
+function isContainerKind(kind) {
+  return CONTAINER_KINDS.includes(kind);
+}
+
+/**
  * Reports the capabilities of a kind in a single canonical place, so every consumer
  * agrees on whether a kind renders, edits, validates, or calculates.
  *
@@ -208,5 +232,7 @@ export {
   getKindMethod,
   getAllKinds,
   resolveKindType,
+  getKindFromType,
+  isContainerKind,
   getKindCapabilities,
 };

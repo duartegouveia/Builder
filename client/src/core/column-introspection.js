@@ -1,4 +1,5 @@
-import { ATT_KIND_MAP, DEFAULT_ATT } from './constants.js';
+import { DEFAULT_ATT } from './constants.js';
+import { resolveKindType } from './kind-registry.js';
 
 /**
  * Column & attribute introspection helpers.
@@ -16,14 +17,15 @@ import { ATT_KIND_MAP, DEFAULT_ATT } from './constants.js';
  * with multi-kind support via `attribute_kind` arrays.
  * @param {string|object} colValue - Column definition: either a kind string or an attribute object
  * @returns {string} The resolved kind string (e.g., 'string', 'int', 'date')
- * @note Uses ATT_KIND_MAP for alias resolution (e.g., 'text' → 'string')
+ * @note Delegates alias resolution (e.g., 'text' → 'string') to the canonical
+ *       capability layer via resolveKindType.
  * @issue No validation that colValue.attribute_kind contains valid kind strings
  */
 export function resolveColumnKind(colValue) {
   if (typeof colValue === 'string') return colValue;
   if (colValue && typeof colValue === 'object' && Array.isArray(colValue.attribute_kind) && colValue.attribute_kind.length > 0) {
     const activeKind = colValue._active_kind || colValue.attribute_kind[0];
-    return ATT_KIND_MAP[activeKind] || activeKind;
+    return resolveKindType(activeKind);
   }
   return 'string';
 }

@@ -1,5 +1,6 @@
 import { state, relationInstances, unregisterRelation, getSelectedRows, setFilteredIndices, setSortedIndices, getFilteredIndices } from '../core/state.js';
 import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE } from '../core/constants.js';
+import { isContainerKind } from '../core/kind-registry.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
@@ -761,14 +762,16 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
 
   if (att && Array.isArray(att.attribute_kind)) {
     var activeKind = att._active_kind || att.attribute_kind[0];
-    if (activeKind === 'group') {
-      return generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown);
-    }
-    if (activeKind === 'tabsheet') {
-      return generateTabsheetContainerHtml(st, row, colIdx, mode, labelTopDown);
-    }
-    if (activeKind === 'accordion') {
-      return generateAccordionContainerHtml(st, row, colIdx, mode, labelTopDown);
+    if (isContainerKind(activeKind)) {
+      if (activeKind === 'group') {
+        return generateGroupContainerHtml(st, row, colIdx, mode, labelTopDown);
+      }
+      if (activeKind === 'tabsheet') {
+        return generateTabsheetContainerHtml(st, row, colIdx, mode, labelTopDown);
+      }
+      if (activeKind === 'accordion') {
+        return generateAccordionContainerHtml(st, row, colIdx, mode, labelTopDown);
+      }
     }
   }
 
