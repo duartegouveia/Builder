@@ -3135,6 +3135,140 @@ export function buildMemberLabelEditorImpl(card, member, onChange) {
  * @param {function():void} onPanelCancel - Callback when the panel's Cancel button is clicked.
  * @returns {HTMLDivElement} The column editor element.
  */
+/**
+ * Builds the live-preview panel for a calculated (derived) column: a label, a
+ * row selector (prev / 1-based number input / next + an "x of N" caption), and
+ * an output slot that renders the computed value with the same cell renderer the
+ * table uses.
+ *
+ * The selector lets the author step through the relation's rows; the engine
+ * ({@link previewDerivedCell}) is 0-based while the number input shown to the
+ * author is 1-based. prev/next clamp at the first/last row and disable at the
+ * ends. When the relation has no rows the whole selector is hidden and the
+ * output shows the empty-state hint.
+ *
+ * Extracted to module scope (from the renderColumnEditor closure) so the
+ * row-selector navigation can be exercised in DOM-level tests; the caller passes
+ * the working config object by reference so live edits to the formula are picked
+ * up by the returned `runPreview`.
+ *
+ * @param {HTMLElement} parent - Container to append the preview panel to.
+ * @param {Object} st - Relation state.
+ * @param {number} colIdx - Column index of the derived attribute.
+ * @param {Object} cfg - Working derived config (read live on every runPreview).
+ * @returns {{ runPreview: function():void }} A handle whose runPreview re-renders
+ *   the preview against the currently-selected row.
+ */
+export function buildDerivedPreviewRow(parent, st, colIdx, cfg) {
+  const previewWrap = document.createElement('div');
+  previewWrap.className = 'structure-dv-preview';
+  const previewLbl = document.createElement('label');
+  previewLbl.textContent = t('relation.structure.dv_preview');
+  previewWrap.appendChild(previewLbl);
+
+  // Row selector: prev / 1-based number input / next, plus an "x of N" label.
+  let previewRowIdx = 0;
+  const rowCount = () => (st && st.relation && Array.isArray(st.relation.items)) ? st.relation.items.length : 0;
+
+  const rowNav = document.createElement('div');
+  rowNav.className = 'structure-dv-preview-nav';
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'structure-dv-preview-navbtn';
+  prevBtn.textContent = '‹';
+  prevBtn.title = t('relation.structure.dv_preview_prev');
+  prevBtn.setAttribute('aria-label', t('relation.structure.dv_preview_prev'));
+  const rowInput = document.createElement('input');
+  rowInput.type = 'number';
+  rowInput.min = '1';
+  rowInput.className = 'structure-dv-preview-rowinput';
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'structure-dv-preview-navbtn';
+  nextBtn.textContent = '›';
+  nextBtn.title = t('relation.structure.dv_preview_next');
+  nextBtn.setAttribute('aria-label', t('relation.structure.dv_preview_next'));
+  const rowOfLbl = document.createElement('span');
+  rowOfLbl.className = 'structure-dv-preview-rowof';
+  rowNav.appendChild(prevBtn);
+  rowNav.appendChild(rowInput);
+  rowNav.appendChild(nextBtn);
+  rowNav.appendChild(rowOfLbl);
+  previewWrap.appendChild(rowNav);
+
+  const previewOut = document.createElement('div');
+  previewOut.className = 'structure-dv-preview-out';
+  previewWrap.appendChild(previewOut);
+  parent.appendChild(previewWrap);
+
+  const formatPreviewValue = (v) => {
+    if (v == null) return '∅';
+    if (typeof v === 'object') {
+      try { return JSON.stringify(v); } catch (e) { return String(v); }
+    }
+    return String(v);
+  };
+
+  const syncRowNav = () => {
+    const total = rowCount();
+    if (total <= 0) {
+      rowNav.style.display = 'none';
+      return;
+    }
+    rowNav.style.display = '';
+    if (previewRowIdx < 0) previewRowIdx = 0;
+    if (previewRowIdx > total - 1) previewRowIdx = total - 1;
+    rowInput.max = String(total);
+    rowInput.value = String(previewRowIdx + 1);
+    rowOfLbl.textContent = tf('relation.structure.dv_preview_row', { current: previewRowIdx + 1, total });
+    prevBtn.disabled = previewRowIdx <= 0;
+    nextBtn.disabled = previewRowIdx >= total - 1;
+  };
+
+  const runPreview = () => {
+    syncRowNav();
+    previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
+    let res;
+    try {
+      res = previewDerivedCell(st, colIdx, cfg, previewRowIdx);
+    } catch (e) {
+      res = { error: (e && e.message) ? e.message : String(e), empty: false, value: null };
+    }
+    if (res.empty) {
+      previewOut.classList.add('structure-dv-preview-empty');
+      previewOut.textContent = t('relation.structure.dv_preview_empty');
+      return;
+    }
+    if (res.error) {
+      previewOut.classList.add('structure-dv-preview-error');
+      previewOut.textContent = tf('relation.structure.dv_preview_error', { msg: res.error });
+      return;
+    }
+    previewOut.classList.add('structure-dv-preview-ok');
+    // Render the computed value with the SAME cell renderer the table uses, so
+    // the chosen presentation type and options (decimals, currency, boolean,
+    // date, etc.) are reflected exactly as the column will display them.
+    previewOut.textContent = '';
+    try {
+      const cellEl = createInputForType(res.type || 'string', res.value, res.rowIdx, colIdx, false, st);
+      previewOut.appendChild(cellEl);
+    } catch (e) {
+      previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
+    }
+  };
+
+  prevBtn.addEventListener('click', () => { previewRowIdx -= 1; runPreview(); });
+  nextBtn.addEventListener('click', () => { previewRowIdx += 1; runPreview(); });
+  rowInput.addEventListener('input', () => {
+    const n = parseInt(rowInput.value, 10);
+    if (Number.isInteger(n)) { previewRowIdx = n - 1; runPreview(); }
+  });
+
+  runPreview();
+
+  return { runPreview };
+}
+
 export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, reRender, onPanelSave, onPanelCancel) {
   const editor = document.createElement('div');
   editor.className = 'structure-att-editor';
@@ -3772,111 +3906,10 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
       body.appendChild(exWrap);
 
       // ---- Live preview against a chosen row ----------------------------------
-      const previewWrap = document.createElement('div');
-      previewWrap.className = 'structure-dv-preview';
-      const previewLbl = document.createElement('label');
-      previewLbl.textContent = t('relation.structure.dv_preview');
-      previewWrap.appendChild(previewLbl);
-
-      // Row selector: prev / 1-based number input / next, plus an "x of N" label.
-      let previewRowIdx = 0;
-      const rowCount = () => (st && st.relation && Array.isArray(st.relation.items)) ? st.relation.items.length : 0;
-
-      const rowNav = document.createElement('div');
-      rowNav.className = 'structure-dv-preview-nav';
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'structure-dv-preview-navbtn';
-      prevBtn.textContent = '‹';
-      prevBtn.title = t('relation.structure.dv_preview_prev');
-      prevBtn.setAttribute('aria-label', t('relation.structure.dv_preview_prev'));
-      const rowInput = document.createElement('input');
-      rowInput.type = 'number';
-      rowInput.min = '1';
-      rowInput.className = 'structure-dv-preview-rowinput';
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'structure-dv-preview-navbtn';
-      nextBtn.textContent = '›';
-      nextBtn.title = t('relation.structure.dv_preview_next');
-      nextBtn.setAttribute('aria-label', t('relation.structure.dv_preview_next'));
-      const rowOfLbl = document.createElement('span');
-      rowOfLbl.className = 'structure-dv-preview-rowof';
-      rowNav.appendChild(prevBtn);
-      rowNav.appendChild(rowInput);
-      rowNav.appendChild(nextBtn);
-      rowNav.appendChild(rowOfLbl);
-      previewWrap.appendChild(rowNav);
-
-      const previewOut = document.createElement('div');
-      previewOut.className = 'structure-dv-preview-out';
-      previewWrap.appendChild(previewOut);
-      body.appendChild(previewWrap);
-
-      const formatPreviewValue = (v) => {
-        if (v == null) return '∅';
-        if (typeof v === 'object') {
-          try { return JSON.stringify(v); } catch (e) { return String(v); }
-        }
-        return String(v);
-      };
-
-      const syncRowNav = () => {
-        const total = rowCount();
-        if (total <= 0) {
-          rowNav.style.display = 'none';
-          return;
-        }
-        rowNav.style.display = '';
-        if (previewRowIdx < 0) previewRowIdx = 0;
-        if (previewRowIdx > total - 1) previewRowIdx = total - 1;
-        rowInput.max = String(total);
-        rowInput.value = String(previewRowIdx + 1);
-        rowOfLbl.textContent = tf('relation.structure.dv_preview_row', { current: previewRowIdx + 1, total });
-        prevBtn.disabled = previewRowIdx <= 0;
-        nextBtn.disabled = previewRowIdx >= total - 1;
-      };
-
-      runPreview = () => {
-        syncRowNav();
-        previewOut.classList.remove('structure-dv-preview-error', 'structure-dv-preview-ok', 'structure-dv-preview-empty');
-        let res;
-        try {
-          res = previewDerivedCell(st, attIdx, cfg, previewRowIdx);
-        } catch (e) {
-          res = { error: (e && e.message) ? e.message : String(e), empty: false, value: null };
-        }
-        if (res.empty) {
-          previewOut.classList.add('structure-dv-preview-empty');
-          previewOut.textContent = t('relation.structure.dv_preview_empty');
-          return;
-        }
-        if (res.error) {
-          previewOut.classList.add('structure-dv-preview-error');
-          previewOut.textContent = tf('relation.structure.dv_preview_error', { msg: res.error });
-          return;
-        }
-        previewOut.classList.add('structure-dv-preview-ok');
-        // Render the computed value with the SAME cell renderer the table uses, so
-        // the chosen presentation type and options (decimals, currency, boolean,
-        // date, etc.) are reflected exactly as the column will display them.
-        previewOut.textContent = '';
-        try {
-          const cellEl = createInputForType(res.type || 'string', res.value, res.rowIdx, attIdx, false, st);
-          previewOut.appendChild(cellEl);
-        } catch (e) {
-          previewOut.textContent = tf('relation.structure.dv_preview_value', { value: formatPreviewValue(res.value) });
-        }
-      };
-
-      prevBtn.addEventListener('click', () => { previewRowIdx -= 1; runPreview(); });
-      nextBtn.addEventListener('click', () => { previewRowIdx += 1; runPreview(); });
-      rowInput.addEventListener('input', () => {
-        const n = parseInt(rowInput.value, 10);
-        if (Number.isInteger(n)) { previewRowIdx = n - 1; runPreview(); }
-      });
-
-      runPreview();
+      // Built by the module-scope buildDerivedPreviewRow so the row-selector
+      // navigation can be exercised in DOM-level tests. The returned runPreview
+      // is wired into the outer `runPreview` so formula/type edits refresh it.
+      runPreview = buildDerivedPreviewRow(body, st, attIdx, cfg).runPreview;
 
       // Presentation type used to render the computed value.
       const presTypes = ['string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'color', 'email', 'tel', 'url', 'html', 'select'];
