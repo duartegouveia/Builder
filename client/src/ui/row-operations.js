@@ -4680,31 +4680,8 @@ function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
     renderPaperFormPages(st, pagesEl, relationTitle);
   };
-  const persistRowCount = (colName, value) => {
-    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
-    if (!st.rel_options.paper_form.row_counts || typeof st.rel_options.paper_form.row_counts !== 'object') {
-      st.rel_options.paper_form.row_counts = {};
-    }
-    const n = parseInt(value, 10);
-    if (Number.isFinite(n) && n >= 1) {
-      st.rel_options.paper_form.row_counts[colName] = Math.min(n, 100);
-    } else {
-      delete st.rel_options.paper_form.row_counts[colName];
-    }
-    if (typeof outputRelationState === 'function') outputRelationState(st);
-  };
-  const persistRowHeight = (colName, value) => {
-    if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
-    if (!st.rel_options.paper_form.row_heights || typeof st.rel_options.paper_form.row_heights !== 'object') {
-      st.rel_options.paper_form.row_heights = {};
-    }
-    if (value && value !== PAPER_FORM_DEFAULT_ROW_HEIGHT && Object.prototype.hasOwnProperty.call(PAPER_FORM_ROW_HEIGHTS, value)) {
-      st.rel_options.paper_form.row_heights[colName] = value;
-    } else {
-      delete st.rel_options.paper_form.row_heights[colName];
-    }
-    if (typeof outputRelationState === 'function') outputRelationState(st);
-  };
+  const persistRowCount = (colName, value) => persistPaperFormRowCount(st, colName, value);
+  const persistRowHeight = (colName, value) => persistPaperFormRowHeight(st, colName, value);
 
   configEl.querySelectorAll('.pf-include').forEach(cb => {
     cb.addEventListener('change', () => {
@@ -4951,7 +4928,34 @@ function getPaperFormSubTableMeta(st, colIdx) {
  * @param {{min: number, max: number|null}} meta - Sub-table metadata (for the default)
  * @returns {number} Number of blank rows
  */
-function getPaperFormConfiguredRowCount(st, colIdx, meta) {
+export function persistPaperFormRowCount(st, colName, value) {
+  if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+  if (!st.rel_options.paper_form.row_counts || typeof st.rel_options.paper_form.row_counts !== 'object') {
+    st.rel_options.paper_form.row_counts = {};
+  }
+  const n = parseInt(value, 10);
+  if (Number.isFinite(n) && n >= 1) {
+    st.rel_options.paper_form.row_counts[colName] = Math.min(n, 100);
+  } else {
+    delete st.rel_options.paper_form.row_counts[colName];
+  }
+  if (typeof outputRelationState === 'function') outputRelationState(st);
+}
+
+export function persistPaperFormRowHeight(st, colName, value) {
+  if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
+  if (!st.rel_options.paper_form.row_heights || typeof st.rel_options.paper_form.row_heights !== 'object') {
+    st.rel_options.paper_form.row_heights = {};
+  }
+  if (value && value !== PAPER_FORM_DEFAULT_ROW_HEIGHT && Object.prototype.hasOwnProperty.call(PAPER_FORM_ROW_HEIGHTS, value)) {
+    st.rel_options.paper_form.row_heights[colName] = value;
+  } else {
+    delete st.rel_options.paper_form.row_heights[colName];
+  }
+  if (typeof outputRelationState === 'function') outputRelationState(st);
+}
+
+export function getPaperFormConfiguredRowCount(st, colIdx, meta) {
   const cfg = st.rel_options && st.rel_options.paper_form;
   const colName = st.columnNames[colIdx];
   if (cfg && cfg.row_counts && typeof cfg.row_counts === 'object') {
@@ -4978,7 +4982,7 @@ const PAPER_FORM_DEFAULT_ROW_HEIGHT = 'medium';
  * @param {number} colIdx - Column index
  * @returns {string} Row-height preset key
  */
-function getPaperFormConfiguredRowHeight(st, colIdx) {
+export function getPaperFormConfiguredRowHeight(st, colIdx) {
   const cfg = st.rel_options && st.rel_options.paper_form;
   const colName = st.columnNames[colIdx];
   if (cfg && cfg.row_heights && typeof cfg.row_heights === 'object') {
@@ -5014,7 +5018,7 @@ function paperFormHumanize(name) {
  * @param {string} [rowHeight] - Row-height preset key (`small`/`medium`/`large`)
  * @returns {string} Sub-table HTML
  */
-function buildPaperFormSubTableHtml(headers, rowCount, rowHeight) {
+export function buildPaperFormSubTableHtml(headers, rowCount, rowHeight) {
   const mm = PAPER_FORM_ROW_HEIGHTS[rowHeight] || PAPER_FORM_ROW_HEIGHTS[PAPER_FORM_DEFAULT_ROW_HEIGHT];
   const rowStyle = ` style="height:${mm}mm;"`;
   let h = '<table class="paper-form-subtable"><thead><tr>';
