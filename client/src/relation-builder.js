@@ -5171,6 +5171,7 @@ setLessonPanelDeps({
   enterDemoMode: enterDemoMode,
   showToast: showToast,
   isDemoActive: isDemoActive,
+  showConfirmDialog: showConfirmDialog,
   showLessonPanel: function(st) { showLessonPanel(st); }
 });
 

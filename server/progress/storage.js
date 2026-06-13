@@ -92,6 +92,20 @@ export function saveProgress(username, incoming) {
 }
 
 /**
+ * Clears the stored progress for a single user, returning a fresh blank record.
+ * The blank record is persisted so a subsequent GET reflects the reset (rather
+ * than resurrecting the old data from a stale client push race).
+ * @param {string} username
+ * @returns {object}
+ */
+export function resetProgress(username) {
+  const u = typeof username === 'string' ? username : '';
+  const fresh = blank();
+  _byUser[u] = fresh;
+  return fresh;
+}
+
+/**
  * Test/debug helper: wipes all progress state.
  */
 export function resetProgressStorage() {

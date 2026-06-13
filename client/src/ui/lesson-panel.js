@@ -486,6 +486,47 @@ function pushProgressToServer() {
   } catch (e) { /* offline: cache still holds the truth */ }
 }
 
+/**
+ * Clears the learner's progress everywhere: local cache (the instant source for
+ * the UI) and the durable server record (so other devices stop re-seeding it).
+ * The server reset is per-user — only this learner's record is wiped.
+ */
+function resetMyProgress(panel, st) {
+  try {
+    localStorage.removeItem('lesson_completed_actions');
+    localStorage.removeItem('lesson_completed_lessons');
+    setInterfaceScore(0);
+  } catch (e) { /* localStorage unavailable: still try the server */ }
+
+  try {
+    fetch('/api/progress/_reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: getUsername() })
+    }).catch(() => {});
+  } catch (e) { /* offline: local cache is already cleared */ }
+
+  disarmMilestone();
+  _currentLessonId = null;
+  _currentActionIdx = 0;
+
+  if (_deps.showToast) {
+    _deps.showToast(t('relation.lessons.progress_reset_done'), 'success', 3000);
+  }
+
+  const target = panel || document.querySelector('.lesson-panel');
+  if (target) renderPanelContent(target, st);
+}
+
+/**
+ * Counts lessons the learner has fully completed (server-synced cache).
+ * @returns {number}
+ */
+function getCompletedLessonsCount() {
+  const completed = getCompletedLessons();
+  return completed && typeof completed === 'object' ? Object.keys(completed).length : 0;
+}
+
 function syncProgressFromServer() {
   let url;
   try {
@@ -598,6 +639,12 @@ function renderPanelContent(panel, st) {
     html += '<div class="lesson-panel-points">' + tf('relation.lessons.max_level_reached', { current: score }) + ' (' + levelName + ')</div>';
   }
   html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
+  html += '</div>';
+
+  const completedCount = getCompletedLessonsCount();
+  html += '<div class="lesson-panel-summary">';
+  html += '<span class="lesson-panel-completed" data-testid="text-completed-lessons">' + tf('relation.lessons.completed_count', { count: completedCount }) + '</span>';
+  html += '<button class="lesson-reset-btn" data-testid="button-reset-progress">' + t('relation.lessons.reset_progress') + '</button>';
   html += '</div>';
   html += '</div>';
 
@@ -794,6 +841,20 @@ function renderLessonDetail(st) {
 
 function attachPanelEvents(panel, st) {
   panel.querySelector('.lesson-panel-close')?.addEventListener('click', closeLessonPanel);
+
+  panel.querySelector('.lesson-reset-btn')?.addEventListener('click', () => {
+    const confirmMsg = t('relation.lessons.reset_progress_confirm');
+    const doReset = () => resetMyProgress(panel, st);
+    if (_deps.showConfirmDialog) {
+      _deps.showConfirmDialog(confirmMsg, doReset, {
+        confirmText: t('relation.lessons.reset_progress'),
+        cancelText: t('relation.feedback.cancel'),
+        type: 'danger'
+      });
+    } else if (window.confirm(confirmMsg)) {
+      doReset();
+    }
+  });
 
   panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
     item.addEventListener('click', () => {

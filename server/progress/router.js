@@ -7,7 +7,7 @@
  */
 
 import express from 'express';
-import { getProgress, saveProgress, resetProgressStorage } from './storage.js';
+import { getProgress, saveProgress, resetProgress, resetProgressStorage } from './storage.js';
 
 export function createProgressRouter() {
   const router = express.Router();
@@ -28,7 +28,21 @@ export function createProgressRouter() {
     }
   });
 
-  router.post('/_reset', (_req, res) => {
+  router.post('/_reset', (req, res) => {
+    const body = (req.body && typeof req.body === 'object') ? req.body : {};
+    // Per-user reset when a username is supplied (the learner "start over"
+    // action); full wipe only when no username is given (test/debug helper).
+    if (typeof body.username === 'string' && body.username !== '') {
+      const fresh = resetProgress(body.username);
+      res.json({ ok: true, progress: fresh });
+      return;
+    }
+    if (body.username === '') {
+      // Explicit empty-username reset targets the anonymous bucket only.
+      const fresh = resetProgress('');
+      res.json({ ok: true, progress: fresh });
+      return;
+    }
     resetProgressStorage();
     res.json({ ok: true });
   });
