@@ -92,6 +92,178 @@ function resolveLookupTargetColumns(st, path) {
 }
 
 /**
+ * Builds a structured editor for a lookup attribute's eligibility rules,
+ * replacing the raw-JSON textarea. Renders:
+ *  - a "Prevent cycles" checkbox (eligibility.prevent_cycles)
+ *  - an "Exclude self" checkbox (eligibility.exclude_self)
+ *  - a row builder for target_filters (column dropdown + operator dropdown +
+ *    value input), one row per `{ column, op, value }` condition.
+ *
+ * The persisted shape matches what core/lookups.js consumes
+ * (`att.lookup.eligibility = { prevent_cycles, exclude_self, target_filters }`).
+ * Operator-specific value handling: `in`/`not_in` parse a comma-separated list
+ * into an array, and `truthy`/`falsy` render no value input at all.
+ *
+ * @param {HTMLElement} parent - Container to append the editor to
+ * @param {Object} curVal - Current eligibility config (att.lookup.eligibility)
+ * @param {Object} stRef - Relation state (used to resolve target columns)
+ * @param {function():string} getPath - Returns the current lookup path
+ * @param {function(Object):void} persist - Persists the new eligibility object
+ */
+export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, persist) {
+  const OPS = ['eq', 'ne', 'in', 'not_in', 'truthy', 'falsy'];
+  const raw = (curVal && typeof curVal === 'object' && !Array.isArray(curVal)) ? curVal : {};
+  const elig = {
+    prevent_cycles: raw.prevent_cycles !== false,
+    exclude_self: raw.exclude_self !== false,
+    target_filters: Array.isArray(raw.target_filters) ? JSON.parse(JSON.stringify(raw.target_filters)) : []
+  };
+
+  const save = () => persist(JSON.parse(JSON.stringify(elig)));
+
+  // Inline checkbox field (equivalent to renderColumnEditor's makeField 'checkbox'
+  // branch) so this editor can live at module scope and be unit-tested.
+  const makeCheckbox = (label, value, onChange) => {
+    const field = document.createElement('div');
+    field.className = 'structure-field';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    field.appendChild(lbl);
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !!value;
+    input.addEventListener('change', () => onChange(input.checked));
+    field.appendChild(input);
+    parent.appendChild(field);
+    return field;
+  };
+
+  makeCheckbox(t('relation.structure.lookup_prevent_cycles'), elig.prevent_cycles, (val) => {
+    elig.prevent_cycles = val; save();
+  });
+  makeCheckbox(t('relation.structure.lookup_exclude_self'), elig.exclude_self, (val) => {
+    elig.exclude_self = val; save();
+  });
+
+  const filtersWrap = document.createElement('div');
+  filtersWrap.className = 'structure-field';
+  const filtersLbl = document.createElement('label');
+  filtersLbl.textContent = t('relation.structure.lookup_target_filters');
+  filtersWrap.appendChild(filtersLbl);
+  const hint = document.createElement('div');
+  hint.className = 'structure-section-hint';
+  hint.textContent = t('relation.structure.lookup_filters_hint');
+  filtersWrap.appendChild(hint);
+  const listWrap = document.createElement('div');
+  listWrap.className = 'structure-lookup-filter-list';
+  filtersWrap.appendChild(listWrap);
+  parent.appendChild(filtersWrap);
+
+  const opLabel = (op) => {
+    const k = 'relation.structure.lookup_op_' + op;
+    const tr = t(k);
+    return tr === k ? op : tr;
+  };
+
+  const renderFilters = () => {
+    listWrap.innerHTML = '';
+    const targetCols = resolveLookupTargetColumns(stRef, getPath());
+    if (elig.target_filters.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'structure-fv-empty';
+      empty.textContent = t('relation.structure.lookup_filters_empty');
+      listWrap.appendChild(empty);
+    }
+    elig.target_filters.forEach((f, fi) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'structure-lookup-filter-row';
+
+      const colSel = document.createElement('select');
+      colSel.className = 'structure-lookup-filter-col';
+      colSel.title = t('relation.structure.lookup_filter_column');
+      const emptOpt = document.createElement('option');
+      emptOpt.value = ''; emptOpt.textContent = '—';
+      colSel.appendChild(emptOpt);
+      const colsForSel = targetCols.slice();
+      if (f.column && colsForSel.indexOf(f.column) < 0) colsForSel.push(f.column);
+      colsForSel.forEach(cn => {
+        const o = document.createElement('option');
+        o.value = cn; o.textContent = cn;
+        if (cn === f.column) o.selected = true;
+        colSel.appendChild(o);
+      });
+      colSel.addEventListener('change', () => { elig.target_filters[fi].column = colSel.value || ''; save(); });
+      rowEl.appendChild(colSel);
+
+      const opSel = document.createElement('select');
+      opSel.className = 'structure-lookup-filter-op';
+      opSel.title = t('relation.structure.lookup_filter_op');
+      OPS.forEach(op => {
+        const o = document.createElement('option');
+        o.value = op; o.textContent = opLabel(op);
+        if (op === (f.op || 'eq')) o.selected = true;
+        opSel.appendChild(o);
+      });
+      opSel.addEventListener('change', () => {
+        elig.target_filters[fi].op = opSel.value;
+        save(); renderFilters();
+      });
+      rowEl.appendChild(opSel);
+
+      const op = f.op || 'eq';
+      if (op !== 'truthy' && op !== 'falsy') {
+        const valInput = document.createElement('input');
+        valInput.type = 'text';
+        valInput.className = 'structure-lookup-filter-value';
+        const isList = op === 'in' || op === 'not_in';
+        valInput.placeholder = isList ? t('relation.structure.lookup_filter_values') : t('relation.structure.lookup_filter_value');
+        if (isList) {
+          valInput.value = Array.isArray(f.value) ? f.value.join(', ') : (f.value != null ? String(f.value) : '');
+        } else {
+          valInput.value = (f.value != null && typeof f.value !== 'object') ? String(f.value) : '';
+        }
+        valInput.addEventListener('input', () => {
+          if (isList) {
+            elig.target_filters[fi].value = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+          } else {
+            elig.target_filters[fi].value = valInput.value;
+          }
+          save();
+        });
+        rowEl.appendChild(valInput);
+      }
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'structure-fv-del';
+      del.textContent = '✕';
+      del.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
+      rowEl.appendChild(del);
+
+      listWrap.appendChild(rowEl);
+    });
+  };
+
+  renderFilters();
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'structure-fv-add';
+  addBtn.textContent = t('relation.structure.lookup_add_filter');
+  addBtn.addEventListener('click', () => {
+    elig.target_filters.push({ column: '', op: 'eq', value: '' });
+    save(); renderFilters();
+  });
+  filtersWrap.appendChild(addBtn);
+
+  // Returned so callers can re-resolve and re-render the target column
+  // dropdowns live (e.g. after the lookup "Path" field changes) without
+  // closing/reopening the editor. Already-selected column values survive
+  // because renderFilters keeps any current f.column in the option list.
+  return renderFilters;
+}
+
+/**
  * Returns the complete list of all supported attribute kind type identifiers.
  * Used to populate kind-select dropdowns in the structure/column editor.
  * Includes simple types (string, int, boolean, etc.), multi-value variants,
@@ -2105,159 +2277,6 @@ export function renderColumnEditor(row, idx, st, structureRows, pendingChanges, 
     }
     parent.appendChild(field);
     return field;
-  };
-
-  /**
-   * Builds a structured editor for a lookup attribute's eligibility rules,
-   * replacing the raw-JSON textarea. Renders:
-   *  - a "Prevent cycles" checkbox (eligibility.prevent_cycles)
-   *  - an "Exclude self" checkbox (eligibility.exclude_self)
-   *  - a row builder for target_filters (column dropdown + operator dropdown +
-   *    value input), one row per `{ column, op, value }` condition.
-   *
-   * The persisted shape matches what core/lookups.js consumes
-   * (`att.lookup.eligibility = { prevent_cycles, exclude_self, target_filters }`).
-   *
-   * @param {HTMLElement} parent - Container to append the editor to
-   * @param {Object} curVal - Current eligibility config (att.lookup.eligibility)
-   * @param {Object} stRef - Relation state (used to resolve target columns)
-   * @param {function():string} getPath - Returns the current lookup path
-   * @param {function(Object):void} persist - Persists the new eligibility object
-   */
-  const buildLookupEligibilityEditor = (parent, curVal, stRef, getPath, persist) => {
-    const OPS = ['eq', 'ne', 'in', 'not_in', 'truthy', 'falsy'];
-    const raw = (curVal && typeof curVal === 'object' && !Array.isArray(curVal)) ? curVal : {};
-    const elig = {
-      prevent_cycles: raw.prevent_cycles !== false,
-      exclude_self: raw.exclude_self !== false,
-      target_filters: Array.isArray(raw.target_filters) ? JSON.parse(JSON.stringify(raw.target_filters)) : []
-    };
-
-    const save = () => persist(JSON.parse(JSON.stringify(elig)));
-
-    makeField(parent, t('relation.structure.lookup_prevent_cycles'), 'checkbox', elig.prevent_cycles, (val) => {
-      elig.prevent_cycles = val; save();
-    });
-    makeField(parent, t('relation.structure.lookup_exclude_self'), 'checkbox', elig.exclude_self, (val) => {
-      elig.exclude_self = val; save();
-    });
-
-    const filtersWrap = document.createElement('div');
-    filtersWrap.className = 'structure-field';
-    const filtersLbl = document.createElement('label');
-    filtersLbl.textContent = t('relation.structure.lookup_target_filters');
-    filtersWrap.appendChild(filtersLbl);
-    const hint = document.createElement('div');
-    hint.className = 'structure-section-hint';
-    hint.textContent = t('relation.structure.lookup_filters_hint');
-    filtersWrap.appendChild(hint);
-    const listWrap = document.createElement('div');
-    listWrap.className = 'structure-lookup-filter-list';
-    filtersWrap.appendChild(listWrap);
-    parent.appendChild(filtersWrap);
-
-    const opLabel = (op) => {
-      const k = 'relation.structure.lookup_op_' + op;
-      const tr = t(k);
-      return tr === k ? op : tr;
-    };
-
-    const renderFilters = () => {
-      listWrap.innerHTML = '';
-      const targetCols = resolveLookupTargetColumns(stRef, getPath());
-      if (elig.target_filters.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'structure-fv-empty';
-        empty.textContent = t('relation.structure.lookup_filters_empty');
-        listWrap.appendChild(empty);
-      }
-      elig.target_filters.forEach((f, fi) => {
-        const rowEl = document.createElement('div');
-        rowEl.className = 'structure-lookup-filter-row';
-
-        const colSel = document.createElement('select');
-        colSel.className = 'structure-lookup-filter-col';
-        colSel.title = t('relation.structure.lookup_filter_column');
-        const emptOpt = document.createElement('option');
-        emptOpt.value = ''; emptOpt.textContent = '—';
-        colSel.appendChild(emptOpt);
-        const colsForSel = targetCols.slice();
-        if (f.column && colsForSel.indexOf(f.column) < 0) colsForSel.push(f.column);
-        colsForSel.forEach(cn => {
-          const o = document.createElement('option');
-          o.value = cn; o.textContent = cn;
-          if (cn === f.column) o.selected = true;
-          colSel.appendChild(o);
-        });
-        colSel.addEventListener('change', () => { elig.target_filters[fi].column = colSel.value || ''; save(); });
-        rowEl.appendChild(colSel);
-
-        const opSel = document.createElement('select');
-        opSel.className = 'structure-lookup-filter-op';
-        opSel.title = t('relation.structure.lookup_filter_op');
-        OPS.forEach(op => {
-          const o = document.createElement('option');
-          o.value = op; o.textContent = opLabel(op);
-          if (op === (f.op || 'eq')) o.selected = true;
-          opSel.appendChild(o);
-        });
-        opSel.addEventListener('change', () => {
-          elig.target_filters[fi].op = opSel.value;
-          save(); renderFilters();
-        });
-        rowEl.appendChild(opSel);
-
-        const op = f.op || 'eq';
-        if (op !== 'truthy' && op !== 'falsy') {
-          const valInput = document.createElement('input');
-          valInput.type = 'text';
-          valInput.className = 'structure-lookup-filter-value';
-          const isList = op === 'in' || op === 'not_in';
-          valInput.placeholder = isList ? t('relation.structure.lookup_filter_values') : t('relation.structure.lookup_filter_value');
-          if (isList) {
-            valInput.value = Array.isArray(f.value) ? f.value.join(', ') : (f.value != null ? String(f.value) : '');
-          } else {
-            valInput.value = (f.value != null && typeof f.value !== 'object') ? String(f.value) : '';
-          }
-          valInput.addEventListener('input', () => {
-            if (isList) {
-              elig.target_filters[fi].value = valInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
-            } else {
-              elig.target_filters[fi].value = valInput.value;
-            }
-            save();
-          });
-          rowEl.appendChild(valInput);
-        }
-
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'structure-fv-del';
-        del.textContent = '✕';
-        del.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
-        rowEl.appendChild(del);
-
-        listWrap.appendChild(rowEl);
-      });
-    };
-
-    renderFilters();
-
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'structure-fv-add';
-    addBtn.textContent = t('relation.structure.lookup_add_filter');
-    addBtn.addEventListener('click', () => {
-      elig.target_filters.push({ column: '', op: 'eq', value: '' });
-      save(); renderFilters();
-    });
-    filtersWrap.appendChild(addBtn);
-
-    // Returned so callers can re-resolve and re-render the target column
-    // dropdowns live (e.g. after the lookup "Path" field changes) without
-    // closing/reopening the editor. Already-selected column values survive
-    // because renderFilters keeps any current f.column in the option list.
-    return renderFilters;
   };
 
   /**
