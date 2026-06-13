@@ -532,13 +532,24 @@ export function handleRowOperation(st, rowIdx, action) {
         const indices = [...getSelectedRows(st)].sort((a, b) => b - a);
         const deletedIds = indices.map(i => getRowId(st, st.relation.items[i]));
         const deletedRecords = indices.map(i => buildRowRecord(st, st.relation.items[i]));
+        // Collect IS-A instance ids before splicing so ancestor rows can be cleaned up.
+        const isaInstanceIds = collectIsAInstanceIds(st, indices);
         indices.forEach(i => st.relation.items.splice(i, 1));
         getSelectedRows(st).clear();
+        // Keep parents in sync: remove ancestor rows linked to the deleted records.
+        let cascadeDeleted = 0;
+        if (isaInstanceIds.length && _deps.cascadeDelete) {
+          isaInstanceIds.forEach(iid => {
+            const res = _deps.cascadeDelete(st, iid, st.relation.name, 'delete');
+            if (res && res.deleted > 0) cascadeDeleted += res.deleted;
+          });
+        }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
         setSortedIndices(st, [...getFilteredIndices(st)]);
         logOperation(st, { op: 'delete_selected', count: deleteCount, ids: deletedIds, records: deletedRecords });
         renderTable(st);
         showToast(tf('relation.toast.records_deleted', {count: deleteCount}), 'success');
+        if (cascadeDeleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: cascadeDeleted }), 'info');
       }
       break;
     case 'new-fast-row':
@@ -3415,7 +3426,7 @@ export function showRowDeleteDialog(st, rowIdx) {
     return;
   }
 
-  showConfirmDialog(tf('relation.multiops.confirm_delete_all', {count: 1}), () => {
+  const performDelete = () => {
     st.relation.items.splice(rowIdx, 1);
     getSelectedRows(st).delete(rowIdx);
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -3424,7 +3435,126 @@ export function showRowDeleteDialog(st, rowIdx) {
     renderTable(st);
     outputRelationState(st);
     showToast(t('relation.toast.record_deleted'), 'success');
-  }, { confirmText: t('relation.common.delete') });
+  };
+
+  // IS-A: when this record is linked to ancestor rows (same _instance_id), offer to
+  // also delete or detach those parent rows so none are left orphaned.
+  const isaInfo = getIsADeleteInfo(st, rowToDelete);
+  if (isaInfo && isaInfo.linked.total > 0) {
+    const entities = isaInfo.linked.byEntity.map(e => e.entity).join(', ');
+    showIsADeleteChoiceDialog({
+      message: tf('relation.is_a.delete_linked_msg', { count: isaInfo.linked.total, entities }),
+      onDeleteOnly: performDelete,
+      onCascade: () => {
+        const res = _deps.cascadeDelete(st, isaInfo.instanceId, st.relation.name, 'delete');
+        performDelete();
+        if (res && res.deleted > 0) showToast(tf('relation.is_a.cascade_deleted', { count: res.deleted }), 'info');
+      },
+      onDetach: () => {
+        const res = _deps.cascadeDelete(st, isaInfo.instanceId, st.relation.name, 'detach');
+        performDelete();
+        if (res && res.detached > 0) showToast(tf('relation.is_a.cascade_detached', { count: res.detached }), 'info');
+      }
+    });
+    return;
+  }
+
+  showConfirmDialog(tf('relation.multiops.confirm_delete_all', {count: 1}), performDelete, { confirmText: t('relation.common.delete') });
+}
+
+/**
+ * @function getIsADeleteInfo
+ * @description For a row about to be deleted, determines whether its entity has IS-A
+ * inheritance enabled and whether the row's `_instance_id` is shared by rows in any
+ * ancestor entity. Returns the instance id and a per-ancestor breakdown, or null when
+ * inheritance is off, no `_instance_id` column exists, or the row carries no instance id.
+ * @param {Object} st - Relation state object
+ * @param {Array} row - The row being deleted
+ * @returns {{instanceId: string, linked: {total: number, byEntity: Array}}|null}
+ */
+function getIsADeleteInfo(st, row) {
+  if (!st || !st.rel_options || !st.rel_options.show_is_a) return null;
+  if (!_deps.countLinkedAncestorRows || !_deps.cascadeDelete) return null;
+  const cols = st.relation && st.relation.columns;
+  if (!cols) return null;
+  const iiIdx = Object.keys(cols).indexOf('_instance_id');
+  if (iiIdx === -1 || !Array.isArray(row)) return null;
+  const instanceId = row[iiIdx];
+  if (instanceId === null || instanceId === undefined || instanceId === '') return null;
+  const linked = _deps.countLinkedAncestorRows(instanceId, st.relation.name);
+  return { instanceId, linked };
+}
+
+/**
+ * @function collectIsAInstanceIds
+ * @description Collects the distinct `_instance_id` values from a set of rows when IS-A
+ * inheritance is enabled on the relation. Used by multi-row delete to clean up ancestor rows.
+ * @param {Object} st - Relation state object
+ * @param {number[]} indices - Row indices being deleted
+ * @returns {string[]} Distinct instance ids (empty when inheritance is off or none present)
+ */
+function collectIsAInstanceIds(st, indices) {
+  if (!st || !st.rel_options || !st.rel_options.show_is_a) return [];
+  const cols = st.relation && st.relation.columns;
+  if (!cols) return [];
+  const iiIdx = Object.keys(cols).indexOf('_instance_id');
+  if (iiIdx === -1) return [];
+  const ids = new Set();
+  indices.forEach(i => {
+    const row = st.relation.items[i];
+    if (Array.isArray(row)) {
+      const iid = row[iiIdx];
+      if (iid !== null && iid !== undefined && iid !== '') ids.add(iid);
+    }
+  });
+  return [...ids];
+}
+
+/**
+ * @function showIsADeleteChoiceDialog
+ * @description Renders a confirmation dialog offering three actions when deleting a record
+ * linked to ancestor rows: delete only this record, delete the parent rows too, or keep the
+ * parent rows but unlink them (detach). Mirrors the styling of `showConfirmDialog`.
+ * @param {Object} cfg
+ * @param {string} cfg.message - Explanatory message
+ * @param {Function} cfg.onDeleteOnly - Called when only this record should be removed
+ * @param {Function} cfg.onCascade - Called when ancestor rows should also be removed
+ * @param {Function} cfg.onDetach - Called when ancestor rows should be unlinked then kept
+ */
+function showIsADeleteChoiceDialog({ message, onDeleteOnly, onCascade, onDetach }) {
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+  const msg = document.createElement('p');
+  msg.className = 'confirm-dialog-message';
+  msg.textContent = message;
+  dialog.appendChild(msg);
+  const btnRow = document.createElement('div');
+  btnRow.className = 'confirm-dialog-buttons';
+  btnRow.style.flexWrap = 'wrap';
+  const mkBtn = (cls, label, testid, handler) => {
+    const b = document.createElement('button');
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-testid', testid);
+    b.addEventListener('click', () => { overlay.remove(); handler(); });
+    return b;
+  };
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-outline';
+  cancelBtn.textContent = t('relation.common.cancel');
+  cancelBtn.setAttribute('data-testid', 'button-isa-delete-cancel');
+  cancelBtn.addEventListener('click', () => overlay.remove());
+  btnRow.appendChild(cancelBtn);
+  btnRow.appendChild(mkBtn('btn btn-outline', t('relation.is_a.delete_detach_btn'), 'button-isa-delete-detach', onDetach));
+  btnRow.appendChild(mkBtn('btn btn-outline', t('relation.is_a.delete_only_btn'), 'button-isa-delete-only', onDeleteOnly));
+  const cascadeBtn = mkBtn('btn btn-danger', t('relation.is_a.delete_cascade_btn'), 'button-isa-delete-cascade', onCascade);
+  btnRow.appendChild(cascadeBtn);
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  cascadeBtn.focus();
 }
 
 /**

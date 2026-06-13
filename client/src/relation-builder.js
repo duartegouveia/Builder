@@ -69,7 +69,7 @@ import { initSyncPanel } from './ui/sync-panel.js';
 import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
-import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
+import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDelete, countLinkedAncestorRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
 import { resolveColumnKind, isMultiType, getMultiBaseType, isMultiBehavior, isAttObject, getAtt, getAttProp } from './core/column-introspection.js';
 import { getAttI18nTitle, getAttDisplayName, getAttFullName, getI18nText, translateKind, getNamedColorName } from './core/attribute-display.js';
@@ -1269,6 +1269,8 @@ setRowOpsDeps({
   showSpecializeDialog: showSpecializeDialog,
   getIsAChain: getIsAChain,
   cascadeUpCreate: cascadeUpCreate,
+  cascadeDelete: cascadeDelete,
+  countLinkedAncestorRows: countLinkedAncestorRows,
   ensureInstanceColumns: ensureInstanceColumns,
   buildIsAEditPanel: buildIsAEditPanel,
   saveIsAEditPanel: saveIsAEditPanel

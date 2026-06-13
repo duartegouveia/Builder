@@ -501,6 +501,93 @@ export function cascadeUpDelete(st, instanceId) {
 }
 
 /**
+ * @function countLinkedAncestorRows
+ * @description Counts the rows in every ancestor entity of `entityName`'s is_a chain
+ * that share the given `_instance_id`. Used by the delete flow to decide whether to
+ * offer cascading the deletion to linked parent rows.
+ *
+ * @param {string} instanceId - Shared instance identifier of the record being deleted
+ * @param {string} entityName - Current (child) entity name
+ * @returns {{total: number, byEntity: Array<{entity: string, count: number}>}}
+ *   Total linked ancestor rows and a per-entity breakdown (empty when none).
+ */
+export function countLinkedAncestorRows(instanceId, entityName) {
+  const result = { total: 0, byEntity: [] };
+  if (!instanceId) return result;
+  const chain = getIsAChain(entityName);
+  for (const parentName of chain) {
+    const parentSt = getEntityState(parentName);
+    if (!parentSt) continue;
+    const rel = parentSt.relation || parentSt;
+    if (!rel || !rel.columns || !Array.isArray(rel.items)) continue;
+    const colNames = Object.keys(rel.columns);
+    const iiIdx = colNames.indexOf('_instance_id');
+    if (iiIdx === -1) continue;
+    const count = rel.items.filter(row => Array.isArray(row) && row[iiIdx] === instanceId).length;
+    if (count > 0) {
+      result.total += count;
+      result.byEntity.push({ entity: parentName, count });
+    }
+  }
+  return result;
+}
+
+/**
+ * @function cascadeDelete
+ * @description Keeps ancestor entities in sync when an inherited (is_a) record is deleted.
+ * Walks the is_a chain of `entityName` and, for every ancestor row sharing the given
+ * `_instance_id`, either removes the row (`mode === 'delete'`) or unlinks it by clearing
+ * its `_instance_id` (`mode === 'detach'`). This prevents orphaned parent rows after a
+ * child record is deleted.
+ *
+ * Unlike {@link cascadeUpDelete} (which scans every registered entity, including mixins),
+ * `cascadeDelete` is scoped to the strict is_a ancestor chain so the caller can offer a
+ * targeted "also remove/detach parent rows" choice.
+ *
+ * @param {Object} st - Current entity's relation state (unused; kept for API symmetry)
+ * @param {string} instanceId - Shared instance identifier of the deleted record
+ * @param {string} entityName - Current (child) entity name
+ * @param {('delete'|'detach')} [mode='delete'] - Whether to remove or unlink ancestor rows
+ * @returns {{deleted: number, detached: number, affected: Array<{entity: string, deleted?: number, detached?: number}>}}
+ */
+export function cascadeDelete(st, instanceId, entityName, mode = 'delete') {
+  const result = { deleted: 0, detached: 0, affected: [] };
+  if (!instanceId) return result;
+  const chain = getIsAChain(entityName);
+  for (const parentName of chain) {
+    const parentSt = getEntityState(parentName);
+    if (!parentSt) continue;
+    const rel = parentSt.relation || parentSt;
+    if (!rel || !rel.columns || !Array.isArray(rel.items)) continue;
+    const colNames = Object.keys(rel.columns);
+    const iiIdx = colNames.indexOf('_instance_id');
+    if (iiIdx === -1) continue;
+    if (mode === 'detach') {
+      let count = 0;
+      for (const row of rel.items) {
+        if (Array.isArray(row) && row[iiIdx] === instanceId) {
+          row[iiIdx] = null;
+          count++;
+        }
+      }
+      if (count > 0) {
+        result.detached += count;
+        result.affected.push({ entity: parentName, detached: count });
+      }
+    } else {
+      const before = rel.items.length;
+      rel.items = rel.items.filter(row => !(Array.isArray(row) && row[iiIdx] === instanceId));
+      const count = before - rel.items.length;
+      if (count > 0) {
+        result.deleted += count;
+        result.affected.push({ entity: parentName, deleted: count });
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * @function cascadeDownCreate
  * @description Creates rows in child entities along a downward path from `sourceEntity`
  * to `targetEntity` in the can_be tree. Used when specializing a record into a

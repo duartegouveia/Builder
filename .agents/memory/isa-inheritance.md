@@ -27,9 +27,18 @@ ancestor's own row matched by `_instance_id`.
 child) keeps every entity independently queryable and lets a record gain/drop types
 (specialize/generalize) without schema migration.
 
+**Delete sync:** Deleting a child does NOT auto-remove ancestor rows unless the delete flow
+calls cascade. `cascadeUpDelete` (scans ALL entities incl. mixins) exists but was never wired
+in. `cascadeDelete(st, instanceId, entityName, mode)` is the scoped one — walks only the is_a
+ancestor chain; `mode:'delete'` removes matching ancestor rows, `mode:'detach'` clears their
+`_instance_id`. `countLinkedAncestorRows` feeds the UI choice. row-operations single-delete
+offers delete-only / cascade / detach; multi-delete cascades-delete by default. Integrity only
+flags child→parent orphans (child with `_instance_id` missing a parent); never flag
+parent-without-child (a base instance is legitimate).
+
 **How to apply / test:** The data-layer functions (`getIsAChain`, `ensureInstanceColumns`,
-`cascadeUpCreate`, `cascadeDownCreate`, `buildIsAEditPanel`, `saveIsAEditPanel`) can be
-exercised in plain Node by importing the module, calling `setInheritanceDeps` with fake
-`all_entities`, and (for the panel) a tiny `global.document` stub — no jsdom needed.
-`all_entities` entries may be either the entity state (with `.relation`) or raw JSON;
-always resolve via `entry.relation || entry`.
+`cascadeUpCreate`, `cascadeDelete`, `countLinkedAncestorRows`, `cascadeDownCreate`,
+`buildIsAEditPanel`, `saveIsAEditPanel`) can be exercised in plain Node by importing the module,
+calling `setInheritanceDeps` with fake `all_entities`, and (for the panel) a tiny
+`global.document` stub — no jsdom needed. `all_entities` entries may be either the entity state
+(with `.relation`) or raw JSON; always resolve via `entry.relation || entry`.
