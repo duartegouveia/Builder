@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta property="og:title" content="Material">
+  <meta property="og:description" content="Guided presentations and examples for the scientific computing tools.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://replit.com/public/images/opengraph.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@replit">
+  <meta name="twitter:title" content="Material">
+  <meta name="twitter:description" content="Guided presentations and examples for the scientific computing tools.">
+  <meta name="twitter:image" content="https://replit.com/public/images/opengraph.png">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+  <title>Material</title>
+  <script>
+    (function(){var t=localStorage.getItem('relation_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');})();
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="min-h-screen bg-background p-4">
+      <div class="material-page">
+
+        <nav class="flex justify-center gap-2" style="margin-bottom: 1.5rem;">
+          <a href="/relation.html" class="btn btn-outline btn-sm gap-2" data-testid="link-relation-builder">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Relation Builder
+          </a>
+          <a href="/" class="btn btn-outline btn-sm gap-2" data-testid="link-logic">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+            Logic Builder
+          </a>
+          <a href="/logic.html" class="btn btn-outline btn-sm gap-2" data-testid="link-error-propagator">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+            Error Propagator
+          </a>
+          <a href="/keyboard.html" class="btn btn-outline btn-sm gap-2" data-testid="link-keyboard">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/><path d="M7 16h10"/></svg>
+            Virtual Keyboard
+          </a>
+          <a href="/agenda.html" class="btn btn-outline btn-sm gap-2" data-testid="link-agenda">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Agenda
+          </a>
+        </nav>
+
+        <header class="material-header">
+          <div class="material-header__text">
+            <h1 data-mat-i18n="material.title">Material</h1>
+            <p data-mat-i18n="material.subtitle">Guided presentations and examples for getting to know the tools.</p>
+          </div>
+          <div class="material-header__tools">
+            <button id="material-lang-toggle" class="btn btn-outline btn-sm" type="button" data-testid="button-lang-toggle">EN</button>
+            <button id="material-theme-toggle" class="btn btn-outline btn-sm" type="button" data-testid="button-theme-toggle" data-mat-i18n="material.theme.toggle">Theme</button>
+          </div>
+        </header>
+
+        <div id="material-lenses" class="mat-lenses" data-testid="material-lenses"></div>
+        <div id="material-groups" data-testid="material-groups"></div>
+
+      </div>
+    </div>
+  </div>
+  <script src="/src/touch-tooltip.js"></script>
+  <script type="module" src="/src/material.js"></script>
+</body>
+</html>

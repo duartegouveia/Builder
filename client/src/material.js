@@ -1,0 +1,235 @@
+/**
+ * @file material.js — Entry point for the Material section hub.
+ *
+ * Renders a three-lens hub (by interface / by level / by advanced feature) over the
+ * deck registry, and wires up the deck viewer, the printable handout, and the example
+ * launcher. Plain DOM, no framework — consistent with the project's vanilla-JS stack.
+ *
+ * @module material
+ */
+
+import './styles.css';
+import './css/material.css';
+
+import { getLang, setLang, onLangChange, L, tUI } from './material/i18n.js';
+import { mountDeck } from './material/deck-engine.js';
+import { DECKS, groupByLens, launchExample } from './material/content-registry.js';
+
+const LENSES = ['interface', 'level', 'features'];
+let activeLens = 'interface';
+
+function el(tag, className, attrs) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (attrs) {
+    Object.keys(attrs).forEach((k) => {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'html') node.innerHTML = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+  }
+  return node;
+}
+
+/** Resolves a group label that may itself be a UI-string key. */
+function groupLabel(label) {
+  const raw = L(label);
+  if (raw && raw.indexOf('material.') === 0) return tUI(raw);
+  return raw;
+}
+
+/* ------------------------------------------------------------------ Handout */
+
+/**
+ * Opens a printable handout overlay for a deck.
+ * @param {object} deck
+ */
+function openHandout(deck) {
+  const lang = getLang();
+  const overlay = el('div', 'mat-handout-overlay', { 'data-testid': 'handout-overlay' });
+  const sheet = el('div', 'mat-handout', { 'data-testid': 'handout' });
+
+  const bar = el('div', 'mat-handout__bar');
+  const btnPrint = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-handout-print', text: tUI('material.handout.print') });
+  const btnClose = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-handout-close', text: tUI('material.deck.exit') });
+  bar.append(btnPrint, btnClose);
+
+  const doc = el('div', 'mat-handout__doc');
+  doc.append(el('h1', 'mat-handout__title', { text: L(deck.title, lang) }));
+  if (deck.subtitle) doc.append(el('p', 'mat-handout__subtitle', { text: L(deck.subtitle, lang) }));
+
+  const meta = el('p', 'mat-handout__meta');
+  meta.textContent = tUI('material.handout.estimated') + ': ~' + (deck.estimatedMinutes || 0) + ' ' + tUI('material.card.minutes');
+  doc.append(meta);
+
+  // Summary bullets
+  const handout = deck.handout && (deck.handout[lang] || deck.handout.pt || deck.handout.en);
+  if (Array.isArray(handout) && handout.length) {
+    doc.append(el('h2', 'mat-handout__h2', { text: tUI('material.handout.summary') }));
+    const ul = el('ul');
+    handout.forEach((b) => ul.append(el('li', null, { text: b })));
+    doc.append(ul);
+  }
+
+  // Per-slide content
+  (deck.slides || []).forEach((slide, i) => {
+    const sec = el('section', 'mat-handout__slide');
+    sec.append(el('h2', 'mat-handout__h2', { text: (i + 1) + '. ' + L(slide.title, lang) }));
+    const body = slide.body;
+    if (Array.isArray(body)) {
+      const ul = el('ul');
+      body.forEach((b) => ul.append(el('li', null, { text: L(b, lang) })));
+      sec.append(ul);
+    } else if (body) {
+      sec.append(el('p', null, { text: L(body, lang) }));
+    }
+    if (slide.method) {
+      sec.append(el('p', 'mat-handout__note', { text: tUI('material.handout.method') + ': ' + L(slide.method, lang) }));
+    }
+    if (slide.notes) {
+      sec.append(el('p', 'mat-handout__note', { text: tUI('material.handout.notes') + ': ' + L(slide.notes, lang) }));
+    }
+    doc.append(sec);
+  });
+
+  sheet.append(bar, doc);
+  overlay.append(sheet);
+  document.body.appendChild(overlay);
+  document.body.classList.add('mat-handout-open');
+
+  function close() {
+    overlay.remove();
+    document.body.classList.remove('mat-handout-open');
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+
+  btnPrint.addEventListener('click', () => window.print());
+  btnClose.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', onKey);
+}
+
+/* ---------------------------------------------------------------- Deck card */
+
+function buildDeckCard(deck) {
+  const lang = getLang();
+  const card = el('div', 'mat-card', { 'data-testid': 'deck-card-' + deck.id });
+
+  const head = el('div', 'mat-card__head');
+  head.append(el('h3', 'mat-card__title', { text: L(deck.title, lang) }));
+  const badge = el('span', 'mat-badge mat-badge--' + deck.level, { text: tUI('material.level.' + deck.level) });
+  head.append(badge);
+  card.append(head);
+
+  if (deck.subtitle) card.append(el('p', 'mat-card__subtitle', { text: L(deck.subtitle, lang) }));
+
+  const metaRow = el('div', 'mat-card__meta');
+  metaRow.append(el('span', null, { text: '~' + (deck.estimatedMinutes || 0) + ' ' + tUI('material.card.minutes') }));
+  metaRow.append(el('span', 'mat-dot-sep', { text: '·' }));
+  metaRow.append(el('span', null, { text: (deck.slides ? deck.slides.length : 0) + ' ' + tUI('material.card.slides') }));
+  card.append(metaRow);
+
+  const actions = el('div', 'mat-card__actions');
+  const btnPresent = el('button', 'btn btn-sm', { type: 'button', 'data-testid': 'button-present-' + deck.id, text: tUI('material.action.present') });
+  btnPresent.addEventListener('click', () => mountDeck(deck));
+  actions.append(btnPresent);
+
+  const btnHandout = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-handout-' + deck.id, text: tUI('material.action.handout') });
+  btnHandout.addEventListener('click', () => openHandout(deck));
+  actions.append(btnHandout);
+
+  if (deck.example) {
+    const exLabel = (deck.example.label && L(deck.example.label, lang)) || tUI('material.action.example');
+    const btnExample = el('button', 'btn btn-outline btn-sm', { type: 'button', 'data-testid': 'button-example-' + deck.id, text: exLabel });
+    btnExample.addEventListener('click', () => launchExample(deck));
+    actions.append(btnExample);
+  }
+  card.append(actions);
+
+  return card;
+}
+
+/* ---------------------------------------------------------------------- Hub */
+
+function renderHub() {
+  const grid = document.getElementById('material-groups');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const groups = groupByLens(activeLens);
+  if (!groups.length) {
+    grid.append(el('p', 'mat-empty', { text: tUI('material.empty') }));
+    return;
+  }
+
+  groups.forEach((group) => {
+    const section = el('section', 'mat-group', { 'data-testid': 'group-' + group.key });
+    section.append(el('h2', 'mat-group__title', { text: groupLabel(group.label) }));
+    const cards = el('div', 'mat-card-grid');
+    group.decks.forEach((deck) => cards.append(buildDeckCard(deck)));
+    section.append(cards);
+    grid.append(section);
+  });
+}
+
+function renderLensTabs() {
+  const tabs = document.getElementById('material-lenses');
+  if (!tabs) return;
+  tabs.innerHTML = '';
+  LENSES.forEach((lens) => {
+    const btn = el('button', 'mat-lens' + (lens === activeLens ? ' is-active' : ''), {
+      type: 'button',
+      'data-testid': 'lens-' + lens,
+      text: tUI('material.lens.' + lens),
+    });
+    btn.addEventListener('click', () => {
+      activeLens = lens;
+      renderLensTabs();
+      renderHub();
+    });
+    tabs.append(btn);
+  });
+}
+
+function applyChrome() {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-mat-i18n]').forEach((node) => {
+    node.textContent = tUI(node.getAttribute('data-mat-i18n'), lang);
+  });
+  const langBtn = document.getElementById('material-lang-toggle');
+  if (langBtn) langBtn.textContent = lang === 'pt' ? 'EN' : 'PT';
+}
+
+function initLangToggle() {
+  const btn = document.getElementById('material-lang-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', () => setLang(getLang() === 'pt' ? 'en' : 'pt'));
+}
+
+function initThemeToggle() {
+  const btn = document.getElementById('material-theme-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const next = isDark ? 'light' : 'dark';
+    if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('relation_theme', next); } catch (_) { /* ignore */ }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLangToggle();
+  initThemeToggle();
+  applyChrome();
+  renderLensTabs();
+  renderHub();
+
+  onLangChange(() => {
+    applyChrome();
+    renderLensTabs();
+    renderHub();
+  });
+});

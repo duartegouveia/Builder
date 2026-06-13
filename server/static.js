@@ -47,6 +47,13 @@ export function serveStatic(app) {
       }
     }
     
+    if (url === "/material.html" || url.startsWith("/material.html?")) {
+      const materialPath = path.resolve(distPath, "material.html");
+      if (fs.existsSync(materialPath)) {
+        return res.sendFile(materialPath);
+      }
+    }
+    
     res.sendFile(path.resolve(distPath, "relation.html"));
   });
 }

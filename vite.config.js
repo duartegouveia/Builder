@@ -39,6 +39,16 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        index: path.resolve(__dirname, "client", "index.html"),
+        relation: path.resolve(__dirname, "client", "relation.html"),
+        logic: path.resolve(__dirname, "client", "logic.html"),
+        keyboard: path.resolve(__dirname, "client", "keyboard.html"),
+        agenda: path.resolve(__dirname, "client", "agenda.html"),
+        material: path.resolve(__dirname, "client", "material.html"),
+      },
+    },
   },
   server: {
     host: "0.0.0.0",
