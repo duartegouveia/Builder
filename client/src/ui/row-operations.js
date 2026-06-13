@@ -4764,7 +4764,7 @@ export function getPaperFormFieldOrder(st) {
  * @param {HTMLElement} pagesEl - Container for the rendered pages (re-rendered on change)
  * @param {string} relationTitle - Title shown at the top of the form
  */
-function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
+export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
   const candidates = getPaperFormCandidates(st);
   const includedOrder = getPaperFormFieldOrder(st);
   const includedSet = new Set(includedOrder);
