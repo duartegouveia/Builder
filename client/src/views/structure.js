@@ -211,7 +211,30 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         opSel.appendChild(o);
       });
       opSel.addEventListener('change', () => {
-        elig.target_filters[fi].op = opSel.value;
+        const flt = elig.target_filters[fi];
+        const newOp = opSel.value;
+        flt.op = newOp;
+        if (newOp === 'truthy' || newOp === 'falsy') {
+          // These operators ignore value; drop it so the persisted shape
+          // doesn't carry stale dead data.
+          delete flt.value;
+        } else if (newOp === 'in' || newOp === 'not_in') {
+          // List operators expect an array (the shape _matchFilter needs).
+          if (Array.isArray(flt.value)) {
+            // already an array; keep it
+          } else if (flt.value == null || flt.value === '') {
+            flt.value = [];
+          } else {
+            flt.value = [String(flt.value)];
+          }
+        } else {
+          // Scalar operators expect a string.
+          if (Array.isArray(flt.value)) {
+            flt.value = flt.value.length ? String(flt.value[0]) : '';
+          } else if (flt.value == null) {
+            flt.value = '';
+          }
+        }
         save(); renderFilters();
       });
       rowEl.appendChild(opSel);

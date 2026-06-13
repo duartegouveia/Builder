@@ -233,6 +233,108 @@ test('switching an eq filter to truthy re-renders without a value input', () => 
 });
 
 /* =========================================================================
+ * Operator switch normalizes the persisted value shape (no stale data).
+ * ===================================================================== */
+
+test('switching to truthy drops the stale value key', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'flag', op: 'eq', value: 'x' }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'truthy';
+    r.opSel._fire('change');
+    const flt = ed.last().target_filters[0];
+    assert.deepEqual(Object.keys(flt).sort(), ['column', 'op'],
+      'truthy filter carries no value key');
+    assert.equal('value' in flt, false, 'value key is removed, not just emptied');
+  } finally { restore(); }
+});
+
+test('switching to falsy drops the stale value key', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'tag', op: 'in', value: ['a', 'b'] }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'falsy';
+    r.opSel._fire('change');
+    const flt = ed.last().target_filters[0];
+    assert.equal('value' in flt, false, 'value key is removed when switching to falsy');
+  } finally { restore(); }
+});
+
+test('switching a scalar op to in coerces the value into a single-element array', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'status', op: 'eq', value: 'active' }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'in';
+    r.opSel._fire('change');
+    assert.deepEqual(ed.last().target_filters[0].value, ['active'],
+      'scalar becomes a one-element array (the shape _matchFilter needs)');
+  } finally { restore(); }
+});
+
+test('switching an empty scalar to not_in yields an empty array', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'status', op: 'eq', value: '' }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'not_in';
+    r.opSel._fire('change');
+    assert.deepEqual(ed.last().target_filters[0].value, [],
+      'an empty scalar becomes an empty array, not [""]');
+  } finally { restore(); }
+});
+
+test('switching from in back to eq coerces the array into its first scalar', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'tag', op: 'in', value: ['a', 'b', 'c'] }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'eq';
+    r.opSel._fire('change');
+    assert.equal(ed.last().target_filters[0].value, 'a',
+      'array collapses to its first element as a string');
+  } finally { restore(); }
+});
+
+test('switching from an empty in back to ne yields an empty string', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'tag', op: 'in', value: [] }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'ne';
+    r.opSel._fire('change');
+    assert.equal(ed.last().target_filters[0].value, '',
+      'an empty array collapses to an empty string');
+  } finally { restore(); }
+});
+
+test('switching from truthy (no value) to eq adds an empty string value', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'flag', op: 'truthy' }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'eq';
+    r.opSel._fire('change');
+    assert.equal(ed.last().target_filters[0].value, '',
+      'a scalar op always has a string value, even coming from truthy');
+  } finally { restore(); }
+});
+
+test('switching from truthy (no value) to in adds an empty array value', () => {
+  const restore = installDom();
+  try {
+    const ed = renderEditor({ target_filters: [{ column: 'flag', op: 'truthy' }] });
+    const r = readRow(filterRows(ed.parent)[0]);
+    r.opSel.value = 'in';
+    r.opSel._fire('change');
+    assert.deepEqual(ed.last().target_filters[0].value, [],
+      'a list op coming from truthy starts as an empty array');
+  } finally { restore(); }
+});
+
+/* =========================================================================
  * Persisted shape on edits.
  * ===================================================================== */
 
