@@ -2081,36 +2081,17 @@ export function renderStructure(st = state) {
    * @returns {string[]} Human-readable error messages (empty when valid).
    */
   function getDerivedSaveErrors(changes) {
-    if (!changes || !changes.att || !isDerivedAtt(changes.att)) return [];
-    const cfg = getDerivedConfig(changes.att);
+    if (!changes) return [];
     const colNames = Object.keys((st.relation && st.relation.columns) || {});
-    const res = validateDerivedConfig(cfg, { columnNames: colNames });
-    if (res.valid) return [];
-    return res.errors.map(e => {
-      if (e.field === 'expression') {
-        return e.message === 'empty'
-          ? t('relation.structure.dv_err_expr_empty')
-          : tf('relation.structure.dv_err_expr', { msg: e.message });
-      }
-      if (e.field === 'fn') {
-        return e.message === 'empty'
-          ? t('relation.structure.dv_err_fn_empty')
-          : tf('relation.structure.dv_err_fn', { msg: e.message });
-      }
-      if (e.field === 'dep_att') return tf('relation.structure.dv_err_dep_att', { name: e.message });
-      if (e.field === 'dep_rel') return tf('relation.structure.dv_err_dep_rel', { name: e.message });
-      return e.message;
-    });
+    return getDerivedSaveErrorsFor(changes.att, colNames);
   }
 
   /** @param {number} rowIdx - Index of the row to apply changes for. Applies that row's pending changes, clears edit state, and reinitializes the relation. */
   function applyRowChanges(rowIdx) {
     const rowChanges = pendingChanges[rowIdx];
     if (!rowChanges) { editingIdx = null; detailIdx = null; detailSnapshot = null; render(); return; }
-    const derivedErrors = getDerivedSaveErrors(rowChanges);
-    if (derivedErrors.length) { showToast(derivedErrors[0], 'error', 6000); return; }
-    const singlePending = { [rowIdx]: rowChanges };
-    applyAllStructureChanges(st, structureRows, singlePending);
+    const result = applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges);
+    if (!result.applied) { showToast(result.errors[0], 'error', 6000); return; }
     delete pendingChanges[rowIdx];
     showToast(t('relation.toast.changes_applied'), 'success');
     reinitRelationFromStructure(st);
@@ -5229,6 +5210,68 @@ export function applySingleStructureChange(idx, row, st, changes) {
       });
     }
   }
+}
+
+/**
+ * Maps validateDerivedConfig() failures for a single attribute into
+ * human-readable, localized save-error messages. Returns an empty array when
+ * the att is not a derived/calculated column or when its config is valid.
+ *
+ * Extracted to module scope (out of the structure editor closure) so the
+ * save-time gate that blocks broken calculated columns can be exercised in
+ * unit tests without standing up the full editor DOM.
+ *
+ * @param {Object} att - The attribute config the pending change would write.
+ * @param {string[]} columnNames - Sibling column names used to resolve declared att dependencies.
+ * @returns {string[]} Localized error messages (empty when valid / not derived).
+ */
+export function getDerivedSaveErrorsFor(att, columnNames) {
+  if (!att || !isDerivedAtt(att)) return [];
+  const cfg = getDerivedConfig(att);
+  const res = validateDerivedConfig(cfg, { columnNames: columnNames || [] });
+  if (res.valid) return [];
+  return res.errors.map(e => {
+    if (e.field === 'expression') {
+      return e.message === 'empty'
+        ? t('relation.structure.dv_err_expr_empty')
+        : tf('relation.structure.dv_err_expr', { msg: e.message });
+    }
+    if (e.field === 'fn') {
+      return e.message === 'empty'
+        ? t('relation.structure.dv_err_fn_empty')
+        : tf('relation.structure.dv_err_fn', { msg: e.message });
+    }
+    if (e.field === 'dep_att') return tf('relation.structure.dv_err_dep_att', { name: e.message });
+    if (e.field === 'dep_rel') return tf('relation.structure.dv_err_dep_rel', { name: e.message });
+    return e.message;
+  });
+}
+
+/**
+ * Gates a single row's pending structure changes on the derived-column save
+ * check, then applies them only when valid. When the pending change targets a
+ * derived (calculated) attribute whose config would throw at render time — an
+ * unparseable expression/function body, an empty formula, or declared
+ * dependency atts/relations that don't exist — the change is refused and
+ * NOTHING is written to the relation; the errors are returned instead.
+ *
+ * This is the single source of truth for the editor's save gate so that both
+ * hand-edits and any other caller route broken calculated columns through the
+ * same block, and so the behavior can be unit-tested.
+ *
+ * @param {Object} st - The relation state object to mutate on success.
+ * @param {Array} structureRows - Current structure row descriptors.
+ * @param {number} rowIdx - Index of the row being saved.
+ * @param {Object} rowChanges - The pending change set for that row.
+ * @returns {{applied: boolean, errors: string[]}} applied=false (with errors) when blocked; applied=true (errors=[]) when written.
+ */
+export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) {
+  if (!rowChanges) return { applied: false, errors: [] };
+  const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
+  const errors = getDerivedSaveErrorsFor(rowChanges.att, colNames);
+  if (errors.length) return { applied: false, errors };
+  applyAllStructureChanges(st, structureRows, { [rowIdx]: rowChanges });
+  return { applied: true, errors: [] };
 }
 
 /**
