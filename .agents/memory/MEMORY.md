@@ -7,3 +7,4 @@
 - [Hierarchy circular-reference guard](hierarchy-cycle-guard.md) — cycles blocked only at inline-edit commit; association-picker path still unguarded.
 - [Demo generation kinds](demo-generation-kinds.md) — bundle→object, derived/refs→explicit null; per-column {skip,fn,distribution} overrides; bundle/derived detected defensively (not yet real ATT_KIND_MAP kinds).
 - [Data templates](data-templates.md) — applyTemplate deep-clones cells + clears derived; `show_templates` is a no-op flag, real menu gate is general_always_visible_options checklist.
+- [IS-A inheritance in Relations](isa-inheritance.md) — child rows mirror into each ancestor entity via a shared hidden `_instance_id`; lazily provisioned, runtime-configured.

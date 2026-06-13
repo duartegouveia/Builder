@@ -1,0 +1,35 @@
+---
+name: IS-A inheritance in Relations
+description: How IS-A (inheritance/specialization) is modeled and provisioned across entity Relations
+---
+
+# IS-A inheritance design
+
+IS-A links a child entity Relation to one or more parent entity Relations. A record that
+"is a" parent gets a row in EACH ancestor entity, all sharing one hidden `_instance_id`
+guid column. Editing a child shows collapsible sections (one per ancestor/mixin, excluding
+the current entity which the main form already edits) whose inputs save back to each
+ancestor's own row matched by `_instance_id`.
+
+**Key conventions:**
+- `_instance_id` is a hidden guid att (all `visible_*` false), provisioned lazily — created
+  on the relevant relations only when an IS-A record is created/edited, never pre-baked.
+  Integrity emits an *info* (not warning) when it is absent.
+- The is_a parent is read from the is_a column's `default_value` (att object), falling back
+  to a string column value. Config lives in `rel_options`: `show_is_a`, `is_a_column`,
+  `can_be_column`.
+- The engine is data-driven and dependency-injected: `inheritance.js` exports take all
+  collaborators via `setInheritanceDeps(...)` (incl. `all_entities`, `resolveAttColumns`,
+  `getNextNegativeId`, `generateGuid`). No entity ships with `show_is_a:true` — it is a
+  pure runtime/user configuration, so there are no source fixtures to test against.
+
+**Why:** Modeling each ancestor as its own row (rather than flattening columns into the
+child) keeps every entity independently queryable and lets a record gain/drop types
+(specialize/generalize) without schema migration.
+
+**How to apply / test:** The data-layer functions (`getIsAChain`, `ensureInstanceColumns`,
+`cascadeUpCreate`, `cascadeDownCreate`, `buildIsAEditPanel`, `saveIsAEditPanel`) can be
+exercised in plain Node by importing the module, calling `setInheritanceDeps` with fake
+`all_entities`, and (for the panel) a tiny `global.document` stub — no jsdom needed.
+`all_entities` entries may be either the entity state (with `.relation`) or raw JSON;
+always resolve via `entry.relation || entry`.

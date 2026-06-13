@@ -282,6 +282,120 @@ export function getInheritedColumns(entityName) {
 }
 
 /**
+ * @function makeInstanceIdAtt
+ * @description Builds the att definition for the hidden `_instance_id` column that
+ * links rows representing the same logical instance across the is_a hierarchy.
+ * The column is a GUID and is hidden from every operation (list/view/new/edit/...).
+ * @returns {Object} An att-object definition for `_instance_id`
+ */
+function makeInstanceIdAtt() {
+  return {
+    attribute_kind: ['guid'],
+    name: {
+      pt: 'ID de Instância', en: 'Instance ID', es: 'ID de Instancia',
+      fr: "ID d'Instance", it: 'ID Istanza', de: 'Instanz-ID'
+    },
+    visible: false,
+    visible_in_list: false,
+    visible_in_view: false,
+    visible_in_new: false,
+    visible_in_edit: false,
+    visible_in_copy: false,
+    visible_in_delete: false,
+    visible_in_advanced_search: false,
+    editable: false,
+    system: true
+  };
+}
+
+/**
+ * @function ensureInstanceColumnOnRel
+ * @description Ensures a relation object has a hidden `_instance_id` column. When the
+ * column is missing it is appended to `columns` and every existing row is padded with
+ * a trailing `null` so row arrays stay aligned with the column list.
+ * @param {Object} rel - A relation definition object ({columns, items})
+ * @returns {number} The column index of `_instance_id`, or -1 if `rel` is invalid
+ */
+function ensureInstanceColumnOnRel(rel) {
+  if (!rel || !rel.columns || typeof rel.columns !== 'object') return -1;
+  let idx = Object.keys(rel.columns).indexOf('_instance_id');
+  if (idx === -1) {
+    rel.columns['_instance_id'] = makeInstanceIdAtt();
+    if (Array.isArray(rel.items)) {
+      rel.items.forEach(r => { if (Array.isArray(r)) r.push(null); });
+    }
+    idx = Object.keys(rel.columns).indexOf('_instance_id');
+  }
+  return idx;
+}
+
+/**
+ * @function ensureInstanceColumns
+ * @description Provisions the hidden `_instance_id` column on the current (live) entity
+ * and every ancestor in its is_a chain. For the live state object, the cached
+ * `columnNames`/`columnTypes`/`columnAtts` arrays are refreshed via the injected
+ * `resolveAttColumns` dependency so the rest of the UI sees the new column immediately.
+ * @param {Object} st - The live relation state of the current entity
+ * @param {string} [entityName] - Current entity name (defaults to st.relation.name)
+ */
+export function ensureInstanceColumns(st, entityName) {
+  const name = entityName || (st && (st.entityName || (st.relation && st.relation.name))) || '';
+  if (st && st.relation) {
+    const before = Object.keys(st.relation.columns || {}).length;
+    ensureInstanceColumnOnRel(st.relation);
+    const after = Object.keys(st.relation.columns || {}).length;
+    if (after !== before && _deps.resolveAttColumns) {
+      const resolved = _deps.resolveAttColumns(st.relation.columns);
+      if (resolved) {
+        st.columnNames = resolved.names;
+        st.columnTypes = resolved.types;
+        st.columnAtts = resolved.atts;
+      }
+    }
+  }
+  const chain = getIsAChain(name);
+  for (const parentName of chain) {
+    const parentSt = getEntityState(parentName);
+    if (!parentSt) continue;
+    ensureInstanceColumnOnRel(parentSt.relation || parentSt);
+  }
+}
+
+/**
+ * @function getEntityRowForInstance
+ * @description Locates the row in `entityName` that carries the given `_instance_id`.
+ * Ensures the entity has the `_instance_id` column first. When `create` is true and no
+ * matching row exists, a new row is appended (with a fresh negative id and the instance id).
+ * @param {string} entityName - Entity to search
+ * @param {string} instanceId - Shared instance identifier
+ * @param {boolean} [create=false] - Create the row when missing
+ * @returns {{rel:Object, colNames:string[], row:Array, rowIdx:number, iiIdx:number}|null}
+ */
+function getEntityRowForInstance(entityName, instanceId, create) {
+  const entitySt = getEntityState(entityName);
+  if (!entitySt) return null;
+  const rel = entitySt.relation || entitySt;
+  if (!rel || !rel.columns) return null;
+  ensureInstanceColumnOnRel(rel);
+  const colNames = Object.keys(rel.columns);
+  const iiIdx = colNames.indexOf('_instance_id');
+  if (iiIdx === -1) return null;
+  if (!Array.isArray(rel.items)) rel.items = [];
+  let rowIdx = rel.items.findIndex(r => Array.isArray(r) && r[iiIdx] === instanceId);
+  let row = rowIdx !== -1 ? rel.items[rowIdx] : null;
+  if (!row && create) {
+    row = new Array(colNames.length).fill(null);
+    const idIdx = colNames.indexOf('id');
+    if (idIdx !== -1) row[idIdx] = getNextNegativeId();
+    row[iiIdx] = instanceId;
+    rel.items.push(row);
+    rowIdx = rel.items.length - 1;
+  }
+  if (!row) return null;
+  return { rel, colNames, row, rowIdx, iiIdx };
+}
+
+/**
  * @function cascadeUpCreate
  * @description When creating a record in a child entity, cascades the creation upward
  * through the is_a chain, creating corresponding rows in each ancestor entity.
@@ -309,11 +423,14 @@ export function cascadeUpCreate(st, record, entityName) {
   const instanceId = generateGuid();
   let created = 0;
 
-  const currentCols = st.relation ? st.relation.columns : st.columns;
+  const currentRel = st.relation || st;
+  ensureInstanceColumnOnRel(currentRel);
+  const currentCols = currentRel.columns;
   const currentColNames = Object.keys(currentCols || {});
 
   const instanceIdIdx = currentColNames.indexOf('_instance_id');
-  if (instanceIdIdx !== -1 && record[instanceIdIdx] !== undefined) {
+  if (instanceIdIdx !== -1) {
+    while (record.length <= instanceIdIdx) record.push(null);
     record[instanceIdIdx] = instanceId;
   }
 
@@ -322,6 +439,7 @@ export function cascadeUpCreate(st, record, entityName) {
     if (!parentSt) continue;
     const parentRel = parentSt.relation || parentSt;
     if (!parentRel || !parentRel.columns) continue;
+    ensureInstanceColumnOnRel(parentRel);
     const parentColNames = Object.keys(parentRel.columns);
     const parentRow = new Array(parentColNames.length).fill(null);
 
@@ -407,6 +525,8 @@ export function cascadeDownCreate(st, instanceId, sourceEntity, targetEntity) {
   const path = findPathDown(sourceEntity, targetEntity);
   if (!path || path.length <= 1) return 0;
 
+  const srcInfo = getEntityRowForInstance(sourceEntity, instanceId);
+
   let created = 0;
   for (let i = 1; i < path.length; i++) {
     const entityName = path[i];
@@ -414,6 +534,7 @@ export function cascadeDownCreate(st, instanceId, sourceEntity, targetEntity) {
     if (!entitySt) continue;
     const rel = entitySt.relation || entitySt;
     if (!rel || !rel.columns) continue;
+    ensureInstanceColumnOnRel(rel);
     const colNames = Object.keys(rel.columns);
 
     const iiIdx = colNames.indexOf('_instance_id');
@@ -430,6 +551,17 @@ export function cascadeDownCreate(st, instanceId, sourceEntity, targetEntity) {
     const atIdx = colNames.indexOf('_active_types');
     if (atIdx !== -1) {
       newRow[atIdx] = [entityName];
+    }
+
+    if (srcInfo && srcInfo.row) {
+      for (let c = 0; c < colNames.length; c++) {
+        const cn = colNames[c];
+        if (cn === 'id' || cn === '_instance_id' || cn === '_active_types') continue;
+        const sIdx = srcInfo.colNames.indexOf(cn);
+        if (sIdx !== -1 && srcInfo.row[sIdx] !== null && srcInfo.row[sIdx] !== undefined) {
+          newRow[c] = srcInfo.row[sIdx];
+        }
+      }
     }
 
     if (!rel.items) rel.items = [];
@@ -1010,4 +1142,254 @@ export function buildSectionedForm(instanceId, currentEntity, mode) {
   }
 
   return container;
+}
+
+/**
+ * @function getIsAFieldLabel
+ * @description Resolves a human-readable label for a field, preferring its att `name`
+ * i18n object (current language, then English), falling back to the raw field key.
+ * @param {string} field - Column name
+ * @param {*} colDef - Column definition (att object or kind string)
+ * @returns {string} Display label
+ */
+function getIsAFieldLabel(field, colDef) {
+  if (colDef && typeof colDef === 'object' && colDef.name) {
+    const nm = colDef.name;
+    if (typeof nm === 'string') return nm;
+    if (typeof nm === 'object') {
+      const lang = window.currentLang || 'pt';
+      return nm[lang] || nm.en || nm.pt || field;
+    }
+  }
+  return field;
+}
+
+/**
+ * @function buildIsAFieldInput
+ * @description Builds a labelled input row for a single inherited/mixin field. The input
+ * element carries `data-isa-entity`, `data-isa-field`, `data-isa-kind` and
+ * `data-isa-instance` attributes so {@link saveIsAEditPanel} can persist it back to the
+ * correct entity row. Input type is chosen from the resolved column kind.
+ * @param {string} entity - Source entity name
+ * @param {string} field - Field/column name
+ * @param {string} kind - Resolved column kind
+ * @param {*} value - Current stored value
+ * @param {*} colDef - Column definition (for label)
+ * @param {string} instanceId - Shared instance identifier
+ * @returns {HTMLElement} A wrapper div containing label + input
+ */
+function buildIsAFieldInput(entity, field, kind, value, colDef, instanceId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'isa-field';
+  wrap.style.cssText = 'margin-bottom:8px;display:flex;flex-direction:column;gap:3px;';
+
+  const label = document.createElement('label');
+  label.style.cssText = 'font-size:12px;font-weight:600;color:var(--text-muted,#555);';
+  label.textContent = getIsAFieldLabel(field, colDef);
+  wrap.appendChild(label);
+
+  let input;
+  const numberKinds = ['int', 'float', 'number', 'range', 'multi_int', 'multi_float'];
+  if (kind === 'boolean' || kind === 'checkbox' || kind === 'multi_boolean') {
+    input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = value === true || value === 'true';
+    label.style.flexDirection = 'row';
+  } else if (kind === 'textarea' || kind === 'multi_textarea' || kind === 'html') {
+    input = document.createElement('textarea');
+    input.rows = 2;
+    input.value = (value === null || value === undefined) ? '' : String(value);
+  } else if (numberKinds.includes(kind)) {
+    input = document.createElement('input');
+    input.type = 'number';
+    if (kind === 'int' || kind === 'multi_int') input.step = '1';
+    input.value = (value === null || value === undefined) ? '' : value;
+  } else {
+    input = document.createElement('input');
+    input.type = 'text';
+    input.value = (value === null || value === undefined) ? '' : String(value);
+  }
+
+  input.setAttribute('data-isa-entity', entity);
+  input.setAttribute('data-isa-field', field);
+  input.setAttribute('data-isa-kind', kind);
+  input.setAttribute('data-isa-instance', instanceId);
+  input.className = 'isa-field-input';
+  if (input.type !== 'checkbox') {
+    input.style.cssText = 'padding:5px 8px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;font-size:13px;width:100%;box-sizing:border-box;';
+  }
+  wrap.appendChild(input);
+  return wrap;
+}
+
+/**
+ * @function buildIsASectionEditor
+ * @description Builds a collapsible section editor for one source entity, populated with
+ * working inputs for each of its fields, pre-filled from that entity's row for the given
+ * instance (creating the row if it does not yet exist).
+ * @param {{entity:string, fields:string[], columns:Object, isMixin:boolean, count:number}} section
+ * @param {string} instanceId - Shared instance identifier
+ * @returns {HTMLElement} The section element
+ */
+function buildIsASectionEditor(section, instanceId) {
+  const info = getEntityRowForInstance(section.entity, instanceId, true);
+
+  const sec = document.createElement('div');
+  sec.className = 'sectioned-form-section';
+  sec.setAttribute('data-isa-section', section.entity);
+  sec.style.cssText = 'margin-bottom:8px;border:1px solid var(--border-subtle,#ddd);border-radius:6px;overflow:hidden;';
+
+  const header = document.createElement('div');
+  header.className = 'sectioned-form-header';
+  header.style.cssText = 'display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--surface-subtle,#f5f5f5);cursor:pointer;font-weight:600;font-size:13px;';
+
+  const chevron = document.createElement('span');
+  chevron.textContent = '▼';
+  chevron.style.cssText = 'font-size:10px;transition:transform 0.2s;';
+  header.appendChild(chevron);
+
+  const label = document.createElement('span');
+  label.textContent = tf('relation.is_a.section_label', { entity: section.entity, count: section.count });
+  header.appendChild(label);
+
+  if (section.isMixin) {
+    const mixinTag = document.createElement('span');
+    mixinTag.textContent = t('relation.is_a.mixin_label');
+    mixinTag.style.cssText = 'font-size:10px;padding:1px 6px;border-radius:8px;background:var(--color-3,#e0c040);color:#333;font-weight:400;';
+    header.appendChild(mixinTag);
+  }
+
+  const body = document.createElement('div');
+  body.className = 'sectioned-form-body';
+  body.style.cssText = 'padding:8px 12px;';
+
+  for (const field of section.fields) {
+    const colDef = section.columns[field];
+    const kind = resolveColumnKind(colDef);
+    const colIdx = info ? info.colNames.indexOf(field) : -1;
+    const value = (info && colIdx !== -1) ? info.row[colIdx] : null;
+    body.appendChild(buildIsAFieldInput(section.entity, field, kind, value, colDef, instanceId));
+  }
+
+  header.addEventListener('click', () => {
+    const isOpen = body.style.display !== 'none';
+    body.style.display = isOpen ? 'none' : '';
+    chevron.style.transform = isOpen ? 'rotate(-90deg)' : '';
+  });
+
+  sec.appendChild(header);
+  sec.appendChild(body);
+  return sec;
+}
+
+/**
+ * @function buildIsAEditPanel
+ * @description Builds the IS-A panel appended to the edit dialog. It shows active-type
+ * badges, one collapsible editor section per ancestor/mixin entity (excluding the current
+ * entity, which the main form already edits), and a "Specialize" button when the entity
+ * has can_be children. Returns null when the entity has no is_a relationships.
+ * @param {Object} st - The live relation state of the current entity
+ * @param {number} rowIdx - Index of the row being edited
+ * @returns {HTMLElement|null} The panel element, or null when not applicable
+ */
+export function buildIsAEditPanel(st, rowIdx) {
+  const ro = (st && (st.rel_options || (st.relation && st.relation.rel_options))) || {};
+  if (!ro.show_is_a) return null;
+  const entityName = (st && (st.entityName || (st.relation && st.relation.name))) || '';
+  if (!entityName) return null;
+
+  const chain = getIsAChain(entityName);
+  const canBe = getCanBeChildren(entityName);
+  if (chain.length === 0 && canBe.length === 0) return null;
+
+  const rel = st.relation;
+  const row = rel && rel.items ? rel.items[rowIdx] : null;
+  if (!row) return null;
+  const colNames = Object.keys(rel.columns || {});
+  const iiIdx = colNames.indexOf('_instance_id');
+  const instanceId = iiIdx !== -1 ? row[iiIdx] : null;
+
+  const panel = document.createElement('div');
+  panel.className = 'isa-edit-panel';
+  panel.setAttribute('data-isa-panel', '1');
+  panel.style.cssText = 'margin-top:16px;border-top:2px solid var(--border-subtle,#ddd);padding-top:12px;';
+
+  const heading = document.createElement('div');
+  heading.style.cssText = 'font-weight:700;font-size:13px;margin-bottom:8px;';
+  heading.textContent = '🧬 ' + t('relation.is_a.heading');
+  panel.appendChild(heading);
+
+  if (instanceId) {
+    const badges = buildActiveTypeBadges(instanceId, st, () => {
+      const fresh = buildIsAEditPanel(st, rowIdx);
+      if (fresh && panel.parentNode) panel.parentNode.replaceChild(fresh, panel);
+    });
+    if (badges) panel.appendChild(badges);
+  }
+
+  if (instanceId && chain.length > 0) {
+    const sections = getEntityFieldsBySection(instanceId, entityName)
+      .filter(s => s.entity !== entityName);
+    for (const section of sections) {
+      panel.appendChild(buildIsASectionEditor(section, instanceId));
+    }
+  } else if (chain.length > 0 && !instanceId) {
+    const note = document.createElement('p');
+    note.style.cssText = 'font-size:12px;color:var(--text-muted,#666);margin:4px 0;';
+    note.textContent = t('relation.is_a.no_instance_link');
+    panel.appendChild(note);
+  }
+
+  if (canBe.length > 0) {
+    const specBtn = document.createElement('button');
+    specBtn.type = 'button';
+    specBtn.className = 'btn btn-outline isa-specialize-btn';
+    specBtn.setAttribute('data-testid', 'button-isa-specialize-edit');
+    specBtn.style.cssText = 'margin-top:8px;padding:6px 14px;border:1px solid var(--border-subtle,#ccc);border-radius:4px;cursor:pointer;background:var(--surface-subtle,#f5f5f5);';
+    specBtn.textContent = '🔀 ' + t('relation.is_a.specialize');
+    specBtn.addEventListener('click', () => showSpecializeDialog(st, rowIdx));
+    panel.appendChild(specBtn);
+  }
+
+  return panel;
+}
+
+/**
+ * @function saveIsAEditPanel
+ * @description Persists all IS-A field inputs inside `container` back to their respective
+ * entity rows (matched by `_instance_id`), creating parent/mixin rows when needed. Values
+ * are coerced according to the recorded column kind.
+ * @param {HTMLElement} container - The dialog container holding the IS-A panel
+ * @param {Object} st - The live relation state (unused; kept for API symmetry)
+ * @param {number} rowIdx - The edited row index (unused; inputs carry their own instance id)
+ */
+export function saveIsAEditPanel(container, st, rowIdx) {
+  if (!container) return;
+  const inputs = container.querySelectorAll('[data-isa-entity]');
+  const numberInt = ['int', 'multi_int'];
+  const numberFloat = ['float', 'number', 'range', 'multi_float'];
+  inputs.forEach(input => {
+    const entity = input.getAttribute('data-isa-entity');
+    const field = input.getAttribute('data-isa-field');
+    const kind = input.getAttribute('data-isa-kind');
+    const instanceId = input.getAttribute('data-isa-instance');
+    if (!entity || !field || !instanceId) return;
+    const info = getEntityRowForInstance(entity, instanceId, true);
+    if (!info) return;
+    const colIdx = info.colNames.indexOf(field);
+    if (colIdx === -1) return;
+    let val;
+    if (kind === 'boolean' || kind === 'checkbox' || kind === 'multi_boolean') {
+      val = input.checked;
+    } else if (numberInt.includes(kind)) {
+      val = input.value === '' ? null : parseInt(input.value, 10);
+      if (Number.isNaN(val)) val = null;
+    } else if (numberFloat.includes(kind)) {
+      val = input.value === '' ? null : parseFloat(input.value);
+      if (Number.isNaN(val)) val = null;
+    } else {
+      val = input.value;
+    }
+    info.row[colIdx] = val;
+  });
 }

@@ -583,6 +583,47 @@ export function checkRelationIntegrity(relation, path = 'root') {
         issues.push({ path, severity: 'error', msg: tf('relation.integrity.hierarchy_column_missing', { col: ro.hierarchy_show_column }) });
       }
     }
+
+    if (ro.show_is_a) {
+      const isACol = ro.is_a_column || 'is_a';
+      const allEnt = _rb('all_entities') || (typeof all_entities !== 'undefined' ? all_entities : {});
+      let parentEntity = null;
+      if (!columnNames.includes(isACol)) {
+        warnings.push({ path, severity: 'warning', msg: `Herança (is_a) ativa mas a coluna "${isACol}" não existe na relação.` });
+      } else {
+        const isAColDef = relation.columns[isACol];
+        if (isAColDef && typeof isAColDef === 'object' && isAColDef.default_value) parentEntity = isAColDef.default_value;
+        else if (typeof isAColDef === 'string') parentEntity = isAColDef;
+        if (parentEntity) {
+          if (parentEntity === relationName) {
+            issues.push({ path, severity: 'error', msg: `Herança (is_a): a entidade "${relationName}" referencia-se a si própria como pai.` });
+          } else if (!allEnt[parentEntity]) {
+            warnings.push({ path, severity: 'warning', msg: `Herança (is_a): entidade pai "${parentEntity}" não encontrada em all_entities.` });
+          }
+        }
+      }
+
+      const iiIdx = columnNames.indexOf('_instance_id');
+      if (iiIdx === -1) {
+        info.push({ path, severity: 'info', msg: `Herança (is_a): coluna "_instance_id" ainda não existe — será criada automaticamente ao criar registos.` });
+      } else if (parentEntity && allEnt[parentEntity] && Array.isArray(relation.items)) {
+        const parentEntry = allEnt[parentEntity];
+        const parentRel = (parentEntry && parentEntry.relation) ? parentEntry.relation : parentEntry;
+        const parentCols = (parentRel && parentRel.columns) ? Object.keys(parentRel.columns) : [];
+        const pIiIdx = parentCols.indexOf('_instance_id');
+        if (pIiIdx !== -1 && Array.isArray(parentRel.items)) {
+          const parentIds = new Set(parentRel.items.map(r => r[pIiIdx]).filter(v => v !== null && v !== undefined));
+          let orphans = 0;
+          relation.items.forEach(r => {
+            const iid = r[iiIdx];
+            if (iid !== null && iid !== undefined && !parentIds.has(iid)) orphans++;
+          });
+          if (orphans > 0) {
+            warnings.push({ path, severity: 'warning', msg: `Herança (is_a): ${orphans} registo(s) com "_instance_id" sem linha correspondente em "${parentEntity}".` });
+          }
+        }
+      }
+    }
   }
 
   {

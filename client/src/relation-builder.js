@@ -67,7 +67,7 @@ import { initSyncPanel } from './ui/sync-panel.js';
 import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
-import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm } from './core/inheritance.js';
+import { setInheritanceDeps, getIsAChain, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeUpDelete, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar } from './core/templates.js';
 
 /**
@@ -1202,6 +1202,7 @@ setInheritanceDeps({
   all_entities: all_entities,
   getAtt: getAtt,
   resolveColumnKind: resolveColumnKind,
+  resolveAttColumns: resolveAttColumns,
   generateGuid: generateGuid,
   getNextNegativeId: getNextNegativeId,
   showToast: showToast,
@@ -1458,7 +1459,12 @@ setRowOpsDeps({
   getDetailPanel: getDetailPanel,
   resolveOptionsForDisplay: resolveOptionsForDisplay,
   syncCounterpartAssociation: syncCounterpartAssociation,
-  showSpecializeDialog: showSpecializeDialog
+  showSpecializeDialog: showSpecializeDialog,
+  getIsAChain: getIsAChain,
+  cascadeUpCreate: cascadeUpCreate,
+  ensureInstanceColumns: ensureInstanceColumns,
+  buildIsAEditPanel: buildIsAEditPanel,
+  saveIsAEditPanel: saveIsAEditPanel
 });
 
 /**

@@ -3081,7 +3081,14 @@ export function showRowDeleteDialog(st, rowIdx) {
  */
 export function showRowNewDialog(st, rowIdx, mode = 'new') {
   closeAllMenus();
-  
+
+  if (st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
+    const _isaChain = _deps.getIsAChain(st.relation.name);
+    if (_isaChain && _isaChain.length > 0) {
+      _deps.ensureInstanceColumns(st, st.relation.name);
+    }
+  }
+
   const defaultRow = st.columnTypes.map((type, idx) => {
     if (type === 'id') return getNextNegativeId(st);
     if (type === 'boolean') return false;
@@ -3345,6 +3352,15 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
       });
       stampAuditFields(st, newRow, true);
+      if (st.rel_options && st.rel_options.show_is_a && _deps.cascadeUpCreate && _deps.getIsAChain) {
+        const _isaChain = _deps.getIsAChain(st.relation.name);
+        if (_isaChain && _isaChain.length > 0) {
+          const _res = _deps.cascadeUpCreate(st, newRow, st.relation.name);
+          if (_res && _res.created > 0) {
+            showToast(tf('relation.is_a.cascade_created', { count: _res.created }), 'info');
+          }
+        }
+      }
       st.relation.items.push(newRow);
       const newRowIdx = st.relation.items.length - 1;
       setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
@@ -3970,7 +3986,14 @@ export function showRowPrintDialog(st, rowIdx) {
  */
 export function showRowEditDialog(st, rowIdx) {
   closeAllMenus();
-  
+
+  if (st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
+    const _isaChain = _deps.getIsAChain(st.relation.name);
+    if (_isaChain && _isaChain.length > 0) {
+      _deps.ensureInstanceColumns(st, st.relation.name);
+    }
+  }
+
   const row = st.relation.items[rowIdx];
   const title = t('relation.dialog.edit_record');
   const footerButtons = `<button class="btn btn-primary save-record">${t('relation.common.save')}</button>`;
@@ -3982,6 +4005,12 @@ export function showRowEditDialog(st, rowIdx) {
     initLookupDependencyListeners(container, st, row);
     initConditionalRules(container, st, row);
     const _datapotAttrs = injectDatapotUi(container, st);
+
+    let _isaPanel = null;
+    if (st.rel_options && st.rel_options.show_is_a && _deps.buildIsAEditPanel) {
+      _isaPanel = _deps.buildIsAEditPanel(st, rowIdx);
+      if (_isaPanel) container.appendChild(_isaPanel);
+    }
 
     const idColIdx = st.columnTypes.findIndex(t => t === 'id');
     const rowId = idColIdx !== -1 ? row[idColIdx] : null;
@@ -4143,6 +4172,9 @@ export function showRowEditDialog(st, rowIdx) {
             const logEntry = { op: 'edit_row', id: rowId, changes };
             if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
             logOperation(st, logEntry);
+          }
+          if (_isaPanel && _deps.saveIsAEditPanel) {
+            _deps.saveIsAEditPanel(container, st, targetRowIdx);
           }
           updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
           if (_datapotAttrs && _datapotAttrs.length > 0) {
