@@ -18,34 +18,10 @@ import { isCompleted, toggleCompleted, onCompletionChange, countCompleted } from
 import { openDeckEditor } from './material/deck-editor.js';
 import { saveCustomDeck, deleteCustomDeck, setDeckShared, onCustomDecksChange, syncCustomDecksFromServer } from './material/custom-decks.js';
 import { buildDeckPreview } from './material/deck-card.js';
+import { FILTERS, saveFilter, applyFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
-
-const FILTERS = ['all', 'todo', 'done'];
-const FILTER_STORAGE_KEY = 'relbuilder_material_filter_v1';
-
-function loadFilter() {
-  try {
-    const v = localStorage.getItem(FILTER_STORAGE_KEY);
-    return FILTERS.indexOf(v) >= 0 ? v : 'all';
-  } catch (_) {
-    return 'all';
-  }
-}
-
-function saveFilter(value) {
-  try { localStorage.setItem(FILTER_STORAGE_KEY, value); } catch (_) { /* ignore */ }
-}
-
-let activeFilter = loadFilter();
-
-/** Filters a list of decks according to the active completion filter. */
-function applyFilter(decks) {
-  if (activeFilter === 'todo') return decks.filter((d) => !isCompleted(d.id));
-  if (activeFilter === 'done') return decks.filter((d) => isCompleted(d.id));
-  return decks;
-}
 
 function el(tag, className, attrs) {
   const node = document.createElement(tag);
@@ -324,7 +300,7 @@ function renderFilter() {
   host.append(el('span', 'mat-filter__label', { text: tUI('material.filter.label') + ':' }));
   const group = el('div', 'mat-filter__group', { role: 'group', 'aria-label': tUI('material.filter.label') });
   FILTERS.forEach((filter) => {
-    const active = filter === activeFilter;
+    const active = filter === getActiveFilter();
     const btn = el('button', 'mat-filter__btn' + (active ? ' is-active' : ''), {
       type: 'button',
       'data-testid': 'filter-' + filter,
@@ -332,8 +308,8 @@ function renderFilter() {
       text: tUI('material.filter.' + filter),
     });
     btn.addEventListener('click', () => {
-      if (activeFilter === filter) return;
-      activeFilter = filter;
+      if (getActiveFilter() === filter) return;
+      setActiveFilter(filter);
       saveFilter(filter);
       renderFilter();
       renderHub();
