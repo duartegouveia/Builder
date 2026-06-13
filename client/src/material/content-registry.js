@@ -31,12 +31,27 @@
  * The hub presents the same deck set through three *lenses* (groupings): by interface,
  * by level, and by advanced feature.
  *
+ * Two complementary content families are registered here:
+ *  - Pedagogical/training decks (decks/*.js): each topic publishes four method variants
+ *    (demonstrativo / expositivo / desafio / grupo) via decks/_method.js.
+ *  - Commercial topic decks (topics/*.js): each topic expands into four time-variant decks
+ *    (2/5/10/20 min) via defineTopic().
+ * Every deck carries `interface`, `level` and `features`, so the same set surfaces under
+ * all three lenses with no per-lens duplication.
+ *
  * @module material/content-registry
  */
 
-import { RELATION_BASICS } from './decks/relation-basics.js';
-import { ERROR_PROPAGATION } from './decks/error-propagation.js';
-import { ADVANCED_FEATURES } from './decks/advanced-features.js';
+import { RELATION_BASICS_DECKS } from './decks/relation-basics.js';
+import { VALIDATION_DECKS } from './decks/relation-validation.js';
+import { FORMULAS_DECKS } from './decks/relation-formulas.js';
+import { ADVANCED_DECKS } from './decks/relation-advanced.js';
+import { ANALYTICS_DECKS } from './decks/relation-analytics.js';
+import { DATAPOT_DECKS } from './decks/relation-datapot.js';
+import { ERROR_PROPAGATION_DECKS } from './decks/error-propagation.js';
+import { KEYBOARD_DECKS } from './decks/keyboard-basics.js';
+import { AGENDA_DECKS } from './decks/agenda-basics.js';
+import { LOGIC_DECKS } from './decks/logic-basics.js';
 
 // Commercial topics — each expands into four time-variant decks (2/5/10/20 min).
 import { RELATION_TOUR } from './topics/relation-tour.js';
@@ -60,11 +75,24 @@ const TOPIC_DECKS = [
   LOGIC_BUILDER_TOPIC,
 ];
 
-/** @type {Array<object>} All registered decks (foundation samples + commercial variants). */
+/**
+ * @type {Array<object>} All registered decks.
+ *
+ * Pedagogical/training decks (4 method variants per topic) plus commercial topic decks
+ * (4 time-variant decks per topic). Each deck carries `interface`, `level` and `features`,
+ * so the same set surfaces under all three lenses with no per-lens duplication.
+ */
 export const DECKS = [
-  RELATION_BASICS,
-  ERROR_PROPAGATION,
-  ADVANCED_FEATURES,
+  ...RELATION_BASICS_DECKS,
+  ...VALIDATION_DECKS,
+  ...FORMULAS_DECKS,
+  ...ADVANCED_DECKS,
+  ...ANALYTICS_DECKS,
+  ...DATAPOT_DECKS,
+  ...ERROR_PROPAGATION_DECKS,
+  ...KEYBOARD_DECKS,
+  ...AGENDA_DECKS,
+  ...LOGIC_DECKS,
   ...TOPIC_DECKS.flat(),
 ];
 
@@ -81,15 +109,18 @@ export const INTERFACE_LABELS = {
 export const FEATURE_LABELS = {
   table: { pt: 'Tabela', en: 'Table' },
   filter: { pt: 'Filtros', en: 'Filters' },
+  validation: { pt: 'Validações', en: 'Validation' },
   formula: { pt: 'Fórmulas', en: 'Formulas' },
   pivot: { pt: 'Pivot', en: 'Pivot' },
+  analysis: { pt: 'Análise', en: 'Analysis' },
   correlation: { pt: 'Correlação', en: 'Correlation' },
   clustering: { pt: 'Agrupamento', en: 'Clustering' },
   matrix: { pt: 'Matriz', en: 'Matrix' },
-  analysis: { pt: 'Análise', en: 'Analysis' },
   rbac: { pt: 'Controlo de acesso', en: 'Access control' },
+  datapot: { pt: 'Camada epistémica', en: 'Epistemic layer' },
+  keyboard: { pt: 'Teclado Virtual', en: 'Virtual Keyboard' },
+  agenda: { pt: 'Agenda', en: 'Agenda' },
   calendar: { pt: 'Calendário', en: 'Calendar' },
-  keyboard: { pt: 'Teclado', en: 'Keyboard' },
   logic: { pt: 'Lógica', en: 'Logic' },
 };
 
