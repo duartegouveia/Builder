@@ -312,6 +312,134 @@ test('delete-selected: undo re-inserts in ascending order when a row was added b
   }
 });
 
+/* ===== 1d. single-row CASCADE delete + undo after the items array shifts === */
+
+/** Builds an IS-A relation `st` whose rows carry an `_instance_id` (col 2). */
+function makeIsAState(rows) {
+  return {
+    uid: 'Dog',
+    relation: {
+      name: 'Dog',
+      columns: {
+        id: { attribute_kind: ['id'] },
+        name: { attribute_kind: ['string'] },
+        _instance_id: { attribute_kind: ['string'] },
+      },
+      items: rows,
+      rel_options: {},
+    },
+    rel_options: { show_is_a: true },
+    columnNames: ['id', 'name', '_instance_id'],
+    columnTypes: ['id', 'string', 'string'],
+  };
+}
+
+test('single-row cascade delete: undo restores the primary row (clamped) AND the cascaded ancestor rows', () => {
+  const dom = installElDocument();
+  try {
+    // Primary (child) relation rows. The middle one is IS-A linked (_instance_id "I9").
+    const dogA = [-1, 'Rex', 'I1'];
+    const dogB = [-2, 'Fido', 'I9'];
+    const dogC = [-3, 'Spot', 'I3'];
+    const st = makeIsAState([dogA, dogB, dogC]);
+
+    // Two separate ancestor/mixin relations whose rows share instance "I9".
+    const animalRow = [-10, 'AnimalFido', 'I9'];
+    const animal = { name: 'Animal', items: [[-9, 'AnimalRex', 'I1'], animalRow] };
+    const petRow = [-20, 'PetFido', 'I9'];
+    const pet = { name: 'Pet', items: [petRow] };
+
+    const calls = { toasts: [], cascadeDeleteArgs: [], cascadeRestoreArgs: [] };
+    setRowOpsDeps({
+      closeAllMenus() {},
+      renderTable() {},
+      outputRelationState() {},
+      showToast(msg, type, duration, options) {
+        calls.toasts.push({ msg, type, duration, options });
+      },
+      showConfirmDialog(message, onConfirm) { onConfirm(); },
+      // getIsADeleteInfo needs one of these + cascadeDelete to engage the IS-A path.
+      countLinkedTypeRows(instanceId, selfName) {
+        const byEntity = [];
+        if (instanceId === 'I9') {
+          byEntity.push({ entity: 'Animal', count: 1 }, { entity: 'Pet', count: 1 });
+        }
+        return { total: byEntity.reduce((n, e) => n + e.count, 0), byEntity };
+      },
+      // The single-row cascade path calls cascadeDelete('delete') and forwards
+      // its `restore` payload into performDelete → restoreDeletedRows.
+      cascadeDelete(state, instanceId, selfName, mode) {
+        calls.cascadeDeleteArgs.push({ instanceId, selfName, mode });
+        const restore = [];
+        let deleted = 0;
+        [animal, pet].forEach((rel) => {
+          for (let i = rel.items.length - 1; i >= 0; i--) {
+            if (rel.items[i][2] === instanceId) {
+              restore.push({ relation: rel, idx: i, row: rel.items[i] });
+              rel.items.splice(i, 1);
+              deleted++;
+            }
+          }
+        });
+        // Ascending index order is what cascadeRestore expects to re-insert with.
+        restore.sort((a, b) => a.idx - b.idx);
+        return { deleted, restore };
+      },
+      cascadeRestore(restoreData) {
+        calls.cascadeRestoreArgs.push(restoreData);
+        restoreData.forEach(({ relation, idx, row }) => {
+          const pos = Math.min(idx, relation.items.length);
+          relation.items.splice(pos, 0, row);
+        });
+      },
+    });
+
+    showRowDeleteDialog(st, 1); // delete the linked middle row (Fido @ idx 1)
+
+    // The IS-A choice dialog was shown; press "delete the parents too" (cascade).
+    const cascadeBtn = dom.query('[data-testid="button-isa-delete-cascade"]');
+    assert.ok(cascadeBtn, 'IS-A cascade choice button rendered');
+    fireClick(cascadeBtn);
+
+    // Primary row gone; cascadeDelete removed the linked ancestor + mixin rows.
+    assert.deepEqual(st.relation.items, [dogA, dogC]);
+    assert.equal(calls.cascadeDeleteArgs.length, 1);
+    assert.equal(calls.cascadeDeleteArgs[0].mode, 'delete');
+    assert.deepEqual(animal.items, [[-9, 'AnimalRex', 'I1']]);
+    assert.deepEqual(pet.items, []);
+
+    // Now mutate the items arrays so positions SHIFT before Undo is pressed:
+    //  - primary shrinks below Fido's captured index (1) → re-insert must clamp.
+    //  - the ancestor relation grows, so a naive splice could land Animal wrong.
+    st.relation.items.splice(0, 1); // drop Rex → [Spot], length 1
+    assert.deepEqual(st.relation.items, [dogC]);
+    animal.items.push([-99, 'AnimalLate', 'I7']); // → [AnimalRex, AnimalLate]
+
+    // The cascade path also emits an info "N parents deleted" toast, so locate
+    // the success toast that actually carries the Undo action.
+    const toast = calls.toasts.find((tt) => tt.options && typeof tt.options.onAction === 'function');
+    assert.ok(toast, 'undo action present');
+    assert.equal(toast.type, 'success');
+
+    toast.options.onAction(); // press Undo
+
+    // Primary row comes back, clamped to the current end, exactly once.
+    assert.equal(st.relation.items.length, 2);
+    assert.strictEqual(st.relation.items[0], dogC);
+    assert.strictEqual(st.relation.items[1], dogB);
+    assert.equal(st.relation.items.filter((r) => r === dogB).length, 1, 'Fido not duplicated');
+
+    // The cascade was reversed: ancestor + mixin rows restored, each exactly once.
+    assert.equal(calls.cascadeRestoreArgs.length, 1, 'cascadeRestore invoked once');
+    assert.ok(animal.items.includes(animalRow), 'ancestor Animal row restored');
+    assert.equal(animal.items.filter((r) => r === animalRow).length, 1, 'Animal row not duplicated');
+    assert.ok(pet.items.includes(petRow), 'mixin Pet row restored');
+    assert.equal(pet.items.filter((r) => r === petRow).length, 1, 'Pet row not duplicated');
+  } finally {
+    dom.restore();
+  }
+});
+
 /* ============== 3. multi-operations panel delegates to undo ============= */
 
 test('multi-operations delete-all: forwards to removeSelectedRows undo (no duplicate toast)', async () => {

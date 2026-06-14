@@ -38,6 +38,15 @@ upsert) means the demo `*-reciprocal-sync-pending` tests also open the pool even
 sync is "in-memory" — they were latent leakers (~10.8s lingering) the original
 three-file fix missed.
 
+**Also surfaces as FAILURES, not just a hang:** when `node --test tests/` schedules
+files in parallel, one DB file's `after(()=>pool.end())` can close the singleton pool
+while another DB file is still querying → that file's tests fail with `Cannot use a
+pool after calling end on the pool` (seen across `server/decks/*` store+router and the
+favorites router tests, plus `[sync] persist error … upsert` stderr from the sync
+write-through). This is scheduling/ordering-dependent and flaky: the same commit can
+pass all tests one run and fail ~20 DB tests the next. A test-only change to a non-DB
+file can perturb scheduling enough to expose it; it is NOT caused by that change.
+
 **Red herrings ruled out (don't waste time here again):**
 - It is NOT the HTTP keep-alive / global `fetch` (undici) pool. `server.closeAllConnections()`
   did not help, and `Headers.set('Connection','close')` is silently dropped because
