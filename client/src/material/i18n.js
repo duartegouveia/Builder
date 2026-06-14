@@ -143,6 +143,7 @@ export const UI_STRINGS = {
   'material.favorite.count_other': { pt: 'Favorito de {n} colegas', en: 'Favorited by {n} colleagues' },
   'material.favorite.roster_show': { pt: 'Ver quem marcou como favorito', en: 'See who favorited it' },
   'material.favorite.roster_hide': { pt: 'Ocultar quem marcou como favorito', en: 'Hide who favorited it' },
+  'material.favorite.most': { pt: 'Mais favoritado', en: 'Most favorited' },
   'material.editor.deck_title': { pt: 'Título', en: 'Title' },
   'material.editor.deck_subtitle': { pt: 'Subtítulo', en: 'Subtitle' },
   'material.editor.interface': { pt: 'Ferramenta', en: 'Tool' },

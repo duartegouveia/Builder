@@ -251,6 +251,31 @@ test('an owner can expand the favorite count to see who favorited the deck', () 
   assert.equal(list.hasAttribute('hidden'), false, 'roster shown after click');
 });
 
+test('a colleague deck shows the "most favorited" badge only when flagged', () => {
+  const colleague = makeColleagueDeck();
+  colleague._favoriteCount = 5;
+
+  // Without the flag, no badge or highlight.
+  const plain = buildDeckCard(colleague);
+  assert.equal(plain.querySelector('[data-testid="badge-most-favorited-deck-theirs"]'), null);
+  assert.equal(plain.classList.contains('is-most-favorited'), false);
+
+  // With the flag, the badge renders and the card is highlighted.
+  const top = buildDeckCard(colleague, { isMostFavorited: true });
+  assert.ok(top.querySelector('[data-testid="badge-most-favorited-deck-theirs"]'), 'badge present');
+  assert.ok(top.classList.contains('is-most-favorited'), 'card highlighted');
+});
+
+test('the "most favorited" flag never adds a badge to built-in or owned decks', () => {
+  const builtin = buildDeckCard(makeBuiltInDeck(), { isMostFavorited: true });
+  assert.equal(builtin.querySelector('[data-testid="badge-most-favorited-deck-builtin"]'), null);
+  assert.equal(builtin.classList.contains('is-most-favorited'), false);
+
+  const owned = buildDeckCard(makeOwnedCustomDeck(), { isMostFavorited: true });
+  assert.equal(owned.querySelector('[data-testid="badge-most-favorited-deck-mine"]'), null);
+  assert.equal(owned.classList.contains('is-most-favorited'), false);
+});
+
 test('an owner shared deck with no roster keeps the plain count line', () => {
   const shared = makeOwnedCustomDeck();
   shared._shared = true;

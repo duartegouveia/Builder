@@ -79,3 +79,29 @@ export function sortByFavorites(decks) {
     .sort((a, b) => (getFavoriteCount(b.deck) - getFavoriteCount(a.deck)) || (a.index - b.index))
     .map((entry) => entry.deck);
 }
+
+/**
+ * Finds the id of the single most-favorited colleague-shared deck so the hub can
+ * mark it with a "most favorited" badge. Only colleague decks (`_owned === false`)
+ * with a favorite count > 0 are eligible. Ties are broken deterministically by
+ * the lowest deck id, so the same card always wins regardless of input order.
+ * @param {object[]} decks
+ * @returns {string|number|null} The winning deck's id, or null when none qualify.
+ */
+export function topFavoritedColleagueDeckId(decks) {
+  if (!Array.isArray(decks)) return null;
+  let best = null;
+  decks.forEach((deck) => {
+    if (!isColleagueDeck(deck)) return;
+    const count = getFavoriteCount(deck);
+    if (count <= 0) return;
+    if (
+      !best
+      || count > best.count
+      || (count === best.count && String(deck.id) < String(best.id))
+    ) {
+      best = { id: deck.id, count };
+    }
+  });
+  return best ? best.id : null;
+}

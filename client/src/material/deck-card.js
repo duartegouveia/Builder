@@ -245,10 +245,16 @@ function buildFavoriteCount(deck) {
  * action buttons, and — for custom decks — the custom/colleague/shared badges
  * plus the owner-only Edit/Delete/Share controls. Decks shared by another
  * teacher (`_owned === false`) render attribution and a read-only note instead.
+ *
+ * When `opts.isMostFavorited` is set (computed by the hub for the single
+ * most-favorited colleague deck), a subtle "most favorited" badge and a card
+ * highlight are added — but only for colleague decks, never built-in or own ones.
  * @param {object} deck
+ * @param {{isMostFavorited?: boolean}} [opts]
  * @returns {HTMLElement}
  */
-export function buildDeckCard(deck) {
+export function buildDeckCard(deck, opts) {
+  const options = opts || {};
   const lang = getLang();
   const done = isCompleted(deck.id);
   const card = el('div', 'mat-card' + (done ? ' is-completed' : ''), { 'data-testid': 'deck-card-' + deck.id });
@@ -308,6 +314,13 @@ export function buildDeckCard(deck) {
     if (head2) {
       if (colleague) {
         head2.append(el('span', 'mat-badge mat-badge--colleague', { 'data-testid': 'badge-colleague-' + deck.id, text: tUI('material.editor.colleague_tag') }));
+        if (options.isMostFavorited) {
+          card.classList.add('is-most-favorited');
+          head2.append(el('span', 'mat-badge mat-badge--most-favorited', {
+            'data-testid': 'badge-most-favorited-' + deck.id,
+            text: '★ ' + tUI('material.favorite.most'),
+          }));
+        }
       } else {
         head2.append(el('span', 'mat-badge mat-badge--custom', { 'data-testid': 'badge-custom-' + deck.id, text: tUI('material.editor.custom_tag') }));
         if (deck._shared) {

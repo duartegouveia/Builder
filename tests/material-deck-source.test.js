@@ -18,6 +18,7 @@ const {
   countColleagueDecks,
   getFavoriteCount,
   sortByFavorites,
+  topFavoritedColleagueDeckId,
 } = await import('../client/src/material/deck-source.js');
 
 const builtin = { id: 'b1' };                       // built-in deck (no flags)
@@ -103,4 +104,35 @@ test('sortByFavorites: does not mutate the input and tolerates non-arrays', () =
   assert.deepEqual(input, before, 'input array left untouched');
   assert.deepEqual(sortByFavorites(null), []);
   assert.deepEqual(sortByFavorites(undefined), []);
+});
+
+test('topFavoritedColleagueDeckId: picks the most-favorited colleague deck', () => {
+  const decks = [
+    { id: 'b', _favoriteCount: 9 },                                  // built-in, ignored
+    { id: 'm', _custom: true, _owned: true, _favoriteCount: 8 },     // mine, ignored
+    { id: 'c1', _custom: true, _owned: false, _favoriteCount: 3 },
+    { id: 'c2', _custom: true, _owned: false, _favoriteCount: 7 },
+  ];
+  assert.equal(topFavoritedColleagueDeckId(decks), 'c2');
+});
+
+test('topFavoritedColleagueDeckId: returns null when no colleague deck has favorites', () => {
+  const decks = [
+    { id: 'b', _favoriteCount: 9 },
+    { id: 'c1', _custom: true, _owned: false, _favoriteCount: 0 },
+    { id: 'c2', _custom: true, _owned: false },
+  ];
+  assert.equal(topFavoritedColleagueDeckId(decks), null);
+  assert.equal(topFavoritedColleagueDeckId([]), null);
+  assert.equal(topFavoritedColleagueDeckId(null), null);
+});
+
+test('topFavoritedColleagueDeckId: ties resolve deterministically by lowest id', () => {
+  const ordered = [
+    { id: 'z', _custom: true, _owned: false, _favoriteCount: 4 },
+    { id: 'a', _custom: true, _owned: false, _favoriteCount: 4 },
+  ];
+  assert.equal(topFavoritedColleagueDeckId(ordered), 'a');
+  // Reversing the input does not change the winner.
+  assert.equal(topFavoritedColleagueDeckId(ordered.slice().reverse()), 'a');
 });

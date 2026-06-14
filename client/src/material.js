@@ -19,7 +19,8 @@ import { saveCustomDeck, onCustomDecksChange, syncCustomDecksFromServer } from '
 import { buildDeckCard, setDeckCardDeps } from './material/deck-card.js';
 import { openHandout } from './material/handout.js';
 import { FILTERS, saveFilter, applyFilter as applyCompletionFilter, getActiveFilter, setActiveFilter } from './material/filter.js';
-import { renderSourceFilter, applySourceFilter } from './material/source-filter.js';
+import { renderSourceFilter, applySourceFilter, getActiveSource } from './material/source-filter.js';
+import { topFavoritedColleagueDeckId } from './material/deck-source.js';
 
 const LENSES = ['interface', 'level', 'features'];
 let activeLens = 'interface';
@@ -116,6 +117,13 @@ function renderHub() {
     return;
   }
 
+  // In the colleague view, highlight the single most-favorited shared deck.
+  // Computed once across every visible deck so one card wins hub-wide, even when
+  // the same deck appears under several lens groups.
+  const topFavoritedId = getActiveSource() === 'colleagues'
+    ? topFavoritedColleagueDeckId(applyFilter(getAllDecks()))
+    : null;
+
   let rendered = 0;
   groups.forEach((group) => {
     const visibleDecks = applyFilter(group.decks);
@@ -131,7 +139,9 @@ function renderHub() {
     section.append(titleRow);
     section.append(buildProgressBar(done, group.decks.length, 'bar-progress-group-' + group.key, 'mat-progressbar--group'));
     const cards = el('div', 'mat-card-grid');
-    visibleDecks.forEach((deck) => cards.append(buildDeckCard(deck)));
+    visibleDecks.forEach((deck) => cards.append(buildDeckCard(deck, {
+      isMostFavorited: topFavoritedId != null && deck.id === topFavoritedId,
+    })));
     section.append(cards);
     grid.append(section);
   });
