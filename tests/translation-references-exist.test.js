@@ -80,7 +80,6 @@ const DYNAMIC_PREFIX_ALLOWLIST = {
   'relation.rowops.': 'suffix is a row-operation action slug',
   'relation.structure.fv_': 'suffix is a field-validation rule key',
   'relation.structure.fv_sev_': 'suffix is a field-validation severity',
-  'relation.virtual.err_create_': 'suffix is a virtual-relation failure reason',
   'relation.virtual.readonly_reason_': 'suffix is a virtual-cell read-only reason',
 };
 

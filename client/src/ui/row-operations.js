@@ -4611,7 +4611,11 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
         const res = createVirtualRecord(st.relation, newRow, segmentChoices);
         if (!res.ok) {
-          showToast(t('relation.virtual.err_create_' + (res.reason || 'failed')) || t('relation.virtual.err_create'), 'error');
+          const generic = t('relation.virtual.err_create');
+          const specificKey = res.reason ? 'relation.virtual.err_create_' + res.reason : null;
+          const specific = specificKey ? t(specificKey) : null;
+          // t() returns the key itself when missing; fall back to the generic message then.
+          showToast(specific && specific !== specificKey ? specific : generic, 'error');
           return false;
         }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
