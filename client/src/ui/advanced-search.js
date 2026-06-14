@@ -10,6 +10,7 @@ import {
   isFieldRefResolvable
 } from './field-tree-selector.js';
 import { createDistributionRowsEditor } from './distribution-rows.js';
+import { exitTemplateMode as canonicalExitTemplateMode } from '../core/templates.js';
 
 let _deps = {};
 
@@ -2668,8 +2669,6 @@ export function buildSuperadminOptionsHtml(options, st) {
  *
  * @issue Remove Duplicates uses `Array.includes()` for filtering removed rows,
  *   which is an O(n²) operation on large datasets. A Set-based approach would be faster.
- * @issue Template exit falls back to setting `window.templateName` directly when
- *   `_deps.exitTemplateMode` is not available, bypassing any proper state management.
  */
 export function handleAlwaysVisibleAction(st, action) {
   const highlightedRow = getHighlightedRow(st);
@@ -2836,11 +2835,8 @@ export function handleAlwaysVisibleAction(st, action) {
 
   // Template Exit
   if (action === 'template-exit') {
-    if (_deps.exitTemplateMode) {
-      _deps.exitTemplateMode(st);
-    } else if (typeof window !== 'undefined') {
-      window.templateName = '';
-    }
+    const doExit = _deps.exitTemplateMode || canonicalExitTemplateMode;
+    doExit(st);
     renderTable(st);
     showToast(t('relation.template.exit_mode'), 'info');
     return;
