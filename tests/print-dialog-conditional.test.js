@@ -296,6 +296,24 @@ test('a collapsed accordion (no rule) still prints its hidden members', async ()
   );
   const body = accordion.querySelector('.att-accordion-body');
   assert.equal(body.style.display, 'none', 'the collapsed body is visually display:none');
+
+  // The print clone, however, must force the collapsed body open so its
+  // contents actually render on paper.
+  const printDom = new JSDOM(printedHtml);
+  const printedAccordion = printDom.window.document.querySelector('.att-accordion-container');
+  assert.ok(printedAccordion, 'the accordion survives into the print HTML');
+  assert.equal(
+    printedAccordion.classList.contains('collapsed'),
+    false,
+    'the print clone drops the collapsed class so the body is shown',
+  );
+  const printedBody = printedAccordion.querySelector('.att-accordion-body');
+  assert.ok(printedBody, 'the accordion body survives into the print HTML');
+  assert.notEqual(
+    printedBody.style.display,
+    'none',
+    'the printed clone\'s collapsed accordion body is no longer display:none',
+  );
 });
 
 test('an expanded accordion (no rule) prints its members identically', async () => {

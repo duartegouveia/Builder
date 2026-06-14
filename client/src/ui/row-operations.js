@@ -5847,6 +5847,13 @@ export function showRowPrintDialog(st, rowIdx) {
           // Clone so we can strip rule-hidden sections without mutating the visible dialog.
           const printClone = printContent.cloneNode(true);
           printClone.querySelectorAll('.row-field-conditionally-hidden').forEach((el) => el.remove());
+          // Force visually-collapsed accordion bodies open so their members print.
+          printClone.querySelectorAll('.att-accordion-container.collapsed').forEach((acc) => {
+            acc.classList.remove('collapsed');
+            acc.classList.add('expanded');
+            const body = acc.querySelector(':scope > .att-accordion-body');
+            if (body) body.style.display = '';
+          });
           const relationName = st.relation.name || '';
           const printWindow = window.open('', '_blank');
           printWindow.document.write(`
