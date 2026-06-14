@@ -77,12 +77,15 @@ function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type);
  * @returns {boolean} True when the pipeline is free of detected issues.
  */
 function reportPipelineIssues(st, pipeline) {
-  const { regexErrors, missingColumns, incompatibleSets } = validatePipeline(st, pipeline);
+  const { regexErrors, missingColumns, incompatibleSets, typeMismatchedSets } = validatePipeline(st, pipeline);
   if (missingColumns.length) {
     showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
   }
   if (incompatibleSets && incompatibleSets.length) {
     showToast(tf('relation.toast.search_incompatible_set', { relations: incompatibleSets.join(', ') }), 'warning');
+  }
+  if (typeMismatchedSets && typeMismatchedSets.length) {
+    showToast(tf('relation.toast.search_set_type_mismatch', { relations: typeMismatchedSets.join(', ') }), 'warning');
   }
   regexErrors.forEach(detail => {
     showToast(tf('relation.toast.search_regex_error', { detail }), 'error');
@@ -850,12 +853,37 @@ export function executeAdvancedSearch(st, pipeline, mode) {
  *
  * @param {Object} st - Relation state.
  * @param {Array} pipeline - Internal (index/path-based) pipeline.
- * @returns {{regexErrors: string[], missingColumns: string[]}} Deduplicated issues.
+ * @returns {{regexErrors: string[], missingColumns: string[], incompatibleSets: string[], typeMismatchedSets: string[]}} Deduplicated issues.
  */
 export function validatePipeline(st, pipeline) {
   const regexErrors = [];
   const missingColumns = [];
   const incompatibleSets = [];
+  const typeMismatchedSets = [];
+
+  // Collapse the various column kinds into broad families that behave the same
+  // way under a set op's value comparison. Two columns whose kinds land in the
+  // same family (e.g. 'int' and 'number', or 'string' and 'select') line up
+  // fine; columns in different families (e.g. text vs numeric) do not.
+  const setTypeFamily = (type) => {
+    switch (type) {
+      case 'int':
+      case 'float':
+      case 'number':
+      case 'range':
+        return 'number';
+      case 'string':
+      case 'textarea':
+      case 'select':
+        return 'text';
+      case 'date':
+      case 'datetime':
+      case 'time':
+        return 'datetime';
+      default:
+        return type || 'text';
+    }
+  };
 
   const noteMissing = (ref, resolveSt = st, relationLabel = '') => {
     if (ref === null || ref === undefined || ref === '') return;
@@ -886,6 +914,9 @@ export function validatePipeline(st, pipeline) {
   //   - group-by replaces it with the group columns + aggregation columns
   //   - join appends the joined relation's columns
   let runningNames = (st.columnNames || []).slice();
+  // Track the running column TYPES in lockstep with runningNames so the set-op
+  // check below can compare the type of each shared column, not just its name.
+  let runningTypes = (st.columnTypes || []).slice();
 
   (pipeline || []).forEach(op => {
     const type = op.type || 'filter';
@@ -906,7 +937,10 @@ export function validatePipeline(st, pipeline) {
           // findSharedColumns), so flag relations whose columns don't line up
           // with the running (intermediate) shape rather than the base relation.
           const leftNames = runningNames.slice();
-          const rightNames = resolveAttColumns(target.columns).names || [];
+          const leftTypes = runningTypes.slice();
+          const rightResolved = resolveAttColumns(target.columns);
+          const rightNames = rightResolved.names || [];
+          const rightTypes = rightResolved.types || [];
           const sharedCount = leftNames.filter(n => rightNames.indexOf(n) >= 0).length;
           const sameShape = leftNames.length === rightNames.length &&
             leftNames.every((n, i) => n === rightNames[i]);
@@ -916,6 +950,25 @@ export function validatePipeline(st, pipeline) {
               ? label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, none shared)'
               : label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, ' + sharedCount + ' shared)';
             if (incompatibleSets.indexOf(detail) < 0) incompatibleSets.push(detail);
+          }
+          // Beyond name alignment, a shared column whose data is a different kind
+          // (e.g. a text "id" on one side, a numeric "id" on the other) makes the
+          // set op silently misbehave. Flag those name-matches-type-differs cases
+          // separately so the warning stays trustworthy.
+          const typeMismatches = [];
+          leftNames.forEach((n, i) => {
+            const ri = rightNames.indexOf(n);
+            if (ri < 0) return;
+            const lt = leftTypes[i] || 'string';
+            const rt = rightTypes[ri] || 'string';
+            if (setTypeFamily(lt) !== setTypeFamily(rt)) {
+              typeMismatches.push(n + ': ' + lt + ' \u2260 ' + rt);
+            }
+          });
+          if (typeMismatches.length) {
+            const label = typeof ref === 'string' ? ref : String(ref);
+            const detail = label + ' (' + typeMismatches.join(', ') + ')';
+            if (typeMismatchedSets.indexOf(detail) < 0) typeMismatchedSets.push(detail);
           }
           // A set op filters rows; it does not change the column shape.
         }
@@ -931,6 +984,7 @@ export function validatePipeline(st, pipeline) {
       });
       // A join appends the joined relation's columns to the current shape.
       runningNames = runningNames.concat(otherResolved.names || []);
+      runningTypes = runningTypes.concat(otherResolved.types || []);
     } else if (type === 'groupby') {
       (op.groupColumns || []).forEach(c => noteMissing(c));
       (op.aggregations || []).forEach(a => noteMissing(a.col));
@@ -940,10 +994,15 @@ export function validatePipeline(st, pipeline) {
       const groupNames = (op.groupColumns || []).map(c => getFieldRefName(st, c));
       const aggNames = (op.aggregations || []).map(a => a.as || (a.fn + '_' + getFieldRefName(st, a.col)));
       runningNames = groupNames.concat(aggNames);
+      // Group columns keep their source type; every aggregation (count/sum/avg/
+      // min/max) yields a numeric output.
+      const groupTypes = (op.groupColumns || []).map(c => getFieldRefType(st, c) || 'string');
+      const aggTypes = (op.aggregations || []).map(() => 'number');
+      runningTypes = groupTypes.concat(aggTypes);
     }
   });
 
-  return { regexErrors, missingColumns, incompatibleSets };
+  return { regexErrors, missingColumns, incompatibleSets, typeMismatchedSets };
 }
 
 /**

@@ -313,6 +313,83 @@ test('validatePipeline warns when a set op targets a relation with mismatched co
   }
 });
 
+test('validatePipeline warns when a set op shares column names but differs in type', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'score'],
+    types: ['int', 'string', 'number'],
+  });
+
+  // Register two targets that share the SAME column names as the running shape
+  // but resolve different per-column types (tagged via `__type` on each def):
+  //  - "TypeMismatch": id and score are text here, but the running shape has
+  //    id=int and score=number, so two shared names hold a different KIND of data.
+  //  - "Compatible": types map to the same families as the running shape
+  //    ('int'→number, 'string'→text, 'number'→number) → no warning.
+  setAdvancedSearchDeps({
+    all_entities: {
+      TypeMismatch: {
+        columns: { id: { __type: 'string' }, name: { __type: 'string' }, score: { __type: 'string' } },
+      },
+      Compatible: {
+        columns: { id: { __type: 'int' }, name: { __type: 'string' }, score: { __type: 'number' } },
+      },
+    },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map((n) => (cols[n] && cols[n].__type) || 'string'), atts: [] };
+    },
+  });
+
+  try {
+    const pipeline = [
+      { type: 'set', setOp: 'union', withRelation: 'TypeMismatch' },
+      { type: 'set', setOp: 'intersection', withRelation: 'Compatible' },
+    ];
+
+    const { incompatibleSets, typeMismatchedSets, missingColumns, regexErrors } =
+      validatePipeline(st, pipeline);
+
+    // Names line up positionally for both targets, so there is no shape warning.
+    assert.deepEqual(incompatibleSets, []);
+
+    // Only the type-mismatched target is flagged, naming the differing columns.
+    assert.equal(typeMismatchedSets.length, 1);
+    assert.ok(
+      typeMismatchedSets[0].startsWith('TypeMismatch'),
+      'type-mismatch warning should name the "TypeMismatch" relation',
+    );
+    assert.ok(
+      typeMismatchedSets[0].includes('id'),
+      'warning should name the "id" column whose type differs',
+    );
+    assert.ok(
+      typeMismatchedSets[0].includes('score'),
+      'warning should name the "score" column whose type differs',
+    );
+    // The "name" column is text on both sides → must NOT be listed.
+    assert.ok(
+      !typeMismatchedSets[0].includes('name:'),
+      'a column whose type matches must not appear in the warning',
+    );
+    // The fully compatible target must not be flagged at all.
+    assert.ok(
+      !typeMismatchedSets.some((d) => d.startsWith('Compatible')),
+      'a target whose shared columns map to the same type families must not be flagged',
+    );
+
+    assert.deepEqual(missingColumns, []);
+    assert.deepEqual(regexErrors, []);
+  } finally {
+    setAdvancedSearchDeps({
+      all_entities: { Other: otherRelation },
+      resolveAttColumns: (cols) => {
+        const names = Object.keys(cols || {});
+        return { names, types: names.map(() => 'string'), atts: [] };
+      },
+    });
+  }
+});
+
 test('validatePipeline checks a set op against the post-group-by/join shape, not the base relation', () => {
   const st = makeSt({
     names: ['id', 'name', 'age', 'salary'],
