@@ -32,13 +32,16 @@
  *
  * ## Known Issues (T014 audit)
  *
- * ### Duplicate keys (61 keys appear more than once; 1939 total, 1878 unique)
- *   Because this is a plain JS object, later declarations silently overwrite earlier ones.
- *   Affected namespaces: rowops (18 keys), dialog (8), common (6), structure (6),
- *   hierarchy (5), confirm (4), advsearch (3), integrity (2), filter (2), import (1),
- *   colmenu (1), ai (1), cards (1), options_source (1).
- *   Notable conflict: `relation.rowops.view` — first occurrence has pt:"Visualizar",
- *   second (winner) has pt:"Ver".
+ * ### Duplicate keys (RESOLVED — every key is now declared exactly once)
+ *   Previously 61 keys were declared more than once. Because this is a plain JS
+ *   object, the later declaration silently won and the earlier copy was discarded,
+ *   so an editor could change the "wrong" copy and see no effect (notably
+ *   `relation.rowops.view`: the discarded copy had pt:"Visualizar", the winner
+ *   pt:"Ver"). The shadowed earlier copies have been removed, keeping each
+ *   winning value. A guard test locks this down: any key declared more than once
+ *   in the raw source fails the test (the test scans source text because
+ *   duplicates collapse once the object is parsed).
+ *   @see tests/translation-no-duplicates.test.js
  *
  * ### Missing languages (RESOLVED — every key now has all six languages)
  *   Previously ~163 keys were pt-only and silently fell back to Portuguese for
@@ -70,19 +73,11 @@ window.RELATION_TRANSLATIONS = {
   "relation.common.decimal_sep_label": { pt: "Dec", en: "Dec", es: "Dec", fr: "Déc", it: "Dec", de: "Dez" },
   "relation.common.thousands_sep_label": { pt: "Mil", en: "Ths", es: "Mil", fr: "Mil", it: "Mig", de: "Tsd" },
   "relation.common.close": { pt: "Fechar", en: "Close", es: "Cerrar", fr: "Fermer", it: "Chiudi", de: "Schließen" },
-  "relation.common.cancel": { pt: "Cancelar", en: "Cancel", es: "Cancelar", fr: "Annuler", it: "Annulla", de: "Abbrechen" },
-  "relation.common.apply": { pt: "Aplicar", en: "Apply", es: "Aplicar", fr: "Appliquer", it: "Applica", de: "Anwenden" },
-  "relation.common.save": { pt: "Gravar", en: "Save", es: "Guardar", fr: "Enregistrer", it: "Salva", de: "Speichern" },
-  "relation.common.delete": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },
   "relation.common.confirm": { pt: "Confirmar", en: "Confirm", es: "Confirmar", fr: "Confirmer", it: "Conferma", de: "Bestätigen" },
-  "relation.common.select": { pt: "Selecionar", en: "Select", es: "Seleccionar", fr: "Sélectionner", it: "Seleziona", de: "Auswählen" },
   "relation.common.file": { pt: "ficheiro", en: "file", es: "archivo", fr: "fichier", it: "file", de: "Datei" },
-  "relation.common.remove": { pt: "Remover", en: "Remove", es: "Eliminar", fr: "Retirer", it: "Rimuovi", de: "Entfernen" },
   "relation.common.grouped_by": { pt: "Agrupado por", en: "Grouped by", es: "Agrupado por", fr: "Groupé par", it: "Raggruppato per", de: "Gruppiert nach" },
 
   // ─── INTEGRITY CHECK ─────────────────────────────────────
-  "relation.integrity.title": { pt: "Verificação de Integridade", en: "Integrity Check", es: "Verificación de Integridad", fr: "Vérification d'Intégrité", it: "Verifica di Integrità", de: "Integritätsprüfung" },
-  "relation.integrity.no_issues": { pt: "Nenhuma verificação a reportar.", en: "No issues to report.", es: "Sin problemas que reportar.", fr: "Aucun problème à signaler.", it: "Nessun problema da segnalare.", de: "Keine Probleme zu melden." },
   "relation.integrity.all_ok": { pt: "Estrutura consistente. Sem erros encontrados.", en: "Consistent structure. No errors found.", es: "Estructura consistente. Sin errores.", fr: "Structure cohérente. Aucune erreur trouvée.", it: "Struttura coerente. Nessun errore trovato.", de: "Konsistente Struktur. Keine Fehler gefunden." },
   "relation.integrity.error_count": { pt: "{count} erro(s)", en: "{count} error(s)", es: "{count} error(es)", fr: "{count} erreur(s)", it: "{count} errore/i", de: "{count} Fehler" },
   "relation.integrity.warning_count": { pt: "{count} aviso(s)", en: "{count} warning(s)", es: "{count} aviso(s)", fr: "{count} avertissement(s)", it: "{count} avviso/i", de: "{count} Warnung(en)" },
@@ -113,7 +108,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.import.edit_text_btn": { pt: "Editar Texto", en: "Edit Text", es: "Editar Texto", fr: "Éditer le Texte", it: "Modifica Testo", de: "Text bearbeiten" },
   "relation.import.confirm_btn": { pt: "Importar", en: "Import", es: "Importar", fr: "Importer", it: "Importa", de: "Importieren" },
   "relation.import.update_from_edit": { pt: "Atualizar da Edição", en: "Update from Edit", es: "Actualizar desde Edición", fr: "Mettre à jour depuis l'édition", it: "Aggiorna dalla modifica", de: "Aus Bearbeitung aktualisieren" },
-  "relation.import.ignore_column": { pt: "(ignorar)", en: "(ignore)", es: "(ignorar)", fr: "(ignorer)", it: "(ignora)", de: "(ignorieren)" },
   "relation.import.file_info": { pt: "Ficheiro: {name} ({size} KB)", en: "File: {name} ({size} KB)", es: "Archivo: {name} ({size} KB)", fr: "Fichier : {name} ({size} Ko)", it: "File: {name} ({size} KB)", de: "Datei: {name} ({size} KB)" },
   "relation.import.join_notice": { pt: "Esta é uma relação de junção: cada linha importada será encaminhada para as relações de origem.", en: "This is a join relation: each imported row will be routed back to the source relations.", es: "Esta es una relación de unión: cada fila importada se enviará a las relaciones de origen.", fr: "Ceci est une relation de jointure : chaque ligne importée sera renvoyée vers les relations sources.", it: "Questa è una relazione di join: ogni riga importata sarà inoltrata alle relazioni di origine.", de: "Dies ist eine Join-Relation: Jede importierte Zeile wird an die Quellrelationen weitergeleitet." },
   "relation.import.join_no_writable": { pt: "Nenhuma coluna gravável foi mapeada. Mapeie pelo menos um campo editável de uma relação de origem.", en: "No writable column was mapped. Map at least one editable field from a source relation.", es: "No se asignó ninguna columna grabable. Asigne al menos un campo editable de una relación de origen.", fr: "Aucune colonne inscriptible n'a été associée. Associez au moins un champ modifiable d'une relation source.", it: "Nessuna colonna scrivibile è stata mappata. Mappa almeno un campo modificabile di una relazione di origine.", de: "Keine beschreibbare Spalte zugeordnet. Ordnen Sie mindestens ein bearbeitbares Feld einer Quellrelation zu." },
@@ -229,7 +223,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.filter.op_greater_equal": { pt: "≥  Maior ou igual", en: "≥  Greater or Equal", es: "≥  Mayor o igual", fr: "≥  Supérieur ou égal", it: "≥  Maggiore o uguale", de: "≥  Größer oder gleich" },
   "relation.filter.op_less": { pt: "<  Menor que", en: "<  Less Than", es: "<  Menor que", fr: "<  Inférieur à", it: "<  Minore di", de: "<  Kleiner als" },
   "relation.filter.op_less_equal": { pt: "≤  Menor ou igual", en: "≤  Less or Equal", es: "≤  Menor o igual", fr: "≤  Inférieur ou égal", it: "≤  Minore o uguale", de: "≤  Kleiner oder gleich" },
-  "relation.filter.op_between": { pt: "↔  Entre", en: "↔  Between", es: "↔  Entre", fr: "↔  Entre", it: "↔  Tra", de: "↔  Zwischen" },
   "relation.filter.value_label": { pt: "Valor:", en: "Value:", es: "Valor:", fr: "Valeur :", it: "Valore:", de: "Wert:" },
   "relation.filter.from_label": { pt: "De:", en: "From:", es: "Desde:", fr: "De :", it: "Da:", de: "Von:" },
   "relation.filter.to_label": { pt: "Até:", en: "To:", es: "Hasta:", fr: "À :", it: "A:", de: "Bis:" },
@@ -242,7 +235,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.filter.text_regex": { pt: "expressão regular", en: "regular expression", es: "expresión regular", fr: "expression régulière", it: "espressione regolare", de: "regulärer Ausdruck" },
   "relation.filter.text_label": { pt: "Texto:", en: "Text:", es: "Texto:", fr: "Texte :", it: "Testo:", de: "Text:" },
   "relation.filter.pattern_label": { pt: "Padrão:", en: "Pattern:", es: "Patrón:", fr: "Motif :", it: "Modello:", de: "Muster:" },
-  "relation.filter.enter_text": { pt: "Introduza o texto...", en: "Enter text...", es: "Introduzca el texto...", fr: "Saisissez le texte...", it: "Inserisci il testo...", de: "Text eingeben..." },
   "relation.filter.case_sensitive": { pt: "Maiúsculas/minúsculas", en: "Case sensitive", es: "Distinguir mayúsculas", fr: "Sensible à la casse", it: "Maiuscole/minuscole", de: "Groß-/Kleinschreibung" },
   "relation.filter.special_codes": { pt: "Códigos Especiais:", en: "Special Codes:", es: "Códigos Especiales:", fr: "Codes Spéciaux :", it: "Codici Speciali:", de: "Spezielle Codes:" },
   "relation.filter.examples": { pt: "Exemplos:", en: "Examples:", es: "Ejemplos:", fr: "Exemples :", it: "Esempi:", de: "Beispiele:" },
@@ -275,8 +267,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.advsearch.having": { pt: "Having (filtro em valores agregados):", en: "Having (filter on aggregated values):", es: "Having (filtro en valores agregados):", fr: "Having (filtre sur valeurs agrégées) :", it: "Having (filtro su valori aggregati):", de: "Having (Filter auf aggregierte Werte):" },
   "relation.advsearch.having_value": { pt: "Valor", en: "Value", es: "Valor", fr: "Valeur", it: "Valore", de: "Wert" },
   "relation.advsearch.having_value2": { pt: "Valor 2", en: "Value 2", es: "Valor 2", fr: "Valeur 2", it: "Valore 2", de: "Wert 2" },
-  "relation.advsearch.add_having": { pt: "+ Adicionar Critério Having", en: "+ Add Having Criterion", es: "+ Añadir Criterio Having", fr: "+ Ajouter un Critère Having", it: "+ Aggiungi Criterio Having", de: "+ Having-Kriterium hinzufügen" },
-  "relation.advsearch.no_operations": { pt: "Sem operações. Clique em \"＋ Adicionar Operação\" para começar.", en: "No operations. Click \"＋ Add Operation\" to begin.", es: "Sin operaciones. Haga clic en \"＋ Añadir Operación\" para comenzar.", fr: "Aucune opération. Cliquez sur \"＋ Ajouter une Opération\" pour commencer.", it: "Nessuna operazione. Clicca \"＋ Aggiungi Operazione\" per iniziare.", de: "Keine Operationen. Klicken Sie auf \"＋ Operation hinzufügen\" um zu beginnen." },
   "relation.advsearch.saved_searches": { pt: "Pesquisas Guardadas", en: "Saved Searches", es: "Búsquedas Guardadas", fr: "Recherches Enregistrées", it: "Ricerche Salvate", de: "Gespeicherte Suchen" },
   "relation.advsearch.load": { pt: "Carregar", en: "Load", es: "Cargar", fr: "Charger", it: "Carica", de: "Laden" },
   "relation.advsearch.mode": { pt: "Modo:", en: "Mode:", es: "Modo:", fr: "Mode :", it: "Modalità:", de: "Modus:" },
@@ -365,7 +355,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.advsearch.op_ends_with": { pt: "termina com", en: "ends with", es: "termina con", fr: "se termine par", it: "termina con", de: "endet mit" },
   "relation.advsearch.op_regex": { pt: "regex", en: "regex", es: "regex", fr: "regex", it: "regex", de: "Regex" },
   "relation.advsearch.op_between": { pt: "entre", en: "between", es: "entre", fr: "entre", it: "tra", de: "zwischen" },
-  "relation.advsearch.val_placeholder": { pt: "val1, val2, ...", en: "val1, val2, ...", es: "val1, val2, ...", fr: "val1, val2, ...", it: "val1, val2, ...", de: "Wert1, Wert2, ..." },
 
   // ─── COLUMN MENU ──────────────────────────────────────────
   "relation.colmenu.sort": { pt: "Ordenar", en: "Sort", es: "Ordenar", fr: "Trier", it: "Ordina", de: "Sortieren" },
@@ -392,7 +381,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.colmenu.row_number": { pt: "Criar Coluna com Número de Linha", en: "Create Column with Row Number", es: "Crear Columna con Número de Fila", fr: "Créer Colonne avec Numéro de Ligne", it: "Crea Colonna con Numero Riga", de: "Spalte mit Zeilennummer erstellen" },
   "relation.colmenu.rank": { pt: "Criar Coluna com Classificação (Rank)", en: "Create Column with Rank", es: "Crear Columna con Clasificación (Rank)", fr: "Créer Colonne avec Classement (Rank)", it: "Crea Colonna con Classifica (Rank)", de: "Spalte mit Rang (Rank) erstellen" },
   "relation.colmenu.dense_rank": { pt: "Criar Coluna com Classificação Densa (Dense Rank)", en: "Create Column with Dense Rank", es: "Crear Columna con Clasificación Densa (Dense Rank)", fr: "Créer Colonne avec Classement Dense (Dense Rank)", it: "Crea Colonna con Classifica Densa (Dense Rank)", de: "Spalte mit Dichtem Rang (Dense Rank) erstellen" },
-  "relation.colmenu.create_from_colors": { pt: "Criar Coluna a partir de Cores (Condicional > Atuais)", en: "Create Column from Colors (Conditional > Current)", es: "Crear Columna a partir de Colores (Condicional > Actuales)", fr: "Créer Colonne à partir des Couleurs (Conditionnel > Actuelles)", it: "Crea Colonna da Colori (Condizionale > Attuali)", de: "Spalte aus Farben erstellen (Bedingt > Aktuell)" },
   "relation.colmenu.group_by": { pt: "Agrupar Por", en: "Group By", es: "Agrupar Por", fr: "Grouper Par", it: "Raggruppa Per", de: "Gruppieren Nach" },
   "relation.colmenu.group_this": { pt: "Agrupar por esta coluna", en: "Group by this column", es: "Agrupar por esta columna", fr: "Grouper par cette colonne", it: "Raggruppa per questa colonna", de: "Nach dieser Spalte gruppieren" },
   "relation.colmenu.grouped": { pt: "✓ Agrupado", en: "✓ Grouped", es: "✓ Agrupado", fr: "✓ Groupé", it: "✓ Raggruppato", de: "✓ Gruppiert" },
@@ -425,25 +413,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.colmenu.clear_formatting": { pt: "✕ Limpar Formatação", en: "✕ Clear Formatting", es: "✕ Limpiar Formato", fr: "✕ Effacer la Mise en Forme", it: "✕ Cancella Formattazione", de: "✕ Formatierung löschen" },
 
   // ─── ROW OPERATIONS ───────────────────────────────────────
-  "relation.rowops.view": { pt: "Visualizar", en: "View", es: "Ver", fr: "Voir", it: "Visualizza", de: "Anzeigen" },
-  "relation.rowops.edit": { pt: "Editar", en: "Edit", es: "Editar", fr: "Éditer", it: "Modifica", de: "Bearbeiten" },
-  "relation.rowops.copy": { pt: "Copiar", en: "Copy", es: "Copiar", fr: "Copier", it: "Copia", de: "Kopieren" },
-  "relation.rowops.new": { pt: "Novo", en: "New", es: "Nuevo", fr: "Nouveau", it: "Nuovo", de: "Neu" },
-  "relation.rowops.new_fast": { pt: "Novo Rápido", en: "New Fast", es: "Nuevo Rápido", fr: "Nouveau Rapide", it: "Nuovo Rapido", de: "Schnell Neu" },
-  "relation.rowops.delete": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },
-  "relation.rowops.paper_form": { pt: "Formulário Papel", en: "Paper Form", es: "Formulario Papel", fr: "Formulaire Papier", it: "Modulo Cartaceo", de: "Papierformular" },
-  "relation.rowops.print": { pt: "Imprimir", en: "Print", es: "Imprimir", fr: "Imprimer", it: "Stampa", de: "Drucken" },
-  "relation.rowops.select_one": { pt: "Selecionar Um", en: "Select One", es: "Seleccionar Uno", fr: "Sélectionner Un", it: "Seleziona Uno", de: "Eines auswählen" },
-  "relation.rowops.select_many": { pt: "Selecionar Vários", en: "Select Many", es: "Seleccionar Varios", fr: "Sélectionner Plusieurs", it: "Seleziona Diversi", de: "Mehrere auswählen" },
-  "relation.rowops.choose_many": { pt: "Escolher Vários", en: "Choose Many", es: "Elegir Varios", fr: "Choisir Plusieurs", it: "Scegli Diversi", de: "Mehrere wählen" },
-  "relation.rowops.import_file": { pt: "Importar de Ficheiro", en: "Import from File", es: "Importar de Archivo", fr: "Importer depuis Fichier", it: "Importa da File", de: "Aus Datei importieren" },
-  "relation.rowops.export_file": { pt: "Exportar para Ficheiro", en: "Export to file", es: "Exportar a Archivo", fr: "Exporter vers Fichier", it: "Esporta in File", de: "In Datei exportieren" },
-  "relation.rowops.advanced_search": { pt: "Pesquisa Avançada", en: "Advanced Search", es: "Búsqueda Avanzada", fr: "Recherche Avancée", it: "Ricerca Avanzata", de: "Erweiterte Suche" },
-  "relation.rowops.remove_duplicates": { pt: "Remover Duplicados", en: "Remove Duplicates", es: "Eliminar Duplicados", fr: "Supprimer les Doublons", it: "Rimuovi Duplicati", de: "Duplikate entfernen" },
-  "relation.rowops.integrity_check": { pt: "Verificação de Integridade", en: "Integrity Check", es: "Verificación de Integridad", fr: "Vérification d'Intégrité", it: "Verifica di Integrità", de: "Integritätsprüfung" },
-  "relation.rowops.output_state": { pt: "Estado de Saída", en: "Output State", es: "Estado de Salida", fr: "État de Sortie", it: "Stato Output", de: "Ausgabestatus" },
-  "relation.rowops.output_state_full": { pt: "Estado de Saída Completo", en: "Output State Full", es: "Estado de Salida Completo", fr: "État de Sortie Complet", it: "Stato Output Completo", de: "Vollständiger Ausgabestatus" },
-  "relation.rowops.remove_checked": { pt: "🗑️ Remover Marcados", en: "🗑️ Remove Checked", es: "🗑️ Eliminar Marcados", fr: "🗑️ Supprimer les Cochés", it: "🗑️ Rimuovi Selezionati", de: "🗑️ Markierte entfernen" },
 
   // ─── MULTI/CHECKED ACTIONS ────────────────────────────────
   "relation.multi.actions_label": { pt: "Ações Marcados...", en: "Checked Actions...", es: "Acciones Marcados...", fr: "Actions Cochés...", it: "Azioni Selezionati...", de: "Markierte Aktionen..." },
@@ -462,19 +431,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.multi.already_in_list": { pt: "— já existe na lista", en: "— already in the list", es: "— ya existe en la lista", fr: "— déjà dans la liste", it: "— già nella lista", de: "— bereits in der Liste" },
 
   // ─── ROW DIALOGS ──────────────────────────────────────────
-  "relation.dialog.new_record": { pt: "Novo Registo", en: "New Record", es: "Nuevo Registro", fr: "Nouvel Enregistrement", it: "Nuovo Record", de: "Neuer Datensatz" },
   "relation.dialog.new_record_fast": { pt: "Novo Registo Rápido", en: "New Record (Fast)", es: "Nuevo Registro Rápido", fr: "Nouvel Enregistrement Rapide", it: "Nuovo Record Rapido", de: "Neuer Datensatz (Schnell)" },
-  "relation.dialog.edit_record": { pt: "Editar Registo", en: "Edit Record", es: "Editar Registro", fr: "Éditer l'Enregistrement", it: "Modifica Record", de: "Datensatz bearbeiten" },
-  "relation.dialog.print_record": { pt: "🖨️ Imprimir Registo", en: "🖨️ Print Record", es: "🖨️ Imprimir Registro", fr: "🖨️ Imprimer l'Enregistrement", it: "🖨️ Stampa Record", de: "🖨️ Datensatz drucken" },
   "relation.dialog.print_btn": { pt: "Imprimir", en: "Print", es: "Imprimir", fr: "Imprimer", it: "Stampa", de: "Drucken" },
-  "relation.dialog.record": { pt: "Registo", en: "Record", es: "Registro", fr: "Enregistrement", it: "Record", de: "Datensatz" },
   "relation.dialog.create_btn": { pt: "Criar", en: "Create", es: "Crear", fr: "Créer", it: "Crea", de: "Erstellen" },
   "relation.dialog.create_and_new": { pt: "Criar + Novo", en: "Create + New", es: "Crear + Nuevo", fr: "Créer + Nouveau", it: "Crea + Nuovo", de: "Erstellen + Neu" },
-  "relation.dialog.sub_relation": { pt: "Sub-Relação", en: "Sub-Relation", es: "Sub-Relación", fr: "Sous-Relation", it: "Sotto-Relazione", de: "Unter-Relation" },
-  "relation.dialog.select_many": { pt: "Selecionar Vários", en: "Select Many", es: "Seleccionar Varios", fr: "Sélectionner Plusieurs", it: "Seleziona Diversi", de: "Mehrere auswählen" },
-  "relation.dialog.choose_many": { pt: "Escolher Vários", en: "Choose Many", es: "Elegir Varios", fr: "Choisir Plusieurs", it: "Scegli Diversi", de: "Mehrere wählen" },
-  "relation.dialog.group_columns": { pt: "Agrupar Colunas em Relação", en: "Group Columns into Relation", es: "Agrupar Columnas en Relación", fr: "Grouper les Colonnes en Relation", it: "Raggruppa Colonne in Relazione", de: "Spalten in Relation gruppieren" },
-  "relation.dialog.selected_columns": { pt: "Colunas selecionadas:", en: "Selected columns:", es: "Columnas seleccionadas:", fr: "Colonnes sélectionnées :", it: "Colonne selezionate:", de: "Ausgewählte Spalten:" },
   "relation.dialog.new_rel_col_name": { pt: "Nome da nova coluna de relação:", en: "New relation column name:", es: "Nombre de la nueva columna de relación:", fr: "Nom de la nouvelle colonne de relation :", it: "Nome nuova colonna relazione:", de: "Name der neuen Relationsspalte:" },
   "relation.dialog.group_btn": { pt: "Agrupar", en: "Group", es: "Agrupar", fr: "Grouper", it: "Raggruppa", de: "Gruppieren" },
   "relation.dialog.row": { pt: "Linha", en: "Row", es: "Fila", fr: "Ligne", it: "Riga", de: "Zeile" },
@@ -499,11 +459,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.hierarchy.indicator_label": { pt: "Hierarquia:", en: "Hierarchy:", es: "Jerarquía:", fr: "Hiérarchie:", it: "Gerarchia:", de: "Hierarchie:" },
   "relation.hierarchy.show_all_descendants": { pt: "Mostrar todos os descendentes", en: "Show all descendants", es: "Mostrar todos los descendientes", fr: "Afficher tous les descendants", it: "Mostra tutti i discendenti", de: "Alle Nachkommen anzeigen" },
   "relation.hierarchy.nav_title": { pt: "Navegação Hierárquica", en: "Hierarchy Navigation", es: "Navegación Jerárquica", fr: "Navigation Hiérarchique", it: "Navigazione Gerarchica", de: "Hierarchie-Navigation" },
-  "relation.hierarchy.what_is": { pt: "O que é uma hierarquia?", en: "What is a hierarchy?", es: "¿Qué es una jerarquía?", fr: "Qu'est-ce qu'une hiérarchie ?", it: "Cos'è una gerarchia?", de: "Was ist eine Hierarchie?" },
-  "relation.hierarchy.what_is_desc": { pt: "Estes dados estão organizados numa estrutura em árvore onde cada item pode ter sub-itens. Está a ver um nível da árvore de cada vez.", en: "This data is organized in a tree structure where each item can have child items. You are viewing one level of the tree at a time.", es: "Estos datos están organizados en una estructura de árbol donde cada elemento puede tener sub-elementos. Está viendo un nivel del árbol a la vez.", fr: "Ces données sont organisées en arborescence où chaque élément peut avoir des sous-éléments. Vous visualisez un niveau de l'arbre à la fois.", it: "Questi dati sono organizzati in una struttura ad albero dove ogni elemento può avere sotto-elementi. Stai visualizzando un livello dell'albero alla volta.", de: "Diese Daten sind in einer Baumstruktur organisiert, in der jedes Element Unterelemente haben kann. Sie sehen jeweils eine Ebene des Baums." },
-  "relation.hierarchy.breadcrumbs": { pt: "Trilho de Navegação", en: "Breadcrumbs", es: "Ruta de Navegación", fr: "Fil d'Ariane", it: "Percorso di Navigazione", de: "Brotkrümelnavigation" },
-  "relation.hierarchy.drilling_down": { pt: "Navegar para baixo", en: "Drilling down", es: "Navegar hacia abajo", fr: "Descendre", it: "Scendere", de: "Hinunternavigieren" },
-  "relation.hierarchy.going_up": { pt: "Voltar acima", en: "Going up", es: "Volver arriba", fr: "Remonter", it: "Risalire", de: "Aufsteigen" },
   "relation.hierarchy.got_it": { pt: "Entendido", en: "Got it", es: "Entendido", fr: "Compris", it: "Capito", de: "Verstanden" },
 
   // ─── STATISTICS ───────────────────────────────────────────
@@ -572,13 +527,9 @@ window.RELATION_TRANSLATIONS = {
   // ─── CONFIRM DIALOGS ──────────────────────────────────────
   "relation.confirm.delete_record": { pt: "Tem a certeza que pretende eliminar o registo {index}?", en: "Are you sure you want to delete record {index}?", es: "¿Está seguro de que desea eliminar el registro {index}?", fr: "Êtes-vous sûr de vouloir supprimer l'enregistrement {index} ?", it: "Sei sicuro di voler eliminare il record {index}?", de: "Möchten Sie den Datensatz {index} wirklich löschen?" },
   "relation.confirm.delete_records": { pt: "Tem a certeza que pretende eliminar {count} registos?", en: "Are you sure you want to delete {count} records?", es: "¿Está seguro de que desea eliminar {count} registros?", fr: "Êtes-vous sûr de vouloir supprimer {count} enregistrements ?", it: "Sei sicuro di voler eliminare {count} record?", de: "Möchten Sie wirklich {count} Datensätze löschen?" },
-  "relation.confirm.remove_selected": { pt: "Remover {count} linhas selecionadas dos dados?", en: "Remove {count} selected rows from the data?", es: "¿Eliminar {count} filas seleccionadas de los datos?", fr: "Retirer {count} lignes sélectionnées des données ?", it: "Rimuovere {count} righe selezionate dai dati?", de: "{count} ausgewählte Zeilen aus den Daten entfernen?" },
-  "relation.confirm.remove_unselected": { pt: "Remover {count} linhas não selecionadas dos dados?", en: "Remove {count} unselected rows from the data?", es: "¿Eliminar {count} filas no seleccionadas de los datos?", fr: "Retirer {count} lignes non sélectionnées des données ?", it: "Rimuovere {count} righe non selezionate dai dati?", de: "{count} nicht ausgewählte Zeilen aus den Daten entfernen?" },
-  "relation.confirm.delete_selected": { pt: "Eliminar {count} linhas selecionadas?", en: "Delete {count} selected rows?", es: "¿Eliminar {count} filas seleccionadas?", fr: "Supprimer {count} lignes sélectionnées ?", it: "Eliminare {count} righe selezionate?", de: "{count} ausgewählte Zeilen löschen?" },
   "relation.confirm.no_id_column": { pt: "Coluna 'id' não encontrada. Não é possível aplicar binning de cores.", en: "No 'id' column found. Cannot apply color binning.", es: "Columna 'id' no encontrada. No se puede aplicar binning de colores.", fr: "Colonne 'id' introuvable. Impossible d'appliquer le binning de couleurs.", it: "Colonna 'id' non trovata. Impossibile applicare il binning colori.", de: "Keine 'id'-Spalte gefunden. Farb-Binning kann nicht angewendet werden." },
   "relation.confirm.invalid_regex": { pt: "Expressão regular inválida:", en: "Invalid regular expression:", es: "Expresión regular inválida:", fr: "Expression régulière invalide :", it: "Espressione regolare non valida:", de: "Ungültiger regulärer Ausdruck:" },
   "relation.confirm.no_id_persist": { pt: "Coluna 'id' não encontrada. Não é possível persistir a cor.", en: "No 'id' column found. Cannot persist color.", es: "Columna 'id' no encontrada. No se puede persistir el color.", fr: "Colonne 'id' introuvable. Impossible de persister la couleur.", it: "Colonna 'id' non trovata. Impossibile persistere il colore.", de: "Keine 'id'-Spalte gefunden. Farbe kann nicht gespeichert werden." },
-  "relation.confirm.tsne_slow": { pt: "Tem {count} linhas. t-SNE com mais de {max} pontos pode ser lento e bloquear o browser. Continuar?", en: "You have {count} rows. t-SNE with more than {max} points may be slow and freeze the browser. Continue anyway?", es: "Tiene {count} filas. t-SNE con más de {max} puntos puede ser lento y congelar el navegador. ¿Continuar?", fr: "Vous avez {count} lignes. t-SNE avec plus de {max} points peut être lent et geler le navigateur. Continuer ?", it: "Hai {count} righe. t-SNE con più di {max} punti potrebbe essere lento e bloccare il browser. Continuare?", de: "Sie haben {count} Zeilen. t-SNE mit mehr als {max} Punkten kann langsam sein und den Browser einfrieren. Trotzdem fortfahren?" },
   "relation.confirm.no_clustering_cols": { pt: "Sem colunas adequadas para clustering", en: "No suitable columns for clustering", es: "Sin columnas adecuadas para clustering", fr: "Aucune colonne adaptée pour le clustering", it: "Nessuna colonna adatta per il clustering", de: "Keine geeigneten Spalten für Clustering" },
   "relation.confirm.delete_column": { pt: "Eliminar a coluna \"{name}\"? Todos os dados desta coluna serão perdidos.", en: "Delete column \"{name}\"? All data in this column will be lost.", es: "¿Eliminar la columna \"{name}\"? Todos los datos de esta columna se perderán.", fr: "Supprimer la colonne \"{name}\" ? Toutes les données de cette colonne seront perdues.", it: "Eliminare la colonna \"{name}\"? Tutti i dati in questa colonna andranno persi.", de: "Spalte \"{name}\" löschen? Alle Daten in dieser Spalte gehen verloren." },
   "relation.confirm.view_replace": { pt: "A vista \"{name}\" já existe. Substituir?", en: "View \"{name}\" already exists. Replace?", es: "La vista \"{name}\" ya existe. ¿Reemplazar?", fr: "La vue \"{name}\" existe déjà. Remplacer ?", it: "La vista \"{name}\" esiste già. Sostituire?", de: "Die Ansicht \"{name}\" existiert bereits. Ersetzen?" },
@@ -618,12 +569,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.saved.delete_title": { pt: "Eliminar", en: "Delete", es: "Eliminar", fr: "Supprimer", it: "Elimina", de: "Löschen" },
 
   // ─── STRUCTURE VIEW ───────────────────────────────────────
-  "relation.structure.new_column": { pt: "+ Nova Coluna", en: "+ New Column", es: "+ Nueva Columna", fr: "+ Nouvelle Colonne", it: "+ Nuova Colonna", de: "+ Neue Spalte" },
-  "relation.structure.column_name_prompt": { pt: "Nome da coluna:", en: "Column name:", es: "Nombre de la columna:", fr: "Nom de la colonne :", it: "Nome della colonna:", de: "Spaltenname:" },
-  "relation.structure.delete_column": { pt: "Eliminar Coluna", en: "Delete Column", es: "Eliminar Columna", fr: "Supprimer la Colonne", it: "Elimina Colonna", de: "Spalte löschen" },
-  "relation.structure.cancel_edit": { pt: "Cancelar Edição", en: "Cancel Edit", es: "Cancelar Edición", fr: "Annuler l'Édition", it: "Annulla Modifica", de: "Bearbeitung abbrechen" },
-  "relation.structure.apply_all": { pt: "Aplicar Todas as Alterações", en: "Apply All Changes", es: "Aplicar Todos los Cambios", fr: "Appliquer Toutes les Modifications", it: "Applica Tutte le Modifiche", de: "Alle Änderungen anwenden" },
-  "relation.structure.cancel_all": { pt: "Cancelar Tudo", en: "Cancel All", es: "Cancelar Todo", fr: "Tout Annuler", it: "Annulla Tutto", de: "Alles abbrechen" },
   "relation.structure.convert_to_att": { pt: "Converter para Objeto Att", en: "Convert to Att Object", es: "Convertir a Objeto Att", fr: "Convertir en Objet Att", it: "Converti in Oggetto Att", de: "In Att-Objekt konvertieren" },
   "relation.structure.options_label": { pt: "Opções (chave + rótulo)", en: "Options (key + label)", es: "Opciones (clave + etiqueta)", fr: "Options (clé + libellé)", it: "Opzioni (chiave + etichetta)", de: "Optionen (Schlüssel + Bezeichnung)" },
   "relation.structure.conversion_impossible": { pt: "Conversão não possível. Os dados serão definidos como nulo.", en: "Conversion not possible. Existing data will be set to null.", es: "Conversión no posible. Los datos se establecerán como nulo.", fr: "Conversion impossible. Les données seront définies comme nulles.", it: "Conversione non possibile. I dati saranno impostati a nullo.", de: "Konvertierung nicht möglich. Daten werden auf null gesetzt." },
@@ -631,7 +576,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.structure.conversion_lossless": { pt: "Conversão sem perdas.", en: "Lossless conversion.", es: "Conversión sin pérdidas.", fr: "Conversion sans perte.", it: "Conversione senza perdite.", de: "Verlustfreie Konvertierung." },
 
   // ─── AI VIEW ──────────────────────────────────────────────
-  "relation.ai.placeholder": { pt: "Faça uma pergunta sobre os seus dados...", en: "Ask a question about your data...", es: "Haga una pregunta sobre sus datos...", fr: "Posez une question sur vos données...", it: "Fai una domanda sui tuoi dati...", de: "Stellen Sie eine Frage zu Ihren Daten..." },
   "relation.ai.no_data": { pt: "Não existem dados para analisar com IA.", en: "No data available for AI analysis.", es: "No hay datos para analizar con IA.", fr: "Aucune donnée disponible pour l'analyse IA.", it: "Nessun dato disponibile per l'analisi IA.", de: "Keine Daten für KI-Analyse verfügbar." },
   "relation.ai.analyzing": { pt: "A analisar...", en: "Analyzing...", es: "Analizando...", fr: "Analyse en cours...", it: "Analisi in corso...", de: "Analyse läuft..." },
   "relation.ai.voice_input": { pt: "Entrada por voz", en: "Voice input", es: "Entrada por voz", fr: "Saisie vocale", it: "Input vocale", de: "Spracheingabe" },
@@ -763,7 +707,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.analysis.help_auto_categorical": { pt: "Um ou ambos categóricos → V de Cramér", en: "Either categorical → Cramér's V", es: "Uno o ambos categóricos → V de Cramér", fr: "L'un ou l'autre catégoriel → V de Cramér", it: "Uno o entrambi categorici → V di Cramér", de: "Einer oder beide kategorial → Cramérs V" },
 
   // ─── CARDS VIEW ───────────────────────────────────────────
-  "relation.cards.no_data": { pt: "Não existem dados para mostrar na vista de cards.", en: "No data to display in cards view.", es: "No hay datos para mostrar en la vista de tarjetas.", fr: "Aucune donnée à afficher dans la vue cartes.", it: "Nessun dato da visualizzare nella vista schede.", de: "Keine Daten in der Kartenansicht anzuzeigen." },
 
   // ─── VIEW TABS ────────────────────────────────────────────
   "relation.view.table": { pt: "Tabela", en: "Table", es: "Tabla", fr: "Tableau", it: "Tabella", de: "Tabelle" },
@@ -1003,7 +946,6 @@ window.RELATION_TRANSLATIONS = {
   "relation.options_source.external": { pt: "Fonte externa", en: "External source", es: "Fuente externa", fr: "Source externe", it: "Fonte esterna", de: "Externe Quelle" },
   "relation.options_source.entity": { pt: "Tipo de fonte", en: "Source type", es: "Tipo de fuente", fr: "Type de source", it: "Tipo di fonte", de: "Quellentyp" },
   "relation.options_source.name": { pt: "Nome do conjunto", en: "Option set name", es: "Nombre del conjunto", fr: "Nom de l'ensemble", it: "Nome del set", de: "Optionssatzname" },
-  "relation.options_source.not_found": { pt: "Conjunto de opções não encontrado", en: "Option set not found", es: "Conjunto de opciones no encontrado", fr: "Ensemble d'options non trouvé", it: "Set di opzioni non trovato", de: "Optionssatz nicht gefunden" },
 
   // Import specific
   "relation.import.generic_template": { pt: "Genérico (default)", en: "Generic (default)", es: "Genérico (predeterminado)", fr: "Générique (par défaut)", it: "Generico (predefinito)", de: "Standard (Standard)" },
