@@ -91,7 +91,9 @@
     "drizzle-kit": "^0.31.4",
     "esbuild": "^0.25.0",
     "jsdom": "^29.1.1",
+    "pdfjs-dist": "^5.6.205",
     "postcss": "^8.5.6",
+    "puppeteer-core": "^24.43.1",
     "vite": "^7.1.9"
   },
   "optionalDependencies": {
