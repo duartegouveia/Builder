@@ -454,3 +454,140 @@ for (const [outerKind, innerKind] of [
     );
   });
 }
+
+/* ------------------------------------------------------------------ *
+ * A field whose showhide rule depends on a column INSIDE a hidden
+ * section.
+ *
+ * Layout:
+ *   - `trigger` (column A) lives inside a `section` container governed
+ *     by its own rule keyed on `type` (visible only when
+ *     type === 'advanced'). So when type !== 'advanced' the whole
+ *     section — and the only rendered control for `trigger` — is hidden.
+ *   - `secret` (field B) is a top-level field whose own rule keys off
+ *     `trigger` (visible only when trigger === 'yes').
+ *
+ * DOCUMENTED / INTENDED BEHAVIOR: a field's showhide rule evaluates
+ * against the *value* of its source column, independent of whether that
+ * source column is itself visible. `makeDomResolver` reads `trigger`'s
+ * control straight out of the DOM — the control still exists even when
+ * its containing section is rule-hidden — so B's visibility tracks A's
+ * underlying value, NOT A's on-screen visibility.
+ *
+ * Concretely, with trigger === 'yes':
+ *   - type === 'advanced' (A's section shown):  A prints, B prints.
+ *   - type !== 'advanced' (A's section hidden): A does NOT print, yet B
+ *     STILL prints, because the resolver read trigger === 'yes' from the
+ *     hidden control.
+ * And with trigger === 'no', B is hidden in BOTH cases — proving the
+ * decision is value-driven, not visibility-driven.
+ *
+ * These assertions lock in that contract so a future change to value
+ * resolution (e.g. treating a value inside a hidden section as absent)
+ * cannot silently flip B's print visibility unnoticed.
+ * ------------------------------------------------------------------ */
+function makeDependsOnHiddenSectionState(typeValue, triggerValue) {
+  const sectionAtt = {
+    attribute_kind: ['group'],
+    label: 'Section',
+    show_label: true,
+    showhide: { is_show: true, conditions_and: [{ column: 'type', value: ['advanced'] }] },
+  };
+  sectionAtt.group = { dynamic_items: ['trigger'] };
+
+  return {
+    columnNames: ['name', 'trigger', 'section', 'secret', 'type'],
+    columnTypes: ['string', 'string', 'group', 'string', 'string'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      // Column A: only ever rendered inside the (possibly hidden) section.
+      { attribute_kind: ['string'], label: 'Trigger', in_group: 'section' },
+      sectionAtt,
+      // Field B: top-level, rule keyed on the in-section column A.
+      {
+        attribute_kind: ['string'],
+        label: 'Secret',
+        showhide: { is_show: true, conditions_and: [{ column: 'trigger', value: ['yes'] }] },
+      },
+      { attribute_kind: ['string'], label: 'Type' },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'People',
+      items: [['Acme', triggerValue, null, 'B-SECRET-VALUE', typeValue]],
+    },
+  };
+}
+
+test('B prints when its source A is visible and A === the matching value', async () => {
+  // type === 'advanced' → A's section is shown; trigger === 'yes' → B shows.
+  const st = makeDependsOnHiddenSectionState('advanced', 'yes');
+  const { printedHtml, dialog } = await runPrint(st);
+
+  assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+  assert.match(printedHtml, /Trigger/, 'the source column A is in a shown section, so it prints');
+  assert.match(
+    printedHtml,
+    /B-SECRET-VALUE/,
+    'B is visible because its source A === "yes"',
+  );
+
+  // The section was shown, so nothing is conditionally hidden.
+  assert.equal(
+    dialog.querySelector('.row-field-conditionally-hidden'),
+    null,
+    'no field is conditionally hidden when both the section and B are visible',
+  );
+});
+
+test('B STILL prints when A === the matching value but A lives in a HIDDEN section', async () => {
+  // type !== 'advanced' → A's section is hidden (A does not print), but the
+  // resolver still reads trigger === 'yes' from the hidden control, so B shows.
+  const st = makeDependsOnHiddenSectionState('basic', 'yes');
+  const { printedHtml, dialog } = await runPrint(st);
+
+  assert.match(printedHtml, /Acme/, 'a visible top-level field still prints');
+  assert.doesNotMatch(
+    printedHtml,
+    /Trigger/,
+    'the source column A lives in a hidden section, so A itself does NOT print',
+  );
+  assert.match(
+    printedHtml,
+    /B-SECRET-VALUE/,
+    'B STILL prints: its rule reads A\'s underlying value, not A\'s visibility',
+  );
+  assert.doesNotMatch(
+    printedHtml,
+    /row-field-conditionally-hidden/,
+    'no conditionally-hidden wrappers survive into the print HTML',
+  );
+
+  // Sanity: the live dialog hid the section (proving A was rendered then hidden),
+  // but B was NOT marked hidden — its rule was satisfied by A's hidden value.
+  const hiddenWrapper = dialog.querySelector('.row-field-conditionally-hidden');
+  assert.ok(hiddenWrapper, 'the live dialog marked A\'s section conditionally hidden');
+  const bWrapper = dialog.querySelector('[data-field-col="3"]');
+  assert.ok(bWrapper, 'field B is present in the live dialog');
+  assert.equal(
+    bWrapper.classList.contains('row-field-conditionally-hidden'),
+    false,
+    'field B is NOT conditionally hidden — its source value satisfied the rule',
+  );
+});
+
+test('B is hidden in BOTH cases when A !== the matching value (value-driven, not visibility-driven)', async () => {
+  // trigger === 'no' → B's rule fails regardless of A's section visibility.
+  for (const typeValue of ['advanced', 'basic']) {
+    const st = makeDependsOnHiddenSectionState(typeValue, 'no');
+    const { printedHtml } = await runPrint(st);
+
+    assert.match(printedHtml, /Acme/, `top-level field prints (type=${typeValue})`);
+    assert.doesNotMatch(
+      printedHtml,
+      /B-SECRET-VALUE/,
+      `B must NOT print when its source A === "no" (type=${typeValue})`,
+    );
+  }
+});
