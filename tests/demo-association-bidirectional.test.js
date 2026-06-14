@@ -81,6 +81,23 @@ function assocAtt(counterpartEntity, counterpartAtt) {
   };
 }
 
+/**
+ * Builds a multi-link association attribute with explicit cardinality bounds.
+ * `cardMax === null` means unbounded (the demo generator caps the draw itself).
+ */
+function multiAssocAtt(counterpartEntity, counterpartAtt, cardMin, cardMax) {
+  return {
+    attribute_kind: ['association'],
+    association: {
+      cardinality_min: cardMin,
+      cardinality_max: cardMax,
+      counterparts: [
+        { counterpart_entity: counterpartEntity, counterpart_association_att: counterpartAtt }
+      ]
+    }
+  };
+}
+
 /** Builds a state for the source entity "Person" with one association column. */
 function makePersonState(att) {
   const relation = {
@@ -284,5 +301,97 @@ test('generateDemoDataForEntity populates the forward association cell with vali
       assert.ok(validIds.has(String(item[idx.foreignKey])),
         'foreign key references a real loaded Project record');
     }
+  }
+});
+
+test('generateDemoDataForEntity draws distinct, in-bounds links for a multi-counterpart association', () => {
+  // Counterpart entity with plenty of candidates so the fixed cardinality, not
+  // the supply, bounds the draw — mirrors the multi-target pointer coverage.
+  const projectBackAtt = assocAtt('Person', 'projects');
+  const project = makeProjectEntity(projectBackAtt, [10, 20, 30, 40, 50, 60]);
+  registry = { Project: project };
+  const validIds = new Set(['10', '20', '30', '40', '50', '60']);
+
+  // cardinality_min === cardinality_max === 3 → each cell links exactly three records.
+  const personAtt = multiAssocAtt('Project', 'members', 3, 3);
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 25);
+
+  for (const row of rows) {
+    const fwd = row[1];
+    assert.ok(fwd && fwd.pot === 'relation', 'forward association cell is a relation');
+    assert.ok(Array.isArray(fwd.items), 'forward cell carries an items array');
+    assert.equal(fwd.items.length, 3,
+      'multi-counterpart association honors the fixed cardinality (3 links)');
+
+    const idx = getAssociationColumnIndices(fwd);
+    const fks = fwd.items.map(item => String(item[idx.foreignKey]));
+
+    for (const item of fwd.items) {
+      assert.equal(item[idx.entity], 'Project', 'every link points at the Project entity');
+    }
+    for (const fk of fks) {
+      assert.ok(validIds.has(fk), 'every foreign key references a real loaded Project record');
+    }
+    assert.equal(new Set(fks).size, fks.length,
+      'no duplicate references within a single association cell');
+  }
+});
+
+test('generateDemoDataForEntity caps an unbounded association at the available candidates without duplicates', () => {
+  // cardinality_max null (unbounded) with many candidates: the generator caps the
+  // draw itself; links must still be distinct and reference real loaded records.
+  const projectBackAtt = assocAtt('Person', 'projects');
+  const project = makeProjectEntity(projectBackAtt, [1, 2, 3, 4, 5, 6, 7, 8]);
+  registry = { Project: project };
+  const validIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
+
+  const personAtt = multiAssocAtt('Project', 'members', 0, null);
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 40);
+
+  for (const row of rows) {
+    const fwd = row[1];
+    assert.ok(fwd && fwd.pot === 'relation', 'forward association cell is a relation');
+    assert.ok(fwd.items.length >= 1, 'at least one link generated when candidates exist');
+    assert.ok(fwd.items.length <= validIds.size,
+      'never links more records than exist as candidates');
+
+    const idx = getAssociationColumnIndices(fwd);
+    const fks = fwd.items.map(item => String(item[idx.foreignKey]));
+    for (const fk of fks) {
+      assert.ok(validIds.has(fk), 'every foreign key references a real loaded Project record');
+    }
+    assert.equal(new Set(fks).size, fks.length,
+      'no duplicate references within an unbounded association cell');
+  }
+});
+
+test('generateDemoDataForEntity respects cardinality_min for a multi-counterpart association', () => {
+  // Enough candidates that the minimum is always satisfiable.
+  const projectBackAtt = assocAtt('Person', 'projects');
+  const project = makeProjectEntity(projectBackAtt, [1, 2, 3, 4, 5, 6, 7, 8]);
+  registry = { Project: project };
+  const validIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
+
+  // cardinality_min 2, cardinality_max 5 → counts vary, but never below 2 / above 5.
+  const personAtt = multiAssocAtt('Project', 'members', 2, 5);
+  const st = makePersonState(personAtt);
+  const rows = generateDemoDataForEntity(st, 40);
+
+  for (const row of rows) {
+    const fwd = row[1];
+    assert.ok(fwd && fwd.pot === 'relation', 'forward association cell is a relation');
+    assert.ok(fwd.items.length >= 2,
+      'at least cardinality_min links are generated when enough candidates exist');
+    assert.ok(fwd.items.length <= 5, 'never exceeds cardinality_max');
+
+    const idx = getAssociationColumnIndices(fwd);
+    const fks = fwd.items.map(item => String(item[idx.foreignKey]));
+    for (const fk of fks) {
+      assert.ok(validIds.has(fk), 'every foreign key references a real loaded Project record');
+    }
+    assert.equal(new Set(fks).size, fks.length,
+      'no duplicate references within a single association cell');
   }
 });
