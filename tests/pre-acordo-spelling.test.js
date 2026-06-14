@@ -52,6 +52,11 @@ const PRE_ACORDO = [
   { re: /\bdirect[oa]s?\b/i, modern: 'direto / direta' },
   { re: /objectiv[oa]s?/i, modern: 'objetivo / objetiva' },
   { re: /\baspect[oa]s?\b/i, modern: 'aspeto / aspetos' },
+  { re: /\bacç(ão|ões)\b/i, modern: 'ação / ações' },
+  { re: /\bexact\w*/i, modern: 'exato… (exato, exata, exatamente, exatidão)' },
+  { re: /\bafect\w*/i, modern: 'afet… (afetar, afetado, afeta)' },
+  { re: /óptic\w*/i, modern: 'ótica / ótico' },
+  { re: /\bbaptis\w*/i, modern: 'batis… (batismo, batizar)' },
 ];
 
 /**
