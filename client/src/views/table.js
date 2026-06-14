@@ -106,10 +106,17 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   // Update group-by panel
   renderGroupByPanel(st);
   
-  // Get container - from instance container or global DOM
-  const container = st.container 
-    ? st.container.querySelector('.relation-table-container')
-    : el('.relation-table-container');
+  // Get container - from instance container or global DOM. The Spreadsheet view
+  // reuses this exact grid machinery (sort/filter/group/resize/footer), so it
+  // points renderTable at its own container + flags the table as a spreadsheet
+  // via st._gridRenderOpts; everything spreadsheet-specific (column letters, A1/
+  // L#C# addresses, row numbers in sort order, formula bar, range selection) is
+  // layered on as DOM decoration afterwards by views/spreadsheet.js.
+  const gridOpts = st._gridRenderOpts || null;
+  const containerSelector = (gridOpts && gridOpts.containerSelector) || '.relation-table-container';
+  const container = st.container
+    ? st.container.querySelector(containerSelector)
+    : el(containerSelector);
   
   if (!container) return;
   container.innerHTML = '';
@@ -139,6 +146,9 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   
   const table = document.createElement('table');
   table.className = 'relation-table';
+  if (gridOpts && gridOpts.spreadsheet) {
+    table.classList.add('spreadsheet-table');
+  }
   if (!st.rel_options.editable) {
     table.classList.add('relation-table-readonly');
   }
@@ -634,6 +644,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     visibleColIndices.forEach((colIdx) => {
       if (getGroupByColumns(st).includes(colIdx)) return;
       const td = document.createElement('td');
+      td.dataset.col = colIdx;
       const type = st.columnTypes[colIdx];
       const colAtt = getAtt(st, colIdx);
       const isHiddenId = type === 'id' && !st.rel_options.show_id;

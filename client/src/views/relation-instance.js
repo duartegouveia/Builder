@@ -43,6 +43,7 @@
   import { stripBase64FromFileColumns } from './clustering.js';
   import { renderStructure } from './structure.js';
   import { renderTable } from './table.js';
+  import { renderSpreadsheet } from './spreadsheet.js';
 
   /** @type {Object} Dependency-injection container populated by setRelationInstanceDeps. */
   let _deps = {};
@@ -233,8 +234,9 @@ export function initRelationInstance(container, relationData, options = {}) {
   // Build always-visible options select and search input
   const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(instanceState.rel_options);
   const hasCardsView = viewOptions.some(v => v.toLowerCase() === 'cards');
-  const showSearchAndActions = hasTableView || hasCardsView;
-  const searchActionsDisplay = (initialView === 'table' || initialView === 'cards') ? '' : 'display: none;';
+  const hasSpreadsheetView = viewOptions.some(v => v.toLowerCase() === 'spreadsheet');
+  const showSearchAndActions = hasTableView || hasCardsView || hasSpreadsheetView;
+  const searchActionsDisplay = (initialView === 'table' || initialView === 'cards' || initialView === 'spreadsheet') ? '' : 'display: none;';
   
   // Build search input HTML - always show for association nested relations even if no table/cards view
   const forceSearch = !!parentAssociation;
@@ -293,6 +295,14 @@ export function initRelationInstance(container, relationData, options = {}) {
       <div class="relation-table-container resizable">
         <p class="text-muted-foreground text-center py-8">Loading...</p>
         <div class="resize-handle" data-testid="resize-handle"></div>
+      </div>
+    </div>
+
+    <div class="view-spreadsheet view-content" style="display: none;">
+      <div class="spreadsheet-toolbar" data-testid="spreadsheet-toolbar"></div>
+      <div class="spreadsheet-table-container resizable">
+        <p class="text-muted-foreground text-center py-8">Loading...</p>
+        <div class="resize-handle" data-testid="resize-handle-spreadsheet"></div>
       </div>
     </div>
     
@@ -889,17 +899,24 @@ function initInstanceEventListeners(st) {
   }
   
   // Quick search input event listeners
+  // Re-renders whichever grid view is active so a quick-search filter takes
+  // effect immediately (table, cards or spreadsheet).
+  function rerenderInstanceView(state) {
+    const currentView = getCurrentView(state);
+    if (currentView === 'cards') {
+      renderCardsView(state);
+    } else if (currentView === 'spreadsheet') {
+      renderSpreadsheet(state);
+    } else if (currentView === 'table') {
+      renderTable(state);
+    }
+  }
   const searchInput = container.querySelector('.quick-search-input');
   const clearBtn = container.querySelector('.quick-search-clear');
   if (searchInput && clearBtn) {
     searchInput.addEventListener('input', (e) => {
       applyQuickSearch(st, e.target.value);
-      const currentView = getCurrentView(st);
-      if (currentView === 'table') {
-        renderTable(st);
-      } else if (currentView === 'cards') {
-        renderCardsView(st);
-      }
+      rerenderInstanceView(st);
       clearBtn.style.display = e.target.value ? 'block' : 'none';
     });
     
@@ -907,12 +924,7 @@ function initInstanceEventListeners(st) {
       searchInput.value = '';
       clearBtn.style.display = 'none';
       applyQuickSearch(st, '');
-      const currentView = getCurrentView(st);
-      if (currentView === 'table') {
-        renderTable(st);
-      } else if (currentView === 'cards') {
-        renderCardsView(st);
-      }
+      rerenderInstanceView(st);
     });
   }
 }
@@ -949,7 +961,7 @@ export function switchViewForInstance(st, view) {
   }
   
   // Show/hide search and actions based on view (only visible for table/cards)
-  const isTableOrCards = view === 'table' || view === 'cards';
+  const isTableOrCards = view === 'table' || view === 'cards' || view === 'spreadsheet';
   const searchWrapper = container.querySelector('.quick-search-wrapper');
   const actionsWrapper = container.querySelector('.always-visible-wrapper');
   const saWrapper = container.querySelector('.superadmin-options-wrapper');
@@ -966,6 +978,8 @@ export function switchViewForInstance(st, view) {
   // Render the view - use parametrized functions
   if (view === 'table') {
     renderTable(st);
+  } else if (view === 'spreadsheet') {
+    renderSpreadsheet(st);
   } else if (view === 'cards') {
     renderCardsView(st);
   } else if (view === 'pivot') {

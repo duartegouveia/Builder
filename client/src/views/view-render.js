@@ -24,6 +24,7 @@ import { closeAllMenus } from '../ui/column-menu.js';
 import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from '../ui/keyboard-help-tooltip.js';
 import { renderCardsView } from './cards.js';
 import { renderTable } from './table.js';
+import { renderSpreadsheet } from './spreadsheet.js';
 import { initPivotConfig } from './pivot.js';
 import { initCorrelationConfig } from './correlation.js';
 import { initMatrixView, initMultivariateView } from './matrix.js';
@@ -106,9 +107,10 @@ export function renderViewTabs() {
   // Create right section for search, always-visible options and help badge
   const hasTableView = viewOptions.some(v => v.toLowerCase() === 'table');
   const hasCardsView = viewOptions.some(v => v.toLowerCase() === 'cards');
-  const showSearchAndActions = hasTableView || hasCardsView;
+  const hasSpreadsheetView = viewOptions.some(v => v.toLowerCase() === 'spreadsheet');
+  const showSearchAndActions = hasTableView || hasCardsView || hasSpreadsheetView;
   const initialView = viewOptions[0]?.toLowerCase() || 'table';
-  const searchActionsDisplay = (initialView === 'table' || initialView === 'cards') ? '' : 'display: none;';
+  const searchActionsDisplay = (initialView === 'table' || initialView === 'cards' || initialView === 'spreadsheet') ? '' : 'display: none;';
   
   const tabsRight = document.createElement('div');
   tabsRight.className = 'view-tabs-right';
@@ -143,6 +145,8 @@ export function renderViewTabs() {
       const currentView = getCurrentView(state);
       if (currentView === 'cards') {
         renderCardsView(state);
+      } else if (currentView === 'spreadsheet') {
+        renderSpreadsheet(state);
       } else {
         renderTable(state);
       }
@@ -156,6 +160,8 @@ export function renderViewTabs() {
       const currentView = getCurrentView(state);
       if (currentView === 'cards') {
         renderCardsView(state);
+      } else if (currentView === 'spreadsheet') {
+        renderSpreadsheet(state);
       } else {
         renderTable(state);
       }
@@ -314,7 +320,7 @@ export function switchView(viewName) {
   });
   
   // Show/hide search, new button, actions and help badge based on view (only for table/cards)
-  const isTableOrCards = viewName === 'table' || viewName === 'cards';
+  const isTableOrCards = viewName === 'table' || viewName === 'cards' || viewName === 'spreadsheet';
   const helpBadge = elMain('.keyboard-help-badge');
   if (helpBadge) {
     helpBadge.style.display = viewName === 'table' ? '' : 'none';
@@ -340,6 +346,8 @@ export function switchView(viewName) {
   // Render specific view content
   if (viewName === 'cards') {
     renderCardsView();
+  } else if (viewName === 'spreadsheet') {
+    renderSpreadsheet(state);
   } else if (viewName === 'pivot') {
     initPivotConfig();
   } else if (viewName === 'analysis') {

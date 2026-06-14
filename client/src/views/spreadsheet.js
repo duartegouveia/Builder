@@ -1,0 +1,726 @@
+/**
+ * @module views/spreadsheet
+ * @description The "Folha de Cálculo" (Spreadsheet) view for the Relation Builder.
+ *
+ * This view deliberately REUSES the Table view's rendering machinery
+ * ({@link module:views/table.renderTable}) — sorting, filtering, grouping, column
+ * resize, footer totals and pagination all come for free by pointing renderTable
+ * at the spreadsheet container (`st._gridRenderOpts`). On top of that grid this
+ * module layers the spreadsheet ergonomics:
+ *
+ *   - A column-letter header row (A, B, C ...) and row numbers that follow the
+ *     CURRENT SORT ORDER (so A1 references line up with what the user sees).
+ *   - Dual cell addressing: A1 and L#C# (Linha/Coluna, R1C1-style), toggled in the
+ *     toolbar; every data cell carries both as `data-a1` / `data-lc`.
+ *   - A formula bar that, for a per-column formula column, edits the COLUMN formula
+ *     (auto-propagated to every row); for a plain editable cell, edits that cell.
+ *   - Range selection with keyboard + mouse, copy/paste as TSV (Excel-compatible).
+ *   - Inline edit with a popup (row dialog) fallback for non-scalar cells.
+ *   - "Add formula column" action.
+ *
+ * Per-column formulas live on the att's derived config (`mode:'spreadsheet'`); the
+ * engine ({@link module:core/spreadsheet-engine}) evaluates them, so computed cells
+ * are read-only in every view.
+ *
+ * Host-owned helpers are injected via {@link setSpreadsheetDeps} to avoid an import
+ * cycle with the relation-builder entry module.
+ */
+
+import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
+import { renderTable } from './table.js';
+import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset } from '../core/spreadsheet-engine.js';
+
+/** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
+let _deps = {};
+
+/**
+ * Injects host-owned dependencies.
+ * Expected: { getVisibleColumnIndices, getAtt, resolveDerivedCell, isDerivedColumn,
+ *   showToast, showRowEditDialog, addFormulaColumn, clearDerivedCache }.
+ * @param {Object} deps
+ */
+export function setSpreadsheetDeps(deps) {
+  _deps = { ..._deps, ...(deps || {}) };
+}
+
+/** @private i18n with pt/en fallback (modules pass fallbacks per project convention). */
+function t(key, fallback) {
+  const fn = (typeof window !== 'undefined' && window.t) ? window.t : null;
+  const v = fn ? fn(key) : null;
+  if (v && v !== key) return v;
+  return fallback != null ? fallback : key;
+}
+
+/** @private Scalar column types that support quick inline editing in the grid. */
+const INLINE_EDITABLE_TYPES = new Set([
+  'string', 'text', 'number', 'integer', 'float', 'decimal', 'currency',
+  'percent', 'date', 'datetime', 'time', 'email', 'url', 'phone', 'boolean', 'select'
+]);
+
+/** @private Resolves the spreadsheet root + scope element for a relation state. */
+function getScope(st) {
+  const root = st.container
+    ? st.container.querySelector('.view-spreadsheet')
+    : document.querySelector('.view-spreadsheet');
+  return root || null;
+}
+
+/**
+ * Renders the Spreadsheet view: draws the reused grid into the spreadsheet
+ * container, then decorates it (letters, row numbers, addresses, selection) and
+ * (re)builds the toolbar / formula bar.
+ * @param {Object} [st=state] - Relation state.
+ */
+export function renderSpreadsheet(st = state) {
+  const root = getScope(st);
+  if (!root) return;
+
+  st._ssNotation = st._ssNotation || 'a1';
+  if (!st._ssSel) st._ssSel = null;
+
+  // Render the grid into the spreadsheet container using the shared table engine.
+  const prevOpts = st._gridRenderOpts;
+  st._gridRenderOpts = { containerSelector: '.spreadsheet-table-container', spreadsheet: true };
+  try {
+    renderTable(st);
+  } finally {
+    st._gridRenderOpts = prevOpts || null;
+  }
+
+  decorateGrid(st, root);
+  renderToolbar(st, root);
+  applySelectionStyles(st, root);
+  wireClipboard(st);
+}
+
+/**
+ * @private Adds the column-letter header row, row numbers (sort order) and per-cell
+ * A1 / L#C# addresses, and attaches selection + edit handlers (event-delegated).
+ */
+function decorateGrid(st, root) {
+  const table = root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (!table) return;
+
+  const thead = table.querySelector('thead');
+  const headerRow = thead ? thead.querySelector('tr') : null;
+  if (!headerRow) return;
+
+  // Force the index (row-number) column visible — the spreadsheet always needs it.
+  headerRow.querySelectorAll('.relation-th-index.hidden').forEach((th) => th.classList.remove('hidden'));
+
+  // Build (or rebuild) the column-letter row.
+  const existingLetterRow = thead.querySelector('.ss-letter-row');
+  if (existingLetterRow) existingLetterRow.remove();
+  const letterRow = document.createElement('tr');
+  letterRow.className = 'ss-letter-row';
+  let letterIdx = 0;
+  Array.from(headerRow.children).forEach((th) => {
+    const cell = document.createElement('th');
+    if (th.classList.contains('relation-th-sortable')) {
+      letterIdx += 1;
+      cell.className = 'ss-col-letter' + (th.classList.contains('hidden') ? ' hidden' : '');
+      cell.textContent = columnNumberToLetter(letterIdx);
+      cell.dataset.ssCol = letterIdx;
+    } else {
+      cell.className = 'ss-corner';
+    }
+    letterRow.appendChild(cell);
+  });
+  thead.insertBefore(letterRow, headerRow);
+
+  // Row numbers (current sort-order position) + per-cell addresses.
+  const tbody = table.querySelector('tbody');
+  if (tbody) {
+    const start = pageRowOffset(getPageSize(st), getCurrentPage(st));
+    const rows = Array.from(tbody.querySelectorAll(':scope > tr')).filter((tr) => tr.dataset.rowIdx !== undefined);
+    const heights = getRowHeights(st);
+    const formats = getCellFormats(st);
+    rows.forEach((tr, i) => {
+      const R = start + i + 1;
+      const rowIdx = parseInt(tr.dataset.rowIdx, 10);
+      tr.dataset.ssRow = R;
+      const idxTd = tr.querySelector('.relation-td-index');
+      if (idxTd) {
+        idxTd.classList.remove('hidden');
+        idxTd.textContent = R;
+        // Row-resize handle (heights persist per relation row in view state).
+        const handle = document.createElement('div');
+        handle.className = 'ss-row-resize';
+        handle.dataset.testid = `ss-row-resize-${rowIdx}`;
+        handle.addEventListener('mousedown', (e) => startRowResize(e, st, tr, rowIdx));
+        idxTd.appendChild(handle);
+      }
+      if (heights[rowIdx]) tr.style.height = heights[rowIdx] + 'px';
+      let C = 0;
+      tr.querySelectorAll('td[data-col]').forEach((td) => {
+        C += 1;
+        const colIdx = parseInt(td.dataset.col, 10);
+        td.dataset.ssRow = R;
+        td.dataset.ssCol = C;
+        td.dataset.a1 = cellToA1(R, C);
+        td.dataset.lc = cellToLC(R, C);
+        td.classList.add('ss-cell');
+        td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
+        applyCellFormat(st, td, formats[rowIdx + ':' + colIdx]);
+      });
+    });
+  }
+
+  wireGridInteractions(st, table);
+}
+
+/**
+ * @private Wires mouse selection + double-click edit on the grid (event-delegated,
+ * re-bound each render since the table DOM is rebuilt).
+ */
+function wireGridInteractions(st, table) {
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return;
+
+  let dragging = false;
+
+  tbody.addEventListener('mousedown', (e) => {
+    const td = e.target.closest('td.ss-cell');
+    if (!td) return;
+    const r = parseInt(td.dataset.ssRow, 10);
+    const c = parseInt(td.dataset.ssCol, 10);
+    if (e.shiftKey && st._ssSel) {
+      st._ssSel.r2 = r;
+      st._ssSel.c2 = c;
+    } else {
+      st._ssSel = { r1: r, c1: c, r2: r, c2: c };
+    }
+    st._ssActive = { r, c, rowIdx: parseInt(td.closest('tr').dataset.rowIdx, 10), colIdx: parseInt(td.dataset.col, 10) };
+    dragging = true;
+    applySelectionStyles(st, getScope(st));
+    refreshFormulaBar(st, getScope(st));
+  });
+
+  tbody.addEventListener('mouseover', (e) => {
+    if (!dragging || !st._ssSel) return;
+    const td = e.target.closest('td.ss-cell');
+    if (!td) return;
+    st._ssSel.r2 = parseInt(td.dataset.ssRow, 10);
+    st._ssSel.c2 = parseInt(td.dataset.ssCol, 10);
+    applySelectionStyles(st, getScope(st));
+  });
+
+  const stopDrag = () => { dragging = false; };
+  tbody.addEventListener('mouseup', stopDrag);
+  if (typeof document !== 'undefined') document.addEventListener('mouseup', stopDrag);
+
+  tbody.addEventListener('dblclick', (e) => {
+    const td = e.target.closest('td.ss-cell');
+    if (!td) return;
+    beginCellEdit(st, td);
+  });
+}
+
+/** @private Live (persisted) per-row heights, keyed by relation rowIdx. */
+function getRowHeights(st) {
+  const ui = getUiState(st);
+  if (!ui.ssRowHeights || typeof ui.ssRowHeights !== 'object') ui.ssRowHeights = {};
+  return ui.ssRowHeights;
+}
+
+/** @private Live (persisted) per-cell formats, keyed by "rowIdx:colIdx". */
+function getCellFormats(st) {
+  const ui = getUiState(st);
+  if (!ui.ssFormats || typeof ui.ssFormats !== 'object') ui.ssFormats = {};
+  return ui.ssFormats;
+}
+
+/**
+ * @private Merges `patch` into the stored format of every cell in the current
+ * selection (or the active cell). `patch === null` clears the format. Persists
+ * into the saved view state and re-decorates so the change is immediate.
+ */
+function applyFormatToSelection(st, root, patch) {
+  const table = root && root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (!table) return;
+  const sel = st._ssSel;
+  const formats = getCellFormats(st);
+  const cells = [];
+  if (sel) {
+    const rLo = Math.min(sel.r1, sel.r2), rHi = Math.max(sel.r1, sel.r2);
+    const cLo = Math.min(sel.c1, sel.c2), cHi = Math.max(sel.c1, sel.c2);
+    table.querySelectorAll('td.ss-cell').forEach((td) => {
+      const r = parseInt(td.dataset.ssRow, 10);
+      const c = parseInt(td.dataset.ssCol, 10);
+      if (r >= rLo && r <= rHi && c >= cLo && c <= cHi) cells.push(td);
+    });
+  } else if (st._ssActive) {
+    const a = st._ssActive;
+    const td = cellNodeAt(st, a.r, a.c);
+    if (td) cells.push(td);
+  }
+  cells.forEach((td) => {
+    const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
+    const colIdx = parseInt(td.dataset.col, 10);
+    if (isNaN(rowIdx) || isNaN(colIdx)) return;
+    const key = rowIdx + ':' + colIdx;
+    if (patch === null) {
+      delete formats[key];
+    } else {
+      formats[key] = { ...(formats[key] || {}), ...patch };
+    }
+    applyCellFormat(st, td, formats[key]);
+  });
+}
+
+/**
+ * @private Applies a stored format descriptor to a cell <td>. Formatting is
+ * per-cell (matching Excel/Sheets semantics, where a single column can mix
+ * formatted and plain cells), persisted in uiState.ssFormats keyed by
+ * relationRowIdx:relationColIdx so it survives sort, paging and re-render.
+ * Conditional/column formatting is inherited for free from the reused Table
+ * renderer; this layer adds spreadsheet-only bold/italic/color/number formats.
+ */
+function applyCellFormat(st, td, fmt) {
+  td.classList.remove('ss-fmt-bold', 'ss-fmt-italic');
+  td.style.color = '';
+  td.style.backgroundColor = '';
+  td.style.textAlign = '';
+  // Restore any value we previously overwrote with a number format.
+  if (td.dataset.ssNumOrig !== undefined) {
+    td.textContent = td.dataset.ssNumOrig;
+    delete td.dataset.ssNumOrig;
+  }
+  if (!fmt) return;
+  if (fmt.bold) td.classList.add('ss-fmt-bold');
+  if (fmt.italic) td.classList.add('ss-fmt-italic');
+  if (fmt.color) td.style.color = fmt.color;
+  if (fmt.bg) td.style.backgroundColor = fmt.bg;
+  if (fmt.align) td.style.textAlign = fmt.align;
+  if (fmt.numFmt && st) {
+    const tr = td.closest('tr');
+    const rowIdx = tr ? parseInt(tr.dataset.rowIdx, 10) : NaN;
+    const colIdx = parseInt(td.dataset.col, 10);
+    if (!isNaN(rowIdx) && !isNaN(colIdx)) {
+      const formatted = formatNumberByFmt(getCellValue(st, rowIdx, colIdx), fmt.numFmt);
+      if (formatted !== null) {
+        td.dataset.ssNumOrig = td.textContent;
+        td.textContent = formatted;
+      }
+    }
+  }
+}
+
+/**
+ * @private Formats a numeric value for a spreadsheet number format token. Returns
+ * null when the value is not numeric (the cell's rendered text is then left as-is).
+ */
+function formatNumberByFmt(raw, numFmt) {
+  const n = typeof raw === 'number' ? raw : parseFloat(raw);
+  if (!isFinite(n)) return null;
+  switch (numFmt) {
+    case 'int': return String(Math.round(n));
+    case 'dec2': return n.toFixed(2);
+    case 'pct': return Math.round(n * 100) + '%';
+    case 'pct2': return (n * 100).toFixed(2) + '%';
+    default: return null;
+  }
+}
+
+/**
+ * @private Drag-to-resize one row's height; the height persists per relation row
+ * in the saved view state so it survives re-render, sort and pagination.
+ */
+function startRowResize(e, st, tr, rowIdx) {
+  e.preventDefault();
+  e.stopPropagation();
+  const heights = getRowHeights(st);
+  const startY = e.clientY;
+  const startH = tr.getBoundingClientRect().height || heights[rowIdx] || 24;
+  const onMove = (ev) => {
+    const h = Math.max(20, Math.round(startH + (ev.clientY - startY)));
+    heights[rowIdx] = h;
+    tr.style.height = h + 'px';
+  };
+  const onUp = () => {
+    if (typeof document === 'undefined') return;
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }
+}
+
+/**
+ * @private Highlights the current selection range + active cell.
+ */
+function applySelectionStyles(st, root) {
+  if (!root) return;
+  const table = root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (!table) return;
+  table.querySelectorAll('td.ss-selected, td.ss-active').forEach((td) => {
+    td.classList.remove('ss-selected', 'ss-active');
+  });
+  const sel = st._ssSel;
+  if (sel) {
+    const rMin = Math.min(sel.r1, sel.r2), rMax = Math.max(sel.r1, sel.r2);
+    const cMin = Math.min(sel.c1, sel.c2), cMax = Math.max(sel.c1, sel.c2);
+    table.querySelectorAll('td.ss-cell').forEach((td) => {
+      const r = parseInt(td.dataset.ssRow, 10);
+      const c = parseInt(td.dataset.ssCol, 10);
+      if (r >= rMin && r <= rMax && c >= cMin && c <= cMax) td.classList.add('ss-selected');
+    });
+  }
+  const act = st._ssActive;
+  if (act) {
+    const cell = table.querySelector(`td.ss-cell[data-ss-row="${act.r}"][data-ss-col="${act.c}"]`);
+    if (cell) cell.classList.add('ss-active');
+  }
+}
+
+/**
+ * @private (Re)builds the toolbar: cell reference, notation toggle, formula bar and
+ * the add-formula-column action.
+ */
+function renderToolbar(st, root) {
+  const toolbar = root.querySelector('.spreadsheet-toolbar');
+  if (!toolbar) return;
+  const notationLabel = st._ssNotation === 'lc'
+    ? t('relation.spreadsheet.notation_lc', 'R1C1')
+    : t('relation.spreadsheet.notation_a1', 'A1');
+  toolbar.innerHTML = `
+    <span class="ss-cell-ref" data-testid="text-ss-cellref">—</span>
+    <button class="ss-notation-toggle" data-testid="button-ss-notation" title="${t('relation.spreadsheet.notation', 'Notation')}">${notationLabel}</button>
+    <input type="text" class="ss-formula-input" data-testid="input-ss-formula"
+      placeholder="${t('relation.spreadsheet.formula_placeholder', 'Enter a value or =formula')}"
+      title="${t('relation.spreadsheet.formula_help', 'Use A1 or R1C1 references')}" />
+    <button class="ss-add-formula-col" data-testid="button-ss-add-formula" title="${t('relation.spreadsheet.add_formula_column', 'Add formula column')}">ƒ +</button>
+    <span class="ss-format-group">
+      <button class="ss-fmt-btn" data-fmt="bold" data-testid="button-ss-bold" title="${t('relation.spreadsheet.format_bold', 'Bold')}"><b>B</b></button>
+      <button class="ss-fmt-btn" data-fmt="italic" data-testid="button-ss-italic" title="${t('relation.spreadsheet.format_italic', 'Italic')}"><i>I</i></button>
+      <label class="ss-fmt-color" title="${t('relation.spreadsheet.format_text_color', 'Text color')}">A<input type="color" class="ss-fmt-text-color" data-testid="input-ss-text-color" value="#000000"></label>
+      <label class="ss-fmt-color" title="${t('relation.spreadsheet.format_fill_color', 'Fill color')}">▣<input type="color" class="ss-fmt-fill-color" data-testid="input-ss-fill-color" value="#ffff00"></label>
+      <select class="ss-fmt-num" data-testid="select-ss-numformat" title="${t('relation.spreadsheet.format_number', 'Number format')}">
+        <option value="">${t('relation.spreadsheet.num_general', 'General')}</option>
+        <option value="int">0</option>
+        <option value="dec2">0.00</option>
+        <option value="pct">0%</option>
+        <option value="pct2">0.00%</option>
+      </select>
+      <button class="ss-fmt-btn" data-fmt="clear" data-testid="button-ss-clear-format" title="${t('relation.spreadsheet.format_clear', 'Clear formatting')}">⌫</button>
+    </span>
+  `;
+
+  toolbar.querySelector('.ss-notation-toggle').addEventListener('click', () => {
+    st._ssNotation = st._ssNotation === 'lc' ? 'a1' : 'lc';
+    renderToolbar(st, root);
+    decorateTitlesAndRef(st, root);
+    refreshFormulaBar(st, root);
+  });
+
+  const addBtn = toolbar.querySelector('.ss-add-formula-col');
+  addBtn.addEventListener('click', () => {
+    if (_deps.addFormulaColumn) {
+      _deps.addFormulaColumn(st);
+      renderSpreadsheet(st);
+    }
+  });
+
+  toolbar.querySelectorAll('.ss-fmt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.fmt;
+      if (kind === 'clear') applyFormatToSelection(st, root, null);
+      else applyFormatToSelection(st, root, { [kind]: true });
+    });
+  });
+  const textColor = toolbar.querySelector('.ss-fmt-text-color');
+  if (textColor) textColor.addEventListener('input', (e) => applyFormatToSelection(st, root, { color: e.target.value }));
+  const fillColor = toolbar.querySelector('.ss-fmt-fill-color');
+  if (fillColor) fillColor.addEventListener('input', (e) => applyFormatToSelection(st, root, { bg: e.target.value }));
+  const numFmt = toolbar.querySelector('.ss-fmt-num');
+  if (numFmt) numFmt.addEventListener('change', (e) => applyFormatToSelection(st, root, { numFmt: e.target.value || null }));
+
+  const input = toolbar.querySelector('.ss-formula-input');
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitFormulaBar(st, root, input.value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      refreshFormulaBar(st, root);
+    }
+  });
+
+  refreshFormulaBar(st, root);
+}
+
+/** @private Updates only the cell-ref label + per-cell titles for the notation. */
+function decorateTitlesAndRef(st, root) {
+  const table = root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (table) {
+    table.querySelectorAll('td.ss-cell').forEach((td) => {
+      td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
+    });
+  }
+}
+
+/**
+ * @private Refreshes the cell-ref label + formula bar value for the active cell.
+ */
+function refreshFormulaBar(st, root) {
+  if (!root) return;
+  const refEl = root.querySelector('.ss-cell-ref');
+  const input = root.querySelector('.ss-formula-input');
+  if (!refEl || !input) return;
+  const act = st._ssActive;
+  if (!act) {
+    refEl.textContent = '—';
+    input.value = '';
+    input.disabled = true;
+    return;
+  }
+  refEl.textContent = st._ssNotation === 'lc' ? cellToLC(act.r, act.c) : cellToA1(act.r, act.c);
+
+  const colIdx = act.colIdx;
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  const sscfg = getSpreadsheetCfg(att);
+  if (sscfg) {
+    // Formula column: the formula bar edits the COLUMN formula (auto-propagated).
+    input.value = sscfg.formula || '';
+    input.disabled = false;
+    input.dataset.mode = 'formula';
+  } else if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
+    // Other derived (e.g. lookup): read-only, show the computed value.
+    const d = _deps.resolveDerivedCell ? _deps.resolveDerivedCell(st, act.rowIdx, colIdx) : null;
+    input.value = d && !d.error ? formatScalar(d.value) : '';
+    input.disabled = true;
+    input.dataset.mode = 'readonly';
+  } else {
+    const row = st.relation.items[act.rowIdx];
+    const v = row ? row[colIdx] : null;
+    const editable = isCellInlineEditable(st, colIdx);
+    input.value = (v && typeof v === 'object') ? '' : formatScalar(v);
+    input.disabled = !editable;
+    input.dataset.mode = editable ? 'value' : 'readonly';
+  }
+}
+
+/**
+ * @private Commits the formula-bar value: updates the column formula for a formula
+ * column, or writes the active scalar cell.
+ */
+function commitFormulaBar(st, root, raw) {
+  const act = st._ssActive;
+  if (!act) return;
+  const input = root.querySelector('.ss-formula-input');
+  const mode = input ? input.dataset.mode : '';
+  if (mode === 'readonly') return;
+
+  if (mode === 'formula') {
+    const att = _deps.getAtt ? _deps.getAtt(st, act.colIdx) : null;
+    const cfg = getSpreadsheetCfg(att);
+    if (cfg) {
+      cfg.formula = String(raw || '').trim();
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      renderSpreadsheet(st);
+    }
+    return;
+  }
+
+  // Plain cell value write.
+  setCellValue(st, act.rowIdx, act.colIdx, raw);
+  if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  renderSpreadsheet(st);
+}
+
+/**
+ * @private Inline edit: scalar cells get an in-place input; non-scalar cells open
+ * the row dialog (popup fallback).
+ */
+function beginCellEdit(st, td) {
+  const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
+  const colIdx = parseInt(td.dataset.col, 10);
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+
+  if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
+    if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.readonly_cell', 'Read-only (computed) cell'), 'info');
+    return;
+  }
+  if (!isCellInlineEditable(st, colIdx)) {
+    if (_deps.showRowEditDialog) _deps.showRowEditDialog(st, rowIdx, 'edit');
+    return;
+  }
+
+  const row = st.relation.items[rowIdx];
+  const current = row ? row[colIdx] : '';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'ss-inline-input';
+  input.value = (current && typeof current === 'object') ? '' : formatScalar(current);
+  td.innerHTML = '';
+  td.appendChild(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const commit = (save) => {
+    if (done) return;
+    done = true;
+    if (save) {
+      setCellValue(st, rowIdx, colIdx, input.value);
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+    }
+    renderSpreadsheet(st);
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+  });
+  input.addEventListener('blur', () => commit(true));
+}
+
+/**
+ * @private Writes a scalar value to a cell, coercing numeric strings to numbers so
+ * formulas compute correctly. Derived/computed cells are never written.
+ * @returns {boolean} true if written, false if skipped (read-only).
+ */
+function setCellValue(st, rowIdx, colIdx, raw) {
+  if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) return false;
+  const row = st.relation.items[rowIdx];
+  if (!row) return false;
+  let v = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed === '') v = '';
+    else if (!isNaN(Number(trimmed)) && /^[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$/.test(trimmed)) v = Number(trimmed);
+    else v = raw;
+  }
+  row[colIdx] = v;
+  return true;
+}
+
+/**
+ * @private Reads a cell's output value as a string for copy/clipboard.
+ */
+function getCellOutput(st, rowIdx, colIdx) {
+  if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
+    const d = _deps.resolveDerivedCell ? _deps.resolveDerivedCell(st, rowIdx, colIdx) : null;
+    return d && !d.error ? formatScalar(d.value) : '';
+  }
+  const row = st.relation.items[rowIdx];
+  const v = row ? row[colIdx] : null;
+  if (v && typeof v === 'object') return '';
+  return formatScalar(v);
+}
+
+/**
+ * @private Wires document-level copy/paste once per relation state. Handlers only
+ * act when the spreadsheet view is active for THIS relation.
+ */
+function wireClipboard(st) {
+  if (st._ssClipboardWired || typeof document === 'undefined') return;
+  st._ssClipboardWired = true;
+
+  const isActive = () => getCurrentView(st) === 'spreadsheet' && getScope(st) && st._ssSel;
+
+  document.addEventListener('copy', (e) => {
+    if (!isActive()) return;
+    const text = buildSelectionTSV(st);
+    if (text == null) return;
+    e.preventDefault();
+    if (e.clipboardData) e.clipboardData.setData('text/plain', text);
+  });
+
+  document.addEventListener('paste', (e) => {
+    if (getCurrentView(st) !== 'spreadsheet' || !getScope(st) || !st._ssActive) return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const text = cd.getData('text/plain');
+    if (text == null || text === '') return;
+    e.preventDefault();
+    pasteAtActive(st, text);
+  });
+}
+
+/**
+ * @private Maps a spreadsheet (R, C) back to relation (rowIdx, colIdx) using the DOM
+ * cell, which already carries both. Returns null if the cell isn't on this page.
+ */
+function cellNodeAt(st, R, C) {
+  const root = getScope(st);
+  if (!root) return null;
+  return root.querySelector(`td.ss-cell[data-ss-row="${R}"][data-ss-col="${C}"]`);
+}
+
+/** @private Builds a TSV string of the current selection (for copy). */
+function buildSelectionTSV(st) {
+  const sel = st._ssSel;
+  if (!sel) return null;
+  const rMin = Math.min(sel.r1, sel.r2), rMax = Math.max(sel.r1, sel.r2);
+  const cMin = Math.min(sel.c1, sel.c2), cMax = Math.max(sel.c1, sel.c2);
+  const lines = [];
+  for (let R = rMin; R <= rMax; R++) {
+    const cols = [];
+    for (let C = cMin; C <= cMax; C++) {
+      const node = cellNodeAt(st, R, C);
+      if (!node) { cols.push(''); continue; }
+      const rowIdx = parseInt(node.closest('tr').dataset.rowIdx, 10);
+      const colIdx = parseInt(node.dataset.col, 10);
+      cols.push(getCellOutput(st, rowIdx, colIdx));
+    }
+    lines.push(cols.join('\t'));
+  }
+  return lines.join('\n');
+}
+
+/** @private Pastes TSV/Excel clipboard text starting at the active cell. */
+function pasteAtActive(st, text) {
+  const act = st._ssActive;
+  if (!act) return;
+  const grid = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map((line) => line.split('\t'));
+  if (grid.length && grid[grid.length - 1].length === 1 && grid[grid.length - 1][0] === '') grid.pop();
+  let skipped = false;
+  let wrote = false;
+  grid.forEach((cols, dr) => {
+    cols.forEach((val, dc) => {
+      const node = cellNodeAt(st, act.r + dr, act.c + dc);
+      if (!node) return;
+      const rowIdx = parseInt(node.closest('tr').dataset.rowIdx, 10);
+      const colIdx = parseInt(node.dataset.col, 10);
+      if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) { skipped = true; return; }
+      if (setCellValue(st, rowIdx, colIdx, val)) wrote = true;
+    });
+  });
+  if (wrote && _deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  if (wrote) renderSpreadsheet(st);
+  if (_deps.showToast) {
+    if (skipped) _deps.showToast(t('relation.spreadsheet.paste_readonly_skipped', 'Some computed cells were skipped while pasting'), 'warning');
+    else if (wrote) _deps.showToast(t('relation.spreadsheet.pasted', 'Pasted'), 'info');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+/** @private Returns the spreadsheet derived config for an att, or null. */
+function getSpreadsheetCfg(att) {
+  if (att && att.derived && att.derived.mode === 'spreadsheet') return att.derived;
+  return null;
+}
+
+/** @private True when a column is a simple scalar that supports inline edit. */
+function isCellInlineEditable(st, colIdx) {
+  if (!st.rel_options || !st.rel_options.editable) return false;
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  if (att && att.readonly) return false;
+  if (getSpreadsheetCfg(att)) return false;
+  if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) return false;
+  const type = st.columnTypes ? st.columnTypes[colIdx] : null;
+  if (type === 'id') return false;
+  return INLINE_EDITABLE_TYPES.has(type);
+}
+
+/** @private Formats a scalar value for display/clipboard. */
+function formatScalar(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  return String(v);
+}

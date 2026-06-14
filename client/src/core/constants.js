@@ -1189,7 +1189,7 @@ export const DEFAULT_REL_OPTIONS = {
   label_field_top_down: true,
   OnDoubleClickAction: 'view',
   composite_storage_mode: 'default',
-  general_view_options: ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
+  general_view_options: ['Table', 'Spreadsheet', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'],
   general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Give Feedback', 'Lessons'],
   general_superadmin_options: ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'CDM Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'],
   general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
@@ -1328,6 +1328,8 @@ export const DEFAULT_UI_STATE = {
   sortCriteria: [],
   filters: {},
   formatting: {},
+  ssFormats: {},           // Spreadsheet per-cell formatting keyed by "rowIdx:colIdx"
+  ssRowHeights: {},        // Spreadsheet per-row heights keyed by relation rowIdx
   groupByColumns: [],
   groupedData: null,
   groupAllKeepVisible: false,

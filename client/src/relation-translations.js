@@ -710,6 +710,7 @@ window.RELATION_TRANSLATIONS = {
 
   // ─── VIEW TABS ────────────────────────────────────────────
   "relation.view.table": { pt: "Tabela", en: "Table", es: "Tabla", fr: "Tableau", it: "Tabella", de: "Tabelle" },
+  "relation.view.spreadsheet": { pt: "Folha de Cálculo", en: "Spreadsheet", es: "Hoja de Cálculo", fr: "Feuille de Calcul", it: "Foglio di Calcolo", de: "Tabellenkalkulation" },
   "relation.view.cards": { pt: "Cartões", en: "Cards", es: "Tarjetas", fr: "Cartes", it: "Schede", de: "Karten" },
   "relation.view.pivot": { pt: "Pivot", en: "Pivot", es: "Pivot", fr: "Pivot", it: "Pivot", de: "Pivot" },
   "relation.view.analysis": { pt: "Análise", en: "Analysis", es: "Análisis", fr: "Analyse", it: "Analisi", de: "Analyse" },
@@ -717,6 +718,30 @@ window.RELATION_TRANSLATIONS = {
   "relation.view.saved": { pt: "Guardadas", en: "Saved", es: "Guardadas", fr: "Enregistrées", it: "Salvate", de: "Gespeichert" },
   "relation.view.structure": { pt: "Estrutura", en: "Structure", es: "Estructura", fr: "Structure", it: "Struttura", de: "Struktur" },
   "relation.view.agenda": { pt: "Agenda", en: "Agenda", es: "Agenda", fr: "Agenda", it: "Agenda", de: "Agenda" },
+
+  // ─── SPREADSHEET VIEW ─────────────────────────────────────
+  "relation.spreadsheet.formula_bar": { pt: "Fórmula", en: "Formula", es: "Fórmula", fr: "Formule", it: "Formula", de: "Formel" },
+  "relation.spreadsheet.cell": { pt: "Célula", en: "Cell", es: "Celda", fr: "Cellule", it: "Cella", de: "Zelle" },
+  "relation.spreadsheet.no_cell_selected": { pt: "Nenhuma célula selecionada", en: "No cell selected", es: "Ninguna celda seleccionada", fr: "Aucune cellule sélectionnée", it: "Nessuna cella selezionata", de: "Keine Zelle ausgewählt" },
+  "relation.spreadsheet.formula_placeholder": { pt: "Introduza um valor ou =fórmula", en: "Enter a value or =formula", es: "Introduzca un valor o =fórmula", fr: "Saisissez une valeur ou =formule", it: "Inserisci un valore o =formula", de: "Wert oder =Formel eingeben" },
+  "relation.spreadsheet.add_formula_column": { pt: "Adicionar coluna de fórmula", en: "Add formula column", es: "Añadir columna de fórmula", fr: "Ajouter une colonne de formule", it: "Aggiungi colonna formula", de: "Formelspalte hinzufügen" },
+  "relation.spreadsheet.formula_column_name": { pt: "Fórmula", en: "Formula", es: "Fórmula", fr: "Formule", it: "Formula", de: "Formel" },
+  "relation.spreadsheet.notation": { pt: "Notação", en: "Notation", es: "Notación", fr: "Notation", it: "Notazione", de: "Notation" },
+  "relation.spreadsheet.notation_a1": { pt: "A1", en: "A1", es: "A1", fr: "A1", it: "A1", de: "A1" },
+  "relation.spreadsheet.notation_lc": { pt: "L1C1", en: "R1C1", es: "F1C1", fr: "L1C1", it: "R1C1", de: "Z1S1" },
+  "relation.spreadsheet.readonly_cell": { pt: "Célula só de leitura (calculada)", en: "Read-only (computed) cell", es: "Celda de solo lectura (calculada)", fr: "Cellule en lecture seule (calculée)", it: "Cella di sola lettura (calcolata)", de: "Schreibgeschützte (berechnete) Zelle" },
+  "relation.spreadsheet.copied": { pt: "Copiado", en: "Copied", es: "Copiado", fr: "Copié", it: "Copiato", de: "Kopiert" },
+  "relation.spreadsheet.pasted": { pt: "Colado", en: "Pasted", es: "Pegado", fr: "Collé", it: "Incollato", de: "Eingefügt" },
+  "relation.spreadsheet.paste_readonly_skipped": { pt: "Algumas células calculadas foram ignoradas ao colar", en: "Some computed cells were skipped while pasting", es: "Algunas celdas calculadas se omitieron al pegar", fr: "Certaines cellules calculées ont été ignorées lors du collage", it: "Alcune celle calcolate sono state ignorate durante l'incollaggio", de: "Einige berechnete Zellen wurden beim Einfügen übersprungen" },
+  "relation.spreadsheet.edit_cell": { pt: "Editar célula", en: "Edit cell", es: "Editar celda", fr: "Modifier la cellule", it: "Modifica cella", de: "Zelle bearbeiten" },
+  "relation.spreadsheet.formula_help": { pt: "Use referências A1 ou L1C1. Ex.: =A1*B1 ou =L1C1*L1C2", en: "Use A1 or R1C1 references. E.g. =A1*B1 or =L1C1*L1C2", es: "Use referencias A1 o F1C1. Ej.: =A1*B1 o =L1C1*L1C2", fr: "Utilisez des références A1 ou L1C1. Ex. : =A1*B1 ou =L1C1*L1C2", it: "Usa riferimenti A1 o R1C1. Es.: =A1*B1 o =L1C1*L1C2", de: "A1- oder Z1S1-Bezüge verwenden. Z. B. =A1*B1 oder =L1C1*L1C2" },
+  "relation.spreadsheet.format_bold": { pt: "Negrito", en: "Bold", es: "Negrita", fr: "Gras", it: "Grassetto", de: "Fett" },
+  "relation.spreadsheet.format_italic": { pt: "Itálico", en: "Italic", es: "Cursiva", fr: "Italique", it: "Corsivo", de: "Kursiv" },
+  "relation.spreadsheet.format_text_color": { pt: "Cor do texto", en: "Text color", es: "Color del texto", fr: "Couleur du texte", it: "Colore del testo", de: "Textfarbe" },
+  "relation.spreadsheet.format_fill_color": { pt: "Cor de preenchimento", en: "Fill color", es: "Color de relleno", fr: "Couleur de remplissage", it: "Colore di riempimento", de: "Füllfarbe" },
+  "relation.spreadsheet.format_clear": { pt: "Limpar formatação", en: "Clear formatting", es: "Borrar formato", fr: "Effacer la mise en forme", it: "Cancella formattazione", de: "Formatierung löschen" },
+  "relation.spreadsheet.format_number": { pt: "Formato de número", en: "Number format", es: "Formato de número", fr: "Format de nombre", it: "Formato numero", de: "Zahlenformat" },
+  "relation.spreadsheet.num_general": { pt: "Geral", en: "General", es: "General", fr: "Général", it: "Generale", de: "Allgemein" },
 
   // ─── TOAST MESSAGES — EXPORT/IMPORT ───────────────────────
   "relation.toast.no_records_export": { pt: "Não há registos para exportar.", en: "No records to export.", es: "No hay registros para exportar.", fr: "Aucun enregistrement à exporter.", it: "Nessun record da esportare.", de: "Keine Datensätze zum Exportieren." },

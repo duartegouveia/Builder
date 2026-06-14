@@ -1,5 +1,7 @@
 # Memory Index
 
+- [Spreadsheet view](spreadsheet-view.md) — Folha de Cálculo reuses table render + derived engine; formula cols are derived mode:'spreadsheet'; A1/L#C# address space follows live sort order.
+
 - [Association/pointer tuple accessor](association-tuple-accessor.md) — read [id,entity,foreign_key] via getAssociation{ForeignKey,Entity} (pointers too); never items[0][2].
 - [Analysis/saved test importability](analysis-saved-test-importability.md) — saved.js/pivot.js/clustering.js unit-test under node (no jsdom); saved.js needs global.window{t,tf,currentLang}; records-restore=warning toast, format=info.
 
@@ -59,3 +61,4 @@
 - [Cards view derived formatting](cards-derived-formatting.md) — card view uses formatCellValue (NOT derived-aware); derived select/number must format from resolveDerivedCell().options, unlike the table view.
 - [Dialog lookup+validation integration](dialog-lookup-validation-integration.md) — one assoc edit → lookup display + field-validation via real showRowEditDialog; lookup needs card-1 so drive it w/ rebuildAssociations; set columnDependencies + stub setInterval; not_empty won't clear on assoc removal.
 - [Headless print fragmentation test](headless-print-fragmentation-test.md) — verify paper-form page-breaks vs real Chromium: nix chromium + puppeteer-core PDF + pdfjs per-page text markers; auto-skip when no browser; extract print CSS from source to stay pinned.
+- [Spreadsheet custom Excel fns](spreadsheet-custom-fns.md) — fast-formula-parser lacks XLOOKUP/XMATCH/MATCH/SWITCH/TEXTJOIN; register via `functions:` config; helpers (FormulaHelpers/Types/FormulaError) are static props on FormulaParser. Also: ssFormats/ssRowHeights must be in saveCurrentViewAsDefault fields or "save as default" drops them.

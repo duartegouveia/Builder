@@ -299,6 +299,18 @@ function evaluateFunctionBody(body, ctx) {
  * @returns {{ kind:'derived', value:*, type:string, error:(string|null), readonly:true }}
  */
 function computeDerivedResult(st, rowIdx, colIdx, att, cfg) {
+  // Spreadsheet (per-column Excel-style) formulas are delegated to the spreadsheet
+  // engine, which owns the A1/L#C# address space in current sort order. Keeping
+  // them on the unified derived path means a formula column renders read-only the
+  // same way in both the Table and Spreadsheet views.
+  if (cfg.mode === 'spreadsheet') {
+    if (_deps.evaluateSpreadsheet) {
+      const r = _deps.evaluateSpreadsheet(st, rowIdx, colIdx, cfg);
+      return { kind: 'derived', value: r.value, type: r.type || 'number', options: r.options || {}, error: r.error || null, readonly: true };
+    }
+    return { kind: 'derived', value: null, type: cfg.type || 'number', options: cfg.options || {}, error: 'spreadsheet engine unavailable', readonly: true };
+  }
+
   let value = null;
   let error = null;
   try {

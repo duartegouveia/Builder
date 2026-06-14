@@ -718,7 +718,7 @@ export function setShowAllDescendants(st, value) { getUiState(st).showAllDescend
  */
 export function saveCurrentViewAsDefault(st) {
   const ui = getUiState(st);
-  const fields = ['sortCriteria', 'filters', 'formatting', 'groupByColumns', 'columns_visible'];
+  const fields = ['sortCriteria', 'filters', 'formatting', 'groupByColumns', 'columns_visible', 'ssFormats', 'ssRowHeights'];
   for (const f of fields) {
     const value = ui[f];
     if (st.rel_options) st.rel_options[f] = value;

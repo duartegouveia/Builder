@@ -32,6 +32,7 @@ import { setCorrelationDeps, initCorrelationConfig, calculateCorrelation, analyz
 import { setMatrixDeps, initMatrixView, matrixToNumeric, matrixHeatmapColor, calculateMatrix, initMultivariateView, updateMultivariateUI } from './views/matrix.js';
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
+import { setSpreadsheetEngineDeps, evaluateSpreadsheet, getCellAddress, buildAddressModel } from './core/spreadsheet-engine.js';
 import { setConditionalDeps } from './core/conditional.js';
 import { setConditionalFormatDeps, matchesFormattingCondition } from './core/conditional-format.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
@@ -347,6 +348,44 @@ function insertColumnAfterInVisible(st, sourceColName, newColName) {
   newEntries.forEach(([k, v]) => { reordered[k] = v; });
   setColumnsVisible(st, reordered);
   logOperation(st, { op: 'columns_visible_reorder', source_column: sourceColName, new_column: newColName });
+}
+
+/**
+ * Adds a new per-column spreadsheet formula column to the relation. The column is a
+ * derived att (`attribute_kind: ['derived']`, `derived.mode: 'spreadsheet'`) so it
+ * is evaluated read-only by the unified derived path in BOTH the Table and
+ * Spreadsheet views. The formula starts empty; the user fills it in via the formula
+ * bar (which auto-propagates to every row).
+ * @param {object} st - Relation state
+ * @returns {number} The index of the newly created column
+ */
+function addFormulaColumn(st) {
+  let base = 'formula';
+  let name = base;
+  let n = 1;
+  while (st.columnNames.includes(name)) { n += 1; name = base + '_' + n; }
+
+  st.relation.columns[name] = {
+    name: { pt: 'Fórmula', en: 'Formula', es: 'Fórmula', fr: 'Formule', it: 'Formula', de: 'Formel' },
+    attribute_kind: ['derived'],
+    derived: { mode: 'spreadsheet', formula: '', type: 'number', options: {} },
+    editable: false
+  };
+  if (Array.isArray(st.relation.items)) {
+    st.relation.items.forEach(row => { if (Array.isArray(row)) row.push(null); });
+  }
+
+  const resolved = resolveAttColumns(st.relation.columns);
+  st.columnNames = resolved.names;
+  st.columnTypes = resolved.types;
+  st.columnAtts = resolved.atts;
+
+  const vis = getVisibleColumnIndices(st).filter(i => st.columnNames[i] !== name);
+  const anchor = vis.length ? st.columnNames[vis[vis.length - 1]] : (st.columnNames[0] || name);
+  insertColumnAfterInVisible(st, anchor, name);
+  logOperation(st, { op: 'spreadsheet_add_formula_column', column_created: name });
+  showToast(tf('relation.toast.column_created', { col: name }), 'success');
+  return st.columnNames.indexOf(name);
 }
 
 /**
@@ -711,7 +750,16 @@ setDerivedDeps({
   getLookupConfig: getLookupConfig,
   resolveColumnKind: resolveColumnKind,
   checkPermission: checkPermission,
-  getUiState: getUiState
+  getUiState: getUiState,
+  evaluateSpreadsheet: evaluateSpreadsheet
+});
+
+setSpreadsheetEngineDeps({
+  getSortedIndices: getSortedIndices,
+  getVisibleColumnIndices: getVisibleColumnIndices,
+  getGroupByColumns: getGroupByColumns,
+  resolveDerivedCell: resolveDerivedCell,
+  getAllEntities: function() { return all_entities; }
 });
 
 setConditionalDeps({
@@ -1343,6 +1391,9 @@ setDerivedCellDeps({ resolveDerivedCell, createInputForType, applyConditionalFor
 import { setTableDeps, renderTable, getLookupErrorRowIndices } from './views/table.js';
 setTableDeps({ appendDerivedCellInput, applyConditionalFormatting, attachTableEventListeners, el, getColumnWidth, getCurrentPageIndices, getSortIndicator, getVisibleColumnIndices, renderGroupByPanel, renderPagination, reorderRowByDragDrop, setupResizeHandle, shouldShowHierarchy, syncFooterColumnWidths, updateHeaderCheckbox });
 
+import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
+setSpreadsheetDeps({ getVisibleColumnIndices, getAtt, resolveDerivedCell, isDerivedColumn, clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn });
+
 import { setTableEventsDeps, renderPagination, syncFooterColumnWidths, isLongPressJustTriggered, attachTableEventListeners } from './views/table-events.js';
 setTableEventsDeps({ el, getTotalPages, isCardinalityMinUnmet, isCardinalityMaxReached, updateHeaderCheckbox, handleSort, toggleSelectAll, guardHierarchyCycle, showRowMenuForInstance, shouldShowHierarchy });
 
@@ -1601,6 +1652,7 @@ const VIEW_TAB_ICONS = {
   saved: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>',
   structure: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="10" y1="6.5" x2="14" y2="6.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/><line x1="6.5" y1="10" x2="6.5" y2="14"/><line x1="17.5" y1="10" x2="17.5" y2="14"/></svg>',
   agenda: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  spreadsheet: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>',
 };
 
 
