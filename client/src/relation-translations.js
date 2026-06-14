@@ -3288,6 +3288,11 @@ window.RELATION_TRANSLATIONS = {
   "relation.datapot.timeline.range_to": { pt: "Até", en: "To", es: "Hasta", fr: "Au", it: "A", de: "Bis" },
   "relation.datapot.timeline.range_apply": { pt: "Aplicar", en: "Apply", es: "Aplicar", fr: "Appliquer", it: "Applica", de: "Anwenden" },
   "relation.datapot.timeline.range_apply_title": { pt: "Ampliar para o intervalo", en: "Zoom to range", es: "Acercar al intervalo", fr: "Zoomer sur la plage", it: "Zoom sull'intervallo", de: "Auf Bereich zoomen" },
+  "relation.datapot.timeline.preset_label": { pt: "Atalhos", en: "Quick ranges", es: "Atajos", fr: "Raccourcis", it: "Scorciatoie", de: "Schnellbereiche" },
+  "relation.datapot.timeline.preset_7d": { pt: "Últimos 7 dias", en: "Last 7 days", es: "Últimos 7 días", fr: "7 derniers jours", it: "Ultimi 7 giorni", de: "Letzte 7 Tage" },
+  "relation.datapot.timeline.preset_30d": { pt: "Últimos 30 dias", en: "Last 30 days", es: "Últimos 30 días", fr: "30 derniers jours", it: "Ultimi 30 giorni", de: "Letzte 30 Tage" },
+  "relation.datapot.timeline.preset_90d": { pt: "Últimos 90 dias", en: "Last 90 days", es: "Últimos 90 días", fr: "90 derniers jours", it: "Ultimi 90 giorni", de: "Letzte 90 Tage" },
+  "relation.datapot.timeline.preset_this_year": { pt: "Este ano", en: "This year", es: "Este año", fr: "Cette année", it: "Quest'anno", de: "Dieses Jahr" },
 
   "relation.datapot.shared_panel": { pt: "DataPot — opções partilhadas do registo", en: "DataPot — shared record options", es: "DataPot — opciones compartidas del registro", fr: "DataPot — options partagées de l'enregistrement", it: "DataPot — opzioni condivise del record", de: "DataPot — gemeinsame Datensatzoptionen" },
   "relation.datapot.btime": { pt: "btime (validade no tempo)", en: "btime (valid time)", es: "btime (validez en el tiempo)", fr: "btime (temps de validité)", it: "btime (tempo di validità)", de: "btime (Gültigkeitszeit)" },

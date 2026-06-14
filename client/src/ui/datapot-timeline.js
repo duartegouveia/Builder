@@ -143,6 +143,19 @@ const SPAN_UNITS = [
 ];
 
 /**
+ * One-click quick-range presets shown next to the span/range pickers. `key`
+ * doubles as the translation suffix (`relation.datapot.timeline.preset_<key>`).
+ * A `spanMs` preset zooms to the most recent N milliseconds (reusing the
+ * span path); the `thisYear` preset zooms to the current calendar year (UTC).
+ */
+const QUICK_PRESETS = [
+  { key: '7d', spanMs: 7 * DAY_MS },
+  { key: '30d', spanMs: 30 * DAY_MS },
+  { key: '90d', spanMs: 90 * DAY_MS },
+  { key: 'this_year', thisYear: true }
+];
+
+/**
  * Formats a numeric instant as a `datetime-local` input value (`YYYY-MM-DDTHH:MM`)
  * in UTC, matching the axis labels (which also render in UTC).
  *
@@ -526,6 +539,15 @@ export function renderDatapotTimeline(container, ctx) {
   }
 
   /**
+   * Zooms to the current calendar year in UTC (`[Jan 1 00:00, next Jan 1 00:00)`).
+   * Routes through {@link applyRange} so it shares the `view.viewRange` path.
+   */
+  function applyThisYear() {
+    const year = new Date().getUTCFullYear();
+    applyRange(Date.UTC(year, 0, 1), Date.UTC(year + 1, 0, 1));
+  }
+
+  /**
    * Wires click-and-drag "brush" zoom onto a timeline bar. Dragging across the
    * bar paints a selection overlay; on release the current domain is zoomed to
    * the dragged span. A drag shorter than `MIN_DRAG_PX` is treated as a plain
@@ -637,6 +659,25 @@ export function renderDatapotTimeline(container, ctx) {
     // ── zoom-to span / range picker ───────────────────────────────────────
     const picker = document.createElement('div');
     picker.className = 'datapot-tl-rangepick';
+
+    // Quick-range presets: one-click zoom to the most common windows.
+    const presetGroup = document.createElement('div');
+    presetGroup.className = 'datapot-tl-presets';
+    presetGroup.setAttribute('role', 'group');
+    presetGroup.setAttribute('aria-label', t('relation.datapot.timeline.preset_label', 'Atalhos'));
+    for (const preset of QUICK_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'datapot-tl-btn datapot-tl-preset';
+      btn.textContent = t('relation.datapot.timeline.preset_' + preset.key, preset.key);
+      btn.setAttribute('data-testid', 'button-tl-preset-' + preset.key.replace(/[^a-z0-9]+/gi, '-'));
+      btn.addEventListener('click', () => {
+        if (preset.thisYear) applyThisYear();
+        else applySpanMs(preset.spanMs);
+      });
+      presetGroup.appendChild(btn);
+    }
+    picker.appendChild(presetGroup);
 
     // Span quick-pick: a number + unit → zoom to the most recent N units.
     const spanGroup = document.createElement('div');

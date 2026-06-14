@@ -673,6 +673,51 @@ test('renderDatapotTimeline: zoom-to-range sets the exact typed window', () => {
   assert.deepEqual(labels, ['closed'], 'only the in-range value is shown');
 });
 
+test('renderDatapotTimeline: a span preset zooms to the most recent N days', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-12-31T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const ticks = () => Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent);
+  const parseTick = (s) => Date.parse(s.replace(' ', 'T') + ':00Z');
+  const spanMs = () => { const tk = ticks(); return parseTick(tk[2]) - parseTick(tk[0]); };
+
+  const original = spanMs();
+  const rightBefore = parseTick(ticks()[2]);
+
+  const btn = container.querySelector('[data-testid="button-tl-preset-7d"]');
+  assert.ok(btn, '7-day preset button rendered');
+  btn.click();
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const spanned = spanMs();
+  assert.ok(spanned < original, 'preset narrows the visible axis span');
+  assert.ok(Math.abs(spanned - 7 * DAY) < 60 * 1000, 'visible span is ~7 days');
+  assert.ok(Math.abs(parseTick(ticks()[2]) - rightBefore) < 60 * 1000,
+    'preset keeps the right edge anchored');
+});
+
+test('renderDatapotTimeline: the "this year" preset zooms to the current UTC year', () => {
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-12-31T00:00:00Z');
+
+  const container = freshContainer();
+  renderDatapotTimeline(container, { log, record: 1, attribute: 'status' });
+
+  const btn = container.querySelector('[data-testid="button-tl-preset-this-year"]');
+  assert.ok(btn, 'this-year preset button rendered');
+  btn.click();
+
+  const ticks = Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+    .map(t => t.textContent);
+  const year = new Date().getUTCFullYear();
+  assert.equal(ticks[0], `${year}-01-01 00:00`, 'left edge is Jan 1 of this year');
+  assert.equal(ticks[2], `${year + 1}-01-01 00:00`, 'right edge is next Jan 1');
+});
+
 test('renderDatapotTimeline: an inverted or blank typed range is ignored', () => {
   const log = createOpLog();
   setInterval(log, 1, 'status', 'open', '2024-01-01T00:00:00Z', '2024-03-01T00:00:00Z');
