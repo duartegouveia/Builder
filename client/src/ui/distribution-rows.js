@@ -147,13 +147,17 @@ export function createDistributionRowsEditor(opts) {
         warnBox.textContent = '';
         return;
       }
+      // Bounded-support distributions (uniform/triangular) clamp an exact share
+      // and quote a precise percentage; unbounded ones (normal/lognormal/…) can
+      // only estimate it, so they use the "meaningful share" wording instead.
+      const sfx = w.estimate ? 'est' : 'pct';
       let msg;
       if (w.belowMin && w.aboveMax) {
-        msg = tf('relation.demo.range_warning_pct_both', { pct: w.percent, min: w.colMin, max: w.colMax });
+        msg = tf(`relation.demo.range_warning_${sfx}_both`, { pct: w.percent, min: w.colMin, max: w.colMax });
       } else if (w.aboveMax) {
-        msg = tf('relation.demo.range_warning_pct_above', { pct: w.percent, max: w.colMax });
+        msg = tf(`relation.demo.range_warning_${sfx}_above`, { pct: w.percent, max: w.colMax });
       } else {
-        msg = tf('relation.demo.range_warning_pct_below', { pct: w.percent, min: w.colMin });
+        msg = tf(`relation.demo.range_warning_${sfx}_below`, { pct: w.percent, min: w.colMin });
       }
       warnBox.textContent = '⚠ ' + msg;
       warnBox.style.display = 'block';

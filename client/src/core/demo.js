@@ -647,6 +647,7 @@ function regularizedBetaI(x, a, b) {
  */
 const DISTRIBUTION_CDFS = {
   uniform: {
+    exact: true,
     cdf(x, p, colMin, colMax) {
       const lo = (p.min != null && isFinite(p.min)) ? p.min
         : (colMin != null && isFinite(colMin) ? colMin : 0);
@@ -659,6 +660,7 @@ const DISTRIBUTION_CDFS = {
     }
   },
   triangular: {
+    exact: true,
     cdf(x, p) {
       const a = finiteNum(p.min, 0);
       const b = finiteNum(p.max, 1);
@@ -862,9 +864,16 @@ export function getDistributionRangeWarning(distribution, params, colMin, colMax
   const aboveMax = above >= CLAMP_SIDE_EPSILON;
   if (!belowMin && !aboveMax) return null;
 
+  // Distributions with bounded support (uniform, triangular) clamp an exact,
+  // computable share, so the warning can quote a precise percentage. Unbounded
+  // or heavy-tailed distributions (normal, lognormal, …) only ever yield an
+  // estimate, so the warning is phrased as an approximate "meaningful share".
+  const estimate = !DISTRIBUTION_CDFS[distribution].exact;
+
   return {
     belowMin,
     aboveMax,
+    estimate,
     colMin: hasMin ? colMin : null,
     colMax: hasMax ? colMax : null,
     belowFraction: below,
