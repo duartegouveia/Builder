@@ -198,3 +198,59 @@ test('a blank weight is treated as 1, not zero', () => {
   assert.equal(editor.getValidation().allWeightsZero, false, 'blank weight is not zero');
   assert.equal(mixWarning(editor), undefined, 'no all-zero warning for a blank weight');
 });
+
+function widenButton(editor) {
+  return editor.element.querySelector('button.distribution-widen-range');
+}
+
+test('range advisory grows a widen button only when onWidenRange is wired', () => {
+  // No onWidenRange → advisory text but no quick-fix button.
+  const plain = makeEditor({
+    numberMin: 0,
+    numberMax: 100,
+    presets: [{ type: 'uniform', params: { min: 10, max: 200 } }],
+  });
+  assert.equal(widenButton(plain), null, 'no button without onWidenRange');
+
+  // With onWidenRange → the clamping row exposes the quick-fix button.
+  const editor = makeEditor({
+    numberMin: 0,
+    numberMax: 100,
+    presets: [{ type: 'uniform', params: { min: 10, max: 200 } }],
+    onWidenRange: () => {},
+  });
+  assert.ok(widenButton(editor), 'widen button present when range clamps');
+});
+
+test('clicking the widen button reports the row context to onWidenRange', () => {
+  let ctx = null;
+  const editor = makeEditor({
+    numberMin: 0,
+    numberMax: 100,
+    presets: [{ type: 'uniform', params: { min: 10, max: 200 } }],
+    onWidenRange: (c) => { ctx = c; },
+  });
+  widenButton(editor).dispatchEvent(new window.Event('click'));
+  assert.ok(ctx, 'onWidenRange called');
+  assert.equal(ctx.dist, 'uniform');
+  assert.equal(ctx.colMin, 0);
+  assert.equal(ctx.colMax, 100);
+});
+
+test('setBounds() re-evaluates the advisory: widening hides it, restoring re-shows it', () => {
+  const editor = makeEditor({
+    numberMin: 0,
+    numberMax: 100,
+    presets: [{ type: 'uniform', params: { min: 10, max: 200 } }],
+    onWidenRange: () => {},
+  });
+  assert.ok(widenButton(editor), 'advisory visible at the narrow bounds');
+
+  // Simulate the caller applying a widened range; the advisory should clear.
+  editor.setBounds(0, 250);
+  assert.equal(widenButton(editor), null, 'advisory hidden after widening');
+
+  // Simulate Undo restoring the original bounds; the advisory should return.
+  editor.setBounds(0, 100);
+  assert.ok(widenButton(editor), 'advisory re-shown after restore');
+});

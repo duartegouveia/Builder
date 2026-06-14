@@ -67,7 +67,7 @@ function getPointerConfig(att) { return _deps.getPointerConfig ? _deps.getPointe
 /** @returns {{names:string[], types:string[], atts:Object[]}} Resolved column info for `cols`. */
 function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolveAttColumns(cols) : { names: [], types: [], atts: [] }; }
 /** Displays a toast notification with `msg` and severity `type`. */
-function showToast(msg, type) { if (_deps.showToast) _deps.showToast(msg, type); }
+function showToast(msg, type, duration, options) { if (_deps.showToast) _deps.showToast(msg, type, duration, options); }
 
 /**
  * Runs `validatePipeline` and surfaces any problems to the user via toasts:
@@ -176,6 +176,8 @@ function getDistributionNames() { return _deps.getDistributionNames ? _deps.getD
 function getDistributionParams(distribution) { return _deps.getDistributionParams ? _deps.getDistributionParams(distribution) : []; }
 /** @returns {Object|null} Range-clamp warning descriptor for entered distribution params vs column min/max. */
 function getDistributionRangeWarning(distribution, params, colMin, colMax) { return _deps.getDistributionRangeWarning ? _deps.getDistributionRangeWarning(distribution, params, colMin, colMax) : null; }
+/** @returns {{min:(number|null),max:(number|null)}|null} Suggested widened column bounds that stop the clamp warning. */
+function suggestWidenedBounds(distribution, params, colMin, colMax) { return _deps.suggestWidenedBounds ? _deps.suggestWidenedBounds(distribution, params, colMin, colMax) : null; }
 /** @returns {boolean} RBAC check; defaults to allow when no checker is wired. */
 function checkPermission(resourceType, resourceId, action, username) { return _deps.checkPermission ? _deps.checkPermission(resourceType, resourceId, action, username) : true; }
 
@@ -2967,6 +2969,80 @@ export function handleAlwaysVisibleAction(st, action) {
  * @note Rows are pushed directly into the active items array (mutation), which may
  *   be the template items or the relation items depending on template mode.
  */
+/**
+ * One-click "Widen column range" quick-fix for the demo dialog's inline range
+ * advisory. Pushes the column's `att.number.min/max` out far enough that the
+ * clicked distribution no longer clamps (a structure edit), refreshes the
+ * editor's advisory, and surfaces an Undo toast that restores the prior bounds
+ * — making the fix safe to try by accident.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} col - The generation-info entry for the column (carries colIndex/name/bounds).
+ * @param {Object} distEditor - The distribution-rows editor (for setBounds()).
+ * @param {{dist:string, params:Object, colMin:(number|null), colMax:(number|null)}} ctx
+ *   The clicked row's distribution, entered params, and current bounds.
+ */
+function applyWidenRange(st, col, distEditor, ctx) {
+  const entityName = (st.relation && st.relation.name) || null;
+  const username = (typeof window !== 'undefined' ? window.currentUser : '') || '';
+
+  // Widening permanently changes the column's bounds, so it is gated by the same
+  // structure-edit permission as the "remember as default" persistence.
+  if (!checkPermission('relation', entityName, 'update', username)) {
+    showToast(t('relation.demo.widen_no_permission'), 'warning');
+    return;
+  }
+
+  const att = getAtt(st, col.colIndex);
+  if (!att) return;
+
+  const suggestion = suggestWidenedBounds(ctx.dist, ctx.params, ctx.colMin, ctx.colMax);
+  if (!suggestion) {
+    showToast(t('relation.demo.widen_unavailable'), 'warning');
+    return;
+  }
+
+  // Snapshot the prior bounds (null when that side was unbounded) so Undo can
+  // restore them exactly, including removing a bound this widen introduced.
+  const hadNumber = att.number && typeof att.number === 'object';
+  const prevMin = hadNumber && att.number.min != null ? att.number.min : null;
+  const prevMax = hadNumber && att.number.max != null ? att.number.max : null;
+
+  const writeBounds = (target, min, max) => {
+    if (!target.number || typeof target.number !== 'object') target.number = {};
+    if (min == null) delete target.number.min; else target.number.min = min;
+    if (max == null) delete target.number.max; else target.number.max = max;
+  };
+
+  writeBounds(att, suggestion.min, suggestion.max);
+  col.numberMin = suggestion.min;
+  col.numberMax = suggestion.max;
+  updateJsonOutput(st);
+  logOperation(st, { op: 'demo_widen_range', entity: entityName, column: col.name });
+  distEditor.setBounds(suggestion.min, suggestion.max);
+
+  const fmt = (v) => (v == null ? '∞' : String(v));
+  showToast(
+    tf('relation.demo.range_widened', { min: fmt(suggestion.min), max: fmt(suggestion.max) }),
+    'success',
+    8000,
+    {
+      actionLabel: t('relation.toast.undo') || 'Undo',
+      onAction: () => {
+        const a = getAtt(st, col.colIndex);
+        if (!a) return;
+        writeBounds(a, prevMin, prevMax);
+        col.numberMin = prevMin;
+        col.numberMax = prevMax;
+        updateJsonOutput(st);
+        logOperation(st, { op: 'demo_widen_range_undo', entity: entityName, column: col.name });
+        distEditor.setBounds(prevMin, prevMax);
+        showToast(t('relation.demo.range_restored'), 'success');
+      }
+    }
+  );
+}
+
 export function showDemoDataDialog(st) {
   const info = getColumnGenerationInfo(st);
 
@@ -3049,7 +3125,10 @@ export function showDemoDataDialog(st) {
           : [];
 
         // Shared distribution-rows editor (also used by the structure editor).
-        const distEditor = createDistributionRowsEditor({
+        // `let` because the onWidenRange callback closes over distEditor to call
+        // its setBounds() after a widen (and its undo) refreshes the advisory.
+        let distEditor;
+        distEditor = createDistributionRowsEditor({
           distNames,
           presets: savedPresets,
           numberMin: col.numberMin,
@@ -3057,7 +3136,8 @@ export function showDemoDataDialog(st) {
           getDistributionParams,
           getDistributionRangeWarning,
           t,
-          tf
+          tf,
+          onWidenRange: (ctx) => applyWidenRange(st, col, distEditor, ctx)
         });
         const distContainer = distEditor.element;
 

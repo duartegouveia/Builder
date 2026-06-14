@@ -43,13 +43,20 @@ export function createDistributionRowsEditor(opts) {
   const o = opts || {};
   const distNames = Array.isArray(o.distNames) ? o.distNames : [];
   const presets = Array.isArray(o.presets) ? o.presets : [];
-  const numberMin = o.numberMin != null ? o.numberMin : null;
-  const numberMax = o.numberMax != null ? o.numberMax : null;
+  // Column bounds are mutable so the caller's "Widen column range" quick-fix can
+  // push them out (via setBounds) and have every row's advisory re-evaluate.
+  let colMinVal = o.numberMin != null ? o.numberMin : null;
+  let colMaxVal = o.numberMax != null ? o.numberMax : null;
   const getDistributionParams = o.getDistributionParams || function () { return []; };
   const getDistributionRangeWarning = o.getDistributionRangeWarning || function () { return null; };
   const t = o.t || function (x) { return x; };
   const tf = o.tf || function (x) { return x; };
   const onChange = typeof o.onChange === 'function' ? o.onChange : null;
+  // Optional one-click widen handler. When provided, each row's range advisory
+  // grows a "Widen column range" button that calls this with the row's current
+  // distribution + params + bounds; the caller mutates the column bounds and
+  // calls setBounds() to refresh the advisory.
+  const onWidenRange = typeof o.onWidenRange === 'function' ? o.onWidenRange : null;
 
   // Disabled state is owned by this editor (e.g. the demo dialog's "skip column"
   // checkbox toggles it). When disabled, params/warnings hide and inputs lock.
@@ -171,22 +178,26 @@ export function createDistributionRowsEditor(opts) {
     hintBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:2px 0 0 0;color:var(--text-muted,#888);';
     let paramInputs = {};
 
-    function updateRangeWarning() {
-      const dist = sel.value;
-      if (!dist || disabled) {
-        warnBox.style.display = 'none';
-        warnBox.textContent = '';
-        return;
-      }
+    function currentParams() {
       const params = {};
       for (const key in paramInputs) {
         const v = parseFloat(paramInputs[key].input.value);
         if (!isNaN(v) && isFinite(v)) params[key] = v;
       }
-      const w = getDistributionRangeWarning(dist, params, numberMin, numberMax);
+      return params;
+    }
+
+    function updateRangeWarning() {
+      warnBox.innerHTML = '';
+      const dist = sel.value;
+      if (!dist || disabled) {
+        warnBox.style.display = 'none';
+        return;
+      }
+      const params = currentParams();
+      const w = getDistributionRangeWarning(dist, params, colMinVal, colMaxVal);
       if (!w) {
         warnBox.style.display = 'none';
-        warnBox.textContent = '';
         return;
       }
       // Bounded-support distributions (uniform/triangular) clamp an exact share
@@ -201,7 +212,23 @@ export function createDistributionRowsEditor(opts) {
       } else {
         msg = tf(`relation.demo.range_warning_${sfx}_below`, { pct: w.percent, min: w.colMin });
       }
-      warnBox.textContent = '⚠ ' + msg;
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = '⚠ ' + msg;
+      warnBox.appendChild(msgSpan);
+
+      // Optional one-click quick-fix: widen the column bounds so nothing clamps.
+      if (onWidenRange) {
+        const widenBtn = document.createElement('button');
+        widenBtn.type = 'button';
+        widenBtn.className = 'distribution-widen-range';
+        widenBtn.textContent = t('relation.demo.widen_range');
+        widenBtn.style.cssText = 'margin-left:8px;font-size:11px;line-height:1;padding:2px 6px;border:1px solid var(--color-warning,#e67e22);border-radius:4px;background:var(--surface-base,#fff);cursor:pointer;color:var(--color-warning,#e67e22);';
+        widenBtn.addEventListener('click', () => {
+          if (disabled) return;
+          onWidenRange({ dist, params: currentParams(), colMin: colMinVal, colMax: colMaxVal, warning: w });
+        });
+        warnBox.appendChild(widenBtn);
+      }
       warnBox.style.display = 'block';
     }
 
@@ -292,6 +319,9 @@ export function createDistributionRowsEditor(opts) {
         weightInp.disabled = d;
         removeBtn.disabled = d;
         renderParams();
+      },
+      refreshWarning() {
+        updateRangeWarning();
       },
       getConfig() {
         if (!sel.value) return null;
@@ -384,10 +414,22 @@ export function createDistributionRowsEditor(opts) {
     return out;
   }
 
+  // Updates the column bounds used by every row's inline range advisory and
+  // re-evaluates them. Called by the caller's "Widen column range" quick-fix
+  // (and its undo) so the advisory hides after widening and re-shows on revert.
+  function setBounds(min, max) {
+    colMinVal = (min != null && isFinite(min)) ? min : null;
+    colMaxVal = (max != null && isFinite(max)) ? max : null;
+    for (const r of distRows) {
+      if (typeof r.refreshWarning === 'function') r.refreshWarning();
+    }
+  }
+
   return {
     element: container,
     getDistributions,
     setDisabled,
+    setBounds,
     addRow: buildDistRow,
     // Re-runs inline validation (updating the hint/warning boxes) and returns
     // { valid, allWeightsZero, emptyRows }. `valid` is false only for an

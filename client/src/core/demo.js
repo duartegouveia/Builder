@@ -884,6 +884,106 @@ export function getDistributionRangeWarning(distribution, params, colMin, colMax
 }
 
 /**
+ * Per-side target tail used when widening a column's bounds: each side is pushed
+ * out far enough that its clamped share drops to half of CLAMP_SIDE_EPSILON, so
+ * the combined tail comfortably clears CLAMP_WARNING_THRESHOLD and the advisory
+ * stops firing once the suggestion is applied.
+ * @const {number}
+ */
+const WIDEN_TARGET_TAIL = CLAMP_SIDE_EPSILON / 2;
+
+/**
+ * Finds the loosest column bound (in one direction) whose tail share drops to or
+ * below `target`, using an exponential outward search to bracket the answer and
+ * then a binary search to tighten it. Direction-agnostic: `tail(x)` returns the
+ * clamped share at candidate bound `x`, and `dir` is -1 to push the bound down
+ * (column minimum) or +1 to push it up (column maximum).
+ *
+ * @param {function(number):number} tail - Clamped share at a candidate bound.
+ * @param {number} start - The current bound (already over `target`).
+ * @param {number} dir - -1 to widen downward, +1 to widen upward.
+ * @param {number} target - Largest acceptable tail share at the new bound.
+ * @returns {number} The widened bound.
+ */
+function searchWidenedBound(tail, start, dir, target) {
+  let offset = Math.max(1, Math.abs(start) * 0.5);
+  let x = start + dir * offset;
+  let guard = 0;
+  while (tail(x) > target && guard < 200) {
+    offset *= 2;
+    x = start + dir * offset;
+    guard++;
+  }
+  // x is now "good" (tail <= target) and start is "bad" (tail > target); binary
+  // search between them for the tightest bound that still clears the target.
+  if (tail(x) > target) return x;
+  let good = x;
+  let bad = start;
+  for (let i = 0; i < 60; i++) {
+    const mid = (good + bad) / 2;
+    if (tail(mid) <= target) good = mid; else bad = mid;
+  }
+  return good;
+}
+
+/**
+ * Suggests widened column bounds that would stop `getDistributionRangeWarning`
+ * from firing for the given distribution and parameters. Only the offending
+ * side(s) are pushed out; a side that was unbounded (null) or already fits stays
+ * untouched. Used by the demo "Generate data" dialog's one-click "Widen column
+ * range" quick-fix.
+ *
+ * Discrete distributions get integer bounds (floor for min, ceil for max);
+ * continuous ones are rounded outward to 3 decimals so the rounding never
+ * reintroduces clamping.
+ *
+ * @param {string} distribution - Distribution name (key of DISTRIBUTION_CDFS).
+ * @param {Object} params - Entered distribution parameters.
+ * @param {number|null|undefined} colMin - Current `att.number.min`.
+ * @param {number|null|undefined} colMax - Current `att.number.max`.
+ * @returns {{min:(number|null), max:(number|null)}|null} New bounds, or null when
+ *   no widening is possible/needed (no CDF, both sides unbounded, or nothing clamps).
+ */
+export function suggestWidenedBounds(distribution, params, colMin, colMax) {
+  const entry = DISTRIBUTION_CDFS[distribution];
+  if (!entry) return null;
+
+  const hasMin = colMin != null && isFinite(colMin);
+  const hasMax = colMax != null && isFinite(colMax);
+  if (!hasMin && !hasMax) return null;
+
+  const p = params || {};
+  const cdf = (x) => entry.cdf(x, p, hasMin ? colMin : null, hasMax ? colMax : null);
+  const tailBelow = (x) => clamp01(entry.discrete ? cdf(Math.ceil(x) - 1) : cdf(x));
+  const tailAbove = (x) => clamp01(1 - cdf(x));
+
+  let newMin = hasMin ? colMin : null;
+  let newMax = hasMax ? colMax : null;
+
+  if (hasMin && tailBelow(colMin) > WIDEN_TARGET_TAIL) {
+    newMin = searchWidenedBound(tailBelow, colMin, -1, WIDEN_TARGET_TAIL);
+  }
+  if (hasMax && tailAbove(colMax) > WIDEN_TARGET_TAIL) {
+    newMax = searchWidenedBound(tailAbove, colMax, 1, WIDEN_TARGET_TAIL);
+  }
+
+  // Round outward so the displayed/stored bounds are clean and the rounding can
+  // only ever widen further (never tighten back into the clamped region).
+  if (newMin != null && newMin !== colMin) {
+    newMin = entry.discrete ? Math.floor(newMin) : Math.floor(newMin * 1000) / 1000;
+  }
+  if (newMax != null && newMax !== colMax) {
+    newMax = entry.discrete ? Math.ceil(newMax) : Math.ceil(newMax * 1000) / 1000;
+  }
+
+  const minChanged = hasMin && newMin !== colMin;
+  const maxChanged = hasMax && newMax !== colMax;
+  if (!minChanged && !maxChanged) return null;
+
+  return { min: newMin, max: newMax };
+}
+
+/**
  * Generates a single random value appropriate for the given column type.
  * Handles primitive types (string, boolean, number, date, etc.) and nested relations.
  * Used by `generateNestedRelation` and `generateDemoRelation` for per-cell value generation.
