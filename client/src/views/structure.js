@@ -821,7 +821,16 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         colSel.appendChild(o);
       });
       if (columnMissing) colSel.className += ' structure-lookup-filter-col-missing';
-      colSel.addEventListener('change', () => { elig.target_filters[fi].column = colSel.value || ''; save(); });
+      colSel.addEventListener('change', () => {
+        // Re-render after a direct column change so that a value left over from
+        // the previous column is re-checked against the newly-picked column. If
+        // the new column is option-backed (enum/select) and the kept value is
+        // not one of its options, the out-of-range warning + value picker
+        // surface here just as they do via the re-point picker — so a dead rule
+        // can never be created silently by switching the column dropdown.
+        elig.target_filters[fi].column = colSel.value || '';
+        save(); renderFilters();
+      });
       rowEl.appendChild(colSel);
 
       const opSel = document.createElement('select');
@@ -6125,6 +6134,46 @@ export function getIsACycleSaveErrorsFor(st, structureRows, changes, rowIdx) {
 }
 
 /**
+ * Detects out-of-range lookup eligibility filter values that a pending structure
+ * change would write. A lookup attribute's `lookup.eligibility.target_filters`
+ * each reference a column on the lookup's first-hop target entity; when that
+ * column is option-backed (enum/select) the filter value must be one of the
+ * column's option keys, otherwise the rule can never match at runtime and the
+ * eligibility check silently filters out every candidate.
+ *
+ * This mirrors the inline out-of-range warning the eligibility editor shows, but
+ * at save time, so a dead rule cannot slip through any edit path (column dropdown
+ * change, operator change, or a target entity whose option set drifted after the
+ * rule was authored). Scalar/free-text target columns are never flagged.
+ *
+ * @param {Object} st - The relation state object (resolves the target entity).
+ * @param {Object} att - The attribute config the pending change would write.
+ * @returns {string[]} Localized error messages (empty when valid / not a lookup).
+ */
+export function getLookupFilterValueSaveErrorsFor(st, att) {
+  if (!st || !att || typeof att !== 'object') return [];
+  const cfg = att.lookup;
+  if (!cfg || typeof cfg !== 'object' || !cfg.path) return [];
+  const elig = cfg.eligibility;
+  if (!elig || typeof elig !== 'object' || !Array.isArray(elig.target_filters)) return [];
+  const errors = [];
+  for (const f of elig.target_filters) {
+    if (!f || !f.column) continue;
+    const op = f.op || 'eq';
+    if (op === 'truthy' || op === 'falsy') continue;
+    const optionKeys = getLookupTargetColumnOptionKeys(st, cfg.path, f.column);
+    if (!optionKeys) continue;
+    const bad = getOutOfRangeFilterValues(op, f.value, optionKeys);
+    if (bad.length) {
+      errors.push(tf('relation.structure.lookup_filter_value_out_of_range', {
+        val: bad.join(', '), col: f.column
+      }));
+    }
+  }
+  return errors;
+}
+
+/**
  * Gates a single row's pending structure changes on the derived-column save
  * check (and the IS-A cycle guard), then applies them only when valid. When the
  * pending change targets a derived (calculated) attribute whose config would
@@ -6151,6 +6200,8 @@ export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) 
   if (errors.length) return { applied: false, errors };
   const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, rowChanges, rowIdx);
   if (cycleErrors.length) return { applied: false, errors: cycleErrors };
+  const lookupErrors = getLookupFilterValueSaveErrorsFor(st, rowChanges.att);
+  if (lookupErrors.length) return { applied: false, errors: lookupErrors };
   applyAllStructureChanges(st, structureRows, { [rowIdx]: rowChanges });
   return { applied: true, errors: [] };
 }
@@ -6180,6 +6231,8 @@ export function applyValidatedAllChanges(st, structureRows, pendingChanges) {
     if (errors.length) return { applied: false, errors };
     const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, changes, parseInt(idxStr, 10));
     if (cycleErrors.length) return { applied: false, errors: cycleErrors };
+    const lookupErrors = getLookupFilterValueSaveErrorsFor(st, changes.att);
+    if (lookupErrors.length) return { applied: false, errors: lookupErrors };
   }
   applyAllStructureChanges(st, structureRows, pendingChanges);
   return { applied: true, errors: [] };

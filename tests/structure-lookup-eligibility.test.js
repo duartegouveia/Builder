@@ -23,8 +23,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildLookupEligibilityEditor, setStructureDeps } from '../client/src/views/structure.js';
+import {
+  buildLookupEligibilityEditor,
+  setStructureDeps,
+  getLookupFilterValueSaveErrorsFor,
+  applyValidatedRowChanges,
+  applyValidatedAllChanges,
+} from '../client/src/views/structure.js';
 import { isAssociationAtt, getAssociationConfig } from '../client/src/core/associations.js';
+import { isAttObject } from '../client/src/core/column-introspection.js';
 
 /* ---------------------------------------------------------------------------
  * Minimal DOM. Models div/label/select/option/input/button with just the
@@ -689,5 +696,258 @@ test('list ops flag out-of-range tokens and the picker keeps in-range ones while
       const after = valueWarn(filterRows(ed.parent)[0]);
       assert.equal(after.warn, null, 'the warning clears once all tokens are valid');
     });
+  } finally { restore(); }
+});
+
+/* =========================================================================
+ * Out-of-range warning surfaces on EVERY edit path, not just the re-point
+ * picker. A user can land on an option-backed column with a stale value by
+ * changing the column dropdown directly or by switching the operator — both
+ * must re-render and raise the same value-range warning.
+ * ===================================================================== */
+
+test('changing the column dropdown directly onto an option-backed column flags the kept value', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      // Start on the free-text `city` column with a value that is fine there.
+      const ed = renderEditor(
+        { target_filters: [{ column: 'city', op: 'eq', value: 'x' }] },
+        { path: 'supplier.city', st: STATUS_ST }
+      );
+      assert.equal(valueWarn(filterRows(ed.parent)[0]).warn, null,
+        'free-text column raises no warning to start');
+
+      // Switch the column dropdown straight to the option-backed `status`.
+      const colSel = queryAll(filterRows(ed.parent)[0], '.structure-lookup-filter-col')[0];
+      colSel.value = 'status';
+      colSel._fire('change');
+
+      assert.equal(ed.last().target_filters[0].column, 'status', 'the column change persists');
+      const { warn, fix } = valueWarn(filterRows(ed.parent)[0]);
+      assert.ok(warn, 'switching the column dropdown re-checks the value and warns');
+      assert.ok(fix, 'and offers the valid-value picker');
+    });
+  } finally { restore(); }
+});
+
+test('changing the column dropdown back onto a free-text column clears the warning', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'status', op: 'eq', value: 'x' }] },
+        { path: 'supplier.city', st: STATUS_ST }
+      );
+      assert.ok(valueWarn(filterRows(ed.parent)[0]).warn, 'option-backed column with a bad value warns');
+
+      const colSel = queryAll(filterRows(ed.parent)[0], '.structure-lookup-filter-col')[0];
+      colSel.value = 'city';
+      colSel._fire('change');
+
+      assert.equal(ed.last().target_filters[0].column, 'city', 'the column change persists');
+      assert.equal(valueWarn(filterRows(ed.parent)[0]).warn, null,
+        'moving back to a free-text column clears the value warning');
+    });
+  } finally { restore(); }
+});
+
+test('switching the operator on an option-backed column re-checks the value (eq -> in)', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      // 'active' is valid for eq; switching to `in` coerces it to ['active'] which
+      // stays in range, so no warning yet.
+      const ed = renderEditor(
+        { target_filters: [{ column: 'status', op: 'eq', value: 'active' }] },
+        { path: 'supplier.status_x', st: STATUS_ST }
+      );
+      assert.equal(valueWarn(filterRows(ed.parent)[0]).warn, null, 'a valid eq value is clean');
+
+      const opSel = queryAll(filterRows(ed.parent)[0], '.structure-lookup-filter-op')[0];
+      opSel.value = 'in';
+      opSel._fire('change');
+      assert.deepEqual(ed.last().target_filters[0].value, ['active'], 'eq value coerces to a one-element array');
+      assert.equal(valueWarn(filterRows(ed.parent)[0]).warn, null,
+        'the coerced value is still in range, so still no warning');
+    });
+  } finally { restore(); }
+});
+
+/* =========================================================================
+ * Save-time gate: getLookupFilterValueSaveErrorsFor flags out-of-range lookup
+ * filter values regardless of edit path, and applyValidatedRowChanges /
+ * applyValidatedAllChanges refuse to write a change that carries one.
+ * ===================================================================== */
+
+/** A lookup att whose first hop is the `supplier` association, with eligibility filters. */
+function lookupAtt(targetFilters, path = 'supplier.status') {
+  return {
+    attribute_kind: ['lookup'],
+    lookup: { path, eligibility: { prevent_cycles: true, exclude_self: true, target_filters: targetFilters } }
+  };
+}
+
+test('getLookupFilterValueSaveErrorsFor: flags an out-of-range value on an option-backed column', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const errs = getLookupFilterValueSaveErrorsFor(
+        STATUS_ST, lookupAtt([{ column: 'status', op: 'eq', value: 'x' }])
+      );
+      assert.equal(errs.length, 1, 'one out-of-range value is reported');
+    });
+  } finally { restore(); }
+});
+
+test('getLookupFilterValueSaveErrorsFor: clean for an in-range value', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      assert.deepEqual(
+        getLookupFilterValueSaveErrorsFor(STATUS_ST, lookupAtt([{ column: 'status', op: 'eq', value: 'active' }])),
+        []
+      );
+    });
+  } finally { restore(); }
+});
+
+test('getLookupFilterValueSaveErrorsFor: free-text columns are never flagged', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      assert.deepEqual(
+        getLookupFilterValueSaveErrorsFor(STATUS_ST, lookupAtt([{ column: 'city', op: 'eq', value: 'anything' }], 'supplier.city')),
+        []
+      );
+    });
+  } finally { restore(); }
+});
+
+test('getLookupFilterValueSaveErrorsFor: truthy/falsy carry no value and are clean', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      assert.deepEqual(
+        getLookupFilterValueSaveErrorsFor(STATUS_ST, lookupAtt([{ column: 'status', op: 'truthy' }])),
+        []
+      );
+    });
+  } finally { restore(); }
+});
+
+test('getLookupFilterValueSaveErrorsFor: list ops flag any out-of-range token', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const errs = getLookupFilterValueSaveErrorsFor(
+        STATUS_ST, lookupAtt([{ column: 'status', op: 'in', value: ['active', 'bogus'] }])
+      );
+      assert.equal(errs.length, 1, 'the bogus token is reported');
+    });
+  } finally { restore(); }
+});
+
+test('getLookupFilterValueSaveErrorsFor: non-lookup atts and empty filters are clean', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      assert.deepEqual(getLookupFilterValueSaveErrorsFor(STATUS_ST, { attribute_kind: ['string'] }), []);
+      assert.deepEqual(getLookupFilterValueSaveErrorsFor(STATUS_ST, lookupAtt([])), []);
+      assert.deepEqual(getLookupFilterValueSaveErrorsFor(STATUS_ST, null), []);
+    });
+  } finally { restore(); }
+});
+
+test('applyValidatedRowChanges REFUSES a change with an out-of-range lookup filter value', () => {
+  const restore = installDom();
+  try {
+    setStructureDeps({
+      all_entities: STATUS_ENTITIES, isAssociationAtt, getAssociationConfig, isAttObject,
+      resolveAttColumns: (cols) => ({ names: Object.keys(cols), types: [], atts: [] }),
+      buildColumnDependencies: () => {}
+    });
+    try {
+      const st = {
+        relation: {
+          name: 'Order',
+          columns: { id: 'id', supplier: assocAtt('Supplier'), supplier_status: lookupAtt([]) },
+          items: []
+        }
+      };
+      const rows = [
+        { name: 'id', originalKind: 'id' },
+        { name: 'supplier', originalKind: 'association' },
+        { name: 'supplier_status', originalKind: 'lookup' }
+      ];
+      const change = { att: lookupAtt([{ column: 'status', op: 'eq', value: 'x' }]) };
+      const result = applyValidatedRowChanges(st, rows, 2, change);
+      assert.equal(result.applied, false, 'the write is refused');
+      assert.ok(result.errors.length > 0, 'an error message is returned');
+      // Nothing was written: the column keeps its previous (empty) eligibility.
+      assert.deepEqual(st.relation.columns.supplier_status.lookup.eligibility.target_filters, [],
+        'the broken filter never lands on the attribute');
+    } finally { setStructureDeps({}); }
+  } finally { restore(); }
+});
+
+test('applyValidatedRowChanges ALLOWS a change with an in-range lookup filter value', () => {
+  const restore = installDom();
+  try {
+    setStructureDeps({
+      all_entities: STATUS_ENTITIES, isAssociationAtt, getAssociationConfig, isAttObject,
+      resolveAttColumns: (cols) => ({ names: Object.keys(cols), types: [], atts: [] }),
+      buildColumnDependencies: () => {}
+    });
+    try {
+      const st = {
+        relation: {
+          name: 'Order',
+          columns: { id: 'id', supplier: assocAtt('Supplier'), supplier_status: lookupAtt([]) },
+          items: []
+        }
+      };
+      const rows = [
+        { name: 'id', originalKind: 'id' },
+        { name: 'supplier', originalKind: 'association' },
+        { name: 'supplier_status', originalKind: 'lookup' }
+      ];
+      const change = { att: lookupAtt([{ column: 'status', op: 'eq', value: 'active' }]) };
+      const result = applyValidatedRowChanges(st, rows, 2, change);
+      assert.equal(result.applied, true, 'a valid filter saves through');
+      assert.equal(st.relation.columns.supplier_status.lookup.eligibility.target_filters[0].value, 'active',
+        'the valid filter is written to the attribute');
+    } finally { setStructureDeps({}); }
+  } finally { restore(); }
+});
+
+test('applyValidatedAllChanges refuses the whole batch when any lookup filter value is out of range', () => {
+  const restore = installDom();
+  try {
+    setStructureDeps({
+      all_entities: STATUS_ENTITIES, isAssociationAtt, getAssociationConfig, isAttObject,
+      resolveAttColumns: (cols) => ({ names: Object.keys(cols), types: [], atts: [] }),
+      buildColumnDependencies: () => {}
+    });
+    try {
+      const st = {
+        relation: {
+          name: 'Order',
+          columns: { id: 'id', supplier: assocAtt('Supplier'), supplier_status: lookupAtt([]) },
+          items: []
+        }
+      };
+      const rows = [
+        { name: 'id', originalKind: 'id' },
+        { name: 'supplier', originalKind: 'association' },
+        { name: 'supplier_status', originalKind: 'lookup' }
+      ];
+      const pending = { 2: { att: lookupAtt([{ column: 'status', op: 'eq', value: 'x' }]) } };
+      const result = applyValidatedAllChanges(st, rows, pending);
+      assert.equal(result.applied, false, 'the batch is refused');
+      assert.ok(result.errors.length > 0, 'an error message is returned');
+      assert.deepEqual(st.relation.columns.supplier_status.lookup.eligibility.target_filters, [],
+        'nothing in the batch lands');
+    } finally { setStructureDeps({}); }
   } finally { restore(); }
 });

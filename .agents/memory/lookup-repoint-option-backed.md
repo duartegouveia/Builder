@@ -20,3 +20,16 @@ matches at runtime; surfacing it lets the user fix it in one click.
 - `getOutOfRangeFilterValues(op, value, optionKeys)` handles scalar (eq/ne) vs list (in/not_in);
   truthy/falsy carry no value. List value-fix keeps in-range tokens, drops bad ones, adds the pick.
 - Free-text/scalar columns (optionKeys === null) keep the value with no warning — preserve this.
+
+## Warning fires on every edit path + save gate
+The value-range warning is recomputed inside `renderFilters()`, so it surfaces on ANY path that
+re-renders: initial load, operator switch (already re-rendered), AND the column dropdown's own
+`change` handler — which now calls `renderFilters()` after persisting (it used to only `save()`,
+so switching columns directly was the one path that silently kept a dead value).
+**Save gate:** `getLookupFilterValueSaveErrorsFor(st, att)` (exported, structure.js) mirrors the
+inline check at save time and is wired into BOTH `applyValidatedRowChanges` and
+`applyValidatedAllChanges` alongside the derived / is_a gates — an out-of-range filter refuses the
+write (nothing lands). It reads `att.lookup.{path,eligibility.target_filters}` directly (no
+isLookupAtt dep needed) so non-lookup atts / empty filters return [].
+**Why:** a stale value can also appear via column-dropdown change or a target entity whose option
+set drifted after the rule was authored; the gate stops a dead rule from being persisted.
