@@ -387,3 +387,14 @@ test('exportToCassandraCQL: number kind maps to double and time kind to time, no
   assert.doesNotMatch(cql, /amount\s+text/);
   assert.doesNotMatch(cql, /start_time\s+text/);
 });
+
+test('exportToCassandraCQL: date kind maps to date and datetime kind to timestamp', () => {
+  const columnNames = ['id', 'birthday', 'created_at'];
+  const columnKinds = ['int', 'date', 'datetime'];
+  const items = [[1, '2026-06-14', '2026-06-14T09:30:00']];
+
+  const cql = exportToCassandraCQL(items, columnNames, columnKinds, 'events');
+  assert.match(cql, /birthday\s+date/);
+  assert.match(cql, /created_at\s+timestamp/);
+  assert.doesNotMatch(cql, /birthday\s+timestamp/);
+});

@@ -397,8 +397,6 @@ export function exportToSQL(items, columnNames, columnKinds, relationName, diale
  * @param {string} [relationName] - The table name; defaults to 'data'.
  * @returns {string} The CQL statements.
  *
- * @issue Date/datetime columns are both mapped to `timestamp` — Cassandra has a `date` type
- *        for date-only values. Using `timestamp` for pure dates works but loses semantic clarity.
  * @issue Complex objects (non-relation) are serialized with `JSON.stringify` and inserted as
  *        text strings. Cassandra has native map/list/set types that could be leveraged.
  * @issue No `IF NOT EXISTS` on INSERT statements — re-running the script may produce duplicate errors.
@@ -410,7 +408,8 @@ export function exportToCassandraCQL(items, columnNames, columnKinds, relationNa
     if (kind === 'float') return 'double';
     if (kind === 'number') return 'double';
     if (kind === 'boolean') return 'boolean';
-    if (kind === 'date' || kind === 'datetime') return 'timestamp';
+    if (kind === 'date') return 'date';
+    if (kind === 'datetime') return 'timestamp';
     if (kind === 'time') return 'time';
     return 'text';
   };
