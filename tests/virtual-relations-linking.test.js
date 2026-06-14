@@ -906,6 +906,106 @@ test('deleteVirtualRecord: LEFT join row sharing a related record keeps that rec
 });
 
 /* ---------------------------------------------------------------------------
+ * deleteVirtualRecord — RIGHT join row sharing a present BASE (segment 0) record
+ *
+ * The shared-record protection above (LEFT join) keeps a shared RELATED record
+ * (segment 1) alive for the other rows that still reference it. The symmetric
+ * RIGHT-join case puts the SHARED record on the BASE (segment 0) side instead:
+ * two right records match the same base record, so two composite rows reference
+ * it, and a third right record matches no base (empty-base row).
+ *
+ * deleteVirtualRecord applies a special "always delete segment 0" rule
+ * (`segIdx === 0 || others === 0`), so unlike a shared related record, a shared
+ * BASE record is NOT protected — deleting one sharing row removes the base
+ * record even though another row still references it. This test LOCKS that
+ * intended behavior so a future change to the segment-0 rule is caught.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * RIGHT join Customer ⋈ Order on Customer.name == Order.customer where two orders
+ * share a single customer AND one order has no matching customer.
+ * Virtual rows (in order):
+ *   row 0: Customer 1 (Alice) ⋈ Order 10 (Alice)   <- shares base Customer 1 with row 1
+ *   row 1: Customer 1 (Alice) ⋈ Order 11 (Alice)   <- shares base Customer 1 with row 0
+ *   row 2: <unmatched>        ⋈ Order 30 (Zoe)     <- base (segment 0) is null
+ */
+function makeRightJoinSharedWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [11, 'Alice', 150],
+      [30, 'Zoe', 300],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'right',
+      withRelation: 'Order',
+      onColumns: [{ left: 1, right: 1 }], // Customer.name <-> Order.customer
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+test('deleteVirtualRecord: RIGHT join row deletes the shared BASE record (segment 0 always deleted)', () => {
+  const { rel, entities } = makeRightJoinSharedWorld();
+
+  // Sanity: rows 0 and 1 both reference base Customer 1; row 2 has a null base.
+  assert.equal(rel._virtual.rowProv[0][0].recordId, 1);
+  assert.equal(rel._virtual.rowProv[1][0].recordId, 1);
+  assert.equal(rel._virtual.rowProv[2][0], null);
+
+  // Delete one of the two sharing rows (row 0).
+  const res = deleteVirtualRecord(rel, 0);
+
+  assert.equal(res.ok, true);
+  // Both the shared BASE Customer and the now-orphaned Order 10 are deleted: the
+  // base segment is ALWAYS deleted (not protected like a shared related record),
+  // and Order 10 is referenced by no other row.
+  assert.ok(res.deleted.some((d) => d.relationName === 'Customer' && d.recordId === 1));
+  assert.ok(res.deleted.some((d) => d.relationName === 'Order' && d.recordId === 10));
+  assert.equal(res.deleted.length, 2);
+
+  // The shared base Customer is gone from the source relation even though row 1
+  // still referenced it (documents the "segment 0 always deleted" rule).
+  assert.equal(entities.Customer.items.some((r) => r[0] === 1), false);
+  assert.equal(entities.Customer.items.length, 0);
+  // The deleted Order 10 is gone; the other two orders remain.
+  assert.equal(entities.Order.items.some((r) => r[0] === 10), false);
+  assert.deepEqual(entities.Order.items.map((r) => r[0]), [11, 30]);
+
+  // The composite row + provenance for the deleted row are removed.
+  assert.equal(rel.items.length, 2);
+  assert.equal(rel._virtual.rowProv.length, 2);
+  // The remaining rows are the other sharing row (Order 11) and the empty-base row.
+  assert.deepEqual(rel._virtual.rowProv.map((p) => p[1].recordId), [11, 30]);
+  assert.equal(rel._virtual.rowProv[1][0], null);
+});
+
+/* ---------------------------------------------------------------------------
  * previewVirtualUpdate — dry-run of the upsert (match + update) branch
  *
  * Reuses the Customer ⋈ Order makeWorld harness. previewVirtualUpdate reports,
