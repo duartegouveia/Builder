@@ -48,6 +48,7 @@ const {
   setActiveSource,
 } = sourceMod;
 const { buildDeckCard } = await import('../client/src/material/deck-card.js');
+const { setLang } = await import('../client/src/material/i18n.js');
 
 /* ----------------------------------------------------------------- fixtures */
 
@@ -200,4 +201,82 @@ test('a colleague deck with no named owner falls back to a generic attribution',
   const who = card.querySelector('[data-testid="attribution-deck-anon"] .mat-card__attribution-who');
   assert.ok(who, 'attribution still rendered without an owner name');
   assert.equal(who.textContent, 'Partilhado por outro professor');
+});
+
+/* ----------------------------------------------- English (language switching) */
+
+test('the source selector renders its English labels after switching to en', () => {
+  resetState();
+  try {
+    setLang('en');
+    const h = host();
+    renderSourceFilter(h, [mineA, builtin, colleagueA, colleagueB]);
+
+    assert.equal(
+      h.querySelector('.mat-filter__label').textContent,
+      'Source:',
+      'label localized to English',
+    );
+    assert.equal(h.querySelector('[data-testid="source-all"]').textContent, 'All');
+    assert.equal(h.querySelector('[data-testid="source-mine"]').textContent, 'Mine');
+    // The colleagues button keeps its (count) suffix, with the English text.
+    assert.equal(
+      h.querySelector('[data-testid="source-colleagues"]').textContent,
+      'Shared by colleagues (2)',
+    );
+  } finally {
+    setLang('pt');
+  }
+});
+
+test('a colleague deck card renders its English badge, attribution and read-only note', () => {
+  try {
+    setLang('en');
+    const deck = {
+      id: 'deck-shared-en',
+      title: { pt: 'Partilhado', en: 'Shared' },
+      level: 'avancado',
+      estimatedMinutes: 10,
+      _custom: true,
+      _owned: false,
+      _owner: 'Ana',
+      slides: [{ id: 's0', title: { pt: 'Um', en: 'One' } }],
+    };
+    const card = buildDeckCard(deck);
+
+    const badge = card.querySelector('[data-testid="badge-colleague-deck-shared-en"]');
+    assert.ok(badge, 'colleague badge present');
+    assert.equal(badge.textContent, 'From a colleague');
+
+    const attrib = card.querySelector('[data-testid="attribution-deck-shared-en"]');
+    assert.ok(attrib, 'attribution block present');
+    assert.equal(attrib.querySelector('.mat-card__attribution-who').textContent, 'Shared by Ana');
+    assert.equal(
+      attrib.querySelector('.mat-card__attribution-note').textContent,
+      'Read-only — you can present and use it, but not edit.',
+    );
+  } finally {
+    setLang('pt');
+  }
+});
+
+test('a colleague deck with no named owner uses the English generic attribution', () => {
+  try {
+    setLang('en');
+    const deck = {
+      id: 'deck-anon-en',
+      title: { pt: 'Anónimo', en: 'Anon' },
+      level: 'iniciacao',
+      estimatedMinutes: 4,
+      _custom: true,
+      _owned: false,
+      slides: [{ id: 's0', title: { pt: 'Um', en: 'One' } }],
+    };
+    const card = buildDeckCard(deck);
+    const who = card.querySelector('[data-testid="attribution-deck-anon-en"] .mat-card__attribution-who');
+    assert.ok(who, 'attribution still rendered without an owner name');
+    assert.equal(who.textContent, 'Shared by another teacher');
+  } finally {
+    setLang('pt');
+  }
 });
