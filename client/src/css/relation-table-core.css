@@ -281,6 +281,16 @@
   font-style: italic;
 }
 
+.select-option-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
 .relation-textarea {
   resize: vertical;
   min-height: 40px;

@@ -3,7 +3,7 @@ import { isAssociationAtt, getAssociationConfig } from './associations.js';
 import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
 import { escapeHtml, escapeAttr } from './utils.js';
 import { getNumberConfig, formatNumberValue, parseNumberInput } from './validation.js';
-import { getColumnOptions } from './options.js';
+import { getColumnOptions, getColumnOptionColors } from './options.js';
 import { state } from './state.js';
 import { getNamedColorName } from './attribute-display.js';
 import { ulidTimestamp } from '../kinds/ulid.js';
@@ -71,7 +71,11 @@ export function formatCellValue(value, type, colName, st) {
   if (type === 'select' || type === 'radio') {
     const colOptions = getColumnOptions(state, colName);
     if (colOptions && colOptions[value] !== undefined) {
-      return `<span class="${type === 'radio' ? 'radio-display' : 'select-display'}">${colOptions[value]}</span>`;
+      const cls = type === 'radio' ? 'radio-display' : 'select-display';
+      const colColors = getColumnOptionColors(state, colName);
+      const color = colColors ? colColors[value] : null;
+      const dot = color ? `<span class="select-option-dot" style="background:${escapeAttr(String(color))}"></span>` : '';
+      return `<span class="${cls}">${dot}${colOptions[value]}</span>`;
     }
     return `<span class="select-display-key">${value}</span>`;
   }

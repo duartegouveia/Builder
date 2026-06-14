@@ -186,6 +186,23 @@ export function getColumnOptions(st, colName) {
 }
 
 /**
+ * Returns the per-key colors map for a column whose options come from an
+ * external `options_source` (shared list). Inline option maps carry no colors,
+ * so only the source-backed branch can produce a map.
+ * @param {Object} st - Relation state object.
+ * @param {string} colName - Column name.
+ * @returns {Object|null} `{key: color}` map, or null when there is no source or no color column.
+ */
+export function getColumnOptionColors(st, colName) {
+  const colDef = st.relation?.columns?.[colName];
+  if (isAttObject(colDef) && colDef.options_source?.entity && colDef.options_source?.name) {
+    const loaded = loadOptionsFromSource(colDef);
+    if (loaded) return loaded.colors;
+  }
+  return null;
+}
+
+/**
  * Resolves the set of value options a column offers for a conditional rule's
  * value picker. The result drives whether the rule editor shows a dropdown
  * (when options are returned) or a free-text field (when `null` is returned).

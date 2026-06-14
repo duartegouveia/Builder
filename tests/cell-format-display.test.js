@@ -281,6 +281,50 @@ test('formatCellValue: options_source rows with active === false are excluded, s
   }
 });
 
+test('formatCellValue: options_source colors render a colored dot before the label', () => {
+  setOptionsDeps({ all_entities: {
+    StatusList: {
+      columns: { name: 'string', key: 'string', value: 'string', color: 'string' },
+      items: [
+        ['status', 'open', 'Open', '#00ff00'],
+        ['status', 'closed', 'Closed', null],
+      ],
+    },
+  } });
+  state.relation = {
+    columns: {
+      status: { attribute_kind: ['select'], options_source: { entity: 'StatusList', name: 'status' } },
+    },
+  };
+  try {
+    const colored = formatCellValue('open', 'select', 'status', null);
+    assert.ok(colored.includes('select-display'), 'uses the select-display span');
+    assert.ok(colored.includes('select-option-dot'), 'renders the color dot');
+    assert.ok(colored.includes('background:#00ff00'), 'dot carries the row color');
+    assert.ok(colored.includes('Open'), 'still shows the label');
+
+    // A row with no color value resolves the label but gets no dot.
+    const uncolored = formatCellValue('closed', 'select', 'status', null);
+    assert.ok(uncolored.includes('Closed'), 'still shows the label');
+    assert.ok(!uncolored.includes('select-option-dot'), 'no dot when the row has no color');
+  } finally {
+    state.relation = null;
+    invalidateOptionsSourceCache();
+    setOptionsDeps({});
+  }
+});
+
+test('formatCellValue: inline-option selects render no color dot', () => {
+  state.options = { status: { open: 'Open' } };
+  try {
+    const out = formatCellValue('open', 'select', 'status', null);
+    assert.ok(out.includes('Open'));
+    assert.ok(!out.includes('select-option-dot'), 'inline options carry no colors');
+  } finally {
+    state.options = {};
+  }
+});
+
 /* ------------------------------- password -------------------------------- */
 
 test('formatCellValue: passwords are masked, never revealing the value', () => {
