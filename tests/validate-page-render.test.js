@@ -613,6 +613,32 @@ test('"Imprimir / Guardar PDF" invokes window.print and renders the print-only h
   }
 });
 
+test('a failing report action shows the failure feedback (clipboard denied)', async () => {
+  const page = await mountPage(() => jsonResponse(REPORT_RESULT));
+  try {
+    const { document, window } = page;
+    await renderReport(page);
+
+    // Simulate the browser denying clipboard access: writeText rejects.
+    Object.defineProperty(window.navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: () => Promise.reject(new Error('clipboard denied')),
+      },
+    });
+
+    document.querySelector('[data-testid="button-copy-text"]').click();
+    await flush();
+
+    assert.equal(page.clipboardWrites.length, 0, 'nothing was copied when the write rejects');
+    const feedback = document.querySelector('[data-testid="text-report-feedback"]');
+    assert.equal(feedback.hidden, false, 'failure feedback is shown');
+    assert.match(feedback.textContent, /Não foi possível copiar\./);
+  } finally {
+    page.restore();
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /* "Carregar ficheiro" — handleFile reads a file into the textarea     */
 /* ------------------------------------------------------------------ */
