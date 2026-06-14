@@ -196,12 +196,6 @@ function attachTableEventListenersWithState(st, container) {
         handleSortWithState(st, colIdx, e.shiftKey);
       }
     });
-    
-    th.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      const colIdx = parseInt(th.dataset.col);
-      showColumnMenuForInstance(st, colIdx, e.clientX, e.clientY);
-    });
   });
 
   // Lookup broken-reference badge: click to filter the table down to just the
@@ -457,65 +451,6 @@ function updateRelationFromInputWithState(st, input) {
 }
 
 /**
- * Shows a simplified context menu for a column header in a nested instance.
- * Offers sort ascending/descending, filter, and clear filter options.
- * @param {object} st - Instance state
- * @param {number} colIdx - Column index
- * @param {number} x - Mouse X position
- * @param {number} y - Mouse Y position
- */
-function showColumnMenuForInstance(st, colIdx, x, y) {
-  closeAllMenus();
-  
-  const menu = document.createElement('div');
-  menu.className = 'column-menu';
-  menu.style.left = x + 'px';
-  menu.style.top = y + 'px';
-  
-  const type = st.columnTypes[colIdx];
-  const name = st.columnNames[colIdx];
-  
-  menu.innerHTML = `
-    <div class="column-menu-header">${name} (${type})</div>
-    <div class="column-menu-item" data-action="sort-asc">${t('relation.colmenu.sort_ascending')}</div>
-    <div class="column-menu-item" data-action="sort-desc">${t('relation.colmenu.sort_descending')}</div>
-    <div class="column-menu-separator"></div>
-    <div class="column-menu-item" data-action="filter">${t('relation.colmenu.filter_dots')}</div>
-    <div class="column-menu-item" data-action="clear-filter" ${!getFilters(st)[colIdx] ? 'style="display:none"' : ''}>${t('relation.colmenu.clear_filter')}</div>
-  `;
-  
-  document.body.appendChild(menu);
-  adjustMenuPosition(menu);
-  
-  menu.querySelectorAll('.column-menu-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const action = item.dataset.action;
-      if (action === 'sort-asc') {
-        setSortCriteria(st, [{ column: colIdx, direction: 'asc' }]);
-        renderTable(st);
-      } else if (action === 'sort-desc') {
-        setSortCriteria(st, [{ column: colIdx, direction: 'desc' }]);
-        renderTable(st);
-      } else if (action === 'clear-filter') {
-        delete getFilters(st)[colIdx];
-        setCurrentPage(st, 1);
-        renderTable(st);
-      }
-      menu.remove();
-    });
-  });
-  
-  setTimeout(() => {
-    document.addEventListener('click', function closeMenu(e) {
-      if (!menu.contains(e.target)) {
-        menu.remove();
-        document.removeEventListener('click', closeMenu);
-      }
-    });
-  }, 10);
-}
-
-/**
  * Shows a context menu for a row in a nested instance with line operations
  * (view, edit, copy, new, delete, etc.) and bulk operations for selected rows.
  * Respects cardinality constraints for row-adding operations.
@@ -614,7 +549,6 @@ export {
   guardHierarchyCycle,
   toggleSelectAllWithState,
   updateRelationFromInputWithState,
-  showColumnMenuForInstance,
   showRowMenuForInstance,
   formatValueForDisplay
 };

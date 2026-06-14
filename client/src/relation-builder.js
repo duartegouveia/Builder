@@ -1512,7 +1512,7 @@ setTableDeps({ appendDerivedCellInput, applyConditionalFormatting, attachTableEv
 import { setTableEventsDeps, renderPagination, syncFooterColumnWidths, isLongPressJustTriggered, attachTableEventListeners } from './views/table-events.js';
 setTableEventsDeps({ el, getTotalPages, isCardinalityMinUnmet, isCardinalityMaxReached, updateHeaderCheckbox, handleSort, toggleSelectAll, guardHierarchyCycle, showRowMenuForInstance, shouldShowHierarchy });
 
-import { setTableInstanceDeps, askAIWithState, getSortIndicatorWithState, updateHeaderCheckboxWithState, renderPaginationWithState, createInputForTypeWithState, attachTableEventListenersWithState, handleSortWithState, guardHierarchyCycle, toggleSelectAllWithState, updateRelationFromInputWithState, showColumnMenuForInstance, showRowMenuForInstance, formatValueForDisplay } from './views/table-instance.js';
+import { setTableInstanceDeps, askAIWithState, getSortIndicatorWithState, updateHeaderCheckboxWithState, renderPaginationWithState, createInputForTypeWithState, attachTableEventListenersWithState, handleSortWithState, guardHierarchyCycle, toggleSelectAllWithState, updateRelationFromInputWithState, showRowMenuForInstance, formatValueForDisplay } from './views/table-instance.js';
 setTableInstanceDeps({ el, getCurrentPageIndices, isCardinalityMaxReached, shouldShowHierarchy, showStatisticsPanelForInstance });
 
 
