@@ -13,9 +13,11 @@
  * never added to the dictionary at all (e.g. `t('relation.foo.bar')` with no
  * matching entry). The fallback chain (entry → en → pt → key) means such a call
  * silently renders the raw key string ("relation.foo.bar") to users. This test
- * scans the source for translation lookups — `t()`/`tf()`/`tt()` calls and
- * `data-i18n*` attributes — collects the referenced literal keys, and fails when
- * any one is missing from the dictionary, naming the key and the file.
+ * scans the source for translation lookups — `t()`/`tf()`/`tt()` calls,
+ * `data-i18n*` attributes, and translation keys passed positionally through
+ * key-passing helpers (e.g. `buildHelpIcon(titleKey, descKey, …)`) — collects
+ * the referenced literal keys, and fails when any one is missing from the
+ * dictionary, naming the key and the file.
  *
  * Dynamic keys (built at runtime by concatenating a fixed prefix with a value,
  * e.g. `t('relation.kind.' + kind)`) cannot be resolved by a literal scan. They
@@ -110,6 +112,10 @@ async function loadDictionary() {
  * Scan the source for referenced `relation.*` keys.
  *  - `t()`/`tf()`/`tt()` calls whose first argument is a literal string.
  *  - `data-i18n`, `data-i18n-placeholder`, `data-i18n-title` attributes.
+ *  - Translation keys passed positionally into key-passing helpers
+ *    (`buildHelpIcon(titleKey, descKey, …)`). These keys never reach a `t()`
+ *    call site literally — the helper resolves them internally — so a single-arg
+ *    scan would miss them and let an undefined help-tooltip key ship silently.
  * A captured literal ending in `.` or `_` is a dynamic prefix being
  * concatenated with a value; everything else is a complete key.
  *
@@ -125,18 +131,32 @@ function scanReferences() {
   const callRe = /\b(?:t|tf|tt)\(\s*(['"`])(relation\.[A-Za-z0-9_.]+)\1/g;
   // data-i18n="key", data-i18n-placeholder="key", data-i18n-title="key".
   const dataI18nRe = /data-i18n(?:-placeholder|-title)?=(['"`])(relation\.[A-Za-z0-9_.]+)\1/g;
+  // Single-key regexes whose only relevant key lives in capture group 2.
+  const singleKeyRes = [callRe, dataI18nRe];
+
+  // buildHelpIcon(titleKey, descKey, …) — two translation keys passed
+  // positionally (capture groups 2 and 4). Add similar key-passing helpers
+  // here as they appear.
+  const helpIconRe =
+    /\bbuildHelpIcon\(\s*(['"`])(relation\.[A-Za-z0-9_.]+)\1\s*,\s*(['"`])(relation\.[A-Za-z0-9_.]+)\3/g;
 
   for (const file of listJsFiles(SRC_DIR)) {
     const rel = file.slice(root.length + 1);
     const src = readFileSync(file, 'utf8');
-    for (const re of [callRe, dataI18nRe]) {
+    const record = (key) => {
+      const bucket = /[._]$/.test(key) ? prefixes : complete;
+      if (!bucket.has(key)) bucket.set(key, rel);
+    };
+    for (const re of singleKeyRes) {
       re.lastIndex = 0;
       let m;
-      while ((m = re.exec(src))) {
-        const key = m[2];
-        const bucket = /[._]$/.test(key) ? prefixes : complete;
-        if (!bucket.has(key)) bucket.set(key, rel);
-      }
+      while ((m = re.exec(src))) record(m[2]);
+    }
+    helpIconRe.lastIndex = 0;
+    let hm;
+    while ((hm = helpIconRe.exec(src))) {
+      record(hm[2]);
+      record(hm[4]);
     }
   }
   return { complete, prefixes };
