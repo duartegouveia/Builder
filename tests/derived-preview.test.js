@@ -418,3 +418,90 @@ test('navigating by row number keeps the label search field in sync', () => {
   type(rowInput, '2');
   assert.equal(searchInput.value, 'Banana', 'search field follows back to row 2');
 });
+
+/* ================================================================== *
+ * Hidden search + blank-label fallback edge cases
+ *
+ * The "find a record by label" controls only make sense when there is
+ * something to search by, so rebuildRecordOptions hides the whole search
+ * wrapper (searchWrap.style.display='none') in two cases:
+ *   - there is NO eligible label column (e.g. the derived column is the
+ *     relation's only column), and
+ *   - the relation has no rows.
+ * When a row's chosen label cell is blank, labelTextFor returns '' and the
+ * datalist substitutes a "row N of M" caption so the entry stays usable and
+ * unique, and the row remains jumpable from the search box.
+ * ================================================================== */
+
+/**
+ * A host relation whose ONLY column is the derived (calc) column, so there is
+ * no other column to label records by. Rows are positional arrays: [calc].
+ */
+function makeSingleColState(rows) {
+  return {
+    relation: {
+      columns: { calc: 'int' },
+      items: rows || [],
+    },
+    columnNames: ['calc'],
+  };
+}
+
+/** Renders the derived section for the sole (calc) column of a single-column state. */
+function renderSingleColPreview(att, rows) {
+  const st = makeSingleColState(rows);
+  const editor = document.createElement('div');
+  document.body.appendChild(editor);
+
+  const pending = {};
+  const ensure = () => { if (!pending[0]) pending[0] = { att: {} }; };
+
+  buildDerivedSectionImpl(editor, att, 0, pending, ensure, () => {}, { st, makeSection, makeField });
+
+  return {
+    editor,
+    out: editor.querySelector('.structure-dv-preview-out'),
+    searchWrap: editor.querySelector('.structure-dv-preview-search'),
+    labelColSelect: editor.querySelector('.structure-dv-preview-labelcol'),
+    datalist: editor.querySelector('.structure-dv-preview-search datalist'),
+  };
+}
+
+test('the label search is hidden when the derived column is the relation\'s only column', () => {
+  const { searchWrap, labelColSelect, datalist } = renderSingleColPreview(
+    derivedAtt({ expression: '2 * 10' }),
+    [[0], [0]],
+  );
+  assert.equal(searchWrap.style.display, 'none', 'no eligible label column → search controls hidden');
+  assert.equal(labelColSelect.querySelectorAll('option').length, 0, 'no label-column options are offered');
+  assert.deepEqual(optionValues(datalist), [], 'no record options when there is nothing to search by');
+});
+
+test('the label search is hidden for an empty relation even when label columns exist', () => {
+  const { searchWrap, labelColSelect, datalist } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [],
+  );
+  assert.equal(searchWrap.style.display, 'none', 'no rows to search → search controls hidden');
+  // The label-column dropdown is still populated (eligible columns exist), but
+  // there are no records to list and nothing to jump to.
+  assert.ok(labelColSelect.querySelectorAll('option').length > 0, 'eligible label columns are still offered');
+  assert.deepEqual(optionValues(datalist), [], 'no record options for an empty relation');
+});
+
+test('a row with a blank label cell falls back to a unique "row N of M" datalist entry and is jumpable', () => {
+  const { out, rowInput, searchInput, datalist } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], [null, 5, 0], ['Cherry', 9, 0]],
+  );
+
+  const opts = optionValues(datalist);
+  const fallback = 'relation.structure.dv_preview_row current=2 total=3';
+  assert.deepEqual(opts, ['Apple', fallback, 'Cherry'], 'the blank-label row uses the "row N of M" fallback caption');
+  assert.equal(new Set(opts).size, opts.length, 'every datalist entry stays unique');
+
+  // The fallback caption maps back to the blank-label row and jumps to it.
+  type(searchInput, fallback);
+  assert.equal(out.textContent, '50', 'jumping to the fallback entry lands on the blank-label row (qty 5) → 50');
+  assert.equal(rowInput.value, '2', 'the row-number input follows the fallback jump');
+});
