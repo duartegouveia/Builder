@@ -136,3 +136,65 @@ test('setDisabled(true) locks selects and the add button', () => {
   editor.setDisabled(false);
   assert.equal(selects(editor)[0].disabled, false, 're-enabled');
 });
+
+// Inline hints for a row with no distribution type chosen. They only appear
+// once there is more than one row, so the sole "default" blank row stays quiet.
+function rowHints(editor) {
+  return [...editor.element.querySelectorAll('div')].filter(
+    (el) => el.textContent.startsWith('ⓘ') && el.style.display !== 'none'
+  );
+}
+
+function mixWarning(editor) {
+  return [...editor.element.querySelectorAll('div')].find(
+    (el) => el.textContent.startsWith('⚠') &&
+      el.textContent.includes('weight') && el.style.display !== 'none'
+  );
+}
+
+test('a lone blank row shows no "no type" hint', () => {
+  const editor = makeEditor();
+  assert.equal(rowHints(editor).length, 0, 'default row stays quiet');
+});
+
+test('an empty row alongside a typed row shows an inline hint', () => {
+  const editor = makeEditor({ presets: [{ type: 'normal' }] });
+  addButton(editor).click();
+  // Two rows now; the second has no type chosen.
+  assert.equal(rowHints(editor).length, 1, 'one empty row flagged');
+  assert.deepEqual(editor.getDistributions().map((d) => d.type), ['normal']);
+
+  // Choosing a type clears the hint.
+  const sel = selects(editor)[1];
+  sel.value = 'uniform';
+  sel.dispatchEvent(new window.Event('change'));
+  assert.equal(rowHints(editor).length, 0, 'hint cleared once a type is chosen');
+});
+
+test('a mix whose weights all resolve to zero is flagged', () => {
+  const editor = makeEditor({
+    presets: [
+      { type: 'normal', weight: 0 },
+      { type: 'uniform', weight: 0 },
+    ],
+  });
+  assert.ok(mixWarning(editor), 'all-zero mix is flagged on open');
+  assert.equal(editor.getValidation().valid, false);
+  assert.equal(editor.getValidation().allWeightsZero, true);
+
+  // Raising any weight above zero clears the warning.
+  const weightInp = editor.element.querySelector('input[type="number"]');
+  weightInp.value = '2';
+  weightInp.dispatchEvent(new window.Event('input'));
+  assert.equal(mixWarning(editor), undefined, 'warning cleared');
+  assert.equal(editor.getValidation().valid, true);
+});
+
+test('a blank weight is treated as 1, not zero', () => {
+  const editor = makeEditor({ presets: [{ type: 'normal' }] });
+  const weightInp = editor.element.querySelector('input[type="number"]');
+  weightInp.value = '';
+  weightInp.dispatchEvent(new window.Event('input'));
+  assert.equal(editor.getValidation().allWeightsZero, false, 'blank weight is not zero');
+  assert.equal(mixWarning(editor), undefined, 'no all-zero warning for a blank weight');
+});

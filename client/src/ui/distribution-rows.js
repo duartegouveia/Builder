@@ -58,16 +58,54 @@ export function createDistributionRowsEditor(opts) {
   const container = document.createElement('div');
   container.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:4px 0 8px 24px;';
 
-  // Each entry: { updateRemoveVisible(bool), setDisabled(bool), getConfig() }
+  // Each entry: { updateRemoveVisible(bool), setDisabled(bool), getConfig(),
+  //               updateValidity(bool), isEmptyType(), weightIsZero() }
   const distRows = [];
+
+  // Mix-level advisory shown when every chosen distribution has a zero weight.
+  // Such a mix is misleading: generation coerces each `weight || 1` back to 1,
+  // so the "all zero" intent silently turns into an equal blend instead of
+  // doing nothing.
+  const mixWarnBox = document.createElement('div');
+  mixWarnBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:2px 0 0 0;color:var(--color-warning,#e67e22);';
 
   function fireChange() {
     if (onChange) onChange();
+    refreshValidation();
   }
 
   function updateRowChrome() {
     // Show remove buttons only when more than one row exists.
     for (const r of distRows) r.updateRemoveVisible(distRows.length > 1);
+    refreshValidation();
+  }
+
+  // Re-evaluates per-row "no type selected" hints and the mix-level
+  // "all weights are zero" warning, toggling their inline boxes. Returns the
+  // validation snapshot so callers can gate a save on it.
+  function refreshValidation() {
+    const multiRow = distRows.length > 1;
+    let typed = 0;
+    let typedZero = 0;
+    let emptyRows = 0;
+    for (const r of distRows) {
+      r.updateValidity(multiRow);
+      if (r.isEmptyType()) {
+        emptyRows++;
+      } else {
+        typed++;
+        if (r.weightIsZero()) typedZero++;
+      }
+    }
+    const allWeightsZero = typed > 0 && typedZero === typed;
+    if (allWeightsZero && !disabled) {
+      mixWarnBox.textContent = '⚠ ' + t('relation.demo.weights_all_zero');
+      mixWarnBox.style.display = 'block';
+    } else {
+      mixWarnBox.style.display = 'none';
+      mixWarnBox.textContent = '';
+    }
+    return { valid: !allWeightsZero, allWeightsZero, emptyRows };
   }
 
   function buildDistRow(preset) {
@@ -127,6 +165,10 @@ export function createDistributionRowsEditor(opts) {
     // Inline advisory warning shown when this row's params fall outside the column's min/max.
     const warnBox = document.createElement('div');
     warnBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:4px 0 0 0;color:var(--color-warning,#e67e22);';
+    // Inline hint shown when this row has no distribution type chosen (and is not
+    // the sole default row), since such rows are silently dropped otherwise.
+    const hintBox = document.createElement('div');
+    hintBox.style.cssText = 'display:none;font-size:11px;line-height:1.4;padding:2px 0 0 0;color:var(--text-muted,#888);';
     let paramInputs = {};
 
     function updateRangeWarning() {
@@ -221,10 +263,29 @@ export function createDistributionRowsEditor(opts) {
     rowDiv.appendChild(topLine);
     rowDiv.appendChild(paramsBox);
     rowDiv.appendChild(warnBox);
+    rowDiv.appendChild(hintBox);
 
     const entry = {
       updateRemoveVisible(visible) {
         removeBtn.style.display = visible ? '' : 'none';
+      },
+      isEmptyType() {
+        return !sel.value;
+      },
+      // True only when a finite weight of exactly 0 was entered. Blank/invalid
+      // weights are treated as 1 (matching getConfig), so they don't count.
+      weightIsZero() {
+        const w = parseFloat(weightInp.value);
+        return !isNaN(w) && isFinite(w) && w === 0;
+      },
+      updateValidity(multiRow) {
+        if (!sel.value && multiRow && !disabled) {
+          hintBox.textContent = 'ⓘ ' + t('relation.demo.row_no_type');
+          hintBox.style.display = 'block';
+        } else {
+          hintBox.style.display = 'none';
+          hintBox.textContent = '';
+        }
       },
       setDisabled(d) {
         sel.disabled = d;
@@ -275,7 +336,13 @@ export function createDistributionRowsEditor(opts) {
 
     renderParams();
     distRows.push(entry);
-    container.appendChild(rowDiv);
+    // Keep rows grouped above the add button (and the mix-level warning that
+    // follows it) once those exist; during initial construction they don't yet.
+    if (typeof addBtn !== 'undefined' && addBtn && addBtn.parentNode === container) {
+      container.insertBefore(rowDiv, addBtn);
+    } else {
+      container.appendChild(rowDiv);
+    }
     return entry;
   }
 
@@ -297,13 +364,15 @@ export function createDistributionRowsEditor(opts) {
   } else {
     buildDistRow();
   }
-  updateRowChrome();
   container.appendChild(addBtn);
+  container.appendChild(mixWarnBox);
+  updateRowChrome();
 
   function setDisabled(d) {
     disabled = !!d;
     addBtn.disabled = disabled;
     for (const r of distRows) r.setDisabled(disabled);
+    refreshValidation();
   }
 
   function getDistributions() {
@@ -319,6 +388,10 @@ export function createDistributionRowsEditor(opts) {
     element: container,
     getDistributions,
     setDisabled,
-    addRow: buildDistRow
+    addRow: buildDistRow,
+    // Re-runs inline validation (updating the hint/warning boxes) and returns
+    // { valid, allWeightsZero, emptyRows }. `valid` is false only for an
+    // all-zero-weight mix, which callers can use to block saving as a default.
+    getValidation: refreshValidation
   };
 }
