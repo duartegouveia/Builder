@@ -725,3 +725,153 @@ test('RIGHT join: editing the foreign key on an unmatched (null-side) row cascad
   const cascadeLog = entities.Customer.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
   assert.equal(cascadeLog.length, 0);
 });
+
+// --- Cross joins (cartesian product) ---------------------------------------
+// A CROSS join pairs EVERY left row with EVERY right row and has NO join key, so
+// there is no key to cascade. Each source record nonetheless appears in several
+// composite rows (Alice pairs with every product, Widget pairs with every
+// customer). Editing a value cell must write back to that one source record and
+// mirror only into the rows that genuinely reference it — never bleeding across
+// the unrelated pairings of the cartesian product.
+
+/**
+ * Customer × Product CROSS-joined (no onColumns). Two customers and two products
+ * produce a 2×2 = 4-row cartesian product; every customer record is shared by
+ * two composite rows and every product record by two. Returns { rel, entities }.
+ */
+function makeCrossJoinWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [2, 'Bob'],
+    ],
+    log: [],
+  };
+  const Product = {
+    pot: 'relation',
+    name: 'Product',
+    columns: { id: 'id', label: 'string', price: 'number' },
+    items: [
+      [10, 'Widget', 5],
+      [20, 'Gadget', 9],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Product };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  const pipeline = [
+    { type: 'join', joinType: 'cross', withRelation: 'Product', onColumns: [] },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/** Finds the composite row whose segment-0 (left) record == leftId AND segment-1 (right) record == rightId. */
+function rowForPair(rel, leftId, rightId) {
+  return rel._virtual.rowProv.findIndex(
+    (rp) =>
+      rp[0] && String(rp[0].recordId) === String(leftId) &&
+      rp[1] && String(rp[1].recordId) === String(rightId)
+  );
+}
+
+test('CROSS join: a value column is not a join key and has no links', () => {
+  const { rel } = makeCrossJoinWorld();
+  const nameCol = colIndex(rel, 0, 'name');
+  const labelCol = colIndex(rel, 1, 'label');
+
+  // A cross join carries no onColumns, so nothing is a join key.
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, nameCol), []);
+  assert.deepEqual(getVirtualJoinKeyLinks(rel, labelCol), []);
+
+  const aliceWidget = rowForPair(rel, 1, 10);
+  const info = describeVirtualJoinKeyEdit(rel, aliceWidget, nameCol);
+  assert.equal(info.isJoinKey, false);
+  assert.equal(info.pairs.length, 0);
+});
+
+test('CROSS join: the build is a full cartesian product', () => {
+  const { rel } = makeCrossJoinWorld();
+  // 2 customers × 2 products = 4 composite rows, every pairing present once.
+  assert.equal(rel.items.length, 4);
+  assert.ok(rowForPair(rel, 1, 10) >= 0);
+  assert.ok(rowForPair(rel, 1, 20) >= 0);
+  assert.ok(rowForPair(rel, 2, 10) >= 0);
+  assert.ok(rowForPair(rel, 2, 20) >= 0);
+});
+
+test('CROSS join: editing a left value cell writes back without cascading to any right record', () => {
+  const { rel, entities } = makeCrossJoinWorld();
+  const nameCol = colIndex(rel, 0, 'name');
+  const labelCol = colIndex(rel, 1, 'label');
+  const aliceWidget = rowForPair(rel, 1, 10);
+
+  const res = writeBackVirtualCell(rel, aliceWidget, nameCol, 'Alicia');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.relationName, 'Customer');
+  // No join key => no cascade machinery engaged at all.
+  assert.equal(res.joinKey, undefined);
+  assert.equal(res.joinKeyCascaded, undefined);
+  assert.equal(res.joinKeyBroke, undefined);
+  // Alice is shared by two composite rows (one per product), so both mirror.
+  assert.equal(res.affectedRows, 2);
+
+  // Source side updated; Bob untouched.
+  assert.equal(entities.Customer.items.find((r) => r[0] === 1)[1], 'Alicia');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 2)[1], 'Bob');
+  // No product was mis-cascaded into.
+  assert.equal(entities.Product.items.find((r) => r[0] === 10)[1], 'Widget');
+  assert.equal(entities.Product.items.find((r) => r[0] === 20)[1], 'Gadget');
+
+  // The view mirrors only Alice's rows; Bob's pairings keep his name.
+  assert.equal(rel.items[rowForPair(rel, 1, 10)][nameCol], 'Alicia');
+  assert.equal(rel.items[rowForPair(rel, 1, 20)][nameCol], 'Alicia');
+  assert.equal(rel.items[rowForPair(rel, 2, 10)][nameCol], 'Bob');
+  assert.equal(rel.items[rowForPair(rel, 2, 20)][nameCol], 'Bob');
+  // The product label column is left exactly as it was on every row.
+  assert.equal(rel.items[rowForPair(rel, 1, 10)][labelCol], 'Widget');
+  assert.equal(rel.items[rowForPair(rel, 1, 20)][labelCol], 'Gadget');
+
+  // No cascade write-back was logged on either relation.
+  const custCascade = entities.Customer.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
+  const prodCascade = entities.Product.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
+  assert.equal(custCascade.length, 0);
+  assert.equal(prodCascade.length, 0);
+});
+
+test('CROSS join: editing a right value cell writes back without cascading to any left record', () => {
+  const { rel, entities } = makeCrossJoinWorld();
+  const labelCol = colIndex(rel, 1, 'label');
+  const nameCol = colIndex(rel, 0, 'name');
+  const aliceWidget = rowForPair(rel, 1, 10);
+
+  const res = writeBackVirtualCell(rel, aliceWidget, labelCol, 'Gizmo');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.relationName, 'Product');
+  assert.equal(res.joinKey, undefined);
+  // Widget is shared by two composite rows (one per customer), so both mirror.
+  assert.equal(res.affectedRows, 2);
+
+  // Source side updated; the other product untouched.
+  assert.equal(entities.Product.items.find((r) => r[0] === 10)[1], 'Gizmo');
+  assert.equal(entities.Product.items.find((r) => r[0] === 20)[1], 'Gadget');
+  // No customer was mis-cascaded into.
+  assert.equal(entities.Customer.items.find((r) => r[0] === 1)[1], 'Alice');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 2)[1], 'Bob');
+
+  // The view mirrors only Widget's rows; Gadget's pairings keep their label.
+  assert.equal(rel.items[rowForPair(rel, 1, 10)][labelCol], 'Gizmo');
+  assert.equal(rel.items[rowForPair(rel, 2, 10)][labelCol], 'Gizmo');
+  assert.equal(rel.items[rowForPair(rel, 1, 20)][labelCol], 'Gadget');
+  assert.equal(rel.items[rowForPair(rel, 2, 20)][labelCol], 'Gadget');
+  // Every customer name cell is left exactly as it was.
+  assert.equal(rel.items[rowForPair(rel, 1, 10)][nameCol], 'Alice');
+  assert.equal(rel.items[rowForPair(rel, 2, 10)][nameCol], 'Bob');
+});
