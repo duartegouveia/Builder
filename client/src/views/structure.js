@@ -2712,6 +2712,48 @@ export function renderStructure(st = state) {
     });
   }
 
+  /**
+   * @returns {boolean} True when the open column detail editor holds edits that
+   * would be thrown away if it were closed/switched right now. Compares the
+   * current pending att/kind/convert (plus any live att edits written straight
+   * onto `st.relation.columns`) against the snapshot captured when the editor
+   * opened — so freshly staged distribution-mix rows, kind conversions, or any
+   * other att tweak count, while an untouched editor stays silent.
+   */
+  function detailHasUnsavedEdits() {
+    if (detailIdx === null) return false;
+    const row = structureRows[detailIdx];
+    if (!row) return false;
+    const pc = pendingChanges[detailIdx] || {};
+    const curAtt = pc.att ? JSON.stringify(pc.att) : null;
+    const curKind = pc.kind || null;
+    const curConvert = !!pc.convertToAtt;
+    const snap = detailSnapshot || {};
+    const snapAtt = snap.pendingAtt ? JSON.stringify(snap.pendingAtt) : null;
+    const snapKind = snap.pendingKind || null;
+    const snapConvert = !!snap.pendingConvert;
+    if (curAtt !== snapAtt || curKind !== snapKind || curConvert !== snapConvert) return true;
+    // Some editor fields write live onto st.relation.columns and are only
+    // reverted to snapshot.att when the editor is discarded.
+    if (snap.att) {
+      const liveAtt = st.relation.columns[row.name];
+      if (JSON.stringify(liveAtt) !== JSON.stringify(snap.att)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Guard run before any path that closes or switches the open column detail
+   * editor and discards its staged edits. Returns true to proceed; when there
+   * are unsaved edits it asks the user to confirm and returns false if they
+   * decline (keeping the editor open with the pending edits intact).
+   * @returns {boolean}
+   */
+  function confirmDiscardDetailEdits() {
+    if (!detailHasUnsavedEdits()) return true;
+    return confirm(t('relation.structure.discard_pending_confirm') || 'You have unsaved changes in the column editor. Discard them?');
+  }
+
   /** @returns {HTMLSpanElement} A drag-handle icon element (⠿) for drag-and-drop column reordering. */
   function buildDragHandle() {
     const handle = document.createElement('span');
@@ -3467,6 +3509,7 @@ export function renderStructure(st = state) {
         detailRowBtn2.textContent = detailIdx === idx ? '▼' : '▶';
         detailRowBtn2.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (detailIdx !== null && detailIdx !== idx && !confirmDiscardDetailEdits()) return;
           editingIdx = idx;
           selectedIdx = idx;
           if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
@@ -3518,6 +3561,7 @@ export function renderStructure(st = state) {
       tr.addEventListener('click', (e) => {
         if (suppressRowClick) { suppressRowClick = false; return; }
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+        if (detailIdx !== null && detailIdx !== idx && !confirmDiscardDetailEdits()) return;
         if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
           const oldRow = structureRows[detailIdx];
           if (oldRow && detailSnapshot.att) {
@@ -3548,6 +3592,7 @@ export function renderStructure(st = state) {
 
       tr.addEventListener('dblclick', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (detailIdx !== null && detailIdx !== idx && !confirmDiscardDetailEdits()) return;
         if (detailIdx !== null && detailIdx !== idx && detailSnapshot) {
           const oldRow = structureRows[detailIdx];
           if (oldRow && detailSnapshot.att) {
@@ -3626,6 +3671,7 @@ export function renderStructure(st = state) {
       };
 
       const onPanelCancel = () => {
+        if (!confirmDiscardDetailEdits()) return;
         if (detailSnapshot) {
           const row = structureRows[detailIdx];
           if (detailSnapshot.att) {
