@@ -74,7 +74,11 @@ async function mountPage(fetchImpl, { lang } = {}) {
   globalThis.window = window;
   globalThis.document = window.document;
   globalThis.navigator = window.navigator;
-  globalThis.FileReader = window.FileReader;
+  // jsdom's real FileReader fires onload only after several macrotask turns, and
+  // how many turns depends on CPU load — so a fixed flush() can read the target
+  // before onload runs (flaky). Install a deterministic stub that resolves via
+  // file.text() (microtask-only), so a single flush() always observes the result.
+  globalThis.FileReader = DeterministicFileReader;
   globalThis.fetch = (url, opts) => {
     fetchCalls.push({ url: String(url), opts });
     return Promise.resolve(fetchImpl(String(url), opts));
@@ -174,14 +178,36 @@ function flush() {
 }
 
 /**
- * Drains macrotask turns until `predicate()` is truthy (or `max` turns elapse).
- * jsdom's FileReader resolves onload over several macrotask turns, so a single
- * flush() can race ahead of it; poll for the observable result instead.
+ * A deterministic FileReader stub used in place of jsdom's real one.
+ *
+ * jsdom's FileReader settles `onload` over several macrotask turns, and the
+ * number of turns scales with CPU load, so tests that wait a fixed amount can
+ * read the textarea before `onload` fires (the source of the flakiness). This
+ * stub reads through `Blob.text()`, which resolves on the microtask queue only,
+ * so the whole read completes before the next macrotask — a single `flush()`
+ * (one `setTimeout(0)`) reliably observes the result regardless of CPU load.
  */
-async function flushUntil(predicate, max = 50) {
-  for (let i = 0; i < max; i++) {
-    if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+class DeterministicFileReader {
+  constructor() {
+    this.result = null;
+    this.error = null;
+    this.onload = null;
+    this.onerror = null;
+  }
+
+  readAsText(file) {
+    Promise.resolve()
+      .then(() => file.text())
+      .then(
+        (text) => {
+          this.result = text;
+          if (this.onload) this.onload({ target: this });
+        },
+        (err) => {
+          this.error = err;
+          if (this.onerror) this.onerror({ target: this });
+        },
+      );
   }
 }
 
@@ -656,7 +682,7 @@ test('"Carregar ficheiro" reads a JSON file and pretty-prints it into the textar
     const { document, window } = page;
     const file = new window.File(['{"relations":[{"name":"Pessoa"}]}'], 'modelo.json', { type: 'application/json' });
     uploadFile(page, file);
-    await flushUntil(() => document.querySelector('#json-input').value !== '');
+    await flush();
 
     const value = document.querySelector('#json-input').value;
     assert.ok(value.includes('\n  '), 'JSON was pretty-printed (2-space indent)');
@@ -673,7 +699,7 @@ test('"Carregar ficheiro" keeps non-JSON file content verbatim', async () => {
     const { document, window } = page;
     const file = new window.File(['not really json'], 'notes.txt', { type: 'text/plain' });
     uploadFile(page, file);
-    await flushUntil(() => document.querySelector('#json-input').value !== '');
+    await flush();
 
     assert.equal(document.querySelector('#json-input').value, 'not really json');
     assert.equal(document.querySelector('#input-error').hidden, true);
