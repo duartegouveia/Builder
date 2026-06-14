@@ -607,3 +607,187 @@ test('when the cell renderer throws, the preview degrades to the dv_preview_valu
     setCellEditorDeps(realCellDeps);
   }
 });
+
+/* ==================================================================== *
+ * Restore the author's last selection on reopen (localStorage)
+ *
+ * The preview remembers the author's last-used label column and selected
+ * record (persisted via getDvPreviewPref/setDvPreviewPref/persistPreviewPref).
+ * On reopen it restores by stable record id when the relation has an id column,
+ * else by index, and falls back to defaults when the saved pref is stale.
+ *
+ * These tests render the section, navigate/search to a non-first record, tear
+ * the section down, re-render, and assert the preview reopens on the same label
+ * column + record:
+ *   - id-column path: the record is restored BY ID even after the rows are
+ *     reordered (so its index changed),
+ *   - no-id path: the record is restored BY INDEX,
+ *   - a stale/invalid saved pref falls back to the defaults (first label
+ *     column, first row).
+ *
+ * The module guards every localStorage access with `typeof localStorage ===
+ * 'undefined'`, so it's a no-op unless we install a store. We install a fresh
+ * in-memory shim PER TEST (and only here, after the existing tests have run) so
+ * persistence is isolated and the earlier tests keep seeing localStorage as
+ * absent.
+ * ================================================================== */
+
+/** Installs a fresh, isolated in-memory localStorage shim and returns it. */
+function installStorage() {
+  const store = new Map();
+  global.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+    clear: () => { store.clear(); },
+  };
+  return global.localStorage;
+}
+
+/**
+ * A host relation with a stable id column (kind 'id'), a text label column
+ * (name), an int column (qty), and a trailing derived column (calc). Rows are
+ * positional arrays: [id, name, qty, calc]. `name` makes the relation key
+ * unique so reopen tests don't collide in the shared store.
+ */
+function makeIdState(rows, name) {
+  return {
+    name,
+    relation: {
+      name,
+      columns: { id: 'id', name: 'string', qty: 'int', calc: 'int' },
+      items: rows || [],
+    },
+    columnNames: ['id', 'name', 'qty', 'calc'],
+    columnTypes: ['id', 'string', 'int', 'derived'],
+  };
+}
+
+/** Renders the derived section for `att` at `colIdx` against `st`. */
+function renderSection(att, st, colIdx) {
+  const editor = document.createElement('div');
+  document.body.appendChild(editor);
+  const pending = {};
+  const ensure = () => { if (!pending[colIdx]) pending[colIdx] = { att: {} }; };
+  buildDerivedSectionImpl(editor, att, colIdx, pending, ensure, () => {}, { st, makeSection, makeField });
+  return {
+    editor,
+    out: editor.querySelector('.structure-dv-preview-out'),
+    rowInput: editor.querySelector('.structure-dv-preview-rowinput'),
+    labelColSelect: editor.querySelector('.structure-dv-preview-labelcol'),
+    searchInput: editor.querySelector('.structure-dv-preview-searchinput'),
+    datalist: editor.querySelector('.structure-dv-preview-search datalist'),
+  };
+}
+
+test('reopening restores the saved label column and record BY ID even after rows are reordered', () => {
+  installStorage();
+  const att = derivedAtt({ expression: 'qty * 10' });
+  const st = makeIdState(
+    [[101, 'Apple', 2, 0], [102, 'Banana', 4, 0], [103, 'Cherry', 9, 0]],
+    'rel-id-path',
+  );
+
+  // First session: switch the label column to "name" and jump to Cherry (id 103).
+  const first = renderSection(att, st, 3);
+  first.labelColSelect.value = '1';
+  change(first.labelColSelect);
+  type(first.searchInput, 'Cherry');
+  assert.equal(first.out.textContent, '90', 'on Cherry → 9*10 = 90 before reopening');
+  assert.equal(first.rowInput.value, '3', 'Cherry is row 3 in the original order');
+
+  // Tear the section down and reorder the rows so Cherry is now FIRST. An
+  // index-based restore would land on the wrong record; an id-based restore
+  // must still find Cherry.
+  first.editor.remove();
+  st.relation.items = [[103, 'Cherry', 9, 0], [101, 'Apple', 2, 0], [102, 'Banana', 4, 0]];
+
+  // Second session: reopen.
+  const second = renderSection(att, st, 3);
+  assert.equal(second.labelColSelect.value, '1', 'reopens on the saved "name" label column');
+  assert.equal(second.out.textContent, '90', 'restored to Cherry (9*10 = 90), not the new first row');
+  assert.equal(second.rowInput.value, '1', "Cherry's new index (1) is found by its stable id");
+  assert.equal(second.searchInput.value, 'Cherry', 'the search field reopens synced to Cherry');
+});
+
+test('reopening restores the saved label column and record BY INDEX when there is no id column', () => {
+  installStorage();
+  const att = derivedAtt({ expression: 'qty * 10' });
+  // makeLabeledState has no columnTypes → no id column → restore falls back to index.
+  const st = makeLabeledState([['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]]);
+  st.relation.name = 'rel-noid-path';
+
+  // First session: switch the label column to "qty" and jump to Banana (row 2).
+  const first = renderSection(att, st, 2);
+  first.labelColSelect.value = '1';
+  change(first.labelColSelect);
+  type(first.searchInput, '4');
+  assert.equal(first.out.textContent, '40', 'on Banana → 4*10 = 40 before reopening');
+  assert.equal(first.rowInput.value, '2', 'Banana is row 2');
+
+  first.editor.remove();
+
+  // Second session: reopen.
+  const second = renderSection(att, st, 2);
+  assert.equal(second.labelColSelect.value, '1', 'reopens on the saved "qty" label column');
+  assert.equal(second.rowInput.value, '2', 'restored to row 2 by index');
+  assert.equal(second.out.textContent, '40', 'Banana → 4*10 = 40 after reopening');
+  assert.equal(second.searchInput.value, '4', "search field reopens synced to Banana's qty label");
+});
+
+test('a stale/invalid saved pref falls back to the default label column and first row', () => {
+  const storage = installStorage();
+  const att = derivedAtt({ expression: 'qty * 10' });
+  const st = makeLabeledState([['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]]);
+  st.relation.name = 'rel-stale-pref';
+
+  // First render a normal session (which writes a VALID pref under the right
+  // key), then corrupt that stored entry so we don't depend on the key format.
+  const first = renderSection(att, st, 2);
+  first.labelColSelect.value = '1';
+  change(first.labelColSelect);
+  type(first.searchInput, '9');
+  assert.equal(first.rowInput.value, '3', 'first session moved to row 3');
+  first.editor.remove();
+
+  const map = JSON.parse(storage.getItem('relbuilder_dv_preview_v1'));
+  for (const k of Object.keys(map)) {
+    map[k] = { labelCol: 'no-such-column', recordIdx: 9999 };
+  }
+  storage.setItem('relbuilder_dv_preview_v1', JSON.stringify(map));
+
+  // Second session: the stale label column and out-of-range index are ignored.
+  const second = renderSection(att, st, 2);
+  assert.equal(second.labelColSelect.value, '0', 'falls back to the first eligible (name) label column');
+  assert.equal(second.rowInput.value, '1', 'falls back to the first row');
+  assert.equal(second.out.textContent, '20', 'first row Apple → 2*10 = 20');
+  assert.equal(second.searchInput.value, 'Apple', 'search field reopens on the first row');
+});
+
+test('a stale recordId that matches no row falls back to the first row (id-column path)', () => {
+  const storage = installStorage();
+  const att = derivedAtt({ expression: 'qty * 10' });
+  const st = makeIdState(
+    [[101, 'Apple', 2, 0], [102, 'Banana', 4, 0], [103, 'Cherry', 9, 0]],
+    'rel-stale-id',
+  );
+
+  const first = renderSection(att, st, 3);
+  first.labelColSelect.value = '1';
+  change(first.labelColSelect);
+  type(first.searchInput, 'Cherry');
+  assert.equal(first.rowInput.value, '3', 'first session moved to Cherry');
+  first.editor.remove();
+
+  // Point the saved record at an id that no longer exists.
+  const map = JSON.parse(storage.getItem('relbuilder_dv_preview_v1'));
+  for (const k of Object.keys(map)) {
+    map[k] = { labelCol: 'name', recordId: 999 };
+  }
+  storage.setItem('relbuilder_dv_preview_v1', JSON.stringify(map));
+
+  const second = renderSection(att, st, 3);
+  assert.equal(second.labelColSelect.value, '1', 'the still-valid "name" label column is restored');
+  assert.equal(second.rowInput.value, '1', 'an unmatched recordId falls back to the first row');
+  assert.equal(second.out.textContent, '20', 'first row Apple → 2*10 = 20');
+});
