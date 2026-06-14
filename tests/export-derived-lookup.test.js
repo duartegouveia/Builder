@@ -56,6 +56,7 @@ import {
   exportToFirebaseJSON,
   exportToExcelXML,
   exportToSQL,
+  exportToCassandraCQL,
 } from '../client/src/data/export.js';
 
 /* ------------------------------ fixtures ---------------------------------- */
@@ -353,4 +354,36 @@ test('exportToSQL: derived int column maps to INTEGER, not TEXT', () => {
   // The CREATE TABLE must declare reorder_point with a numeric SQL type.
   assert.match(sql, /reorder_point\s+INTEGER/);
   assert.doesNotMatch(sql, /reorder_point\s+TEXT/);
+});
+
+test('exportToSQL: number kind maps to NUMERIC (postgresql) and time kind to TIME, not TEXT', () => {
+  const columnNames = ['id', 'amount', 'start_time'];
+  const columnKinds = ['int', 'number', 'time'];
+  const items = [[1, 12.5, '09:30:00']];
+
+  const sql = exportToSQL(items, columnNames, columnKinds, 'events', 'postgresql');
+  assert.match(sql, /amount\s+NUMERIC/);
+  assert.match(sql, /start_time\s+TIME/);
+  assert.doesNotMatch(sql, /amount\s+TEXT/);
+  assert.doesNotMatch(sql, /start_time\s+TEXT/);
+
+  // Non-postgresql dialects lack NUMERIC; number falls back to REAL but never TEXT.
+  const mysql = exportToSQL(items, columnNames, columnKinds, 'events', 'mysql');
+  assert.match(mysql, /amount\s+REAL/);
+  assert.match(mysql, /start_time\s+TIME/);
+  assert.doesNotMatch(mysql, /amount\s+TEXT/);
+});
+
+/* ---------------------------------- CQL ----------------------------------- */
+
+test('exportToCassandraCQL: number kind maps to double and time kind to time, not text', () => {
+  const columnNames = ['id', 'amount', 'start_time'];
+  const columnKinds = ['int', 'number', 'time'];
+  const items = [[1, 12.5, '09:30:00']];
+
+  const cql = exportToCassandraCQL(items, columnNames, columnKinds, 'events');
+  assert.match(cql, /amount\s+double/);
+  assert.match(cql, /start_time\s+time/);
+  assert.doesNotMatch(cql, /amount\s+text/);
+  assert.doesNotMatch(cql, /start_time\s+text/);
 });

@@ -357,9 +357,11 @@ export function exportToSQL(items, columnNames, columnKinds, relationName, diale
   const sqlType = (kind) => {
     if (kind === 'int') return 'INTEGER';
     if (kind === 'float') return 'REAL';
+    if (kind === 'number') return dialect === 'postgresql' ? 'NUMERIC' : 'REAL';
     if (kind === 'boolean') return 'BOOLEAN';
     if (kind === 'date') return 'DATE';
     if (kind === 'datetime') return 'TIMESTAMP';
+    if (kind === 'time') return 'TIME';
     if (kind === 'credit_card' || kind === 'bank_account' || kind === 'object' || kind === 'regular_expression' || kind === 'code') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
     if (kind === 'fid') return 'VARCHAR(100)';
     if (kind === 'relation') return dialect === 'postgresql' ? 'JSONB' : 'TEXT';
@@ -406,8 +408,10 @@ export function exportToCassandraCQL(items, columnNames, columnKinds, relationNa
   const cqlType = (kind) => {
     if (kind === 'int') return 'int';
     if (kind === 'float') return 'double';
+    if (kind === 'number') return 'double';
     if (kind === 'boolean') return 'boolean';
     if (kind === 'date' || kind === 'datetime') return 'timestamp';
+    if (kind === 'time') return 'time';
     return 'text';
   };
   const escCQL = v => v == null ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
