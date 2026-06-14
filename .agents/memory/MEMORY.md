@@ -49,3 +49,4 @@
 - [i18n key guards](i18n-key-guards.md) — forward guards check dict keys have all langs; reverse guard scans source refs exist; dynamic prefixes (end in . or _) enumerated or allowlisted.
 - [node --test neon pool hang](test-suite-neon-pool-hang.md) — suite hangs after summary because DB tests leave the singleton neon pool open; fix = `after(()=>pool.end())`. NOT fetch/keep-alive.
 - [Lookup re-point option-backed value check](lookup-repoint-option-backed.md) — re-pointing a lookup filter onto an enum/select target flags out-of-range values; option keys come from the counterpart entity, null=free text.
+- [jsdom FileReader timing](jsdom-filereader-timing.md) — FileReader.onload settles over ~3 macrotask turns; one setTimeout(0) flush() races it → empty read. Poll with flushUntil(predicate).

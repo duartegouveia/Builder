@@ -139,10 +139,14 @@ test('renderPaperFormConfig mounts an indented sub-row for a nested multi-value 
 test('a plain nested field does NOT get sub-table row controls', () => {
   const st = makeContainerSt();
   const { configEl } = mount(st);
-  // "street" (col 2) is a plain field nested in addr; it has no sub-table, so
-  // collectPaperFormNestedSubTableFields skips it and no sub-row is emitted.
+  // "street" (col 2) is a plain field nested in addr. Authors can now include or
+  // exclude ANY nested field (not just sub-tables), so street gets an indented
+  // sub-row with an include checkbox — but, having no sub-table, it carries no
+  // row-count input or row-height select.
   const streetRow = configEl.querySelector('.paper-form-config-subrow[data-col="2"]');
-  assert.equal(streetRow, null);
+  assert.ok(streetRow, 'expected an indented sub-row for the nested plain field');
+  assert.equal(streetRow.querySelector('input.pf-rows'), null, 'no row-count input on a plain field');
+  assert.equal(streetRow.querySelector('select.pf-row-height'), null, 'no row-height select on a plain field');
 });
 
 /* ------------------------------------------------------------------ *

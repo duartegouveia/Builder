@@ -173,6 +173,18 @@ function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/**
+ * Drains macrotask turns until `predicate()` is truthy (or `max` turns elapse).
+ * jsdom's FileReader resolves onload over several macrotask turns, so a single
+ * flush() can race ahead of it; poll for the observable result instead.
+ */
+async function flushUntil(predicate, max = 50) {
+  for (let i = 0; i < max; i++) {
+    if (predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* renderResult — valido: true with zero issues                        */
 /* ------------------------------------------------------------------ */
@@ -618,7 +630,7 @@ test('"Carregar ficheiro" reads a JSON file and pretty-prints it into the textar
     const { document, window } = page;
     const file = new window.File(['{"relations":[{"name":"Pessoa"}]}'], 'modelo.json', { type: 'application/json' });
     uploadFile(page, file);
-    await flush();
+    await flushUntil(() => document.querySelector('#json-input').value !== '');
 
     const value = document.querySelector('#json-input').value;
     assert.ok(value.includes('\n  '), 'JSON was pretty-printed (2-space indent)');
@@ -635,7 +647,7 @@ test('"Carregar ficheiro" keeps non-JSON file content verbatim', async () => {
     const { document, window } = page;
     const file = new window.File(['not really json'], 'notes.txt', { type: 'text/plain' });
     uploadFile(page, file);
-    await flush();
+    await flushUntil(() => document.querySelector('#json-input').value !== '');
 
     assert.equal(document.querySelector('#json-input').value, 'not really json');
     assert.equal(document.querySelector('#input-error').hidden, true);
