@@ -32,5 +32,19 @@ which always uses `counterparts[0]`). Multiple counterparts → pick the entity
 whose items actually contain the id (import id carries no entity), falling back
 to the first counterpart.
 
-**Scope:** only the regular (non-virtual) import path. The join/virtual path
-routes through `createVirtualRecord` and is unchanged.
+**Join/virtual path (now covered too):** the join import routes rows through
+`createVirtualRecord` in `core/virtual-relations.js`, which does the same
+id→association conversion (`convertImportedAssociationValue`) and a post-append
+bidirectional sync (`syncImportedVirtualAssociations`, hook injected via
+`setVirtualRelationsDeps({syncCounterpartAssociation})`). Conversion happens at
+write-time (not before passing the row) so match/upsert diffing still compares
+raw imported strings.
+
+**The non-obvious gating:** association columns resolve to the read-only
+`relation` kind, so they are NOT inline-editable in a virtual view and would be
+filtered out of the join import everywhere (mapping dropdown, `computeJoinFields`,
+the `createVirtualRecord` copy loops). To let an imported counterpart id through
+WITHOUT making associations freely editable, `columnEditability` tags them
+`importable:true` (editable stays false). Every import gate must check
+`editable || importable`; every inline-edit/write-back gate stays `editable`-only.
+Aggregated columns clear importable along with editable.

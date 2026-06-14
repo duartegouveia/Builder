@@ -949,14 +949,18 @@ export function showImportDialog(st) {
     const destInfo = destCols.map((dc, di) => {
       const kind = resolveKind(destKinds[di]);
       let editable = true;
+      let importable = true;
       let entity = '';
       if (isVirtual && colProv && colProv[di]) {
         editable = colProv[di].editable !== false;
+        // Association columns are not inline-editable but CAN receive imported
+        // counterpart ids (converted to first-class links by createVirtualRecord).
+        importable = editable || colProv[di].importable === true;
         entity = colProv[di].relationName || '';
       }
-      return { name: dc, kind, editable, entity };
+      return { name: dc, kind, editable, importable, entity };
     });
-    const selectableCols = (isVirtual ? destInfo.filter(d => d.editable) : destInfo).map(d => d.name);
+    const selectableCols = (isVirtual ? destInfo.filter(d => d.importable) : destInfo).map(d => d.name);
     const labelFor = (info) => {
       let label = `${info.name} (${info.kind})`;
       if (isVirtual && info.entity) label += ` — ${info.entity}`;
@@ -1081,7 +1085,7 @@ export function showImportDialog(st) {
       ignoreOpt.textContent = t('relation.import.ignore_column');
       destSelect.appendChild(ignoreOpt);
       destInfo.forEach((info) => {
-        if (isVirtual && !info.editable) return;
+        if (isVirtual && !info.importable) return;
         const opt = document.createElement('option');
         opt.value = info.name;
         opt.textContent = labelFor(info);
@@ -1192,7 +1196,9 @@ export function showImportDialog(st) {
       if (!destCol) return;
       const destIdx = destCols.indexOf(destCol);
       if (destIdx < 0) return;
-      if (colProv && colProv[destIdx] && colProv[destIdx].editable === false) return;
+      // Read-only columns are excluded UNLESS they are importable (association
+      // columns accept a counterpart id that becomes a first-class link).
+      if (colProv && colProv[destIdx] && colProv[destIdx].editable === false && colProv[destIdx].importable !== true) return;
       const kind = resolveKind(destKinds[destIdx]);
       if (kind === 'id') return;
       fields.push({ srcIdx, destCol, destIdx, kind });

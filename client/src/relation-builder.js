@@ -2001,6 +2001,7 @@ setVirtualRelationsDeps({
   renderTable: renderTable,
   recomputeRelation: recomputeRelation,
   executePipelineOp: executePipelineOp,
+  syncCounterpartAssociation: syncCounterpartAssociation,
   t: function(k) { return (window.t || function(x) { return x; })(k); },
   tf: function(k, p) { return (window.tf || function(x) { return x; })(k, p); },
   showToast: showToast

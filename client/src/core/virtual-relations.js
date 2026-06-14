@@ -20,12 +20,13 @@ import { stampAuditFields } from './audit.js';
 import { logOperation } from './utils.js';
 import { relationsRegistry } from './state.js';
 import { checkPermission as rbacCheckPermission } from './rbac.js';
+import { isAssociationAtt, buildImportedAssociation } from './associations.js';
 
 let _deps = {};
 
 /**
  * Injects dependencies from the main relation-builder module.
- * @param {Object} deps - { getAllEntities, resolveAttColumns, renderTable, recomputeRelation, t, tf, showToast, checkPermission }
+ * @param {Object} deps - { getAllEntities, resolveAttColumns, renderTable, recomputeRelation, t, tf, showToast, checkPermission, syncCounterpartAssociation }
  */
 export function setVirtualRelationsDeps(deps) {
   _deps = deps || {};
@@ -156,14 +157,20 @@ function findOpenInstance(relationName) {
  * virtual view. id and non-scalar/derived kinds are read-only.
  * @param {string} kind
  * @param {Object|null} att
- * @returns {{editable:boolean, reason:string|null}}
+ * @returns {{editable:boolean, reason:string|null, importable:boolean}}
  */
 function columnEditability(kind, att) {
-  if (kind === 'id') return { editable: false, reason: 'id' };
-  if (att && att.readonly) return { editable: false, reason: 'source_readonly' };
-  if (att && (att.derived || att.expression || att.formula)) return { editable: false, reason: 'derived' };
-  if (!WRITABLE_KINDS.has(kind)) return { editable: false, reason: 'complex_type' };
-  return { editable: true, reason: null };
+  if (kind === 'id') return { editable: false, reason: 'id', importable: false };
+  if (att && att.readonly) return { editable: false, reason: 'source_readonly', importable: false };
+  if (att && (att.derived || att.expression || att.formula)) return { editable: false, reason: 'derived', importable: false };
+  if (!WRITABLE_KINDS.has(kind)) {
+    // Association columns are not freely inline-editable, but a picked/typed
+    // counterpart id CAN be supplied at import time and converted into a
+    // first-class association object (see convertImportedAssociationValue).
+    if (isAssociationAtt(att)) return { editable: false, reason: 'complex_type', importable: true };
+    return { editable: false, reason: 'complex_type', importable: false };
+  }
+  return { editable: true, reason: null, importable: true };
 }
 
 /**
@@ -218,7 +225,7 @@ function joinContext(vctx, joinOp) {
     return {
       vname,
       def: cloneColumnDef(rightRel, name, ed.editable),
-      prov: { segmentId, relationName: rightName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason }
+      prov: { segmentId, relationName: rightName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason, importable: ed.importable }
     };
   });
 
@@ -330,7 +337,7 @@ export function buildVirtualRelationFromPipeline(st, pipeline, mode) {
     const ed = columnEditability(st.columnTypes[i], st.columnAtts ? st.columnAtts[i] : null);
     baseNames.push(vname);
     baseDefs.push(cloneColumnDef(st.relation, name, ed.editable));
-    baseColProv.push({ segmentId: 0, relationName: baseName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason });
+    baseColProv.push({ segmentId: 0, relationName: baseName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason, importable: ed.importable });
   });
 
   let vctx = {
@@ -365,6 +372,7 @@ export function buildVirtualRelationFromPipeline(st, pipeline, mode) {
     let def = vctx.defs[i];
     if (provenanceLost) {
       vctx.colProv[i].editable = false;
+      vctx.colProv[i].importable = false;
       vctx.colProv[i].reason = vctx.colProv[i].reason || 'aggregation';
       if (def && typeof def === 'object') def = { ...def, readonly: true };
       else def = { attribute_kind: [def || 'string'], readonly: true };
@@ -760,6 +768,58 @@ export function overwriteKey(relationName, recordId, columnName) {
 }
 
 /**
+ * Writes one editable virtual cell value into a source record cell, converting a
+ * picked/typed counterpart id on an association column into a first-class
+ * association relation object (the same shape the edit form produces). Mirrors
+ * the regular import path's {@link resolveImportAssociationCells}. Non-association
+ * cells, already-object cells, and null/unresolvable values pass through unchanged.
+ *
+ * @param {{atts?:Array}} resolved - The source relation's resolved columns.
+ * @param {number} sourceColIdx - Index of the column being written.
+ * @param {*} val - The imported value (a plain id string for associations).
+ * @param {Array} [syncOut] - Collects per-link counterpart metadata for a later
+ *   bidirectional sync ({counterpartName, counterpartAttName, foreignKey}).
+ * @returns {*} The value to store (an association object, or the original value).
+ */
+function convertImportedAssociationValue(resolved, sourceColIdx, val, syncOut) {
+  if (val == null || typeof val === 'object') return val;
+  const att = resolved && Array.isArray(resolved.atts) ? resolved.atts[sourceColIdx] : null;
+  if (!isAssociationAtt(att)) return val;
+  const built = buildImportedAssociation(att, val);
+  if (!built) return val;
+  if (syncOut) {
+    syncOut.push({
+      counterpartName: built.counterpartName,
+      counterpartAttName: built.counterpartAttName,
+      foreignKey: built.foreignKey,
+    });
+  }
+  return built.relation;
+}
+
+/**
+ * Bidirectionally syncs the counterpart side of associations created on imported
+ * source records, mirroring the edit-form / regular-import save path. No-op when
+ * no `syncCounterpartAssociation` hook is injected (e.g. pure unit tests).
+ *
+ * @param {Array<{relationName:string, recordId:*, assocSync?:Array}>} created -
+ *   The per-segment created/updated records, each carrying its `assocSync` meta.
+ */
+function syncImportedVirtualAssociations(created) {
+  const sync = _deps.syncCounterpartAssociation;
+  if (typeof sync !== 'function') return;
+  created.forEach(c => {
+    if (!c || !Array.isArray(c.assocSync) || c.assocSync.length === 0) return;
+    const myRowId = String(c.recordId);
+    c.assocSync.forEach(meta => {
+      try {
+        sync(meta.counterpartName, meta.foreignKey, c.relationName, myRowId, 'add', meta.counterpartAttName);
+      } catch (_) {}
+    });
+  });
+}
+
+/**
  * @param {Object} rel - Virtual relation.
  * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
  * @param {Object<number,(number|{mode:string, recordId?:*, matchColIdx?:number})>} [segmentChoices]
@@ -818,6 +878,7 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
         const existing = existingIdx >= 0 ? srcRel.items[existingIdx] : null;
         if (existing) {
           let updated = false;
+          const assocSync = [];
           // Upsert: optionally overwrite the matched record's other editable
           // columns with the imported values. Only columns that actually carry
           // an imported value are written, so unmapped fields are left intact.
@@ -826,7 +887,7 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
             // overwrite allowlist) — including the ID-less fallback to row index.
             const recId = recordOverwriteId(idIdx, existing, existingIdx);
             v.colProv.forEach((cp, c) => {
-              if (cp.segmentId !== seg.id || !cp.editable) return;
+              if (cp.segmentId !== seg.id || (!cp.editable && !cp.importable)) return;
               if (cp.sourceColIdx === idIdx) return;       // never touch the id
               if (cp.sourceColIdx === matchColIdx) return; // match key already equal
               const val = virtualRow[c];
@@ -838,7 +899,9 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
                   const colName = cp.sourceColName || ('#' + cp.sourceColIdx);
                   if (!overwriteAllow.has(overwriteKey(seg.relationName, recId, colName))) return;
                 }
-                existing[cp.sourceColIdx] = val;
+                // Imported counterpart ids on association columns become first-class
+                // association objects (collects counterpart-sync metadata).
+                existing[cp.sourceColIdx] = convertImportedAssociationValue(resolved, cp.sourceColIdx, val, assocSync);
                 updated = true;
               }
             });
@@ -848,7 +911,7 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
               logOperation(srcSt, { op: 'virtual_update', id: idIdx >= 0 ? existing[idIdx] : null });
             }
           }
-          created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, row: existing, resolved, idIdx, existing: true, matched: true, updated });
+          created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? existing[idIdx] : null, row: existing, resolved, idIdx, existing: true, matched: true, updated, assocSync });
           continue;
         }
       }
@@ -864,10 +927,13 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
       newRow[idIdx] = minId - 1;
     }
 
-    // Copy editable virtual cell values into the matching source columns.
+    // Copy editable virtual cell values into the matching source columns,
+    // converting picked counterpart ids on association columns into first-class
+    // association objects (collects counterpart-sync metadata).
+    const assocSync = [];
     v.colProv.forEach((cp, c) => {
-      if (cp.segmentId === seg.id && cp.editable) {
-        newRow[cp.sourceColIdx] = virtualRow[c];
+      if (cp.segmentId === seg.id && (cp.editable || cp.importable)) {
+        newRow[cp.sourceColIdx] = convertImportedAssociationValue(resolved, cp.sourceColIdx, virtualRow[c], assocSync);
       }
     });
 
@@ -876,7 +942,7 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
     try { stampAuditFields(srcSt, newRow, true); } catch (_) {}
     logOperation(srcSt, { op: 'virtual_create', id: idIdx >= 0 ? newRow[idIdx] : null });
 
-    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx, existing: false, matched: false });
+    created.push({ relationName: seg.relationName, recordId: idIdx >= 0 ? newRow[idIdx] : null, row: newRow, resolved, idIdx, existing: false, matched: false, assocSync });
   }
 
   // Link segments through join keys. `created` is built in segment order, so
@@ -911,6 +977,11 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
     return c ? { relationName: seg.relationName, recordId: c.recordId } : null;
   });
   v.rowProv.push(rowProv);
+
+  // Bidirectionally sync the counterpart side of any imported associations,
+  // mirroring the edit-form / regular-import save path. Source record ids are
+  // final by now (new records carry their assigned negative local id).
+  syncImportedVirtualAssociations(created);
 
   // Re-render any open source instances.
   v.segments.forEach(seg => {
