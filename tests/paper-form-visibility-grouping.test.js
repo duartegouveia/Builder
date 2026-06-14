@@ -298,8 +298,13 @@ test('collectPaperFormNestedFields recurses into nested containers tracking dept
     field('deep_note', { in_group: 'inner' }),
   ]);
   const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['outer']));
-  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['deep_note']);
-  assert.equal(nested[0].depth, 2);
+  // The nested container is now emitted (pre-order) ahead of its own members.
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['inner', 'deep_note']);
+  assert.equal(nested[0].isContainer, true);
+  assert.equal(nested[0].kind, 'group');
+  assert.equal(nested[0].depth, 1);
+  assert.equal(nested[1].isContainer, false);
+  assert.equal(nested[1].depth, 2);
 });
 
 test('collectPaperFormNestedFields guards against self-referential cycles', () => {
@@ -309,6 +314,52 @@ test('collectPaperFormNestedFields guards against self-referential cycles', () =
   ]);
   const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['g']));
   assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['note']);
+});
+
+test('collectPaperFormNestedFields emits nested containers with an isContainer flag', () => {
+  const st = makeSt([
+    group('addr', ['contact', 'street'], { label: 'Address' }),
+    group('contact', ['phone'], { in_group: 'addr', label: 'Contact' }),
+    field('phone', { in_group: 'contact' }),
+    field('street', { in_group: 'addr' }),
+  ]);
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['addr']));
+  assert.deepEqual(nested.map((n) => st.columnNames[n.idx]), ['contact', 'phone', 'street']);
+  assert.deepEqual(nested.map((n) => n.isContainer), [true, false, false]);
+  // The container node carries no sub-table meta.
+  assert.equal(nested[0].meta, null);
+});
+
+test('collectPaperFormNestedFields marks descendants of an excluded container', () => {
+  const st = makeSt([
+    group('outer', ['inner'], { label: 'Outer' }),
+    group('inner', ['deep_note'], { in_group: 'outer', label: 'Inner' }),
+    field('deep_note', { in_group: 'inner' }),
+  ]);
+  st.rel_options.paper_form = { excluded: ['inner'] };
+  const nested = collectPaperFormNestedFields(st, 0, 'group', 1, new Set(['outer']));
+  // The excluded container itself is not flagged (it is the toggle point), but its
+  // descendants are flagged so the panel can disable their now-irrelevant toggles.
+  const byName = Object.fromEntries(nested.map((n) => [st.columnNames[n.idx], n]));
+  assert.equal(byName.inner.ancestorExcluded, false);
+  assert.equal(byName.deep_note.ancestorExcluded, true);
+});
+
+test('buildPaperFormSectionHtml skips a whole excluded nested container section', () => {
+  const st = makeSt([
+    group('outer', ['inner', 'sibling'], { label: 'Outer' }),
+    group('inner', ['deep_note'], { in_group: 'outer', label: 'Inner' }),
+    field('deep_note', { in_group: 'inner', label: 'DeepNote' }),
+    field('sibling', { in_group: 'outer', label: 'Sibling' }),
+  ]);
+  st.rel_options.paper_form = { excluded: ['inner'] };
+  const html = buildPaperFormSectionHtml(st, 0, 'group');
+  // The outer section and the sibling still print; the excluded inner section
+  // (heading + all members) is gone entirely.
+  assert.match(html, /paper-form-section-title">Outer</);
+  assert.match(html, /Sibling/);
+  assert.doesNotMatch(html, /paper-form-section-title">Inner</);
+  assert.doesNotMatch(html, /DeepNote/);
 });
 
 /* ------------------------------------------------------------------ *
