@@ -303,11 +303,11 @@ export function checkRelationIntegrity(relation, path = 'root') {
     list.forEach(cond => {
       if (!cond || typeof cond !== 'object') return;
       if (!cond.column) {
-        warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (${ctx}): condição sem "column".` });
+        warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.condition_no_column', { col: colName, ctx }) });
         return;
       }
       if (!columnNameSet.has(cond.column)) {
-        issues.push({ path, severity: 'error', msg: `Coluna "${colName}" (${ctx}): condição refere coluna inexistente "${cond.column}".` });
+        issues.push({ path, severity: 'error', msg: tf('relation.integrity.condition_col_not_exist', { col: colName, ctx, column: cond.column }) });
       }
     });
   };
@@ -328,10 +328,11 @@ export function checkRelationIntegrity(relation, path = 'root') {
         if (Array.isArray(rule.actions)) {
           rule.actions.forEach((action, ai) => {
             if (!action || typeof action !== 'object') return;
+            const actionCtx = `setvalue[${ri}].actions[${ai}]`;
             if (!action.target) {
-              warnings.push({ path, severity: 'warning', msg: `Coluna "${colName}" (setvalue[${ri}].actions[${ai}]): acção sem "target".` });
+              warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.action_no_target', { col: colName, ctx: actionCtx }) });
             } else if (!columnNameSet.has(action.target)) {
-              issues.push({ path, severity: 'error', msg: `Coluna "${colName}" (setvalue[${ri}].actions[${ai}]): "target" refere coluna inexistente "${action.target}".` });
+              issues.push({ path, severity: 'error', msg: tf('relation.integrity.action_target_not_exist', { col: colName, ctx: actionCtx, target: action.target }) });
             }
           });
         }
