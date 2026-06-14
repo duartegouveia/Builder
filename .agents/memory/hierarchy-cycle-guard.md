@@ -35,3 +35,14 @@ and `performAssocAdd` ('one'). `guardAssocHierarchyCycle` stays as the post-sele
 
 **Still open:** Select-many association path (rebuildAssociations) is unguarded, but hierarchy parents are
 cardinality_max=1 so that path doesn't apply to single-parent hierarchies.
+
+**is_a (entity-level inheritance) picker guard now too:** distinct from hierarchy_column. `cell-renderers.js`
+has `guardAssocIsACycle(st, colIdx, counterpartName)` mirroring the hierarchy guard but checking
+`wouldCreateIsACycle(childEntity=st.relation.name, parentEntity=counterpartName)` (the association's
+counterpart entity IS the proposed is_a parent — so the check is per-counterpart, NOT per-selected-id).
+Only fires when `st.columnNames[colIdx] === (rel_options.is_a_column||'is_a')` and `rel_options.show_is_a`.
+Wired into openAssociationSelect + performAssocAdd('one') onSelect, and rebuildAssociations (clears the
+whole batch on a cyclic counterpart). Reuses toast key `relation.structure.is_a_cycle_parent`.
+`wouldCreateIsACycle` injected as a new cell-renderer dep from inheritance.js. NOTE: getIsAChain reads the
+parent from `is_a_parent`/column `default_value`, never per-row cell values — so the guard checks the two
+entities' existing config, independent of which counterpart row is picked.

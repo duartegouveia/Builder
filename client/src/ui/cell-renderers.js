@@ -103,6 +103,20 @@ function wouldCreateHierarchyCycle(st, itemId, candidateParentValue) {
 }
 
 /**
+ * @description Checks whether making `childName` inherit from `parentName` would close
+ * an is_a (inheritance) cycle. Delegates to `_deps.wouldCreateIsACycle`. Returns false
+ * when the helper is unavailable.
+ * @param {string} childName - The entity that would gain `parentName` as an is_a parent.
+ * @param {string} parentName - The proposed parent entity.
+ * @returns {boolean} True if the choice would create an inheritance cycle.
+ */
+function wouldCreateIsACycle(childName, parentName) {
+  return _deps.wouldCreateIsACycle
+    ? _deps.wouldCreateIsACycle(childName, parentName)
+    : false;
+}
+
+/**
  * @description Thin wrapper that delegates to the injected `getAllDescendantValues`.
  * Returns an empty Set when the helper is unavailable.
  * @param {Object} st - Relation instance state.
@@ -153,6 +167,31 @@ export function guardAssocHierarchyCycle(st, colIdx, row, candidateParentValue) 
   if (!row) return true;
   if (!wouldCreateHierarchyCycle(st, row[0], candidateParentValue)) return true;
   showToast(t('relation.hierarchy.cycle_error'), 'error');
+  return false;
+}
+
+/**
+ * @description Guards an association-based parent selection against creating an is_a
+ * (inheritance) cycle. Only applies when the target column is the configured is_a column
+ * and is_a is enabled for the relation. The parent entity is the association counterpart
+ * being linked to; when pointing the current entity at it would close a circular
+ * inheritance chain, shows the standard is_a cycle error toast and returns false
+ * (rejecting the selection). For every other column this is a no-op, so ordinary
+ * associations are untouched.
+ * @param {Object} st - Relation instance state.
+ * @param {number} colIdx - Column index of the association attribute being set.
+ * @param {string} counterpartName - The counterpart (parent) entity being associated.
+ * @returns {boolean} True if the selection is allowed; false if it would create a cycle.
+ */
+export function guardAssocIsACycle(st, colIdx, counterpartName) {
+  const ro = st && st.rel_options;
+  if (!ro || !ro.show_is_a) return true;
+  const isACol = ro.is_a_column || 'is_a';
+  if (!st.columnNames || st.columnNames[colIdx] !== isACol) return true;
+  const childName = st.relation && st.relation.name;
+  if (!childName || !counterpartName) return true;
+  if (!wouldCreateIsACycle(childName, counterpartName)) return true;
+  showToast(tf('relation.structure.is_a_cycle_parent', { parent: counterpartName, child: childName }), 'error');
   return false;
 }
 
@@ -1405,6 +1444,7 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
       if (selectedId !== null && selectedId !== undefined) {
         const row = rowRef || st.relation.items[rowIdx];
         if (!guardAssocHierarchyCycle(st, colIdx, row, String(selectedId))) return;
+        if (!guardAssocIsACycle(st, colIdx, counterpartName)) return;
         addAssociationBidirectional(rowIdx, colIdx, counterpartName, String(selectedId), counterpartAttName, st, rowRef);
         if (onCellRebuild) onCellRebuild();
       }
@@ -1805,6 +1845,7 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
       onSelect: (selectedId) => {
         if (selectedId !== null && selectedId !== undefined) {
           if (!guardAssocHierarchyCycle(parentSt, parentColIdx, parentRow, String(selectedId))) return;
+          if (!guardAssocIsACycle(parentSt, parentColIdx, counterpartName)) return;
           addAssociationBidirectional(parentRowIdx, parentColIdx, counterpartName, String(selectedId), counterpartAttName, parentSt, parentRow);
           syncAssociationDisplay(nestedSt);
           renderTable(nestedSt);
@@ -1856,6 +1897,14 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   newSelectedIds = newSelectedIds.filter(
     id => guardAssocHierarchyCycle(parentSt, parentColIdx, parentRow, String(id))
   );
+
+  // Mirror the single-select is_a cyclic-parent guard for bulk selections. The
+  // is_a parent is the counterpart entity, so the check is per-counterpart (not
+  // per-id): if linking to it would close an inheritance loop, drop every chosen
+  // id and surface the cycle error once. For non-is_a columns this is a no-op.
+  if (newSelectedIds.length && !guardAssocIsACycle(parentSt, parentColIdx, counterpartName)) {
+    newSelectedIds = [];
+  }
 
   let assocRelation = parentRow[parentColIdx];
   if (!assocRelation || !assocRelation.pot) {
