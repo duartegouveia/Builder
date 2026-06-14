@@ -241,3 +241,173 @@ test('each sample row previews its own computed value', () => {
     assert.equal(out.textContent, expected[i], `row ${i + 1} computes ${expected[i]}`);
   }
 });
+
+/* ================================================================== *
+ * Find a record by label (label-column dropdown + searchable datalist)
+ *
+ * Task #468 covered prev/next/number navigation and the result/error/empty
+ * states. These tests exercise the "find a record by label" jump path:
+ *   - choosing/typing an exact record label moves the previewed row and
+ *     updates the computed output,
+ *   - switching the label-column dropdown rebuilds the searchable record list
+ *     and keeps the search field in sync with the current row,
+ *   - duplicate labels are disambiguated so each datalist entry maps to
+ *     exactly one row.
+ *
+ * The label search needs a usable, NON-derived label column, so these tests
+ * use a 3-column host (name, qty, calc) and put the derived column LAST so the
+ * eligible label columns are the real data columns (name, qty), with the first
+ * (name) chosen by default.
+ * ================================================================== */
+
+/**
+ * A host relation with a text label column (name), an int column (qty), and a
+ * trailing derived column (calc). Rows are positional arrays: [name, qty, calc].
+ * The trailing calc value is ignored — the preview computes it from `expression`.
+ */
+function makeLabeledState(rows) {
+  return {
+    relation: {
+      columns: { name: 'string', qty: 'int', calc: 'int' },
+      items: rows || [],
+    },
+    columnNames: ['name', 'qty', 'calc'],
+  };
+}
+
+/**
+ * Renders the derived section for `att` at the trailing (calc) column against a
+ * labeled state and returns the preview DOM handles, including the label-search
+ * controls (the label-column dropdown, the search input, and its datalist).
+ */
+function renderLabeledPreview(att, rows) {
+  const st = makeLabeledState(rows);
+  const editor = document.createElement('div');
+  document.body.appendChild(editor);
+
+  const pending = {};
+  const ensure = () => { if (!pending[2]) pending[2] = { att: {} }; };
+
+  buildDerivedSectionImpl(editor, att, 2, pending, ensure, () => {}, { st, makeSection, makeField });
+
+  return {
+    editor,
+    out: editor.querySelector('.structure-dv-preview-out'),
+    rowInput: editor.querySelector('.structure-dv-preview-rowinput'),
+    searchWrap: editor.querySelector('.structure-dv-preview-search'),
+    labelColSelect: editor.querySelector('.structure-dv-preview-labelcol'),
+    searchInput: editor.querySelector('.structure-dv-preview-searchinput'),
+    datalist: editor.querySelector('.structure-dv-preview-search datalist'),
+  };
+}
+
+const optionValues = (datalist) =>
+  Array.from(datalist.querySelectorAll('option')).map((o) => o.value);
+
+function change(el) {
+  el.dispatchEvent(new dom.window.Event('change', { bubbles: true, cancelable: true }));
+}
+
+test('the label search is populated from the default (first) label column', () => {
+  const { searchWrap, labelColSelect, searchInput, datalist } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  assert.notEqual(searchWrap.style.display, 'none', 'search controls are shown when a label column exists');
+  assert.equal(labelColSelect.value, '0', 'defaults to the first eligible (name) column');
+  assert.deepEqual(optionValues(datalist), ['Apple', 'Banana', 'Cherry'], 'datalist lists each record by its name');
+  assert.equal(searchInput.value, 'Apple', 'search field starts in sync with the first row');
+});
+
+test('typing an exact record label jumps the preview to that row', () => {
+  const { out, rowInput, searchInput } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  assert.equal(out.textContent, '20', 'starts on Apple → 2*10 = 20');
+
+  type(searchInput, 'Cherry');
+  assert.equal(out.textContent, '90', 'jumped to Cherry → 9*10 = 90');
+  assert.equal(rowInput.value, '3', 'the row-number input follows the search jump');
+
+  type(searchInput, 'Banana');
+  assert.equal(out.textContent, '40', 'jumped to Banana → 4*10 = 40');
+  assert.equal(rowInput.value, '2', 'row-number input tracks the new row');
+});
+
+test('a partial / non-matching label does not move the preview', () => {
+  const { out, rowInput, searchInput } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  type(searchInput, 'Ban');
+  assert.equal(out.textContent, '20', 'partial text is not an exact match → still on Apple');
+  assert.equal(rowInput.value, '1', 'row unchanged on a partial label');
+
+  type(searchInput, 'Banana');
+  assert.equal(out.textContent, '40', 'completing the exact label then jumps to Banana');
+});
+
+test('switching the label column rebuilds the record list and re-syncs the search field', () => {
+  const { rowInput, labelColSelect, searchInput, datalist } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  // Move off the first row so the re-sync after switching is observable.
+  type(searchInput, 'Banana');
+  assert.equal(rowInput.value, '2', 'on Banana (row 2)');
+
+  // Switch the label column from name (0) to qty (1).
+  labelColSelect.value = '1';
+  change(labelColSelect);
+
+  assert.deepEqual(optionValues(datalist), ['2', '4', '9'], 'datalist rebuilt from the qty column');
+  assert.equal(searchInput.value, '4', "search field re-synced to the current row's qty label");
+  assert.equal(rowInput.value, '2', 'switching the label column does not move the previewed row');
+});
+
+test('after switching the label column, searching by the new label still jumps', () => {
+  const { out, rowInput, labelColSelect, searchInput } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  labelColSelect.value = '1';
+  change(labelColSelect);
+
+  type(searchInput, '9');
+  assert.equal(out.textContent, '90', 'searching the qty label "9" jumps to Cherry → 9*10 = 90');
+  assert.equal(rowInput.value, '3', 'row-number input follows the qty-label jump');
+});
+
+test('duplicate labels are disambiguated so each datalist entry maps to one row', () => {
+  const { out, rowInput, searchInput, datalist } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Apple', 5, 0], ['Cherry', 9, 0]],
+  );
+  const opts = optionValues(datalist);
+  assert.deepEqual(opts, ['Apple', 'Apple (#2)', 'Cherry'], 'the second "Apple" is disambiguated by its row number');
+  assert.equal(new Set(opts).size, opts.length, 'every datalist entry is unique');
+
+  // The bare "Apple" maps to the first row, the disambiguated one to the second.
+  type(searchInput, 'Apple');
+  assert.equal(out.textContent, '20', 'bare "Apple" → first Apple (qty 2) → 20');
+  assert.equal(rowInput.value, '1', 'on the first Apple');
+
+  type(searchInput, 'Apple (#2)');
+  assert.equal(out.textContent, '50', 'disambiguated "Apple (#2)" → second Apple (qty 5) → 50');
+  assert.equal(rowInput.value, '2', 'on the second Apple');
+});
+
+test('navigating by row number keeps the label search field in sync', () => {
+  const { rowInput, searchInput } = renderLabeledPreview(
+    derivedAtt({ expression: 'qty * 10' }),
+    [['Apple', 2, 0], ['Banana', 4, 0], ['Cherry', 9, 0]],
+  );
+  assert.equal(searchInput.value, 'Apple', 'starts synced to row 1');
+
+  type(rowInput, '3');
+  assert.equal(searchInput.value, 'Cherry', 'search field follows the number-input jump to row 3');
+
+  type(rowInput, '2');
+  assert.equal(searchInput.value, 'Banana', 'search field follows back to row 2');
+});
