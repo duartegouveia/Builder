@@ -1,6 +1,7 @@
 # Memory Index
 
 - [Association/pointer tuple accessor](association-tuple-accessor.md) — read [id,entity,foreign_key] via getAssociation{ForeignKey,Entity} (pointers too); never items[0][2].
+- [Analysis/saved test importability](analysis-saved-test-importability.md) — saved.js/pivot.js/clustering.js unit-test under node (no jsdom); saved.js needs global.window{t,tf,currentLang}; records-restore=warning toast, format=info.
 
 - [Test globals teardown](test-globals-teardown.md) — test-isolation.js helper; root after() runs between pre/post top-level-await tests; async teardown must flush 0ms timers before deleting window.
 
