@@ -344,3 +344,65 @@ test('late write-back failure: successful rows commit, the failing row re-opens 
   const failingRows = document.body.querySelectorAll('[data-testid^="row-import-failure-"]');
   assert.equal(failingRows.length, 1, 'exactly one straggler is re-offered, the rest are kept');
 });
+
+/* ===================================================================== *
+ * Second-try loop: a re-offered straggler, once corrected, re-validates,
+ * commits to its source relation, and the dialog closes cleanly.
+ * ===================================================================== */
+
+test('re-offered straggler: corrected on the second try, it commits and the dialog closes', async () => {
+  // Row 1 (Alice → Coimbra) commits fine on the first pass. Row 2 (Bob → Faro)
+  // passes validation but its write-back returns { ok:false } the FIRST time, so
+  // it is re-offered editable. The user edits the offending city away from the
+  // `Faro` sentinel, re-validates, and confirms again — the second write-back
+  // succeeds, the row is committed, and nothing is left dangling.
+  const calls = installRbWithLateFailure('Faro');
+  const { rel, entities } = makeWorld();
+  const st = makeBaseState(rel);
+
+  await openJoinDialog(st, [
+    { name: 'Alice', city: 'Coimbra' },
+    { name: 'Bob', city: 'Faro' },
+  ], 'update');
+  q('.import-confirm').click();
+
+  // First pass: confirm the batch. Alice commits; Bob fails at write-back.
+  assert.ok(byId('import-overwrite-overlay'), 'overwrite overlay opened for the batch');
+  byId('button-import-overwrite-confirm').click();
+  assert.equal(byId('import-overwrite-overlay'), null, 'overlay closed after confirming the batch');
+
+  // Bob is re-offered for review (Alice already committed and is not re-listed).
+  assert.ok(q('.import-dialog'), 'import dialog stays open to re-review the straggler');
+  const failRow = byId('row-import-failure-2');
+  assert.ok(failRow, 'the failing row (#2, Bob) is re-offered for review');
+  assert.equal(calls.failedCount(), 1, 'exactly one row failed on the first write-back');
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 2), [2, 'Bob', 'Porto'],
+    'Bob left its source record untouched after the first, failed write-back');
+
+  // The user corrects the offending value so the second write-back will succeed.
+  const cityInput = Array.from(failRow.querySelectorAll('.import-retry-input'))
+    .find((inp) => inp.value === 'Faro');
+  assert.ok(cityInput, 'the re-offered row exposes an editable input for the bad value');
+  cityInput.value = 'Évora';
+
+  // Re-validate: the corrected row moves into the ready set, no failures remain.
+  byId('button-import-revalidate').click();
+  assert.equal(byId('row-import-failure-2'), null,
+    'no failing rows remain once the fix re-validates');
+  const reviewConfirm = byId('button-import-review-confirm');
+  assert.ok(reviewConfirm, 'the ready-to-confirm state offers a final confirm button');
+
+  // Confirm again: the corrected update re-opens the overwrite confirmation.
+  reviewConfirm.click();
+  const overlay2 = byId('import-overwrite-overlay');
+  assert.ok(overlay2, 'overwrite overlay re-opens for the corrected update');
+  byId('button-import-overwrite-confirm').click();
+
+  // Second try succeeds end-to-end: Bob is committed and the dialog closes clean.
+  assert.deepEqual(entities.Customer.items.find((r) => r[0] === 2), [2, 'Bob', 'Évora'],
+    'the re-offered row, once corrected, is committed to its source relation on the second try');
+  assert.equal(calls.failedCount(), 1, 'the second write-back did not fail again');
+  assert.equal(byId('row-import-failure-2'), null, 'no straggler left dangling');
+  assert.equal(byId('import-overwrite-overlay'), null, 'overwrite overlay closed after the second commit');
+  assert.equal(q('.import-dialog'), null, 'import dialog closes cleanly after the second commit');
+});
