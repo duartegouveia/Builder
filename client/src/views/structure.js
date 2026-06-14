@@ -5859,12 +5859,62 @@ export function getDerivedSaveErrorsFor(att, columnNames) {
 }
 
 /**
+ * Detects a circular IS-A (is_a) inheritance loop that a pending structure change
+ * would introduce through the *data-cell* path — i.e. by editing the `is_a`
+ * column's `default_value` (the parent entity name) in the column editor, rather
+ * than through the relation-settings "Parent Entity (Is A)" dropdown. The settings
+ * dropdown is already guarded in buildRelOptionsPanel's Apply handler; this is the
+ * mirror guard for the column/att editor so the same loop can't slip in via the
+ * column's default_value and then get silently truncated mid-walk at runtime.
+ *
+ * The parent is read from the is_a column's `default_value` only when the relation
+ * has no explicit `rel_options.is_a_parent` override, because `getIsAChain`
+ * ignores the column's default_value whenever that override is present.
+ *
+ * @param {Object} st - The relation state object.
+ * @param {Array} structureRows - Current structure row descriptors.
+ * @param {Object} changes - A single pending change set for one row.
+ * @param {number} rowIdx - Index of the row the change targets.
+ * @returns {string[]} Human-readable error messages (empty when no cycle).
+ */
+export function getIsACycleSaveErrorsFor(st, structureRows, changes, rowIdx) {
+  if (!st || !st.relation || !changes) return [];
+  const ro = (st.relation.rel_options && typeof st.relation.rel_options === 'object') ? st.relation.rel_options : {};
+  const defaultRo = DEFAULT_REL_OPTIONS || {};
+  const showIsA = ro.show_is_a !== undefined ? ro.show_is_a : defaultRo.show_is_a;
+  if (!showIsA) return [];
+  // An explicit settings-panel parent wins in getIsAChain, so the column's
+  // default_value is dead in that case — nothing to guard here.
+  if (ro.is_a_parent) return [];
+  const childName = st.relation.name;
+  if (!childName) return [];
+  const row = structureRows && structureRows[rowIdx];
+  if (!row) return [];
+  const isACol = ro.is_a_column || defaultRo.is_a_column || 'is_a';
+  // The change may rename the column; guard on the name it will end up with.
+  const resultName = (changes.newName !== undefined && changes.newName !== null && changes.newName !== '')
+    ? changes.newName
+    : row.name;
+  if (resultName !== isACol) return [];
+  const baseAtt = (row.att && typeof row.att === 'object') ? row.att : {};
+  const effAtt = { ...baseAtt, ...((changes.att && typeof changes.att === 'object') ? changes.att : {}) };
+  const parentName = effAtt.default_value;
+  if (!parentName || typeof parentName !== 'string') return [];
+  if (wouldCreateIsACycle(childName, parentName)) {
+    return [tf('relation.structure.is_a_cycle_parent', { parent: parentName, child: childName })];
+  }
+  return [];
+}
+
+/**
  * Gates a single row's pending structure changes on the derived-column save
- * check, then applies them only when valid. When the pending change targets a
- * derived (calculated) attribute whose config would throw at render time — an
- * unparseable expression/function body, an empty formula, or declared
- * dependency atts/relations that don't exist — the change is refused and
- * NOTHING is written to the relation; the errors are returned instead.
+ * check (and the IS-A cycle guard), then applies them only when valid. When the
+ * pending change targets a derived (calculated) attribute whose config would
+ * throw at render time — an unparseable expression/function body, an empty
+ * formula, or declared dependency atts/relations that don't exist — or when it
+ * would close a circular is_a inheritance loop via the is_a column's
+ * default_value, the change is refused and NOTHING is written to the relation;
+ * the errors are returned instead.
  *
  * This is the single source of truth for the editor's save gate so that both
  * hand-edits and any other caller route broken calculated columns through the
@@ -5881,6 +5931,8 @@ export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) 
   const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
   const errors = getDerivedSaveErrorsFor(rowChanges.att, colNames);
   if (errors.length) return { applied: false, errors };
+  const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, rowChanges, rowIdx);
+  if (cycleErrors.length) return { applied: false, errors: cycleErrors };
   applyAllStructureChanges(st, structureRows, { [rowIdx]: rowChanges });
   return { applied: true, errors: [] };
 }
@@ -5904,10 +5956,12 @@ export function applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges) 
  */
 export function applyValidatedAllChanges(st, structureRows, pendingChanges) {
   const colNames = Object.keys((st && st.relation && st.relation.columns) || {});
-  for (const changes of Object.values(pendingChanges || {})) {
+  for (const [idxStr, changes] of Object.entries(pendingChanges || {})) {
     if (!changes) continue;
     const errors = getDerivedSaveErrorsFor(changes.att, colNames);
     if (errors.length) return { applied: false, errors };
+    const cycleErrors = getIsACycleSaveErrorsFor(st, structureRows, changes, parseInt(idxStr, 10));
+    if (cycleErrors.length) return { applied: false, errors: cycleErrors };
   }
   applyAllStructureChanges(st, structureRows, pendingChanges);
   return { applied: true, errors: [] };
