@@ -90,6 +90,30 @@ test('options editor persists a { value: label } map buildBundleLeafInput consum
   assert.equal(sel.value, 'closed');
 });
 
+test('a plain-string option label reopens in the predictable default slot regardless of UI language', () => {
+  // The author saved the label as a plain string while using a non-pt UI; the
+  // string carries no language of its own. Reopening under yet another UI
+  // language must place it in the fixed default slot (pt, the first row), not
+  // under window.currentLang — otherwise it appears in the "wrong" row or empty.
+  const prevLang = window.currentLang;
+  window.currentLang = 'de';
+  try {
+    const ctx = render([{ name: 'status', attribute_kind: 'select', options: { open: 'Open' } }]);
+
+    const row = ctx.host.querySelector('.structure-bundle-option-row');
+    const labelInputs = row.querySelectorAll('.structure-bundle-option-label .structure-i18n-input');
+    const langs = ['pt', 'en', 'es', 'fr', 'it', 'de'];
+    const filled = Array.from(labelInputs)
+      .map((inp, i) => ({ lang: langs[i], value: inp.value }))
+      .filter(x => x.value);
+
+    // Exactly one slot is filled, and it is pt — not the current UI lang (de).
+    assert.deepEqual(filled, [{ lang: 'pt', value: 'Open' }]);
+  } finally {
+    window.currentLang = prevLang;
+  }
+});
+
 test('switching a member kind away from "select" removes its options', () => {
   const ctx = render([{ name: 'status', attribute_kind: 'select', options: { open: 'Open' } }]);
 

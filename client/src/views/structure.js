@@ -1404,10 +1404,15 @@ export function buildBundleMembersEditor(parent, curVal, persist) {
               // Per-language label editor: collapses to a plain string when a
               // single language is filled, an i18n object when several are, or
               // an empty string when none — keeping the { value: label } shape.
+              // A plain-string option label carries no language of its own, so
+              // it must load into a fixed, predictable slot (the project's
+              // primary language, the first i18n slot) rather than under the
+              // current UI language — otherwise reopening in a different UI
+              // language makes the text appear in the "wrong" row or look empty.
               const lab = pair[1];
               const i18nObj = (lab && typeof lab === 'object' && !Array.isArray(lab))
                 ? lab
-                : (typeof lab === 'string' && lab ? { [window.currentLang || 'pt']: lab } : {});
+                : (typeof lab === 'string' && lab ? { [i18nLangs[0]]: lab } : {});
               const labContainer = document.createElement('div');
               labContainer.className = 'structure-bundle-option-label structure-i18n-container';
               i18nLangs.forEach(lang => {
