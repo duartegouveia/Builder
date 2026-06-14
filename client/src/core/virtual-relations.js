@@ -1087,10 +1087,11 @@ export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
 }
 
 /**
- * Deletes the composite row's records from the source relations. By default only
- * the base (segment 0) record is deleted; related records shared by other rows
- * are left intact (disassociated). Records referenced by no other virtual row are
- * also removed.
+ * Deletes the composite row's records from the source relations. A source record
+ * is removed only when NO other virtual row still references it — for every
+ * segment, including the base (segment 0). Any record shared by another row
+ * (base or related) is left intact (disassociated) so the surviving rows are
+ * never left pointing at a deleted record.
  *
  * Before mutating anything, every source record that WOULD be deleted is checked
  * against RBAC (the current user must hold `delete` permission on the source
@@ -1124,8 +1125,11 @@ export function deleteVirtualRecord(rel, rowIdx) {
       const p = (v.rowProv[r] || [])[segIdx];
       if (p && p.relationName === prov.relationName && String(p.recordId) === String(prov.recordId)) others++;
     }
-    // Delete base segment always; delete other segments only when not shared.
-    if (!(segIdx === 0 || others === 0)) continue;
+    // Delete a record only when NO other virtual row still references it — for
+    // every segment, including the base (segment 0). A record shared by another
+    // row (base or related) is disassociated (kept) so the surviving rows are
+    // never left pointing at a deleted record.
+    if (others !== 0) continue;
 
     const srcRel = getAllEntities()[prov.relationName];
     if (!srcRel || !srcRel.items) continue;

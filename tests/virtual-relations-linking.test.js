@@ -914,11 +914,11 @@ test('deleteVirtualRecord: LEFT join row sharing a related record keeps that rec
  * two right records match the same base record, so two composite rows reference
  * it, and a third right record matches no base (empty-base row).
  *
- * deleteVirtualRecord applies a special "always delete segment 0" rule
- * (`segIdx === 0 || others === 0`), so unlike a shared related record, a shared
- * BASE record is NOT protected — deleting one sharing row removes the base
- * record even though another row still references it. This test LOCKS that
- * intended behavior so a future change to the segment-0 rule is caught.
+ * A shared BASE record is now protected exactly like a shared related record:
+ * deleting one sharing row DISASSOCIATES (keeps) the base record because another
+ * row still references it, so the surviving row is never left pointing at a
+ * deleted record. Only the now-orphaned related record (referenced by no other
+ * row) is removed. This test locks that intended behavior.
  * ------------------------------------------------------------------------- */
 
 /**
@@ -970,7 +970,7 @@ function makeRightJoinSharedWorld() {
   return { rel: built.relation, entities };
 }
 
-test('deleteVirtualRecord: RIGHT join row deletes the shared BASE record (segment 0 always deleted)', () => {
+test('deleteVirtualRecord: RIGHT join row keeps the shared BASE record for the other row', () => {
   const { rel, entities } = makeRightJoinSharedWorld();
 
   // Sanity: rows 0 and 1 both reference base Customer 1; row 2 has a null base.
@@ -982,18 +982,16 @@ test('deleteVirtualRecord: RIGHT join row deletes the shared BASE record (segmen
   const res = deleteVirtualRecord(rel, 0);
 
   assert.equal(res.ok, true);
-  // Both the shared BASE Customer and the now-orphaned Order 10 are deleted: the
-  // base segment is ALWAYS deleted (not protected like a shared related record),
-  // and Order 10 is referenced by no other row.
-  assert.ok(res.deleted.some((d) => d.relationName === 'Customer' && d.recordId === 1));
-  assert.ok(res.deleted.some((d) => d.relationName === 'Order' && d.recordId === 10));
-  assert.equal(res.deleted.length, 2);
+  // The shared BASE Customer is DISASSOCIATED (kept) because row 1 still
+  // references it; only the now-orphaned Order 10 (referenced by no other row)
+  // is deleted.
+  assert.deepEqual(res.deleted, [{ relationName: 'Order', recordId: 10 }]);
+  assert.equal(res.deleted.some((d) => d.relationName === 'Customer'), false);
 
-  // The shared base Customer is gone from the source relation even though row 1
-  // still referenced it (documents the "segment 0 always deleted" rule).
-  assert.equal(entities.Customer.items.some((r) => r[0] === 1), false);
-  assert.equal(entities.Customer.items.length, 0);
-  // The deleted Order 10 is gone; the other two orders remain.
+  // The shared base Customer remains in the source relation, intact.
+  assert.equal(entities.Customer.items.some((r) => r[0] === 1), true);
+  assert.equal(entities.Customer.items.length, 1);
+  // The orphaned Order 10 is gone; the other two orders remain.
   assert.equal(entities.Order.items.some((r) => r[0] === 10), false);
   assert.deepEqual(entities.Order.items.map((r) => r[0]), [11, 30]);
 
@@ -1002,6 +1000,10 @@ test('deleteVirtualRecord: RIGHT join row deletes the shared BASE record (segmen
   assert.equal(rel._virtual.rowProv.length, 2);
   // The remaining rows are the other sharing row (Order 11) and the empty-base row.
   assert.deepEqual(rel._virtual.rowProv.map((p) => p[1].recordId), [11, 30]);
+  // The surviving sharing row STILL points at the live Customer 1 — no dangling
+  // provenance — and the empty-base row keeps its null base.
+  assert.equal(rel._virtual.rowProv[0][0].recordId, 1);
+  assert.equal(entities.Customer.items.some((r) => r[0] === rel._virtual.rowProv[0][0].recordId), true);
   assert.equal(rel._virtual.rowProv[1][0], null);
 });
 

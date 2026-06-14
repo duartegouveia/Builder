@@ -21,6 +21,12 @@ relation's items is enough for it to be picked up. `sync-pending.recomputeRelati
 MUST early-return for `relation._virtual` or the virtual relation itself would
 generate spurious pending ops (it gets registered like any open instance).
 
+**Delete rule (shared-record protection):** `deleteVirtualRecord` removes a source
+record only when NO other virtual row still references it — for EVERY segment,
+including the base (segment 0). Shared records (base or related) are disassociated
+(kept), so surviving rows never dangle. (The old "segment 0 always deleted" rule was
+dropped because it left other rows pointing at a deleted base record.)
+
 **Editability/provenance rules:** id, derived/expression, complex-type, and
 source-readonly columns are read-only; any group-by op marks the WHOLE virtual
 relation read-only (provenance lost). Unmatched (left/right join) cells are
