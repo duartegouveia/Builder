@@ -65,11 +65,21 @@ working. Most of the `*WithState` set is legacy/near-dead (only invoked by
 `attachTableEventListenersWithState`, which itself has no live caller) — extracted as a
 cohesive unit, not deleted, to preserve zero behavior change. relation-builder.js: ~3.4k → ~2.8k.
 
+Then the row-selection/bulk-removal group (`updateHeaderCheckbox`, `toggleSelectAll`,
+`invertSelection`, `removeSelectedRows`, `restoreRemovedRows`, `removeUnselectedRows`,
+`restoreItemsSnapshot`) → `views/row-selection.js` (3 injected host deps via
+`setRowSelectionDeps`: `el`, `getCurrentPageIndices`, `updateJsonOutput`; rest imported).
+And the keyboard-help tooltip group (`showKeyboardHelpTooltip`, `hideKeyboardHelpTooltip` +
+its module-level `keyboardHelpTooltipEl`) → `ui/keyboard-help-tooltip.js` — fully
+self-contained (only `window.t` + DOM), **no injection needed**. `t`/`tf` are `window`
+globals, so extracted modules define a local `function t(key){return window.t?window.t(key):key;}`
+wrapper rather than importing. relation-builder.js: ~2.8k → ~2.59k lines.
+
 **Note:** the task brief's other suggested candidate `renderGroupByPanel` was already
 extracted earlier to `ui/group-by-panel.js`; don't re-extract it. `renderViewTabs`
 (~208 lines, still in relation-builder, injected via `setInitDeps`) and
 `createEditInputHtml` (~145 lines, needs many cell-editor deps) remain as future candidates.
-Real `npm test` count is 1123 (not 616). The project build is `npm run build`
+Real `npm test` count is 1813 (grows over time). The project build is `npm run build`
 (`tsx script/build.ts`); `npx vite build` works for verification but is slow on transform
 (~16s) and emits harmless "can't be bundled without type=module" warnings for legacy script tags.
 
