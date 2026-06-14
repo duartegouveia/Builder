@@ -35,6 +35,28 @@ import { createValidateRouter } from '../server/validate/router.js';
 
 const EXAMPLE_PATH = path.join(process.cwd(), 'docs', 'exemplo-modelo-completo.json');
 
+/**
+ * Looks up the localized text the router should return for a translation key.
+ *
+ * Importing the router (above) loads the canonical translation dictionary onto
+ * `globalThis.window.RELATION_TRANSLATIONS` (via the validate harness), so we
+ * read the very same source the route handlers render from. Unknown languages
+ * fall back to Portuguese, mirroring the router's own behavior.
+ *
+ * @param {string} key - A `relation.*` dictionary key.
+ * @param {string} [lang] - Requested language code (defaults to/falls back to pt).
+ * @returns {string} The expected localized message.
+ */
+function expectedMessage(key, lang) {
+  const dict = globalThis.window.RELATION_TRANSLATIONS;
+  assert.ok(dict && typeof dict === 'object', 'RELATION_TRANSLATIONS dictionary should load');
+  const entry = dict[key];
+  assert.ok(entry && typeof entry === 'object', `dictionary should define ${key}`);
+  const text = entry[lang] || entry.pt;
+  assert.ok(typeof text === 'string' && text.length > 0, `${key} should have text for ${lang || 'pt'}`);
+  return text;
+}
+
 /** Starts a throwaway server with the validate router mounted at /api/validate. */
 function startServer(deps) {
   const app = express();
@@ -185,6 +207,49 @@ test('GET /api/validate/exemplo returns 500 with { erro, detalhe } when reading 
       'a read failure should report a top-level `erro` message');
     assert.ok(typeof result.detalhe === 'string' && result.detalhe.length > 0,
       'a read failure should surface the underlying error as `detalhe`');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('GET /api/validate/exemplo localizes the read-failure `erro` to the author\'s language (?lang=en)', async () => {
+  // Same EISDIR injection as above, but asserting the localized message text:
+  // pointing examplePath at a directory makes readFileSync throw, so the catch
+  // block renders relation.validate.error_example_load_failed in ?lang=en.
+  const dirPath = path.join(process.cwd(), 'docs');
+  assert.equal(fs.statSync(dirPath).isDirectory(), true, 'the injected path must be a directory so readFileSync throws');
+
+  const { server, base } = await startServer({ examplePath: dirPath });
+  try {
+    const res = await fetch(`${base}/api/validate/exemplo?lang=en`);
+    assert.equal(res.status, 500);
+
+    const result = await res.json();
+    assert.equal(
+      result.erro,
+      expectedMessage('relation.validate.error_example_load_failed', 'en'),
+      'the read-failure message should be the English text',
+    );
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('GET /api/validate/exemplo falls back to Portuguese for the read-failure `erro` when the language is unknown', async () => {
+  const dirPath = path.join(process.cwd(), 'docs');
+  assert.equal(fs.statSync(dirPath).isDirectory(), true, 'the injected path must be a directory so readFileSync throws');
+
+  const { server, base } = await startServer({ examplePath: dirPath });
+  try {
+    const res = await fetch(`${base}/api/validate/exemplo?lang=xx-unknown`);
+    assert.equal(res.status, 500);
+
+    const result = await res.json();
+    assert.equal(
+      result.erro,
+      expectedMessage('relation.validate.error_example_load_failed', 'pt'),
+      'an unknown language should fall back to the Portuguese text',
+    );
   } finally {
     await stopServer(server);
   }
