@@ -10,8 +10,8 @@
  * - **Registry pattern**: `relationsRegistry` is a mutable global array holding all active relation instances,
  *   with register/unregister/find operations.
  * - **Accessor pattern**: Each UI state property has a dedicated getter/setter pair that ensures
- *   the property exists (lazy initialization via `getUiState`) and syncs changes across
- *   `st.rel_options`, `st.relation.rel_options`, and `st.rel_options.uiState`.
+ *   the property exists (lazy initialization via `getUiState`) and reads/writes the LIVE view
+ *   state, which lives in a single place: `st.rel_options.uiState` (see `getUiState`).
  * - **Serialization boundary**: Sets (selectedRows, expandedGroups, selectedColumns, filter indices)
  *   are converted to Arrays for JSON serialization and back to Sets on deserialization.
  *   Runtime-only computed data (groupedData, filteredIndices, sortedIndices) is excluded from serialization.
@@ -21,10 +21,11 @@
  *   in a single-threaded browser environment.
  * - `state` is a module-level singleton exported as `let` — consumers can reassign it, which could
  *   cause subtle bugs if multiple modules hold stale references.
- * - Some setters (e.g., `setSortCriteria`, `setFilters`, `setFormatting`, `setGroupByColumns`,
- *   `setColumnsVisible`) perform triple-write to `uiState`, `st.rel_options`, and `st.relation.rel_options`.
- *   This ensures backward compatibility but creates a risk of desynchronization if any write path
- *   is skipped. A single source of truth would be cleaner.
+ * - **Single source of truth**: view setters (e.g., `setSortCriteria`, `setFilters`, `setFormatting`,
+ *   `setGroupByColumns`, `setColumnsVisible`) write ONLY to the live `uiState`; they no longer
+ *   mirror into `st.rel_options.*` / `st.relation.rel_options.*`. The top-level `rel_options.*`
+ *   fields are the PERSISTED default, updated solely by `saveCurrentViewAsDefault` (the one explicit
+ *   uiState→default bridge). `getUiState` seeds the live state from legacy top-level fields once on init.
  * - `getUiState` mutates `st` in-place if properties are missing (side-effectful getter).
  * - `deserializeUiState` silently defaults to empty arrays/sets when given unexpected input shapes.
  * - `serializeFilters` / `deserializeFilters` only handle the `type: 'indices'` filter variant;

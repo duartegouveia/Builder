@@ -75,10 +75,20 @@ self-contained (only `window.t` + DOM), **no injection needed**. `t`/`tf` are `w
 globals, so extracted modules define a local `function t(key){return window.t?window.t(key):key;}`
 wrapper rather than importing. relation-builder.js: ~2.8k → ~2.59k lines.
 
+Then the global view render/dispatch group (`renderViewTabs`, `getEffectiveAlwaysVisibleOptions`,
+`switchView`, and the thin per-view dispatchers `renderCards`/`renderPivot`/`renderCorrelation`/
+`renderAnalysis`/`renderAI`/`renderSaved`) → `views/view-render.js` (5 injected host deps via
+`setViewRenderDeps`: callables `el`/`elMain`/`elAllMain` + value objects `VIEW_DISPLAY_NAMES`/
+`VIEW_TAB_ICONS`; everything else imported). Re-import `renderViewTabs`/`switchView`/
+`getEffectiveAlwaysVisibleOptions`/`renderAI`/`renderAnalysis`/`renderPivot`/`renderSaved` so the
+`setInitDeps` (renderViewTabs) and `setRelationInstanceDeps` (the rest + VIEW_* objects) wiring keeps
+working. `renderCards`/`renderCorrelation` had NO call sites in relation-builder — left exported but
+not imported back. `VIEW_DISPLAY_NAMES`/`VIEW_TAB_ICONS` stay defined in relation-builder (still passed
+to relation-instance) and are injected into view-render. relation-builder.js: ~2.59k → ~2.19k lines.
+
 **Note:** the task brief's other suggested candidate `renderGroupByPanel` was already
-extracted earlier to `ui/group-by-panel.js`; don't re-extract it. `renderViewTabs`
-(~208 lines, still in relation-builder, injected via `setInitDeps`) and
-`createEditInputHtml` (~145 lines, needs many cell-editor deps) remain as future candidates.
+extracted earlier to `ui/group-by-panel.js`; don't re-extract it.
+`createEditInputHtml` (~145 lines, needs many cell-editor deps) remains a future candidate.
 Real `npm test` count is 1813 (grows over time). The project build is `npm run build`
 (`tsx script/build.ts`); `npx vite build` works for verification but is slow on transform
 (~16s) and emits harmless "can't be bundled without type=module" warnings for legacy script tags.
