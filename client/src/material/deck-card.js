@@ -170,7 +170,8 @@ function buildFavoriteToggle(deck) {
  * Builds the "favorited by N colleagues" block shown to a deck's owner once the
  * deck is shared and at least one colleague has starred it. When the server has
  * supplied the owner-only roster (`_favoriteRoster`), the count line becomes an
- * expandable toggle that reveals the list of teacher usernames who starred it, so
+ * expandable toggle that reveals the list of teachers who starred it, shown by
+ * their friendly display name (falling back to the username when none is set), so
  * the owner can see *who* (not just how many) finds their material useful. The
  * roster is owner-only — colleagues never receive it.
  * @param {object} deck
@@ -179,9 +180,11 @@ function buildFavoriteToggle(deck) {
 function buildFavoriteCount(deck) {
   const count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
   const newCount = Math.max(0, Math.round(Number(deck._favoriteNew) || 0));
-  const roster = Array.isArray(deck._favoriteRoster)
-    ? deck._favoriteRoster.filter((u) => typeof u === 'string' && u.trim())
-    : [];
+  // Roster entries are `{username, displayName}`. Older cache entries may still
+  // be bare username strings, so normalise both shapes defensively.
+  const roster = (Array.isArray(deck._favoriteRoster) ? deck._favoriteRoster : [])
+    .map((u) => (typeof u === 'string' ? { username: u, displayName: u } : u))
+    .filter((u) => u && typeof u.username === 'string' && u.username.trim());
   const wrap = el('div', 'mat-card__favorite-count', { 'data-testid': 'favorite-summary-' + deck.id });
   const key = count === 1 ? 'material.favorite.count_one' : 'material.favorite.count_other';
   const summaryText = tUI(key).replace('{n}', String(count));
@@ -236,10 +239,13 @@ function buildFavoriteCount(deck) {
     'data-testid': 'favorite-roster-' + deck.id,
     hidden: 'hidden',
   });
-  roster.forEach((username) => {
+  roster.forEach(({ username, displayName }) => {
+    const shown = (typeof displayName === 'string' && displayName.trim())
+      ? displayName.trim()
+      : username;
     list.append(el('li', 'mat-card__favorite-roster-item', {
       'data-testid': 'favorite-roster-item-' + deck.id + '-' + username,
-      text: username,
+      text: shown,
     }));
   });
 

@@ -318,6 +318,26 @@ test('an owner shared deck with no new favorites shows no marker', () => {
   assert.equal(card.querySelector('[data-testid="favorite-new-deck-mine"]'), null);
 });
 
+test('an owner roster shows display names while keeping usernames for ids', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 2;
+  shared._favoriteRoster = [
+    { username: 'beo', displayName: 'Beatriz Office' },
+    { username: 'cyd', displayName: '' }, // no display name → falls back
+  ];
+  const card = buildDeckCard(shared);
+
+  const list = card.querySelector('[data-testid="favorite-roster-deck-mine"]');
+  assert.ok(list, 'roster list present');
+  const items = Array.from(list.querySelectorAll('li'));
+  // Friendly name shown; username used to fall back when none is set.
+  assert.deepEqual(items.map((li) => li.textContent), ['Beatriz Office', 'cyd']);
+  // The stable username still anchors each item's test id.
+  assert.ok(card.querySelector('[data-testid="favorite-roster-item-deck-mine-beo"]'));
+  assert.ok(card.querySelector('[data-testid="favorite-roster-item-deck-mine-cyd"]'));
+});
+
 test('an owner shared deck with no roster keeps the plain count line', () => {
   const shared = makeOwnedCustomDeck();
   shared._shared = true;

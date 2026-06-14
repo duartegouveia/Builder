@@ -19,7 +19,7 @@
 
 import { eq, and, inArray } from "drizzle-orm";
 import { db } from "../db.js";
-import { decks, deckFavorites, deckFavoriteSeen } from "../../shared/schema.js";
+import { decks, deckFavorites, deckFavoriteSeen, users } from "../../shared/schema.js";
 
 const SCHEMA_VERSION = 1;
 
@@ -48,11 +48,14 @@ function isValidDeck(deck) {
  * `_owned` (whether they authored it), `_owner` (the author), plus the favorite
  * signals — `_favoriteCount` (how many teachers have starred it) and
  * `_favorited` (whether this viewer has starred it). When the viewer owns the
- * deck they also receive `_favoriteRoster`: the sorted list of teacher usernames
- * who starred it, so the owner can see *who* (not just how many) favorited their
- * material. The roster is owner-only — a colleague never learns who else starred
- * a shared deck. The favorite fields are runtime-only projections of the
- * `deck_favorites` table, never persisted into `data`.
+ * deck they also receive `_favoriteRoster`: the sorted list of teachers who
+ * starred it, so the owner can see *who* (not just how many) favorited their
+ * material. Each roster entry is `{username, displayName}` — `displayName` is the
+ * teacher's friendly name when they've set one, otherwise it falls back to the
+ * raw username, so the UI can show friendly names while keeping the stable
+ * username for identity. The roster is owner-only — a colleague never learns who
+ * else starred a shared deck. The favorite fields are runtime-only projections of
+ * the `deck_favorites` table, never persisted into `data`.
  *
  * When the viewer owns the deck they also receive `_favoriteNew`: how many
  * colleague favorites have arrived since they last opened the roster (a passive
@@ -60,7 +63,7 @@ function isValidDeck(deck) {
  * and clears once they look — see {@link markFavoritesSeen}.
  * @param {{data: object, owner: string}} rec
  * @param {string} viewer
- * @param {{count?: number, mine?: boolean, users?: string[], newCount?: number}} [fav]
+ * @param {{count?: number, mine?: boolean, users?: Array<{username:string, displayName:string}>, newCount?: number}} [fav]
  * @returns {object}
  */
 function decorate(rec, viewer, fav) {
@@ -87,18 +90,45 @@ function decorate(rec, viewer, fav) {
 }
 
 /**
+ * Resolves a set of usernames to their chosen display names. Returns a Map of
+ * `username -> displayName` containing only the users who have a non-empty
+ * display name set; callers fall back to the raw username for everyone else.
+ * @param {string[]} usernames
+ * @returns {Promise<Map<string, string>>}
+ */
+async function displayNamesFor(usernames) {
+  const names = new Map();
+  const unique = Array.from(
+    new Set(usernames.filter((u) => typeof u === 'string' && u)),
+  );
+  if (!unique.length) return names;
+  const rows = await db
+    .select({ username: users.username, displayName: users.displayName })
+    .from(users)
+    .where(inArray(users.username, unique));
+  for (const r of rows) {
+    const dn = typeof r.displayName === 'string' ? r.displayName.trim() : '';
+    if (dn) names.set(r.username, dn);
+  }
+  return names;
+}
+
+/**
  * Aggregates the favorites for a set of deck ids into a lookup of
  * `{ count, mine, users, newCount }` per id, where `mine` is whether `viewer`
- * favorited it, `users` is the sorted list of every teacher who did, and
+ * favorited it, `users` is the sorted roster of every teacher who did, and
  * `newCount` is how many *colleague* favorites (i.e. not the viewer's own) were
- * created after the viewer last opened that deck's roster. `seenByDeck` maps a
- * deck id to the viewer's `seenAt` epoch (0/absent = never looked, so every
- * colleague favorite is new). `newCount` is only meaningful for decks the viewer
- * owns; callers that don't care may omit `seenByDeck`.
+ * created after the viewer last opened that deck's roster. Each roster entry is
+ * `{username, displayName}` so a friendly name can be shown while the username
+ * stays available as a stable identifier; `displayName` falls back to the
+ * username when the teacher hasn't set one. `seenByDeck` maps a deck id to the
+ * viewer's `seenAt` epoch (0/absent = never looked, so every colleague favorite
+ * is new). `newCount` is only meaningful for decks the viewer owns; callers
+ * that don't care may omit `seenByDeck`.
  * @param {string[]} ids
  * @param {string} viewer
  * @param {Map<string, number>} [seenByDeck]
- * @returns {Promise<Map<string, {count:number, mine:boolean, users:string[], newCount:number}>>}
+ * @returns {Promise<Map<string, {count:number, mine:boolean, users:Array<{username:string, displayName:string}>, newCount:number}>>}
  */
 async function favoritesFor(ids, viewer, seenByDeck) {
   const byId = new Map();
@@ -107,17 +137,31 @@ async function favoritesFor(ids, viewer, seenByDeck) {
     .select()
     .from(deckFavorites)
     .where(inArray(deckFavorites.deckId, ids));
+  if (!favRows.length) return byId;
+
+  // One lookup resolves every favoriter's friendly name so the owner-facing
+  // roster can read as names, not raw usernames.
+  const names = await displayNamesFor(favRows.map((f) => f.username));
+
   for (const f of favRows) {
     const entry = byId.get(f.deckId) || { count: 0, mine: false, users: [], newCount: 0, _rows: [] };
     entry.count += 1;
-    entry.users.push(f.username);
+    entry.users.push({
+      username: f.username,
+      displayName: names.get(f.username) || f.username,
+    });
     entry._rows.push(f);
     if (f.username === viewer) entry.mine = true;
     byId.set(f.deckId, entry);
   }
   for (const [id, entry] of byId.entries()) {
-    // Stable, alphabetical roster so the owner-facing list is deterministic.
-    entry.users.sort((a, b) => a.localeCompare(b));
+    // Stable roster ordered by the shown name (then username) so the owner-facing
+    // list is deterministic.
+    entry.users.sort(
+      (a, b) =>
+        a.displayName.localeCompare(b.displayName) ||
+        a.username.localeCompare(b.username),
+    );
     const seenAt = (seenByDeck && seenByDeck.get(id)) || 0;
     entry.newCount = entry._rows.filter(
       (f) => f.username !== viewer && (Number(f.createdAt) || 0) > seenAt,

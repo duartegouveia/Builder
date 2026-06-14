@@ -179,11 +179,29 @@ export function normalizeDeck(raw) {
   // the owner looks (see markFavoritesSeen). Colleague decks never receive it.
   const favNew = Number(raw._favoriteNew);
   if (Number.isFinite(favNew) && favNew > 0) deck._favoriteNew = Math.round(favNew);
-  // Owner-only roster of teacher usernames who starred the deck (runtime-only
-  // projection from the server). Kept so the cache can render the "who favorited
-  // it" list without a server round-trip. Colleague decks never receive it.
+  // Owner-only roster of teachers who starred the deck (runtime-only projection
+  // from the server). Each entry is `{username, displayName}` so the card can
+  // show a friendly name while keeping the username for identity; older caches
+  // may still hold bare username strings, so accept both. Kept so the cache can
+  // render the "who favorited it" list without a server round-trip. Colleague
+  // decks never receive it.
   if (Array.isArray(raw._favoriteRoster)) {
-    const roster = raw._favoriteRoster.filter((u) => typeof u === 'string' && u.trim());
+    const roster = raw._favoriteRoster
+      .map((u) => {
+        if (typeof u === 'string') {
+          const name = u.trim();
+          return name ? { username: name, displayName: name } : null;
+        }
+        if (u && typeof u.username === 'string' && u.username.trim()) {
+          const username = u.username.trim();
+          const displayName = typeof u.displayName === 'string' && u.displayName.trim()
+            ? u.displayName.trim()
+            : username;
+          return { username, displayName };
+        }
+        return null;
+      })
+      .filter(Boolean);
     if (roster.length) deck._favoriteRoster = roster;
   }
 

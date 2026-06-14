@@ -6,11 +6,17 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  // Optional friendly name a teacher chooses to be shown by (e.g. "Ana Silva").
+  // When present it's preferred over the raw username in colleague-facing lists
+  // such as the owner-only favorite roster; otherwise callers fall back to the
+  // username. See server/decks/storage.js (favoritesFor).
+  displayName: text("display_name"),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  displayName: true,
 });
 
 /**

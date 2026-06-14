@@ -22,7 +22,9 @@ import express from 'express';
 import { createServer } from 'node:http';
 
 import { createDecksRouter } from '../server/decks/router.js';
-import { pool } from '../server/db.js';
+import { db, pool } from '../server/db.js';
+import { users } from '../shared/schema.js';
+import { inArray } from 'drizzle-orm';
 
 // The deck store talks to Postgres through the shared neon connection pool,
 // whose idle socket + keepalive timer would otherwise keep this child process
@@ -305,9 +307,13 @@ test('favorites: the owner sees the roster of who favorited, colleagues do not',
     await favorite(base, 'cyd', 'shared1', true);
     await favorite(base, 'beo', 'shared1', true);
 
-    // The owner gets the alphabetically-sorted roster of who starred it.
+    // The owner gets the alphabetically-sorted roster of who starred it. With no
+    // display names set, each entry's displayName falls back to the username.
     const anaDecks = await list(base, 'ana');
-    assert.deepEqual(anaDecks[0]._favoriteRoster, ['beo', 'cyd']);
+    assert.deepEqual(anaDecks[0]._favoriteRoster, [
+      { username: 'beo', displayName: 'beo' },
+      { username: 'cyd', displayName: 'cyd' },
+    ]);
 
     // A colleague who can see the shared deck never receives the roster.
     const beoDecks = await list(base, 'beo');
@@ -324,6 +330,33 @@ test('favorites: an owner with no stars yet sees an empty roster', async () => {
     const anaDecks = await list(base, 'ana');
     assert.deepEqual(anaDecks[0]._favoriteRoster, [], 'owner roster present but empty');
   } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: the roster shows display names, falling back to username', async () => {
+  const { server, base } = await startServer();
+  // Seed display names for some — but not all — of the favoriters.
+  await db
+    .insert(users)
+    .values([
+      { username: 'beo', password: 'x', displayName: 'Beatriz Office' },
+      { username: 'cyd', password: 'x', displayName: '  ' }, // blank → falls back
+    ])
+    .onConflictDoNothing();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'cyd', 'shared1', true);
+    await favorite(base, 'beo', 'shared1', true);
+
+    const anaDecks = await list(base, 'ana');
+    // Sorted by the shown name: "Beatriz Office" before "cyd".
+    assert.deepEqual(anaDecks[0]._favoriteRoster, [
+      { username: 'beo', displayName: 'Beatriz Office' },
+      { username: 'cyd', displayName: 'cyd' },
+    ]);
+  } finally {
+    await db.delete(users).where(inArray(users.username, ['beo', 'cyd']));
     await stopServer(server);
   }
 });
