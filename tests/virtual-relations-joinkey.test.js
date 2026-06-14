@@ -530,3 +530,198 @@ test('in a composite join, the value-key column cascades but the id-paired colum
   assert.equal(entities.Account.items.find((r) => r[0] === 10)[1], 99);
   assert.ok(entities.Person.items.some((r) => r[0] === 1));
 });
+
+// --- Outer joins (LEFT / RIGHT) --------------------------------------------
+// The cascade must reach only GENUINELY linked records. Outer joins produce
+// composite rows where one side is null (a left record with no right match, or a
+// right record with no left match). Editing the join key on such a null-side row
+// must cascade to nothing AND must not report a broken link — there is simply no
+// counterpart to keep in sync.
+
+/**
+ * Customer ⋈ Order LEFT-joined on Customer.name == Order.customer. Alice owns two
+ * orders (shared record), Bob owns one, and Carol owns NONE — so Carol's
+ * composite row has a null Order (right) side. Returns { rel, entities }.
+ */
+function makeLeftJoinWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [2, 'Bob'],
+      [3, 'Carol'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [11, 'Alice', 150],
+      [20, 'Bob', 200],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  const pipeline = [
+    { type: 'join', joinType: 'left', withRelation: 'Order', onColumns: [{ left: 1, right: 1 }] },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/**
+ * Customer ⋈ Order RIGHT-joined on Customer.name == Order.customer. Zoe's order
+ * has no matching customer, so its composite row has a null Customer (left) side.
+ * Returns { rel, entities }.
+ */
+function makeRightJoinWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [2, 'Bob'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number' },
+    items: [
+      [10, 'Alice', 100],
+      [11, 'Alice', 150],
+      [20, 'Bob', 200],
+      [30, 'Zoe', 300],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+  setVirtualRelationsDeps({ getAllEntities: () => entities, resolveAttColumns });
+
+  const pipeline = [
+    { type: 'join', joinType: 'right', withRelation: 'Order', onColumns: [{ left: 1, right: 1 }] },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+/** Finds the composite row index whose segment-1 (right) record == id. */
+function rowForRightRecord(rel, recordId) {
+  return rel._virtual.rowProv.findIndex(
+    (rp) => rp[1] && String(rp[1].recordId) === String(recordId)
+  );
+}
+
+test('LEFT join: editing a matched join key cascades only to genuinely linked records', () => {
+  const { rel, entities } = makeLeftJoinWorld();
+  const nameCol = colIndex(rel, 0, 'name');
+  const customerCol = colIndex(rel, 1, 'customer');
+  const aliceRow = rowForCustomer(rel, 1);
+
+  const res = writeBackVirtualCell(rel, aliceRow, nameCol, 'Alicia');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  // Both of Alice's orders cascaded; Carol's null-side row is not a link.
+  assert.equal(res.joinKeyCascaded, 2);
+  assert.deepEqual(res.joinKeyRelations, ['Order']);
+  assert.equal(res.joinKeyBroke, false);
+
+  assert.equal(entities.Customer.items.find((r) => r[0] === 1)[1], 'Alicia');
+  assert.equal(entities.Order.items.find((r) => r[0] === 10)[1], 'Alicia');
+  assert.equal(entities.Order.items.find((r) => r[0] === 11)[1], 'Alicia');
+  // Bob's order untouched.
+  assert.equal(entities.Order.items.find((r) => r[0] === 20)[1], 'Bob');
+
+  // The matched composite rows stay consistent on the join columns.
+  for (let r = 0; r < rel.items.length; r++) {
+    if (rel.items[r][customerCol] == null) continue; // skip the null-side row
+    assert.equal(String(rel.items[r][nameCol]), String(rel.items[r][customerCol]));
+  }
+});
+
+test('LEFT join: editing the join key on an unmatched (null-side) row cascades to nothing and does not break', () => {
+  const { rel, entities } = makeLeftJoinWorld();
+  const nameCol = colIndex(rel, 0, 'name');
+  const customerCol = colIndex(rel, 1, 'customer');
+  const carolRow = rowForCustomer(rel, 3);
+  // Sanity: Carol's Order (right) side is null on this composite row.
+  assert.equal(rel.items[carolRow][customerCol], null);
+  assert.equal(rel._virtual.rowProv[carolRow][1], null);
+
+  const res = writeBackVirtualCell(rel, carolRow, nameCol, 'Caroline');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  // No genuine link exists, so nothing cascades and nothing is reported broken.
+  assert.equal(res.joinKeyCascaded, 0);
+  assert.equal(res.joinKeyBroke, false);
+  assert.deepEqual(res.joinKeyRelations, []);
+
+  // Carol's own record updated, but every order is left untouched.
+  assert.equal(entities.Customer.items.find((r) => r[0] === 3)[1], 'Caroline');
+  assert.equal(entities.Order.items.find((r) => r[0] === 10)[1], 'Alice');
+  assert.equal(entities.Order.items.find((r) => r[0] === 11)[1], 'Alice');
+  assert.equal(entities.Order.items.find((r) => r[0] === 20)[1], 'Bob');
+
+  // No cascade write-back was logged on the linked relation.
+  const cascadeLog = entities.Order.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
+  assert.equal(cascadeLog.length, 0);
+});
+
+test('RIGHT join: editing a matched foreign key cascades back to the linked record', () => {
+  const { rel, entities } = makeRightJoinWorld();
+  const customerCol = colIndex(rel, 1, 'customer');
+  const bobOrderRow = rowForRightRecord(rel, 20);
+
+  const res = writeBackVirtualCell(rel, bobOrderRow, customerCol, 'Robert');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  assert.equal(res.joinKeyCascaded, 1);
+  assert.deepEqual(res.joinKeyRelations, ['Customer']);
+  assert.equal(res.joinKeyBroke, false);
+  // FK changed on the order, the linked Customer name kept consistent, Alice left alone.
+  assert.equal(entities.Order.items.find((r) => r[0] === 20)[1], 'Robert');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 2)[1], 'Robert');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 1)[1], 'Alice');
+});
+
+test('RIGHT join: editing the foreign key on an unmatched (null-side) row cascades to nothing and does not break', () => {
+  const { rel, entities } = makeRightJoinWorld();
+  const customerCol = colIndex(rel, 1, 'customer');
+  const nameCol = colIndex(rel, 0, 'name');
+  const zoeOrderRow = rowForRightRecord(rel, 30);
+  // Sanity: the Customer (left) side is null on Zoe's order row.
+  assert.equal(rel._virtual.rowProv[zoeOrderRow][0], null);
+  assert.equal(rel.items[zoeOrderRow][nameCol], null);
+
+  const res = writeBackVirtualCell(rel, zoeOrderRow, customerCol, 'Zara');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.joinKey, true);
+  // No matching customer to cascade into, and that is not a broken link.
+  assert.equal(res.joinKeyCascaded, 0);
+  assert.equal(res.joinKeyBroke, false);
+  assert.deepEqual(res.joinKeyRelations, []);
+
+  // The order's FK updated, but no customer is touched.
+  assert.equal(entities.Order.items.find((r) => r[0] === 30)[1], 'Zara');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 1)[1], 'Alice');
+  assert.equal(entities.Customer.items.find((r) => r[0] === 2)[1], 'Bob');
+
+  // No cascade write-back was logged on the linked relation.
+  const cascadeLog = entities.Customer.log.filter((o) => o.op === 'virtual_writeback' && o.joinKeyCascade);
+  assert.equal(cascadeLog.length, 0);
+});
