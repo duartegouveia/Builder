@@ -11,10 +11,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
-globalThis.window = globalThis.window || {};
-window.t = (k) => k;
-window.tf = (k) => k;
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => k, tf: (k) => k };
 
 const { wouldCreateHierarchyCycle } = await import('../client/src/core/hierarchy.js');
 const { setCellRendererDeps, guardAssocHierarchyCycle } =

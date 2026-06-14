@@ -24,7 +24,7 @@
  * hierarchy.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -35,13 +35,13 @@ import {
 } from '../client/src/views/structure.js';
 import { setInheritanceDeps } from '../client/src/core/inheritance.js';
 import { isAttObject } from '../client/src/core/column-introspection.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // structure.js reads window.t / window.tf (key-passthrough fallback) to localize
 // messages. Provide a window whose t/tf echo the key — enough to prove a message
 // was produced without standing up the i18n table.
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => k;
-globalThis.window.tf = (k) => k;
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => k, tf: (k) => k };
 
 // The write path (applyAllStructureChanges) only runs after a successful gate;
 // its results aren't asserted, so these stubs just satisfy the closure.
@@ -49,6 +49,15 @@ setStructureDeps({
   isAttObject,
   resolveAttColumns: (columns) => ({ names: Object.keys(columns), types: [], atts: [] }),
   buildColumnDependencies: () => {},
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setStructureDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setStructureDeps({
+    isAttObject,
+    resolveAttColumns: (columns) => ({ names: Object.keys(columns), types: [], atts: [] }),
+    buildColumnDependencies: () => {},
+  });
 });
 
 /**

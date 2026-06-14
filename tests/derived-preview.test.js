@@ -21,13 +21,14 @@
  * value can be read back directly.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
 import { buildDerivedSectionImpl } from '../client/src/views/structure.js';
 import { setDerivedDeps } from '../client/src/core/derived.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* ------------------------------------------------------------------ *
  * Ambient DOM + i18n. The section reads window.t / window.tf to localize
@@ -35,6 +36,7 @@ import { setDerivedDeps } from '../client/src/core/derived.js';
  * message is still recognisable in textContent.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -43,6 +45,11 @@ window.t = (k) => k;
 window.tf = (k, p) => k + (p ? ' ' + Object.entries(p).map(([a, b]) => `${a}=${b}`).join(' ') : '');
 
 setDerivedDeps({ all_entities: {} });
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDerivedDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({ all_entities: {} });
+});
 
 /* ------------------------------------------------------------------ *
  * Minimal stand-ins for the editor-scope helpers passed through ctx.

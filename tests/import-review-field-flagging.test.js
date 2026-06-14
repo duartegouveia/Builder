@@ -8,7 +8,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
+registerGlobalsTeardown();
 globalThis.window = globalThis.window || {};
 
 import { collectFailureMessages } from '../client/src/data/import.js';

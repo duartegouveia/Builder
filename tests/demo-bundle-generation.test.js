@@ -15,7 +15,7 @@
  * the Relation Builder uses at runtime.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -49,6 +49,20 @@ setDemoDeps({
   isAuditAtt: () => false,
   getAuditKind: () => null,
   getColumnOptions: () => ({})
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDemoDeps({
+    resolveColumnKind,
+    isAttObject,
+    getAtt,
+    isMultiType,
+    getMultiBaseType,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({})
+  });
 });
 
 /** Builds a bundle attribute object from a list of member descriptors. */

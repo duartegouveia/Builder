@@ -23,7 +23,7 @@
  * Builder uses at runtime, mirroring tests/demo-bundle-generation.test.js.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -48,6 +48,20 @@ setDemoDeps({
   isAuditAtt: () => false,
   getAuditKind: () => null,
   getColumnOptions: () => ({})
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDemoDeps({
+    resolveColumnKind,
+    isAttObject,
+    getAtt,
+    isMultiType,
+    getMultiBaseType,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({})
+  });
 });
 
 /**

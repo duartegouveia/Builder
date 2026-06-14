@@ -21,7 +21,7 @@
  * test exercises the same dependency path the Relation Builder uses at runtime.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -56,6 +56,23 @@ setDemoDeps({
   all_entities: new Proxy({}, { get: (_t, key) => registry[key] }),
   getPointerConfig,
   createEmptyPointerRelation
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDemoDeps({
+    resolveColumnKind,
+    isAttObject,
+    getAtt,
+    isMultiType,
+    getMultiBaseType,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({}),
+    all_entities: new Proxy({}, { get: (_t, key) => registry[key] }),
+    getPointerConfig,
+    createEmptyPointerRelation
+  });
 });
 
 /** Builds a pointer attribute targeting a single entity. */

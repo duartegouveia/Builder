@@ -16,7 +16,7 @@
  *  3. drop that would create a cycle -> blocked, nothing changes
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -29,6 +29,13 @@ import {
 
 setStructureDeps({
   isAttObject: (v) => !!v && typeof v === 'object' && Array.isArray(v.attribute_kind),
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setStructureDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setStructureDeps({
+    isAttObject: (v) => !!v && typeof v === 'object' && Array.isArray(v.attribute_kind),
+  });
 });
 
 /** Builds a minimal relation state from a columns object. */

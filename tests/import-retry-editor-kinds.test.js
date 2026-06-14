@@ -27,10 +27,13 @@ import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+
 // buildRetryInputHtml → getValueOptionsForColumn → field-validation read
 // window.t/tf at call time. Provide an inert window with an identity t() so the
 // boolean yes/no labels resolve to their keys instead of throwing.
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 window.t = (k) => k;

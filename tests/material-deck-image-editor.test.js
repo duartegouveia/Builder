@@ -18,6 +18,9 @@ import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+registerGlobalsTeardown();
+
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
 global.window = dom.window;
 global.document = dom.window.document;

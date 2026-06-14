@@ -19,7 +19,7 @@
  * the same code, so asserting on the helper asserts on what the editor does.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -29,13 +29,13 @@ import {
   setStructureDeps,
 } from '../client/src/views/structure.js';
 import { isAttObject } from '../client/src/core/column-introspection.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // structure.js reads window.t / window.tf (with a key-passthrough fallback) to
 // localize save-error messages. In node there is no window, so provide one whose
 // t/tf simply echo the translation key — enough to prove a message was produced.
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => k;
-globalThis.window.tf = (k) => k;
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => k, tf: (k) => k };
 
 /* ------------------------------------------------------------------ *
  * Dependency injection. The write path (applyAllStructureChanges →
@@ -47,6 +47,15 @@ setStructureDeps({
   isAttObject,
   resolveAttColumns: (columns) => ({ names: Object.keys(columns), types: [], atts: [] }),
   buildColumnDependencies: () => {},
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setStructureDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setStructureDeps({
+    isAttObject,
+    resolveAttColumns: (columns) => ({ names: Object.keys(columns), types: [], atts: [] }),
+    buildColumnDependencies: () => {},
+  });
 });
 
 // t()/tf() fall back to the key when window.t/tf are absent, so error messages

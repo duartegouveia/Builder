@@ -17,12 +17,14 @@
  *   - A non-cascadable (breaking) join key offers only break/cancel.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Event = dom.window.Event;
@@ -45,6 +47,15 @@ setRowOpsDeps({
   renderTable: () => {},
   showToast: () => {},
   el: () => null,
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    renderTable: () => {},
+    showToast: () => {},
+    el: () => null,
+  });
 });
 
 /** Minimal resolveAttColumns: column def is either a kind string or an att obj. */

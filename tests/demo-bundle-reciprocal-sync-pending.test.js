@@ -27,9 +27,10 @@
  * reciprocal link from a bundle-nested association.
  */
 
-import test, { after } from 'node:test';
+import test, { after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../server/db.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // This test drives ingestBatch/resetSyncStorage, which write through to Postgres
 // via the shared neon pool. Close it on teardown so the idle socket + keepalive
@@ -41,6 +42,7 @@ after(async () => {
 // In-memory localStorage stub — installed before importing sync-pending, which
 // reads/writes the persisted queue + baseline through localStorage at runtime.
 const _lsStore = new Map();
+registerGlobalsTeardown();
 globalThis.localStorage = {
   getItem: (k) => (_lsStore.has(k) ? _lsStore.get(k) : null),
   setItem: (k, v) => { _lsStore.set(k, String(v)); },
@@ -99,6 +101,27 @@ setDemoDeps({
   getAssociationColumnIndices,
   isAssociationAtt,
   getNextAssociationId,
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDemoDeps({
+    resolveColumnKind,
+    isAttObject,
+    getAtt,
+    isMultiType,
+    getMultiBaseType,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({}),
+    all_entities: new Proxy({}, { get: (_t, key) => entities[key] }),
+    getAssociationConfig,
+    createEmptyAssociationRelation,
+    configureAssociationRelation,
+    getAssociationColumnIndices,
+    isAssociationAtt,
+    getNextAssociationId,
+  });
 });
 
 /** A bundle (structured) attribute whose single member is an association. */

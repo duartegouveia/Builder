@@ -21,7 +21,7 @@
  * swapping the stubbed att-date deps for the production cell-renderer functions.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DEFAULT_ATT } from '../client/src/core/constants.js';
@@ -64,6 +64,23 @@ setStatisticsDeps({
   numericToGregorianDisplay,
   resolveDerivedCell,
   isDerivedColumn,
+});
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setXxxDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({ all_entities: {}, getAtt });
+  setStatisticsDeps({
+    getState: () => null,
+    getAtt,
+    isMultiBehavior,
+    getMultiBaseType,
+    isAttDateColumn,
+    getAttDateNumeric,
+    numericToGregorianDisplay,
+    resolveDerivedCell,
+    isDerivedColumn,
+  });
 });
 
 /* ------------------------------ fixtures ---------------------------------- */

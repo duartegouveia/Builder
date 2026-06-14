@@ -23,14 +23,16 @@
  *  - scrolling stops when the finger returns to the middle, and
  *  - the drop-target highlight follows the rows revealed by auto-scroll.
  */
-import { test, mock } from 'node:test';
+import { test, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
   pretendToBeVisual: true,
   url: 'http://localhost/',
 });
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -99,6 +101,30 @@ setStructureDeps({
   getAssociationConfig: () => null,
   getColumnOptions: () => ({}),
   isLookupAtt: () => false,
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setStructureDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setStructureDeps({
+    el: (sel) => document.querySelector(sel),
+    elMain: (sel) => document.querySelector(sel),
+    getAtt: (st, i) => st.columnAtts[i] || { attribute_kind: [st.columnTypes[i] || 'string'] },
+    isAttObject: (v) => !!v && typeof v === 'object' && Array.isArray(v.attribute_kind),
+    getAttDisplayName: (st, i) => st.columnNames[i],
+    translateKind: (k) => k,
+    resolveAttColumns,
+    buildColumnDependencies: noop,
+    updateJsonOutput: noop,
+    renderTable: noop,
+    showToast: noop,
+    showConfirmDialog: (m, cb) => cb && cb(),
+    buildObjectEditor: () => document.createElement('div'),
+    all_entities: {},
+    isAssociationAtt: () => false,
+    getAssociationConfig: () => null,
+    getColumnOptions: () => ({}),
+    isLookupAtt: () => false,
+  });
 });
 
 const ROW_H = 40;            // virtual per-row height used by elementFromPoint

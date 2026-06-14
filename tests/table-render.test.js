@@ -14,11 +14,13 @@
  * globals the header/footer markup reaches for.
  */
 
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.requestAnimationFrame = () => 0;
@@ -50,6 +52,27 @@ setTableDeps({
   shouldShowHierarchy: () => false,
   syncFooterColumnWidths: noop,
   updateHeaderCheckbox: noop,
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setTableDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setTableDeps({
+    appendDerivedCellInput: () => false,
+    applyConditionalFormatting: noop,
+    attachTableEventListeners: noop,
+    el: (sel) => document.querySelector(sel),
+    getColumnWidth: () => 0,
+    getCurrentPageIndices: (st) => st.relation.items.map((_, i) => i),
+    getSortIndicator: () => '',
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+    renderGroupByPanel: noop,
+    renderPagination: noop,
+    reorderRowByDragDrop: noop,
+    setupResizeHandle: noop,
+    shouldShowHierarchy: () => false,
+    syncFooterColumnWidths: noop,
+    updateHeaderCheckbox: noop,
+  });
 });
 
 /** Minimal att descriptor of a single kind. */

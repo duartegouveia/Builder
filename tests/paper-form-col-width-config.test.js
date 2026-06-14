@@ -18,8 +18,9 @@
  * with jsdom, mirroring tests/paper-form-field-config.test.js.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import { JSDOM } from 'jsdom';
 
@@ -33,6 +34,7 @@ import {
  * jsdom globals so the module's DOM + escapeHtml work under Node.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -64,6 +66,13 @@ const ASSOC_ATT = {
 
 setRowOpsDeps({
   getAtt: (st, colIdx) => (st.columnNames[colIdx] === 'items' ? ASSOC_ATT : null),
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, colIdx) => (st.columnNames[colIdx] === 'items' ? ASSOC_ATT : null),
+  });
 });
 
 /** A relation state: an id, a sub-table association field, and a plain field. */

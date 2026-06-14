@@ -12,11 +12,13 @@
  * nested relation's container, for both additions and removals.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
@@ -36,6 +38,19 @@ setCellRendererDeps({
   logOperation: () => {},
   showToast: () => {},
   all_entities: {},
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setCellRendererDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setCellRendererDeps({
+    renderTable: () => {},
+    updateJsonOutput: () => {},
+    syncAssociationDisplay: () => {},
+    syncCounterpartAssociation: () => {},
+    logOperation: () => {},
+    showToast: () => {},
+    all_entities: {},
+  });
 });
 
 /** Builds a parent record dialog form with the association column's nested

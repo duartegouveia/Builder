@@ -241,6 +241,9 @@ test('buildTimelineModel: empty datapot yields a valid domain and no data', () =
  * into a fresh container so view state never leaks between cases.
  * ========================================================================== */
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+registerGlobalsTeardown();
+
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>',
   { url: 'http://localhost/' });
 global.window = dom.window;

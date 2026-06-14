@@ -23,14 +23,16 @@
  * installed because both that helper and row-operations read globals.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 import { getI18nText } from '../client/src/core/attribute-display.js';
 import { setRowOpsDeps, bundleMemberLabel } from '../client/src/ui/row-operations.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 window.t = (k) => k;
@@ -39,6 +41,11 @@ window.tf = (k) => k;
 // bundleMemberLabel resolves i18n values through the injected getI18nText, so
 // give it the real implementation (the one the running app uses).
 setRowOpsDeps({ getI18nText });
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({ getI18nText });
+});
 
 /* ------------------------------------------------------------------ *
  * Plain-string labels

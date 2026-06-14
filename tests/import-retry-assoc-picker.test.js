@@ -14,12 +14,15 @@
  * depends on.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 window.t = (k) => k;
@@ -32,6 +35,15 @@ const entityRegistry = {};
 setOptionsDeps({
   isAttObject: (v) => !!(v && typeof v === 'object' && Array.isArray(v.attribute_kind)),
   all_entities: entityRegistry,
+});
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setOptionsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setOptionsDeps({
+    isAttObject: (v) => !!(v && typeof v === 'object' && Array.isArray(v.attribute_kind)),
+    all_entities: entityRegistry,
+  });
 });
 
 function setEntities(entities) {

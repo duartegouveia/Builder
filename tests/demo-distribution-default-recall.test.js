@@ -13,7 +13,7 @@
  * so this suite locks in the read side of the round-trip.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -34,6 +34,18 @@ setDemoDeps({
   isAuditAtt: () => false,
   getAuditKind: () => null,
   getColumnOptions: () => ({})
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDemoDeps({
+    resolveColumnKind,
+    isAttObject,
+    getAtt,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({})
+  });
 });
 
 /** Builds a numeric (float) attribute with an optional saved distribution mix. */

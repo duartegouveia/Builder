@@ -28,9 +28,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // field-validation.js reads `window.t`/`window.tf` at call time, falling back to
 // the message key when absent — provide an inert window so it never throws.
+registerGlobalsTeardown();
 globalThis.window = globalThis.window || {};
 
 import {

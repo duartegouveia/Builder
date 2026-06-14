@@ -16,11 +16,13 @@
  *      `assoc-changed` event re-validates the association column + dependents.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
@@ -37,6 +39,14 @@ const {
 setRowOpsDeps({
   getAtt: (st, i) => (st.columnAtts ? st.columnAtts[i] : null),
   getAttDisplayName: (st, i) => st.columnNames[i],
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, i) => (st.columnAtts ? st.columnAtts[i] : null),
+    getAttDisplayName: (st, i) => st.columnNames[i],
+  });
 });
 
 /* ------------------------------------------------------------------ */

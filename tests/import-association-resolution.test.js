@@ -16,10 +16,12 @@
  * helper resolves counterpart entities exactly as the Relation Builder does.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // field-validation.js reads window.t/window.tf at call time — provide an inert window.
+registerGlobalsTeardown();
 globalThis.window = globalThis.window || {};
 
 import {
@@ -36,6 +38,12 @@ import {
 /** Shared entity registry mutated per-test; associations read it as all_entities. */
 let registry = {};
 setAssociationDeps({ all_entities: new Proxy({}, { get: (_t, key) => registry[key] }) });
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setAssociationDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setAssociationDeps({ all_entities: new Proxy({}, { get: (_t, key) => registry[key] }) });
+});
 
 /** Builds a single-counterpart association attribute. */
 function assocAtt(entity, counterpartAtt) {

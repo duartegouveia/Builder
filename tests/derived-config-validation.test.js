@@ -19,7 +19,7 @@
  * client/src/core/.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -41,6 +41,16 @@ setDerivedDeps({
     Orders: { columns: {}, items: [] },
     Customers: { columns: {}, items: [] },
   },
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDerivedDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({
+    all_entities: {
+      Orders: { columns: {}, items: [] },
+      Customers: { columns: {}, items: [] },
+    },
+  });
 });
 
 /* ================================================================== *

@@ -15,7 +15,7 @@
  * so the tests exercise the production code paths, not stand-ins.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PRODUCTS_JSON } from '../client/src/entities_as_json.js';
@@ -53,6 +53,7 @@ import {
   setGroupByPanelDeps,
 } from '../client/src/ui/group-by-panel.js';
 import { installElDocument, el } from './helpers/fake-dom.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* --------------------------- dependency wiring ---------------------------- */
 
@@ -341,6 +342,7 @@ test('computePivotData cross-tabs a derived row against a plain column', () => {
  * "All (#total)" entry, or select-option label resolution) would surface here.
  */
 
+registerGlobalsTeardown();
 installElDocument();
 globalThis.window.currentLang = 'en';
 
@@ -357,6 +359,37 @@ setGroupByPanelDeps({
   isInsideNestedRelation: () => false,
   renderCardsView: () => {},
   renderTable: () => {},
+});
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setXxxDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({ all_entities: {}, getAtt });
+  setFilteringDeps({ resolveDerivedCell });
+  setOptionsDeps({ isAttObject });
+  setPivotDeps({
+    t: (x) => x,
+    el: () => null,
+    getAtt,
+    isAssociationAtt,
+    escapeHtml: (x) => x,
+    showToast: () => {},
+    getColumnOptions: () => null,
+    getSortedIndices: (st) => st._sortedIndices,
+    getPivotConfig: (st) => st._pivotConfig,
+    isDerivedColumn,
+    resolveDerivedCell,
+    state: null,
+  });
+  setGroupByPanelDeps({
+    el: () => _panelContainer,
+    t: (k) => k,
+    escapeHtml: (s) =>
+      String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    isInsideNestedRelation: () => false,
+    renderCardsView: () => {},
+    renderTable: () => {},
+  });
 });
 
 /** Renders the panel for `st` and returns the indicator element + its markup. */

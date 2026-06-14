@@ -11,8 +11,9 @@
  *     its visible members (and skipping hidden ones), recursing into nesting.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   setRowOpsDeps,
@@ -30,8 +31,8 @@ import {
  * Minimal globals so escapeHtml (document.createElement) and t (window.t)
  * used by the HTML builders work under Node.
  * ------------------------------------------------------------------ */
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => k;
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => k };
 globalThis.document = globalThis.document || {
   createElement() {
     return {
@@ -76,6 +77,18 @@ setRowOpsDeps({
     if (att && att.label) return att.label;
     return st.columnNames[colIdx];
   },
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, colIdx) => st._atts[colIdx] || null,
+    getAttFullName: (st, colIdx) => {
+      const att = st._atts[colIdx];
+      if (att && att.label) return att.label;
+      return st.columnNames[colIdx];
+    },
+  });
 });
 
 function field(name, extra = {}) {

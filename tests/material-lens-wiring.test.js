@@ -19,6 +19,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // Stub `*.css` imports before material.js is dynamically imported below.
 register('./helpers/css-stub-loader.mjs', import.meta.url);
@@ -34,6 +35,7 @@ const dom = new JSDOM(
   { url: 'http://localhost/' },
 );
 
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.navigator = dom.window.navigator;

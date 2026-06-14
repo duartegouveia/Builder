@@ -12,9 +12,10 @@
  * row_heights (and re-renders the printed pages).
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* ------------------------------------------------------------------ *
  * Boot a real (jsdom) DOM and expose the globals the module reads
@@ -23,6 +24,7 @@ import { JSDOM } from 'jsdom';
  * paginator have a working DOM.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.navigator = dom.window.navigator;
@@ -50,6 +52,18 @@ setRowOpsDeps({
     if (att && att.label) return att.label;
     return st.columnNames[colIdx];
   },
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, colIdx) => st._atts[colIdx] || null,
+    getAttFullName: (st, colIdx) => {
+      const att = st._atts[colIdx];
+      if (att && att.label) return att.label;
+      return st.columnNames[colIdx];
+    },
+  });
 });
 
 function makeSt(columns) {

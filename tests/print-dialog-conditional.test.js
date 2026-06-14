@@ -17,10 +17,11 @@
  * the print window's written HTML can be inspected.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   setRowOpsDeps,
@@ -31,6 +32,7 @@ import {
  * jsdom bootstrap + shared globals the row-operations module needs.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Event = dom.window.Event;
@@ -41,6 +43,14 @@ window.tf = (k) => k;
 setRowOpsDeps({
   getAtt: (st, i) => st.columnAtts[i] || null,
   getAttFullName: (st, i) => (st.columnAtts[i] && st.columnAtts[i].label) || st.columnNames[i],
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, i) => st.columnAtts[i] || null,
+    getAttFullName: (st, i) => (st.columnAtts[i] && st.columnAtts[i].label) || st.columnNames[i],
+  });
 });
 
 /* ------------------------------------------------------------------ *

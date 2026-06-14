@@ -15,11 +15,13 @@
  * (which reaches for window/document at load) imports cleanly.
  */
 
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.requestAnimationFrame = () => 0;
@@ -164,6 +166,36 @@ setTableInstanceDeps({
   isCardinalityMaxReached: () => false,
   shouldShowHierarchy: () => false,
   showStatisticsPanelForInstance: noop,
+});
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setTableDeps / setTableInstanceDeps cannot bleed in when isolation
+// is off.
+beforeEach(() => {
+  setTableDeps({
+    appendDerivedCellInput: () => false,
+    applyConditionalFormatting: noop,
+    attachTableEventListeners: (st, container) => attachTableEventListenersWithState(st, container),
+    el: (sel) => document.querySelector(sel),
+    getColumnWidth: () => 0,
+    getCurrentPageIndices: (st) => getSortedIndices(st),
+    getSortIndicator: () => '',
+    getVisibleColumnIndices: () => [0, 2],
+    renderGroupByPanel: noop,
+    renderPagination: noop,
+    reorderRowByDragDrop: noop,
+    setupResizeHandle: noop,
+    shouldShowHierarchy: () => false,
+    syncFooterColumnWidths: noop,
+    updateHeaderCheckbox: noop,
+  });
+  setTableInstanceDeps({
+    el: (sel) => document.querySelector(sel),
+    getCurrentPageIndices: (st) => getSortedIndices(st),
+    isCardinalityMaxReached: () => false,
+    shouldShowHierarchy: () => false,
+    showStatisticsPanelForInstance: noop,
+  });
 });
 
 /**

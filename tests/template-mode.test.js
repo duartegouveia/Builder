@@ -36,13 +36,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { el, installFakeLocalStorage } from './helpers/fake-dom.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
+registerGlobalsTeardown();
 installFakeLocalStorage();
 
 // window must exist before import: templates.js seeds window.templateName at
 // module load. The functions read document at call time, so it can be defined
 // here too.
-globalThis.window = globalThis.window || {};
+globalThis.window = {};
 
 // The enter/exit/sync paths render a "template top bar". Give getElementById a
 // stable, fully-featured `el()` node so renderTemplateTopBar reuses it (never

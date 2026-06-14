@@ -14,7 +14,7 @@
  *     attribute, exactly like every other structure edit.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -23,6 +23,7 @@ import {
   setStructureDeps,
 } from '../client/src/views/structure.js';
 import { isAttObject } from '../client/src/core/column-introspection.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // structure.js reads window.t for localization. Provide just the keys the
 // summary builder touches; anything else echoes the key, which is exactly how
@@ -37,14 +38,20 @@ const DICT = {
   'relation.demo.param_stddev': 'stddev',
   'relation.demo.param_coefficients': 'coefficients',
 };
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => (k in DICT ? DICT[k] : k);
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => (k in DICT ? DICT[k] : k) };
 globalThis.window.tf = (k) => window.t(k);
 
-setStructureDeps({
+const structureDeps = {
   isAttObject,
   resolveAttColumns: (columns) => ({ names: Object.keys(columns), types: [], atts: [] }),
   buildColumnDependencies: () => {},
+};
+setStructureDeps(structureDeps);
+// Re-assert this file's module singletons before every test so another file's
+// top-level setStructureDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setStructureDeps(structureDeps);
 });
 
 test('null / non-array / typeless input yields an empty summary', () => {

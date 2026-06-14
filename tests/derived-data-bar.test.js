@@ -19,7 +19,7 @@
  * tests/derived-sort-filter-stats.test.js.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PRODUCTS_JSON } from '../client/src/entities_as_json.js';
@@ -57,6 +57,23 @@ setStatisticsDeps({
   numericToGregorianDisplay: (n) => String(n),
   resolveDerivedCell,
   isDerivedColumn,
+});
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setXxxDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({ all_entities: {}, getAtt });
+  setStatisticsDeps({
+    getState: () => null,
+    getAtt,
+    isMultiBehavior,
+    getMultiBaseType,
+    isAttDateColumn: () => false,
+    getAttDateNumeric: () => null,
+    numericToGregorianDisplay: (n) => String(n),
+    resolveDerivedCell,
+    isDerivedColumn,
+  });
 });
 
 /* ------------------------------ fixtures ---------------------------------- */

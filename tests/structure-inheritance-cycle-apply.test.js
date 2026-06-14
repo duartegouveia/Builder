@@ -28,10 +28,12 @@ import { JSDOM } from 'jsdom';
 
 import { buildRelOptionsPanel, setStructureDeps } from '../client/src/views/structure.js';
 import { setInheritanceDeps } from '../client/src/core/inheritance.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* --------------------------- jsdom ambient setup -------------------------- */
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;

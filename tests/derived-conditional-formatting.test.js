@@ -15,7 +15,7 @@
  * tests/derived-sort-filter-stats.test.js.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PRODUCTS_JSON } from '../client/src/entities_as_json.js';
@@ -43,6 +43,13 @@ setDerivedDeps({ all_entities: {}, getAtt });
 // The formatting matcher only reaches into hasActiveFilter for `activeFilter`
 // conditions; none of the value-comparison conditions tested here use it.
 setConditionalFormatDeps({ hasActiveFilter: () => false });
+
+// Re-assert this file's module singletons before every test so another file's
+// top-level setXxxDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({ all_entities: {}, getAtt });
+  setConditionalFormatDeps({ hasActiveFilter: () => false });
+});
 
 /* ------------------------------ fixtures ---------------------------------- */
 

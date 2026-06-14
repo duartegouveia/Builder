@@ -12,7 +12,7 @@
  *     is not a column name) are preserved verbatim, not turned into column 0.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -40,6 +40,17 @@ setAdvancedSearchDeps({
     const names = Object.keys(cols || {});
     return { names, types: names.map(() => 'string'), atts: [] };
   },
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setAdvancedSearchDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setAdvancedSearchDeps({
+    all_entities: { Other: otherRelation },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
 });
 
 /** Builds the internal (index-based) pipeline used across the tests. */

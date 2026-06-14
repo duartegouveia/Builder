@@ -21,10 +21,11 @@
  * logic is the set of classes/attributes asserted here.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import { evaluateRow } from '../client/src/core/field-validation.js';
 import {
@@ -41,6 +42,7 @@ import {
  * focus/scroll step synchronously (deterministic assertions).
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!doctype html><html><body></body></html>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.window.t = (k) => k;
@@ -52,6 +54,16 @@ setRowOpsDeps({
   getLabel: (st, colIdx) => st.columnNames[colIdx],
   getAttDisplayName: (st, colIdx) => st.columnNames[colIdx],
   getAttFullName: (st, colIdx) => st.columnNames[colIdx],
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, colIdx) => st._atts[colIdx] || null,
+    getLabel: (st, colIdx) => st.columnNames[colIdx],
+    getAttDisplayName: (st, colIdx) => st.columnNames[colIdx],
+    getAttFullName: (st, colIdx) => st.columnNames[colIdx],
+  });
 });
 
 /** Builds a relation state from a compact [{name,type,att}] column spec. */

@@ -23,9 +23,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // Minimal localStorage double — the registry imports the custom-deck store.
 const store = new Map();
+registerGlobalsTeardown();
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => { store.set(k, String(v)); },

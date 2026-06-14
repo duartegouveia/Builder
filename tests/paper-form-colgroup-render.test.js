@@ -17,6 +17,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   getPaperFormConfiguredColWidths,
@@ -27,8 +28,9 @@ import {
  * Minimal globals so any escapeHtml (document.createElement) usage in
  * the module works under Node, matching tests/paper-form-row-config.test.js.
  * ------------------------------------------------------------------ */
-globalThis.window = globalThis.window || {};
-globalThis.document = globalThis.document || {
+registerGlobalsTeardown();
+globalThis.window = {};
+globalThis.document = {
   createElement() {
     return {
       set textContent(v) { this._t = String(v); },

@@ -25,10 +25,13 @@ import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+
 /* ------------------------------------------------------------------ *
  * jsdom bootstrap + the globals import.js reaches for at call time.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Event = dom.window.Event;

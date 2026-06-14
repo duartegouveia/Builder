@@ -22,10 +22,11 @@
  * correct, so they are exercised here against a real DOM.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   setRowOpsDeps,
@@ -41,6 +42,7 @@ import {
  * from the state's columnAtts, and isMultiBehavior is opt-in per type.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
@@ -53,6 +55,16 @@ setRowOpsDeps({
   getAttDisplayName: (st, i) => st.columnNames[i],
   getAttFullName: (st, i) => st.columnNames[i],
   isMultiBehavior: (type) => MULTI_TYPES.has(type),
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, i) => (st.columnAtts ? st.columnAtts[i] : null) || null,
+    getAttDisplayName: (st, i) => st.columnNames[i],
+    getAttFullName: (st, i) => st.columnNames[i],
+    isMultiBehavior: (type) => MULTI_TYPES.has(type),
+  });
 });
 
 /* ------------------------------------------------------------------ *

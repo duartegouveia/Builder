@@ -29,6 +29,9 @@ import { JSDOM } from 'jsdom';
 // localStorage. fetch is not provided by jsdom, so we install a capturing
 // double. All of this must be global BEFORE importing the panel module: its
 // top-level pulls in state.js and opening the panel renders + syncs progress.
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+registerGlobalsTeardown();
+
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
 global.window = dom.window;
 global.document = dom.window.document;

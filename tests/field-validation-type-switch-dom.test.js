@@ -20,6 +20,8 @@ import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+
 import { buildFieldValidationsSectionImpl } from '../client/src/views/structure.js';
 
 /* ------------------------------------------------------------------ *
@@ -27,6 +29,7 @@ import { buildFieldValidationsSectionImpl } from '../client/src/views/structure.
  * localize labels; key-passthrough is enough here.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;

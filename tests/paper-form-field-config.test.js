@@ -13,10 +13,11 @@
  * Events are driven with jsdom, mirroring tests/datapot-timeline.test.js.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   renderPaperFormConfig,
@@ -28,6 +29,7 @@ import {
  * jsdom globals so the module's DOM + escapeHtml work under Node.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -43,6 +45,11 @@ window.tf = (k) => k;
 // Plain columns: getAtt → null means no containers/sub-tables, so every
 // non-id column is a simple top-level candidate field.
 setRowOpsDeps({ getAtt: () => null });
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({ getAtt: () => null });
+});
 
 /** A relation state with three simple string fields (plus an id). */
 function makeSt(rel_options = {}) {

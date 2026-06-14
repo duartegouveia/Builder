@@ -21,16 +21,18 @@
  * stubbed, and checkPermission is made controllable per-test.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* ------------------------------------------------------------------ *
  * jsdom bootstrap. Globals must exist BEFORE the modules that touch
  * `window` at import time, so everything below is dynamically imported.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
@@ -75,6 +77,35 @@ adv.setAdvancedSearchDeps({
   renderTable: () => {},
   showToast: () => {},
   checkPermission: (resourceType, resourceId, action, username) => permissionGranted
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDemoDeps / setAdvancedSearchDeps cannot bleed in when isolation
+// is off.
+beforeEach(() => {
+  demo.setDemoDeps({
+    resolveColumnKind: intro.resolveColumnKind,
+    isAttObject: intro.isAttObject,
+    getAtt: intro.getAtt,
+    isMultiType: intro.isMultiType,
+    getMultiBaseType: intro.getMultiBaseType,
+    isAuditAtt: () => false,
+    getAuditKind: () => null,
+    getColumnOptions: () => ({})
+  });
+  adv.setAdvancedSearchDeps({
+    t: window.t,
+    tf: window.tf,
+    getColumnGenerationInfo: demo.getColumnGenerationInfo,
+    getDistributionNames: demo.getDistributionNames,
+    getDistributionParams: demo.getDistributionParams,
+    getDistributionRangeWarning: demo.getDistributionRangeWarning,
+    getAtt: intro.getAtt,
+    generateDemoDataForEntity: () => [],
+    getActiveItems: (st) => (st.relation ? st.relation.items : []),
+    renderTable: () => {},
+    showToast: () => {},
+    checkPermission: (resourceType, resourceId, action, username) => permissionGranted
+  });
 });
 
 /* ------------------------------------------------------------------ *

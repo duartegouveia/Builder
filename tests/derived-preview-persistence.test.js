@@ -18,8 +18,10 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 
@@ -93,7 +95,12 @@ function changeLabel(select, value) {
   select.dispatchEvent(new dom.window.Event('change'));
 }
 
-beforeEach(() => installLocalStorage());
+// Re-assert this file's module singletons before every test so another file's
+// top-level setCellEditorDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setCellEditorDeps({ getAtt: () => null, getColumnOptions: () => ({}) });
+  installLocalStorage();
+});
 
 test('restores the chosen record (by id) and label column on a fresh render', () => {
   const st = makeStateWithId();

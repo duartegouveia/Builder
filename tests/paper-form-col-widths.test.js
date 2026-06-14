@@ -13,6 +13,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 import {
   getPaperFormConfiguredColWidths,
@@ -24,8 +25,8 @@ import {
  * Minimal globals so escapeHtml (document.createElement) used by the
  * HTML builders works under Node.
  * ------------------------------------------------------------------ */
-globalThis.window = globalThis.window || {};
-globalThis.window.t = (k) => k;
+registerGlobalsTeardown();
+globalThis.window = { t: (k) => k };
 globalThis.document = globalThis.document || {
   createElement() {
     return {

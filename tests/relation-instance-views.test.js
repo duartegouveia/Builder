@@ -21,14 +21,21 @@
  * renderers are hard imports that would pull in unrelated wiring.
  */
 
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobalsAfter } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
   pretendToBeVisual: true,
   url: 'http://localhost/',
 });
+// Snapshot pristine globals NOW (before any mutation below). This file defines
+// tests both before and after several top-level `await import(...)`, so the
+// restore must be registered at the very END of the module (see bottom) — a
+// root after() registered here would otherwise run between the pre-await and
+// post-await tests and delete the globals the later tests need.
+const __globalsSnapshot = snapshotGlobals();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -574,6 +581,111 @@ setClusteringDeps({
   setColumnsVisible,
 });
 
+// Re-assert this file's module singletons before every test so another file's
+// top-level setXxxDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setTableDeps({
+    appendDerivedCellInput: () => false,
+    applyConditionalFormatting: noop,
+    attachTableEventListeners: noop,
+    el: (sel) => document.querySelector(sel),
+    getColumnWidth: () => 0,
+    getCurrentPageIndices: (st) => (st.relation.items || []).map((_, i) => i),
+    getSortIndicator: () => '',
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+    renderGroupByPanel: noop,
+    renderPagination: noop,
+    reorderRowByDragDrop: noop,
+    setupResizeHandle: noop,
+    shouldShowHierarchy: () => false,
+    syncFooterColumnWidths: noop,
+    updateHeaderCheckbox: noop,
+  });
+  setClusteringDeps({ resolveColumnKind: resolveKind });
+  setRelationInstanceDeps({
+    buildColumnDependencies: noop,
+    getEffectiveAlwaysVisibleOptions: () => [],
+    getNavigationBreadcrumbs: () => [],
+    hideKeyboardHelpTooltip: noop,
+    isInsideNestedRelation: () => false,
+    renderAI: () => rendered.push('ai'),
+    renderAnalysis: () => rendered.push('analysis'),
+    renderPivot: () => rendered.push('pivot'),
+    renderSaved: () => rendered.push('saved'),
+    resolveAttColumns,
+    showKeyboardHelpTooltip: noop,
+    switchView: noop,
+    updateDetailPanelState: noop,
+    VIEW_DISPLAY_NAMES: { table: 'Table', pivot: 'Pivot' },
+    VIEW_TAB_ICONS: { table: '📋', pivot: '📊' },
+    all_entities: {},
+  });
+  setCardsDeps({
+    t: (k) => k,
+    el: (sel) => document.querySelector(sel),
+    escapeHtml: escapeHtmlStub,
+    getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+    getAttDisplayName: (st, i) => st.columnNames[i],
+    formatCellValue: (v) => String(v ?? ''),
+    getColumnOptions: () => ({}),
+    buildMultiOptionsMenuHtml: () => '',
+    handleMultiAction: noop,
+    shouldShowHierarchy: () => false,
+    showNestedRelationDialog: noop,
+    closeAllMenus: noop,
+    showGenericDialog: noop,
+    renderQrToCanvas: noop,
+    applyFilters: noop,
+    applySorting: noop,
+    handleRowOperation: noop,
+  });
+  setAgendaDeps({
+    elMain: (sel) => document.querySelector(sel),
+    numericToGregorianDisplay: (n) => String(n),
+  });
+  setStructureDeps({
+    el: (sel, st) => (st && st.container ? st.container.querySelector(sel) : document.querySelector(sel)),
+    elMain: (sel) => document.querySelector(sel),
+    getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+    isAttObject: (v) => !!(v && typeof v === 'object'),
+    getAttDisplayName: (st, i) => st.columnNames[i],
+    translateKind: (k) => k,
+    resolveAttColumns,
+    buildColumnDependencies: noop,
+    updateJsonOutput: noop,
+    renderTable: noop,
+    showToast: noop,
+    showConfirmDialog: (_msg, onConfirm) => onConfirm && onConfirm(),
+    buildObjectEditor: () => document.createElement('div'),
+    all_entities: {},
+    isAssociationAtt: () => false,
+    getAssociationConfig: () => null,
+    getColumnOptions: () => ({}),
+    isLookupAtt: () => false,
+  });
+  setMatrixDeps({
+    getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+    escapeHtml: escapeHtmlStub,
+    getSortedIndices,
+    getUiState,
+    runMultivariate: () => rendered.push('multivariate'),
+  });
+  setClusteringDeps({
+    el: (sel, st) => (st && st.container ? st.container.querySelector(sel) : document.querySelector(sel)),
+    showToast: noop,
+    logOperation: noop,
+    resolveColumnKind: resolveKind,
+    getSortedIndices,
+    getFilteredIndices,
+    setFilteredIndices,
+    setSortedIndices,
+    getDiagramNodes,
+    setDiagramNodes,
+    getColumnsVisible,
+    setColumnsVisible,
+  });
+});
+
 /**
  * Mounts a fresh instance whose columns/items are tuned for analysis. Defaults
  * to three numeric (int) columns plus one categorical (string) column so the
@@ -760,3 +872,9 @@ test('updateMultivariateUI: pca method shows the component-count row', () => {
   assert.equal(mv.querySelectorAll('.canonical-config-dynamic, .manova-config-dynamic').length, 0,
     'no method-specific config blocks for pca');
 });
+
+// Register the globals restore LAST — after every test above (including the ones
+// defined after the top-level `await import(...)` calls) is registered — so the
+// root after() hook runs once, after the whole file's tests, and only then
+// restores the pristine snapshot captured at the top.
+restoreGlobalsAfter(__globalsSnapshot);

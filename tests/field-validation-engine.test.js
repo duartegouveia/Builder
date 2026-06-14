@@ -17,12 +17,14 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 // The engine resolves i18n messages through window.t / window.tf at call time
 // (with graceful fallbacks). In Node there is no window, so provide a minimal
 // stub before the validators run. Messages aren't asserted here — only
 // severity, field targeting and corrected values are.
-globalThis.window = globalThis.window || {};
+registerGlobalsTeardown();
+globalThis.window = {};
 
 import {
   SEVERITY,

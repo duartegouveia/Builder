@@ -20,19 +20,21 @@
  * on 'input').
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
 
 import { buildDerivedSectionImpl } from '../client/src/views/structure.js';
 import { setDerivedDeps } from '../client/src/core/derived.js';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 /* ------------------------------------------------------------------ *
  * Ambient DOM + i18n. The section reads window.t / window.tf to localize
  * messages; key-passthrough is enough to prove a message was produced.
  * ------------------------------------------------------------------ */
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
@@ -48,6 +50,16 @@ setDerivedDeps({
     Orders: { columns: {}, items: [] },
     Customers: { columns: {}, items: [] },
   },
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setDerivedDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setDerivedDeps({
+    all_entities: {
+      Orders: { columns: {}, items: [] },
+      Customers: { columns: {}, items: [] },
+    },
+  });
 });
 
 /* ------------------------------------------------------------------ *

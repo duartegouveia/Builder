@@ -23,12 +23,14 @@
  * the dependency-injection pattern used by the other row-operations tests.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
+import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+registerGlobalsTeardown();
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Event = dom.window.Event;
@@ -67,6 +69,22 @@ setRowOpsDeps({
   showToast: () => {},
   closeAllMenus: () => {},
   el: () => null,
+});
+// Re-assert this file's module singletons before every test so another file's
+// top-level setRowOpsDeps cannot bleed in when isolation is off.
+beforeEach(() => {
+  setRowOpsDeps({
+    getAtt: (st, colIdx) => (st.columnAtts ? st.columnAtts[colIdx] : null),
+    getAttFullName: (st, colIdx) => st.columnNames[colIdx],
+    getAttDisplayName: (st, colIdx) => st.columnNames[colIdx],
+    getI18nText: (v) => (typeof v === 'string' ? v : ''),
+    createEditInputHtml,
+    renderTable: () => {},
+    outputRelationState: () => {},
+    showToast: () => {},
+    closeAllMenus: () => {},
+    el: () => null,
+  });
 });
 
 /** Column def is a kind string or an att object. */
