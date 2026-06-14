@@ -289,7 +289,27 @@ function buildPageScene(colCount = 40) {
 
   function move(src, x, y) { fireTouch(src, 'touchmove', x, y); }
 
-  return { st, structurePanel, scroll, rows, fireTouch, startDrag, move };
+  /** Index of the row currently carrying a drop-target highlight, or -1. */
+  function highlightedIdx() {
+    const el = structurePanel.querySelector(
+      '.structure-columns-table tbody tr.drag-over, .structure-columns-table tbody tr.drag-into',
+    );
+    return el ? parseInt(el.dataset.idx) : -1;
+  }
+
+  return { st, structurePanel, scroll, rows, fireTouch, startDrag, move, highlightedIdx };
+}
+
+/** Single-frame PAGE scroll delta for a finger held at fingerY, page pre-scrolled to startTop. */
+function firstFramePageDelta(fingerY, startTop) {
+  const scene = buildPageScene();
+  scene.scroll.top = startTop;
+  const src = scene.startDrag(2, 50, 300);
+  scene.move(src, 50, fingerY);
+  const before = scene.scroll.top;
+  flushRAF(1);
+  const after = scene.scroll.top;
+  return after - before;
 }
 
 test.before(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
@@ -394,4 +414,39 @@ test('page auto-scroll stops when the finger returns to the middle', () => {
   scene.move(src, 50, PAGE_HEIGHT / 2);
   flushRAF(5);
   assert.equal(scene.scroll.top, movedTo, 'page scroll position should freeze in the middle');
+});
+
+test('page auto-scroll speed scales with how close the finger is to the edge', () => {
+  const nearEdge = Math.abs(firstFramePageDelta(PAGE_HEIGHT - 1, 0));
+  const farFromEdge = Math.abs(firstFramePageDelta(PAGE_HEIGHT - 40, 0));
+  assert.ok(nearEdge > 0 && farFromEdge > 0, 'both positions should auto-scroll');
+  assert.ok(
+    nearEdge > farFromEdge,
+    `expected faster page scroll nearer the edge: near=${nearEdge} far=${farFromEdge}`,
+  );
+});
+
+test('the drop-target highlight follows rows revealed by page auto-scroll', () => {
+  const scene = buildPageScene();
+  const src = scene.startDrag(0, 50, 100); // drag the first row
+
+  // Hold the finger near the bottom; the row under it gets highlighted.
+  scene.move(src, 50, PAGE_HEIGHT - 20);
+  const startIdx = scene.highlightedIdx();
+  assert.ok(startIdx > 0, `expected a highlighted target row, got ${startIdx}`);
+
+  // As the page auto-scrolls, newly revealed rows slide under the finger and the
+  // highlight should move to a higher-index row.
+  flushRAF(25);
+  const endIdx = scene.highlightedIdx();
+  assert.ok(
+    endIdx > startIdx,
+    `highlight should follow revealed rows: start=${startIdx} end=${endIdx}`,
+  );
+
+  // Exactly one row should carry the highlight at a time.
+  const highlighted = scene.structurePanel.querySelectorAll(
+    '.structure-columns-table tbody tr.drag-over, .structure-columns-table tbody tr.drag-into',
+  );
+  assert.equal(highlighted.length, 1, 'only one row should be highlighted');
 });
