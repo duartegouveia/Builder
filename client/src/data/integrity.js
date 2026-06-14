@@ -466,6 +466,41 @@ export function checkRelationIntegrity(relation, path = 'root') {
     }
   });
 
+  // Circular in_group references (A → B → A). The render layer breaks cycles with
+  // a visited set and the structure editor prevents creating them, but raw/imported
+  // JSON can still encode a cycle. Walk each column's in_group chain and report any
+  // cycle once, keyed by its normalized member set so the same loop isn't re-reported.
+  const inGroupOf = {};
+  columnKinds.forEach((kind, idx) => {
+    if (kind && typeof kind === 'object' && Array.isArray(kind.attribute_kind)) {
+      const ig = kind.in_group;
+      if (ig && typeof ig === 'string' && ig !== '' && columnNames.includes(ig)) {
+        inGroupOf[columnNames[idx]] = ig;
+      }
+    }
+  });
+  const reportedInGroupCycles = new Set();
+  Object.keys(inGroupOf).forEach(startCol => {
+    const seen = [];
+    const seenSet = new Set();
+    let cursor = startCol;
+    while (cursor && inGroupOf[cursor] !== undefined) {
+      if (seenSet.has(cursor)) {
+        const loopStart = seen.indexOf(cursor);
+        const loop = seen.slice(loopStart);
+        const cycleKey = loop.slice().sort().join('\u0000');
+        if (!reportedInGroupCycles.has(cycleKey)) {
+          reportedInGroupCycles.add(cycleKey);
+          issues.push({ path, severity: 'error', msg: tf('relation.integrity.in_group_cycle', { col: loop[0], cycle: loop.concat(loop[0]).join(' → ') }) });
+        }
+        break;
+      }
+      seen.push(cursor);
+      seenSet.add(cursor);
+      cursor = inGroupOf[cursor];
+    }
+  });
+
   // ─── Multi-kind (variantes) ──────────────────────────────────────────
   // A multi-kind attribute declares 2+ kinds in `attribute_kind`. The active
   // kind (`_active_kind`) must be one of those declared kinds, and any stored
