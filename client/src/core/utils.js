@@ -43,6 +43,28 @@ export function escapeHtml(text) {
 }
 
 /**
+ * Wires keyboard activation onto a custom element styled as a button
+ * (i.e. a `<span>`/`<div>` carrying `role="button"` + `tabindex="0"`).
+ *
+ * Native `<button>`/`<a>` elements fire click on Enter/Space for free; custom
+ * elements do not, so keyboard and screen-reader users can't activate them
+ * unless we translate Enter/Space into the same action a mouse click triggers.
+ * Space is `preventDefault`ed to stop the page from scrolling on activation.
+ *
+ * @param {HTMLElement} el - The focusable, button-styled element.
+ * @param {(event: KeyboardEvent) => void} handler - Same callback used for click.
+ */
+export function activateOnKeyboard(el, handler) {
+  if (!el) return;
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      handler(e);
+    }
+  });
+}
+
+/**
  * Escapes a string for safe use inside HTML attribute values.
  * Replaces `&`, `"`, `<`, and `>` with their corresponding HTML entities.
  *

@@ -8,7 +8,7 @@
  */
 
 import { getColumnsVisible, getCurrentPage, getHighlightedRow, getPageSize, getSelectedColumns, getSelectedRows, getSortedIndices, setColumnsVisible, setCurrentPage, setHighlightedRow, setPageSize, setShowAllDescendants, state } from '../core/state.js';
-import { logOperation } from '../core/utils.js';
+import { activateOnKeyboard, logOperation } from '../core/utils.js';
 import { navigateHierarchyDown, navigateHierarchyUp } from '../core/hierarchy.js';
 import { closeAllMenus, openFilterDialogForColumn, showBinIntervalsPopup, showColumnMenu, showStatisticsPanel } from '../ui/column-menu.js';
 import { buildMultiOptionsMenuHtml, handleMultiAction } from '../ui/multi-operations.js';
@@ -313,20 +313,29 @@ export function attachTableEventListeners(st = state, container = null) {
   
   // Filter icon click - opens appropriate filter dialog
   tableContainer.querySelectorAll('.filter-icon').forEach(icon => {
-    icon.addEventListener('click', (e) => {
+    const openFilter = (e) => {
       e.stopPropagation(); // Prevent header click/sort
       const colIdx = parseInt(icon.dataset.col);
       openFilterDialogForColumn(colIdx, st);
-    });
+    };
+    icon.addEventListener('click', openFilter);
+    // The icon is a focusable, button-styled span; activate on Enter/Space too.
+    activateOnKeyboard(icon, openFilter);
   });
   
   // Bin info badge click - shows bin intervals popup
   tableContainer.querySelectorAll('.bin-info-badge').forEach(badge => {
-    badge.addEventListener('click', (e) => {
+    const openBinPopup = (e) => {
       e.stopPropagation(); // Prevent header click/sort
       const colIdx = parseInt(badge.dataset.col);
-      showBinIntervalsPopup(colIdx, e.clientX, e.clientY, st);
-    });
+      // Keyboard activation has no pointer coords; anchor the popup to the badge.
+      const rect = badge.getBoundingClientRect();
+      const x = (typeof e.clientX === 'number' && e.clientX) ? e.clientX : rect.left;
+      const y = (typeof e.clientY === 'number' && e.clientY) ? e.clientY : rect.bottom;
+      showBinIntervalsPopup(colIdx, x, y, st);
+    };
+    badge.addEventListener('click', openBinPopup);
+    activateOnKeyboard(badge, openBinPopup);
   });
   
   // Select all checkbox

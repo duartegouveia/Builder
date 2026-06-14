@@ -16,6 +16,7 @@
   import { getLookupConfig, isLookupAtt, resolveLookupColumnDef, resolveLookupPath } from '../core/lookups.js';
   import { applyRbacEnforcement } from '../core/rbac.js';
   import { applySorting } from '../core/sorting.js';
+  import { activateOnKeyboard } from '../core/utils.js';
   import { getBinningConfig, getCurrentHierarchyValue, getFilters, getFormatting, getGroupByColumns, getHighlightedRow, getManualResizeHeight, getPageSize, getSelectedColumns, getSelectedRows, getShowAllDescendants, getSortCriteria, setCurrentHierarchyValue, setCurrentPage, state } from '../core/state.js';
   import { isTemplateMode, persistTemplates, renderTemplateTopBar, syncItemsForMode } from '../core/templates.js';
   import { createInputForType } from '../ui/cell-editors.js';
@@ -198,7 +199,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const sortIndicator = getSortIndicator(idx, st);
     const filterActive = getFilters(st)[idx] ? ' filter-active' : '';
     const colSelected = getSelectedColumns(st).has(idx) ? ' col-selected' : '';
-    const filterIcon = getFilters(st)[idx] ? `<span class="filter-icon" data-col="${idx}" title="${t('relation.filter.active')}">⧩</span>` : '';
+    const filterIcon = getFilters(st)[idx] ? `<span class="filter-icon" data-col="${idx}" role="button" tabindex="0" title="${t('relation.filter.active')}">⧩</span>` : '';
     const showColumnKind = st.rel_options.show_column_kind !== false;
     
     // Check for color scale legend
@@ -220,7 +221,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     
     // Check for bin info badge
     const binConfig = getBinningConfig(st, idx);
-    const binInfoBadge = binConfig ? `<span class="bin-info-badge" data-col="${idx}" title="${t('relation.hierarchy.bin_intervals')}">ⓘ</span>` : '';
+    const binInfoBadge = binConfig ? `<span class="bin-info-badge" data-col="${idx}" role="button" tabindex="0" title="${t('relation.hierarchy.bin_intervals')}">ⓘ</span>` : '';
 
     // Schema validation badge: surface init-time configuration errors on the column header
     const colSchemaErrors = (st.schemaErrorsByColumn && st.schemaErrorsByColumn[st.columnNames[idx]]) || [];
@@ -348,8 +349,10 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   infoBadge.className = 'info-badge hierarchy-info-badge';
   infoBadge.textContent = 'ⓘ';
   infoBadge.style.cursor = 'pointer';
+  infoBadge.setAttribute('role', 'button');
+  infoBadge.setAttribute('tabindex', '0');
   infoBadge.dataset.testid = 'hierarchy-info-badge';
-  infoBadge.addEventListener('click', (e) => {
+  const openHierarchyHelp = (e) => {
     e.stopPropagation();
     const existing = document.querySelector('.hierarchy-help-overlay');
     if (existing) existing.remove();
@@ -404,7 +407,9 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     });
     dialog.querySelector('.btn-close-dialog').addEventListener('click', () => overlay.remove());
     document.body.appendChild(overlay);
-  });
+  };
+  infoBadge.addEventListener('click', openHierarchyHelp);
+  activateOnKeyboard(infoBadge, openHierarchyHelp);
   breadcrumbContainer.appendChild(infoBadge);
   const showAllLabel = document.createElement('label');
   showAllLabel.className = 'hierarchy-show-all-label';
