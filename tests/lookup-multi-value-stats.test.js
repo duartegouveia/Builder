@@ -367,21 +367,21 @@ test('applyFilters: a "values" filter matches a whole linked list', () => {
  * aggregation; otherwise the per-value breakdown (unique count / top values)
  * silently comes back empty even though the flattened COUNT is correct.
  */
-function buildTargetKindEntities() {
+function buildTargetKindEntities(targetKind = 'multi_string', valuesByCat = TAGS_BY_CAT) {
   const product = JSON.parse(JSON.stringify(PRODUCTS_JSON));
   const category = JSON.parse(JSON.stringify(CATEGORIES_JSON));
 
-  // Multi-ness lives ENTIRELY in the target attribute's kind (multi_string),
-  // NOT in a `multiple` flag.
-  category.columns.tags = { attribute_kind: ['multi_string'], name: 'Tags' };
+  // Multi-ness lives ENTIRELY in the target attribute's kind (e.g. multi_string,
+  // multi_int, multi_date), NOT in a `multiple` flag.
+  category.columns.tags = { attribute_kind: [targetKind], name: 'Tags' };
   const catIdIdx = Object.keys(category.columns).indexOf('id');
   for (const row of category.items) {
     const id = Number(row[catIdIdx]);
-    row.push(TAGS_BY_CAT[id] || []);
+    row.push(valuesByCat[id] || []);
   }
 
   // The lookup column itself is NOT flagged multiple: its multi behaviour is
-  // inherited from the resolved target type 'multi_string'.
+  // inherited from the resolved target type (e.g. 'multi_string').
   product.columns.category_tags = {
     attribute_kind: ['lookup'],
     name: 'Category Tags',
@@ -397,8 +397,8 @@ function buildTargetKindEntities() {
   return { product, category };
 }
 
-function buildTargetKindState() {
-  const { product, category } = buildTargetKindEntities();
+function buildTargetKindState(targetKind = 'multi_string', valuesByCat = TAGS_BY_CAT) {
+  const { product, category } = buildTargetKindEntities(targetKind, valuesByCat);
   const all_entities = { product, category };
 
   setLookupDeps({ all_entities, isAssociationAtt, getAssociationConfig, resolveColumnKind, isAttObject });
@@ -460,6 +460,109 @@ test('target-kind multi: statistics produce a non-empty per-value breakdown', ()
   assert.ok(pet, '"pet" must appear in the top values');
   assert.equal(pet[1], 4);
   assert.deepEqual(stats.topValues.map(([, c]) => c), [4, 4, 4, 4, 3]);
+});
+
+/* ------- target-kind multi for the numeric and date base types ------------- */
+
+/*
+ * The string case above proves the base-type collapse reaches the STRING branch.
+ * These two fixtures lock in the other base types that travel the exact same
+ * code path: a lookup with NO `multiple` flag whose multi-ness comes purely from
+ * the target attribute's kind being `multi_int` / `multi_date`. Without the
+ * `type = getMultiBaseType(type)` collapse in statistics.js the raw type would
+ * read as 'multi_int' / 'multi_date', skip the numeric / date branches, and the
+ * per-value breakdown (min/max/mean for numbers, min/max/mode for dates) would
+ * silently come back empty even though the flattened COUNT is correct.
+ *
+ * Both reuse CATEGORY_BY_ROW (so two rows have NO related record → '' empties):
+ *   - numeric: Number('') === 0 is NOT NaN, so the two empties coerce to 0 and
+ *     are counted (mirrors how the string fixture counts '' as a unique value).
+ *   - date:    new Date('') is NaN, so the two empties drop out of the numeric
+ *     date series; they still count toward the flattened total.
+ */
+const INTS_BY_CAT = {
+  1: [10, 20], // 3 rows
+  2: [10],     // 1 row  → 10 spans cat1+cat2 (cross-record aggregation)
+  3: [],       // 2 rows (empty list)
+  4: [5, 15, 25], // 4 rows
+  5: [30, 40],    // 3 rows
+};
+
+const DATES_BY_CAT = {
+  1: ['2020-01-10', '2020-06-15'], // 3 rows
+  2: ['2020-01-10'],               // 1 row → 2020-01-10 spans cat1+cat2
+  3: [],                           // 2 rows (empty list)
+  4: ['2019-03-01', '2019-07-04', '2019-12-25'], // 4 rows
+  5: ['2021-02-14', '2021-08-30'],               // 3 rows
+};
+
+test('target-kind multi (int): resolved type is multi_int and behaves as multi without a multiple flag', () => {
+  const st = buildTargetKindState('multi_int', INTS_BY_CAT);
+  const r = resolveDerivedCell(st, 0, TK_TAGS_COL);
+  // The presentation type comes straight from the target attribute's kind.
+  assert.equal(r.type, 'multi_int');
+  const att = getAtt(st, TK_TAGS_COL);
+  assert.notEqual(att.multiple, true);
+  assert.equal(isMultiBehavior(r.type, att), true);
+  // The base type used by the numeric branch is recovered from the multi_ prefix.
+  assert.equal(getMultiBaseType(r.type), 'int');
+});
+
+test('target-kind multi (int): statistics reach the numeric branch (non-empty min/max/mean)', () => {
+  const st = buildTargetKindState('multi_int', INTS_BY_CAT);
+  const stats = calculateStatistics(TK_TAGS_COL, st);
+
+  // Flattening works regardless of where the multi-ness comes from.
+  assert.equal(stats.isMulti, true);
+  assert.equal(stats.total, 27);
+  assert.equal(stats.nonNull, 27);
+
+  // The headline: the NUMERIC branch must be reached even though the raw type is
+  // 'multi_int', so descriptive numeric stats are produced (not empty).
+  assert.equal(typeof stats.min, 'number');
+  assert.equal(typeof stats.max, 'number');
+  assert.equal(typeof stats.mean, 'number');
+
+  // The largest linked value is 40; the two no-related-record rows coerce ('' →
+  // 0) and pull the minimum down to 0, so sum still counts every flattened value.
+  assert.equal(stats.max, 40);
+  assert.equal(stats.min, 0);
+  // sum = (5+15+25)*4 + (30+40)*3 + (10+20)*3 + 10 + 0*2 = 490
+  assert.equal(stats.sum, 490);
+  assert.ok(Math.abs(stats.mean - 490 / 27) < 1e-9);
+});
+
+test('target-kind multi (date): resolved type is multi_date and behaves as multi without a multiple flag', () => {
+  const st = buildTargetKindState('multi_date', DATES_BY_CAT);
+  const r = resolveDerivedCell(st, 0, TK_TAGS_COL);
+  assert.equal(r.type, 'multi_date');
+  const att = getAtt(st, TK_TAGS_COL);
+  assert.notEqual(att.multiple, true);
+  assert.equal(isMultiBehavior(r.type, att), true);
+  // The base type used by the date branch is recovered from the multi_ prefix.
+  assert.equal(getMultiBaseType(r.type), 'date');
+});
+
+test('target-kind multi (date): statistics reach the date branch (non-empty min/max/mode)', () => {
+  const st = buildTargetKindState('multi_date', DATES_BY_CAT);
+  const stats = calculateStatistics(TK_TAGS_COL, st);
+
+  // Flattening counts every linked value (the two empties count toward the total
+  // but drop out of the numeric date series because new Date('') is NaN).
+  assert.equal(stats.isMulti, true);
+  assert.equal(stats.total, 27);
+  assert.equal(stats.nonNull, 27);
+
+  // The headline: the DATE branch must be reached even though the raw type is
+  // 'multi_date', so temporal extremes and a non-empty mode are produced.
+  assert.equal(stats.min, '2019-03-01');
+  assert.equal(stats.max, '2021-08-30');
+  assert.ok(Array.isArray(stats.mode) && stats.mode.length > 0);
+
+  // Cross-record aggregation: 2020-01-10 spans cat1 (×3 rows) + cat2 (×1 row) →
+  // its frequency of 4 ties for the mode, proving values are flattened across
+  // several different linked records before the breakdown is computed.
+  assert.ok(stats.mode.includes('2020-01-10'), 'shared date must be among the modes');
 });
 
 /* --------------------- self-check of the fixture mapping -------------------- */
