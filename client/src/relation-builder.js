@@ -35,7 +35,7 @@ import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isD
 import { setConditionalDeps } from './core/conditional.js';
 import { setConditionalFormatDeps, matchesFormattingCondition } from './core/conditional-format.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
-import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId, getAssociationColumnIndices } from './core/associations.js';
+import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId, getAssociationColumnIndices, getAssociationEntity, getAssociationForeignKey } from './core/associations.js';
 import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, wouldCreateHierarchyCycle, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
@@ -1904,8 +1904,8 @@ function createEditInputHtml(type, value, colIdx, st) {
   } else if (type === 'pointer') {
     const items = value?.items || [];
     if (items.length > 0) {
-      const entity = items[0][1] || '';
-      const fk = items[0][2] || '';
+      const entity = getAssociationEntity(items[0], value) || '';
+      const fk = getAssociationForeignKey(items[0], value) || '';
       return `<span class="view-value">🔗 ${entity} #${fk}</span>`;
     }
     return `<span class="view-value">🔗 —</span>`;

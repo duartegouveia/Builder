@@ -1,5 +1,7 @@
 # Memory Index
 
+- [Association/pointer tuple accessor](association-tuple-accessor.md) — read [id,entity,foreign_key] via getAssociation{ForeignKey,Entity} (pointers too); never items[0][2].
+
 - [Test globals teardown](test-globals-teardown.md) — test-isolation.js helper; root after() runs between pre/post top-level-await tests; async teardown must flush 0ms timers before deleting window.
 
 - [Virtual relations](virtual-relations.md) — advanced-search joins → editable composite relations that write back to source relations; deps-injection avoids import cycle; sync skips _virtual.

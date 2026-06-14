@@ -466,8 +466,9 @@ export function getLookupEligibility(att) {
  * Returns the immediate (first-hop) target of a lookup for a given row.
  *
  * Reads the first path segment (an association with cardinality_max=1), extracts
- * the foreign key from its first item tuple (`items[0][2]`), and resolves the
- * counterpart entity name. Used by cycle/self-reference and eligibility checks.
+ * the foreign key from its first item tuple via the shared `getAssociationForeignKey`
+ * accessor, and resolves the counterpart entity name. Used by cycle/self-reference
+ * and eligibility checks.
  *
  * @param {Object} st - Relation state object (`st.relation` has columns + name)
  * @param {Array} row - Row data array (works for both saved and unsaved rows)

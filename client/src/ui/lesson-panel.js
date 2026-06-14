@@ -1,4 +1,5 @@
 import { getCurrentView } from '../core/state.js';
+import { getAssociationForeignKey } from '../core/associations.js';
 
 let _deps = {};
 let _panelOpen = false;
@@ -349,7 +350,7 @@ export function getLessonStatus(lessonId) {
     const classVal = a[classIdx];
     if (!classVal) return false;
     if (typeof classVal === 'object' && classVal.items) {
-      return classVal.items.some(ref => String(ref[2]) === String(lessonId));
+      return classVal.items.some(ref => String(getAssociationForeignKey(ref, classVal)) === String(lessonId));
     }
     return String(classVal) === String(lessonId);
   });
@@ -371,7 +372,7 @@ function getActionsForLesson(lessonId) {
     const classVal = a[classIdx];
     if (!classVal) return false;
     if (typeof classVal === 'object' && classVal.items) {
-      return classVal.items.some(ref => String(ref[2]) === String(lessonId));
+      return classVal.items.some(ref => String(getAssociationForeignKey(ref, classVal)) === String(lessonId));
     }
     return String(classVal) === String(lessonId);
   }).sort((a, b) => (a[orderIdx] || 0) - (b[orderIdx] || 0));
@@ -393,7 +394,7 @@ function buildLessonTree() {
     let parentId = null;
     const parentVal = item[parentIdx];
     if (parentVal && typeof parentVal === 'object' && parentVal.items && parentVal.items.length > 0) {
-      parentId = parentVal.items[0][2];
+      parentId = getAssociationForeignKey(parentVal.items[0], parentVal);
     } else if (parentVal && typeof parentVal !== 'object') {
       parentId = parentVal;
     }
@@ -1037,7 +1038,7 @@ export function completeActionFlow(actionId, lessonId, st) {
       var actionVal = row[2];
       if (uname !== username) return false;
       if (actionVal && typeof actionVal === 'object' && actionVal.items) {
-        return actionVal.items.some(function(ref) { return String(ref[2]) === String(actionId); });
+        return actionVal.items.some(function(ref) { return String(getAssociationForeignKey(ref, actionVal)) === String(actionId); });
       }
       return false;
     });
@@ -1064,7 +1065,7 @@ export function completeActionFlow(actionId, lessonId, st) {
       var classVal = row[2];
       if (uname !== cuUsername) return false;
       if (classVal && typeof classVal === 'object' && classVal.items) {
-        return classVal.items.some(function(ref) { return String(ref[2]) === String(lessonId); });
+        return classVal.items.some(function(ref) { return String(getAssociationForeignKey(ref, classVal)) === String(lessonId); });
       }
       return false;
     });
@@ -1104,7 +1105,7 @@ export function completeActionFlow(actionId, lessonId, st) {
           var classVal = row[2];
           if (row[1] !== cuUser) return false;
           if (classVal && typeof classVal === 'object' && classVal.items) {
-            return classVal.items.some(function(ref) { return String(ref[2]) === String(lessonId); });
+            return classVal.items.some(function(ref) { return String(getAssociationForeignKey(ref, classVal)) === String(lessonId); });
           }
           return false;
         });

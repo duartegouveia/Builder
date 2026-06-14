@@ -1,5 +1,6 @@
 import { getCurrentHierarchyValue, setCurrentHierarchyValue, setCurrentPage, getCurrentView } from './state.js';
 import { logOperation } from './utils.js';
+import { getAssociationForeignKey } from './associations.js';
 
 let _deps = {};
 
@@ -35,7 +36,7 @@ function t(k) { return (window.t || function(x) { return x; })(k); }
  *
  * Handles two formats:
  *  - Primitive value (string/number): coerced to string.
- *  - Association object `{ items: [[...]] }`: reads the foreign key from position [0][2].
+ *  - Association object `{ items: [[...]] }`: reads the foreign key via the shared accessor.
  *
  * Returns empty string when no parent is found (root-level item).
  *
@@ -43,8 +44,8 @@ function t(k) { return (window.t || function(x) { return x; })(k); }
  * @param {Array} item - Row data array.
  * @returns {string} Parent ID as string, or '' if none.
  *
- * Note: Assumes association foreign key is always at index 2 of the inner array.
- * If the association structure changes, this will silently return ''.
+ * Note: the association foreign key is read through the shared `getAssociationForeignKey`
+ * accessor, so it stays correct regardless of the association tuple's column layout.
  */
 export function getHierarchyParentId(st, item) {
   const hierarchyColumn = st.rel_options.hierarchy_column;
@@ -54,7 +55,7 @@ export function getHierarchyParentId(st, item) {
   if (val === null || val === undefined) return '';
   if (typeof val === 'object' && val !== null && val.items && Array.isArray(val.items)) {
     if (val.items.length === 0) return '';
-    const fk = val.items[0][2];
+    const fk = getAssociationForeignKey(val.items[0], val);
     return fk !== null && fk !== undefined ? String(fk) : '';
   }
   return String(val);

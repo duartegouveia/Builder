@@ -24,7 +24,6 @@ import { fidToNatoPhonetic, generateFid } from '../kinds/fid.js';
 import { getNumberConfig, isNumberContinuous, parseNumberInput, formatNumberValue, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
 import { isAssociationAtt } from '../core/associations.js';
 import { escapeHtml } from '../core/utils.js';
-import { state } from '../core/state.js';
 
 let _deps = {};
 
@@ -115,10 +114,11 @@ function getI18nText(value) { return _deps.getI18nText ? _deps.getI18nText(value
  * @param {number} rowIdx - Row index in the relation's items array (-1 for new row).
  * @param {number} colIdx - Column index in the relation's columnNames array.
  * @param {boolean} editable - Whether to render an editable input or read-only display.
- * @param {Object} [st=state] - Relation state object (defaults to global state singleton).
+ * @param {Object} st - Relation instance state object. Required; cell rendering always
+ *   operates on the supplied instance so multiple relations can be open at once.
  * @returns {HTMLElement} A wrapper div containing the appropriate input or display element(s).
  */
-export function createInputForType(type, value, rowIdx, colIdx, editable, st = state, presentationOpts = null) {
+export function createInputForType(type, value, rowIdx, colIdx, editable, st, presentationOpts = null) {
   const wrapper = document.createElement('div');
   wrapper.className = 'relation-cell-input';
 
