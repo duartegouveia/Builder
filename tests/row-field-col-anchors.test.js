@@ -264,6 +264,278 @@ for (const mode of ['view', 'edit']) {
   });
 }
 
+/* ================================================================== *
+ * Cross-depth reconfiguration.
+ *
+ * The single-level / fixed-deep states above prove a *static* layout is
+ * stamped correctly. These helpers prove a *reconfigured* layout is too:
+ * moving a field across container depths (top-level → deep chain) and
+ * moving a whole intermediate container (carrying its own member) from one
+ * parent to another. A regression here would silently misroute a field's
+ * DataPot value-history / show-hide rules to the wrong column after a
+ * layout edit — the kind of break a sibling-only move test never catches.
+ * ================================================================== */
+
+/**
+ * A field that can be re-parented from the top level into a deep
+ * accordion → tabsheet → group chain.
+ *
+ *   idx  name     role
+ *   0    name     top-level plain string
+ *   1    target   datapot string — top-level when !parented, else in `grp`
+ *   2    acc      accordion container          → member tabs
+ *   3    tabs     tabsheet container (in acc)  → member grp
+ *   4    grp      group container (in tabs)    → member target when parented
+ *
+ * @param {boolean} parented When true, `target` is moved into `grp` (the
+ *   deepest container); otherwise it renders at the top level.
+ */
+function makeReparentState(parented) {
+  const grpItems = parented ? ['target'] : [];
+  return {
+    columnNames: ['name', 'target', 'acc', 'tabs', 'grp'],
+    columnTypes: ['string', 'string', 'accordion', 'tabsheet', 'group'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      {
+        attribute_kind: ['string'],
+        label: 'Target',
+        ...(parented ? { in_group: 'grp' } : {}),
+        ...DATAPOT,
+      },
+      {
+        attribute_kind: ['accordion'],
+        label: 'Accordion',
+        accordion: { collapsed: false, dynamic_items: ['tabs'] },
+      },
+      {
+        attribute_kind: ['tabsheet'],
+        label: 'Tabs',
+        in_group: 'acc',
+        tabsheet: { position: 'top', dynamic_items: ['grp'] },
+      },
+      {
+        attribute_kind: ['group'],
+        label: 'Group',
+        in_group: 'tabs',
+        group: { orientation: 'horizontal', dynamic_items: grpItems },
+      },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'Reparent',
+      items: [['Acme', 't-val', null, null, null]],
+    },
+  };
+}
+
+function renderReparent(parented, mode) {
+  const st = makeReparentState(parented);
+  const html = generateRowFormattedContent(st, st.relation.items[0], mode);
+  const root = dom.window.document.createElement('div');
+  root.innerHTML = html;
+  return { html, root };
+}
+
+const REPARENT_FIELD_COLS = ['0', '1', '2', '3', '4'];
+
+/**
+ * An intermediate group container (carrying its own member) that can be
+ * moved between two accordion parents.
+ *
+ *   idx  name      role
+ *   0    name      top-level plain string
+ *   1    accA      accordion parent A   → member grp when !moved
+ *   2    accB      accordion parent B   → member grp when moved
+ *   3    grp       group container (in accA or accB) → member grpField
+ *   4    grpField  datapot string (in grp)
+ *
+ * @param {boolean} moved When true, `grp` is re-parented from `accA` to `accB`.
+ */
+function makeContainerMoveState(moved) {
+  const parent = moved ? 'accB' : 'accA';
+  return {
+    columnNames: ['name', 'accA', 'accB', 'grp', 'grpField'],
+    columnTypes: ['string', 'accordion', 'accordion', 'group', 'string'],
+    columnAtts: [
+      { attribute_kind: ['string'], label: 'Name' },
+      {
+        attribute_kind: ['accordion'],
+        label: 'Accordion A',
+        accordion: { collapsed: false, dynamic_items: moved ? [] : ['grp'] },
+      },
+      {
+        attribute_kind: ['accordion'],
+        label: 'Accordion B',
+        accordion: { collapsed: false, dynamic_items: moved ? ['grp'] : [] },
+      },
+      {
+        attribute_kind: ['group'],
+        label: 'Group',
+        in_group: parent,
+        group: { orientation: 'horizontal', dynamic_items: ['grpField'] },
+      },
+      { attribute_kind: ['string'], label: 'Group Field', in_group: 'grp', ...DATAPOT },
+    ],
+    rel_options: { show_id: false, single_item_mode: 'dialog', label_field_top_down: true },
+    options: {},
+    relation: {
+      name: 'ContainerMove',
+      items: [['Acme', null, null, null, 'g-val']],
+    },
+  };
+}
+
+function renderContainerMove(moved, mode) {
+  const st = makeContainerMoveState(moved);
+  const html = generateRowFormattedContent(st, st.relation.items[0], mode);
+  const root = dom.window.document.createElement('div');
+  root.innerHTML = html;
+  return { html, root };
+}
+
+const CONTAINER_MOVE_FIELD_COLS = ['0', '1', '2', '3', '4'];
+
+for (const mode of ['view', 'edit']) {
+  test(`generateRowFormattedContent (${mode}): re-parenting a field into a deep container chain keeps it anchored once with its own index`, () => {
+    // Before: the field lives at the top level, stamped once, outside every
+    // container.
+    const before = renderReparent(false, mode);
+    const beforeCounts = fieldColCounts(before.root);
+    assert.deepEqual(
+      [...beforeCounts.keys()].sort(),
+      REPARENT_FIELD_COLS,
+      'before move: every field/container anchored once'
+    );
+    for (const [idx, n] of beforeCounts) {
+      assert.equal(n, 1, `before move: column ${idx} anchored by exactly one element`);
+    }
+    const beforeTarget = before.root.querySelector('[data-field-col="1"]');
+    assert.ok(beforeTarget, 'before move: target field rendered');
+    assert.equal(
+      beforeTarget.closest('.att-accordion-container, .att-tabsheet-container, .att-composite-group'),
+      null,
+      'before move: target sits at the top level, inside no container'
+    );
+
+    // After: the field is moved into the deepest group, which nests inside
+    // tabsheet inside accordion. It must surface exactly once, with its own
+    // index, anchored inside its new deepest container.
+    const after = renderReparent(true, mode);
+    const afterCounts = fieldColCounts(after.root);
+    assert.deepEqual(
+      [...afterCounts.keys()].sort(),
+      REPARENT_FIELD_COLS,
+      'after move: same set of fields/containers, still anchored once each'
+    );
+    for (const [idx, n] of afterCounts) {
+      assert.equal(n, 1, `after move: column ${idx} anchored by exactly one element`);
+    }
+
+    const acc = after.root.querySelector('.att-accordion-container');
+    assert.ok(acc, 'after move: accordion rendered');
+    assert.equal(acc.getAttribute('data-field-col'), '2', 'after move: accordion keeps index 2');
+    const tabs = acc.querySelector('.att-tabsheet-container');
+    assert.ok(tabs, 'after move: tabsheet nested inside accordion');
+    assert.equal(tabs.getAttribute('data-field-col'), '3', 'after move: tabsheet keeps index 3');
+    const grp = tabs.querySelector('.att-composite-group');
+    assert.ok(grp, 'after move: group nested inside tabsheet');
+    assert.equal(grp.getAttribute('data-field-col'), '4', 'after move: group keeps index 4');
+
+    const movedTarget = grp.querySelector('[data-field-col="1"]');
+    assert.ok(movedTarget, 'after move: target anchored inside its new deepest group');
+    assert.equal(
+      movedTarget.getAttribute('data-field-col'),
+      '1',
+      'after move: target carries only its own index 1'
+    );
+    // It is not also stamped anywhere outside the deepest group.
+    assert.equal(
+      after.root.querySelectorAll('[data-field-col="1"]').length,
+      1,
+      'after move: target is not duplicated outside the group'
+    );
+
+    // No tag double-tags after the reconfiguration.
+    assert.deepEqual(
+      tagsWithDuplicateMarker(after.html),
+      [],
+      'after move: no rendered tag carries more than one data-field-col attribute'
+    );
+  });
+
+  test(`generateRowFormattedContent (${mode}): moving an intermediate container to a new parent keeps every member anchored once`, () => {
+    // Before: the group (with its member) lives under accordion A.
+    const before = renderContainerMove(false, mode);
+    const beforeCounts = fieldColCounts(before.root);
+    assert.deepEqual(
+      [...beforeCounts.keys()].sort(),
+      CONTAINER_MOVE_FIELD_COLS,
+      'before move: every field/container anchored once'
+    );
+    for (const [idx, n] of beforeCounts) {
+      assert.equal(n, 1, `before move: column ${idx} anchored by exactly one element`);
+    }
+    const accAbefore = before.root.querySelector('[data-field-col="1"]');
+    assert.ok(accAbefore.querySelector('[data-field-col="3"]'), 'before move: group lives under accordion A');
+    assert.equal(
+      before.root.querySelector('[data-field-col="2"]').querySelector('[data-field-col="3"]'),
+      null,
+      'before move: group is not under accordion B'
+    );
+
+    // After: the whole group (carrying grpField) is re-parented to
+    // accordion B. Both the moved container and its member must keep their
+    // own indices, anchored exactly once, with no duplicates.
+    const after = renderContainerMove(true, mode);
+    const afterCounts = fieldColCounts(after.root);
+    assert.deepEqual(
+      [...afterCounts.keys()].sort(),
+      CONTAINER_MOVE_FIELD_COLS,
+      'after move: same set of fields/containers, still anchored once each'
+    );
+    for (const [idx, n] of afterCounts) {
+      assert.equal(n, 1, `after move: column ${idx} anchored by exactly one element`);
+    }
+
+    const accB = after.root.querySelector('[data-field-col="2"]');
+    assert.ok(accB, 'after move: accordion B rendered');
+    const grp = accB.querySelector('.att-composite-group');
+    assert.ok(grp, 'after move: group now nested inside accordion B');
+    assert.equal(grp.getAttribute('data-field-col'), '3', 'after move: group keeps its own index 3');
+
+    const member = grp.querySelector('[data-field-col="4"]');
+    assert.ok(member, 'after move: group member carried along into the new parent');
+    assert.equal(member.getAttribute('data-field-col'), '4', 'after move: member keeps its own index 4');
+
+    // The group is no longer under accordion A.
+    const accA = after.root.querySelector('[data-field-col="1"]');
+    assert.equal(
+      accA.querySelector('[data-field-col="3"]'),
+      null,
+      'after move: group no longer nested inside accordion A'
+    );
+    // Member is not mis-stamped with the group index, nor duplicated.
+    assert.equal(
+      grp.querySelectorAll('[data-field-col="3"]').length,
+      0,
+      'after move: no descendant of the group repeats the group index 3'
+    );
+    assert.equal(
+      after.root.querySelectorAll('[data-field-col="4"]').length,
+      1,
+      'after move: member is not duplicated'
+    );
+
+    assert.deepEqual(
+      tagsWithDuplicateMarker(after.html),
+      [],
+      'after move: no rendered tag carries more than one data-field-col attribute'
+    );
+  });
+}
+
 for (const mode of ['view', 'edit']) {
   test(`generateRowFormattedContent (${mode}): every field carries exactly one data-field-col with its own index`, () => {
     const { root } = render(mode);
