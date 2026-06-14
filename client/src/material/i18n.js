@@ -167,6 +167,7 @@ export const UI_STRINGS = {
   'material.editor.image_alt': { pt: 'Texto alternativo (acessibilidade)', en: 'Alt text (accessibility)' },
   'material.editor.image_caption': { pt: 'Legenda', en: 'Caption' },
   'material.editor.image_too_large': { pt: 'A imagem é demasiado grande (máx. 2 MB).', en: 'The image is too large (max 2 MB).' },
+  'material.editor.image_read_error': { pt: 'Não foi possível ler o ficheiro de imagem. Tente novamente.', en: 'Could not read the image file. Please try again.' },
   'material.editor.err_title': { pt: 'Indique um título para o deck.', en: 'Please provide a deck title.' },
   'material.editor.err_slides': { pt: 'Adicione pelo menos um slide com título.', en: 'Add at least one slide with a title.' },
   'material.editor.err_generic': { pt: 'O ficheiro não é um deck válido.', en: 'The file is not a valid deck.' },

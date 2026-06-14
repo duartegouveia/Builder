@@ -107,6 +107,38 @@ test('oversized upload is rejected with the localized message; src stays empty',
   resetDom();
 });
 
+/* ------------------------------------------------------ failed read */
+
+test('a failed read shows the localized error message; src stays empty', () => {
+  const { image } = openWithSlide({ title: 'D', slides: [{ title: 'S' }] });
+  const srcInput = image.querySelector('[data-testid="input-slide-image-src"]');
+  const fileInput = image.querySelector('[data-testid="input-slide-image-file"]');
+  const errLine = image.querySelector('.mat-ed__image-err');
+
+  // Swap in a FileReader whose readAsDataURL fails by invoking onerror.
+  class FailingFileReader {
+    readAsDataURL() {
+      if (typeof this.onerror === 'function') this.onerror(new dom.window.Event('error'));
+    }
+  }
+  global.FileReader = FailingFileReader;
+
+  try {
+    // 1 MB < the 2 MB cap, so the size check passes and the read is attempted.
+    const smallFile = { size: 1024 * 1024, name: 'small.png' };
+    Object.defineProperty(fileInput, 'files', { value: [smallFile], configurable: true });
+    fire(fileInput, 'change');
+
+    assert.equal(errLine.textContent, tUI('material.editor.image_read_error'));
+    assert.notEqual(errLine.style.display, 'none', 'error line is visible');
+    assert.equal(srcInput.value, '', 'src input stays empty after a failed read');
+  } finally {
+    global.FileReader = FakeFileReader;
+  }
+
+  resetDom();
+});
+
 /* ---------------------------------------------------- valid upload (read) */
 
 test('an in-limit upload is read as a data URL into src, preview and slide.image', () => {

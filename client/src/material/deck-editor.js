@@ -139,6 +139,13 @@ function buildImageEditor(img) {
       errLine.style.display = 'none';
       refreshPreview();
     };
+    reader.onerror = () => {
+      errLine.textContent = tUI('material.editor.image_read_error');
+      errLine.style.display = '';
+      srcInput.value = '';
+      fileInput.value = '';
+      refreshPreview();
+    };
     reader.readAsDataURL(file);
   });
 
