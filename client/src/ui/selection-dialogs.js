@@ -1,4 +1,4 @@
-import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, getFilters, setFilters } from '../core/state.js';
+import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, setHighlightedRow, getFilters, setFilters } from '../core/state.js';
 import { escapeHtml } from '../core/utils.js';
 import { outputToConsoleAndElements } from '../data/schema.js';
 
@@ -155,6 +155,113 @@ export function setupSelectionSearch(dialog, instanceSt) {
     _deps.applyQuickSearch(instanceSt, '');
     _deps.applySorting(instanceSt);
     _deps.renderTable(instanceSt);
+  });
+}
+
+/**
+ * Wires arrow-key / Enter / Escape navigation onto a single-select dialog's
+ * search input, mirroring the import-retry picker's combobox keyboard UX so the
+ * main edit form's linked-record picker is fully keyboard-friendly.
+ *
+ * - ArrowDown / ArrowUp move a highlight through the currently visible table
+ *   rows (wrapping at the ends), updating both the `row-highlighted` class and
+ *   the instance's highlighted-row state so a later close still resolves it.
+ * - Enter picks the highlighted row; with no highlight it falls back to an
+ *   exact (case-insensitive) match of the typed text against a visible row's
+ *   cell text, then to the sole visible row — so typing a label resolves a
+ *   record without an explicit click.
+ * - Escape closes the dialog.
+ * - Typing clears any stale highlight so navigation restarts from the new list.
+ *
+ * The handler reads the live DOM rows on every keystroke, so it stays correct
+ * across the re-renders that quick-search filtering triggers.
+ *
+ * @param {HTMLElement} dialog - The dialog element (holds the search input).
+ * @param {HTMLElement} builderContainer - The container rendering the table.
+ * @param {Object} instanceSt - The dialog's relation instance state.
+ * @param {Function} onPick - Called with a visible row index to resolve+close.
+ * @param {Function} onClose - Called to dismiss the dialog without a pick.
+ */
+export function setupSelectionKeyboardNav(dialog, builderContainer, instanceSt, onPick, onClose) {
+  const searchInput = dialog && dialog.querySelector('.selection-search-input');
+  if (!searchInput || !builderContainer) return;
+
+  const visibleRows = () => Array.from(builderContainer.querySelectorAll('tbody tr[data-row-idx]'))
+    .filter(tr => !isNaN(parseInt(tr.dataset.rowIdx)));
+
+  const activeIndex = (rows) => rows.findIndex(tr => tr.classList.contains('row-highlighted'));
+
+  function clearHighlight() {
+    builderContainer.querySelectorAll('tbody tr.row-highlighted').forEach(r => r.classList.remove('row-highlighted'));
+    setHighlightedRow(instanceSt, null);
+  }
+
+  function setActive(rows, idx) {
+    builderContainer.querySelectorAll('tbody tr.row-highlighted').forEach(r => r.classList.remove('row-highlighted'));
+    if (idx < 0 || idx >= rows.length) { setHighlightedRow(instanceSt, null); return; }
+    const tr = rows[idx];
+    tr.classList.add('row-highlighted');
+    const rowIdx = parseInt(tr.dataset.rowIdx);
+    setHighlightedRow(instanceSt, isNaN(rowIdx) ? null : rowIdx);
+    if (typeof tr.scrollIntoView === 'function') {
+      try { tr.scrollIntoView({ block: 'nearest' }); } catch (e) { /* jsdom has no layout */ }
+    }
+  }
+
+  // A row's data-cell texts (control cells — select/ops — skipped), used to
+  // resolve an exact-label match for type-and-Enter.
+  function rowCellTexts(tr) {
+    return Array.from(tr.querySelectorAll('td'))
+      .filter(td => !td.classList.contains('relation-td-select') && !td.classList.contains('relation-td-ops'))
+      .map(td => (td.textContent || '').trim())
+      .filter(s => s !== '');
+  }
+
+  // Index of the single visible row whose any cell text exactly equals the
+  // query (case-insensitive). -1 when there is no match or it is ambiguous.
+  function exactMatchIndex(rows, q) {
+    if (!q) return -1;
+    const ql = q.toLowerCase();
+    let found = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rowCellTexts(rows[i]).some(txt => txt.toLowerCase() === ql)) {
+        if (found >= 0) return -1;
+        found = i;
+      }
+    }
+    return found;
+  }
+
+  searchInput.addEventListener('input', clearHighlight);
+
+  searchInput.addEventListener('keydown', (e) => {
+    const rows = visibleRows();
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (rows.length === 0) return;
+      const cur = activeIndex(rows);
+      setActive(rows, cur < rows.length - 1 ? cur + 1 : 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (rows.length === 0) return;
+      const cur = activeIndex(rows);
+      setActive(rows, cur > 0 ? cur - 1 : rows.length - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      let idx = activeIndex(rows);
+      if (idx < 0) {
+        const q = searchInput.value.trim();
+        idx = exactMatchIndex(rows, q);
+        if (idx < 0 && rows.length === 1) idx = 0;
+      }
+      if (idx >= 0) {
+        const rowIdx = parseInt(rows[idx].dataset.rowIdx);
+        if (!isNaN(rowIdx) && typeof onPick === 'function') onPick(rowIdx);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (typeof onClose === 'function') onClose();
+    }
   });
 }
 
@@ -382,6 +489,14 @@ export function openSelectOneDialog(st, options = {}) {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeHandler(); });
   dialog.querySelector('.btn-close-dialog').addEventListener('click', closeHandler);
   dialog.querySelector('.close-selection').addEventListener('click', closeHandler);
+
+  setupSelectionKeyboardNav(
+    dialog,
+    builderContainer,
+    instanceSt,
+    (rowIdx) => outputAndClose(getSelectionRowId(instanceSt, rowIdx)),
+    () => outputAndClose(null)
+  );
 }
 
 /**
