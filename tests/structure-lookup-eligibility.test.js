@@ -548,3 +548,146 @@ test('does NOT flag when target columns cannot be resolved (unknown is not dead)
     );
   } finally { restore(); }
 });
+
+/* =========================================================================
+ * Smart re-point onto an option-backed (enum/select) target column.
+ *
+ * When a dead filter is re-pointed to a column whose value set is fixed
+ * (inline `options`), the editor must not silently keep a now-invalid value:
+ * it flags the out-of-range value (.structure-lookup-filter-value-warn) and
+ * offers a picker of the column's valid values (.structure-lookup-filter-value-fix).
+ * Re-pointing to a scalar/free-text column keeps the value verbatim.
+ * ===================================================================== */
+
+/** Supplier whose `status` column is option-backed (active/inactive); `city` is free text. */
+const STATUS_ST = { relation: { columns: { id: 'id', supplier: assocAtt('Supplier') } } };
+const STATUS_ENTITIES = {
+  Supplier: {
+    name: 'Supplier',
+    columns: {
+      id: 'id',
+      city: 'string',
+      status: { attribute_kind: ['select'], options: { active: 'Active', inactive: 'Inactive' } }
+    }
+  }
+};
+
+/** Finds the value-range warning + value-fix picker inside a rendered row. */
+function valueWarn(rowEl) {
+  const warn = queryAll(rowEl, '.structure-lookup-filter-value-warn')[0] || null;
+  const fix = warn ? (queryAll(warn, '.structure-lookup-filter-value-fix')[0] || null) : null;
+  return { warn, fix };
+}
+
+test('re-pointing a dead filter onto an option-backed column flags an out-of-range value', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'ghost_col', op: 'eq', value: 'x' }] },
+        { path: 'supplier.status_x', st: STATUS_ST } // path resolves entity; first hop is the assoc
+      );
+      // Re-point the dead filter onto the option-backed `status` column.
+      const deadRow = filterRows(ed.parent)[0];
+      const repoint = queryAll(deadRow, '.structure-lookup-filter-warn-repoint')[0];
+      assert.ok(repoint, 'a re-point picker is offered for the dead column');
+      repoint.value = 'status';
+      repoint._fire('change');
+
+      // The column is re-pointed and the operator/value are preserved verbatim.
+      let persisted = ed.last().target_filters;
+      assert.equal(persisted[0].column, 'status', 'the column is re-pointed');
+      assert.equal(persisted[0].op, 'eq', 'the operator is preserved');
+      assert.equal(persisted[0].value, 'x', 'the value is preserved verbatim (not silently dropped)');
+
+      // But because 'x' is not one of status' options, the row now warns.
+      const row = filterRows(ed.parent)[0];
+      const { warn, fix } = valueWarn(row);
+      assert.ok(warn, 'an out-of-range value warning is shown');
+      assert.ok(fix, 'the warning offers a picker of the column valid values');
+      const fixOpts = queryAll(fix, 'option').map(o => o.value);
+      assert.ok(fixOpts.includes('active') && fixOpts.includes('inactive'),
+        'the value picker lists the column valid options');
+    });
+  } finally { restore(); }
+});
+
+test('picking a valid value from the range-warning picker fixes the rule and clears the warning', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      // Start already pointed at the option-backed column with a bad value.
+      const ed = renderEditor(
+        { target_filters: [{ column: 'status', op: 'eq', value: 'x' }] },
+        { path: 'supplier.status_x', st: STATUS_ST }
+      );
+      let { warn, fix } = valueWarn(filterRows(ed.parent)[0]);
+      assert.ok(warn && fix, 'a live option-backed column with a bad value warns');
+
+      fix.value = 'active';
+      fix._fire('change');
+
+      assert.equal(ed.last().target_filters[0].value, 'active', 'the value is set to the picked option');
+      const after = valueWarn(filterRows(ed.parent)[0]);
+      assert.equal(after.warn, null, 'the warning clears once a valid value is chosen');
+    });
+  } finally { restore(); }
+});
+
+test('an in-range value on an option-backed column is NOT flagged', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const { parent } = renderEditor(
+        { target_filters: [{ column: 'status', op: 'eq', value: 'active' }] },
+        { path: 'supplier.status_x', st: STATUS_ST }
+      );
+      const { warn } = valueWarn(filterRows(parent)[0]);
+      assert.equal(warn, null, 'a valid option value raises no warning');
+    });
+  } finally { restore(); }
+});
+
+test('re-pointing onto a scalar/free-text column keeps the value verbatim with no warning', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'ghost_col', op: 'eq', value: 'x' }] },
+        { path: 'supplier.city', st: STATUS_ST }
+      );
+      const repoint = queryAll(filterRows(ed.parent)[0], '.structure-lookup-filter-warn-repoint')[0];
+      repoint.value = 'city';
+      repoint._fire('change');
+
+      assert.equal(ed.last().target_filters[0].column, 'city', 'column re-pointed to the free-text column');
+      assert.equal(ed.last().target_filters[0].value, 'x', 'value preserved as-is for free text');
+      const { warn } = valueWarn(filterRows(ed.parent)[0]);
+      assert.equal(warn, null, 'free-text columns never raise an out-of-range warning');
+    });
+  } finally { restore(); }
+});
+
+test('list ops flag out-of-range tokens and the picker keeps in-range ones while dropping bad ones', () => {
+  const restore = installDom();
+  try {
+    withStructureDeps(STATUS_ENTITIES, () => {
+      const ed = renderEditor(
+        { target_filters: [{ column: 'status', op: 'in', value: ['active', 'bogus'] }] },
+        { path: 'supplier.status_x', st: STATUS_ST }
+      );
+      const { warn, fix } = valueWarn(filterRows(ed.parent)[0]);
+      assert.ok(warn, 'a list with an out-of-range token warns');
+      assert.ok(fix, 'the warning offers a value picker for list ops too');
+
+      fix.value = 'inactive';
+      fix._fire('change');
+
+      // The bad token is dropped, the in-range one kept, and the picked one added.
+      assert.deepEqual(ed.last().target_filters[0].value, ['active', 'inactive'],
+        'the in-range token survives, the bogus one is dropped, the picked one is added');
+      const after = valueWarn(filterRows(ed.parent)[0]);
+      assert.equal(after.warn, null, 'the warning clears once all tokens are valid');
+    });
+  } finally { restore(); }
+});

@@ -48,3 +48,4 @@
 - [Reciprocal FK remap on create-ack](reciprocal-fk-remap-on-ack.md) — applyAcks must remap other records' back-link foreign keys (entity+foreign_key cells) from old negative localId→serverId, not just the row's own id.
 - [i18n key guards](i18n-key-guards.md) — forward guards check dict keys have all langs; reverse guard scans source refs exist; dynamic prefixes (end in . or _) enumerated or allowlisted.
 - [node --test neon pool hang](test-suite-neon-pool-hang.md) — suite hangs after summary because DB tests leave the singleton neon pool open; fix = `after(()=>pool.end())`. NOT fetch/keep-alive.
+- [Lookup re-point option-backed value check](lookup-repoint-option-backed.md) — re-pointing a lookup filter onto an enum/select target flags out-of-range values; option keys come from the counterpart entity, null=free text.

@@ -11,7 +11,7 @@ import { isVirtualRelation } from '../core/virtual-relations.js';
 import { wouldCreateIsACycle } from '../core/inheritance.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
 import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig } from '../core/derived.js';
-import { getValueOptionsForColumn as getValueOptionsForColumnImpl } from '../core/options.js';
+import { getValueOptionsForColumn as getValueOptionsForColumnImpl, loadOptionsFromSource } from '../core/options.js';
 import { createInputForType } from '../ui/cell-editors.js';
 import { getDistributionNames, getDistributionParams, getDistributionRangeWarning } from '../core/demo.js';
 import { createDistributionRowsEditor } from '../ui/distribution-rows.js';
@@ -593,22 +593,90 @@ export function buildSetValueRulesEditorImpl(parent, rules, onChange, ctx) {
  * @param {string} path - Dot-separated lookup path (e.g. "supplier.city")
  * @returns {string[]} Target entity column names, or [] if unresolvable
  */
-function resolveLookupTargetColumns(st, path) {
-  if (!st || !st.relation || !path || typeof path !== 'string') return [];
+function resolveLookupTargetColumnsMap(st, path) {
+  if (!st || !st.relation || !path || typeof path !== 'string') return null;
   const segments = path.split('.');
-  if (segments.length < 1) return [];
+  if (segments.length < 1) return null;
   const assocName = segments[0];
   const cols = st.relation.columns || {};
   const colDef = cols[assocName];
-  if (!colDef || typeof colDef !== 'object') return [];
-  if (!isAssociationAttDep(colDef)) return [];
+  if (!colDef || typeof colDef !== 'object') return null;
+  if (!isAssociationAttDep(colDef)) return null;
   const cfg = getAssociationConfigDep(colDef);
-  if (!cfg || !Array.isArray(cfg.counterparts) || cfg.counterparts.length === 0) return [];
+  if (!cfg || !Array.isArray(cfg.counterparts) || cfg.counterparts.length === 0) return null;
   const cpDef = cfg.counterparts[0];
   const cpName = typeof cpDef === 'string' ? cpDef : cpDef.counterpart_entity;
   const cpJson = getAllEntities()[cpName];
-  if (!cpJson || !cpJson.columns) return [];
-  return Object.keys(cpJson.columns);
+  if (!cpJson || !cpJson.columns) return null;
+  return cpJson.columns;
+}
+
+function resolveLookupTargetColumns(st, path) {
+  const map = resolveLookupTargetColumnsMap(st, path);
+  return map ? Object.keys(map) : [];
+}
+
+/**
+ * Returns the valid option keys of a lookup target column when that column is
+ * option-backed (an enum/select-style attribute carrying inline `options` or an
+ * external `options_source`), or `null` for scalar / free-text columns.
+ *
+ * Used by the re-point picker to decide whether a kept filter value is still in
+ * range after the filter is reassigned to a different target column. Returning
+ * `null` means "free text" — callers keep the value verbatim.
+ *
+ * @param {Object} st - Relation state (used to resolve the target entity)
+ * @param {string} path - Dot-separated lookup path (e.g. "supplier.city")
+ * @param {string} colName - Target entity column to inspect
+ * @returns {string[]|null} Option keys, or null when the column is not option-backed
+ */
+function getLookupTargetColumnOptionKeys(st, path, colName) {
+  const map = resolveLookupTargetColumnsMap(st, path);
+  if (!map) return null;
+  const def = map[colName];
+  if (!def || typeof def !== 'object' || Array.isArray(def)) return null;
+  if (def.options && typeof def.options === 'object' && !Array.isArray(def.options)) {
+    const keys = Object.keys(def.options);
+    if (keys.length) return keys;
+  }
+  if (def.options_source && def.options_source.entity && def.options_source.name) {
+    try {
+      const loaded = loadOptionsFromSource(def);
+      if (loaded && loaded.options) {
+        const keys = Object.keys(loaded.options);
+        if (keys.length) return keys;
+      }
+    } catch (_e) { /* options source unavailable → treat as free text */ }
+  }
+  return null;
+}
+
+/**
+ * Given a filter's operator and value plus the target column's valid option
+ * keys, returns the list of value tokens that are NOT among those options.
+ * Empty array means every token is in range (or the value is empty).
+ *
+ * Handles both scalar ops (eq/ne — a single value) and list ops (in/not_in —
+ * an array). Operators that carry no value (truthy/falsy) yield an empty array.
+ *
+ * @param {string} op - The filter operator
+ * @param {*} value - The filter value (string for scalar ops, array for list ops)
+ * @param {string[]} optionKeys - The target column's valid option keys
+ * @returns {string[]} Out-of-range value tokens
+ */
+function getOutOfRangeFilterValues(op, value, optionKeys) {
+  if (!Array.isArray(optionKeys) || optionKeys.length === 0) return [];
+  if (op === 'truthy' || op === 'falsy') return [];
+  const allowed = new Set(optionKeys.map(String));
+  const tokens = Array.isArray(value)
+    ? value
+    : (value == null || value === '' ? [] : [value]);
+  const bad = [];
+  for (const tok of tokens) {
+    const s = String(tok);
+    if (s !== '' && !allowed.has(s)) bad.push(s);
+  }
+  return bad;
 }
 
 /**
@@ -817,7 +885,9 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
             const pick = repoint.value;
             if (!pick) return;
             // Re-point only the column; op/value are preserved as-is so the
-            // user keeps the rule they configured.
+            // user keeps the rule they configured. The re-render below will
+            // surface a value-range warning if the picked column is
+            // option-backed and the kept value is no longer valid.
             elig.target_filters[fi].column = pick;
             save(); renderFilters();
           });
@@ -832,6 +902,60 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
         fix.addEventListener('click', () => { elig.target_filters.splice(fi, 1); save(); renderFilters(); });
         warn.appendChild(fix);
         rowEl.appendChild(warn);
+      } else if (op !== 'truthy' && op !== 'falsy') {
+        // The column is live (present on the target entity). If it is
+        // option-backed (enum/select) and the kept value is not one of its
+        // valid options, flag the out-of-range value and offer a picker of the
+        // column's valid values — so re-pointing a rule onto a typed column
+        // never silently keeps an invalid value. Scalar/free-text columns
+        // (optionKeys === null) keep their value verbatim with no warning.
+        const optionKeys = getLookupTargetColumnOptionKeys(stRef, getPath(), f.column);
+        const badValues = optionKeys ? getOutOfRangeFilterValues(op, f.value, optionKeys) : [];
+        if (badValues.length > 0) {
+          rowEl.className += ' structure-lookup-filter-row-value-warn';
+          const vwarn = document.createElement('div');
+          vwarn.className = 'structure-lookup-filter-value-warn';
+          const vmsg = document.createElement('span');
+          vmsg.className = 'structure-lookup-filter-value-warn-msg';
+          vmsg.textContent = tf('relation.structure.lookup_filter_value_out_of_range', {
+            val: badValues.join(', '), col: f.column
+          });
+          vwarn.appendChild(vmsg);
+          // Offer the column's valid values so the user can fix the rule in one
+          // click. For scalar ops the pick replaces the value; for list ops it
+          // is added to the in-range tokens already kept (dropping the bad ones).
+          const isListOp = op === 'in' || op === 'not_in';
+          const valPick = document.createElement('select');
+          valPick.className = 'structure-lookup-filter-value-fix';
+          valPick.title = t('relation.structure.lookup_filter_pick_valid_value');
+          const vph = document.createElement('option');
+          vph.value = '';
+          vph.textContent = t('relation.structure.lookup_filter_pick_valid_value');
+          valPick.appendChild(vph);
+          optionKeys.forEach(k => {
+            const o = document.createElement('option');
+            o.value = k; o.textContent = k;
+            valPick.appendChild(o);
+          });
+          valPick.addEventListener('change', () => {
+            const pick = valPick.value;
+            if (!pick) return;
+            const flt = elig.target_filters[fi];
+            if (isListOp) {
+              const allowed = new Set(optionKeys.map(String));
+              const kept = (Array.isArray(flt.value) ? flt.value : [])
+                .map(String)
+                .filter(v => allowed.has(v));
+              if (!kept.includes(pick)) kept.push(pick);
+              flt.value = kept;
+            } else {
+              flt.value = pick;
+            }
+            save(); renderFilters();
+          });
+          vwarn.appendChild(valPick);
+          rowEl.appendChild(vwarn);
+        }
       }
 
       listWrap.appendChild(rowEl);
