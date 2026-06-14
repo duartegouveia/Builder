@@ -30,6 +30,7 @@ import {
   getVirtualSegmentChoices,
   deleteVirtualRecord,
   previewVirtualUpdate,
+  overwriteKey,
 } from '../client/src/core/virtual-relations.js';
 
 /** Minimal resolveAttColumns: column def is either a kind string or an att obj. */
@@ -416,6 +417,112 @@ test('bare-number choice is treated as a match column index (backward compat)', 
   const newOrder = entities.Order.items[entities.Order.items.length - 1];
   assert.equal(newOrder[1], 'Bob');
   assert.equal(newOrder[2], 400);
+});
+
+/* ---------------------------------------------------------------------------
+ * createVirtualRecord — overwriteAllow allowlist (overwrite-confirm dialog)
+ *
+ * The import overwrite-confirmation dialog lets the user untick specific
+ * (record, field) pairs they don't want changed. That choice is enforced by the
+ * `overwriteAllow` Set argument of createVirtualRecord: when supplied, a matched
+ * record's column is overwritten ONLY if its overwriteKey is present in the set.
+ * The allowlist gates in-place overwrites ONLY — it never blocks new-record
+ * creation or join linking. Keys are always rebuilt via `overwriteKey` (never
+ * read back from NUL-separated DOM attributes).
+ * ------------------------------------------------------------------------- */
+
+test('overwriteAllow containing the column key DOES update the matched record', () => {
+  const { rel, entities } = makeWorld();
+  const beforeOrders = entities.Order.items.length;
+
+  // Match Order 10 by `customer` and upsert a new total — with the column's key
+  // present in the allowlist, the overwrite is permitted.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const allow = new Set([overwriteKey('Order', 10, 'total')]);
+  const res = createVirtualRecord(
+    rel,
+    row,
+    { 1: { mode: 'match', matchColIdx: 1, update: true } },
+    allow
+  );
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 1);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').updated, true);
+
+  // No new Order; the matched record was updated in place to the allowed value.
+  assert.equal(entities.Order.items.length, beforeOrders);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), [10, 'Alice', 999]);
+});
+
+test('empty overwriteAllow SKIPS the deselected column and leaves the record unmutated', () => {
+  const { rel, entities } = makeWorld();
+  const beforeOrders = entities.Order.items.length;
+  const order10Before = entities.Order.items.find((r) => r[0] === 10).slice();
+
+  // Same upsert, but the user deselected the field: an empty allowlist means the
+  // changed column is skipped and the record stays byte-for-byte unchanged.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const res = createVirtualRecord(
+    rel,
+    row,
+    { 1: { mode: 'match', matchColIdx: 1, update: true } },
+    new Set()
+  );
+
+  assert.equal(res.ok, true);
+  // Still matched/linked, but nothing was overwritten.
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 0);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').updated, false);
+
+  assert.equal(entities.Order.items.length, beforeOrders);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), order10Before);
+});
+
+test('overwriteAllow gates overwrites only — new-record creation and linking still happen', () => {
+  const { rel, entities } = makeWorld();
+  const beforeCustomers = entities.Customer.items.length;
+  const order10Before = entities.Order.items.find((r) => r[0] === 10).slice();
+
+  // Customer segment: match by `name` 'Zoe' → miss → create a NEW Customer.
+  // Order segment: match by `customer` 'Alice' → hit Order 10, upsert total, but
+  // with an EMPTY allowlist (the user deselected the field).
+  const row = makeRow(rel, {
+    [colIndex(rel, 0, 'name')]: 'Zoe',
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+  });
+  const res = createVirtualRecord(
+    rel,
+    row,
+    {
+      0: { mode: 'match', matchColIdx: 1 }, // Customer by name → miss → new
+      1: { mode: 'match', matchColIdx: 1, update: true }, // Order by customer → hit
+    },
+    new Set() // empty allowlist must NOT block creation/linking
+  );
+
+  assert.equal(res.ok, true);
+
+  // The new Customer was created despite the empty allowlist...
+  assert.equal(res.newCount, 1);
+  assert.equal(entities.Customer.items.length, beforeCustomers + 1);
+  const newCustomer = entities.Customer.items[entities.Customer.items.length - 1];
+  // ...and linking still propagated the join key from the matched Order onto it.
+  assert.equal(newCustomer[1], 'Alice');
+
+  // The matched Order was linked but its deselected column was NOT overwritten.
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 0);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), order10Before);
 });
 
 /* ---------------------------------------------------------------------------
