@@ -207,7 +207,7 @@ function attachTableEventListenersWithState(st, container) {
   // Lookup broken-reference badge: click to filter the table down to just the
   // rows whose reference can't be resolved in that column; click again to clear.
   container.querySelectorAll('.lookup-error-badge').forEach(badge => {
-    badge.addEventListener('click', (e) => {
+    const toggleLookupErrorFilter = (e) => {
       // Prevent the parent header click handler from sorting the column.
       e.stopPropagation();
       const colIdx = parseInt(badge.dataset.col);
@@ -225,6 +225,15 @@ function attachTableEventListenersWithState(st, container) {
       }
       setCurrentPage(st, 1);
       renderTable(st);
+    };
+    badge.addEventListener('click', toggleLookupErrorFilter);
+    // Keyboard activation: the badge is focusable (role="button" tabindex="0"),
+    // so Enter and Space should toggle the filter just like a mouse click.
+    badge.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        toggleLookupErrorFilter(e);
+      }
     });
   });
   

@@ -266,6 +266,40 @@ test('badge click: filters the table down to just the broken rows, then a re-cli
   }
 });
 
+test('badge keyboard activation: Enter and Space toggle the filter just like a click', () => {
+  const { st, container } = buildBadgeState();
+  try {
+    renderTable(st);
+
+    assert.deepEqual(renderedRowIndices(container), ['0', '1', '2', '3'], 'all rows shown initially');
+
+    const pressKey = (key) => {
+      const badge = container.querySelector('.lookup-error-badge');
+      badge.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    };
+
+    // Enter installs the filter: only the two deleted-target rows remain.
+    pressKey('Enter');
+    assert.deepEqual(renderedRowIndices(container), ['1', '3'], 'only the broken rows remain after Enter');
+    assert.ok(getFilters(st)[2] && getFilters(st)[2]._lookupError, 'Enter installs the _lookupError filter');
+    assert.ok(
+      container.querySelector('.lookup-error-badge').classList.contains('lookup-error-badge-active'),
+      'badge flips to active after Enter'
+    );
+
+    // Space clears the filter and restores the full view.
+    pressKey(' ');
+    assert.deepEqual(renderedRowIndices(container), ['0', '1', '2', '3'], 'all rows restored after Space');
+    assert.equal(getFilters(st)[2], undefined, 'Space removes the filter');
+    assert.ok(
+      !container.querySelector('.lookup-error-badge').classList.contains('lookup-error-badge-active'),
+      'badge returns to inactive after Space'
+    );
+  } finally {
+    teardownBadgeDeps();
+  }
+});
+
 test('badge title flips between "click to filter" and "click to clear" with the filter state', () => {
   const { st, container } = buildBadgeState();
   try {
