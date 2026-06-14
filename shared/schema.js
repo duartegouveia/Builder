@@ -75,3 +75,20 @@ export const feedback = pgTable("feedback", {
   receivedAt: text("received_at").notNull(),
   updatedAt: text("updated_at"),
 });
+
+/**
+ * Relation sync op-log buckets, one row per relation name. The whole per-relation
+ * bucket (records, append-only ops, the idempotent dedupe sets/maps and the last
+ * sync timestamp) lives serialized in `data` — Maps are stored as objects and
+ * Sets as arrays, since jsonb can't hold them natively. This makes the
+ * Sincronizar op-log durable across a server restart/redeploy instead of being
+ * lost from memory, the same way decks/progress/feedback are. Server-assigned
+ * op/record id sequences are restored on startup from the max persisted id so
+ * new ids stay monotonic and never collide with old ones. See
+ * server/sync/storage.js.
+ */
+export const syncRelations = pgTable("sync_relations", {
+  relation: text("relation").primaryKey(),
+  data: jsonb("data").notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});

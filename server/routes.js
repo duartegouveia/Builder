@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { AI_CONFIG } from "./ai-config.js";
 import { createSyncRouter } from "./sync/router.js";
+import { hydrateSyncStorage } from "./sync/storage.js";
 import { createFeedbackRouter } from "./feedback/router.js";
 import { createProgressRouter } from "./progress/router.js";
 import { createValidateRouter } from "./validate/router.js";
@@ -51,6 +52,14 @@ function isReasoningModel(modelId) {
 }
 
 export async function registerRoutes(httpServer, app) {
+
+  // Rehydrate the durable sync op-log from Postgres so a server restart resumes
+  // with the persisted state (and non-colliding server id sequences).
+  try {
+    await hydrateSyncStorage();
+  } catch (err) {
+    console.error('[sync] hydrate failed; starting with empty in-memory state', err && err.message);
+  }
 
   app.use("/api/sync", createSyncRouter());
 
