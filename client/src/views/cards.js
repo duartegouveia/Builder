@@ -42,6 +42,7 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { resolveDerivedCell } from '../core/derived.js';
 import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
 import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
+import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
 
 /** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
 let _deps = {};
@@ -70,6 +71,16 @@ export function setCardsDeps(deps) {
  * @returns {string} Translated string or the key itself.
  */
 function t(key) { return _deps.t ? _deps.t(key) : key; }
+
+/**
+ * Translates a key with placeholder params using the injected `tf()` function.
+ * Falls back to the raw key if `_deps.tf` is not set.
+ *
+ * @param {string} key — Translation key.
+ * @param {Object} [params] — Placeholder substitution map.
+ * @returns {string} Translated string or the key itself.
+ */
+function tf(key, params) { return _deps.tf ? _deps.tf(key, params) : key; }
 
 /**
  * Queries a DOM element by CSS selector using the injected `el()` helper.
@@ -193,6 +204,15 @@ function renderQrToCanvas(canvas, data, size) { return _deps.renderQrToCanvas ? 
  * @param {number} rowIdx — Target row index.
  */
 function handleLineAction(st, action, rowIdx) { return _deps.handleLineAction ? _deps.handleLineAction(st, action, rowIdx) : undefined; }
+
+/**
+ * Opens a row operation (e.g. 'edit-row', 'view-row') for a given row.
+ *
+ * @param {Object} st — Relation state.
+ * @param {number} rowIdx — Target row index.
+ * @param {string} action — Row operation identifier.
+ */
+function handleRowOperation(st, rowIdx, action) { return _deps.handleRowOperation ? _deps.handleRowOperation(st, rowIdx, action) : undefined; }
 
 /**
  * Renders the full cards view for a relation, replacing the content of
@@ -359,6 +379,7 @@ export function renderCardsView(st = state) {
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];
       let derivedError = null;
+      let lookupErrorInfo = null;
       const derivedResult = resolveDerivedCell(st, rowIdx, colIdx);
       if (derivedResult) {
         type = derivedResult.type || 'string';
@@ -367,9 +388,26 @@ export function renderCardsView(st = state) {
           value = null;
         } else {
           value = derivedResult.value;
+          if (derivedResult.errorInfo) lookupErrorInfo = derivedResult.errorInfo;
         }
       }
-      let displayValue = derivedError ? ('⚠ ' + derivedError) : formatCellValue(value, type, colName, st);
+      let displayValue;
+      if (lookupErrorInfo) {
+        // Broken-reference indicator, mirroring the Table view: a clickable
+        // badge that jumps to this one broken record (highlight + scroll, then
+        // open it for editing) so users can fix breakage one row at a time.
+        const info = lookupErrorInfo;
+        const msg = (info.messageKey ? tf(info.messageKey, info.params) : info.message) || info.message;
+        const isWarning = info.severity === 'warning';
+        const titleText = msg + '\n' + t('relation.lookup.cell_click_to_fix');
+        displayValue = '<span class="relation-cell-lookup-error relation-cell-lookup-error-clickable cards-lookup-error-clickable'
+          + (isWarning ? ' relation-cell-lookup-warning' : '') + '" role="button" tabindex="0"'
+          + ' data-row-idx="' + rowIdx + '" data-col-idx="' + colIdx + '"'
+          + ' data-testid="cards-cell-lookup-error-' + rowIdx + '-' + colIdx + '"'
+          + ' title="' + escapeHtml(titleText) + '">⚠ ' + escapeHtml(msg) + '</span>';
+      } else {
+        displayValue = derivedError ? ('⚠ ' + derivedError) : formatCellValue(value, type, colName, st);
+      }
       
       let tooltipValue = '';
       if (value !== null && value !== undefined) {
@@ -421,6 +459,34 @@ export function renderCardsView(st = state) {
   cardsHtml += '</div>';
   cardsContent.innerHTML = cardsHtml;
 
+  cardsContent.querySelectorAll('.cards-lookup-error-clickable').forEach(span => {
+    span.style.cursor = 'pointer';
+    const openBrokenRow = (ev) => {
+      ev.stopPropagation();
+      const card = span.closest('.data-card');
+      if (!card) return;
+      const rIdx = parseInt(card.dataset.rowIdx);
+      if (isNaN(rIdx)) return;
+      // Highlight + scroll so the card stays marked after any dialog closes.
+      cardsContent.querySelectorAll('.data-card.highlighted').forEach(c => c.classList.remove('highlighted'));
+      setHighlightedRow(st, rIdx);
+      card.classList.add('highlighted');
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
+      // Open the record so the broken reference can be fixed in place. Respect
+      // the relation's configured line operations; fall back to view-only, or to
+      // just the highlight when neither edit nor view is available.
+      const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+      const action = lineOptions.includes('Edit') ? 'edit-row' : (lineOptions.includes('View') ? 'view-row' : null);
+      if (action) handleRowOperation(st, rIdx, action);
+    };
+    span.addEventListener('click', openBrokenRow);
+    span.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        openBrokenRow(ev);
+      }
+    });
+  });
   cardsContent.querySelectorAll('.gps-card-icon').forEach(el => {
     el.style.cursor = 'pointer';
     el.addEventListener('click', (e) => {

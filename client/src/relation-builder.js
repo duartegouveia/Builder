@@ -860,6 +860,7 @@ setAgendaDeps({
 
 setCardsDeps({
   t: function(k) { return (window.t || function(x) { return x; })(k); },
+  tf: function(k, p) { return (window.tf || function(x) { return x; })(k, p); },
   el: el,
   escapeHtml: escapeHtml,
   getAtt: getAtt,
