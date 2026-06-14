@@ -585,6 +585,42 @@ export function buildSetValueRulesEditorImpl(parent, rules, onChange, ctx) {
 }
 
 /**
+ * Builds the "Set Value Rules" section of the structure editor: re-hydrates the
+ * existing `att.setvalue` rule list into the rule-card editor and wires the
+ * persistence closure that funnels every edit back into
+ * `pending[attIdx].att.setvalue` (the buffered change committed on save). When
+ * the rule list is emptied the editor reports `undefined`, which clears the
+ * attribute rather than leaving a stale empty array.
+ *
+ * Extracted from the renderColumnEditor closure (mirroring
+ * buildFieldValidationsSectionImpl) so the hydrate→edit→persist wiring around
+ * buildSetValueRulesEditorImpl can be exercised in DOM-level tests against the
+ * real save path, not just the stubbed rule-card layer. The editor scope passes
+ * its `allColumnNames` / `getValueOptionsForColumn` / `makeSection` via `ctx`.
+ *
+ * @param {HTMLElement} parentEditor - Container the section is appended to.
+ * @param {Object|null} att - The current attribute (reads att.setvalue for re-hydration).
+ * @param {number} attIdx - The row index keyed into the pendingChanges buffer.
+ * @param {Object} pending - The pendingChanges buffer.
+ * @param {function():void} ensure - Ensures pending[attIdx].att exists before writing.
+ * @param {{allColumnNames: string[], getValueOptionsForColumn: function(string):(Array<{value:string,label:string}>|null), makeSection: function(string, boolean, function(HTMLElement):void):HTMLElement}} ctx - Editor-scope helpers.
+ */
+export function buildSetValueSectionImpl(parentEditor, att, attIdx, pending, ensure, ctx) {
+  const { allColumnNames, getValueOptionsForColumn, makeSection } = ctx;
+  parentEditor.appendChild(makeSection(t('relation.conditional.setvalue_section') || 'Set Value Rules', true, (body) => {
+    const rulesInit = (att && Array.isArray(att.setvalue)) ? att.setvalue.map(r => ({
+      conditions_and: Array.isArray(r.conditions_and) ? r.conditions_and.slice() : [],
+      conditions_or: Array.isArray(r.conditions_or) ? r.conditions_or.slice() : [],
+      actions: Array.isArray(r.actions) ? r.actions.slice() : []
+    })) : [];
+    buildSetValueRulesEditorImpl(body, rulesInit, (val) => {
+      ensure();
+      pending[attIdx].att.setvalue = val;
+    }, { allColumnNames, getValueOptionsForColumn });
+  }));
+}
+
+/**
  * Resolves the column names of a lookup's immediate (first-hop) target entity,
  * i.e. the counterpart of the association named by the lookup path's first segment.
  * These are the columns that `att.lookup.eligibility.target_filters` operate on.
@@ -5433,17 +5469,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
       buildConditionListEditor(body, state.conditions_or, (arr) => { state.conditions_or = arr; commit(); });
     }));
 
-    editor.appendChild(makeSection(t('relation.conditional.setvalue_section') || 'Set Value Rules', true, (body) => {
-      const rulesInit = (currentAtt && Array.isArray(currentAtt.setvalue)) ? currentAtt.setvalue.map(r => ({
-        conditions_and: Array.isArray(r.conditions_and) ? r.conditions_and.slice() : [],
-        conditions_or: Array.isArray(r.conditions_or) ? r.conditions_or.slice() : [],
-        actions: Array.isArray(r.actions) ? r.actions.slice() : []
-      })) : [];
-      buildSetValueRulesEditorImpl(body, rulesInit, (val) => {
-        ensureChanges();
-        pendingChanges[idx].att.setvalue = val;
-      }, { allColumnNames, getValueOptionsForColumn });
-    }));
+    buildSetValueSectionImpl(editor, currentAtt, idx, pendingChanges, ensureChanges, { allColumnNames, getValueOptionsForColumn, makeSection });
 
     const kindSpecificKinds = ['select', 'radio', 'range', 'pointer', 'association'];
     if (kindSpecificKinds.includes(currentKind)) {
