@@ -51,3 +51,4 @@
 - [Lookup re-point option-backed value check](lookup-repoint-option-backed.md) — re-pointing a lookup filter onto an enum/select target flags out-of-range values; option keys come from the counterpart entity, null=free text.
 - [jsdom FileReader timing](jsdom-filereader-timing.md) — FileReader.onload settles over ~3 macrotask turns; one setTimeout(0) flush() races it → empty read. Poll with flushUntil(predicate).
 - [Cards view derived formatting](cards-derived-formatting.md) — card view uses formatCellValue (NOT derived-aware); derived select/number must format from resolveDerivedCell().options, unlike the table view.
+- [Dialog lookup+validation integration](dialog-lookup-validation-integration.md) — one assoc edit → lookup display + field-validation via real showRowEditDialog; lookup needs card-1 so drive it w/ rebuildAssociations; set columnDependencies + stub setInterval; not_empty won't clear on assoc removal.
