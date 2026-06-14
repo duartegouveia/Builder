@@ -2,6 +2,7 @@ import express from "express";
 import { registerRoutes } from "./routes.js";
 import { serveStatic } from "./static.js";
 import { createServer } from "http";
+import { flushSyncWrites } from "./sync/storage.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -83,4 +84,27 @@ app.use((req, res, next) => {
       log(`serving on port ${port}`);
     },
   );
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    log(`received ${signal}, draining connections then flushing pending sync writes`);
+    // Force-exit fallback if draining/flushing hangs.
+    const failsafe = setTimeout(() => process.exit(0), 10000).unref();
+    try {
+      // Stop accepting new connections and wait for in-flight requests to
+      // finish, so no new sync writes get enqueued after we flush.
+      await new Promise((resolve) => httpServer.close(() => resolve()));
+      // Now that no more writes can be enqueued, await all buffered persistence.
+      await flushSyncWrites();
+    } catch (err) {
+      log(`error during graceful shutdown: ${err}`);
+    }
+    clearTimeout(failsafe);
+    process.exit(0);
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 })();
