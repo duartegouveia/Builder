@@ -1261,7 +1261,7 @@ export function showImportDialog(st) {
             const key = u.relationName + '\u0000' + u.recordId;
             const existing = byRecord.get(key);
             if (!existing) {
-              byRecord.set(key, { relationName: u.relationName, recordId: u.recordId, changes: u.changes.slice() });
+              byRecord.set(key, { relationName: u.relationName, recordId: u.recordId, displayId: u.displayId, changes: u.changes.slice() });
               return;
             }
             // Same record touched by several import rows: merge per-column (last wins).
@@ -1502,7 +1502,7 @@ export function showImportDialog(st) {
             <label class="import-overwrite-recordlabel">
               <input type="checkbox" class="import-overwrite-record-cb" data-rec="${ri}" checked data-testid="checkbox-import-overwrite-record-${ri}">
               <span class="import-overwrite-relname">${escapeAttr(u.relationName)}</span>
-              <span class="import-overwrite-recid">${tf('relation.import.overwrite_record_label', { id: escapeAttr(u.recordId) })}</span>
+              <span class="import-overwrite-recid">${tf('relation.import.overwrite_record_label', { id: escapeAttr(u.displayId != null ? u.displayId : u.recordId) })}</span>
             </label>
           </div>
           <ul class="import-overwrite-changes">${changesHtml}</ul>

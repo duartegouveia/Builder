@@ -97,6 +97,11 @@ test('previewVirtualUpdate gives ID-less records distinct identities', () => {
   assert.notEqual(aliceUp[0].recordId, bobUp[0].recordId);
   assert.equal(aliceUp[0].recordId, '@idx:0');
   assert.equal(bobUp[0].recordId, '@idx:1');
+  // ID-less records also carry a friendly label for display (matched value first,
+  // then the next non-empty field values) — the synthetic recordId stays for the
+  // overwrite allowlist, only the label is human-recognizable.
+  assert.equal(aliceUp[0].displayId, 'Alice · Lisbon');
+  assert.equal(bobUp[0].displayId, 'Bob · Porto');
   assert.deepEqual(aliceUp[0].changes, [{ column: 'city', old: 'Lisbon', new: 'Coimbra' }]);
   assert.deepEqual(bobUp[0].changes, [{ column: 'city', old: 'Porto', new: 'Braga' }]);
 });

@@ -108,6 +108,37 @@ function recordOverwriteId(idIdx, row, rowIdx) {
 }
 
 /**
+ * Builds a human-recognizable label for a source record that has NO id column,
+ * so the overwrite-confirm dialog can show something meaningful instead of the
+ * synthetic `@idx:N` identity. The matched value comes first (it is what the user
+ * keyed the upsert on), followed by the next non-empty field values, capped so the
+ * label stays short. Returns null when the record carries no displayable value.
+ * Only the displayed label is derived here — the record's internal identity used
+ * for the overwrite allowlist ({@link recordOverwriteId}) is left untouched.
+ * @param {{names:Array<string>}} resolved - Resolved source columns.
+ * @param {Array} row - The matched source record.
+ * @param {number} matchColIdx - Index of the column the upsert matched on.
+ * @param {number} idIdx - Index of the id column, or < 0 when there is none.
+ * @returns {string|null}
+ */
+function friendlyRecordLabel(resolved, row, matchColIdx, idIdx) {
+  if (!row) return null;
+  const parts = [];
+  const push = (i) => {
+    if (i == null || i < 0) return;
+    const val = row[i];
+    if (val == null || String(val) === '') return;
+    parts.push(String(val));
+  };
+  push(matchColIdx);
+  for (let i = 0; i < row.length && parts.length < 3; i++) {
+    if (i === idIdx || i === matchColIdx) continue;
+    push(i);
+  }
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/**
  * Finds the currently-open relation instance (if any) for a relation name so it
  * can be re-rendered and have its pending sync ops recomputed after write-back.
  * @param {string} relationName
@@ -915,8 +946,10 @@ export function createVirtualRecord(rel, virtualRow, segmentChoices, overwriteAl
  * @param {Object} rel - Virtual relation.
  * @param {Array} virtualRow - Values aligned to rel columns (editable cells used).
  * @param {Object<number,(number|{mode:string, matchColIdx?:number, update?:boolean})>} [segmentChoices]
- * @returns {Array<{relationName:string, recordId:*, changes:Array<{column:string, old:*, new:*}>}>}
- *   One entry per source record that would be updated by this row.
+ * @returns {Array<{relationName:string, recordId:*, displayId?:string, changes:Array<{column:string, old:*, new:*}>}>}
+ *   One entry per source record that would be updated by this row. ID-less records
+ *   also carry a `displayId` — a friendly label for the overwrite dialog — while
+ *   `recordId` keeps the synthetic identity used by the overwrite allowlist.
  */
 export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
   const v = rel && rel._virtual;
@@ -967,7 +1000,15 @@ export function previewVirtualUpdate(rel, virtualRow, segmentChoices) {
       // Identity must agree with createVirtualRecord's upsert branch (which checks
       // the allowlist) — including the ID-less fallback to row index so each
       // ID-less record is tracked individually in the overwrite dialog.
-      updates.push({ relationName: seg.relationName, recordId: recordOverwriteId(idIdx, existing, existingIdx), changes });
+      const entry = { relationName: seg.relationName, recordId: recordOverwriteId(idIdx, existing, existingIdx), changes };
+      // ID-less records have a synthetic `@idx:N` recordId that means nothing to a
+      // user, so carry a friendly label for display (the allowlist still keys off
+      // recordId, so preview/write-back agreement is preserved).
+      if (idIdx < 0) {
+        const label = friendlyRecordLabel(resolved, existing, matchColIdx, idIdx);
+        if (label != null) entry.displayId = label;
+      }
+      updates.push(entry);
     }
   }
 
