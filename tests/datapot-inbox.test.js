@@ -339,3 +339,73 @@ test('inbox: submitting the inline justification form records it and re-renders 
 
   dom.window.currentUser = undefined;
 });
+
+/* ===================== inline belief form save error =================== */
+
+test('inbox: a belief save that throws surfaces the error and keeps the item', () => {
+  reset();
+  dom.window.currentUser = 'bob';
+  const { log, setO } = seedRelation(FUZZY, { saying: ['alice', 'bob'], threshold: 100 });
+
+  const overlay = openInbox();
+  const item = overlay.querySelector('.dpi-item[data-idx="0"]');
+
+  // Open the inline form and enter an out-of-range truth so beliefOp throws.
+  item.querySelector('.dpi-toggle-belief').click();
+  const form = item.querySelector('.dpi-belief-form');
+  form.querySelector('.dpi-belief-truth').value = '150'; // > 100 → invalid.
+  form.querySelector('.dpi-belief-false').value = '0';
+  form.querySelector('.dpi-save-belief').click();
+
+  // Model: nothing was recorded (the op was rejected before persisting).
+  const grouped = getValidBeliefsByParent(log, 1, 'status');
+  assert.ok(!grouped[setO.id] || grouped[setO.id].length === 0,
+    'no belief is recorded when validation fails');
+
+  // UI: the error element for this item is shown with the thrown message…
+  const err = overlay.querySelector('.dpi-err[data-idx="0"]');
+  assert.ok(err, 'the error element exists for the item');
+  assert.equal(err.hidden, false, 'the error element becomes visible');
+  assert.match(err.textContent, /truth/, 'the thrown message mentions the bad field');
+  assert.match(err.textContent, /\[0, 100\]|0.*100/, 'the range constraint is shown');
+
+  // …and the item is NOT removed from the inbox.
+  assert.ok(overlay.querySelector('.dpi-item[data-idx="0"]'),
+    'the item stays in the inbox after a failed save');
+
+  dom.window.currentUser = undefined;
+});
+
+/* =================== inline justification form save error ============= */
+
+test('inbox: a justification save that throws surfaces the error and keeps the item', () => {
+  reset();
+  dom.window.currentUser = 'bob';
+  const { log, setO } = seedRelation(JUSTIFY, { saying: ['alice', 'bob'], threshold: 100 });
+
+  const overlay = openInbox();
+  const item = overlay.querySelector('.dpi-item[data-idx="0"]');
+
+  // Open the inline form and leave the text empty (whitespace only) so
+  // justifiedOp throws ("text must be a non-empty string").
+  item.querySelector('.dpi-toggle-justif').click();
+  const form = item.querySelector('.dpi-justif-form');
+  form.querySelector('.dpi-justif-text').value = '   ';
+  form.querySelector('.dpi-save-justif').click();
+
+  // Model: nothing was recorded.
+  const tree = getJustificationSubtree(log, setO.id);
+  assert.equal(tree.length, 0, 'no justification is recorded when validation fails');
+
+  // UI: the error element for this item is shown with the thrown message…
+  const err = overlay.querySelector('.dpi-err[data-idx="0"]');
+  assert.ok(err, 'the error element exists for the item');
+  assert.equal(err.hidden, false, 'the error element becomes visible');
+  assert.match(err.textContent, /non-empty string/, 'the thrown message is rendered');
+
+  // …and the item is NOT removed from the inbox.
+  assert.ok(overlay.querySelector('.dpi-item[data-idx="0"]'),
+    'the item stays in the inbox after a failed save');
+
+  dom.window.currentUser = undefined;
+});
