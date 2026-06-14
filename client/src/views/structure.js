@@ -2736,6 +2736,23 @@ export function renderStructure(st = state) {
     showMembershipChangeUndo(tf('relation.toast.field_unassigned', { col: colName }), colName, prevInGroup, prevOrder);
   }
 
+  /**
+   * Shows the "columns reordered" toast carrying an Undo action for the pure
+   * reorder case (no container membership change). Undo restores the column
+   * order captured before the drag and re-resolves the layout.
+   * @param {string[]} prevOrder - Column-name order captured before the reorder.
+   */
+  function showReorderUndo(prevOrder) {
+    showToast(t('relation.toast.columns_reordered'), 'success', 6000, {
+      actionLabel: t('relation.toast.undo') || 'Undo',
+      onAction: () => {
+        if (Array.isArray(prevOrder)) rebuildColumnsOrder(st, prevOrder);
+        refreshAfterMembershipChange();
+        showToast(t('relation.toast.columns_order_restored'), 'success');
+      }
+    });
+  }
+
   /** Full re-render of the structure panel: clears DOM, rebuilds toolbar, columns table, options panel, and detail editor. */
   function render() {
     structurePanel.innerHTML = '';
@@ -2924,7 +2941,7 @@ export function renderStructure(st = state) {
       } else if (membershipChanged && !newInGroup && prevInGroup) {
         showRemoveFromContainerUndo(fromName, prevInGroup, prevOrder);
       } else {
-        showToast(t('relation.toast.columns_reordered'), 'success');
+        showReorderUndo(prevOrder);
       }
     }
 

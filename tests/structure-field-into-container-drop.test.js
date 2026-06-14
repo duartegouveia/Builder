@@ -211,6 +211,27 @@ test('undo of a move into a different container restores the previous in_group a
   assert.deepEqual(Object.keys(st.relation.columns), prevOrder);
 });
 
+test('undo of a pure reorder (no membership change) restores the previous column order', () => {
+  const st = makeSt({
+    a: attField(),
+    b: attField(),
+    c: attField(),
+  });
+  // Snapshot the order captured before the drop (as performColumnDrop does).
+  const prevOrder = Object.keys(st.relation.columns);
+  assert.deepEqual(prevOrder, ['a', 'b', 'c']);
+
+  // Drag 'c' onto 'a': pure reorder, no membership change.
+  const res = computeColumnDrop(st, 'c', 'a');
+  assert.equal(res.blocked, false);
+  assert.equal(res.membershipChanged, false);
+  assert.deepEqual(Object.keys(st.relation.columns), ['c', 'a', 'b']);
+
+  // Now perform the same restore the reorder Undo action runs.
+  rebuildColumnsOrder(st, prevOrder);
+  assert.deepEqual(Object.keys(st.relation.columns), prevOrder);
+});
+
 test('undo of a move from top-level into a container restores top-level membership', () => {
   const st = makeSt({
     grp: container('group'),
