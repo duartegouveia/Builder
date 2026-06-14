@@ -313,6 +313,83 @@ test('validatePipeline warns when a set op targets a relation with mismatched co
   }
 });
 
+test('validatePipeline checks a set op against the post-group-by/join shape, not the base relation', () => {
+  const st = makeSt({
+    names: ['id', 'name', 'age', 'salary'],
+    types: ['int', 'string', 'int', 'number'],
+  });
+
+  // After the group-by the running shape is ['age', 'sum_salary']; after the
+  // join the joined relation's columns ('oid', 'label') are appended, giving
+  // ['age', 'sum_salary', 'oid', 'label']. Register targets keyed off those
+  // INTERMEDIATE shapes — not the base ['id','name','age','salary'].
+  setAdvancedSearchDeps({
+    all_entities: {
+      Other: { columns: { oid: {}, label: {} } },
+      // Matches the shape right after the group-by.
+      Grouped: { columns: { age: {}, sum_salary: {} } },
+      // Matches the shape right after the group-by + join.
+      Joined: { columns: { age: {}, sum_salary: {}, oid: {}, label: {} } },
+      // Matches the BASE relation only — should now be flagged because the
+      // running shape has already changed.
+      BaseShape: { columns: { id: {}, name: {}, age: {}, salary: {} } },
+    },
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+  });
+
+  try {
+    const pipeline = [
+      {
+        type: 'groupby',
+        groupColumns: [2], // age
+        aggregations: [{ col: 3, fn: 'sum', as: 'sum_salary' }], // salary
+      },
+      // Set op right after group-by: target matches the grouped shape → OK.
+      { type: 'set', setOp: 'intersection', withRelation: 'Grouped' },
+      // …but the base-shaped relation no longer matches → flagged.
+      { type: 'set', setOp: 'intersection', withRelation: 'BaseShape' },
+      {
+        type: 'join',
+        joinType: 'inner',
+        withRelation: 'Other',
+        onColumns: [{ left: 0, right: 0 }],
+      },
+      // Set op after the join: target matches grouped+joined shape → OK.
+      { type: 'set', setOp: 'intersection', withRelation: 'Joined' },
+    ];
+
+    const { incompatibleSets, missingColumns, regexErrors } = validatePipeline(st, pipeline);
+
+    // Only the base-shaped target is flagged; the intermediate-shaped ones pass.
+    assert.equal(incompatibleSets.length, 1);
+    assert.ok(
+      incompatibleSets[0].startsWith('BaseShape'),
+      'only the base-shaped target should be flagged after the group-by changed the shape',
+    );
+    assert.ok(
+      !incompatibleSets.some((d) => d.startsWith('Grouped')),
+      'a target matching the post-group-by shape must not be flagged',
+    );
+    assert.ok(
+      !incompatibleSets.some((d) => d.startsWith('Joined')),
+      'a target matching the post-join shape must not be flagged',
+    );
+    assert.deepEqual(missingColumns, []);
+    assert.deepEqual(regexErrors, []);
+  } finally {
+    setAdvancedSearchDeps({
+      all_entities: { Other: otherRelation },
+      resolveAttColumns: (cols) => {
+        const names = Object.keys(cols || {});
+        return { names, types: names.map(() => 'string'), atts: [] };
+      },
+    });
+  }
+});
+
 test('validatePipeline reports invalid regex criteria via regexErrors', () => {
   const st = makeSt({
     names: ['id', 'name'],

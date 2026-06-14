@@ -877,10 +877,20 @@ export function validatePipeline(st, pipeline) {
     });
   };
 
+  // Track the running ("left-hand") column shape as the pipeline progresses.
+  // A set op matches rows on shared column NAMES against whatever the previous
+  // operations produced — NOT the base relation — so the compatibility check
+  // below must compare against this evolving shape:
+  //   - filter keeps the current shape unchanged
+  //   - group-by replaces it with the group columns + aggregation columns
+  //   - join appends the joined relation's columns
+  let runningNames = (st.columnNames || []).slice();
+
   (pipeline || []).forEach(op => {
     const type = op.type || 'filter';
     if (type === 'filter') {
       checkCriteria(op.criteria);
+      // filter narrows rows only; the column shape is unchanged.
     } else if (type === 'set') {
       const ref = op.withRelation;
       if (ref !== null && ref !== undefined && ref !== '') {
@@ -892,8 +902,9 @@ export function validatePipeline(st, pipeline) {
           // The target relation exists, but a union/intersection/difference only
           // makes sense when its column shape lines up with the current result.
           // Set ops match rows on shared column NAMES (see executeSetOp /
-          // findSharedColumns), so flag relations whose columns don't line up.
-          const leftNames = (st.columnNames || []).slice();
+          // findSharedColumns), so flag relations whose columns don't line up
+          // with the running (intermediate) shape rather than the base relation.
+          const leftNames = runningNames.slice();
           const rightNames = resolveAttColumns(target.columns).names || [];
           const sharedCount = leftNames.filter(n => rightNames.indexOf(n) >= 0).length;
           const sameShape = leftNames.length === rightNames.length &&
@@ -905,6 +916,7 @@ export function validatePipeline(st, pipeline) {
               : label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, ' + sharedCount + ' shared)';
             if (incompatibleSets.indexOf(detail) < 0) incompatibleSets.push(detail);
           }
+          // A set op filters rows; it does not change the column shape.
         }
       }
     } else if (type === 'join') {
@@ -916,9 +928,17 @@ export function validatePipeline(st, pipeline) {
         noteMissing(m.left);
         noteMissing(m.right, otherSt, rightLabel);
       });
+      // A join appends the joined relation's columns to the current shape.
+      runningNames = runningNames.concat(otherResolved.names || []);
     } else if (type === 'groupby') {
       (op.groupColumns || []).forEach(c => noteMissing(c));
       (op.aggregations || []).forEach(a => noteMissing(a.col));
+      // A group-by collapses rows into one per group; the result shape becomes
+      // the group columns followed by the aggregation (output) columns. Mirror
+      // the label scheme used by executeGroupByOp's aggregation results.
+      const groupNames = (op.groupColumns || []).map(c => getFieldRefName(st, c));
+      const aggNames = (op.aggregations || []).map(a => a.as || (a.fn + '_' + getFieldRefName(st, a.col)));
+      runningNames = groupNames.concat(aggNames);
     }
   });
 
