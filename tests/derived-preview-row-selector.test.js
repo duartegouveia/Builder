@@ -41,11 +41,24 @@ window.tf = (k, p) => {
 };
 
 const { buildDerivedPreviewRow } = await import('../client/src/views/structure.js');
-const { setCellEditorDeps } = await import('../client/src/ui/cell-editors.js');
+const { setCellEditorDeps, createInputForType } = await import('../client/src/ui/cell-editors.js');
+const { previewDerivedCell } = await import('../client/src/core/derived.js');
+const { formatNumberValue, getNumberConfig, parseNumberInput } = await import('../client/src/core/validation.js');
+const { isAttDateColumn, getAttDateNumeric, numericToGregorianDisplay } = await import('../client/src/ui/cell-renderers.js');
 
-// createInputForType only needs these for select/radio/pointer columns; the
-// preview renders a plain 'string' value, so safe no-op stubs suffice.
-setCellEditorDeps({ getAtt: () => null, getColumnOptions: () => ({}) });
+// createInputForType needs getAtt/getColumnOptions for select/radio/pointer
+// columns. It also defers date detection/formatting to injected helpers, so we
+// wire the REAL ones here: that lets a date-typed preview take the same date
+// rendering path the table uses (without them it would silently fall back to a
+// plain String(value)). getAtt stays a null stub so number formatting reads the
+// default number config exactly as a config-less column would.
+setCellEditorDeps({
+  getAtt: () => null,
+  getColumnOptions: () => ({}),
+  isAttDateColumn,
+  getAttDateNumeric,
+  numericToGregorianDisplay,
+});
 
 /**
  * Builds a relation state with `rowCount` rows. Column `n` holds 10, 20, 30...
@@ -269,4 +282,151 @@ test('an empty function body surfaces an error without throwing', () => {
   const r = render(3, makeFnCfg(''));
   assert.ok(r.out.classList.contains('structure-dv-preview-error'), 'an empty function body is flagged as an error');
   assert.equal(r.nextBtn.disabled, false, 'the selector still works while the function body is empty');
+});
+
+/* =========================================================================
+ * Non-string presentation types.
+ *
+ * The previous tests all preview a 'string' value, which the readonly renderer
+ * sends down its generic String(value) fallback. Date, number and multi/list
+ * columns take entirely different branches of createInputForType, so a
+ * regression in how the preview formats one of them (a date that prints as a
+ * raw Julian-day number, a number that loses its separators, a list rendered as
+ * "[object Object]") would slip past the string-only coverage.
+ *
+ * Each test below builds a relation whose previewed column carries a non-string
+ * presentation type, then asserts BOTH the concrete formatted output AND that it
+ * is byte-for-byte what the table's own createInputForType produces for the same
+ * computed value — i.e. the preview really does reuse the table renderer.
+ * ===================================================================== */
+
+/**
+ * Builds a one-or-more-row relation whose previewed column 0 is named `colName`
+ * with the given `colDef` (a kind string like 'int', or a full column-def object
+ * for date columns). Each row's first cell is taken from `values[i]`; a trailing
+ * `label` string column makes the rows realistic tuples.
+ */
+function makeTypedState(colName, colDef, values) {
+  const items = values.map((v, i) => [v, 'row' + (i + 1)]);
+  return {
+    relation: { name: 'T', columns: { [colName]: colDef, label: 'string' }, items },
+    columnNames: [colName, 'label'],
+  };
+}
+
+/** Renders the preview for a prebuilt state + cfg and returns the output slot. */
+function renderTyped(st, cfg) {
+  const parent = document.createElement('div');
+  buildDerivedPreviewRow(parent, st, 0, cfg);
+  return parent.querySelector('.structure-dv-preview-out');
+}
+
+/**
+ * Builds the element the TABLE would render for the preview's computed cell, by
+ * calling createInputForType with exactly the arguments runPreview() passes it.
+ * Returns its outerHTML so a test can prove the preview reused this renderer.
+ */
+function tableRenderedHTML(st, cfg, colIdx = 0, rowIdx = 0) {
+  const res = previewDerivedCell(st, colIdx, cfg, rowIdx);
+  const el = createInputForType(res.type || 'string', res.value, res.rowIdx, colIdx, false, st, res.options);
+  return el.outerHTML;
+}
+
+test('a date-typed preview formats the value as a calendar date, like the table', () => {
+  // JDN 2451545 = 2000-01-01; 2451600 = 2000-02-25. The derived value is a raw
+  // numeric date that must be rendered as a Gregorian date, not the bare number.
+  const st = makeTypedState(
+    'jdn',
+    { attribute_kind: ['date'], date: { calendar_s: ['gregorian'] } },
+    [2451545, 2451600]
+  );
+  const cfg = { mode: 'function', fn: 'return ctx.record.jdn;', type: 'date' };
+  const out = renderTyped(st, cfg);
+
+  const dateSpan = out.querySelector('.date-value');
+  assert.ok(dateSpan, 'the value renders through the date branch (date-value span)');
+  assert.equal(
+    dateSpan.textContent,
+    numericToGregorianDisplay(getAttDateNumeric(2451545)),
+    'the JDN is shown as a formatted Gregorian date, not the raw number'
+  );
+  assert.notEqual(dateSpan.textContent, '2451545', 'the raw Julian-day number is NOT shown');
+  assert.equal(out.firstChild.outerHTML, tableRenderedHTML(st, cfg), 'preview reuses the table date renderer');
+});
+
+test('a date-typed preview steps to other rows and re-renders the date', () => {
+  const st = makeTypedState(
+    'jdn',
+    { attribute_kind: ['date'], date: { calendar_s: ['gregorian'] } },
+    [2451545, 2451600]
+  );
+  const cfg = { mode: 'function', fn: 'return ctx.record.jdn;', type: 'date' };
+  const parent = document.createElement('div');
+  buildDerivedPreviewRow(parent, st, 0, cfg);
+  const out = parent.querySelector('.structure-dv-preview-out');
+  const nextBtn = parent.querySelectorAll('.structure-dv-preview-navbtn')[1];
+
+  assert.equal(out.querySelector('.date-value').textContent, numericToGregorianDisplay(2451545));
+  nextBtn.click();
+  assert.equal(
+    out.querySelector('.date-value').textContent,
+    numericToGregorianDisplay(2451600),
+    'next advances the preview to the second row\'s date'
+  );
+});
+
+test('a number-typed preview applies decimals and thousands separators, like the table', () => {
+  // The presentation options live on cfg.options and are forwarded to the cell
+  // renderer, exactly as the column will display the number.
+  const st = makeTypedState('amt', 'number', [12345, 6789]);
+  const cfg = {
+    mode: 'function',
+    fn: 'return ctx.record.amt;',
+    type: 'number',
+    options: { decimal_units: 2, show_thousands_separator: true },
+  };
+  const out = renderTyped(st, cfg);
+
+  const numSpan = out.querySelector('.number-cell-display');
+  assert.ok(numSpan, 'the value renders through the number branch (number-cell-display span)');
+
+  const expectedCfg = { ...getNumberConfig(null), ...cfg.options };
+  const expected = formatNumberValue(parseNumberInput(12345, expectedCfg), expectedCfg);
+  assert.equal(numSpan.textContent, expected, 'the number is formatted by the shared number renderer');
+  assert.equal(numSpan.textContent, '12,345.00', 'decimals + thousands separator are applied');
+  assert.equal(out.firstChild.outerHTML, tableRenderedHTML(st, cfg), 'preview reuses the table number renderer');
+});
+
+test('a multi-value (list) preview renders each entry, like the table', () => {
+  // A list of plain string values: the array branch joins entries with <br>.
+  const st = makeTypedState('amt', 'string', [3, 4]);
+  const cfg = {
+    mode: 'function',
+    fn: 'return [ctx.record.amt, ctx.record.label];',
+    type: 'multi_string',
+  };
+  const out = renderTyped(st, cfg);
+
+  const listSpan = out.querySelector('.relation-cell-readonly');
+  assert.ok(listSpan, 'the array value renders through the list branch');
+  assert.equal(listSpan.innerHTML, '3<br>row1', 'each list entry is rendered on its own line');
+  assert.equal(out.firstChild.outerHTML, tableRenderedHTML(st, cfg), 'preview reuses the table list renderer');
+});
+
+test('a multi-value number list formats each numeric entry, like the table', () => {
+  // A list of structured number values exercises the number-formatting path
+  // INSIDE the array branch (decimals + separators per entry).
+  const st = makeTypedState('amt', 'number', [1, 2]);
+  const cfg = {
+    mode: 'function',
+    fn: 'return [{ value: 1000, error: null }, { value: 2000, error: null }];',
+    type: 'multi_number',
+    options: { decimal_units: 2, show_thousands_separator: true },
+  };
+  const out = renderTyped(st, cfg);
+
+  const listSpan = out.querySelector('.relation-cell-readonly');
+  assert.ok(listSpan, 'the numeric array renders through the list branch');
+  assert.equal(listSpan.innerHTML, '1,000.00<br>2,000.00', 'each numeric entry is formatted like a number cell');
+  assert.equal(out.firstChild.outerHTML, tableRenderedHTML(st, cfg), 'preview reuses the table list renderer');
 });
