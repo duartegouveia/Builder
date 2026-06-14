@@ -42,6 +42,8 @@ import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups
 import { resolveDerivedCell } from '../core/derived.js';
 import { isAssociationAtt, getAssociationConfig } from '../core/associations.js';
 import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
+import { resolveOptionsForDisplay } from '../core/options.js';
+import { getNumberConfig, formatNumberValue } from '../core/validation.js';
 import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
 
 /** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
@@ -380,6 +382,12 @@ export function renderCardsView(st = state) {
       let type = st.columnTypes[colIdx];
       let derivedError = null;
       let lookupErrorInfo = null;
+      // Authored presentation map for a derived (calculated) cell. A derived
+      // column has no live att.options / att.number, so its select labels and
+      // number config live on att.derived.options. Capturing it here lets both
+      // the visible value AND the hover tooltip below render the same formatted
+      // text (mirrors the table view's createInputForType presentation path).
+      let derivedOptions = null;
       const derivedResult = resolveDerivedCell(st, rowIdx, colIdx);
       if (derivedResult) {
         type = derivedResult.type || 'string';
@@ -389,6 +397,9 @@ export function renderCardsView(st = state) {
         } else {
           value = derivedResult.value;
           if (derivedResult.errorInfo) lookupErrorInfo = derivedResult.errorInfo;
+          if (derivedResult.options && typeof derivedResult.options === 'object' && Object.keys(derivedResult.options).length) {
+            derivedOptions = derivedResult.options;
+          }
         }
       }
       let displayValue;
@@ -405,15 +416,36 @@ export function renderCardsView(st = state) {
           + ' data-row-idx="' + rowIdx + '" data-col-idx="' + colIdx + '"'
           + ' data-testid="cards-cell-lookup-error-' + rowIdx + '-' + colIdx + '"'
           + ' title="' + escapeHtml(titleText) + '">⚠ ' + escapeHtml(msg) + '</span>';
+      } else if (derivedError) {
+        displayValue = '⚠ ' + derivedError;
+      } else if (derivedOptions && type === 'select' && value !== null && value !== undefined) {
+        // Derived select: resolve the authored option label (matching the table
+        // view) instead of falling through to getColumnOptions, which only sees
+        // the underlying att.options (empty for a derived column).
+        const colOptions = resolveOptionsForDisplay(derivedOptions);
+        const label = (colOptions && colOptions[value] !== undefined) ? colOptions[value] : escapeHtml(String(value));
+        displayValue = '<span class="select-display">' + label + '</span>';
+      } else if (derivedOptions && type === 'number' && value !== null && value !== undefined) {
+        // Derived number: apply the authored number config (decimals, separators,
+        // currency prefix/suffix) merged over the column's base config.
+        const cfg = { ...getNumberConfig(colAtt), ...derivedOptions };
+        const numObj = (value && typeof value === 'object' && 'value' in value) ? value : { value, error: null };
+        displayValue = '<span class="number-cell-display">' + escapeHtml(formatNumberValue(numObj, cfg) || String(value)) + '</span>';
       } else {
-        displayValue = derivedError ? ('⚠ ' + derivedError) : formatCellValue(value, type, colName, st);
+        displayValue = formatCellValue(value, type, colName, st);
       }
       
       let tooltipValue = '';
       if (value !== null && value !== undefined) {
         if (type === 'select') {
-          const colOptions = getColumnOptions(st, colName);
+          // Mirror the visible value: prefer the derived option map when this is
+          // a derived select so the tooltip shows the label, not the raw key.
+          const colOptions = derivedOptions ? resolveOptionsForDisplay(derivedOptions) : getColumnOptions(st, colName);
           tooltipValue = (colOptions && colOptions[value] !== undefined) ? colOptions[value] : String(value);
+        } else if (type === 'number' && derivedOptions) {
+          const cfg = { ...getNumberConfig(colAtt), ...derivedOptions };
+          const numObj = (value && typeof value === 'object' && 'value' in value) ? value : { value, error: null };
+          tooltipValue = formatNumberValue(numObj, cfg) || String(value);
         } else if (type === 'relation') {
           if (isAssociationAtt(colAtt)) {
             const items = value?.items || [];
