@@ -167,21 +167,76 @@ function buildFavoriteToggle(deck) {
 }
 
 /**
- * Builds the "favorited by N colleagues" line shown to a deck's owner once the
- * deck is shared and at least one colleague has starred it.
+ * Builds the "favorited by N colleagues" block shown to a deck's owner once the
+ * deck is shared and at least one colleague has starred it. When the server has
+ * supplied the owner-only roster (`_favoriteRoster`), the count line becomes an
+ * expandable toggle that reveals the list of teacher usernames who starred it, so
+ * the owner can see *who* (not just how many) finds their material useful. The
+ * roster is owner-only — colleagues never receive it.
  * @param {object} deck
  * @returns {HTMLElement}
  */
 function buildFavoriteCount(deck) {
   const count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
-  const row = el('div', 'mat-card__favorite-count', { 'data-testid': 'favorite-summary-' + deck.id });
+  const roster = Array.isArray(deck._favoriteRoster)
+    ? deck._favoriteRoster.filter((u) => typeof u === 'string' && u.trim())
+    : [];
+  const wrap = el('div', 'mat-card__favorite-count', { 'data-testid': 'favorite-summary-' + deck.id });
   const key = count === 1 ? 'material.favorite.count_one' : 'material.favorite.count_other';
-  row.append(el('span', 'mat-card__favorite-star', { 'aria-hidden': 'true', text: count > 0 ? '★' : '☆' }));
-  row.append(el('span', null, {
+  const summaryText = tUI(key).replace('{n}', String(count));
+
+  // No roster to show (none starred yet, or the names weren't supplied): keep the
+  // plain count line.
+  if (!roster.length) {
+    const row = el('div', 'mat-card__favorite-count-row');
+    row.append(el('span', 'mat-card__favorite-star', { 'aria-hidden': 'true', text: count > 0 ? '★' : '☆' }));
+    row.append(el('span', null, {
+      'data-testid': 'favorite-summary-text-' + deck.id,
+      text: summaryText,
+    }));
+    wrap.append(row);
+    return wrap;
+  }
+
+  const listId = 'favorite-roster-' + deck.id;
+  const toggle = el('button', 'btn btn-link btn-sm mat-card__favorite-count-row', {
+    type: 'button',
+    'data-testid': 'button-favorite-roster-' + deck.id,
+    'aria-expanded': 'false',
+    'aria-controls': listId,
+  });
+  toggle.append(el('span', 'mat-card__favorite-star', { 'aria-hidden': 'true', text: '★' }));
+  toggle.append(el('span', null, {
     'data-testid': 'favorite-summary-text-' + deck.id,
-    text: tUI(key).replace('{n}', String(count)),
+    text: summaryText,
   }));
-  return row;
+  const caret = el('span', 'mat-card__favorite-caret', { 'aria-hidden': 'true', text: '▸' });
+  toggle.append(caret);
+
+  const list = el('ul', 'mat-card__favorite-roster', {
+    id: listId,
+    'data-testid': 'favorite-roster-' + deck.id,
+    hidden: 'hidden',
+  });
+  roster.forEach((username) => {
+    list.append(el('li', 'mat-card__favorite-roster-item', {
+      'data-testid': 'favorite-roster-item-' + deck.id + '-' + username,
+      text: username,
+    }));
+  });
+
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    if (expanded) list.setAttribute('hidden', 'hidden'); else list.removeAttribute('hidden');
+    caret.textContent = expanded ? '▸' : '▾';
+    const label = expanded ? 'material.favorite.roster_show' : 'material.favorite.roster_hide';
+    toggle.setAttribute('aria-label', tUI(label));
+  });
+  toggle.setAttribute('aria-label', tUI('material.favorite.roster_show'));
+
+  wrap.append(toggle, list);
+  return wrap;
 }
 
 /**

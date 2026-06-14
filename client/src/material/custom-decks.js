@@ -173,6 +173,13 @@ export function normalizeDeck(raw) {
   const favCount = Number(raw._favoriteCount);
   if (Number.isFinite(favCount) && favCount > 0) deck._favoriteCount = Math.round(favCount);
   if (raw._favorited === true) deck._favorited = true;
+  // Owner-only roster of teacher usernames who starred the deck (runtime-only
+  // projection from the server). Kept so the cache can render the "who favorited
+  // it" list without a server round-trip. Colleague decks never receive it.
+  if (Array.isArray(raw._favoriteRoster)) {
+    const roster = raw._favoriteRoster.filter((u) => typeof u === 'string' && u.trim());
+    if (roster.length) deck._favoriteRoster = roster;
+  }
 
   const subtitle = toBilingual(raw.subtitle);
   if (hasText(subtitle)) deck.subtitle = subtitle;

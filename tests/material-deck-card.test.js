@@ -226,3 +226,37 @@ test('an owned shared deck shows the colleague favorite count, private decks do 
   const priv = buildDeckCard(makeOwnedCustomDeck());
   assert.equal(priv.querySelector('[data-testid="favorite-summary-deck-mine"]'), null);
 });
+
+test('an owner can expand the favorite count to see who favorited the deck', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 2;
+  shared._favoriteRoster = ['beo', 'cyd'];
+  const card = buildDeckCard(shared);
+
+  // The count line becomes an expand toggle, collapsed by default.
+  const toggle = card.querySelector('[data-testid="button-favorite-roster-deck-mine"]');
+  assert.ok(toggle, 'roster toggle present when names are supplied');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+
+  const list = card.querySelector('[data-testid="favorite-roster-deck-mine"]');
+  assert.ok(list, 'roster list present');
+  assert.ok(list.hasAttribute('hidden'), 'roster hidden until expanded');
+  const names = Array.from(list.querySelectorAll('li')).map((li) => li.textContent);
+  assert.deepEqual(names, ['beo', 'cyd']);
+
+  // Clicking expands it.
+  toggle.dispatchEvent(new card.ownerDocument.defaultView.Event('click'));
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(list.hasAttribute('hidden'), false, 'roster shown after click');
+});
+
+test('an owner shared deck with no roster keeps the plain count line', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 1;
+  // No _favoriteRoster supplied (e.g. an older cache entry).
+  const card = buildDeckCard(shared);
+  assert.ok(card.querySelector('[data-testid="favorite-summary-deck-mine"]'), 'summary present');
+  assert.equal(card.querySelector('[data-testid="button-favorite-roster-deck-mine"]'), null, 'no toggle without names');
+});

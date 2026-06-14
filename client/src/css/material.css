@@ -423,19 +423,55 @@
 
 .mat-card__favorite-num { font-weight: var(--font-medium); }
 
-/* "Favorited by N colleagues" line shown to a deck's owner. */
+/* "Favorited by N colleagues" block shown to a deck's owner. */
 .mat-card__favorite-count {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-1);
   margin-top: var(--space-2);
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 
+.mat-card__favorite-count-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+}
+
+/* The owner-only "see who favorited it" toggle is a flat, inline control. */
+button.mat-card__favorite-count-row {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+button.mat-card__favorite-count-row:hover { color: var(--text-primary); }
+
 .mat-card__favorite-count .mat-card__favorite-star {
   color: var(--amber-500, var(--amber-300, #d97706));
 }
+
+.mat-card__favorite-caret {
+  font-size: 0.7em;
+  line-height: 1;
+}
+
+/* The expandable roster of teacher usernames who starred the deck. */
+.mat-card__favorite-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mat-card__favorite-roster-item { color: var(--text-secondary); }
 
 /* ------------------------------------------------------------- Deck viewer */
 body.mat-deck-open { overflow: hidden; }

@@ -47,30 +47,38 @@ function isValidDeck(deck) {
  * Returns the deck decorated with the runtime flags a given viewer needs:
  * `_owned` (whether they authored it), `_owner` (the author), plus the favorite
  * signals — `_favoriteCount` (how many teachers have starred it) and
- * `_favorited` (whether this viewer has starred it). The favorite fields are
- * runtime-only projections of the `deck_favorites` table, never persisted into
- * `data`.
+ * `_favorited` (whether this viewer has starred it). When the viewer owns the
+ * deck they also receive `_favoriteRoster`: the sorted list of teacher usernames
+ * who starred it, so the owner can see *who* (not just how many) favorited their
+ * material. The roster is owner-only — a colleague never learns who else starred
+ * a shared deck. The favorite fields are runtime-only projections of the
+ * `deck_favorites` table, never persisted into `data`.
  * @param {{data: object, owner: string}} rec
  * @param {string} viewer
- * @param {{count?: number, mine?: boolean}} [fav]
+ * @param {{count?: number, mine?: boolean, users?: string[]}} [fav]
  * @returns {object}
  */
 function decorate(rec, viewer, fav) {
-  return Object.assign({}, rec.data, {
+  const owned = rec.owner === viewer;
+  const deck = Object.assign({}, rec.data, {
     _custom: true,
-    _owned: rec.owner === viewer,
+    _owned: owned,
     _owner: rec.owner,
     _favoriteCount: (fav && fav.count) || 0,
     _favorited: !!(fav && fav.mine),
   });
+  // Privacy: only the deck's owner sees the roster of who favorited it.
+  if (owned) deck._favoriteRoster = (fav && fav.users) ? fav.users.slice() : [];
+  return deck;
 }
 
 /**
  * Aggregates the favorites for a set of deck ids into a lookup of
- * `{ count, mine }` per id, where `mine` is whether `viewer` favorited it.
+ * `{ count, mine, users }` per id, where `mine` is whether `viewer` favorited it
+ * and `users` is the sorted list of every teacher who did.
  * @param {string[]} ids
  * @param {string} viewer
- * @returns {Promise<Map<string, {count:number, mine:boolean}>>}
+ * @returns {Promise<Map<string, {count:number, mine:boolean, users:string[]}>>}
  */
 async function favoritesFor(ids, viewer) {
   const byId = new Map();
@@ -80,10 +88,15 @@ async function favoritesFor(ids, viewer) {
     .from(deckFavorites)
     .where(inArray(deckFavorites.deckId, ids));
   for (const f of favRows) {
-    const entry = byId.get(f.deckId) || { count: 0, mine: false };
+    const entry = byId.get(f.deckId) || { count: 0, mine: false, users: [] };
     entry.count += 1;
+    entry.users.push(f.username);
     if (f.username === viewer) entry.mine = true;
     byId.set(f.deckId, entry);
+  }
+  // Stable, alphabetical roster so the owner-facing list is deterministic.
+  for (const entry of byId.values()) {
+    entry.users.sort((a, b) => a.localeCompare(b));
   }
   return byId;
 }
@@ -163,6 +176,7 @@ export async function saveDeck(username, deck) {
   delete stored._owner; // runtime-only attribution, derived from the record owner
   delete stored._favoriteCount; // runtime-only projection of deck_favorites
   delete stored._favorited; // runtime-only, per-viewer favorite state
+  delete stored._favoriteRoster; // runtime-only, owner-only roster projection
 
   const now = Date.now();
   await db

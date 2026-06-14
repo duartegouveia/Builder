@@ -289,6 +289,36 @@ test('favorites: deleting a deck clears its favorites (no stale count on re-crea
   }
 });
 
+test('favorites: the owner sees the roster of who favorited, colleagues do not', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'cyd', 'shared1', true);
+    await favorite(base, 'beo', 'shared1', true);
+
+    // The owner gets the alphabetically-sorted roster of who starred it.
+    const anaDecks = await list(base, 'ana');
+    assert.deepEqual(anaDecks[0]._favoriteRoster, ['beo', 'cyd']);
+
+    // A colleague who can see the shared deck never receives the roster.
+    const beoDecks = await list(base, 'beo');
+    assert.equal(beoDecks[0]._favoriteRoster, undefined, 'colleagues never see who else starred');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: an owner with no stars yet sees an empty roster', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    const anaDecks = await list(base, 'ana');
+    assert.deepEqual(anaDecks[0]._favoriteRoster, [], 'owner roster present but empty');
+  } finally {
+    await stopServer(server);
+  }
+});
+
 test('favorites: an owner re-saving the deck preserves existing stars', async () => {
   const { server, base } = await startServer();
   try {
