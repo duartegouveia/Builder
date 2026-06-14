@@ -526,6 +526,147 @@ test('overwriteAllow gates overwrites only — new-record creation and linking s
 });
 
 /* ---------------------------------------------------------------------------
+ * overwriteAllow — PER-COLUMN granularity on the SAME record
+ *
+ * The single-editable-column makeWorld harness can only prove the allowlist
+ * fully allows or fully blocks one column. To prove the allowlist is keyed by
+ * (record, COLUMN) — and not just by record — a segment needs two or more
+ * overwritable, non-key columns. makeMultiColWorld gives Order a second editable
+ * column (`status`) so a single matched record can have field A allowed while
+ * field B is denied. A regression that dropped the column part of overwriteKey
+ * (overwriting every field once any one is allowed) would fail these.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Customer ⋈ Order where Order has TWO overwritable non-key columns (`total`
+ * and `status`) beyond its match key (`customer`). Lets a single matched Order
+ * record allow one field while denying the other.
+ */
+function makeMultiColWorld() {
+  const Customer = {
+    pot: 'relation',
+    name: 'Customer',
+    columns: { id: 'id', name: 'string' },
+    items: [
+      [1, 'Alice'],
+      [2, 'Bob'],
+    ],
+    log: [],
+  };
+  const Order = {
+    pot: 'relation',
+    name: 'Order',
+    columns: { id: 'id', customer: 'string', total: 'number', status: 'string' },
+    items: [
+      [10, 'Alice', 100, 'open'],
+      [20, 'Bob', 200, 'open'],
+    ],
+    log: [],
+  };
+  const entities = { Customer, Order };
+
+  setVirtualRelationsDeps({
+    getAllEntities: () => entities,
+    resolveAttColumns,
+  });
+
+  const pipeline = [
+    {
+      type: 'join',
+      joinType: 'inner',
+      withRelation: 'Order',
+      onColumns: [{ left: 1, right: 1 }], // Customer.name <-> Order.customer
+    },
+  ];
+  const built = buildVirtualRelationFromPipeline(makeBaseState(Customer), pipeline, 'subtractive');
+  assert.ok(built.ok, `virtual build failed: ${built.error}`);
+  return { rel: built.relation, entities };
+}
+
+test('overwriteAllow with only ONE column key overwrites that field and leaves the sibling field untouched', () => {
+  const { rel, entities } = makeMultiColWorld();
+  const beforeOrders = entities.Order.items.length;
+
+  // Match Order 10 by `customer` ('Alice') and upsert BOTH editable columns:
+  // total 100 -> 999 and status 'open' -> 'closed'.
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+    [colIndex(rel, 1, 'status')]: 'closed',
+  });
+
+  // The user allowed ONLY `total` for Order 10 (status was deselected). Keys are
+  // rebuilt via overwriteKey(relation, recordId, column) — never read from DOM.
+  const allow = new Set([overwriteKey('Order', 10, 'total')]);
+  const res = createVirtualRecord(
+    rel,
+    row,
+    { 1: { mode: 'match', matchColIdx: 1, update: true } },
+    allow
+  );
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 1);
+  assert.equal(res.created.find((c) => c.relationName === 'Order').updated, true);
+
+  // No new Order; only the allowed column changed. `status` is left as it was —
+  // this is what fails if overwriteKey's column part is ignored.
+  assert.equal(entities.Order.items.length, beforeOrders);
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), [10, 'Alice', 999, 'open']);
+});
+
+test('overwriteAllow with the OTHER column key flips which field is overwritten', () => {
+  const { rel, entities } = makeMultiColWorld();
+
+  // Same dual-column upsert, but this time only `status` is allowed (total denied).
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+    [colIndex(rel, 1, 'status')]: 'closed',
+  });
+  const allow = new Set([overwriteKey('Order', 10, 'status')]);
+  const res = createVirtualRecord(
+    rel,
+    row,
+    { 1: { mode: 'match', matchColIdx: 1, update: true } },
+    allow
+  );
+
+  assert.equal(res.ok, true);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.updatedCount, 1);
+
+  // Only `status` changed; `total` is left at its original value.
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), [10, 'Alice', 100, 'closed']);
+});
+
+test('overwriteAllow with BOTH column keys overwrites both fields on the same record', () => {
+  const { rel, entities } = makeMultiColWorld();
+
+  const row = makeRow(rel, {
+    [colIndex(rel, 1, 'customer')]: 'Alice',
+    [colIndex(rel, 1, 'total')]: 999,
+    [colIndex(rel, 1, 'status')]: 'closed',
+  });
+  const allow = new Set([
+    overwriteKey('Order', 10, 'total'),
+    overwriteKey('Order', 10, 'status'),
+  ]);
+  const res = createVirtualRecord(
+    rel,
+    row,
+    { 1: { mode: 'match', matchColIdx: 1, update: true } },
+    allow
+  );
+
+  assert.equal(res.ok, true);
+  assert.equal(res.updatedCount, 1);
+  // Both allowed columns were written.
+  assert.deepEqual(entities.Order.items.find((r) => r[0] === 10), [10, 'Alice', 999, 'closed']);
+});
+
+/* ---------------------------------------------------------------------------
  * deleteVirtualRecord
  *
  * Built around a Order ⋈ Customer join (base = Order, related = Customer) on
