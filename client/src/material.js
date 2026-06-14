@@ -247,14 +247,14 @@ function applyChrome() {
   document.querySelectorAll('[data-mat-i18n]').forEach((node) => {
     node.textContent = tUI(node.getAttribute('data-mat-i18n'), lang);
   });
-  const langBtn = document.getElementById('material-lang-toggle');
-  if (langBtn) langBtn.textContent = lang === 'pt' ? 'EN' : 'PT';
+  const langSel = document.getElementById('lang-selector');
+  if (langSel) langSel.value = lang;
 }
 
 function initLangToggle() {
-  const btn = document.getElementById('material-lang-toggle');
-  if (!btn) return;
-  btn.addEventListener('click', () => setLang(getLang() === 'pt' ? 'en' : 'pt'));
+  const sel = document.getElementById('lang-selector');
+  if (!sel) return;
+  sel.addEventListener('change', (e) => setLang(e.target.value));
 }
 
 function initThemeToggle() {

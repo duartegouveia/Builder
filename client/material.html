@@ -60,7 +60,14 @@
             <div id="material-progress" class="material-header__progress" data-testid="material-progress"></div>
           </div>
           <div class="material-header__tools">
-            <button id="material-lang-toggle" class="btn btn-outline btn-sm" type="button" data-testid="button-lang-toggle">EN</button>
+            <select id="lang-selector" data-testid="select-lang" class="header-control-select" aria-label="Idioma / Language">
+              <option value="pt">PT 🇵🇹</option>
+              <option value="en">EN 🇬🇧</option>
+              <option value="es">ES 🇪🇸</option>
+              <option value="fr">FR 🇫🇷</option>
+              <option value="it">IT 🇮🇹</option>
+              <option value="de">DE 🇩🇪</option>
+            </select>
             <button id="material-theme-toggle" class="btn btn-outline btn-sm" type="button" data-testid="button-theme-toggle" data-mat-i18n="material.theme.toggle">Theme</button>
           </div>
         </header>

@@ -936,7 +936,22 @@ function render() {
   app.appendChild(body);
 }
 
+function initLangSelector() {
+  var sel = document.getElementById('lang-selector');
+  if (!sel) return;
+  sel.value = getActiveLang();
+  sel.addEventListener('change', function (e) {
+    var lang = e.target.value;
+    if (typeof window !== 'undefined') window.currentLang = lang;
+    try { localStorage.setItem('relation_lang', lang); } catch (_) {}
+    document.documentElement.lang = lang;
+    render();
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+  document.documentElement.lang = getActiveLang();
+  initLangSelector();
   ensureEngine().then(function () {
     var cal = state.calendarType;
     if (cal !== 'gregorian' && engineReady) {

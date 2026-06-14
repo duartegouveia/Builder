@@ -29,7 +29,15 @@
       <div class="agenda-container">
 
         <header class="space-y-2 text-center">
-          <nav class="flex justify-center gap-2" style="margin-bottom: 1rem;">
+          <nav class="flex justify-center gap-2" style="margin-bottom: 1rem; flex-wrap: wrap; align-items: center;">
+            <select id="lang-selector" data-testid="select-lang" class="header-control-select" aria-label="Idioma / Language">
+              <option value="pt">PT 🇵🇹</option>
+              <option value="en">EN 🇬🇧</option>
+              <option value="es">ES 🇪🇸</option>
+              <option value="fr">FR 🇫🇷</option>
+              <option value="it">IT 🇮🇹</option>
+              <option value="de">DE 🇩🇪</option>
+            </select>
             <a href="/relation.html" class="btn btn-outline btn-sm gap-2" data-testid="link-relation-builder">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
               Relation Builder

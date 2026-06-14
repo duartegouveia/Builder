@@ -4,19 +4,21 @@
  * The Material section is fully data-driven: deck and slide content carry `{pt, en}`
  * objects, and the UI chrome uses the small `UI_STRINGS` dictionary below. The active
  * language is shared with the rest of the app through the `relation_lang` localStorage
- * key, but the Material section only ever exposes two languages: Portuguese and English.
+ * key. The page accepts all six app languages (pt/en/es/fr/it/de) so an author can keep
+ * their language consistent across tools; deck/chrome content that only carries `{pt, en}`
+ * falls back to Portuguese for the four languages without dedicated strings.
  *
  * @module material/i18n
  */
 
 const STORAGE_KEY = 'relation_lang';
-const SUPPORTED = ['pt', 'en'];
+const SUPPORTED = ['pt', 'en', 'es', 'fr', 'it', 'de'];
 
 const listeners = new Set();
 
 /**
  * Returns the active Material language, coerced to one of the supported codes.
- * @returns {'pt'|'en'}
+ * @returns {'pt'|'en'|'es'|'fr'|'it'|'de'}
  */
 export function getLang() {
   let v = 'pt';
@@ -26,7 +28,7 @@ export function getLang() {
 
 /**
  * Sets the active Material language and notifies subscribers.
- * @param {'pt'|'en'} lang
+ * @param {'pt'|'en'|'es'|'fr'|'it'|'de'} lang
  */
 export function setLang(lang) {
   const next = SUPPORTED.indexOf(lang) >= 0 ? lang : 'pt';
@@ -112,7 +114,6 @@ export const UI_STRINGS = {
   'material.handout.notes': { pt: 'Notas', en: 'Notes' },
   'material.handout.method': { pt: 'Método', en: 'Method' },
   'material.handout.estimated': { pt: 'Duração estimada', en: 'Estimated duration' },
-  'material.lang.toggle': { pt: 'EN', en: 'PT' },
   'material.theme.toggle': { pt: 'Tema', en: 'Theme' },
   // Deck authoring (custom decks)
   'material.editor.new_deck': { pt: '+ Criar deck', en: '+ Create deck' },
