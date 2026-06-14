@@ -6103,6 +6103,25 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   margin: 2px 0 0;
 }
 
+/* "Other fields in this row" — a collapsible block that exposes every remaining
+   (non-flagged) column of a warned row as an editable input, so the user can fix
+   a neighbouring typo during review without cancelling the import. */
+.import-warned-other {
+  margin: 6px 0 0;
+  padding-left: 4px;
+}
+
+.import-warned-other-summary {
+  cursor: pointer;
+  font-size: var(--text-sm, var(--text-base));
+  color: var(--text-secondary, var(--text-muted));
+  user-select: none;
+}
+
+.import-warned-other-fields {
+  margin-top: 6px;
+}
+
 /* Overwrite-confirmation diff preview (Link and update fields). */
 .import-overwrite-summary {
   font-size: var(--text-base);

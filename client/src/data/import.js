@@ -1863,6 +1863,23 @@ export function showImportDialog(st) {
           return `<li class="import-warned-field import-warned-field-resolved${editorHtml ? ' import-warned-field-editable' : ''}" data-testid="text-import-warning-resolved-${r.index}-${ri}"><div class="import-warned-field-head">${labelHtml}</div>${editorHtml}</li>`;
         }).join('');
         const count = warnings.length || leftoverErrs.length;
+        // Beyond the flagged field(s), expose every other column of this row as an
+        // editable input too, so the user can fix a neighbouring typo (a name, a
+        // date) during review without cancelling the whole import. These carry no
+        // warning/error; `seenFields` already holds the flagged columns rendered
+        // above, so we skip them here to avoid duplicate editors.
+        const otherFieldsHtml = fields.map(field => {
+          if (!field || seenFields.has(field.destCol)) return '';
+          const raw = field.srcIdx < r.srcRow.length ? r.srcRow[field.srcIdx] : '';
+          return `
+            <label class="import-retry-field">
+              <span class="import-retry-field-label">${escapeAttr(getAttDisplayName(st, field.destIdx) || field.destCol)}</span>
+              ${buildRetryInputHtml(st, field, raw, r.index, {})}
+            </label>`;
+        }).join('');
+        const otherFieldsBlock = otherFieldsHtml
+          ? `<details class="import-warned-other"><summary class="import-warned-other-summary">${t('relation.import.review_other_fields')}</summary><div class="import-retry-fields import-warned-other-fields">${otherFieldsHtml}</div></details>`
+          : '';
         return `
           <li class="import-warned-row" data-ri="${r.index}" data-testid="row-import-warning-${r.index}">
             <div class="import-results-rowhead">
@@ -1870,6 +1887,7 @@ export function showImportDialog(st) {
               <span class="import-warned-badge" data-testid="badge-import-warning-${r.index}">${tf('relation.integrity.warning_count', { count })}</span>
             </div>
             <ul class="import-warned-fields">${fieldsHtml}${errsHtml}${resolvedHtml}</ul>
+            ${otherFieldsBlock}
           </li>`;
       }).join('');
       return `
@@ -1909,6 +1927,10 @@ export function showImportDialog(st) {
           // committing, so a fix typed without clicking Re-validate still takes.
           if (confirmReviewBtn) confirmReviewBtn.addEventListener('click', () => { captureEdits(); revalidateWarned(); finalizeImport(flow, readyRows, 0); });
         }
+        // Warned rows now expose full-row editors (including association pickers in
+        // the "other fields" block), so wire them up here too — this path has no
+        // failure list, so the wiring at the end of renderReview never runs.
+        wireRetryAssocPickers(body);
         return;
       }
 

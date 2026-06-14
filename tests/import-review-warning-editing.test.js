@@ -169,6 +169,74 @@ test('an edit typed without Re-validate still applies on Confirm', async () => {
   assert.equal(st.relation.items[0][2], 'bob@x.com', 'last-minute edit applied on confirm');
 });
 
+/** Find an editable input for `srcIdx` anywhere in the warned row (incl. the
+ *  "other fields" block), not just the flagged-field list. */
+function warnedOtherInput(index, srcIdx) {
+  const row = byId(`row-import-warning-${index}`);
+  if (!row) return null;
+  const other = row.querySelector('.import-warned-other-fields');
+  if (!other) return null;
+  return other.querySelector(`.import-retry-input[data-field-idx="${srcIdx}"]`);
+}
+
+test('warned row exposes editable inputs for its non-flagged columns too', async () => {
+  installRb();
+  const st = makeState();
+
+  await openDialogWithRows(st, [
+    { name: 'Bob', email: '', age: 40 }, // blank email → warning on email only
+  ]);
+  q('.import-confirm').click();
+
+  // The flagged email field has its editor in the warnings list. The other
+  // columns (name=0, age=2) are exposed in the "other fields" block.
+  assert.ok(warnedInput(1, 1), 'flagged email editor present');
+  assert.ok(warnedOtherInput(1, 0), 'non-flagged name editor present');
+  assert.ok(warnedOtherInput(1, 2), 'non-flagged age editor present');
+  // The flagged field is NOT duplicated into the other-fields block.
+  assert.equal(warnedOtherInput(1, 1), null, 'flagged field not duplicated in other-fields block');
+});
+
+test('editing a non-flagged column of a warned row is captured and committed', async () => {
+  installRb();
+  const st = makeState();
+
+  await openDialogWithRows(st, [
+    { name: 'Bob', email: '', age: 40 },
+  ]);
+  q('.import-confirm').click();
+
+  // Fix the warned email AND correct a typo in the non-flagged name column.
+  warnedInput(1, 1).value = 'bob@x.com';
+  warnedOtherInput(1, 0).value = 'Bobby';
+  byId('button-import-revalidate').click();
+
+  // Warning cleared by the email fix; the name edit survives the re-render.
+  assert.equal(byId('row-import-warning-1'), null, 'warning cleared after fix');
+
+  byId('button-import-review-confirm').click();
+  assert.equal(st.relation.items.length, 1, 'row committed');
+  assert.equal(st.relation.items[0][1], 'Bobby', 'non-flagged name edit committed');
+  assert.equal(st.relation.items[0][2], 'bob@x.com', 'flagged email edit committed');
+});
+
+test('editing only a non-flagged column (no Re-validate) still applies on Confirm', async () => {
+  installRb();
+  const st = makeState();
+
+  await openDialogWithRows(st, [
+    { name: 'Bob', email: '', age: 40 },
+  ]);
+  q('.import-confirm').click();
+
+  // Touch only the non-flagged age column, then Confirm directly.
+  warnedOtherInput(1, 2).value = '41';
+  byId('button-import-review-confirm').click();
+
+  assert.equal(st.relation.items.length, 1, 'row committed');
+  assert.equal(st.relation.items[0][3], 41, 'non-flagged age edit applied on confirm');
+});
+
 test('editing a warned value into an error keeps the row committable (warnings never block)', async () => {
   installRb();
   const st = makeState();
