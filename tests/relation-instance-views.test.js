@@ -514,3 +514,249 @@ test('switchViewForInstance: dispatches into the structure renderer', () => {
   assert.ok(structureView.querySelector('.structure-columns-table'),
     'structure renderer built its columns table');
 });
+
+/* ===================================================================== *
+ * Analysis view sub-tabs: matrix / clustering / multivariate
+ *
+ * The Analysis view ships four sub-tabs. The pairwise sub-tab (correlation.js)
+ * is covered elsewhere; the other three renderers live in matrix.js
+ * (initMatrixView/calculateMatrix + initMultivariateView/updateMultivariateUI)
+ * and clustering.js/structure.js (renderDiagram/initDiagramView). All of them
+ * read their scaffold out of the analysis panel that initRelationInstance bakes
+ * into every instance container, so the tests below mount a real instance with
+ * numeric columns and drive each renderer directly against that live scaffold.
+ *
+ * Each renderer takes its host helpers through its own setXDeps. We reuse the
+ * real state getters (getUiState/getSortedIndices/getDiagramNodes/…) so the
+ * renderers read/write the instance's live uiState exactly as in production.
+ * The clustering renderer paints onto a <canvas>; jsdom has no 2D context, so
+ * the canvas's getContext is stubbed and the tests assert the scaffold and the
+ * per-node draw calls rather than pixels.
+ * ===================================================================== */
+
+const {
+  getUiState, getSortedIndices, getFilteredIndices, setFilteredIndices,
+  setSortedIndices, getDiagramNodes, setDiagramNodes, getColumnsVisible,
+  setColumnsVisible,
+} = await import('../client/src/core/state.js');
+
+const {
+  setMatrixDeps, initMatrixView, calculateMatrix, initMultivariateView,
+  updateMultivariateUI,
+} = await import('../client/src/views/matrix.js');
+
+const { renderDiagram } = await import('../client/src/views/clustering.js');
+const { initDiagramView } = await import('../client/src/views/structure.js');
+
+setMatrixDeps({
+  getAtt: (st, i) => (st.columnAtts && st.columnAtts[i]) || att(st.columnTypes[i]),
+  escapeHtml: escapeHtmlStub,
+  getSortedIndices,
+  getUiState,
+  runMultivariate: () => rendered.push('multivariate'),
+});
+
+// Re-register clustering with the full dependency set (the earlier call only
+// wired resolveColumnKind for stripBase64FromFileColumns); resolveColumnKind is
+// preserved so the mount path keeps working.
+setClusteringDeps({
+  el: (sel, st) => (st && st.container ? st.container.querySelector(sel) : document.querySelector(sel)),
+  showToast: noop,
+  logOperation: noop,
+  resolveColumnKind: resolveKind,
+  getSortedIndices,
+  getFilteredIndices,
+  setFilteredIndices,
+  setSortedIndices,
+  getDiagramNodes,
+  setDiagramNodes,
+  getColumnsVisible,
+  setColumnsVisible,
+});
+
+/**
+ * Mounts a fresh instance whose columns/items are tuned for analysis. Defaults
+ * to three numeric (int) columns plus one categorical (string) column so the
+ * matrix/multivariate renderers have ≥2 numeric series to work with.
+ */
+function mountAnalysisInstance(columns, items) {
+  document.body.innerHTML = '';
+  rendered.length = 0;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const relationData = {
+    name: 'Measures',
+    columns: columns || { x: att('int'), y: att('int'), z: att('int'), label: att('string') },
+    items: items || [[1, 2, 3, 'a'], [4, 5, 6, 'b'], [7, 8, 9, 'c'], [2, 1, 4, 'd']],
+    rel_options: {
+      editable: false,
+      general_view_options: ['Table', 'Analysis'],
+      general_always_visible_options: [],
+      general_superadmin_options: [],
+      show_stats: true,
+    },
+  };
+  const st = initRelationInstance(container, relationData);
+  return { st, container };
+}
+
+/** A no-op 2D context good enough for renderDiagram under jsdom. */
+function makeRecordingCtx() {
+  const calls = { clearRect: 0, fillRect: 0, arc: 0, fill: 0, stroke: 0, fillText: 0 };
+  const ctx = {
+    clearRect: () => { calls.clearRect++; },
+    fillRect: () => { calls.fillRect++; },
+    beginPath: noop,
+    arc: () => { calls.arc++; },
+    fill: () => { calls.fill++; },
+    stroke: () => { calls.stroke++; },
+    fillText: () => { calls.fillText++; },
+  };
+  return { ctx, calls };
+}
+
+/* -------------------------------- matrix --------------------------------- */
+
+test('analysis scaffold: exposes the matrix config controls', () => {
+  const { container } = mountAnalysisInstance();
+  const matrix = container.querySelector('.view-analysis .analysis-matrix');
+  assert.ok(matrix, 'matrix sub-tab scaffold present');
+  assert.ok(matrix.querySelector('.matrix-type-select'), 'type select present');
+  assert.ok(matrix.querySelector('.matrix-method-select'), 'method select present');
+  assert.ok(matrix.querySelector('.btn-calculate-matrix'), 'calculate button present');
+  assert.ok(matrix.querySelector('.matrix-result'), 'result container present');
+});
+
+test('initMatrixView: seeds the placeholder and keeps the Calculate button', () => {
+  const { st, container } = mountAnalysisInstance();
+  initMatrixView(st);
+  const result = container.querySelector('.analysis-matrix .matrix-result');
+  assert.match(result.textContent, /select_calc_msg/, 'placeholder prompt shown');
+  assert.ok(container.querySelector('.analysis-matrix .btn-calculate-matrix'),
+    'calculate button still present after (re)binding');
+});
+
+test('calculateMatrix: renders a heatmap table over the numeric columns', () => {
+  const { st, container } = mountAnalysisInstance();
+  calculateMatrix(st);
+  const table = container.querySelector('.analysis-matrix .matrix-result table.matrix-heatmap');
+  assert.ok(table, 'a heatmap table was rendered');
+  // Three numeric columns → a 3×3 body of cells (label/string is excluded).
+  const bodyRows = table.querySelectorAll('tbody tr');
+  assert.equal(bodyRows.length, 3, 'one row per numeric column');
+  assert.equal(bodyRows[0].querySelectorAll('td').length, 3, 'one cell per numeric column');
+  const result = getUiState(st).analysisResult;
+  assert.equal(result.type, 'matrix', 'matrix result stashed on uiState');
+  assert.deepEqual(result.columns, ['x', 'y', 'z'], 'numeric columns recorded');
+});
+
+test('calculateMatrix: warns when fewer than two numeric columns exist', () => {
+  const { st, container } = mountAnalysisInstance(
+    { x: att('int'), label: att('string') },
+    [[1, 'a'], [2, 'b']],
+  );
+  calculateMatrix(st);
+  const result = container.querySelector('.analysis-matrix .matrix-result');
+  assert.match(result.textContent, /need_2_matrix/, 'insufficient-columns message shown');
+  assert.equal(result.querySelectorAll('table').length, 0, 'no heatmap table built');
+});
+
+/* ------------------------------ clustering ------------------------------- */
+
+test('analysis scaffold: exposes the clustering config and canvas', () => {
+  const { container } = mountAnalysisInstance();
+  const clustering = container.querySelector('.view-analysis .analysis-clustering');
+  assert.ok(clustering, 'clustering sub-tab scaffold present');
+  assert.ok(clustering.querySelector('.tsne-clusters'), 'cluster-count input present');
+  assert.ok(clustering.querySelector('.tsne-perplexity'), 'perplexity input present');
+  assert.ok(clustering.querySelector('.tsne-iterations'), 'iterations input present');
+  assert.ok(clustering.querySelector('.btn-run-clustering'), 'run button present');
+  assert.ok(clustering.querySelector('.diagram-canvas'), 'diagram canvas present');
+});
+
+test('renderDiagram: draws one arc per node onto the stubbed context', () => {
+  const { st, container } = mountAnalysisInstance();
+  const canvas = container.querySelector('.diagram-canvas');
+  const { ctx, calls } = makeRecordingCtx();
+  canvas.getContext = () => ctx;
+  setDiagramNodes(st, [
+    { idx: 0, x: 20, y: 20, radius: 6, color: '#e41a1c', cluster: 0 },
+    { idx: 1, x: 60, y: 60, radius: 6, color: '#377eb8', cluster: 1 },
+  ]);
+  renderDiagram(st);
+  assert.equal(calls.clearRect, 1, 'canvas cleared once');
+  assert.ok(calls.arc >= 2, 'at least one arc drawn per node');
+});
+
+test('initDiagramView: renders the diagram and wires the canvas click handler', () => {
+  const { st, container } = mountAnalysisInstance();
+  const canvas = container.querySelector('.diagram-canvas');
+  const { ctx } = makeRecordingCtx();
+  canvas.getContext = () => ctx;
+  setDiagramNodes(st, []);
+  initDiagramView(st);
+  assert.equal(typeof canvas._diagramClickHandler, 'function',
+    'click handler attached to the canvas');
+  assert.ok(container.querySelector('.analysis-clustering .btn-run-clustering'),
+    'run-clustering button still present after rebinding');
+});
+
+/* ----------------------------- multivariate ------------------------------ */
+
+test('analysis scaffold: exposes the multivariate method and column selectors', () => {
+  const { container } = mountAnalysisInstance();
+  const mv = container.querySelector('.view-analysis .analysis-multivariate');
+  assert.ok(mv, 'multivariate sub-tab scaffold present');
+  assert.ok(mv.querySelector('.multivariate-method-select'), 'method select present');
+  assert.ok(mv.querySelector('.mv-col-checkboxes'), 'column checkbox host present');
+  assert.ok(mv.querySelector('.btn-run-multivariate'), 'run button present');
+  assert.ok(mv.querySelector('.multivariate-result'), 'result container present');
+});
+
+test('initMultivariateView: seeds the intro and builds a checkbox per numeric column', () => {
+  const { st, container } = mountAnalysisInstance();
+  initMultivariateView(st);
+  const mv = container.querySelector('.analysis-multivariate');
+  assert.match(mv.querySelector('.multivariate-result').textContent, /multivariate_intro/,
+    'intro placeholder shown');
+  const checkboxes = mv.querySelectorAll('.mv-col-checkboxes .mv-col-cb');
+  assert.equal(checkboxes.length, 3, 'one checkbox per numeric column (label excluded)');
+});
+
+test('updateMultivariateUI: canonical method reveals the X/Y dual selectors', () => {
+  const { st, container } = mountAnalysisInstance();
+  const mv = container.querySelector('.analysis-multivariate');
+  mv.querySelector('.multivariate-method-select').value = 'canonical';
+  updateMultivariateUI(st);
+  const dyn = mv.querySelector('.canonical-config-dynamic');
+  assert.ok(dyn, 'canonical config block injected');
+  assert.ok(dyn.querySelector('.canonical-x-select'), 'X predictor selector present');
+  assert.ok(dyn.querySelector('.canonical-y-select'), 'Y outcome selector present');
+  assert.equal(mv.querySelector('.pca-components-row').style.display, 'none',
+    'component-count row hidden for canonical');
+});
+
+test('updateMultivariateUI: manova method reveals the grouping selector', () => {
+  const { st, container } = mountAnalysisInstance();
+  const mv = container.querySelector('.analysis-multivariate');
+  mv.querySelector('.multivariate-method-select').value = 'manova';
+  updateMultivariateUI(st);
+  const dyn = mv.querySelector('.manova-config-dynamic');
+  assert.ok(dyn, 'manova config block injected');
+  const groupSelect = dyn.querySelector('.manova-group-select');
+  assert.ok(groupSelect, 'grouping selector present');
+  // The lone categorical column ("label") is offered as a grouping option.
+  const opts = Array.from(groupSelect.querySelectorAll('option')).map((o) => o.textContent);
+  assert.ok(opts.includes('label'), 'categorical column offered for grouping');
+});
+
+test('updateMultivariateUI: pca method shows the component-count row', () => {
+  const { st, container } = mountAnalysisInstance();
+  const mv = container.querySelector('.analysis-multivariate');
+  mv.querySelector('.multivariate-method-select').value = 'pca';
+  updateMultivariateUI(st);
+  assert.equal(mv.querySelector('.pca-components-row').style.display, 'flex',
+    'component-count row visible for pca');
+  assert.equal(mv.querySelectorAll('.canonical-config-dynamic, .manova-config-dynamic').length, 0,
+    'no method-specific config blocks for pca');
+});
