@@ -13,7 +13,7 @@ import { mountDeck } from './deck-engine.js';
 import { isCompleted, toggleCompleted } from './completion.js';
 import { launchExample } from './content-registry.js';
 import { openDeckEditor } from './deck-editor.js';
-import { deleteCustomDeck, setDeckShared, setDeckFavorite } from './custom-decks.js';
+import { deleteCustomDeck, setDeckShared, setDeckFavorite, markFavoritesSeen } from './custom-decks.js';
 import { isColleagueDeck } from './deck-source.js';
 
 /**
@@ -178,12 +178,26 @@ function buildFavoriteToggle(deck) {
  */
 function buildFavoriteCount(deck) {
   const count = Math.max(0, Math.round(Number(deck._favoriteCount) || 0));
+  const newCount = Math.max(0, Math.round(Number(deck._favoriteNew) || 0));
   const roster = Array.isArray(deck._favoriteRoster)
     ? deck._favoriteRoster.filter((u) => typeof u === 'string' && u.trim())
     : [];
   const wrap = el('div', 'mat-card__favorite-count', { 'data-testid': 'favorite-summary-' + deck.id });
   const key = count === 1 ? 'material.favorite.count_one' : 'material.favorite.count_other';
   const summaryText = tUI(key).replace('{n}', String(count));
+
+  // Builds the passive "new since you last looked" pill (owner-only). Returns
+  // null when there is nothing new to flag.
+  const buildNewMarker = () => {
+    if (newCount <= 0) return null;
+    const nKey = newCount === 1 ? 'material.favorite.new_one' : 'material.favorite.new_other';
+    return el('span', 'mat-card__favorite-new', {
+      'data-testid': 'favorite-new-' + deck.id,
+      title: tUI('material.favorite.new_label'),
+      'aria-label': tUI('material.favorite.new_label'),
+      text: tUI(nKey).replace('{n}', String(newCount)),
+    });
+  };
 
   // No roster to show (none starred yet, or the names weren't supplied): keep the
   // plain count line.
@@ -194,6 +208,8 @@ function buildFavoriteCount(deck) {
       'data-testid': 'favorite-summary-text-' + deck.id,
       text: summaryText,
     }));
+    const marker = buildNewMarker();
+    if (marker) row.append(marker);
     wrap.append(row);
     return wrap;
   }
@@ -210,6 +226,8 @@ function buildFavoriteCount(deck) {
     'data-testid': 'favorite-summary-text-' + deck.id,
     text: summaryText,
   }));
+  const marker = buildNewMarker();
+  if (marker) toggle.append(marker);
   const caret = el('span', 'mat-card__favorite-caret', { 'aria-hidden': 'true', text: '▸' });
   toggle.append(caret);
 
@@ -232,6 +250,12 @@ function buildFavoriteCount(deck) {
     caret.textContent = expanded ? '▸' : '▾';
     const label = expanded ? 'material.favorite.roster_show' : 'material.favorite.roster_hide';
     toggle.setAttribute('aria-label', tUI(label));
+    // Opening the roster counts as "seeing" it: clear the passive new-favorites
+    // signal (quietly, so this expanded card isn't torn down and re-collapsed).
+    if (!expanded && marker) {
+      marker.remove();
+      markFavoritesSeen(deck.id);
+    }
   });
   toggle.setAttribute('aria-label', tUI('material.favorite.roster_show'));
 

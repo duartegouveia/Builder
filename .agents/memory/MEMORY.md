@@ -32,6 +32,7 @@
 - [Validation report localization](validate-report-i18n.md) — harness pins window.currentLang; validator must set it per-request from payload language/idioma before any t()/tf() message, default pt.
 - [Deck card preview testing](deck-card-preview-testing.md) — material.js isn't node-importable (CSS imports); preview/thumbnail builders extracted to material/deck-card.js so they're unit-testable; mounted decks must be destroyed (exit button) to clear the engine's 1s timer or the test process hangs.
 - [Decks store needs Postgres](decks-store-postgres.md) — material-decks-server tests 500 with "relation decks does not exist" until `npm run db:push`; deck store moved from in-memory to Drizzle/Postgres.
+- [Deck owner-only runtime fields](deck-owner-only-runtime-fields.md) — owner-only signals (_favoriteRoster/_favoriteNew) must be deleted in BOTH saveDeck persist AND decorate's non-owner branch or they leak to colleagues.
 - [escapeHtml vs fake-dom](escapehtml-fake-dom.md) — escapeHtml round-trips textContent→innerHTML through a DOM node; fake-dom doesn't reflect it (returns ''), so extracted render modules must inject escapeHtml as a dep.
 - [Derived section inline-validation testing](derived-section-testing.md) — buildDerivedSectionImpl ctx-extraction for jsdom tests; empty formula stays silent inline (only save-time rejects).
 - [Demo rows use negative local ids](demo-row-local-ids.md) — generated demo rows get NEGATIVE numeric ids so the sync diff surfaces them as CREATEs; isLocalId ignores string "-1".

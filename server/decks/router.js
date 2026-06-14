@@ -8,7 +8,7 @@
  */
 
 import express from 'express';
-import { listDecks, saveDeck, deleteDeck, setDeckFavorite, resetDecksStorage } from './storage.js';
+import { listDecks, saveDeck, deleteDeck, setDeckFavorite, markFavoritesSeen, resetDecksStorage } from './storage.js';
 
 export function createDecksRouter() {
   const router = express.Router();
@@ -46,6 +46,20 @@ export function createDecksRouter() {
         return res.status(400).json({ ok: false, error: result.error || 'cannot_favorite' });
       }
       res.json({ ok: true, count: result.count, favorited: result.favorited });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'server_error' });
+    }
+  });
+
+  router.post('/:id/favorites/seen', async (req, res) => {
+    try {
+      const body = (req.body && typeof req.body === 'object') ? req.body : {};
+      const username = typeof body.username === 'string' ? body.username : '';
+      const result = await markFavoritesSeen(username, req.params.id);
+      if (!result.ok) {
+        return res.status(400).json({ ok: false, error: result.error || 'cannot_mark_seen' });
+      }
+      res.json({ ok: true });
     } catch (err) {
       res.status(500).json({ ok: false, error: 'server_error' });
     }

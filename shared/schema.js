@@ -37,6 +37,24 @@ export const decks = pgTable("decks", {
 export const deckFavorites = pgTable("deck_favorites", {
   deckId: text("deck_id").notNull(),
   username: text("username").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().default(0),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.deckId, t.username] }),
+}));
+
+/**
+ * Per-owner "seen" marker for a shared deck's favorites. One row per
+ * (deck, owner): `seenAt` is the epoch (ms) when the deck's owner last looked at
+ * the roster of who favorited it. The owner sees a "new" signal for any favorite
+ * created after this timestamp (or for every favorite when no row exists yet);
+ * the signal clears when the owner opens the roster. Kept as its own table — not
+ * a field on the deck — so it survives the owner re-saving the deck and mirrors
+ * how `deck_favorites` is isolated. See server/decks/storage.js.
+ */
+export const deckFavoriteSeen = pgTable("deck_favorite_seen", {
+  deckId: text("deck_id").notNull(),
+  username: text("username").notNull(),
+  seenAt: bigint("seen_at", { mode: "number" }).notNull().default(0),
 }, (t) => ({
   pk: primaryKey({ columns: [t.deckId, t.username] }),
 }));

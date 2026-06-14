@@ -92,6 +92,15 @@ async function favorite(base, username, id, fav) {
   return { status: res.status, body: await res.json() };
 }
 
+async function markSeen(base, username, id) {
+  const res = await fetch(base + '/api/decks/' + encodeURIComponent(id) + '/favorites/seen', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
 test('decks router: posted deck is persisted and returned on a later GET', async () => {
   const { server, base } = await startServer();
   try {
@@ -330,6 +339,132 @@ test('favorites: an owner re-saving the deck preserves existing stars', async ()
     const anaDecks = await list(base, 'ana');
     assert.equal(anaDecks[0].title.pt, 'V2');
     assert.equal(anaDecks[0]._favoriteCount, 1, 'stars survive a re-save');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: the owner sees a "new" signal for colleague favorites until they look', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+    await favorite(base, 'cyd', 'shared1', true);
+
+    // Both colleague stars are new to the owner who has never opened the roster.
+    let anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 2, 'all colleague favorites are new at first');
+
+    // The owner looks at the roster — the signal clears.
+    const seen = await markSeen(base, 'ana', 'shared1');
+    assert.equal(seen.status, 200);
+    assert.equal(seen.body.ok, true);
+    anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 0, 'signal clears once seen');
+    assert.equal(anaDecks[0]._favoriteCount, 2, 'the count itself is unchanged');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: a star arriving after the owner looked is flagged new again', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+    await markSeen(base, 'ana', 'shared1');
+
+    // Time passes; markSeen stamps "now", so a later star must read as new. Guard
+    // against same-millisecond flakiness by spacing the next favorite a tick out.
+    await new Promise((r) => setTimeout(r, 5));
+    await favorite(base, 'cyd', 'shared1', true);
+
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 1, 'only the star after the last look is new');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: the owner\'s own star never counts as a new signal', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'ana', 'shared1', true); // owner stars her own deck
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 0, 'your own star is not a notification');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: colleagues never receive the new signal, only the owner', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'cyd', 'shared1', true);
+    const beoDecks = await list(base, 'beo');
+    assert.equal(beoDecks[0]._favoriteNew, undefined, 'colleagues get no new-favorites signal');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: only the owner may mark the roster seen', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+
+    const attempt = await markSeen(base, 'beo', 'shared1');
+    assert.equal(attempt.status, 400);
+    assert.equal(attempt.body.ok, false);
+    assert.equal(attempt.body.error, 'not_owner');
+
+    // The owner's signal is untouched by the rejected attempt.
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 1);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: re-saving a deck with the owner-only signal present never leaks it to colleagues', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+
+    // Simulate an owner whose client cache carries the runtime-only owner signals,
+    // then re-saves the deck (e.g. an edit). These must be stripped on persist.
+    await post(base, 'ana', makeDeck('shared1', {
+      _shared: true,
+      _favoriteNew: 5,
+      _favoriteRoster: ['beo'],
+    }));
+
+    const cydDecks = await list(base, 'cyd');
+    assert.equal(cydDecks[0]._favoriteNew, undefined, 'colleague never receives the new-favorites signal');
+    assert.equal(cydDecks[0]._favoriteRoster, undefined, 'colleague never receives the favorite roster');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('favorites: deleting a deck clears the seen marker (no stale signal on re-create)', async () => {
+  const { server, base } = await startServer();
+  try {
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'beo', 'shared1', true);
+    await markSeen(base, 'ana', 'shared1');
+    await del(base, 'ana', 'shared1');
+
+    // Re-create the same id and a fresh star; it must read as new (the old seen
+    // marker must not survive to suppress it).
+    await post(base, 'ana', makeDeck('shared1', { _shared: true }));
+    await favorite(base, 'cyd', 'shared1', true);
+    const anaDecks = await list(base, 'ana');
+    assert.equal(anaDecks[0]._favoriteNew, 1, 'a re-created deck starts with no stale seen marker');
   } finally {
     await stopServer(server);
   }

@@ -276,6 +276,46 @@ test('the "most favorited" flag never adds a badge to built-in or owned decks', 
   assert.equal(owned.classList.contains('is-most-favorited'), false);
 });
 
+test('an owner shared deck with new colleague favorites shows a "new" marker', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 3;
+  shared._favoriteRoster = ['beo', 'cyd', 'dev'];
+  shared._favoriteNew = 2;
+  const card = buildDeckCard(shared);
+
+  const marker = card.querySelector('[data-testid="favorite-new-deck-mine"]');
+  assert.ok(marker, 'new-favorites marker present when there are unseen stars');
+  assert.match(marker.textContent, /2/, 'marker shows how many are new');
+});
+
+test('opening the roster clears the "new" marker', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 2;
+  shared._favoriteRoster = ['beo', 'cyd'];
+  shared._favoriteNew = 2;
+  const card = buildDeckCard(shared);
+
+  const toggle = card.querySelector('[data-testid="button-favorite-roster-deck-mine"]');
+  assert.ok(card.querySelector('[data-testid="favorite-new-deck-mine"]'), 'marker present before opening');
+
+  // Expanding the roster counts as "seeing" it.
+  toggle.dispatchEvent(new card.ownerDocument.defaultView.Event('click'));
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'roster expands');
+  assert.equal(card.querySelector('[data-testid="favorite-new-deck-mine"]'), null, 'marker cleared after opening');
+});
+
+test('an owner shared deck with no new favorites shows no marker', () => {
+  const shared = makeOwnedCustomDeck();
+  shared._shared = true;
+  shared._favoriteCount = 2;
+  shared._favoriteRoster = ['beo', 'cyd'];
+  // No _favoriteNew → no marker.
+  const card = buildDeckCard(shared);
+  assert.equal(card.querySelector('[data-testid="favorite-new-deck-mine"]'), null);
+});
+
 test('an owner shared deck with no roster keeps the plain count line', () => {
   const shared = makeOwnedCustomDeck();
   shared._shared = true;

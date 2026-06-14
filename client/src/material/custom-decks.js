@@ -173,6 +173,12 @@ export function normalizeDeck(raw) {
   const favCount = Number(raw._favoriteCount);
   if (Number.isFinite(favCount) && favCount > 0) deck._favoriteCount = Math.round(favCount);
   if (raw._favorited === true) deck._favorited = true;
+  // Owner-only "new since last seen" signal: how many colleague favorites
+  // arrived since the owner last opened the roster. Preserved so the cache can
+  // render the passive "new" marker without a server round-trip; cleared once
+  // the owner looks (see markFavoritesSeen). Colleague decks never receive it.
+  const favNew = Number(raw._favoriteNew);
+  if (Number.isFinite(favNew) && favNew > 0) deck._favoriteNew = Math.round(favNew);
   // Owner-only roster of teacher usernames who starred the deck (runtime-only
   // projection from the server). Kept so the cache can render the "who favorited
   // it" list without a server round-trip. Colleague decks never receive it.
@@ -261,6 +267,19 @@ function persist(decks) {
   notify();
 }
 
+/**
+ * Persists without notifying listeners. Used when clearing the owner's passive
+ * "new favorites" signal as they expand the roster: a re-render would collapse
+ * the list they just opened, so we update the cache quietly and let the marker
+ * disappear on the next natural render.
+ * @param {object[]} decks
+ */
+function persistSilent(decks) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+  } catch (_) { /* ignore */ }
+}
+
 /** Current user the decks belong to (mirrors the lesson-progress convention). */
 function getUsername() {
   try {
@@ -314,6 +333,24 @@ function pushFavoriteToServer(id, favorite) {
       })
       .catch(() => {});
   } catch (_) { /* offline: optimistic cache stands */ }
+}
+
+/**
+ * Tells the server the owner has just looked at a deck's favorite roster, so the
+ * "new favorites" signal clears server-side too (the cache was already cleared
+ * optimistically). Fire-and-forget — offline simply leaves the marker to clear
+ * on the next successful call.
+ * @param {string} id
+ */
+function pushFavoritesSeenToServer(id) {
+  if (!canFetch()) return;
+  try {
+    fetch('/api/decks/' + encodeURIComponent(id) + '/favorites/seen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: getUsername() }),
+    }).catch(() => {});
+  } catch (_) { /* offline: optimistic clear stands */ }
 }
 
 /** Writes a favorite count/flag onto a deck, dropping zero/false to stay tidy. */
@@ -442,6 +479,26 @@ export function setDeckFavorite(id, favorite) {
   applyFavoriteState(deck, count, !!favorite);
   persist(decks);
   pushFavoriteToServer(id, !!favorite);
+  return deck;
+}
+
+/**
+ * Clears the owner's passive "new favorites" signal for a deck — called when the
+ * owner opens the favorite roster. Updates the cache quietly (no re-render, so
+ * the roster they just expanded stays open) and tells the server so the signal
+ * doesn't reappear on the next sync.
+ * @param {string} id
+ * @returns {object|null} The updated cached deck, or null when the id is unknown.
+ */
+export function markFavoritesSeen(id) {
+  const decks = getCustomDecks();
+  const idx = decks.findIndex((d) => d.id === id);
+  if (idx < 0) return null;
+  const deck = decks[idx];
+  if (!deck._favoriteNew) return deck; // nothing new to clear
+  delete deck._favoriteNew;
+  persistSilent(decks);
+  pushFavoritesSeenToServer(id);
   return deck;
 }
 

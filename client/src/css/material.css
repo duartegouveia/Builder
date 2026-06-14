@@ -463,6 +463,20 @@ button.mat-card__favorite-count-row:hover { color: var(--text-primary); }
   line-height: 1;
 }
 
+/* Passive "new since you last looked" pill (owner-only). */
+.mat-card__favorite-new {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full, 999px);
+  font-size: 0.85em;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  color: var(--surface-1, #fff);
+  background: var(--amber-500, var(--amber-300, #d97706));
+}
+
 /* The expandable roster of teacher usernames who starred the deck. */
 .mat-card__favorite-roster {
   list-style: none;

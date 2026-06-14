@@ -19,7 +19,7 @@
 
 import { eq, and, inArray } from "drizzle-orm";
 import { db } from "../db.js";
-import { decks, deckFavorites } from "../../shared/schema.js";
+import { decks, deckFavorites, deckFavoriteSeen } from "../../shared/schema.js";
 
 const SCHEMA_VERSION = 1;
 
@@ -53,9 +53,14 @@ function isValidDeck(deck) {
  * material. The roster is owner-only — a colleague never learns who else starred
  * a shared deck. The favorite fields are runtime-only projections of the
  * `deck_favorites` table, never persisted into `data`.
+ *
+ * When the viewer owns the deck they also receive `_favoriteNew`: how many
+ * colleague favorites have arrived since they last opened the roster (a passive
+ * "new" signal). It is computed against the owner's `deck_favorite_seen` marker
+ * and clears once they look — see {@link markFavoritesSeen}.
  * @param {{data: object, owner: string}} rec
  * @param {string} viewer
- * @param {{count?: number, mine?: boolean, users?: string[]}} [fav]
+ * @param {{count?: number, mine?: boolean, users?: string[], newCount?: number}} [fav]
  * @returns {object}
  */
 function decorate(rec, viewer, fav) {
@@ -67,20 +72,35 @@ function decorate(rec, viewer, fav) {
     _favoriteCount: (fav && fav.count) || 0,
     _favorited: !!(fav && fav.mine),
   });
-  // Privacy: only the deck's owner sees the roster of who favorited it.
-  if (owned) deck._favoriteRoster = (fav && fav.users) ? fav.users.slice() : [];
+  // Privacy: only the deck's owner sees the roster of who favorited it, and the
+  // owner-only "new since last seen" signal.
+  if (owned) {
+    deck._favoriteRoster = (fav && fav.users) ? fav.users.slice() : [];
+    deck._favoriteNew = (fav && fav.newCount) || 0;
+  } else {
+    // Defensive: these are owner-only signals. Strip any value that may have
+    // leaked into the persisted record so colleagues never receive them.
+    delete deck._favoriteRoster;
+    delete deck._favoriteNew;
+  }
   return deck;
 }
 
 /**
  * Aggregates the favorites for a set of deck ids into a lookup of
- * `{ count, mine, users }` per id, where `mine` is whether `viewer` favorited it
- * and `users` is the sorted list of every teacher who did.
+ * `{ count, mine, users, newCount }` per id, where `mine` is whether `viewer`
+ * favorited it, `users` is the sorted list of every teacher who did, and
+ * `newCount` is how many *colleague* favorites (i.e. not the viewer's own) were
+ * created after the viewer last opened that deck's roster. `seenByDeck` maps a
+ * deck id to the viewer's `seenAt` epoch (0/absent = never looked, so every
+ * colleague favorite is new). `newCount` is only meaningful for decks the viewer
+ * owns; callers that don't care may omit `seenByDeck`.
  * @param {string[]} ids
  * @param {string} viewer
- * @returns {Promise<Map<string, {count:number, mine:boolean, users:string[]}>>}
+ * @param {Map<string, number>} [seenByDeck]
+ * @returns {Promise<Map<string, {count:number, mine:boolean, users:string[], newCount:number}>>}
  */
-async function favoritesFor(ids, viewer) {
+async function favoritesFor(ids, viewer, seenByDeck) {
   const byId = new Map();
   if (!ids.length) return byId;
   const favRows = await db
@@ -88,16 +108,41 @@ async function favoritesFor(ids, viewer) {
     .from(deckFavorites)
     .where(inArray(deckFavorites.deckId, ids));
   for (const f of favRows) {
-    const entry = byId.get(f.deckId) || { count: 0, mine: false, users: [] };
+    const entry = byId.get(f.deckId) || { count: 0, mine: false, users: [], newCount: 0, _rows: [] };
     entry.count += 1;
     entry.users.push(f.username);
+    entry._rows.push(f);
     if (f.username === viewer) entry.mine = true;
     byId.set(f.deckId, entry);
   }
-  // Stable, alphabetical roster so the owner-facing list is deterministic.
-  for (const entry of byId.values()) {
+  for (const [id, entry] of byId.entries()) {
+    // Stable, alphabetical roster so the owner-facing list is deterministic.
     entry.users.sort((a, b) => a.localeCompare(b));
+    const seenAt = (seenByDeck && seenByDeck.get(id)) || 0;
+    entry.newCount = entry._rows.filter(
+      (f) => f.username !== viewer && (Number(f.createdAt) || 0) > seenAt,
+    ).length;
+    delete entry._rows;
   }
+  return byId;
+}
+
+/**
+ * Reads the viewer's "seen" markers for a set of deck ids into a `{deckId →
+ * seenAt}` map. A missing entry means the viewer has never opened that deck's
+ * favorite roster, so every favorite counts as new.
+ * @param {string[]} ids
+ * @param {string} viewer
+ * @returns {Promise<Map<string, number>>}
+ */
+async function seenFor(ids, viewer) {
+  const byId = new Map();
+  if (!ids.length || !viewer) return byId;
+  const rows = await db
+    .select()
+    .from(deckFavoriteSeen)
+    .where(and(inArray(deckFavoriteSeen.deckId, ids), eq(deckFavoriteSeen.username, viewer)));
+  for (const r of rows) byId.set(r.deckId, Number(r.seenAt) || 0);
   return byId;
 }
 
@@ -112,7 +157,9 @@ export async function listDecks(username) {
   const visible = rows.filter(
     (rec) => rec.owner === viewer || (rec.data && rec.data._shared === true),
   );
-  const favs = await favoritesFor(visible.map((r) => r.id), viewer);
+  const ids = visible.map((r) => r.id);
+  const seen = await seenFor(ids, viewer);
+  const favs = await favoritesFor(ids, viewer, seen);
   return visible.map((rec) => decorate(rec, viewer, favs.get(rec.id)));
 }
 
@@ -141,7 +188,7 @@ export async function setDeckFavorite(username, id, favorite) {
   if (favorite) {
     await db
       .insert(deckFavorites)
-      .values({ deckId: id, username: user })
+      .values({ deckId: id, username: user, createdAt: Date.now() })
       .onConflictDoNothing();
   } else {
     await db
@@ -177,6 +224,7 @@ export async function saveDeck(username, deck) {
   delete stored._favoriteCount; // runtime-only projection of deck_favorites
   delete stored._favorited; // runtime-only, per-viewer favorite state
   delete stored._favoriteRoster; // runtime-only, owner-only roster projection
+  delete stored._favoriteNew; // runtime-only, owner-only "new since last seen" signal
 
   const now = Date.now();
   await db
@@ -204,11 +252,41 @@ export async function deleteDeck(username, id) {
     .where(and(eq(decks.id, id), eq(decks.owner, owner)))
     .returning({ id: decks.id });
   if (removed.length > 0) {
-    // The deck is gone — drop the orphaned favorites so a re-created id never
-    // inherits a stale star count.
+    // The deck is gone — drop the orphaned favorites and the owner's "seen"
+    // marker so a re-created id never inherits a stale count or signal.
     await db.delete(deckFavorites).where(eq(deckFavorites.deckId, id));
+    await db.delete(deckFavoriteSeen).where(eq(deckFavoriteSeen.deckId, id));
   }
   return removed.length > 0;
+}
+
+/**
+ * Records that the owner of deck `id` has just looked at its favorite roster,
+ * clearing the "new" signal for any favorites that arrived before now. Only the
+ * deck's owner may mark it seen. Idempotent — it upserts the marker to the
+ * current time.
+ * @param {string} username
+ * @param {string} id
+ * @returns {Promise<{ok:boolean, error?:string}>}
+ */
+export async function markFavoritesSeen(username, id) {
+  const user = normalizeUsername(username);
+  if (!user) return { ok: false, error: 'no_user' };
+  if (typeof id !== 'string' || !id) return { ok: false, error: 'no_deck' };
+
+  const rows = await db.select().from(decks).where(eq(decks.id, id));
+  const rec = rows[0];
+  if (!rec || rec.owner !== user) return { ok: false, error: 'not_owner' };
+
+  const now = Date.now();
+  await db
+    .insert(deckFavoriteSeen)
+    .values({ deckId: id, username: user, seenAt: now })
+    .onConflictDoUpdate({
+      target: [deckFavoriteSeen.deckId, deckFavoriteSeen.username],
+      set: { seenAt: now },
+    });
+  return { ok: true };
 }
 
 /** Test/debug helper: wipes all deck state. Refused in production. */
@@ -216,6 +294,7 @@ export async function resetDecksStorage() {
   if (process.env.NODE_ENV === 'production') return;
   await db.delete(decks);
   await db.delete(deckFavorites);
+  await db.delete(deckFavoriteSeen);
 }
 
 export { SCHEMA_VERSION };
