@@ -46,6 +46,81 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/**
+ * localStorage key under which every timeline's last view state is kept, keyed
+ * by `relation\u0000record\u0000attribute`. Persists the zoom window, the
+ * hidden-layer set and the time-travel instant so reopening a record's view
+ * dialog returns to exactly where the user left the timeline.
+ */
+const TL_VIEW_STORAGE_KEY = 'relbuilder_tl_view_v1';
+
+/**
+ * Builds the per-datapot storage key. `null` when there is no usable record /
+ * attribute (in which case persistence is skipped).
+ *
+ * @param {Object} ctx  Timeline ctx (`relation`, `record`, `attribute`).
+ * @returns {string|null}
+ */
+function viewStateKey(ctx) {
+  if (!ctx || ctx.record == null || ctx.attribute == null) return null;
+  const rel = ctx.relation != null ? String(ctx.relation) : 'relation';
+  return rel + '\u0000' + String(ctx.record) + '\u0000' + String(ctx.attribute);
+}
+
+/**
+ * Reads the persisted view state for one datapot, or `null` when none is
+ * stored / storage is unavailable. Returns a plain object whose
+ * `hiddenLayers` is a `Set`.
+ *
+ * @param {string|null} key
+ * @returns {{viewRange:?{sinceN:number,untilN:number},hiddenLayers:Set,asOf:?number}|null}
+ */
+function loadViewState(key) {
+  if (!key || typeof localStorage === 'undefined') return null;
+  let store;
+  try {
+    const raw = localStorage.getItem(TL_VIEW_STORAGE_KEY);
+    if (!raw) return null;
+    store = JSON.parse(raw);
+  } catch (_) { return null; }
+  const saved = store && store[key];
+  if (!saved || typeof saved !== 'object') return null;
+  let viewRange = null;
+  if (saved.viewRange &&
+      Number.isFinite(saved.viewRange.sinceN) &&
+      Number.isFinite(saved.viewRange.untilN) &&
+      saved.viewRange.untilN > saved.viewRange.sinceN) {
+    viewRange = { sinceN: saved.viewRange.sinceN, untilN: saved.viewRange.untilN };
+  }
+  const hiddenLayers = new Set(Array.isArray(saved.hiddenLayers) ? saved.hiddenLayers : []);
+  const asOf = Number.isFinite(saved.asOf) ? saved.asOf : null;
+  return { viewRange, hiddenLayers, asOf };
+}
+
+/**
+ * Persists the current view state for one datapot. The transient `selected`
+ * field is never stored. Silently no-ops when storage is unavailable.
+ *
+ * @param {string|null} key
+ * @param {{viewRange:?Object,hiddenLayers:Set,asOf:?number}} view
+ */
+function saveViewState(key, view) {
+  if (!key || typeof localStorage === 'undefined') return;
+  let store = {};
+  try {
+    const raw = localStorage.getItem(TL_VIEW_STORAGE_KEY);
+    if (raw) store = JSON.parse(raw) || {};
+  } catch (_) { store = {}; }
+  store[key] = {
+    viewRange: view.viewRange
+      ? { sinceN: view.viewRange.sinceN, untilN: view.viewRange.untilN }
+      : null,
+    hiddenLayers: Array.from(view.hiddenLayers || []),
+    asOf: view.asOf != null ? view.asOf : null
+  };
+  try { localStorage.setItem(TL_VIEW_STORAGE_KEY, JSON.stringify(store)); } catch (_) { /* ignore */ }
+}
+
 /** One day in milliseconds — the default half-window when no finite bounds. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_MS = 60 * 1000;
@@ -382,12 +457,19 @@ export function renderDatapotTimeline(container, ctx) {
   if (!container || !ctx || !ctx.log) return;
   const { log, record, attribute } = ctx;
 
+  const storageKey = viewStateKey(ctx);
+  const restored = loadViewState(storageKey);
   const view = {
-    viewRange: null,        // null = auto-fit; else { sinceN, untilN }
-    hiddenLayers: new Set(),
-    asOf: null,             // null = live; else numeric instant (ms)
-    selected: null          // { layerKey, segIdx } currently expanded
+    viewRange: restored ? restored.viewRange : null,   // null = auto-fit; else { sinceN, untilN }
+    hiddenLayers: restored ? restored.hiddenLayers : new Set(),
+    asOf: restored ? restored.asOf : null,             // null = live; else numeric instant (ms)
+    selected: null          // { layerKey, segIdx } currently expanded — never persisted
   };
+
+  /** Persists the current zoom / hidden-layer / time-travel state. */
+  function persistView() {
+    saveViewState(storageKey, view);
+  }
 
   function currentModel() {
     return buildTimelineModel(log, record, attribute, {
@@ -828,6 +910,10 @@ export function renderDatapotTimeline(container, ctx) {
       else if (act === 'live') btn.addEventListener('click', () => { view.asOf = null; render(); });
       else if (act === 'close-details') btn.addEventListener('click', () => { view.selected = null; render(); });
     });
+
+    // Persist the zoom / hidden-layer / time-travel window so reopening this
+    // record+attribute restores exactly where the user left off.
+    persistView();
   }
 
   render();

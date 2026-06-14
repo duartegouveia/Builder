@@ -22,3 +22,12 @@ timeline suppresses the slider. To test time travel, record the ops then mutate
 `op.atime` on the returned ops (via `opsForDatapot`) to distinct values before rendering.
 **How to apply:** any test that needs distinct atimes (slider, as_of cuts, validity over
 time) must patch atime post-insert; you cannot pass it in.
+
+**Gotcha 3 — renderDatapotTimeline persists its view state to localStorage now.**
+The zoom window / hidden-layer set / time-travel instant are saved (keyed by
+`relation\u0000record\u0000attribute`, ctx.relation defaults to `'relation'`) on every
+render and restored on the next open. For DOM tests this means: (a) construct JSDOM with
+`{ url: 'http://localhost/' }` or localStorage throws `SecurityError: opaque origin`, set
+`global.localStorage = dom.window.localStorage`; (b) add a `beforeEach(localStorage.clear)`
+or persisted state from one test leaks into the next that reuses the same record+attribute
+(silently restores a stale zoom and drops segments out of view).

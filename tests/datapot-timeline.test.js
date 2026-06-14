@@ -11,7 +11,7 @@
  * `hasTimelineData` are also locked in.
  */
 
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { JSDOM } from 'jsdom';
@@ -241,11 +241,18 @@ test('buildTimelineModel: empty datapot yields a valid domain and no data', () =
  * into a fresh container so view state never leaks between cases.
  * ========================================================================== */
 
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>',
+  { url: 'http://localhost/' });
 global.window = dom.window;
 global.document = dom.window.document;
 global.Node = dom.window.Node;
 global.HTMLElement = dom.window.HTMLElement;
+global.localStorage = dom.window.localStorage;
+
+// renderDatapotTimeline now persists each timeline's zoom/hidden-layer/
+// time-travel window to localStorage keyed by record+attribute. Clear it
+// between tests so persisted state from one case never leaks into the next.
+beforeEach(() => { try { localStorage.clear(); } catch (_) { /* ignore */ } });
 
 /** A fresh, attached container to render a timeline into. */
 function freshContainer() {
@@ -530,6 +537,72 @@ test('renderDatapotTimeline: pan shifts the axis window without changing its spa
   assert.ok(Date.parse(after.replace(' ', 'T') + ':00Z') >
             Date.parse(before.replace(' ', 'T') + ':00Z'),
     'left edge advances');
+});
+
+/* --------------------------- view-state persistence ---------------------- */
+
+test('renderDatapotTimeline: restores the last zoom window when reopened for the same record+attribute', () => {
+  localStorage.clear();
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const ctx = { log, record: 1, attribute: 'status', relation: 'R' };
+  const spanMs = (container) => {
+    const ticks = Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+      .map(t => t.textContent);
+    return Date.parse(ticks[2].replace(' ', 'T') + ':00Z') -
+           Date.parse(ticks[0].replace(' ', 'T') + ':00Z');
+  };
+
+  // First open: zoom in, capturing the resulting (narrower) span.
+  const first = freshContainer();
+  renderDatapotTimeline(first, ctx);
+  const original = spanMs(first);
+  first.querySelector('[data-testid="button-tl-zoom-in"]').click();
+  const zoomed = spanMs(first);
+  assert.ok(zoomed < original, 'zoom-in narrows the span');
+
+  // Reopen (fresh container, same ctx): the narrowed window is restored.
+  const second = freshContainer();
+  renderDatapotTimeline(second, ctx);
+  assert.equal(spanMs(second), zoomed, 'reopening restores the last zoom window');
+
+  // Fit clears the persisted window so the next reopen auto-fits again.
+  second.querySelector('[data-testid="button-tl-fit"]').click();
+  const third = freshContainer();
+  renderDatapotTimeline(third, ctx);
+  assert.equal(spanMs(third), original, 'after Fit, reopening auto-fits again');
+  localStorage.clear();
+});
+
+test('renderDatapotTimeline: restored zoom is scoped per record+attribute', () => {
+  localStorage.clear();
+  const log = createOpLog();
+  setInterval(log, 1, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 1, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+  setInterval(log, 2, 'status', 'open',   '2024-01-01T00:00:00Z', '2024-02-01T00:00:00Z');
+  setInterval(log, 2, 'status', 'closed', '2024-02-01T00:00:00Z', '2024-03-01T00:00:00Z');
+
+  const spanMs = (container) => {
+    const ticks = Array.from(container.querySelectorAll('.datapot-tl-axis-tick'))
+      .map(t => t.textContent);
+    return Date.parse(ticks[2].replace(' ', 'T') + ':00Z') -
+           Date.parse(ticks[0].replace(' ', 'T') + ':00Z');
+  };
+
+  // Zoom record 1; record 2 must stay at its own auto-fit.
+  const c1 = freshContainer();
+  renderDatapotTimeline(c1, { log, record: 1, attribute: 'status', relation: 'R' });
+  const fit = spanMs(c1);
+  c1.querySelector('[data-testid="button-tl-zoom-in"]').click();
+  const zoomed1 = spanMs(c1);
+
+  const c2 = freshContainer();
+  renderDatapotTimeline(c2, { log, record: 2, attribute: 'status', relation: 'R' });
+  assert.equal(spanMs(c2), fit, 'record 2 keeps its own auto-fit, unaffected by record 1');
+  assert.ok(zoomed1 < fit, 'record 1 was indeed zoomed');
+  localStorage.clear();
 });
 
 /* --------------------------- zoom-to span / range ------------------------ */
