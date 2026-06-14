@@ -148,6 +148,26 @@ export function wireThousandsSepInput(doc) {
 }
 
 /**
+ * Wires the Preferences user (actor) input to `window.currentUser` and
+ * localStorage. Reflects the current value on startup and persists the choice
+ * under `relation_user` on change. This actor is used across the DataPot
+ * epistemic layer, so silent loss of persistence must be guarded against.
+ * Safe to call when the input is absent (no-op).
+ * @param {Document} [doc=document] - Document to query (injectable for tests).
+ */
+export function wireUserInput(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  var userInput = d.getElementById('user-input');
+  if (!userInput) return;
+  userInput.value = window.currentUser || '';
+  userInput.addEventListener('change', function() {
+    window.currentUser = userInput.value;
+    localStorage.setItem('relation_user', userInput.value);
+  });
+}
+
+/**
  * Wires the Preferences UTC timezone selector. Populates its options from
  * UTC_OFFSETS, pre-selecting the entry matching `window.currentUserUTC`, then
  * persists the choice under `relation_utc` and updates `window.currentUserUTC`
@@ -233,14 +253,7 @@ export function init() {
     });
   }
 
-  var userInput = document.getElementById('user-input');
-  if (userInput) {
-    userInput.value = window.currentUser || '';
-    userInput.addEventListener('change', function() {
-      window.currentUser = userInput.value;
-      localStorage.setItem('relation_user', userInput.value);
-    });
-  }
+  wireUserInput(document);
 
   wireDecimalSepInput(document);
   wireThousandsSepInput(document);

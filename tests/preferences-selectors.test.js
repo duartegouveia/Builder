@@ -27,6 +27,7 @@ import {
   wireDecimalSepInput,
   wireThousandsSepInput,
   wireUtcSelector,
+  wireUserInput,
 } from '../client/src/app-init.js';
 
 /* ------------------------------------------------------------------ *
@@ -285,6 +286,56 @@ test('utc: changing the selector persists and updates window.currentUserUTC', ()
 
     assert.equal(globalThis.window.currentUserUTC, -5);
     assert.equal(store.get('relation_utc'), '-5');
+  } finally {
+    cleanup();
+  }
+});
+
+/* ============================== user input ============================== */
+
+function mountUser() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <input id="user-input" data-testid="input-user" />
+  </body></html>`);
+}
+
+test('user: on startup the input reflects window.currentUser', () => {
+  installLocalStorage({});
+  installWindow({ currentUser: 'alice' });
+  const dom = mountUser();
+  try {
+    wireUserInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('user-input').value, 'alice');
+  } finally {
+    cleanup();
+  }
+});
+
+test('user: an absent window.currentUser leaves the input empty on startup', () => {
+  installLocalStorage({});
+  installWindow({});
+  const dom = mountUser();
+  try {
+    wireUserInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('user-input').value, '');
+  } finally {
+    cleanup();
+  }
+});
+
+test('user: changing the input persists and updates window.currentUser', () => {
+  const store = installLocalStorage({});
+  installWindow({ currentUser: 'alice' });
+  const dom = mountUser();
+  try {
+    wireUserInput(dom.window.document);
+    const input = dom.window.document.getElementById('user-input');
+
+    input.value = 'bob';
+    fireChange(dom, input);
+
+    assert.equal(globalThis.window.currentUser, 'bob');
+    assert.equal(store.get('relation_user'), 'bob');
   } finally {
     cleanup();
   }
