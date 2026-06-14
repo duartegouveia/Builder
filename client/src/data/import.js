@@ -1944,6 +1944,7 @@ export function showImportDialog(st) {
     const columnNames = [
       t('relation.import.failures_csv_row'),
       t('relation.import.failures_csv_reason'),
+      t('relation.import.failures_csv_level'),
       t('relation.import.failures_csv_column'),
       ...srcHeaders,
     ];
@@ -1951,7 +1952,15 @@ export function showImportDialog(st) {
       // Prefer the failure's own (possibly inline-edited) source row; fall back
       // to the originally parsed row when no edited copy is available.
       const original = (Array.isArray(f.srcRow) ? f.srcRow : srcRows[f.index - 1]) || [];
-      return [f.index, reasonText(f), columnDisplayName(st, f.column), ...srcHeaders.map((_, i) => original[i])];
+      // Mirror the on-screen badge: a failure with no per-field flag is a
+      // whole-row problem (uniqueness/cross-field/match), otherwise it's a
+      // field-level problem. Reuse `collectFailureMessages` + the same
+      // `byCol.size === 0` signal renderReview uses for the badge.
+      const { byCol } = collectFailureMessages(f, reasonText);
+      const levelLabel = byCol.size === 0
+        ? t('relation.import.row_level_badge')
+        : t('relation.import.field_level_badge');
+      return [f.index, reasonText(f), levelLabel, columnDisplayName(st, f.column), ...srcHeaders.map((_, i) => original[i])];
     });
     const csv = exportToCSV(items, columnNames);
     const relName = (st.relation && st.relation.name) ? st.relation.name : 'import';
