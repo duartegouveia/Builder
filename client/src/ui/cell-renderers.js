@@ -1847,6 +1847,16 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   // parentSt.relation.items (parentRowIdx === -1), so fall back to the live
   // `parentRow` reference threaded through the parent-association metadata.
   const parentRow = (parentRowIdx >= 0 ? parentSt.relation.items[parentRowIdx] : null) || pa.parentRow;
+
+  // Mirror the single-select cyclic-parent guard for bulk (mode='many')
+  // selections: drop any chosen id that would make the parent row its own
+  // ancestor/descendant. Each rejected id raises the same error toast, while
+  // the remaining valid ids still commit. For non-hierarchy columns the guard
+  // is a no-op, so this leaves ordinary multi-select associations untouched.
+  newSelectedIds = newSelectedIds.filter(
+    id => guardAssocHierarchyCycle(parentSt, parentColIdx, parentRow, String(id))
+  );
+
   let assocRelation = parentRow[parentColIdx];
   if (!assocRelation || !assocRelation.pot) {
     assocRelation = createEmptyAssociationRelation();

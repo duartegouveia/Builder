@@ -32,6 +32,7 @@ const {
   setCellRendererDeps,
   openAssociationSelect,
   performAssocAdd,
+  rebuildAssociations,
 } = await import('../client/src/ui/cell-renderers.js');
 
 /* ------------------------------------------------------------------ *
@@ -235,4 +236,72 @@ test('performAssocAdd: valid parent choice commits (writes association, no error
   assert.equal(parentFkOf(row), '4', 'valid choice must write the new parent association');
   assert.equal(toasts.filter((x) => x.type === 'error').length, 0,
     'no error toast on a valid choice');
+});
+
+/* ===================================================================== *
+ * 3. Bulk (select-many) commit path: rebuildAssociations.
+ *
+ * performAssocAdd's mode='many' branch routes through
+ * openAssocSelectManyDialog -> rebuildAssociations, which is the single write
+ * point for a multi-select hierarchy parent. The guard must filter out any
+ * chosen id that would create a cycle while still committing the valid ones.
+ * ===================================================================== */
+
+/* Reads every counterpart foreign key written onto the parent row's
+ * association cell as an array of strings (empty before any write). */
+function parentFksOf(row) {
+  const val = row[PARENT_COL];
+  if (val && typeof val === 'object' && Array.isArray(val.items)) {
+    return val.items.map((it) => String(it[2]));
+  }
+  return [];
+}
+
+/* Builds a real association-relation cell pointing at the given foreign keys,
+ * mirroring how a saved hierarchy parent is actually stored on a row. */
+function makeAssocCell(...fks) {
+  return {
+    pot: 'relation',
+    columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+    items: fks.map((fk, i) => [i + 1, 'Nodes', String(fk)]),
+  };
+}
+
+test('rebuildAssociations: existing valid parent kept, cyclic addition rejected (error toast)', () => {
+  const st = makeState();
+  const captured = {};
+  const toasts = installDeps(captured);
+  const nestedSt = makeNestedSt();
+  const pa = makePa(st);
+  const row = rowFor(st, '2');
+  // Node 2 already has the valid parent node 1 stored as an association.
+  row[PARENT_COL] = makeAssocCell('1');
+
+  // Select-many keeps the pre-selected '1' and adds node 3 — a descendant of
+  // node 2, so picking it as 2's parent loops back and must be dropped.
+  rebuildAssociations(nestedSt, pa, 'Nodes', 'parent', ['1', '3']);
+
+  assert.deepEqual(parentFksOf(row), ['1'],
+    'cyclic addition is dropped; the existing valid parent is preserved');
+  const errors = toasts.filter((x) => x.type === 'error');
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].msg, 'relation.hierarchy.cycle_error');
+});
+
+test('rebuildAssociations: valid choice in a mixed batch commits, cyclic one is dropped', () => {
+  const st = makeState();
+  const captured = {};
+  const toasts = installDeps(captured);
+  const nestedSt = makeNestedSt();
+  const pa = makePa(st);
+  const row = rowFor(st, '2');
+
+  // Mixed batch: node 3 (descendant → cyclic) plus node 4 (separate branch → valid).
+  rebuildAssociations(nestedSt, pa, 'Nodes', 'parent', ['3', '4']);
+
+  assert.deepEqual(parentFksOf(row), ['4'],
+    'only the valid parent must be written; the cyclic one is filtered out');
+  const errors = toasts.filter((x) => x.type === 'error');
+  assert.equal(errors.length, 1, 'one error toast for the rejected cyclic id');
+  assert.equal(errors[0].msg, 'relation.hierarchy.cycle_error');
 });
