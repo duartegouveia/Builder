@@ -120,3 +120,43 @@ test('a no-op rebuild (no add and no remove) emits no assoc-changed event', () =
 
   assert.equal(events.length, 0, 'no event when the association did not change');
 });
+
+test('adding during NEW-record creation (row not in items, parentRowIdx -1) still dispatches assoc-changed', () => {
+  const parentColIdx = 2;
+  const { nestedContainer, events } = buildScene(parentColIdx);
+
+  // Brand-new record: the row is NOT in parentSt.relation.items yet, so the
+  // index is -1 and the live row reference is carried via pa.parentRow.
+  const parentRow = [null, 'foo', makeAssocRelation([])];
+  const parentSt = {
+    columnNames: ['ID', 'name', 'suppliers'],
+    relation: { name: 'Order', items: [] },
+  };
+  const pa = { parentSt, parentRowIdx: -1, parentColIdx, parentRow };
+  const nestedSt = { container: nestedContainer, relation: makeAssocRelation([]), _parentAssociation: pa };
+
+  rebuildAssociations(nestedSt, pa, 'Supplier', null, ['5']);
+
+  assert.equal(events.length, 1, 'assoc-changed bubbles even during new-record creation');
+  assert.equal(events[0].colIdx, parentColIdx, 'detail.colIdx is the parent association column');
+  assert.equal(parentRow[parentColIdx].items.length, 1, 'the new record now holds the added item');
+});
+
+test('removing during NEW-record creation (row not in items) dispatches assoc-changed', () => {
+  const parentColIdx = 2;
+  const { nestedContainer, events } = buildScene(parentColIdx);
+
+  const parentRow = [null, 'foo', makeAssocRelation([[-1, 'Supplier', '5']])];
+  const parentSt = {
+    columnNames: ['ID', 'name', 'suppliers'],
+    relation: { name: 'Order', items: [] },
+  };
+  const pa = { parentSt, parentRowIdx: -1, parentColIdx, parentRow };
+  const nestedSt = { container: nestedContainer, relation: makeAssocRelation([]), _parentAssociation: pa };
+
+  rebuildAssociations(nestedSt, pa, 'Supplier', null, []);
+
+  assert.equal(events.length, 1, 'assoc-changed bubbles for removal during creation');
+  assert.equal(events[0].colIdx, parentColIdx, 'detail.colIdx is the parent association column');
+  assert.equal(parentRow[parentColIdx].items.length, 0, 'the association item was removed');
+});

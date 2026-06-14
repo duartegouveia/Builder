@@ -1880,15 +1880,20 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
         row[colIdx] = assocVal;
       }
       const assocOptions = { showJsonEditor: false, isNested: true };
-      if (rowIdx >= 0) {
-        assocOptions.parentAssociation = {
-          parentSt: st,
-          parentRowIdx: rowIdx,
-          parentColIdx: colIdx,
-          att: att,
-          config: config
-        };
-      }
+      // Provide parent-association context for BOTH saved rows (rowIdx >= 0) and
+      // brand-new records still being created (rowIdx === -1, not yet in
+      // st.relation.items). New records carry no index, so pass the live `row`
+      // reference via `parentRow` so multi-value add/remove (performAssocAdd /
+      // rebuildAssociations) can resolve the parent row and emit the bubbling
+      // `assoc-changed` event that live-refreshes dependent fields during creation.
+      assocOptions.parentAssociation = {
+        parentSt: st,
+        parentRowIdx: rowIdx,
+        parentColIdx: colIdx,
+        parentRow: row,
+        att: att,
+        config: config
+      };
       initRelationInstance(relContainer, assocVal, assocOptions);
       return;
     }

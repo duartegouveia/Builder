@@ -1777,7 +1777,10 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
   const parentSt = pa.parentSt;
   const parentRowIdx = pa.parentRowIdx;
   const parentColIdx = pa.parentColIdx;
-  const parentRow = parentSt.relation.items[parentRowIdx];
+  // For brand-new records still being created the row is not yet in
+  // parentSt.relation.items (parentRowIdx === -1), so fall back to the live
+  // `parentRow` reference threaded through the parent-association metadata.
+  const parentRow = (parentRowIdx >= 0 ? parentSt.relation.items[parentRowIdx] : null) || pa.parentRow;
   const myEntityName = parentSt.relation.name || '';
   const myRowId = String(parentRow[0]);
 
@@ -1840,12 +1843,20 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   const parentSt = pa.parentSt;
   const parentRowIdx = pa.parentRowIdx;
   const parentColIdx = pa.parentColIdx;
-  const parentRow = parentSt.relation.items[parentRowIdx];
+  // For brand-new records still being created the row is not yet in
+  // parentSt.relation.items (parentRowIdx === -1), so fall back to the live
+  // `parentRow` reference threaded through the parent-association metadata.
+  const parentRow = (parentRowIdx >= 0 ? parentSt.relation.items[parentRowIdx] : null) || pa.parentRow;
   let assocRelation = parentRow[parentColIdx];
   if (!assocRelation || !assocRelation.pot) {
     assocRelation = createEmptyAssociationRelation();
     parentRow[parentColIdx] = assocRelation;
   }
+
+  // Unsaved rows (new-record creation) have no real id yet, so their
+  // counterparts can't be synced and ops can't be logged against a server id.
+  // Mirror addAssociationBidirectional: skip those side effects until save.
+  const isUnsavedRow = !parentSt.relation.items.includes(parentRow);
 
   const newSet = new Set(newSelectedIds.map(String));
   const oldItems = assocRelation.items.filter(row => getAssociationEntity(row, assocRelation) === counterpartName);
@@ -1864,14 +1875,16 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
     if (idx >= 0) {
       const removedFk = getAssociationForeignKey(row, assocRelation);
       assocRelation.items.splice(idx, 1);
-      syncCounterpartAssociation(counterpartName, removedFk, myEntityName, myRowId, 'remove', counterpartAttName);
-      logOperation(parentSt, {
-        op: 'association_remove',
-        id: myRowId,
-        column: parentSt.columnNames[parentColIdx],
-        counterpart: counterpartName,
-        counterpartId: removedFk
-      });
+      if (!isUnsavedRow) {
+        syncCounterpartAssociation(counterpartName, removedFk, myEntityName, myRowId, 'remove', counterpartAttName);
+        logOperation(parentSt, {
+          op: 'association_remove',
+          id: myRowId,
+          column: parentSt.columnNames[parentColIdx],
+          counterpart: counterpartName,
+          counterpartId: removedFk
+        });
+      }
     }
   });
 
@@ -1884,14 +1897,16 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   toAdd.forEach(fk => {
     const newId = getNextAssociationId(assocRelation);
     assocRelation.items.push([newId, counterpartName, fk]);
-    syncCounterpartAssociation(counterpartName, fk, myEntityName, myRowId, 'add', counterpartAttName);
-    logOperation(parentSt, {
-      op: 'association_add',
-      id: myRowId,
-      column: parentSt.columnNames[parentColIdx],
-      counterpart: counterpartName,
-      counterpartId: fk
-    });
+    if (!isUnsavedRow) {
+      syncCounterpartAssociation(counterpartName, fk, myEntityName, myRowId, 'add', counterpartAttName);
+      logOperation(parentSt, {
+        op: 'association_add',
+        id: myRowId,
+        column: parentSt.columnNames[parentColIdx],
+        counterpart: counterpartName,
+        counterpartId: fk
+      });
+    }
   });
 
   if (toRemove.length > 0 || toAdd.length > 0) {
