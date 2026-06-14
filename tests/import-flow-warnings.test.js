@@ -53,6 +53,19 @@ function convertValue(v) {
 const q = (sel) => document.body.querySelector(sel);
 
 /**
+ * processFile awaits file.text() and then renders the mapping/confirm UI over
+ * a few async turns. A fixed number of setTimeout(0) flushes can race ahead of
+ * that chain on a loaded/slow runner, so poll for the observable result (the
+ * Confirm button) instead of guessing a tick count.
+ */
+async function flushUntil(predicate, max = 50) {
+  for (let i = 0; i < max; i++) {
+    if (predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+/**
  * Opens the dialog, uploads `rows` as JSON, and lets parsing + auto-mapping
  * settle. (JSON, not CSV — the CSV branch of processFile double-wraps
  * parseCSV's already-array result; the flow under test is format-agnostic.)
@@ -65,8 +78,7 @@ async function openDialogWithRows(st, rows) {
   const file = { name: 'data.json', size: json.length, text: async () => json };
   Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
   fileInput.dispatchEvent(new window.Event('change'));
-  await new Promise((r) => setTimeout(r, 0));
-  await new Promise((r) => setTimeout(r, 0));
+  await flushUntil(() => !!q('.import-confirm'));
 }
 
 /* ============================ regular flow ============================ */

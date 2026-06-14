@@ -25,3 +25,10 @@ async function flushUntil(predicate, max = 50) {
 
 Tests that **stub** FileReader (e.g. `onerror` via `queueMicrotask`) are fine
 with a plain flush() — this only bites the real jsdom FileReader.
+
+**Same hazard for `file.text()`-driven uploads:** the import dialog flow
+(`processFile` → `await file.text()` → render mapping/confirm UI) settles over a
+few async turns too. Don't wait a fixed count of `setTimeout(0)` ticks after
+firing the file-input `change` event; poll `flushUntil(() => !!q('.import-confirm'))`
+for the rendered confirm button. Fixed-tick waits pass solo but can race under
+the CPU contention of a parallel `node --test tests/` run.
