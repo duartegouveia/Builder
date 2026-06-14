@@ -6270,6 +6270,42 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   color: var(--danger, var(--red-500, #e53935));
 }
 
+/* Per-field re-validate cue: an inline check/mark shown next to a flagged
+   input after Re-validate so the user can tell, per field, whether their edit
+   resolved it, left it still-warned, or introduced a new error. */
+.import-field-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: var(--text-sm, 0.75rem);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.import-field-status-icon {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.import-field-status-resolved {
+  color: var(--success, var(--green-600, #2e7d32));
+  background: var(--success-bg, rgba(46, 125, 50, 0.14));
+}
+
+.import-field-status-warned {
+  color: var(--warning, var(--amber-600, #b45309));
+  background: var(--warning-bg, rgba(180, 83, 9, 0.14));
+}
+
+.import-field-status-errored {
+  color: var(--danger, var(--red-500, #e53935));
+  background: var(--danger-bg, rgba(229, 57, 53, 0.14));
+}
+
 /* Searchable association picker (import retry step) */
 .import-retry-assoc {
   position: relative;

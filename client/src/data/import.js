@@ -1629,6 +1629,56 @@ export function showImportDialog(st) {
       ));
     }
 
+    // Per-field re-validate feedback. After a Re-validate pass this maps a
+    // `${rowIndex}::${destCol}` key to one of 'resolved' | 'warned' | 'errored',
+    // so each previously-flagged input can show an inline cue (a green check when
+    // the edit fixed it, an amber mark when it is still warned, a red mark when
+    // the edit introduced/kept an error). It is empty on the first render and
+    // rebuilt on every doRevalidate, so cues only appear after a re-validate.
+    const fieldStatuses = new Map();
+    const fieldStatusKey = (rowIndex, col) => `${rowIndex}::${col}`;
+
+    // Snapshots which destination fields are currently flagged across BOTH the
+    // rejected (failure) list and the warned rows, keyed by `${rowIndex}::${col}`
+    // with the worst status seen for that field ('errored' beats 'warned'). Used
+    // to diff the before/after state of a re-validate pass.
+    function collectFlaggedFields() {
+      const map = new Map();
+      const mark = (rowIndex, col, status) => {
+        if (col == null || col === '') return;
+        const key = fieldStatusKey(rowIndex, col);
+        if (map.get(key) === 'errored') return; // errored is sticky
+        map.set(key, status);
+      };
+      currentFailures.forEach(f => {
+        const { byCol } = collectFailureMessages(f, reasonText);
+        byCol.forEach((_msgs, col) => mark(f.index, col, 'errored'));
+      });
+      readyRows.forEach(r => {
+        if (!isFlaggedWarned(r)) return;
+        (Array.isArray(r.warnings) ? r.warnings : []).forEach(w => { if (w && w.field) mark(r.index, w.field, 'warned'); });
+        (Array.isArray(r.editErrors) ? r.editErrors : []).forEach(e => { if (e && e.field) mark(r.index, e.field, 'errored'); });
+      });
+      return map;
+    }
+
+    // Builds the small inline status cue (icon + label) shown next to a field's
+    // editor after a re-validate. `status` is one of the collectFlaggedFields
+    // values, plus 'resolved' for a previously-flagged field that is now clean.
+    function fieldStatusBadge(rowIndex, fieldIdx, status) {
+      const meta = {
+        resolved: { cls: 'import-field-status-resolved', icon: '✓', key: 'relation.import.field_status_resolved' },
+        warned: { cls: 'import-field-status-warned', icon: '!', key: 'relation.import.field_status_warned' },
+        errored: { cls: 'import-field-status-errored', icon: '✕', key: 'relation.import.field_status_errored' },
+      }[status];
+      if (!meta) return '';
+      const label = t(meta.key);
+      return `<span class="import-field-status ${meta.cls}" data-testid="status-import-field-${rowIndex}-${fieldIdx}" data-status="${status}" title="${escapeAttr(label)}">`
+        + `<span class="import-field-status-icon" aria-hidden="true">${meta.icon}</span>`
+        + `<span class="import-field-status-text">${escapeAttr(label)}</span>`
+        + `</span>`;
+    }
+
     // Pull the user's edited values out of the rendered inputs back into each
     // row's source row, so edits survive a re-render and the re-validate pass.
     // Covers BOTH rejected rows (the failure list) and warned rows (the warnings
@@ -1696,6 +1746,9 @@ export function showImportDialog(st) {
     // rejected rows that now pass move into the ready set, the rest stay listed for
     // editing, and warned rows have their warnings refreshed in place.
     function doRevalidate() {
+      // Snapshot which fields are flagged BEFORE re-validating so we can tell, per
+      // field, which ones the edits resolved versus which are still/now flagged.
+      const before = collectFlaggedFields();
       captureEdits();
       let fixed = 0;
       const remaining = [];
@@ -1727,6 +1780,17 @@ export function showImportDialog(st) {
       } else {
         _rb('showToast')(t('relation.import.review_revalidate_none'), 'error');
       }
+
+      // Diff the before/after flagged sets to drive the per-field inline cues:
+      // a field still flagged keeps its current ('warned'/'errored') status; a
+      // field that was flagged before but is now clean is marked 'resolved'.
+      fieldStatuses.clear();
+      const after = collectFlaggedFields();
+      new Set([...before.keys(), ...after.keys()]).forEach(key => {
+        if (after.has(key)) fieldStatuses.set(key, after.get(key));
+        else if (before.has(key)) fieldStatuses.set(key, 'resolved');
+      });
+
       renderReview();
     }
 
@@ -1755,7 +1819,8 @@ export function showImportDialog(st) {
           const errHtml = invalid
             ? `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${errMsgs.map(escapeAttr).join(' ')}</span>`
             : '';
-          return `<div class="import-warned-field-editor${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">${buildRetryInputHtml(st, field, raw, r.index, { invalid, errId })}${errHtml}</div>`;
+          const statusHtml = fieldStatusBadge(r.index, field.srcIdx, fieldStatuses.get(fieldStatusKey(r.index, col)));
+          return `<div class="import-warned-field-editor${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">${buildRetryInputHtml(st, field, raw, r.index, { invalid, errId })}${statusHtml}${errHtml}</div>`;
         };
         const fieldsHtml = warnings.map((w, wi) => {
           const col = w && w.field ? w.field : null;
@@ -1779,6 +1844,24 @@ export function showImportDialog(st) {
           const errSpan = `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${escapeAttr(e.message || '')}</span>`;
           return `<li class="import-warned-field import-warned-field-error${editorHtml ? ' import-warned-field-editable' : ''}" data-testid="text-import-warning-error-${r.index}-${ei}"><div class="import-warned-field-head">${labelHtml}</div>${editorHtml || errSpan}</li>`;
         }).join('');
+        // After a Re-validate, keep showing fields that this row's edit just
+        // resolved (now clean, so they no longer appear as warnings/errors above)
+        // with a green "resolved" cue, so the user sees confirmation per field on
+        // a row that is still flagged for some OTHER field.
+        const resolvedCols = [];
+        fieldStatuses.forEach((status, key) => {
+          if (status !== 'resolved') return;
+          const sep = key.indexOf('::');
+          if (sep < 0 || parseInt(key.slice(0, sep), 10) !== r.index) return;
+          const col = key.slice(sep + 2);
+          if (col && !seenFields.has(col)) resolvedCols.push(col);
+        });
+        const resolvedHtml = resolvedCols.map((col, ri) => {
+          const label = escapeAttr(columnDisplayName(st, col));
+          const labelHtml = label ? `<span class="import-warned-field-label">${label}</span>` : '';
+          const editorHtml = renderEditor(col);
+          return `<li class="import-warned-field import-warned-field-resolved${editorHtml ? ' import-warned-field-editable' : ''}" data-testid="text-import-warning-resolved-${r.index}-${ri}"><div class="import-warned-field-head">${labelHtml}</div>${editorHtml}</li>`;
+        }).join('');
         const count = warnings.length || leftoverErrs.length;
         return `
           <li class="import-warned-row" data-ri="${r.index}" data-testid="row-import-warning-${r.index}">
@@ -1786,7 +1869,7 @@ export function showImportDialog(st) {
               <span class="import-results-rownum import-warned-rownum">${tf('relation.import.join_row_label', { n: r.index })}</span>
               <span class="import-warned-badge" data-testid="badge-import-warning-${r.index}">${tf('relation.integrity.warning_count', { count })}</span>
             </div>
-            <ul class="import-warned-fields">${fieldsHtml}${errsHtml}</ul>
+            <ul class="import-warned-fields">${fieldsHtml}${errsHtml}${resolvedHtml}</ul>
           </li>`;
       }).join('');
       return `
@@ -1845,6 +1928,7 @@ export function showImportDialog(st) {
           const errHtml = invalid
             ? `<span class="import-retry-field-error" id="${errId}" data-testid="${errId}">${msgs.map(escapeAttr).join(' ')}</span>`
             : '';
+          const statusHtml = fieldStatusBadge(f.index, field.srcIdx, fieldStatuses.get(fieldStatusKey(f.index, field.destCol)));
           // `row-field-validation-error` keeps the shared scroll/focus helper able
           // to jump to the offending field(s); `import-retry-field-invalid` drives
           // the per-field error styling.
@@ -1852,6 +1936,7 @@ export function showImportDialog(st) {
             <label class="import-retry-field${invalid ? ' import-retry-field-invalid row-field-validation-error' : ''}">
               <span class="import-retry-field-label">${escapeAttr(getAttDisplayName(st, field.destIdx) || field.destCol)}</span>
               ${buildRetryInputHtml(st, field, raw, f.index, { invalid, errId })}
+              ${statusHtml}
               ${errHtml}
             </label>`;
         }).join('');
