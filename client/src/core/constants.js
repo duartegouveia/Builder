@@ -104,6 +104,7 @@ export const ALL_FILES_JS = [
   'data/integrity.js',
   'data/parsers.js',
   'data/schema.js',
+  'data/actionpot.js',
   'schema/schema-thing.js',
   'schema/schema-action.js',
   'schema/schema-biochementity.js',
