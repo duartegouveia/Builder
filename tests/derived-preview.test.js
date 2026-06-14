@@ -29,6 +29,8 @@ import { JSDOM } from 'jsdom';
 import { buildDerivedSectionImpl } from '../client/src/views/structure.js';
 import { setDerivedDeps } from '../client/src/core/derived.js';
 import { registerGlobalsTeardown } from './helpers/test-isolation.js';
+import { setCellEditorDeps } from '../client/src/ui/cell-editors.js';
+import { isAttDateColumn, getAttDateNumeric, numericToGregorianDisplay } from '../client/src/ui/cell-renderers.js';
 
 /* ------------------------------------------------------------------ *
  * Ambient DOM + i18n. The section reads window.t / window.tf to localize
@@ -50,6 +52,23 @@ setDerivedDeps({ all_entities: {} });
 beforeEach(() => {
   setDerivedDeps({ all_entities: {} });
 });
+
+/* ------------------------------------------------------------------ *
+ * createInputForType (the cell renderer the preview reuses) defers date
+ * detection/formatting to injected helpers. Wire the REAL ones so a
+ * date-typed preview takes the same Gregorian-display path the table uses
+ * (without them it would silently fall back to a plain String(value)).
+ * getAtt stays a null stub so number formatting reads the default config
+ * exactly as a config-less column would; getColumnOptions is unused here.
+ * ------------------------------------------------------------------ */
+const realCellDeps = {
+  getAtt: () => null,
+  getColumnOptions: () => ({}),
+  isAttDateColumn,
+  getAttDateNumeric,
+  numericToGregorianDisplay,
+};
+setCellEditorDeps(realCellDeps);
 
 /* ------------------------------------------------------------------ *
  * Minimal stand-ins for the editor-scope helpers passed through ctx.
@@ -504,4 +523,87 @@ test('a row with a blank label cell falls back to a unique "row N of M" datalist
   type(searchInput, fallback);
   assert.equal(out.textContent, '50', 'jumping to the fallback entry lands on the blank-label row (qty 5) → 50');
   assert.equal(rowInput.value, '2', 'the row-number input follows the fallback jump');
+});
+
+/* ================================================================== *
+ * Date presentation type + renderer-fault fallback
+ *
+ * Earlier tests all preview a value the read-only renderer sends down its
+ * generic String(value) path. A date/datetime/time presentation type takes a
+ * different branch of createInputForType: when the previewed column is a
+ * date-kind att, the raw numeric/date value is converted to a Gregorian
+ * display (date-value span) exactly as the table cell renders it. And if the
+ * renderer throws, runPreview's catch degrades the panel to the raw
+ * `relation.structure.dv_preview_value` text instead of breaking. Neither was
+ * covered, so a regression in date formatting or the error fallback would slip
+ * through.
+ * ================================================================== */
+
+/**
+ * A host relation whose previewed (authored) column `when` is a gregorian
+ * date att, with a sibling int column `src` holding the raw numeric date the
+ * derived expression reads. Because the authored column is the date column,
+ * createInputForType takes the same date branch the table uses. Rows are
+ * positional arrays: [when, src]; only `src` is read by the expression.
+ */
+function makeDateState(rawValues) {
+  return {
+    relation: {
+      columns: {
+        when: { attribute_kind: ['date'], date: { calendar_s: ['gregorian'] } },
+        src: 'int',
+      },
+      items: (rawValues || []).map((v) => [null, v]),
+    },
+    columnNames: ['when', 'src'],
+  };
+}
+
+/** Renders the derived section for `att` at `colIdx` against a prebuilt state. */
+function renderPreviewWithState(att, st, colIdx = 0) {
+  const editor = document.createElement('div');
+  document.body.appendChild(editor);
+  const pending = {};
+  const ensure = () => { if (!pending[colIdx]) pending[colIdx] = { att: {} }; };
+  buildDerivedSectionImpl(editor, att, colIdx, pending, ensure, () => {}, { st, makeSection, makeField });
+  return { editor, out: editor.querySelector('.structure-dv-preview-out') };
+}
+
+test('a date presentation type formats the previewed value as a calendar date, like the table', () => {
+  // JDN 2451545 = 2000-01-01. The expression yields a raw numeric date that the
+  // preview must render through the date branch (a Gregorian display), not as
+  // the bare number — the same way the table cell would.
+  const att = derivedAtt({ expression: 'src', type: 'date' });
+  const st = makeDateState([2451545, 2451600]);
+  const { out } = renderPreviewWithState(att, st, 0);
+
+  assert.ok(hasClass(out, 'structure-dv-preview-ok'), 'preview is in the ok state');
+  const dateSpan = out.querySelector('.date-value');
+  assert.ok(dateSpan, 'the value renders through the date branch (date-value span)');
+  assert.equal(
+    dateSpan.textContent,
+    numericToGregorianDisplay(getAttDateNumeric(2451545)),
+    'shown as a formatted Gregorian date, exactly as the table cell renders it',
+  );
+  assert.notEqual(dateSpan.textContent, '2451545', 'the raw Julian-day number is NOT shown');
+});
+
+test('when the cell renderer throws, the preview degrades to the dv_preview_value text', () => {
+  // Force createInputForType to fault on the date branch (a renderer error),
+  // then confirm runPreview's catch falls back to the raw value text instead of
+  // leaving the output empty or letting the error escape. Deps are restored
+  // afterwards so the rest of the suite keeps the real date renderer.
+  setCellEditorDeps({ ...realCellDeps, getAttDateNumeric: () => { throw new Error('renderer fault'); } });
+  try {
+    const att = derivedAtt({ expression: 'src', type: 'date' });
+    const st = makeDateState([2451545]);
+    const { out } = renderPreviewWithState(att, st, 0);
+
+    assert.ok(hasClass(out, 'structure-dv-preview-ok'), 'still the ok state — the value computed fine');
+    assert.ok(!out.querySelector('.date-value'), 'no rendered date cell, because the renderer threw');
+    assert.ok(out.textContent.includes('dv_preview_value'), 'falls back to the raw dv_preview_value text');
+    assert.ok(out.textContent.includes('2451545'), 'the raw computed value is shown in the fallback');
+  } finally {
+    setCellEditorDeps(realCellDeps);
+  }
 });
