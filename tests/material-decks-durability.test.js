@@ -17,10 +17,18 @@
  * not pollute the dev DB.
  */
 
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { saveDeck, deleteDeck } from '../server/decks/storage.js';
+import { pool } from '../server/db.js';
+
+// The deck store talks to Postgres through the shared neon connection pool,
+// whose idle socket + keepalive timer would otherwise keep this child process
+// alive after the suite finishes, hanging `node --test`. Close it on teardown.
+after(async () => {
+  await pool.end();
+});
 
 function makeDeck(id) {
   return {

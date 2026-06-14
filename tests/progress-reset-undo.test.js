@@ -17,12 +17,20 @@
  * module-level singleton, so each test wipes it first via the no-username reset.
  */
 
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createServer } from 'node:http';
 
 import { createProgressRouter } from '../server/progress/router.js';
+import { pool } from '../server/db.js';
+
+// The progress store talks to Postgres through the shared neon connection pool,
+// whose idle socket + keepalive timer would otherwise keep this child process
+// alive after the suite finishes, hanging `node --test`. Close it on teardown.
+after(async () => {
+  await pool.end();
+});
 
 /** Starts a throwaway server with the progress router mounted at /api/progress. */
 function startServer() {
