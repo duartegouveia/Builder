@@ -28,6 +28,16 @@ after(async () => { await pool.end(); });
 Each `*.test.js` runs as its own child process, so ending the singleton pool there is
 safe — it only affects that child.
 
+**Automated guard:** `tests/db-pool-cleanup-guard.test.js` statically walks every
+sibling test file's local import graph; any file that transitively reaches
+`server/db.js` MUST contain a `pool.end()` call or the meta-test fails fast with the
+offending filenames. A new DB-backed test added without the teardown is flagged
+instead of silently hanging the run. Note the reach is transitive and easy to miss:
+the `server/sync/storage.js` write-through (`ingestBatch`/`resetSyncStorage` → Postgres
+upsert) means the demo `*-reciprocal-sync-pending` tests also open the pool even though
+sync is "in-memory" — they were latent leakers (~10.8s lingering) the original
+three-file fix missed.
+
 **Red herrings ruled out (don't waste time here again):**
 - It is NOT the HTTP keep-alive / global `fetch` (undici) pool. `server.closeAllConnections()`
   did not help, and `Headers.set('Connection','close')` is silently dropped because

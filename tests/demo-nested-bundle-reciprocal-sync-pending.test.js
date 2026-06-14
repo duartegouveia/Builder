@@ -30,8 +30,16 @@
  * reciprocal link from a deeply-nested (sub-member) association.
  */
 
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { pool } from '../server/db.js';
+
+// This test drives ingestBatch/resetSyncStorage, which write through to Postgres
+// via the shared neon pool. Close it on teardown so the idle socket + keepalive
+// timer don't keep this child process alive and hang `node --test tests/`.
+after(async () => {
+  await pool.end();
+});
 
 // In-memory localStorage stub — installed before importing sync-pending, which
 // reads/writes the persisted queue + baseline through localStorage at runtime.
