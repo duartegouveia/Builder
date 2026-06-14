@@ -565,6 +565,63 @@ test('target-kind multi (date): statistics reach the date branch (non-empty min/
   assert.ok(stats.mode.includes('2020-01-10'), 'shared date must be among the modes');
 });
 
+/* ------------- target-kind multi for the boolean base type ----------------- */
+
+/*
+ * The int/date cases above prove the base-type collapse reaches the numeric and
+ * date branches. This fixture locks in the remaining base type that travels the
+ * same code path: a lookup with NO `multiple` flag whose multi-ness comes purely
+ * from the target attribute's kind being `multi_boolean`. Without the
+ * `type = getMultiBaseType(type)` collapse in statistics.js the raw type would
+ * read as 'multi_boolean', skip the boolean branch, and the true/false breakdown
+ * (trueCount / falseCount / truePercent) would silently come back empty even
+ * though the flattened COUNT is correct.
+ *
+ * Reuses CATEGORY_BY_ROW (so two rows have NO related record → '' empties). In
+ * the boolean branch the coercion is `v === true ? 'true' : 'false'`, so the two
+ * '' empties count as 'false' (they still count toward the flattened total),
+ * mirroring how the string fixture counts '' as a value.
+ */
+const BOOLS_BY_CAT = {
+  1: [true, false],         // 3 rows → `true` spans cat1+cat2
+  2: [true],                // 1 row
+  3: [],                    // 2 rows (empty list)
+  4: [true, true, false],   // 4 rows
+  5: [false, true],         // 3 rows
+};
+
+test('target-kind multi (bool): resolved type is multi_boolean and behaves as multi without a multiple flag', () => {
+  const st = buildTargetKindState('multi_boolean', BOOLS_BY_CAT);
+  const r = resolveDerivedCell(st, 0, TK_TAGS_COL);
+  assert.equal(r.type, 'multi_boolean');
+  const att = getAtt(st, TK_TAGS_COL);
+  assert.notEqual(att.multiple, true);
+  assert.equal(isMultiBehavior(r.type, att), true);
+  // The base type used by the boolean branch is recovered from the multi_ prefix.
+  assert.equal(getMultiBaseType(r.type), 'boolean');
+});
+
+test('target-kind multi (bool): statistics reach the boolean branch (non-empty true/false breakdown)', () => {
+  const st = buildTargetKindState('multi_boolean', BOOLS_BY_CAT);
+  const stats = calculateStatistics(TK_TAGS_COL, st);
+
+  // Flattening counts every linked value (the two empties count toward the total
+  // and coerce to 'false' in the boolean branch).
+  assert.equal(stats.isMulti, true);
+  assert.equal(stats.total, 27);
+  assert.equal(stats.nonNull, 27);
+
+  // The headline: the BOOLEAN branch must be reached even though the raw type is
+  // 'multi_boolean', so the true/false breakdown is produced (not empty).
+  //   true  = cat4 (true×2 ×4) + cat5 (true ×3) + cat1 (true ×3) + cat2 (true ×1) = 15
+  //   false = cat4 (false ×4)  + cat5 (false ×3) + cat1 (false ×3) + 2 empties    = 12
+  assert.equal(stats.trueCount, 15);
+  assert.equal(stats.falseCount, 12);
+  assert.equal(stats.trueCount + stats.falseCount, stats.nonNull);
+  assert.equal(stats.truePercent, '55.6');
+  assert.equal(stats.falsePercent, '44.4');
+});
+
 /* --------------------- self-check of the fixture mapping -------------------- */
 
 test('fixture: every row resolves to its mapped linked list', () => {
