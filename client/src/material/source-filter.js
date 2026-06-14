@@ -15,7 +15,7 @@
  */
 
 import { tUI } from './i18n.js';
-import { SOURCES, filterBySource, countColleagueDecks } from './deck-source.js';
+import { SOURCES, filterBySource, countColleagueDecks, sortByFavorites } from './deck-source.js';
 
 /** localStorage key holding the persisted source selection. */
 const SOURCE_STORAGE_KEY = 'relbuilder_material_source_v1';
@@ -61,12 +61,16 @@ export function setActiveSource(value) {
 }
 
 /**
- * Filters a list of decks by the active source selection.
+ * Filters a list of decks by the active source selection. When the viewer is
+ * looking at decks "Shared by colleagues", the result is ordered by favorite
+ * count (most-favorited first) so the most-valued shared decks surface at the
+ * top; every other source keeps the decks' natural order.
  * @param {object[]} decks
  * @returns {object[]}
  */
 export function applySourceFilter(decks) {
-  return filterBySource(decks, activeSource);
+  const filtered = filterBySource(decks, activeSource);
+  return activeSource === 'colleagues' ? sortByFavorites(filtered) : filtered;
 }
 
 /** Tiny DOM helper, mirroring the per-module pattern used across material/. */

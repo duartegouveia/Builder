@@ -52,3 +52,30 @@ export function countColleagueDecks(decks) {
   if (!Array.isArray(decks)) return 0;
   return decks.reduce((n, d) => (isColleagueDeck(d) ? n + 1 : n), 0);
 }
+
+/**
+ * Reads a deck's favorite count as a non-negative integer, defaulting to 0 for
+ * decks that were never starred (or have a missing/invalid `_favoriteCount`).
+ * @param {object} deck
+ * @returns {number}
+ */
+export function getFavoriteCount(deck) {
+  const n = Math.round(Number(deck && deck._favoriteCount));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Returns a new array of decks sorted by favorite count, most-favorited first,
+ * so teachers see the most-valued shared decks at the top. Ties keep their
+ * original relative order (stable), so equally-favorited decks are not shuffled.
+ * The input array is not mutated.
+ * @param {object[]} decks
+ * @returns {object[]}
+ */
+export function sortByFavorites(decks) {
+  if (!Array.isArray(decks)) return [];
+  return decks
+    .map((deck, index) => ({ deck, index }))
+    .sort((a, b) => (getFavoriteCount(b.deck) - getFavoriteCount(a.deck)) || (a.index - b.index))
+    .map((entry) => entry.deck);
+}

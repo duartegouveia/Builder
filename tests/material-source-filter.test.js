@@ -123,6 +123,25 @@ test('selecting "Shared by colleagues" narrows the grid to only colleague decks'
   assert.deepEqual(applySourceFilter(all), [colleagueA, colleagueB], 'only colleague decks pass');
 });
 
+test('the colleague view surfaces the most-favorited decks first', () => {
+  resetState();
+  const c1 = { id: 'c1', _custom: true, _owned: false, _favoriteCount: 1 };
+  const c2 = { id: 'c2', _custom: true, _owned: false, _favoriteCount: 9 };
+  const c3 = { id: 'c3', _custom: true, _owned: false }; // no count → 0
+  const all = [mineA, c1, c2, c3];
+
+  setActiveSource('colleagues');
+  assert.deepEqual(
+    applySourceFilter(all).map((d) => d.id),
+    ['c2', 'c1', 'c3'],
+    'colleague decks ordered by favorite count, most first',
+  );
+
+  // Other sources keep the natural order (no favorite-based reordering).
+  setActiveSource('all');
+  assert.deepEqual(applySourceFilter(all).map((d) => d.id), ['m1', 'c1', 'c2', 'c3']);
+});
+
 test('clicking the already-active source is a no-op (no onChange)', () => {
   resetState();
   const h = host();

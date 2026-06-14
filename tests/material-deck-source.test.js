@@ -16,6 +16,8 @@ const {
   isColleagueDeck,
   filterBySource,
   countColleagueDecks,
+  getFavoriteCount,
+  sortByFavorites,
 } = await import('../client/src/material/deck-source.js');
 
 const builtin = { id: 'b1' };                       // built-in deck (no flags)
@@ -66,4 +68,39 @@ test('countColleagueDecks: counts only _owned === false decks', () => {
   assert.equal(countColleagueDecks([builtin, mineOwned]), 0);
   assert.equal(countColleagueDecks([]), 0);
   assert.equal(countColleagueDecks(null), 0);
+});
+
+test('getFavoriteCount: reads a non-negative integer, 0 when missing/invalid', () => {
+  assert.equal(getFavoriteCount({ _favoriteCount: 5 }), 5);
+  assert.equal(getFavoriteCount({ _favoriteCount: 2.6 }), 3); // rounded
+  assert.equal(getFavoriteCount({ _favoriteCount: 0 }), 0);
+  assert.equal(getFavoriteCount({ _favoriteCount: -4 }), 0); // clamped to 0
+  assert.equal(getFavoriteCount({ _favoriteCount: 'x' }), 0);
+  assert.equal(getFavoriteCount({}), 0);
+  assert.equal(getFavoriteCount(null), 0);
+});
+
+test('sortByFavorites: orders decks most-favorited first', () => {
+  const d0 = { id: 'd0', _favoriteCount: 0 };
+  const d1 = { id: 'd1', _favoriteCount: 3 };
+  const d2 = { id: 'd2', _favoriteCount: 7 };
+  const sorted = sortByFavorites([d0, d1, d2]);
+  assert.deepEqual(sorted.map((d) => d.id), ['d2', 'd1', 'd0']);
+});
+
+test('sortByFavorites: ties keep their original order (stable)', () => {
+  const a = { id: 'a', _favoriteCount: 2 };
+  const b = { id: 'b', _favoriteCount: 2 };
+  const c = { id: 'c' }; // no count → 0
+  const d = { id: 'd' }; // no count → 0
+  assert.deepEqual(sortByFavorites([a, b, c, d]).map((x) => x.id), ['a', 'b', 'c', 'd']);
+});
+
+test('sortByFavorites: does not mutate the input and tolerates non-arrays', () => {
+  const input = [{ id: 'x', _favoriteCount: 1 }, { id: 'y', _favoriteCount: 9 }];
+  const before = input.slice();
+  sortByFavorites(input);
+  assert.deepEqual(input, before, 'input array left untouched');
+  assert.deepEqual(sortByFavorites(null), []);
+  assert.deepEqual(sortByFavorites(undefined), []);
 });
