@@ -1,5 +1,7 @@
 # Memory Index
 
+- [Spreadsheet coordinates](spreadsheet-coordinates.md) — ss-row is ABSOLUTE (page offset + i), ss-col is 1-based; selection/arrow-nav must clamp to DOM rowMin..rowMax, not a 1-based count.
+
 - [Actionpot engine](actionpot-engine.md) — in-memory engine; runInstance is async w/ sync ready→running guard; strategies emit (not return); results replay to late subscribers; criteria {count}/{errorMargin}; eager auto-start via instance.runPromise.
 
 - [Spreadsheet view](spreadsheet-view.md) — Folha de Cálculo reuses table render + derived engine; formula cols are derived mode:'spreadsheet'; A1/L#C# address space follows live sort order.

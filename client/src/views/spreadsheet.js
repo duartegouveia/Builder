@@ -91,6 +91,7 @@ export function renderSpreadsheet(st = state) {
   renderToolbar(st, root);
   applySelectionStyles(st, root);
   wireClipboard(st);
+  wireKeyboardNav(st);
 }
 
 /**
@@ -118,9 +119,12 @@ function decorateGrid(st, root) {
     const cell = document.createElement('th');
     if (th.classList.contains('relation-th-sortable')) {
       letterIdx += 1;
+      const c = letterIdx;
       cell.className = 'ss-col-letter' + (th.classList.contains('hidden') ? ' hidden' : '');
-      cell.textContent = columnNumberToLetter(letterIdx);
-      cell.dataset.ssCol = letterIdx;
+      cell.textContent = columnHeaderLabel(st, c);
+      cell.dataset.ssCol = c;
+      // Clicking a column header selects the whole column (shift extends).
+      cell.addEventListener('click', (e) => selectColumn(st, c, e.shiftKey));
     } else {
       cell.className = 'ss-corner';
     }
@@ -143,6 +147,8 @@ function decorateGrid(st, root) {
       if (idxTd) {
         idxTd.classList.remove('hidden');
         idxTd.textContent = R;
+        // Clicking a row header selects the whole row (shift extends).
+        idxTd.addEventListener('click', (e) => selectRow(st, R, e.shiftKey));
         // Row-resize handle (heights persist per relation row in view state).
         const handle = document.createElement('div');
         handle.className = 'ss-row-resize';
@@ -373,6 +379,7 @@ function applySelectionStyles(st, root) {
     const cell = table.querySelector(`td.ss-cell[data-ss-row="${act.r}"][data-ss-col="${act.c}"]`);
     if (cell) cell.classList.add('ss-active');
   }
+  updateFormatGroupVisibility(st, root);
 }
 
 /**
@@ -418,7 +425,8 @@ function renderToolbar(st, root) {
   const addBtn = toolbar.querySelector('.ss-add-formula-col');
   addBtn.addEventListener('click', () => {
     if (_deps.addFormulaColumn) {
-      _deps.addFormulaColumn(st);
+      // Insert immediately to the RIGHT of the selected column (if any).
+      _deps.addFormulaColumn(st, selectedColumnName(st));
       renderSpreadsheet(st);
     }
   });
@@ -449,16 +457,109 @@ function renderToolbar(st, root) {
   });
 
   refreshFormulaBar(st, root);
+  updateFormatGroupVisibility(st, root);
 }
 
-/** @private Updates only the cell-ref label + per-cell titles for the notation. */
+/** @private Updates the cell-ref label, per-cell titles and the column-header
+ * letters for the current notation (A,B,C in A1 mode; C1,C2,C3 in R1C1 mode). */
 function decorateTitlesAndRef(st, root) {
   const table = root.querySelector('.spreadsheet-table-container .spreadsheet-table');
   if (table) {
     table.querySelectorAll('td.ss-cell').forEach((td) => {
       td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
     });
+    table.querySelectorAll('th.ss-col-letter').forEach((th) => {
+      const c = parseInt(th.dataset.ssCol, 10);
+      if (!isNaN(c)) th.textContent = columnHeaderLabel(st, c);
+    });
   }
+}
+
+/** @private Column-header label for column C: letters (A,B,C…) in A1 mode,
+ * C1,C2,C3… in R1C1 (L#C#) mode, matching the active cell-addressing notation. */
+function columnHeaderLabel(st, c) {
+  return st._ssNotation === 'lc' ? ('C' + c) : columnNumberToLetter(c);
+}
+
+/** @private Current grid bounds for the rendered page. Rows are reported as the
+ * ABSOLUTE ss-row range present in the DOM (`rowMin`..`rowMax`), since row numbers
+ * follow the page offset (page 2 might be rows 51..100); columns are always 1..cols. */
+function gridBounds(st) {
+  const root = getScope(st);
+  const table = root && root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  if (!table) return { rowMin: 0, rowMax: 0, cols: 0 };
+  const cols = table.querySelectorAll('thead .ss-letter-row th.ss-col-letter').length;
+  let rowMin = Infinity, rowMax = 0;
+  table.querySelectorAll('tbody tr').forEach((tr) => {
+    if (tr.dataset.ssRow === undefined) return;
+    const r = parseInt(tr.dataset.ssRow, 10);
+    if (isNaN(r)) return;
+    if (r < rowMin) rowMin = r;
+    if (r > rowMax) rowMax = r;
+  });
+  if (rowMax === 0) return { rowMin: 0, rowMax: 0, cols };
+  return { rowMin, rowMax, cols };
+}
+
+/** @private Sets the active cell from a spreadsheet (R,C), reading the DOM cell so
+ * the relation rowIdx/colIdx travel with it. No-op when the cell isn't on-page. */
+function setActiveFromCell(st, R, C) {
+  const td = cellNodeAt(st, R, C);
+  if (!td) return;
+  st._ssActive = {
+    r: R, c: C,
+    rowIdx: parseInt(td.closest('tr').dataset.rowIdx, 10),
+    colIdx: parseInt(td.dataset.col, 10)
+  };
+}
+
+/** @private Selects an entire column (all on-page rows). Shift extends the column
+ * span of the existing selection. */
+function selectColumn(st, c, extend) {
+  const { rowMin, rowMax } = gridBounds(st);
+  if (rowMax < 1) return;
+  if (extend && st._ssSel) {
+    st._ssSel.r1 = rowMin;
+    st._ssSel.r2 = rowMax;
+    st._ssSel.c2 = c;
+  } else {
+    st._ssSel = { r1: rowMin, c1: c, r2: rowMax, c2: c };
+  }
+  setActiveFromCell(st, rowMin, c);
+  applySelectionStyles(st, getScope(st));
+  refreshFormulaBar(st, getScope(st));
+}
+
+/** @private Selects an entire row (all columns). Shift extends the row span. */
+function selectRow(st, R, extend) {
+  const { cols } = gridBounds(st);
+  if (cols < 1) return;
+  if (extend && st._ssSel) {
+    st._ssSel.c1 = 1;
+    st._ssSel.c2 = cols;
+    st._ssSel.r2 = R;
+  } else {
+    st._ssSel = { r1: R, c1: 1, r2: R, c2: cols };
+  }
+  setActiveFromCell(st, R, 1);
+  applySelectionStyles(st, getScope(st));
+  refreshFormulaBar(st, getScope(st));
+}
+
+/** @private Shows the cell-format controls only when a cell/range is selected. */
+function updateFormatGroupVisibility(st, root) {
+  const grp = root && root.querySelector('.ss-format-group');
+  if (!grp) return;
+  grp.classList.toggle('ss-hidden', !(st._ssSel || st._ssActive));
+}
+
+/** @private Name of the column the active cell sits in, or null. */
+function selectedColumnName(st) {
+  const act = st._ssActive;
+  if (act && typeof act.colIdx === 'number' && Array.isArray(st.columnNames)) {
+    return st.columnNames[act.colIdx] || null;
+  }
+  return null;
 }
 
 /**
@@ -608,6 +709,43 @@ function getCellOutput(st, rowIdx, colIdx) {
   const v = row ? row[colIdx] : null;
   if (v && typeof v === 'object') return '';
   return formatScalar(v);
+}
+
+/**
+ * @private Wires document-level keyboard navigation once per relation state. Arrow
+ * keys move the active cell; Shift+arrows extend the selection. Handlers only act
+ * when the spreadsheet view is active for THIS relation and focus isn't in a field.
+ */
+function wireKeyboardNav(st) {
+  if (st._ssKbdWired || typeof document === 'undefined') return;
+  st._ssKbdWired = true;
+
+  const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+  document.addEventListener('keydown', (e) => {
+    if (getCurrentView(st) !== 'spreadsheet' || !getScope(st)) return;
+    if (!st._ssActive) return;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const delta = ARROWS[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const { rowMin, rowMax, cols } = gridBounds(st);
+    if (rowMax < 1 || cols < 1) return;
+    const act = st._ssActive;
+    const nr = Math.min(Math.max(act.r + delta[0], rowMin), rowMax);
+    const nc = Math.min(Math.max(act.c + delta[1], 1), cols);
+    if (e.shiftKey) {
+      if (!st._ssSel) st._ssSel = { r1: act.r, c1: act.c, r2: act.r, c2: act.c };
+      st._ssSel.r2 = nr;
+      st._ssSel.c2 = nc;
+    } else {
+      st._ssSel = { r1: nr, c1: nc, r2: nr, c2: nc };
+    }
+    setActiveFromCell(st, nr, nc);
+    applySelectionStyles(st, getScope(st));
+    refreshFormulaBar(st, getScope(st));
+  });
 }
 
 /**

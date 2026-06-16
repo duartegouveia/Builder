@@ -357,9 +357,12 @@ function insertColumnAfterInVisible(st, sourceColName, newColName) {
  * Spreadsheet views. The formula starts empty; the user fills it in via the formula
  * bar (which auto-propagates to every row).
  * @param {object} st - Relation state
+ * @param {string} [afterColName] - When supplied (and visible), the new column is
+ *   inserted immediately to the RIGHT of this column; otherwise it is appended at
+ *   the end of the visible columns.
  * @returns {number} The index of the newly created column
  */
-function addFormulaColumn(st) {
+function addFormulaColumn(st, afterColName) {
   let base = 'formula';
   let name = base;
   let n = 1;
@@ -381,7 +384,12 @@ function addFormulaColumn(st) {
   st.columnAtts = resolved.atts;
 
   const vis = getVisibleColumnIndices(st).filter(i => st.columnNames[i] !== name);
-  const anchor = vis.length ? st.columnNames[vis[vis.length - 1]] : (st.columnNames[0] || name);
+  let anchor;
+  if (afterColName && st.columnNames.includes(afterColName)) {
+    anchor = afterColName;
+  } else {
+    anchor = vis.length ? st.columnNames[vis[vis.length - 1]] : (st.columnNames[0] || name);
+  }
   insertColumnAfterInVisible(st, anchor, name);
   logOperation(st, { op: 'spreadsheet_add_formula_column', column_created: name });
   showToast(tf('relation.toast.column_created', { col: name }), 'success');

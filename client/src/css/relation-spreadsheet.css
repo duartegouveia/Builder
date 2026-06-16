@@ -81,6 +81,11 @@
   border-left: 1px solid var(--border, #ccc);
 }
 
+/* The format controls only make sense with a selection — hide them otherwise. */
+.spreadsheet-toolbar .ss-format-group.ss-hidden {
+  display: none;
+}
+
 .spreadsheet-toolbar .ss-fmt-btn {
   min-width: 26px;
   padding: 4px 6px;
@@ -150,9 +155,20 @@
   background: var(--muted, #f0f0f0);
 }
 
-/* Row numbers ----------------------------------------------------------- */
+/* Column headers are clickable to select the whole column. */
+.spreadsheet-table thead .ss-letter-row th.ss-col-letter {
+  cursor: pointer;
+}
+
+.spreadsheet-table thead .ss-letter-row th.ss-col-letter:hover {
+  background: var(--accent, #ddd);
+  color: var(--foreground, #222);
+}
+
+/* Row numbers (clickable to select the whole row) ----------------------- */
 .spreadsheet-table tbody .relation-td-index {
   position: relative;
+  cursor: pointer;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.82em;
   font-weight: 600;
