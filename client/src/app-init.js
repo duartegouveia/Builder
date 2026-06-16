@@ -26,6 +26,10 @@
   import { initCdmMenu } from './ui/cdm-menu.js';
   import { openRelationInNewTab } from './ui/cell-renderers.js';
   import { initDatapotInbox } from './ui/datapot-inbox.js';
+  import { initDatapotsPanel } from './ui/datapot-list-panel.js';
+  import { initActionpotsPanel } from './ui/actionpot-panel.js';
+  import { initStructurepotsPanel } from './ui/structurepot-panel.js';
+  import { initTransactionsPanel } from './ui/transaction-panel.js';
   import { showToast } from './ui/dialogs.js';
   import { showFeedbackManager } from './ui/feedback-manager.js';
   import { showRowEditDialog } from './ui/row-operations.js';
@@ -225,6 +229,10 @@ export function init() {
 
   try { initSyncPanel(); } catch (e) { console.error('[sync-panel] init failed', e); }
   try { initDatapotInbox(); } catch (e) { console.error('[datapot-inbox] init failed', e); }
+  try { initDatapotsPanel(); } catch (e) { console.error('[datapots-panel] init failed', e); }
+  try { initActionpotsPanel(); } catch (e) { console.error('[actionpots-panel] init failed', e); }
+  try { initStructurepotsPanel(); } catch (e) { console.error('[structurepots-panel] init failed', e); }
+  try { initTransactionsPanel(); } catch (e) { console.error('[transactions-panel] init failed', e); }
 
   var prefsOverlay = document.getElementById('preferences-dialog-overlay');
   var prefsBtn = document.getElementById('preferences-btn');
