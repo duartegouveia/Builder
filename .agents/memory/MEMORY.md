@@ -1,5 +1,7 @@
 # Memory Index
 
+- [Actionpot engine](actionpot-engine.md) — in-memory engine; runInstance is async w/ sync ready→running guard; strategies emit (not return); results replay to late subscribers; criteria {count}/{errorMargin}; eager auto-start via instance.runPromise.
+
 - [Spreadsheet view](spreadsheet-view.md) — Folha de Cálculo reuses table render + derived engine; formula cols are derived mode:'spreadsheet'; A1/L#C# address space follows live sort order.
 
 - [Association/pointer tuple accessor](association-tuple-accessor.md) — read [id,entity,foreign_key] via getAssociation{ForeignKey,Entity} (pointers too); never items[0][2].

@@ -37,10 +37,29 @@
 //     from `selectionHint` whenever the params change (selection only; actual
 //     execution is slice 3).
 //
+// Slice 3 adds, on top of slices 1–2:
+//   * An eager executor (`runInstance`): when an instance is `ready` it runs the
+//     chosen JavaScript strategy, driving `ready → running → done`. Actionpots
+//     whose `defaultMode` is `eager` start automatically as soon as they become
+//     `ready` (at creation or after the minimal params land).
+//   * A result channel: the strategy is invoked with the params and an `emit`
+//     channel so it can produce zero, one or many results over time (instead of
+//     a single return value), each optionally carrying an `error` margin
+//     (precision). Every result is stored on the instance.
+//   * Subscriber-notification delivery: any number of subscribers register and
+//     are notified of each result. Late subscribers (even after `done`) receive
+//     the results already produced (replay).
+//   * Subscription criteria: a subscriber may ask for an `errorMargin`
+//     (precision) and/or a `count` of results; results matching the criterion
+//     notify and may close the subscription.
+//   * The execution duration is appended to the actionpot's `executionHistory`
+//     (feeds the future `scheduled` mode).
+//
 // What is intentionally NOT here yet:
-//   * No strategy execution (slice 3+).
-//   * No effects/undo, temporal datasets, lazy/at-will/scheduled modes, AI
-//     generation (later slices).
+//   * No effects/undo (slice 4): strategies only produce results, they do not
+//     mutate data.
+//   * No temporal datasets, lazy/at-will/scheduled modes, AI generation (later
+//     slices).
 //   * No UI / i18n.
 //   * No server/Postgres persistence (stays in memory, like the DataPots).
 
@@ -362,6 +381,9 @@ export function createInstanceSkeleton(def) {
     effects: [],
     results: [],
     subscribers: [],
+    runPromise: null,
+    runError: null,
+    lastRunDuration: null,
     createdAt: new Date().toISOString()
   };
 }
@@ -446,6 +468,7 @@ export function createInstance(registry, actionpotId) {
   recomputePreferredStrategy(def, instance);
   if (hasMinimumParams(def, instance)) {
     transitionInstance(instance, INSTANCE_STATES.READY);
+    maybeEagerStart(registry, def, instance);
   }
   return instance;
 }
@@ -631,12 +654,15 @@ export function hasMinimumParams(def, instance) {
 
 /**
  * Recomputes the preferred strategy and the auto-driven state after the params
- * of an instance have changed. Shared by the single and batch setters.
+ * of an instance have changed. Shared by the single and batch setters. When the
+ * change brings an `eager` instance to `ready`, the eager executor is kicked off
+ * automatically.
  *
+ * @param {Object} registry
  * @param {Object} def
  * @param {Object} instance
  */
-function refreshAfterParamChange(def, instance) {
+function refreshAfterParamChange(registry, def, instance) {
   recomputePreferredStrategy(def, instance);
   // Auto-state: only when the instance is still in a param-collecting state.
   const s = instance.state;
@@ -647,6 +673,9 @@ function refreshAfterParamChange(def, instance) {
       ? INSTANCE_STATES.READY
       : INSTANCE_STATES.COLLECTING_PARAMS;
     if (desired !== s) transitionInstance(instance, desired);
+    if (instance.state === INSTANCE_STATES.READY) {
+      maybeEagerStart(registry, def, instance);
+    }
   }
 }
 
@@ -675,7 +704,7 @@ export function setInstanceParam(registry, instanceOrId, name, value) {
   } else {
     instance.params[name] = value;
   }
-  refreshAfterParamChange(def, instance);
+  refreshAfterParamChange(registry, def, instance);
   return instance;
 }
 
@@ -710,7 +739,7 @@ export function setInstanceParams(registry, instanceOrId, paramsObj) {
       instance.params[name] = value;
     }
   }
-  refreshAfterParamChange(def, instance);
+  refreshAfterParamChange(registry, def, instance);
   return instance;
 }
 
@@ -845,4 +874,326 @@ export function getPreferredStrategy(registry, instanceOrId) {
   const ref = instance.preferredStrategy;
   if (!ref) return null;
   return getStrategy(def, ref.id, ref.version) || null;
+}
+
+// ─── Eager execution + results by subscription (slice 3) ───────────────────
+
+/**
+ * Module-level monotonic counter handing out unique subscription handle ids.
+ * Subscriptions are per-instance, but a globally-unique id keeps handles easy
+ * to identify and compare.
+ */
+let SUBSCRIBER_SEQ = 0;
+
+/**
+ * Returns a high-resolution-ish current timestamp in milliseconds, preferring
+ * `performance.now()` (fractional, monotonic) and falling back to `Date.now()`.
+ * Used to time executions; a single source keeps start/end comparable.
+ *
+ * @returns {number}
+ */
+function nowMs() {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+/**
+ * Reports whether a result satisfies a subscriber's criterion.
+ *   - `errorMargin` set : the result must carry a finite `error` no greater than
+ *                         the margin (precision reached).
+ *   - no `errorMargin`  : every result matches (the `count` criterion, or no
+ *                         criterion at all, governs delivery/closing instead).
+ *
+ * @param {Object} sub    A subscription record.
+ * @param {Object} result A result record.
+ * @returns {boolean}
+ */
+function resultMatches(sub, result) {
+  if (sub.errorMargin != null) {
+    return typeof result.error === 'number'
+      && Number.isFinite(result.error)
+      && result.error <= sub.errorMargin;
+  }
+  return true;
+}
+
+/**
+ * Closes a subscription: marks it closed and removes it from its instance's
+ * subscriber list so it is no longer notified. Idempotent.
+ *
+ * @param {Object} sub A subscription record.
+ */
+function closeSubscription(sub) {
+  if (sub.closed) return;
+  sub.closed = true;
+  const arr = sub.instance.subscribers;
+  const i = arr.indexOf(sub);
+  if (i >= 0) arr.splice(i, 1);
+}
+
+/**
+ * Delivers a single result to a subscriber when it matches the subscriber's
+ * criterion, then closes the subscription if the criterion is now satisfied:
+ *   - `count` set       : close after that many deliveries.
+ *   - only `errorMargin`: close after the first matching (precise-enough)
+ *                         result.
+ *   - neither           : never auto-closes.
+ * A throwing callback does not break delivery to other subscribers and does not
+ * leave the subscription half-open.
+ *
+ * @param {Object} sub    A subscription record.
+ * @param {Object} result A result record.
+ */
+function deliverToSubscriber(sub, result) {
+  if (sub.closed) return;
+  if (!resultMatches(sub, result)) return;
+  try {
+    sub.callback(result, sub.handle);
+  } catch {
+    // A subscriber's own error must not corrupt the engine or starve peers.
+  }
+  sub.delivered += 1;
+  if (sub.count != null) {
+    if (sub.delivered >= sub.count) closeSubscription(sub);
+  } else if (sub.errorMargin != null) {
+    closeSubscription(sub);
+  }
+}
+
+/**
+ * Fan-out a freshly produced result to all current subscribers. Iterates over a
+ * snapshot so a subscriber that closes (or unsubscribes) during delivery does
+ * not disturb the walk.
+ *
+ * @param {Object} instance
+ * @param {Object} result
+ */
+function notifySubscribers(instance, result) {
+  for (const sub of instance.subscribers.slice()) {
+    deliverToSubscriber(sub, result);
+  }
+}
+
+/**
+ * Records a result emitted by a running strategy: appends it to the instance's
+ * `results` (the durable log that powers replay for late subscribers) and
+ * notifies the current subscribers. Only callable while the instance is
+ * `running` (i.e. from within the executing strategy).
+ *
+ * @param {Object} instance        A running instance.
+ * @param {*} value                The produced value.
+ * @param {Object} [meta={}]       Optional metadata; `meta.error` is the error
+ *                                 margin / precision of this result (a finite
+ *                                 number, smaller is more precise).
+ * @returns {Object} The stored result record
+ *                   `{ index, value, error, atime }`.
+ */
+function emitResult(instance, value, meta = {}) {
+  if (instance.state !== INSTANCE_STATES.RUNNING) {
+    throw new Error('emit: results can only be emitted while the instance is running');
+  }
+  const error = (meta && typeof meta.error === 'number' && Number.isFinite(meta.error))
+    ? meta.error
+    : null;
+  const result = {
+    index: instance.results.length,
+    value,
+    error,
+    atime: Date.now()
+  };
+  instance.results.push(result);
+  notifySubscribers(instance, result);
+  return result;
+}
+
+/**
+ * Subscribes to an instance's results using the subscriber-notification
+ * pattern. The subscriber is notified of each future matching result and is
+ * **replayed** every already-produced matching result on subscription, so a
+ * late subscriber (even one that subscribes after the instance is `done`) still
+ * receives the results produced before it arrived.
+ *
+ * The criterion shapes delivery and closing:
+ *   - `{ count }`       : deliver every result; close after `count` deliveries.
+ *   - `{ errorMargin }` : deliver only results whose `error` is ≤ the margin
+ *                         (precision reached); close after the first such result.
+ *   - both              : deliver only matching results; close after `count` of
+ *                         them.
+ *   - neither           : deliver every result; stay open.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {(Object|Function)} [options={}] Criterion `{ errorMargin?, count? }`,
+ *        or the callback itself (shorthand for no criterion).
+ * @param {Function} [callback] `(result, handle) => void`.
+ * @returns {{ id:number, unsubscribe:Function, closed:boolean,
+ *            delivered:number }} A subscription handle.
+ */
+export function subscribe(registry, instanceOrId, options = {}, callback) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  if (typeof options === 'function') {
+    callback = options;
+    options = {};
+  }
+  if (typeof callback !== 'function') {
+    throw new Error('subscribe: a callback function is required');
+  }
+  if (options == null || typeof options !== 'object') {
+    throw new Error('subscribe: options must be an object');
+  }
+  let errorMargin = null;
+  if (options.errorMargin != null) {
+    if (typeof options.errorMargin !== 'number' || !Number.isFinite(options.errorMargin)) {
+      throw new Error('subscribe: errorMargin must be a finite number');
+    }
+    errorMargin = options.errorMargin;
+  }
+  let count = null;
+  if (options.count != null) {
+    if (typeof options.count !== 'number' || !Number.isInteger(options.count) || options.count < 1) {
+      throw new Error('subscribe: count must be a positive integer');
+    }
+    count = options.count;
+  }
+
+  const sub = {
+    id: ++SUBSCRIBER_SEQ,
+    instance,
+    callback,
+    errorMargin,
+    count,
+    delivered: 0,
+    closed: false,
+    handle: null
+  };
+  const handle = {
+    id: sub.id,
+    unsubscribe() { closeSubscription(sub); },
+    get closed() { return sub.closed; },
+    get delivered() { return sub.delivered; }
+  };
+  sub.handle = handle;
+  instance.subscribers.push(sub);
+
+  // Replay the results already produced (late subscription). Walk a snapshot so
+  // closing mid-replay is safe.
+  for (const result of instance.results.slice()) {
+    if (sub.closed) break;
+    deliverToSubscriber(sub, result);
+  }
+  return handle;
+}
+
+/**
+ * Returns a shallow copy of the results an instance has produced so far, in
+ * emission order.
+ *
+ * @param {Object} instance
+ * @returns {Object[]}
+ */
+export function getResults(instance) {
+  if (!instance || !Array.isArray(instance.results)) return [];
+  return instance.results.slice();
+}
+
+/**
+ * Builds the execution context handed to a JavaScript strategy. The strategy is
+ * invoked as `implementation(params, ctx)` and uses `ctx.emit(value, meta?)` to
+ * produce zero, one or many results over time instead of returning a single
+ * value. `ctx.params` mirrors the params for convenience.
+ *
+ * @param {Object} instance A running instance.
+ * @returns {{ params:Object, emit:Function }}
+ */
+function makeExecutionContext(instance) {
+  return {
+    params: getInstanceParams(instance),
+    emit(value, meta) { return emitResult(instance, value, meta); }
+  };
+}
+
+/**
+ * Eager executor: runs the instance's chosen JavaScript strategy, driving
+ * `ready → running → done`. The strategy receives the params and an `emit`
+ * channel; it may emit any number of results (delivered to subscribers) and may
+ * return a promise, which is awaited before the instance is finalised. The
+ * execution duration is appended to the actionpot's `executionHistory`.
+ *
+ * Only an instance in the `ready` state can be run, and only a `js` preferred
+ * strategy actually executes. The transition to `running` happens synchronously
+ * before any awaiting, so a concurrent second call sees `running` and is
+ * rejected (no double execution).
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @returns {Promise<Object>} Resolves to the instance once `done`; rejects (and
+ *          records `instance.runError`) if the strategy throws.
+ */
+export function runInstance(registry, instanceOrId) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  if (instance.state !== INSTANCE_STATES.READY) {
+    throw new Error('runInstance: instance must be "ready" to run (is "' + instance.state + '")');
+  }
+  const strategy = getPreferredStrategy(registry, instance);
+  if (!strategy) {
+    throw new Error('runInstance: no eligible strategy to run');
+  }
+  if (strategy.kind !== STRATEGY_KINDS.JS) {
+    throw new Error('runInstance: only "js" strategies execute (preferred strategy is "' + strategy.kind + '")');
+  }
+
+  // Synchronous guard transition so a re-entrant call cannot double-run.
+  transitionInstance(instance, INSTANCE_STATES.RUNNING);
+  instance.runError = null;
+  const start = nowMs();
+  const ctx = makeExecutionContext(instance);
+
+  const promise = (async () => {
+    let error = null;
+    try {
+      await strategy.implementation(ctx.params, ctx);
+    } catch (e) {
+      error = e;
+    } finally {
+      const duration = nowMs() - start;
+      instance.lastRunDuration = duration;
+      recordExecutionDuration(def, duration);
+      transitionInstance(instance, INSTANCE_STATES.DONE);
+    }
+    if (error) {
+      instance.runError = error;
+      throw error;
+    }
+    return instance;
+  })();
+
+  instance.runPromise = promise;
+  return promise;
+}
+
+/**
+ * Auto-starts an instance when its actionpot's `defaultMode` is `eager` and it
+ * is `ready` with a runnable `js` strategy. Used by `createInstance` and the
+ * param-change refresh so eager actionpots execute as soon as their minimal
+ * params are satisfied. The run is fire-and-forget from the caller's point of
+ * view (the promise is stored on `instance.runPromise`); a rejection is captured
+ * on `instance.runError` rather than surfacing as an unhandled rejection.
+ *
+ * @param {Object} registry
+ * @param {Object} def
+ * @param {Object} instance
+ * @returns {boolean} Whether a run was started.
+ */
+function maybeEagerStart(registry, def, instance) {
+  if (def.defaultMode !== EXECUTION_MODES.EAGER) return false;
+  if (instance.state !== INSTANCE_STATES.READY) return false;
+  const strategy = getPreferredStrategy(registry, instance);
+  if (!strategy || strategy.kind !== STRATEGY_KINDS.JS) return false;
+  const promise = runInstance(registry, instance);
+  // Swallow rejections here; the error is already recorded on instance.runError
+  // and remains awaitable via instance.runPromise for callers that care.
+  promise.catch(() => {});
+  return true;
 }
