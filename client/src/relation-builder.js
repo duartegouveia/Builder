@@ -72,6 +72,7 @@ import { renderGroupByPanel, setGroupByPanelDeps } from './ui/group-by-panel.js'
 import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from './ui/keyboard-help-tooltip.js';
 import { initDatapotInbox } from './ui/datapot-inbox.js';
 import { initCdmMenu, toggleCdmMenu, closeCdmMenus } from './ui/cdm-menu.js';
+import { toggleEpistemicMenu } from './ui/epistemic-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, wouldCreateIsACycle, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeDelete, cascadeRestore, countLinkedAncestorRows, countLinkedTypeRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
@@ -1767,6 +1768,7 @@ setAdvancedSearchDeps({
   showFeedbackDialog: showFeedbackDialog,
   showLessonPanel: showLessonPanel,
   toggleCdmMenu: toggleCdmMenu,
+  toggleEpistemicMenu: toggleEpistemicMenu,
   openNestedRelationDialog: openNestedRelationDialog,
   buildVirtualRelationFromPipeline: buildVirtualRelationFromPipeline
 });

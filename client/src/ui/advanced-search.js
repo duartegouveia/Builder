@@ -2659,6 +2659,7 @@ function getOperationsMap() {
     'Generate Demo Data': { value: 'generate-demo-data', icon: '🎲', label: t('relation.demo.generate') },
     'Schema Menu': { value: 'schema-menu-toggle', icon: '📐', label: t('relation.always_visible.schema_menu') },
     'CDM Menu': { value: 'cdm-menu-toggle', icon: '📦', label: t('relation.cdm.menu_cdm') },
+    'Epistemic Menu': { value: 'epistemic-menu-toggle', icon: '🧠', label: t('relation.epistemic.menu_epistemic') },
     'Give Feedback': { value: 'give-feedback', icon: '💬', label: t('relation.feedback.give_feedback') },
     'Lessons': { value: 'open-lessons', icon: '🎓', label: t('relation.lessons.lessons') }
   };
@@ -2922,6 +2923,10 @@ export function handleAlwaysVisibleAction(st, action) {
     return;
   }
 
+  if (action === 'epistemic-menu-toggle') {
+    if (_deps.toggleEpistemicMenu) _deps.toggleEpistemicMenu();
+    return;
+  }
   if (action === 'cdm-menu-toggle') {
     if (_deps.toggleCdmMenu) _deps.toggleCdmMenu();
     return;

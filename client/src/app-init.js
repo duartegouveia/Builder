@@ -15,6 +15,7 @@
 
   import { UTC_OFFSETS } from './calendar-engine.js';
   import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
+  import { ALL_EPISTEMIC_ENTITIES } from './epistemic/epistemic-entities.js';
   import { DEFAULT_REL_OPTIONS } from './core/constants.js';
   import { generateDemoRelation } from './core/demo.js';
   import { rbacEnforceMenuVisibility, showRbacAdminDialog } from './core/rbac.js';
@@ -24,6 +25,7 @@
   import { ACTORS_JSON, ADMIN_DATA_MANAGEMENT_JSON, ALL_COMPANIES_JSON, ALL_PRICELISTS_JSON, ALL_PRODUCTS_JSON, ALL_STOCKS_JSON, AUDITLOG_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, CATEGORIES_JSON, COLOR_OPTIONS_JSON, COMPANY_TYPES_JSON, DISTRIBUTOR_JSON, FEEDBACK_JSON, INTERFACE_CLASS_ACTION_JSON, INTERFACE_CLASS_ACTION_USER_JSON, INTERFACE_CLASS_JSON, INTERFACE_CLASS_USER_JSON, MENUS_JSON, PERMISSIONS_JSON, PRICELISTS_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, PRODUCTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_CATALOG_JSON, PRODUCT_CATEGORY_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_SPECIES_JSON, ROLES_JSON, STOCKS_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORT_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, STOCK_WAREHOUSE_JSON, TEXT_OPTIONS_JSON, USERS_JSON, USER_PREFERENCES_JSON } from './entities_as_json.js';
   import { QA_TEXT_RELATION } from './qa/qa-text-relation.js';
   import { initCdmMenu } from './ui/cdm-menu.js';
+  import { initEpistemicMenu } from './ui/epistemic-menu.js';
   import { openRelationInNewTab } from './ui/cell-renderers.js';
   import { initDatapotInbox } from './ui/datapot-inbox.js';
   import { initDatapotsPanel } from './ui/datapot-list-panel.js';
@@ -1317,6 +1319,13 @@ export function init() {
     }
   });
   initCdmMenu(loadRelationFromEntity);
+
+  ALL_EPISTEMIC_ENTITIES.forEach(function(entity) {
+    if (entity && entity.name && !all_entities[entity.name]) {
+      all_entities[entity.name] = entity;
+    }
+  });
+  initEpistemicMenu(loadRelationFromEntity);
 
   const _urlParams = new URLSearchParams(window.location.search);
   const _qaKind = _urlParams.get('qa');
