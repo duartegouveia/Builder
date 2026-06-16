@@ -291,7 +291,6 @@ function ensureButton() {
   btn.title = tt('relation.datapot.inbox_title', 'Pendências sociais');
   btn.setAttribute('aria-label', tt('relation.datapot.inbox_title', 'Pendências sociais'));
   btn.innerHTML = '<span aria-hidden="true">📥</span><span class="dpi-badge" hidden>0</span>';
-  btn.style.fontSize = '1.2rem';
   // Place it just before the Sincronizar button when present, else before prefs.
   const syncBtn = document.getElementById('sync-btn');
   const anchor = syncBtn || prefBtn;

@@ -104,7 +104,6 @@ function ensureButton() {
   btn.title = tt('relation.sync.button_title', 'Sincronizar');
   btn.setAttribute('aria-label', tt('relation.sync.button_title', 'Sincronizar'));
   btn.innerHTML = '<span aria-hidden="true">🔄</span><span class="sync-badge" hidden>0</span>';
-  btn.style.fontSize = '1.2rem';
   prefBtn.parentNode.insertBefore(btn, prefBtn);
   btn.addEventListener('click', openPanel);
   return btn;
