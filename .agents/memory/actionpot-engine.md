@@ -65,3 +65,19 @@ return value.
 - Effect ids are negative (`--EFFECT_SEQ`), matching the unsynced-id convention.
 **Why:** master plan fixes effects as simulated-until-accepted, materialised as
 `set` ops, undo by re-set at same btime — never transactional rollback.
+
+## Temporal datasets (datasets slice)
+- `addDataset(apReg, inst, {entity, atime?, btime?, name?, perspective?})` binds a
+  read-only dataset onto `instance.datasets` (negative id). `atime`=as_of time
+  travel (which op-log version is visible), `btime`=validity instant the scalar
+  value is read at. Both optional; name defaults to entity, unique per instance.
+- Reader is built on DataPot `getTimeBlocks` (NOT `get` — `get` ignores
+  `as_of_atime`). `.get()` reconstructs blocks as_of atime then picks the block
+  covering the btime instant; btime=null ⇒ last block (the +∞/open-ended validity
+  block, which always has until=null). `.getTimeBlocks()` forwards raw blocks.
+- Exposed to strategy via `ctx.dataset(name)` / `ctx.readDataset(name,rec,attr)`.
+  Datasets are inputs (frozen once running/done, like params) — bind before run.
+- Reader requires a bound/passed datapot registry (reuses resolveDatapotRegistry).
+- **Test gotcha:** op atime is system-assigned at insert; patch `op.atime` after
+  `setOp` to make as_of_atime time-travel deterministic (same trick as the
+  datapot timeline tests).

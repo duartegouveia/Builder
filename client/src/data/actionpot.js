@@ -71,9 +71,22 @@
 //     previous values from (at declaration) and writes `set` ops to (on accept
 //     / undo). It can also be passed per call to accept/undo.
 //
+// Slice 5 adds, on top of slices 1–4:
+//   * Temporal datasets: an instance can declare datasets (entities) it will
+//     read during execution, each pinned to a temporal reference (`atime` and/or
+//     `btime`). `addDataset(...)` binds `{ entity, atime?, btime?, perspective? }`
+//     onto the instance; `atime` time-travels the read (reconstruct the op-log as
+//     it was visible at that instant) and `btime` picks the validity instant the
+//     value is read at.
+//   * A temporal reader (`ctx.dataset(name)` / `ctx.readDataset(...)`) the
+//     executing strategy uses to read those datasets. The reader forwards to the
+//     DataPot `getTimeBlocks` primitive applying the dataset's `as_of_atime`
+//     (time travel) and resolves a scalar value at the dataset's `btime`
+//     reference — pure reads, the op-log is never mutated.
+//
 // What is intentionally NOT here yet:
-//   * No temporal datasets, lazy/at-will/scheduled modes, AI generation (later
-//     slices).
+//   * No lazy/at-will/scheduled modes, AI generation (later slices).
+//   * No writing into datasets (that is the effects domain, slice 4).
 //   * No UI / i18n for effects review/acceptance.
 //   * No server/Postgres persistence (stays in memory, like the DataPots).
 
@@ -82,6 +95,7 @@ import {
   getOrCreateRelationLog,
   getRelationLog,
   getLatestValue,
+  getTimeBlocks,
   makeDatapotRef,
   setOp
 } from './datapot.js';
@@ -1160,7 +1174,11 @@ function makeExecutionContext(registry, instance) {
   return {
     params: getInstanceParams(instance),
     emit(value, meta) { return emitResult(instance, value, meta); },
-    effect(spec) { return declareEffect(registry, instance, spec); }
+    effect(spec) { return declareEffect(registry, instance, spec); },
+    dataset(name, options) { return getDatasetReader(registry, instance, name, options); },
+    readDataset(name, record, attribute, options) {
+      return getDatasetReader(registry, instance, name, options).get(record, attribute, options);
+    }
   };
 }
 
@@ -1489,4 +1507,264 @@ export function undoEffect(registry, instanceOrId, effectId, options) {
   effect.undone = true;
   effect.undoOpId = op.id;
   return op;
+}
+
+// ─── Temporal datasets (slice 5) ───────────────────────────────────────────
+
+/**
+ * Module-level monotonic counter handing out unique dataset ids across all
+ * instances. Datasets live on `instance.datasets`, but a globally-unique
+ * (negative) id keeps them easy to reference and mirrors the unsynced-id
+ * convention used elsewhere.
+ */
+let DATASET_SEQ = 0;
+
+/**
+ * Normalises a temporal reference instant into an ISO datetime string (or
+ * `null`). Accepts an ISO string, a `Date`, epoch milliseconds, or
+ * `null`/`undefined` (meaning "no reference" — the present / unbounded side).
+ *
+ * @param {(string|Date|number|null|undefined)} t
+ * @param {string} field  Field name, used in error messages.
+ * @returns {(string|null)}
+ */
+function normaliseTemporalInstant(t, field) {
+  if (t == null) return null;
+  if (t instanceof Date) {
+    if (Number.isNaN(t.getTime())) {
+      throw new Error('addDataset: ' + field + ' is an invalid Date');
+    }
+    return t.toISOString();
+  }
+  if (typeof t === 'number' && Number.isFinite(t)) {
+    return new Date(t).toISOString();
+  }
+  if (typeof t === 'string' && t !== '') {
+    if (Number.isNaN(Date.parse(t))) {
+      throw new Error('addDataset: ' + field + ' must be a valid ISO datetime string');
+    }
+    return t;
+  }
+  throw new Error('addDataset: ' + field + ' must be an ISO string, a Date, epoch ms or null');
+}
+
+/**
+ * Resolves the scalar value of a `time_block` list at a single validity
+ * (`btime`) instant. Blocks are half-open `[since, until)` intervals carrying a
+ * value; a `null` endpoint denotes the unbounded side. When `btimeInstant` is
+ * `null`/`undefined`, the value of the latest validity block (the one whose
+ * `until` is unbounded, i.e. the last block) is returned — the "current"
+ * validity. Returns `undefined` when no block covers the instant.
+ *
+ * @param {{ since:(string|null), until:(string|null), value:* }[]} blocks
+ * @param {(string|null)} btimeInstant
+ * @returns {*}
+ */
+function valueAtBtimeInstant(blocks, btimeInstant) {
+  if (!Array.isArray(blocks) || blocks.length === 0) return undefined;
+  if (btimeInstant == null) {
+    return blocks[blocks.length - 1].value;
+  }
+  const t = Date.parse(btimeInstant);
+  for (const b of blocks) {
+    const since = b.since == null ? -Infinity : Date.parse(b.since);
+    const until = b.until == null ? Infinity : Date.parse(b.until);
+    if (t >= since && t < until) return b.value;
+  }
+  return undefined;
+}
+
+/**
+ * Throws unless an instance is in a state where datasets may still be bound
+ * (created / collecting_params / ready). Datasets are execution *inputs* (like
+ * params): once an instance is running or terminal, its dataset bindings are
+ * frozen.
+ *
+ * @param {Object} instance
+ */
+function assertDatasetsMutable(instance) {
+  const s = instance.state;
+  if (s !== INSTANCE_STATES.CREATED
+    && s !== INSTANCE_STATES.COLLECTING_PARAMS
+    && s !== INSTANCE_STATES.READY) {
+    throw new Error('addDataset: cannot bind datasets while instance is "' + s + '"');
+  }
+}
+
+/**
+ * Binds a temporal dataset to an instance. A dataset names an **entity**
+ * (relation) the strategy will read during execution, pinned to a **temporal
+ * reference**:
+ *   - `atime` : an ISO instant (or `Date` / epoch ms / `null`). The read
+ *               time-travels — the op-log is reconstructed as it was visible at
+ *               that `atime` (DataPot `as_of_atime`). `null` reads the present.
+ *   - `btime` : an ISO instant (or `Date` / epoch ms / `null`). The validity
+ *               instant the scalar value is read at. `null` reads the latest
+ *               validity ("now").
+ * Dataset names are unique per instance; an absent/empty `name` defaults to the
+ * entity name. Returns the stored dataset record (carrying a negative id).
+ *
+ * @param {Object} registry              Actionpot registry.
+ * @param {(Object|number)} instanceOrId
+ * @param {Object} spec
+ * @param {string|number} spec.entity    Target relation (required).
+ * @param {(string|Date|number|null)} [spec.atime]  As-of read instant.
+ * @param {(string|Date|number|null)} [spec.btime]  Validity read instant.
+ * @param {string} [spec.name]           Friendly name (defaults to entity).
+ * @param {string} [spec.perspective='combined'] DataPot read perspective.
+ * @returns {Object} The bound dataset record.
+ */
+export function addDataset(registry, instanceOrId, spec) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  assertDatasetsMutable(instance);
+  if (!spec || typeof spec !== 'object') {
+    throw new Error('addDataset: spec required');
+  }
+  if (spec.entity == null || spec.entity === '') {
+    throw new Error('addDataset: spec.entity is required');
+  }
+  const atime = normaliseTemporalInstant(spec.atime, 'atime');
+  const btime = normaliseTemporalInstant(spec.btime, 'btime');
+  const perspective = spec.perspective == null ? 'combined' : String(spec.perspective);
+  const name = (spec.name == null || spec.name === '') ? String(spec.entity) : String(spec.name);
+  if (instance.datasets.some(d => d.name === name)) {
+    throw new Error('addDataset: duplicate dataset name "' + name + '" on this instance');
+  }
+  const dataset = {
+    id: --DATASET_SEQ,
+    instance_id: instance.id,
+    name,
+    entity: spec.entity,
+    atime,
+    btime,
+    perspective
+  };
+  instance.datasets.push(dataset);
+  return dataset;
+}
+
+/**
+ * Returns a shallow copy of the datasets bound to an instance, in binding
+ * order.
+ *
+ * @param {Object} instance
+ * @returns {Object[]}
+ */
+export function getDatasets(instance) {
+  if (!instance || !Array.isArray(instance.datasets)) return [];
+  return instance.datasets.slice();
+}
+
+/**
+ * Returns the dataset bound to an instance under `name`, or `undefined`.
+ *
+ * @param {Object} instance
+ * @param {string} name
+ * @returns {(Object|undefined)}
+ */
+export function getDataset(instance, name) {
+  if (!instance || !Array.isArray(instance.datasets)) return undefined;
+  return instance.datasets.find(d => d.name === name);
+}
+
+/**
+ * Builds a temporal reader over a single dataset binding. The reader forwards
+ * to the DataPot `getTimeBlocks` primitive applying the dataset's `atime` as
+ * `as_of_atime` (time travel of the read), and resolves a scalar value at the
+ * dataset's `btime` validity instant. All operations are **pure reads**; the
+ * op-log is never mutated.
+ *
+ * The reader exposes:
+ *   - `.get(record, attribute, options?)` — the scalar value at the temporal
+ *     reference. `options.btime` overrides the dataset's `btime`;
+ *     `options.perspective` overrides the dataset's perspective. For a
+ *     `by_actor_believing` perspective, returns `{ objective, layers }` of
+ *     scalar values.
+ *   - `.getTimeBlocks(record, attribute, options?)` — the raw block list as of
+ *     the dataset's `atime` (DataPot shape), with optional `atimeRange` /
+ *     `btimeRange` / `perspective` overrides.
+ *   - `.entity`, `.name`, `.atime`, `.btime`, `.perspective` — the binding.
+ *
+ * @param {Object} registry  Actionpot registry (for the bound DataPot registry).
+ * @param {Object} dataset   A dataset record (from `addDataset`).
+ * @param {Object} [options]
+ * @param {Object} [options.datapotRegistry] Overrides the bound DataPot registry.
+ * @returns {Object} The reader.
+ */
+export function makeDatasetReader(registry, dataset, options) {
+  const dpReg = resolveDatapotRegistry(registry, options, 'makeDatasetReader');
+  const log = getRelationLog(dpReg, dataset.entity) || null;
+  const asOf = dataset.atime == null ? undefined : dataset.atime;
+  return {
+    entity: dataset.entity,
+    name: dataset.name,
+    atime: dataset.atime,
+    btime: dataset.btime,
+    perspective: dataset.perspective,
+    getTimeBlocks(record, attribute, opts) {
+      const o = opts || {};
+      return getTimeBlocks(log, record, attribute, {
+        as_of_atime: asOf,
+        perspective: o.perspective || dataset.perspective,
+        atimeRange: o.atimeRange,
+        btimeRange: o.btimeRange
+      });
+    },
+    get(record, attribute, opts) {
+      const o = opts || {};
+      const perspective = o.perspective || dataset.perspective;
+      const blocks = getTimeBlocks(log, record, attribute, {
+        as_of_atime: asOf,
+        perspective
+      });
+      const btimeRef = ('btime' in o)
+        ? normaliseTemporalInstant(o.btime, 'btime')
+        : dataset.btime;
+      if (perspective === 'by_actor_believing') {
+        const out = { objective: valueAtBtimeInstant(blocks.objective, btimeRef), layers: {} };
+        for (const actor of Object.keys(blocks.layers || {})) {
+          out.layers[actor] = valueAtBtimeInstant(blocks.layers[actor], btimeRef);
+        }
+        return out;
+      }
+      return valueAtBtimeInstant(blocks, btimeRef);
+    }
+  };
+}
+
+/**
+ * Resolves an instance's dataset by name into a temporal reader. Used both by
+ * the execution context (`ctx.dataset(name)`) and externally
+ * ({@link readDataset}). Throws when the named dataset is not bound.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {string} name
+ * @param {Object} [options]
+ * @returns {Object} The reader.
+ */
+export function getDatasetReader(registry, instanceOrId, name, options) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  const dataset = getDataset(instance, name);
+  if (!dataset) {
+    throw new Error('dataset: no dataset named "' + name + '" bound to this instance');
+  }
+  return makeDatasetReader(registry, dataset, options);
+}
+
+/**
+ * Convenience read of a single (record, attribute) value from an instance's
+ * named dataset at its temporal reference. Equivalent to
+ * `getDatasetReader(...).get(record, attribute, options)`.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {string} name
+ * @param {string|number} record
+ * @param {string} attribute
+ * @param {Object} [options]
+ * @returns {*}
+ */
+export function readDataset(registry, instanceOrId, name, record, attribute, options) {
+  return getDatasetReader(registry, instanceOrId, name, options).get(record, attribute, options);
 }
