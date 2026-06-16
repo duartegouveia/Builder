@@ -340,3 +340,75 @@ test('user: changing the input persists and updates window.currentUser', () => {
     cleanup();
   }
 });
+
+/* ----------------------- user select (dropdown) ----------------------- */
+
+function mountUserSelect() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <select id="user-input" data-testid="input-current-user">
+      <option value="DuarteGouveia">DuarteGouveia</option>
+      <option value="PauloBrazao">PauloBrazao</option>
+      <option value="AnaNeto">AnaNeto</option>
+      <option value="BeatrizPalma">BeatrizPalma</option>
+    </select>
+  </body></html>`);
+}
+
+test('user select: a stored known user is pre-selected on startup', () => {
+  installLocalStorage({});
+  installWindow({ currentUser: 'AnaNeto' });
+  const dom = mountUserSelect();
+  try {
+    wireUserInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('user-input').value, 'AnaNeto');
+    assert.equal(globalThis.window.currentUser, 'AnaNeto');
+  } finally {
+    cleanup();
+  }
+});
+
+test('user select: an absent user falls back to DuarteGouveia and persists it', () => {
+  const store = installLocalStorage({});
+  installWindow({});
+  const dom = mountUserSelect();
+  try {
+    wireUserInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('user-input').value, 'DuarteGouveia');
+    assert.equal(globalThis.window.currentUser, 'DuarteGouveia');
+    assert.equal(store.get('relation_user'), 'DuarteGouveia');
+  } finally {
+    cleanup();
+  }
+});
+
+test('user select: a stored value outside the four options falls back to the default', () => {
+  const store = installLocalStorage({});
+  installWindow({ currentUser: 'alice' });
+  const dom = mountUserSelect();
+  try {
+    wireUserInput(dom.window.document);
+    assert.equal(dom.window.document.getElementById('user-input').value, 'DuarteGouveia');
+    assert.equal(globalThis.window.currentUser, 'DuarteGouveia');
+    assert.equal(store.get('relation_user'), 'DuarteGouveia');
+  } finally {
+    cleanup();
+  }
+});
+
+test('user select: choosing a different user persists and updates window.currentUser', () => {
+  const store = installLocalStorage({});
+  installWindow({ currentUser: 'DuarteGouveia' });
+  const dom = mountUserSelect();
+  try {
+    wireUserInput(dom.window.document);
+    const select = dom.window.document.getElementById('user-input');
+
+    select.value = 'BeatrizPalma';
+    fireChange(dom, select);
+
+    assert.equal(globalThis.window.currentUser, 'BeatrizPalma');
+    assert.equal(store.get('relation_user'), 'BeatrizPalma');
+  } finally {
+    cleanup();
+  }
+});

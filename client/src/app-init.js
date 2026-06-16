@@ -165,6 +165,11 @@ export function wireUserInput(doc) {
   var userInput = d.getElementById('user-input');
   if (!userInput) return;
   userInput.value = window.currentUser || '';
+  if (userInput.tagName === 'SELECT' && userInput.value !== window.currentUser) {
+    userInput.value = 'DuarteGouveia';
+    window.currentUser = userInput.value;
+    localStorage.setItem('relation_user', userInput.value);
+  }
   userInput.addEventListener('change', function() {
     window.currentUser = userInput.value;
     localStorage.setItem('relation_user', userInput.value);
