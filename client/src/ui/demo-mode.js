@@ -138,6 +138,9 @@ function highlight(el) {
 
 async function runDemo(steps, actionId, lessonId, st, repeatable) {
   if (_deps.closeLessonPanel) _deps.closeLessonPanel();
+  if (_deps.resetBaseContext) {
+    try { _deps.resetBaseContext(); } catch (e) { console.warn('[lessons] demo base-context reset failed:', e); }
+  }
   await wait(350);
 
   const oc = createOverlayAndCursor();

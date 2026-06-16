@@ -71,7 +71,7 @@ import { initSyncPanel } from './ui/sync-panel.js';
 import { renderGroupByPanel, setGroupByPanelDeps } from './ui/group-by-panel.js';
 import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from './ui/keyboard-help-tooltip.js';
 import { initDatapotInbox } from './ui/datapot-inbox.js';
-import { initCdmMenu, toggleCdmMenu } from './ui/cdm-menu.js';
+import { initCdmMenu, toggleCdmMenu, closeCdmMenus } from './ui/cdm-menu.js';
 import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, wouldCreateIsACycle, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeDelete, cascadeRestore, countLinkedAncestorRows, countLinkedTypeRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
@@ -1858,6 +1858,12 @@ setDemoModeDeps({
   showToast: showToast,
   showLessonPanel: function(st) { showLessonPanel(st); },
   closeLessonPanel: closeLessonPanel,
+  resetBaseContext: function() {
+    try { closeAllMenus(); } catch (e) {}
+    try { closeAllRelMenus(document.querySelector('.rel-menu-bar')); } catch (e) {}
+    try { closeCdmMenus(); } catch (e) {}
+    try { hideKeyboardHelpTooltip(); } catch (e) {}
+  },
   reopenLessonPanel: function(lessonId, st) { openLessonPanelOnLesson(lessonId, st || state); }
 });
 

@@ -10,6 +10,16 @@ export function toggleCdmMenu() {
   nav.style.display = isHidden ? 'flex' : 'none';
 }
 
+/**
+ * Closes any open CDM menu submenus/accordions, returning the CDM menu bar to its
+ * base (collapsed) state without hiding the bar itself. Safe to call when the menu
+ * is absent or already collapsed.
+ */
+export function closeCdmMenus() {
+  var nav = document.querySelector('[data-testid="cdm-nav-menu"]');
+  if (nav) closeAllCdmSubmenus(nav);
+}
+
 function applyCdmI18n(entityJson, entityKey) {
   var i18n = CDM_I18N[entityKey];
   if (!i18n) return entityJson;
