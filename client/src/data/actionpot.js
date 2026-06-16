@@ -55,15 +55,36 @@
 //   * The execution duration is appended to the actionpot's `executionHistory`
 //     (feeds the future `scheduled` mode).
 //
+// Slice 4 adds, on top of slices 1–3:
+//   * A per-instance effects buffer: instead of mutating data, a running
+//     strategy declares simulated side effects via `ctx.effect(...)`. Each
+//     effect records its target (relation, record, attribute), the new value,
+//     the desired execution `btime` and the previous live value (so it can be
+//     undone). The live DataPot op-log is NOT touched during execution.
+//   * `acceptEffects(...)`: materialises the pending effects as `set` ops on the
+//     DataPot op-log (via the existing `setOp` primitive) with the execution
+//     `btime`. Effects are applied at most once (accept is idempotent).
+//   * `undoEffect(...)`: reverts an applied effect by emitting a NEW `set` op
+//     carrying the previous value at the SAME `btime` (not a transactional
+//     rollback), per the fixed direction.
+//   * `bindDatapotRegistry(...)`: binds the DataPot registry the engine reads
+//     previous values from (at declaration) and writes `set` ops to (on accept
+//     / undo). It can also be passed per call to accept/undo.
+//
 // What is intentionally NOT here yet:
-//   * No effects/undo (slice 4): strategies only produce results, they do not
-//     mutate data.
 //   * No temporal datasets, lazy/at-will/scheduled modes, AI generation (later
 //     slices).
-//   * No UI / i18n.
+//   * No UI / i18n for effects review/acceptance.
 //   * No server/Postgres persistence (stays in memory, like the DataPots).
 
-import { createNegativeIdAllocator } from './datapot.js';
+import {
+  createNegativeIdAllocator,
+  getOrCreateRelationLog,
+  getRelationLog,
+  getLatestValue,
+  makeDatapotRef,
+  setOp
+} from './datapot.js';
 
 /**
  * @constant {Object} EXECUTION_MODES
@@ -401,8 +422,36 @@ export function createActionpotRegistry() {
     actionpots: new Map(),
     instances: new Map(),
     actionpotIdAlloc: createNegativeIdAllocator(),
-    instanceIdAlloc: createNegativeIdAllocator()
+    instanceIdAlloc: createNegativeIdAllocator(),
+    // DataPot registry the engine reads previous values from (when a strategy
+    // declares an effect) and writes `set` ops to (on accept / undo). Bound
+    // lazily via `bindDatapotRegistry`; may also be passed per call. `null`
+    // until bound (effects can still be declared, but previous values are then
+    // unknown and accept/undo require a registry passed explicitly).
+    datapotRegistry: null
   };
+}
+
+/**
+ * Binds the DataPot registry the engine uses for simulated effects: it is read
+ * (latest value) when a strategy declares an effect so the previous value can
+ * be captured for undo, and written to (as `set` ops) when effects are accepted
+ * or undone. Passing a registry to `acceptEffects` / `undoEffect` overrides the
+ * bound one for that call.
+ *
+ * @param {Object} registry         Actionpot registry.
+ * @param {Object} datapotRegistry  A DataPot registry (`createDatapotRegistry`).
+ * @returns {Object} The actionpot registry.
+ */
+export function bindDatapotRegistry(registry, datapotRegistry) {
+  if (!registry || !(registry.actionpots instanceof Map)) {
+    throw new Error('bindDatapotRegistry: invalid actionpot registry');
+  }
+  if (!datapotRegistry || !(datapotRegistry.logs instanceof Map)) {
+    throw new Error('bindDatapotRegistry: invalid datapot registry');
+  }
+  registry.datapotRegistry = datapotRegistry;
+  return registry;
 }
 
 /**
@@ -1107,10 +1156,11 @@ export function getResults(instance) {
  * @param {Object} instance A running instance.
  * @returns {{ params:Object, emit:Function }}
  */
-function makeExecutionContext(instance) {
+function makeExecutionContext(registry, instance) {
   return {
     params: getInstanceParams(instance),
-    emit(value, meta) { return emitResult(instance, value, meta); }
+    emit(value, meta) { return emitResult(instance, value, meta); },
+    effect(spec) { return declareEffect(registry, instance, spec); }
   };
 }
 
@@ -1148,7 +1198,7 @@ export function runInstance(registry, instanceOrId) {
   transitionInstance(instance, INSTANCE_STATES.RUNNING);
   instance.runError = null;
   const start = nowMs();
-  const ctx = makeExecutionContext(instance);
+  const ctx = makeExecutionContext(registry, instance);
 
   const promise = (async () => {
     let error = null;
@@ -1196,4 +1246,247 @@ function maybeEagerStart(registry, def, instance) {
   // and remains awaitable via instance.runPromise for callers that care.
   promise.catch(() => {});
   return true;
+}
+
+// ─── Simulated effects + accept + undo (slice 4) ───────────────────────────
+
+/**
+ * Module-level monotonic counter handing out unique effect ids across all
+ * instances. Effects live on `instance.effects`, but a globally-unique id keeps
+ * them easy to reference (e.g. when undoing a specific effect).
+ */
+let EFFECT_SEQ = 0;
+
+/**
+ * Normalises an effect's execution `btime` into the `{ since, until }` shape the
+ * DataPot `setOp` primitive expects. Accepts, in order of precedence:
+ *   - `spec.btime`         : a ready `{ since, until }` object (used verbatim);
+ *   - `spec.executionTime` : an ISO datetime string, a `Date`, or epoch ms —
+ *                            interpreted as the moment the effect becomes valid,
+ *                            i.e. `{ since: <ISO>, until: null }` (valid from
+ *                            the execution time onward);
+ *   - neither              : defaults to "now" (`{ since: <ISO now>, until:
+ *                            null }`).
+ * The resolved object is stored on the effect and reused unchanged by both
+ * accept and undo, guaranteeing undo lands on the SAME btime.
+ *
+ * @param {Object} spec
+ * @returns {{ since: (string|null), until: (string|null) }}
+ */
+function resolveEffectBtime(spec) {
+  if (spec && spec.btime != null) {
+    if (typeof spec.btime !== 'object' || Array.isArray(spec.btime)) {
+      throw new Error('effect: btime must be an object { since, until }');
+    }
+    return spec.btime;
+  }
+  let iso;
+  const t = spec ? spec.executionTime : undefined;
+  if (t == null) {
+    iso = new Date().toISOString();
+  } else if (t instanceof Date) {
+    iso = t.toISOString();
+  } else if (typeof t === 'number' && Number.isFinite(t)) {
+    iso = new Date(t).toISOString();
+  } else if (typeof t === 'string' && t !== '') {
+    iso = t;
+  } else {
+    throw new Error('effect: executionTime must be an ISO string, a Date or epoch ms');
+  }
+  return { since: iso, until: null };
+}
+
+/**
+ * Declares a simulated side effect from within a running strategy (exposed as
+ * `ctx.effect(spec)`). The effect is **buffered, not applied**: the live DataPot
+ * op-log is not touched until {@link acceptEffects}. The current live value is
+ * read from the bound DataPot registry (if any) and stored as `previousValue`
+ * so the effect can later be undone.
+ *
+ * @param {Object} registry  Actionpot registry (for the bound DataPot registry).
+ * @param {Object} instance  The running instance.
+ * @param {Object} spec
+ * @param {string|number} spec.relation   Target relation.
+ * @param {string|number} spec.record     Target record.
+ * @param {string} spec.attribute         Target attribute.
+ * @param {*} spec.value                  The new value (required key; `null` is
+ *                                        an explicit value, `undefined` is not).
+ * @param {Object} [spec.btime]           `{ since, until }` execution btime.
+ * @param {(string|Date|number)} [spec.executionTime] Alternative to `btime`.
+ * @param {Object} [spec.attributeFlags={datapot_temporal:true}] Flag bag passed
+ *        to `setOp`; must enable a temporal `set` because effects carry a btime.
+ * @param {*} [spec.actor=null]           Actor recorded on the eventual op.
+ * @returns {Object} The buffered effect record.
+ */
+function declareEffect(registry, instance, spec) {
+  if (instance.state !== INSTANCE_STATES.RUNNING) {
+    throw new Error('effect: side effects can only be declared while the instance is running');
+  }
+  if (!spec || typeof spec !== 'object') {
+    throw new Error('effect: spec required');
+  }
+  if (spec.relation == null || spec.relation === '') {
+    throw new Error('effect: spec.relation is required');
+  }
+  if (spec.record == null || spec.record === '') {
+    throw new Error('effect: spec.record is required');
+  }
+  if (spec.attribute == null || spec.attribute === '') {
+    throw new Error('effect: spec.attribute is required');
+  }
+  if (!('value' in spec)) {
+    throw new Error('effect: spec.value is required (use null to set explicitly to null)');
+  }
+  const btime = resolveEffectBtime(spec);
+  const attributeFlags = (spec.attributeFlags && typeof spec.attributeFlags === 'object')
+    ? spec.attributeFlags
+    : { datapot_temporal: true };
+
+  // Capture the previous live value (a READ; the simulation must not write).
+  // `undefined` means either no DataPot registry is bound or the datapot has no
+  // prior `set` — both surface as "no previous value" (undo then clears to null).
+  let previousValue;
+  const dpReg = registry ? registry.datapotRegistry : null;
+  if (dpReg && dpReg.logs instanceof Map) {
+    const log = getRelationLog(dpReg, spec.relation);
+    previousValue = log ? getLatestValue(log, spec.record, spec.attribute) : undefined;
+  }
+
+  const effect = {
+    id: --EFFECT_SEQ,
+    instance_id: instance.id,
+    relation: spec.relation,
+    record: spec.record,
+    attribute: spec.attribute,
+    value: spec.value,
+    previousValue,
+    hadPreviousValue: previousValue !== undefined,
+    btime,
+    attributeFlags,
+    actor: spec.actor === undefined ? null : spec.actor,
+    applied: false,
+    appliedOpId: null,
+    undone: false,
+    undoOpId: null
+  };
+  instance.effects.push(effect);
+  return effect;
+}
+
+/**
+ * Returns a shallow copy of the effects buffered on an instance, in declaration
+ * order.
+ *
+ * @param {Object} instance
+ * @returns {Object[]}
+ */
+export function getEffects(instance) {
+  if (!instance || !Array.isArray(instance.effects)) return [];
+  return instance.effects.slice();
+}
+
+/**
+ * Returns the effects on an instance that have not yet been applied (accepted).
+ *
+ * @param {Object} instance
+ * @returns {Object[]}
+ */
+export function getPendingEffects(instance) {
+  if (!instance || !Array.isArray(instance.effects)) return [];
+  return instance.effects.filter(e => !e.applied);
+}
+
+/**
+ * Resolves the DataPot registry to use for a write (accept/undo): an explicitly
+ * passed one takes precedence over the registry bound via
+ * {@link bindDatapotRegistry}.
+ *
+ * @param {Object} registry
+ * @param {Object} [options]
+ * @param {string} verb For the error message (e.g. "acceptEffects").
+ * @returns {Object}
+ */
+function resolveDatapotRegistry(registry, options, verb) {
+  const dpReg = (options && options.datapotRegistry) || (registry && registry.datapotRegistry);
+  if (!dpReg || !(dpReg.logs instanceof Map)) {
+    throw new Error(verb + ': a datapot registry is required (bind one or pass options.datapotRegistry)');
+  }
+  return dpReg;
+}
+
+/**
+ * Accepts an instance's pending effects, materialising each as a `set` op on the
+ * DataPot op-log (via the existing `setOp` primitive) with the effect's
+ * execution `btime`. Effects already applied are skipped, so accept is
+ * idempotent (calling it again applies only effects declared since). The live
+ * op-log is only ever touched here — never during execution.
+ *
+ * @param {Object} registry            Actionpot registry.
+ * @param {(Object|number)} instanceOrId
+ * @param {Object} [options]
+ * @param {Object} [options.datapotRegistry] Overrides the bound registry.
+ * @returns {Object[]} The effects applied by this call (each now carries
+ *          `applied:true` and its `appliedOpId`).
+ */
+export function acceptEffects(registry, instanceOrId, options) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  const dpReg = resolveDatapotRegistry(registry, options, 'acceptEffects');
+  const applied = [];
+  for (const effect of instance.effects) {
+    if (effect.applied) continue;
+    const log = getOrCreateRelationLog(dpReg, effect.relation);
+    const op = setOp(log, {
+      datapot_ref: makeDatapotRef(effect.relation, effect.record, effect.attribute),
+      attributeFlags: effect.attributeFlags,
+      btime: effect.btime,
+      value: effect.value,
+      actor: effect.actor
+    });
+    effect.applied = true;
+    effect.appliedOpId = op.id;
+    applied.push(effect);
+  }
+  return applied;
+}
+
+/**
+ * Undoes a previously applied effect by emitting a NEW `set` op carrying the
+ * effect's `previousValue` at the SAME `btime` (not a transactional rollback),
+ * per the fixed direction. When the effect had no previous value (no DataPot
+ * registry at declaration, or the datapot had no prior `set`) the undo clears
+ * the value to `null`.
+ *
+ * @param {Object} registry            Actionpot registry.
+ * @param {(Object|number)} instanceOrId
+ * @param {number} effectId            The id of an applied effect on the instance.
+ * @param {Object} [options]
+ * @param {Object} [options.datapotRegistry] Overrides the bound registry.
+ * @returns {Object} The undo `set` op recorded on the DataPot op-log.
+ */
+export function undoEffect(registry, instanceOrId, effectId, options) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  const effect = Array.isArray(instance.effects)
+    ? instance.effects.find(e => e.id === effectId)
+    : undefined;
+  if (!effect) {
+    throw new Error('undoEffect: no effect with id ' + effectId + ' on this instance');
+  }
+  if (!effect.applied) {
+    throw new Error('undoEffect: cannot undo an effect that has not been accepted');
+  }
+  if (effect.undone) {
+    throw new Error('undoEffect: effect ' + effectId + ' has already been undone');
+  }
+  const dpReg = resolveDatapotRegistry(registry, options, 'undoEffect');
+  const log = getOrCreateRelationLog(dpReg, effect.relation);
+  const op = setOp(log, {
+    datapot_ref: makeDatapotRef(effect.relation, effect.record, effect.attribute),
+    attributeFlags: effect.attributeFlags,
+    btime: effect.btime,
+    value: effect.hadPreviousValue ? effect.previousValue : null,
+    actor: effect.actor
+  });
+  effect.undone = true;
+  effect.undoOpId = op.id;
+  return op;
 }

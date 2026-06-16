@@ -44,3 +44,24 @@ Built across tasks: foundation → state machine/params → eager exec + subscri
 subscriber-notification (not single return) with increasing precision, so the
 results array + replay + per-sub criteria are the contract, not the strategy's
 return value.
+
+## Simulated effects + accept + undo (effects slice)
+- Execution is a **simulation**: `ctx.effect({relation,record,attribute,value,
+  btime|executionTime,attributeFlags,actor})` only **buffers** onto
+  `instance.effects`; the live DataPot op-log is untouched until accept. `effect`
+  throws unless the instance is `running` (mirrors `emit`).
+- The engine reads/writes a DataPot registry **bound** via
+  `bindDatapotRegistry(apReg, dpReg)` (stored on `registry.datapotRegistry`);
+  accept/undo also accept `options.datapotRegistry` per call. Previous value is
+  captured **at declaration** via `getLatestValue` (undefined ⇒ no bound reg or
+  no prior set ⇒ `hadPreviousValue:false`).
+- `acceptEffects` emits one `setOp` per pending effect with the effect's btime;
+  it's **idempotent** (skips `applied`). Effect attributeFlags default to
+  `{datapot_temporal:true}` because effects always carry a btime (setOp rejects
+  btime unless temporal).
+- `undoEffect(apReg, inst, effectId)` emits a **new** `set` with the previous
+  value at the **same btime** (not a rollback); clears to `null` when
+  `!hadPreviousValue`. Rejects unknown/unaccepted/already-undone effects.
+- Effect ids are negative (`--EFFECT_SEQ`), matching the unsynced-id convention.
+**Why:** master plan fixes effects as simulated-until-accepted, materialised as
+`set` ops, undo by re-set at same btime — never transactional rollback.
