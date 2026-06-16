@@ -84,8 +84,25 @@
 //     (time travel) and resolves a scalar value at the dataset's `btime`
 //     reference — pure reads, the op-log is never mutated.
 //
+// Slice 6 adds, on top of slices 1–5:
+//   * Run-time strategy selection in `runInstance(registry, instance, options)`:
+//     explicit single (`options.strategy = { id, version }`), automatic (no
+//     options → the `selectionHint`-preferred strategy, unchanged), or a
+//     multi-strategy parallel race (`options.strategies = [...]` /
+//     `options.race = true`). The race runs several `js` strategies against one
+//     shared result channel (so every subscriber sees all results), records the
+//     first to finish on `instance.raceWinner`, ignores non-`js` (conceptual)
+//     strategies, and only rejects if every racer throws.
+//   * Pseudocode → AI generate-only: `generateStrategyFromPseudocode(...)` sends
+//     a `pseudocode` strategy (plus context) to the AI (via the existing
+//     `/api/ai/analyze` route, or an injectable `options.ask` mock) and registers
+//     the returned code as a NEW `generated` strategy variant marked
+//     `generated:true`. Per the fixed direction it is GENERATE-ONLY — a
+//     `generated` strategy is stored but NEVER executed (only `js` runs).
+//
 // What is intentionally NOT here yet:
-//   * No lazy/at-will/scheduled modes, AI generation (later slices).
+//   * No execution of generated/AI code or non-js strategies.
+//   * No lazy/at-will/scheduled modes (later slice).
 //   * No writing into datasets (that is the effects domain, slice 4).
 //   * No UI / i18n for effects review/acceptance.
 //   * No server/Postgres persistence (stays in memory, like the DataPots).
@@ -131,10 +148,16 @@ export const EXECUTION_MODE_VALUES = new Set(Object.values(EXECUTION_MODES));
  *                    that actually runs, in later slices).
  *   - `pseudocode` : `implementation` is free text (conceptual; may later feed
  *                    AI generation, never executes).
+ *   - `generated`  : `implementation` is code text produced by the AI from a
+ *                    `pseudocode` strategy (`pseudocode → AI`). It is registered
+ *                    as a new variant marked `generated:true` but, per the fixed
+ *                    direction, it is NEVER executed in this version — only `js`
+ *                    strategies run.
  */
 export const STRATEGY_KINDS = Object.freeze({
   JS: 'js',
-  PSEUDOCODE: 'pseudocode'
+  PSEUDOCODE: 'pseudocode',
+  GENERATED: 'generated'
 });
 
 /**
@@ -333,7 +356,7 @@ export function addStrategy(def, spec) {
       throw new Error('addStrategy: a "js" strategy requires a function implementation');
     }
   } else if (typeof spec.implementation !== 'string' || spec.implementation === '') {
-    throw new Error('addStrategy: a "pseudocode" strategy requires a non-empty string implementation');
+    throw new Error('addStrategy: a "' + spec.kind + '" strategy requires a non-empty string implementation');
   }
   const key = strategyKey(spec.id, spec.version);
   if (def.strategyIndex.has(key)) {
@@ -1194,34 +1217,58 @@ function makeExecutionContext(registry, instance) {
  * before any awaiting, so a concurrent second call sees `running` and is
  * rejected (no double execution).
  *
+ * ── Run-time strategy selection (slice 6) ──────────────────────────────────
+ * The optional `options` argument chooses HOW the instance executes:
+ *   - automatic (default): no options (or none of the fields below) → the
+ *     `selectionHint`-preferred strategy is used, exactly as before;
+ *   - explicit single: `options.strategy = { id, version }` → that exact
+ *     strategy variant runs (bypassing the preferred-selection scoring);
+ *   - multi-strategy parallel race: `options.strategies = [{ id, version }, …]`
+ *     or `options.race = true` → several JS strategies run in parallel, their
+ *     results are all routed to the same subscribers, and the first one to
+ *     finish is recorded on `instance.raceWinner`. Non-JS (conceptual/generated)
+ *     strategies are silently ignored in a race.
+ * Single explicit/automatic selection still requires a `js` strategy and throws
+ * for anything else. A generated/pseudocode strategy never executes.
+ *
  * @param {Object} registry
  * @param {(Object|number)} instanceOrId
+ * @param {Object} [options]
+ * @param {{id:(string|number),version:(string|number)}} [options.strategy]
+ *        Explicit single strategy to run.
+ * @param {Array<{id:(string|number),version:(string|number)}>} [options.strategies]
+ *        Explicit set of strategies to race in parallel.
+ * @param {boolean} [options.race] When true (and no explicit `strategies`), races
+ *        every JS strategy registered on the definition.
  * @returns {Promise<Object>} Resolves to the instance once `done`; rejects (and
  *          records `instance.runError`) if the strategy throws.
  */
-export function runInstance(registry, instanceOrId) {
+export function runInstance(registry, instanceOrId, options) {
   const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
   if (instance.state !== INSTANCE_STATES.READY) {
     throw new Error('runInstance: instance must be "ready" to run (is "' + instance.state + '")');
   }
-  const strategy = getPreferredStrategy(registry, instance);
-  if (!strategy) {
-    throw new Error('runInstance: no eligible strategy to run');
-  }
-  if (strategy.kind !== STRATEGY_KINDS.JS) {
-    throw new Error('runInstance: only "js" strategies execute (preferred strategy is "' + strategy.kind + '")');
-  }
+
+  const opts = options || {};
+  const isRace = opts.strategies != null || opts.race === true;
+  let strategies = resolveRunStrategies(registry, instance, def, opts, isRace);
 
   // Synchronous guard transition so a re-entrant call cannot double-run.
   transitionInstance(instance, INSTANCE_STATES.RUNNING);
   instance.runError = null;
+  instance.raceWinner = null;
+  instance.runStrategies = strategies.map(s => ({ id: s.id, version: s.version }));
   const start = nowMs();
   const ctx = makeExecutionContext(registry, instance);
 
   const promise = (async () => {
     let error = null;
     try {
-      await strategy.implementation(ctx.params, ctx);
+      if (isRace) {
+        await runStrategyRace(instance, strategies, ctx, start);
+      } else {
+        await strategies[0].implementation(ctx.params, ctx);
+      }
     } catch (e) {
       error = e;
     } finally {
@@ -1239,6 +1286,103 @@ export function runInstance(registry, instanceOrId) {
 
   instance.runPromise = promise;
   return promise;
+}
+
+/**
+ * Resolves which strategy/strategies a `runInstance` call should execute, based
+ * on the selection options. Throws synchronously (before any state transition)
+ * when the request cannot be satisfied, so a rejected selection never leaves the
+ * instance half-started.
+ *
+ * @param {Object} registry
+ * @param {Object} instance
+ * @param {Object} def
+ * @param {Object} opts
+ * @param {boolean} isRace
+ * @returns {Object[]} One strategy (single/automatic) or many (race).
+ */
+function resolveRunStrategies(registry, instance, def, opts, isRace) {
+  if (isRace) {
+    let candidates;
+    if (opts.strategies != null) {
+      if (!Array.isArray(opts.strategies) || opts.strategies.length === 0) {
+        throw new Error('runInstance: options.strategies must be a non-empty array of { id, version }');
+      }
+      candidates = opts.strategies.map(ref => {
+        const s = getStrategy(def, ref.id, ref.version);
+        if (!s) {
+          throw new Error('runInstance: no strategy (id "' + ref.id + '", version "' + ref.version + '")');
+        }
+        return s;
+      });
+    } else {
+      candidates = def.strategies.slice();
+    }
+    // Conceptual (pseudocode/generated) strategies are ignored in a race.
+    const runnable = candidates.filter(s => s.kind === STRATEGY_KINDS.JS);
+    if (runnable.length === 0) {
+      throw new Error('runInstance: no "js" strategies to race');
+    }
+    return runnable;
+  }
+
+  let strategy;
+  if (opts.strategy != null) {
+    const ref = opts.strategy;
+    strategy = getStrategy(def, ref.id, ref.version);
+    if (!strategy) {
+      throw new Error('runInstance: no strategy (id "' + ref.id + '", version "' + ref.version + '")');
+    }
+  } else {
+    strategy = getPreferredStrategy(registry, instance);
+    if (!strategy) {
+      throw new Error('runInstance: no eligible strategy to run');
+    }
+  }
+  if (strategy.kind !== STRATEGY_KINDS.JS) {
+    throw new Error('runInstance: only "js" strategies execute (strategy is "' + strategy.kind + '")');
+  }
+  return [strategy];
+}
+
+/**
+ * Runs several JS strategies in parallel against one shared execution context,
+ * so every result they emit flows to the same subscribers. Records the first
+ * strategy to FINISH SUCCESSFULLY on `instance.raceWinner`. It waits for ALL
+ * strategies to settle (not just the winner) so a slower strategy can keep
+ * emitting while the instance is still `running` — finalisation happens once in
+ * the caller's `finally`. The run only rejects if EVERY strategy throws, in
+ * which case the first rejection is surfaced.
+ *
+ * @param {Object} instance
+ * @param {Object[]} strategies
+ * @param {Object} ctx Shared execution context (params + emit channel).
+ * @param {number} start Run start time (ms) for the winner's duration.
+ * @returns {Promise<void>}
+ */
+function runStrategyRace(instance, strategies, ctx, start) {
+  const settled = strategies.map(strategy =>
+    Promise.resolve()
+      .then(() => strategy.implementation(ctx.params, ctx))
+      .then(
+        () => {
+          if (!instance.raceWinner) {
+            instance.raceWinner = {
+              id: strategy.id,
+              version: strategy.version,
+              durationMs: nowMs() - start
+            };
+          }
+          return { ok: true };
+        },
+        (reason) => ({ ok: false, reason })
+      )
+  );
+  return Promise.all(settled).then(results => {
+    if (!results.some(r => r.ok)) {
+      throw results.find(r => !r.ok).reason;
+    }
+  });
 }
 
 /**
@@ -1767,4 +1911,150 @@ export function getDatasetReader(registry, instanceOrId, name, options) {
  */
 export function readDataset(registry, instanceOrId, name, record, attribute, options) {
   return getDatasetReader(registry, instanceOrId, name, options).get(record, attribute, options);
+}
+
+// ─── Pseudocode → AI strategy generation (slice 6, generate-only) ───────────
+
+/**
+ * Builds the natural-language prompt sent to the AI when generating code from a
+ * pseudocode strategy. Combines the pseudocode text with the actionpot's name,
+ * the strategy's target language/paradigm and any free-form caller context.
+ *
+ * @param {Object} def Actionpot definition (for its name + params).
+ * @param {Object} source The pseudocode strategy whose text drives generation.
+ * @param {Object} [context] Free-form extra context merged into the prompt.
+ * @returns {string}
+ */
+export function buildPseudocodePrompt(def, source, context) {
+  const lines = [];
+  lines.push('Generate a ' + (source.language || 'JavaScript') + ' implementation for the following pseudocode.');
+  if (def && def.name) lines.push('Actionpot: ' + def.name);
+  if (source.paradigm) lines.push('Paradigm: ' + source.paradigm);
+  if (Array.isArray(def && def.params) && def.params.length) {
+    lines.push('Parameters: ' + def.params.map(p => (typeof p === 'string' ? p : p.name)).join(', '));
+  }
+  lines.push('Pseudocode:');
+  lines.push(String(source.implementation));
+  if (context && typeof context === 'object') {
+    const extra = context.notes || context.description;
+    if (extra) lines.push('Notes: ' + String(extra));
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Extracts the generated source code from whatever the AI caller returned.
+ * Accepts a raw string, or the `/api/ai/analyze` answer shape
+ * (`{ type:'answer', text }`), or a `{ code }` object. Strips a single fenced
+ * code block (```lang … ```) when present so only the code body is stored.
+ *
+ * @param {*} aiResult
+ * @returns {string}
+ */
+export function extractGeneratedCode(aiResult) {
+  let raw;
+  if (aiResult == null) {
+    throw new Error('generateStrategyFromPseudocode: AI returned no result');
+  } else if (typeof aiResult === 'string') {
+    raw = aiResult;
+  } else if (typeof aiResult.code === 'string') {
+    raw = aiResult.code;
+  } else if (typeof aiResult.text === 'string') {
+    raw = aiResult.text;
+  } else {
+    throw new Error('generateStrategyFromPseudocode: could not extract code from the AI result');
+  }
+  raw = raw.trim();
+  const fenced = raw.match(/^```[^\n]*\n([\s\S]*?)\n```$/);
+  if (fenced) raw = fenced[1].trim();
+  if (raw === '') {
+    throw new Error('generateStrategyFromPseudocode: AI returned empty code');
+  }
+  return raw;
+}
+
+/**
+ * Default AI caller: POSTs the prompt to the existing `/api/ai/analyze` route and
+ * returns the parsed JSON answer. Kept separate (and injectable via
+ * `options.ask`) so unit tests can mock the AI entirely without a network call.
+ *
+ * @param {Object} payload `{ question, relation, model }`.
+ * @returns {Promise<Object>}
+ */
+async function defaultAiAsk(payload) {
+  const response = await fetch('/api/ai/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question: payload.question,
+      // The route requires a relation; pass the caller's or a minimal stub.
+      relation: payload.relation || { columns: {}, items: [] },
+      model: payload.model
+    })
+  });
+  if (!response.ok) {
+    throw new Error('generateStrategyFromPseudocode: AI request failed (' + response.status + ')');
+  }
+  return response.json();
+}
+
+/**
+ * Sends a pseudocode strategy (plus context) to the AI and registers the code it
+ * returns as a NEW strategy variant marked `generated:true`. Per the fixed
+ * direction this is GENERATE-ONLY: the generated strategy is stored but NEVER
+ * executed by `runInstance` (only `js` strategies run). The AI call is made
+ * through `options.ask` when provided (so tests can mock it) and otherwise via
+ * the `/api/ai/analyze` route.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} actionpotOrId The definition (object) or its id.
+ * @param {{id:(string|number),version:(string|number)}} sourceRef The pseudocode
+ *        strategy to generate from.
+ * @param {Object} [options]
+ * @param {Function} [options.ask] Async AI caller `(payload) => Promise<result>`;
+ *        defaults to a `/api/ai/analyze` fetch. Mock this in tests.
+ * @param {(string|number)} [options.version] Version for the generated variant
+ *        (defaults to `"<sourceVersion>+ai"`).
+ * @param {string} [options.language] Override the generated strategy's language.
+ * @param {Object} [options.context] Extra context folded into the prompt.
+ * @param {string} [options.model] AI model id forwarded to the caller.
+ * @returns {Promise<Object>} The newly-registered generated strategy.
+ */
+export async function generateStrategyFromPseudocode(registry, actionpotOrId, sourceRef, options) {
+  const def = (actionpotOrId && typeof actionpotOrId === 'object' && Array.isArray(actionpotOrId.strategies))
+    ? actionpotOrId
+    : getActionpot(registry, actionpotOrId);
+  if (!def) {
+    throw new Error('generateStrategyFromPseudocode: unknown actionpot');
+  }
+  if (!sourceRef || sourceRef.id == null || sourceRef.version == null) {
+    throw new Error('generateStrategyFromPseudocode: sourceRef { id, version } is required');
+  }
+  const source = getStrategy(def, sourceRef.id, sourceRef.version);
+  if (!source) {
+    throw new Error('generateStrategyFromPseudocode: no strategy (id "' + sourceRef.id + '", version "' + sourceRef.version + '")');
+  }
+  if (source.kind !== STRATEGY_KINDS.PSEUDOCODE) {
+    throw new Error('generateStrategyFromPseudocode: source must be a "pseudocode" strategy (is "' + source.kind + '")');
+  }
+
+  const opts = options || {};
+  const ask = typeof opts.ask === 'function' ? opts.ask : defaultAiAsk;
+  const question = buildPseudocodePrompt(def, source, opts.context);
+  const aiResult = await ask({ question, relation: opts.relation, model: opts.model });
+  const code = extractGeneratedCode(aiResult);
+
+  const version = opts.version == null ? String(source.version) + '+ai' : opts.version;
+  const strategy = addStrategy(def, {
+    id: source.id,
+    version,
+    paradigm: source.paradigm,
+    language: opts.language == null ? (source.language || 'js') : opts.language,
+    kind: STRATEGY_KINDS.GENERATED,
+    implementation: code,
+    selectionHint: null
+  });
+  strategy.generated = true;
+  strategy.generatedFrom = { id: source.id, version: source.version };
+  return strategy;
 }

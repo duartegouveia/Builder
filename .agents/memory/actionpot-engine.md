@@ -81,3 +81,24 @@ return value.
 - **Test gotcha:** op atime is system-assigned at insert; patch `op.atime` after
   `setOp` to make as_of_atime time-travel deterministic (same trick as the
   datapot timeline tests).
+
+## Strategy selection + race + AI generate-only (slice 6)
+- `runInstance(reg, inst, options)` gained an optional 3rd arg (backward
+  compatible — old no-arg calls still do automatic preferred selection):
+  `options.strategy={id,version}` runs one exact variant; `options.strategies=[refs]`
+  or `options.race===true` runs a parallel race. Selection is resolved & validated
+  **synchronously before** the ready→running transition, so a bad selection never
+  half-starts the instance.
+- Race semantics: all racers share **one ctx** (so every subscriber sees all
+  results); waits for **all** to settle (not just first) so a slow racer can keep
+  emitting while still `running`; `instance.raceWinner={id,version,durationMs}` =
+  first to **fulfill**; rejects only if **every** racer throws (surfaces the first
+  error). Non-js (pseudocode/generated) strategies are **silently filtered out** of
+  a race; explicit single/automatic still throw on non-js.
+- New kind `STRATEGY_KINDS.GENERATED='generated'` (text impl, like pseudocode).
+  `generateStrategyFromPseudocode(reg, defOrId, sourceRef, {ask?,version?,language?,context?,model?})`
+  is async: source must be `pseudocode`; calls injectable `options.ask` (mock in
+  tests; default POSTs `/api/ai/analyze`), extracts code via `extractGeneratedCode`
+  (string | `.code` | `.text`, strips one ``` fence), registers a new variant
+  `version=String(srcVer)+'+ai'` with `generated:true`+`generatedFrom`. **Generate-only:**
+  generated strategies are NEVER executed (runInstance only runs kind `js`).
