@@ -26,8 +26,18 @@
 //   * Global registry of actionpots and instances, with a negative-id allocator
 //     (same convention as the DataPots, reused from datapot.js).
 //
+// Slice 2 adds, on top of the foundation:
+//   * An explicit instance state machine (created → collecting_params → ready →
+//     running → done, plus cancelled) with validated transitions.
+//   * Incremental parameter passing (single + batch), accumulated and validated
+//     against the actionpot's param spec.
+//   * Automatic "minimal params satisfied" detection driving the transition to
+//     `ready`.
+//   * A strategy-reselection hook: the preferred strategy/version is recomputed
+//     from `selectionHint` whenever the params change (selection only; actual
+//     execution is slice 3).
+//
 // What is intentionally NOT here yet:
-//   * No state-machine transitions (slice 2).
 //   * No strategy execution (slice 3+).
 //   * No effects/undo, temporal datasets, lazy/at-will/scheduled modes, AI
 //     generation (later slices).
@@ -81,12 +91,57 @@ export const STRATEGY_KIND_VALUES = new Set(Object.values(STRATEGY_KINDS));
 
 /**
  * @constant {Object} INSTANCE_STATES
- * Instance lifecycle states. This slice fixes only the initial state
- * (`created`); the full state machine (transitions, running/produced/accepted,
- * etc.) is introduced in slice 2.
+ * Instance lifecycle states (slice 2 — explicit state machine).
+ *   - `created`           : freshly created, no params collected yet.
+ *   - `collecting_params` : accumulating params, minimum not yet satisfied.
+ *   - `ready`             : minimal/required params satisfied, can start.
+ *   - `running`           : strategy is executing (reserved for slice 3).
+ *   - `done`              : execution finished (terminal; reserved for slice 3).
+ *   - `cancelled`         : abandoned (terminal).
+ * The waiting states for non-eager execution modes are intentionally left for
+ * the execution-modes slice.
  */
 export const INSTANCE_STATES = Object.freeze({
-  CREATED: 'created'
+  CREATED: 'created',
+  COLLECTING_PARAMS: 'collecting_params',
+  READY: 'ready',
+  RUNNING: 'running',
+  DONE: 'done',
+  CANCELLED: 'cancelled'
+});
+
+/**
+ * @constant {Set<string>} INSTANCE_STATE_VALUES
+ * Set view of `INSTANCE_STATES` for fast membership checks.
+ */
+export const INSTANCE_STATE_VALUES = new Set(Object.values(INSTANCE_STATES));
+
+/**
+ * @constant {Object} INSTANCE_TRANSITIONS
+ * Adjacency map of allowed state transitions. A state mapping to an empty array
+ * is terminal. Self-transitions are not listed (they are no-ops, never errors,
+ * handled by the auto-state refresh which only transitions on an actual change).
+ *
+ * Allowed edges:
+ *   created            → collecting_params | ready | cancelled
+ *   collecting_params  → ready | cancelled
+ *   ready              → collecting_params | running | cancelled
+ *   running            → done | cancelled
+ *   done               → (terminal)
+ *   cancelled          → (terminal)
+ *
+ * `created → ready` covers actionpots with no required params (minimums are
+ * already satisfied at creation). `ready → collecting_params` covers a required
+ * param being cleared after the instance was already ready. `ready → running`
+ * is reserved for the execution slice.
+ */
+export const INSTANCE_TRANSITIONS = Object.freeze({
+  created: ['collecting_params', 'ready', 'cancelled'],
+  collecting_params: ['ready', 'cancelled'],
+  ready: ['collecting_params', 'running', 'cancelled'],
+  running: ['done', 'cancelled'],
+  done: [],
+  cancelled: []
 });
 
 /**
@@ -302,6 +357,7 @@ export function createInstanceSkeleton(def) {
     actionpot_id: def.id,
     state: INSTANCE_STATES.CREATED,
     params: {},
+    preferredStrategy: null,
     datasets: [],
     effects: [],
     results: [],
@@ -367,6 +423,11 @@ export function getActionpot(registry, id) {
  * Creates an instance of a registered actionpot, allocating a negative id,
  * building its skeleton and storing it in the registry.
  *
+ * The preferred strategy is computed from the (empty) starting params, and the
+ * instance auto-transitions to `ready` when the actionpot declares no required
+ * params (minimums are already satisfied at creation). Otherwise it stays in
+ * `created` until params are collected.
+ *
  * @param {Object} registry        Registry from `createActionpotRegistry`.
  * @param {number} actionpotId     Id of a registered definition.
  * @returns {Object} The registered instance (carrying a negative id).
@@ -382,6 +443,10 @@ export function createInstance(registry, actionpotId) {
   const instance = createInstanceSkeleton(def);
   instance.id = registry.instanceIdAlloc.next();
   registry.instances.set(instance.id, instance);
+  recomputePreferredStrategy(def, instance);
+  if (hasMinimumParams(def, instance)) {
+    transitionInstance(instance, INSTANCE_STATES.READY);
+  }
   return instance;
 }
 
@@ -412,4 +477,372 @@ export function instancesForActionpot(registry, actionpotId) {
     if (inst.actionpot_id === actionpotId) out.push(inst);
   }
   return out;
+}
+
+// ─── State machine (slice 2) ───────────────────────────────────────────────
+
+/**
+ * Reports whether a transition between two instance states is permitted by
+ * `INSTANCE_TRANSITIONS`. Self-transitions (`from === to`) are not considered
+ * permitted edges here; the auto-state refresh avoids them by only transitioning
+ * when the target state actually differs from the current one.
+ *
+ * @param {string} from Current state.
+ * @param {string} to   Target state.
+ * @returns {boolean}
+ */
+export function canTransition(from, to) {
+  const allowed = INSTANCE_TRANSITIONS[from];
+  return Array.isArray(allowed) && allowed.includes(to);
+}
+
+/**
+ * Drives an instance from its current state to `toState`, enforcing the
+ * transition table. Invalid targets and illegal transitions throw a clear
+ * error. Self-transitions (`toState === instance.state`) are NOT valid edges
+ * and are rejected when requested directly through this API; the internal
+ * auto-state refresh sidesteps them by only transitioning on an actual change.
+ * Mutates and returns the instance.
+ *
+ * @param {Object} instance An actionpot instance.
+ * @param {string} toState  One of `INSTANCE_STATES`.
+ * @returns {Object} The same instance, now in `toState`.
+ */
+export function transitionInstance(instance, toState) {
+  if (!instance || typeof instance !== 'object' || instance.state == null) {
+    throw new Error('transitionInstance: invalid instance');
+  }
+  if (!INSTANCE_STATE_VALUES.has(toState)) {
+    throw new Error('transitionInstance: unknown target state "' + toState + '"');
+  }
+  if (!canTransition(instance.state, toState)) {
+    throw new Error(
+      'transitionInstance: invalid transition "' + instance.state + '" → "' + toState + '"'
+    );
+  }
+  instance.state = toState;
+  return instance;
+}
+
+/**
+ * Cancels an instance from any non-terminal state. Convenience wrapper over
+ * `transitionInstance(instance, CANCELLED)`.
+ *
+ * @param {Object} instance
+ * @returns {Object}
+ */
+export function cancelInstance(instance) {
+  return transitionInstance(instance, INSTANCE_STATES.CANCELLED);
+}
+
+// ─── Parameter passing (slice 2) ───────────────────────────────────────────
+
+/**
+ * Resolves an `(registry, instanceOrId)` pair to both the live instance object
+ * and its actionpot definition, validating the registry and the references.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId An instance object or its id.
+ * @returns {{ instance: Object, def: Object }}
+ */
+function resolveInstanceAndDef(registry, instanceOrId) {
+  if (!registry || !(registry.instances instanceof Map)) {
+    throw new Error('resolveInstance: invalid registry');
+  }
+  const instance = (instanceOrId && typeof instanceOrId === 'object')
+    ? instanceOrId
+    : getInstance(registry, instanceOrId);
+  if (!instance) {
+    throw new Error('resolveInstance: no such instance "' + instanceOrId + '"');
+  }
+  const def = getActionpot(registry, instance.actionpot_id);
+  if (!def) {
+    throw new Error('resolveInstance: instance references unknown actionpot ' + instance.actionpot_id);
+  }
+  return { instance, def };
+}
+
+/**
+ * Returns the param descriptor for `name` on a definition, or `undefined`.
+ *
+ * @param {Object} def
+ * @param {string} name
+ * @returns {(Object|undefined)}
+ */
+function paramSpec(def, name) {
+  if (!def || !Array.isArray(def.params)) return undefined;
+  return def.params.find(p => p.name === name);
+}
+
+/**
+ * A param counts as "provided" when its key exists on the instance and its
+ * value is not `undefined`. (Setting a param to `undefined` clears it; `null`
+ * counts as a provided value.)
+ *
+ * @param {Object} instance
+ * @param {string} name
+ * @returns {boolean}
+ */
+function isParamProvided(instance, name) {
+  return Object.prototype.hasOwnProperty.call(instance.params, name)
+    && instance.params[name] !== undefined;
+}
+
+/**
+ * Throws unless the instance is in a state where parameters may still be
+ * collected/changed (created / collecting_params / ready). Once an instance is
+ * running or terminal, its params are frozen.
+ *
+ * @param {Object} instance
+ */
+function assertParamsMutable(instance) {
+  const s = instance.state;
+  if (s !== INSTANCE_STATES.CREATED
+    && s !== INSTANCE_STATES.COLLECTING_PARAMS
+    && s !== INSTANCE_STATES.READY) {
+    throw new Error('setInstanceParam: cannot change params while instance is "' + s + '"');
+  }
+}
+
+/**
+ * Returns the names of the required params that are still missing on an
+ * instance.
+ *
+ * @param {Object} def
+ * @param {Object} instance
+ * @returns {string[]}
+ */
+export function getMissingRequiredParams(def, instance) {
+  if (!instance || typeof instance.params !== 'object') return getRequiredParamNames(def);
+  return getRequiredParamNames(def).filter(name => !isParamProvided(instance, name));
+}
+
+/**
+ * Reports whether every required (minimal) param of the definition has been
+ * provided on the instance.
+ *
+ * @param {Object} def
+ * @param {Object} instance
+ * @returns {boolean}
+ */
+export function hasMinimumParams(def, instance) {
+  return getMissingRequiredParams(def, instance).length === 0;
+}
+
+/**
+ * Recomputes the preferred strategy and the auto-driven state after the params
+ * of an instance have changed. Shared by the single and batch setters.
+ *
+ * @param {Object} def
+ * @param {Object} instance
+ */
+function refreshAfterParamChange(def, instance) {
+  recomputePreferredStrategy(def, instance);
+  // Auto-state: only when the instance is still in a param-collecting state.
+  const s = instance.state;
+  if (s === INSTANCE_STATES.CREATED
+    || s === INSTANCE_STATES.COLLECTING_PARAMS
+    || s === INSTANCE_STATES.READY) {
+    const desired = hasMinimumParams(def, instance)
+      ? INSTANCE_STATES.READY
+      : INSTANCE_STATES.COLLECTING_PARAMS;
+    if (desired !== s) transitionInstance(instance, desired);
+  }
+}
+
+/**
+ * Sets a single parameter on an instance, validating the name against the
+ * actionpot's param spec, then recomputing the preferred strategy and the
+ * auto-driven state. Passing `value === undefined` clears the param.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {string} name  A param name declared by the actionpot.
+ * @param {*} value      The param value; `undefined` clears it.
+ * @returns {Object} The instance.
+ */
+export function setInstanceParam(registry, instanceOrId, name, value) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  assertParamsMutable(instance);
+  if (typeof name !== 'string' || name === '') {
+    throw new Error('setInstanceParam: param name must be a non-empty string');
+  }
+  if (!paramSpec(def, name)) {
+    throw new Error('setInstanceParam: unknown parameter "' + name + '" for actionpot "' + def.name + '"');
+  }
+  if (value === undefined) {
+    delete instance.params[name];
+  } else {
+    instance.params[name] = value;
+  }
+  refreshAfterParamChange(def, instance);
+  return instance;
+}
+
+/**
+ * Sets several parameters at once (batch). All names are validated against the
+ * spec before any value is applied, so an unknown name rejects the whole batch
+ * (no partial mutation). A value of `undefined` clears that param. The preferred
+ * strategy and auto-driven state are refreshed once, after all values land.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {Object} paramsObj Map of param name → value.
+ * @returns {Object} The instance.
+ */
+export function setInstanceParams(registry, instanceOrId, paramsObj) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  assertParamsMutable(instance);
+  if (!paramsObj || typeof paramsObj !== 'object' || Array.isArray(paramsObj)) {
+    throw new Error('setInstanceParams: params must be a plain object');
+  }
+  const names = Object.keys(paramsObj);
+  for (const name of names) {
+    if (!paramSpec(def, name)) {
+      throw new Error('setInstanceParams: unknown parameter "' + name + '" for actionpot "' + def.name + '"');
+    }
+  }
+  for (const name of names) {
+    const value = paramsObj[name];
+    if (value === undefined) {
+      delete instance.params[name];
+    } else {
+      instance.params[name] = value;
+    }
+  }
+  refreshAfterParamChange(def, instance);
+  return instance;
+}
+
+/**
+ * Returns a shallow copy of an instance's currently provided params.
+ *
+ * @param {Object} instance
+ * @returns {Object}
+ */
+export function getInstanceParams(instance) {
+  if (!instance || typeof instance.params !== 'object') return {};
+  return { ...instance.params };
+}
+
+// ─── Strategy reselection (slice 2) ────────────────────────────────────────
+
+/**
+ * Scores a single strategy against the currently known params. Returns a
+ * numeric score (higher is preferred) or `null` when the strategy is ineligible
+ * for the given params.
+ *
+ * A strategy's `selectionHint` (from slice 1, stored verbatim) is interpreted
+ * declaratively here:
+ *   - `null`/absent      : eligible, neutral score `0`.
+ *   - a **function**     : called with the params; returns a number (score),
+ *                          `true` (eligible, score `0`), or `false`/`null`
+ *                          (ineligible). A thrown error or non-finite number is
+ *                          treated as ineligible.
+ *   - an **object**      : `{ requires?: string[], priority?: number,
+ *                          score?: (params)=>number }`. Every name in `requires`
+ *                          must be a provided param or the strategy is
+ *                          ineligible; `priority` and `score(params)` are summed.
+ *
+ * @param {Object} strategy
+ * @param {Object} params  Provided params (name → value).
+ * @returns {(number|null)}
+ */
+function scoreStrategy(strategy, params) {
+  const hint = strategy.selectionHint;
+  if (hint == null) return 0;
+  if (typeof hint === 'function') {
+    let r;
+    try { r = hint(params); } catch { return null; }
+    if (r === false || r == null) return null;
+    if (r === true) return 0;
+    if (typeof r === 'number') return Number.isFinite(r) ? r : null;
+    return 0;
+  }
+  if (typeof hint === 'object') {
+    if (Array.isArray(hint.requires)) {
+      for (const n of hint.requires) {
+        if (!(n in params)) return null;
+      }
+    }
+    let score = 0;
+    if (typeof hint.priority === 'number' && Number.isFinite(hint.priority)) {
+      score += hint.priority;
+    }
+    if (typeof hint.score === 'function') {
+      let s;
+      try { s = hint.score(params); } catch { return null; }
+      if (typeof s === 'number' && Number.isFinite(s)) score += s;
+    }
+    return score;
+  }
+  return 0;
+}
+
+/**
+ * Computes the preferred strategy for a definition given a set of params,
+ * without touching any instance. The eligible strategy with the highest score
+ * wins; ties are broken by registration order (the first-registered strategy
+ * among equal scores wins). Returns the strategy object, or `null` when no
+ * strategy is eligible (or the definition has none).
+ *
+ * @param {Object} def
+ * @param {Object} [params={}]
+ * @returns {(Object|null)}
+ */
+export function computePreferredStrategy(def, params = {}) {
+  if (!def || !Array.isArray(def.strategies) || def.strategies.length === 0) return null;
+  let best = null;
+  let bestScore = -Infinity;
+  for (const strat of def.strategies) {
+    const score = scoreStrategy(strat, params);
+    if (score == null) continue;
+    if (score > bestScore) { bestScore = score; best = strat; }
+  }
+  return best;
+}
+
+/**
+ * Recomputes and stores the preferred strategy on an instance (as a
+ * `{ id, version }` reference, or `null`). Internal helper invoked on every
+ * param change; also returns the chosen strategy object for convenience.
+ *
+ * @param {Object} def
+ * @param {Object} instance
+ * @returns {(Object|null)}
+ */
+function recomputePreferredStrategy(def, instance) {
+  const strat = computePreferredStrategy(def, instance.params);
+  instance.preferredStrategy = strat ? { id: strat.id, version: strat.version } : null;
+  return strat;
+}
+
+/**
+ * Public entry point to (re)select the preferred strategy of a registered
+ * instance from its current params. Stores the `{ id, version }` reference on
+ * `instance.preferredStrategy` and returns the chosen strategy object (or
+ * `null`).
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @returns {(Object|null)}
+ */
+export function selectPreferredStrategy(registry, instanceOrId) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  return recomputePreferredStrategy(def, instance);
+}
+
+/**
+ * Resolves an instance's stored `preferredStrategy` reference back to the live
+ * strategy object on its definition, or `null`.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @returns {(Object|null)}
+ */
+export function getPreferredStrategy(registry, instanceOrId) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  const ref = instance.preferredStrategy;
+  if (!ref) return null;
+  return getStrategy(def, ref.id, ref.version) || null;
 }
