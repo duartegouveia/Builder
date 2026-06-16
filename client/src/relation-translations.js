@@ -742,6 +742,11 @@ window.RELATION_TRANSLATIONS = {
   "relation.spreadsheet.format_clear": { pt: "Limpar formatação", en: "Clear formatting", es: "Borrar formato", fr: "Effacer la mise en forme", it: "Cancella formattazione", de: "Formatierung löschen" },
   "relation.spreadsheet.format_number": { pt: "Formato de número", en: "Number format", es: "Formato de número", fr: "Format de nombre", it: "Formato numero", de: "Zahlenformat" },
   "relation.spreadsheet.num_general": { pt: "Geral", en: "General", es: "General", fr: "Général", it: "Generale", de: "Allgemein" },
+  "relation.spreadsheet.num_integer": { pt: "Inteiro", en: "Integer", es: "Entero", fr: "Entier", it: "Intero", de: "Ganzzahl" },
+  "relation.spreadsheet.num_decimal": { pt: "Decimal", en: "Decimal", es: "Decimal", fr: "Décimal", it: "Decimale", de: "Dezimal" },
+  "relation.spreadsheet.num_percent": { pt: "Percentagem", en: "Percent", es: "Porcentaje", fr: "Pourcentage", it: "Percentuale", de: "Prozent" },
+  "relation.spreadsheet.format_decimals": { pt: "Casas decimais", en: "Decimal places", es: "Decimales", fr: "Décimales", it: "Cifre decimali", de: "Dezimalstellen" },
+  "relation.spreadsheet.color_name": { pt: "nome", en: "name", es: "nombre", fr: "nom", it: "nome", de: "Name" },
 
   // ─── TOAST MESSAGES — EXPORT/IMPORT ───────────────────────
   "relation.toast.no_records_export": { pt: "Não há registos para exportar.", en: "No records to export.", es: "No hay registros para exportar.", fr: "Aucun enregistrement à exporter.", it: "Nessun record da esportare.", de: "Keine Datensätze zum Exportieren." },

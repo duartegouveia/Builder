@@ -224,8 +224,18 @@ function getI18nText(value) {
   return _deps.getI18nText ? _deps.getI18nText(value) : (typeof value === 'string' ? value : '');
 }
 
-/** @function renderTable @description Re-renders the table view. Delegates to `_deps.renderTable`. */
+/**
+ * @function renderTable
+ * @description Re-renders the active grid view after a data mutation. Despite the
+ * name (kept for historical call sites), it dispatches to the renderer of the
+ * instance's CURRENT view so edits made while in the Cards or Spreadsheet view
+ * refresh the grid the user is actually looking at, not the hidden table.
+ * Falls back to the table renderer for any other view.
+ */
 function renderTable(st) {
+  const view = _deps.getCurrentView ? _deps.getCurrentView(st) : 'table';
+  if (view === 'spreadsheet' && _deps.renderSpreadsheet) { _deps.renderSpreadsheet(st); return; }
+  if (view === 'cards' && _deps.renderCardsView) { _deps.renderCardsView(st); return; }
   if (_deps.renderTable) _deps.renderTable(st);
 }
 

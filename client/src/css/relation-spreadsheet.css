@@ -130,6 +130,25 @@
   color: var(--foreground, #222);
 }
 
+.spreadsheet-toolbar .ss-fmt-text-color-name,
+.spreadsheet-toolbar .ss-fmt-fill-color-name {
+  width: 64px;
+  padding: 3px 4px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--radius, 4px);
+  background: var(--secondary, #eee);
+  color: var(--foreground, #222);
+}
+
+.spreadsheet-toolbar .ss-fmt-dec {
+  width: 48px;
+  padding: 3px 4px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--radius, 4px);
+  background: var(--secondary, #eee);
+  color: var(--foreground, #222);
+}
+
 /* Applied cell formats -------------------------------------------------- */
 .spreadsheet-table td.ss-fmt-bold { font-weight: 700; }
 .spreadsheet-table td.ss-fmt-italic { font-style: italic; }

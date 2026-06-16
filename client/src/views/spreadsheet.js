@@ -34,6 +34,19 @@ import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset }
 let _deps = {};
 
 /**
+ * @const {string[]} A curated list of CSS named colors offered as autocomplete
+ * suggestions in the text/fill color name inputs. Any valid CSS color string the
+ * user types is accepted; this list is only the convenience dropdown.
+ */
+const SS_NAMED_COLORS = [
+  'black', 'white', 'gray', 'silver', 'red', 'maroon', 'orange', 'gold', 'yellow',
+  'olive', 'lime', 'green', 'teal', 'cyan', 'aqua', 'turquoise', 'blue', 'navy',
+  'indigo', 'purple', 'violet', 'magenta', 'pink', 'brown', 'beige', 'ivory',
+  'lavender', 'coral', 'salmon', 'tomato', 'crimson', 'khaki', 'tan', 'chocolate',
+  'transparent'
+];
+
+/**
  * Injects host-owned dependencies.
  * Expected: { getVisibleColumnIndices, getAtt, resolveDerivedCell, isDerivedColumn,
  *   showToast, showRowEditDialog, addFormulaColumn, clearDerivedCache }.
@@ -241,11 +254,14 @@ function getCellFormats(st) {
  * selection (or the active cell). `patch === null` clears the format. Persists
  * into the saved view state and re-decorates so the change is immediate.
  */
-function applyFormatToSelection(st, root, patch) {
+/**
+ * @private Returns the <td> nodes currently targeted by formatting actions:
+ * the selection range if one exists, otherwise the single active cell.
+ */
+function selectedFormatCells(st, root) {
   const table = root && root.querySelector('.spreadsheet-table-container .spreadsheet-table');
-  if (!table) return;
+  if (!table) return [];
   const sel = st._ssSel;
-  const formats = getCellFormats(st);
   const cells = [];
   if (sel) {
     const rLo = Math.min(sel.r1, sel.r2), rHi = Math.max(sel.r1, sel.r2);
@@ -260,6 +276,30 @@ function applyFormatToSelection(st, root, patch) {
     const td = cellNodeAt(st, a.r, a.c);
     if (td) cells.push(td);
   }
+  return cells;
+}
+
+/**
+ * @private Toggles a boolean format (bold/italic) on the selection. Clicking
+ * again removes it: if every targeted cell already has the flag on, the flag is
+ * turned off for all of them; otherwise it is turned on.
+ */
+function toggleFormatOnSelection(st, root, kind) {
+  const cells = selectedFormatCells(st, root);
+  if (!cells.length) return;
+  const formats = getCellFormats(st);
+  const allOn = cells.every((td) => {
+    const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
+    const colIdx = parseInt(td.dataset.col, 10);
+    const f = formats[rowIdx + ':' + colIdx];
+    return f && f[kind];
+  });
+  applyFormatToSelection(st, root, { [kind]: !allOn });
+}
+
+function applyFormatToSelection(st, root, patch) {
+  const formats = getCellFormats(st);
+  const cells = selectedFormatCells(st, root);
   cells.forEach((td) => {
     const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
     const colIdx = parseInt(td.dataset.col, 10);
@@ -303,7 +343,7 @@ function applyCellFormat(st, td, fmt) {
     const rowIdx = tr ? parseInt(tr.dataset.rowIdx, 10) : NaN;
     const colIdx = parseInt(td.dataset.col, 10);
     if (!isNaN(rowIdx) && !isNaN(colIdx)) {
-      const formatted = formatNumberByFmt(getCellValue(st, rowIdx, colIdx), fmt.numFmt);
+      const formatted = formatNumberByFmt(getCellValue(st, rowIdx, colIdx), fmt.numFmt, fmt.numDec);
       if (formatted !== null) {
         td.dataset.ssNumOrig = td.textContent;
         td.textContent = formatted;
@@ -316,13 +356,15 @@ function applyCellFormat(st, td, fmt) {
  * @private Formats a numeric value for a spreadsheet number format token. Returns
  * null when the value is not numeric (the cell's rendered text is then left as-is).
  */
-function formatNumberByFmt(raw, numFmt) {
+function formatNumberByFmt(raw, numFmt, numDec) {
   const n = typeof raw === 'number' ? raw : parseFloat(raw);
   if (!isFinite(n)) return null;
+  const d = (typeof numDec === 'number' && numDec >= 0) ? Math.min(10, Math.floor(numDec)) : null;
   switch (numFmt) {
     case 'int': return String(Math.round(n));
+    case 'num': return d === null ? String(n) : n.toFixed(d);
     case 'dec2': return n.toFixed(2);
-    case 'pct': return Math.round(n * 100) + '%';
+    case 'pct': return d === null ? Math.round(n * 100) + '%' : (n * 100).toFixed(d) + '%';
     case 'pct2': return (n * 100).toFixed(2) + '%';
     default: return null;
   }
@@ -403,14 +445,17 @@ function renderToolbar(st, root) {
       <button class="ss-fmt-btn" data-fmt="bold" data-testid="button-ss-bold" title="${t('relation.spreadsheet.format_bold', 'Bold')}"><b>B</b></button>
       <button class="ss-fmt-btn" data-fmt="italic" data-testid="button-ss-italic" title="${t('relation.spreadsheet.format_italic', 'Italic')}"><i>I</i></button>
       <label class="ss-fmt-color" title="${t('relation.spreadsheet.format_text_color', 'Text color')}">A<input type="color" class="ss-fmt-text-color" data-testid="input-ss-text-color" value="#000000"></label>
+      <input type="text" class="ss-fmt-text-color-name" list="ss-color-names" data-testid="input-ss-text-color-name" placeholder="${t('relation.spreadsheet.color_name', 'name')}" title="${t('relation.spreadsheet.format_text_color', 'Text color')}">
       <label class="ss-fmt-color" title="${t('relation.spreadsheet.format_fill_color', 'Fill color')}">▣<input type="color" class="ss-fmt-fill-color" data-testid="input-ss-fill-color" value="#ffff00"></label>
+      <input type="text" class="ss-fmt-fill-color-name" list="ss-color-names" data-testid="input-ss-fill-color-name" placeholder="${t('relation.spreadsheet.color_name', 'name')}" title="${t('relation.spreadsheet.format_fill_color', 'Fill color')}">
+      <datalist id="ss-color-names">${SS_NAMED_COLORS.map((c) => `<option value="${c}"></option>`).join('')}</datalist>
       <select class="ss-fmt-num" data-testid="select-ss-numformat" title="${t('relation.spreadsheet.format_number', 'Number format')}">
         <option value="">${t('relation.spreadsheet.num_general', 'General')}</option>
-        <option value="int">0</option>
-        <option value="dec2">0.00</option>
-        <option value="pct">0%</option>
-        <option value="pct2">0.00%</option>
+        <option value="int">${t('relation.spreadsheet.num_integer', 'Integer')}</option>
+        <option value="num">${t('relation.spreadsheet.num_decimal', 'Decimal')}</option>
+        <option value="pct">${t('relation.spreadsheet.num_percent', 'Percent')}</option>
       </select>
+      <input type="number" class="ss-fmt-dec" min="0" max="10" step="1" value="2" data-testid="input-ss-decimals" title="${t('relation.spreadsheet.format_decimals', 'Decimal places')}">
       <button class="ss-fmt-btn" data-fmt="clear" data-testid="button-ss-clear-format" title="${t('relation.spreadsheet.format_clear', 'Clear formatting')}">⌫</button>
     </span>
   `;
@@ -435,15 +480,38 @@ function renderToolbar(st, root) {
     btn.addEventListener('click', () => {
       const kind = btn.dataset.fmt;
       if (kind === 'clear') applyFormatToSelection(st, root, null);
-      else applyFormatToSelection(st, root, { [kind]: true });
+      else toggleFormatOnSelection(st, root, kind);
     });
   });
   const textColor = toolbar.querySelector('.ss-fmt-text-color');
   if (textColor) textColor.addEventListener('input', (e) => applyFormatToSelection(st, root, { color: e.target.value }));
   const fillColor = toolbar.querySelector('.ss-fmt-fill-color');
   if (fillColor) fillColor.addEventListener('input', (e) => applyFormatToSelection(st, root, { bg: e.target.value }));
+  const textColorName = toolbar.querySelector('.ss-fmt-text-color-name');
+  if (textColorName) textColorName.addEventListener('change', (e) => {
+    const v = e.target.value.trim();
+    if (v) applyFormatToSelection(st, root, { color: v });
+  });
+  const fillColorName = toolbar.querySelector('.ss-fmt-fill-color-name');
+  if (fillColorName) fillColorName.addEventListener('change', (e) => {
+    const v = e.target.value.trim();
+    if (v) applyFormatToSelection(st, root, { bg: v });
+  });
   const numFmt = toolbar.querySelector('.ss-fmt-num');
-  if (numFmt) numFmt.addEventListener('change', (e) => applyFormatToSelection(st, root, { numFmt: e.target.value || null }));
+  const decInput = toolbar.querySelector('.ss-fmt-dec');
+  const readDecimals = () => {
+    if (!decInput) return null;
+    const d = parseInt(decInput.value, 10);
+    return isNaN(d) ? null : Math.max(0, Math.min(10, d));
+  };
+  if (numFmt) numFmt.addEventListener('change', (e) => {
+    const v = e.target.value || null;
+    applyFormatToSelection(st, root, { numFmt: v, numDec: v ? readDecimals() : null });
+  });
+  if (decInput) decInput.addEventListener('change', () => {
+    const v = numFmt ? (numFmt.value || null) : null;
+    if (v) applyFormatToSelection(st, root, { numFmt: v, numDec: readDecimals() });
+  });
 
   const input = toolbar.querySelector('.ss-formula-input');
   input.addEventListener('keydown', (e) => {
