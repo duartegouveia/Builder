@@ -20,11 +20,11 @@ Built across tasks: foundation → state machine/params → eager exec + subscri
   emit. `meta.error` is the precision/error margin (finite number, smaller=better).
 - A throwing strategy still finalises: duration recorded, state → `done`, error
   captured on `instance.runError`, and the returned promise rejects.
-- Eager auto-start: when `def.defaultMode === 'eager'` and an instance reaches
-  `ready` with a runnable **js** preferred strategy, `maybeEagerStart` fires
-  `runInstance` fire-and-forget. The promise is stored on `instance.runPromise`
-  (tests await it) and its rejection is swallowed (error already on `runError`).
-  No js strategy → stays `ready`, no run.
+- Auto-start: when an instance reaches `ready` with a runnable **js** preferred
+  strategy, `maybeAutoStart` (was `maybeEagerStart`) routes by `defaultMode`:
+  eager→`runInstance` fire-and-forget; lazy→stays `ready` unless already demanded;
+  at_will→`pooled`; scheduled→`deferred`. Promise on `instance.runPromise` (tests
+  await it), rejection swallowed. No js strategy → stays `ready`, no run/enqueue.
 
 ## Results & subscriptions
 - Every emitted result is appended to `instance.results` (the durable log). This
@@ -102,3 +102,35 @@ return value.
   (string | `.code` | `.text`, strips one ``` fence), registers a new variant
   `version=String(srcVer)+'+ai'` with `generated:true`+`generatedFrom`. **Generate-only:**
   generated strategies are NEVER executed (runInstance only runs kind `js`).
+
+## Execution modes: lazy / at_will / scheduled (slice 7)
+- Backward-compat constraint that pins the whole design: lazy is the **default**
+  mode and many existing tests assert a lazy instance stays in `READY`. So lazy
+  has **no dedicated waiting state** — `ready` doubles as its wait-for-demand
+  resting state. Only at_will/scheduled get new waiting states.
+- New `INSTANCE_STATES`: `POOLED='pooled'` (at_will), `DEFERRED='deferred'`
+  (scheduled). Transitions added: ready→pooled|deferred; pooled/deferred→
+  running|ready|cancelled. `runInstance` now starts from any of `RUNNABLE_START_STATES`
+  ({ready,pooled,deferred}) — error message still says `must be "ready"` (kept so
+  the created/running rejection tests still match); it calls `removeFromPending`
+  on start so any run path dequeues.
+- Registry gained `pending:[]` (the pool) and an **injectable** `clock`
+  (`createActionpotRegistry({clock})` or `setClock(reg,fn)`; default `nowMs`).
+  **All scheduling time** (enqueuedAt, wait math) reads `registry.clock()`, so
+  tests drive time with a mutable closure var — never `performance.now`.
+- `serviceScheduler(reg,{slack,now,max})` is the simulable **tick**: phase 1 =
+  time-promote DEFERRED whose `now-enqueuedAt >= predictedExecutionTime(def)`
+  (runs eagerly, **slack-independent**); phase 2 = if `slack` (bool or fn) drain
+  pending in priority order up to `max`. Prunes non-pooled/deferred (e.g.
+  cancelled) from the pool first.
+- `predictedExecutionTime(def)` = mean + 2×**population** stddev of
+  `executionHistory`; **null** when history empty → scheduled is then never
+  time-promoted (only drains under slack).
+- Priority order (`comparePendingPriority`): DEFERRED before POOLED (scheduled
+  outranks at_will), then demanded-first, then `priority` desc, then enqueuedAt
+  FIFO. `setInstancePriority` blocked once running/terminal.
+- `demandResult(reg,inst)` is the lazy trigger: sets `demanded=true`; lazy+ready→
+  runs eagerly now (returns promise); created/collecting→records demand so it
+  auto-runs once ready (via maybeAutoStart's lazy `if demanded` branch);
+  pooled/deferred→only boosts pool priority (no immediate run); running/done→
+  returns existing runPromise/result.

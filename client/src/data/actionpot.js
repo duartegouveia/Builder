@@ -100,12 +100,32 @@
 //     `generated:true`. Per the fixed direction it is GENERATE-ONLY — a
 //     `generated` strategy is stored but NEVER executed (only `js` runs).
 //
-// What is intentionally NOT here yet:
+// Slice 7 adds, on top of slices 1–6, the remaining execution modes (eager was
+// already done in slice 3). Time is read exclusively through an injectable
+// `registry.clock` and the modes are advanced through the simulable tick
+// `serviceScheduler(...)`, so tests can drive scheduling deterministically:
+//   * lazy: the instance rests in `ready` and only runs when its result is
+//     demanded via `demandResult(...)`, after which it behaves exactly like an
+//     eager run. A demand raised before the instance is ready is recorded and
+//     triggers the run as soon as the minimal params land.
+//   * at_will: the instance moves to the `pooled` waiting state and joins the
+//     registry's pending pool, ordered by `priority` (and by recorded demand).
+//     `serviceScheduler(registry, { slack })` runs pooled instances only when
+//     told the system has slack (the injectable convenience signal).
+//   * scheduled: the instance moves to the `deferred` waiting state. On each
+//     tick `serviceScheduler` promotes a deferred instance to an eager run once
+//     its wait (`clock() - enqueuedAt`) reaches the actionpot's predicted
+//     execution time — mean + 2×stddev of its `executionHistory`
+//     (`predictedExecutionTime(...)`) — regardless of slack; under slack it also
+//     drains ahead of at_will (scheduled has priority over lazy and at_will).
+//
+// What is intentionally NOT here:
 //   * No execution of generated/AI code or non-js strategies.
-//   * No lazy/at-will/scheduled modes (later slice).
 //   * No writing into datasets (that is the effects domain, slice 4).
-//   * No UI / i18n for effects review/acceptance.
+//   * No UI / i18n for effects review/acceptance or scheduling.
 //   * No server/Postgres persistence (stays in memory, like the DataPots).
+//   * No real wall-clock scheduler/timer loop — `serviceScheduler` is an
+//     explicit tick the host calls (or a test drives) with an injectable clock.
 
 import {
   createNegativeIdAllocator,
@@ -168,20 +188,34 @@ export const STRATEGY_KIND_VALUES = new Set(Object.values(STRATEGY_KINDS));
 
 /**
  * @constant {Object} INSTANCE_STATES
- * Instance lifecycle states (slice 2 — explicit state machine).
+ * Instance lifecycle states (slice 2 — explicit state machine; the waiting
+ * states `pooled` / `deferred` are added by the execution-modes slice 7).
  *   - `created`           : freshly created, no params collected yet.
  *   - `collecting_params` : accumulating params, minimum not yet satisfied.
- *   - `ready`             : minimal/required params satisfied, can start.
- *   - `running`           : strategy is executing (reserved for slice 3).
- *   - `done`              : execution finished (terminal; reserved for slice 3).
+ *   - `ready`             : minimal/required params satisfied, can start. For a
+ *                           `lazy` actionpot this doubles as the "waiting for a
+ *                           result to be demanded" resting state: the instance
+ *                           stays here until `demandResult(...)` requests it.
+ *   - `pooled`            : waiting state of an `at_will` instance — it sits in
+ *                           the pending pool (ordered by priority) until the
+ *                           system has slack and the scheduler runs it.
+ *   - `deferred`          : waiting state of a `scheduled` instance — it starts
+ *                           deferred and is promoted to eager (run) once it has
+ *                           waited longer than the predicted execution time
+ *                           (mean + 2×stddev of the actionpot's history), or is
+ *                           drained under slack with priority over `at_will`.
+ *   - `running`           : strategy is executing.
+ *   - `done`              : execution finished (terminal).
  *   - `cancelled`         : abandoned (terminal).
- * The waiting states for non-eager execution modes are intentionally left for
- * the execution-modes slice.
+ * The `pooled` / `deferred` waiting states are linked to the non-eager
+ * execution modes; `lazy` reuses `ready` as its wait-for-demand state.
  */
 export const INSTANCE_STATES = Object.freeze({
   CREATED: 'created',
   COLLECTING_PARAMS: 'collecting_params',
   READY: 'ready',
+  POOLED: 'pooled',
+  DEFERRED: 'deferred',
   RUNNING: 'running',
   DONE: 'done',
   CANCELLED: 'cancelled'
@@ -194,6 +228,18 @@ export const INSTANCE_STATES = Object.freeze({
 export const INSTANCE_STATE_VALUES = new Set(Object.values(INSTANCE_STATES));
 
 /**
+ * @constant {Set<string>} RUNNABLE_START_STATES
+ * The states an instance may be run from: `ready` (eager / on-demand) plus the
+ * two waiting states `pooled` (at_will) and `deferred` (scheduled), from which
+ * the scheduler drives the run.
+ */
+export const RUNNABLE_START_STATES = new Set([
+  INSTANCE_STATES.READY,
+  INSTANCE_STATES.POOLED,
+  INSTANCE_STATES.DEFERRED
+]);
+
+/**
  * @constant {Object} INSTANCE_TRANSITIONS
  * Adjacency map of allowed state transitions. A state mapping to an empty array
  * is terminal. Self-transitions are not listed (they are no-ops, never errors,
@@ -202,7 +248,9 @@ export const INSTANCE_STATE_VALUES = new Set(Object.values(INSTANCE_STATES));
  * Allowed edges:
  *   created            → collecting_params | ready | cancelled
  *   collecting_params  → ready | cancelled
- *   ready              → collecting_params | running | cancelled
+ *   ready              → collecting_params | pooled | deferred | running | cancelled
+ *   pooled             → running | ready | cancelled
+ *   deferred           → running | ready | cancelled
  *   running            → done | cancelled
  *   done               → (terminal)
  *   cancelled          → (terminal)
@@ -210,12 +258,17 @@ export const INSTANCE_STATE_VALUES = new Set(Object.values(INSTANCE_STATES));
  * `created → ready` covers actionpots with no required params (minimums are
  * already satisfied at creation). `ready → collecting_params` covers a required
  * param being cleared after the instance was already ready. `ready → running`
- * is reserved for the execution slice.
+ * is the eager / on-demand path. `ready → pooled` (at_will) and `ready →
+ * deferred` (scheduled) are the deferred execution-mode paths; from either
+ * waiting state the scheduler drives `→ running` (when run) or `→ ready` (if it
+ * is taken back out of the pool).
  */
 export const INSTANCE_TRANSITIONS = Object.freeze({
   created: ['collecting_params', 'ready', 'cancelled'],
   collecting_params: ['ready', 'cancelled'],
-  ready: ['collecting_params', 'running', 'cancelled'],
+  ready: ['collecting_params', 'pooled', 'deferred', 'running', 'cancelled'],
+  pooled: ['running', 'ready', 'cancelled'],
+  deferred: ['running', 'ready', 'cancelled'],
   running: ['done', 'cancelled'],
   done: [],
   cancelled: []
@@ -442,6 +495,18 @@ export function createInstanceSkeleton(def) {
     runPromise: null,
     runError: null,
     lastRunDuration: null,
+    // Execution-mode bookkeeping (slice 7):
+    //   - priority   : ranking used to order the at_will pending pool (higher
+    //                  runs first); also a tie-break across modes under slack.
+    //   - demanded   : a result has been requested (`demandResult`). For lazy it
+    //                  triggers an eager run once ready; for pooled/scheduled it
+    //                  raises the instance's effective priority in the pool.
+    //   - enqueuedAt : the clock time the instance entered a waiting state
+    //                  (pooled/deferred), used by the scheduled mode to decide
+    //                  when the wait has exceeded mean + 2×stddev.
+    priority: 0,
+    demanded: false,
+    enqueuedAt: null,
     createdAt: new Date().toISOString()
   };
 }
@@ -452,9 +517,18 @@ export function createInstanceSkeleton(def) {
  * unsynced-id convention). The registry is what the rest of the engine
  * interacts with.
  *
- * @returns {Object} `{ actionpots, instances, actionpotIdAlloc, instanceIdAlloc }`.
+ * @param {Object} [options]
+ * @param {Function} [options.clock] Injectable `() => number` returning the
+ *        current time in milliseconds. Defaults to {@link nowMs}. The clock is
+ *        the single time source for the deferred execution modes (when a
+ *        `pooled`/`deferred` instance was enqueued and whether a `scheduled`
+ *        instance has waited past its predicted duration), so tests can drive
+ *        scheduling deterministically by injecting a controllable clock.
+ * @returns {Object} `{ actionpots, instances, actionpotIdAlloc, instanceIdAlloc,
+ *         datapotRegistry, pending, clock }`.
  */
-export function createActionpotRegistry() {
+export function createActionpotRegistry(options) {
+  const clock = (options && typeof options.clock === 'function') ? options.clock : nowMs;
   return {
     actionpots: new Map(),
     instances: new Map(),
@@ -465,8 +539,33 @@ export function createActionpotRegistry() {
     // lazily via `bindDatapotRegistry`; may also be passed per call. `null`
     // until bound (effects can still be declared, but previous values are then
     // unknown and accept/undo require a registry passed explicitly).
-    datapotRegistry: null
+    datapotRegistry: null,
+    // The pending pool (slice 7): instances of `at_will` (pooled) and
+    // `scheduled` (deferred) actionpots waiting to be run by `serviceScheduler`.
+    pending: [],
+    // The time source for deferred execution modes (injectable for tests).
+    clock
   };
+}
+
+/**
+ * Replaces the registry's time source (the `clock` used by the deferred
+ * execution modes). Mainly a convenience for tests that want to swap in a
+ * controllable clock after the registry has been created.
+ *
+ * @param {Object} registry
+ * @param {Function} clock `() => number` returning the current time in ms.
+ * @returns {Object} The registry.
+ */
+export function setClock(registry, clock) {
+  if (!registry || !(registry.actionpots instanceof Map)) {
+    throw new Error('setClock: invalid actionpot registry');
+  }
+  if (typeof clock !== 'function') {
+    throw new Error('setClock: clock must be a function returning a number');
+  }
+  registry.clock = clock;
+  return registry;
 }
 
 /**
@@ -554,7 +653,7 @@ export function createInstance(registry, actionpotId) {
   recomputePreferredStrategy(def, instance);
   if (hasMinimumParams(def, instance)) {
     transitionInstance(instance, INSTANCE_STATES.READY);
-    maybeEagerStart(registry, def, instance);
+    maybeAutoStart(registry, def, instance);
   }
   return instance;
 }
@@ -760,7 +859,7 @@ function refreshAfterParamChange(registry, def, instance) {
       : INSTANCE_STATES.COLLECTING_PARAMS;
     if (desired !== s) transitionInstance(instance, desired);
     if (instance.state === INSTANCE_STATES.READY) {
-      maybeEagerStart(registry, def, instance);
+      maybeAutoStart(registry, def, instance);
     }
   }
 }
@@ -1245,7 +1344,9 @@ function makeExecutionContext(registry, instance) {
  */
 export function runInstance(registry, instanceOrId, options) {
   const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
-  if (instance.state !== INSTANCE_STATES.READY) {
+  // An instance runs from `ready` (eager / on-demand) or from a waiting state
+  // (`pooled`/`deferred`) when the scheduler decides to run it.
+  if (!RUNNABLE_START_STATES.has(instance.state)) {
     throw new Error('runInstance: instance must be "ready" to run (is "' + instance.state + '")');
   }
 
@@ -1253,6 +1354,9 @@ export function runInstance(registry, instanceOrId, options) {
   const isRace = opts.strategies != null || opts.race === true;
   let strategies = resolveRunStrategies(registry, instance, def, opts, isRace);
 
+  // Leaving any pending pool: an instance that starts running is no longer
+  // waiting. Idempotent for instances that were never pooled (eager/on-demand).
+  removeFromPending(registry, instance);
   // Synchronous guard transition so a re-entrant call cannot double-run.
   transitionInstance(instance, INSTANCE_STATES.RUNNING);
   instance.runError = null;
@@ -1386,28 +1490,314 @@ function runStrategyRace(instance, strategies, ctx, start) {
 }
 
 /**
- * Auto-starts an instance when its actionpot's `defaultMode` is `eager` and it
- * is `ready` with a runnable `js` strategy. Used by `createInstance` and the
- * param-change refresh so eager actionpots execute as soon as their minimal
- * params are satisfied. The run is fire-and-forget from the caller's point of
- * view (the promise is stored on `instance.runPromise`); a rejection is captured
- * on `instance.runError` rather than surfacing as an unhandled rejection.
+ * Starts an instance eagerly, fire-and-forget. The run promise is stored on
+ * `instance.runPromise`; a rejection is captured on `instance.runError` rather
+ * than surfacing as an unhandled rejection.
  *
  * @param {Object} registry
- * @param {Object} def
  * @param {Object} instance
- * @returns {boolean} Whether a run was started.
+ * @returns {Promise<Object>} The run promise (already `.catch`-guarded).
  */
-function maybeEagerStart(registry, def, instance) {
-  if (def.defaultMode !== EXECUTION_MODES.EAGER) return false;
-  if (instance.state !== INSTANCE_STATES.READY) return false;
-  const strategy = getPreferredStrategy(registry, instance);
-  if (!strategy || strategy.kind !== STRATEGY_KINDS.JS) return false;
+function startEagerRun(registry, instance) {
   const promise = runInstance(registry, instance);
   // Swallow rejections here; the error is already recorded on instance.runError
   // and remains awaitable via instance.runPromise for callers that care.
   promise.catch(() => {});
+  return promise;
+}
+
+/**
+ * Routes a freshly-`ready` instance according to its actionpot's `defaultMode`.
+ * Called by `createInstance` and the param-change refresh so an instance enters
+ * the right execution path as soon as its minimal params are satisfied:
+ *
+ *   - `eager`     : run immediately (fire-and-forget).
+ *   - `lazy`      : stay `ready` (the wait-for-demand resting state). Only runs
+ *                   when {@link demandResult} requests it — except that a demand
+ *                   raised *before* the instance was ready (recorded on
+ *                   `instance.demanded`) triggers the run here.
+ *   - `at_will`   : move to the `pooled` waiting state and join the pending pool;
+ *                   the scheduler runs it when the system has slack.
+ *   - `scheduled` : move to the `deferred` waiting state and join the pending
+ *                   pool; the scheduler promotes it to eager once its wait
+ *                   exceeds the predicted execution time, or runs it (ahead of
+ *                   at_will) under slack.
+ *
+ * Entering a waiting state (or running eagerly) requires a runnable `js`
+ * preferred strategy; without one the instance simply stays `ready`.
+ *
+ * @param {Object} registry
+ * @param {Object} def
+ * @param {Object} instance
+ * @returns {boolean} Whether the instance was started or enqueued.
+ */
+function maybeAutoStart(registry, def, instance) {
+  if (instance.state !== INSTANCE_STATES.READY) return false;
+  const strategy = getPreferredStrategy(registry, instance);
+  const runnable = !!strategy && strategy.kind === STRATEGY_KINDS.JS;
+  if (!runnable) return false;
+
+  switch (def.defaultMode) {
+    case EXECUTION_MODES.EAGER:
+      startEagerRun(registry, instance);
+      return true;
+    case EXECUTION_MODES.LAZY:
+      // Lazy waits in `ready` until demanded; honour a demand made earlier.
+      if (instance.demanded) {
+        startEagerRun(registry, instance);
+        return true;
+      }
+      return false;
+    case EXECUTION_MODES.AT_WILL:
+      enqueuePending(registry, instance, INSTANCE_STATES.POOLED);
+      return true;
+    case EXECUTION_MODES.SCHEDULED:
+      enqueuePending(registry, instance, INSTANCE_STATES.DEFERRED);
+      return true;
+    default:
+      return false;
+  }
+}
+
+// ─── Execution modes: lazy / at_will / scheduled (slice 7) ─────────────────
+//
+// `eager` runs as soon as it is ready (handled by maybeAutoStart). The other
+// three modes defer execution and are driven through this section:
+//
+//   - lazy      : stays in `ready`; runs only when its result is demanded via
+//                 `demandResult`, after which it behaves exactly like eager.
+//   - at_will   : sits in the `pooled` pending pool ranked by priority; runs
+//                 when `serviceScheduler` is told the system has `slack`.
+//   - scheduled : sits in the `deferred` pending pool; `serviceScheduler`
+//                 promotes it to an eager run once it has waited longer than the
+//                 predicted execution time (mean + 2×stddev of the actionpot's
+//                 `executionHistory`), and otherwise drains ahead of at_will
+//                 under slack.
+//
+// Time is read exclusively through `registry.clock` so tests can simulate the
+// passage of time, and `serviceScheduler` is the injectable "tick".
+
+/**
+ * Adds an instance to the pending pool and moves it into the given waiting
+ * state (`pooled` for at_will, `deferred` for scheduled). Records the enqueue
+ * time from `registry.clock` so the scheduled mode can measure how long it has
+ * waited. Idempotent: an instance already in the pool is not duplicated.
+ *
+ * @param {Object} registry
+ * @param {Object} instance
+ * @param {string} waitState `INSTANCE_STATES.POOLED` or `.DEFERRED`.
+ * @returns {Object} The instance.
+ */
+function enqueuePending(registry, instance, waitState) {
+  transitionInstance(instance, waitState);
+  instance.enqueuedAt = registry.clock();
+  if (!registry.pending.includes(instance)) {
+    registry.pending.push(instance);
+  }
+  return instance;
+}
+
+/**
+ * Removes an instance from the pending pool, if present. Idempotent and safe to
+ * call for instances that were never pooled (eager / on-demand runs).
+ *
+ * @param {Object} registry
+ * @param {Object} instance
+ * @returns {boolean} Whether the instance was in the pool.
+ */
+function removeFromPending(registry, instance) {
+  if (!registry || !Array.isArray(registry.pending)) return false;
+  const i = registry.pending.indexOf(instance);
+  if (i < 0) return false;
+  registry.pending.splice(i, 1);
   return true;
+}
+
+/**
+ * Returns a snapshot (shallow copy) of the registry's pending pool — the
+ * `pooled` (at_will) and `deferred` (scheduled) instances waiting to run.
+ *
+ * @param {Object} registry
+ * @returns {Object[]} A copy of the pending instances.
+ */
+export function getPendingInstances(registry) {
+  if (!registry || !Array.isArray(registry.pending)) return [];
+  return registry.pending.slice();
+}
+
+/**
+ * Predicted execution time for an actionpot, in the same units as its recorded
+ * `executionHistory` durations: the mean plus two population standard
+ * deviations (mean + 2×stddev). Used by the `scheduled` mode as the threshold
+ * past which a waiting instance is promoted to an eager run.
+ *
+ * @param {Object} def The actionpot definition.
+ * @returns {number|null} The predicted duration, or `null` when there is no
+ *          history to predict from.
+ */
+export function predictedExecutionTime(def) {
+  const history = (def && Array.isArray(def.executionHistory)) ? def.executionHistory : [];
+  if (history.length === 0) return null;
+  const n = history.length;
+  const mean = history.reduce((a, b) => a + b, 0) / n;
+  const variance = history.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n;
+  const stddev = Math.sqrt(variance);
+  return mean + 2 * stddev;
+}
+
+/**
+ * Sets the scheduling priority of an instance (higher runs first within the
+ * at_will pool and as a cross-mode tie-break under slack). Valid while the
+ * instance is still waiting or ready; throws once it is running or terminal.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @param {number} priority A finite number.
+ * @returns {Object} The instance.
+ */
+export function setInstancePriority(registry, instanceOrId, priority) {
+  const { instance } = resolveInstanceAndDef(registry, instanceOrId);
+  if (typeof priority !== 'number' || !Number.isFinite(priority)) {
+    throw new Error('setInstancePriority: priority must be a finite number');
+  }
+  if (instance.state === INSTANCE_STATES.RUNNING ||
+      instance.state === INSTANCE_STATES.DONE ||
+      instance.state === INSTANCE_STATES.CANCELLED) {
+    throw new Error('setInstancePriority: cannot change priority of a "' + instance.state + '" instance');
+  }
+  instance.priority = priority;
+  return instance;
+}
+
+/**
+ * Declares that some entity needs an instance's result. This is the trigger for
+ * the `lazy` mode and a priority boost for the deferred modes:
+ *
+ *   - `lazy` + `ready`            : runs the instance immediately (eager) and
+ *                                   returns the run promise.
+ *   - `lazy` not yet ready        : records the demand so the instance runs as
+ *                                   soon as its params are satisfied.
+ *   - `pooled` / `deferred`       : records the demand, which raises the
+ *                                   instance's effective priority in the pool
+ *                                   (it does not bypass the scheduler).
+ *   - `running` / `done`          : returns the existing run promise / result.
+ *
+ * @param {Object} registry
+ * @param {(Object|number)} instanceOrId
+ * @returns {Promise<Object>|null} The run promise when a run is in flight or was
+ *          started, otherwise `null` (the demand is recorded for later).
+ */
+export function demandResult(registry, instanceOrId) {
+  const { instance, def } = resolveInstanceAndDef(registry, instanceOrId);
+  instance.demanded = true;
+
+  switch (instance.state) {
+    case INSTANCE_STATES.DONE:
+      return instance.runPromise || Promise.resolve(instance);
+    case INSTANCE_STATES.RUNNING:
+      return instance.runPromise;
+    case INSTANCE_STATES.READY: {
+      // Lazy (and any ready instance still awaiting a result) runs on demand.
+      const strategy = getPreferredStrategy(registry, instance);
+      if (!strategy || strategy.kind !== STRATEGY_KINDS.JS) return null;
+      // eager actionpots would already be running; for the rest, run now.
+      if (def.defaultMode === EXECUTION_MODES.EAGER) return instance.runPromise;
+      return startEagerRun(registry, instance);
+    }
+    case INSTANCE_STATES.POOLED:
+    case INSTANCE_STATES.DEFERRED:
+      // Demand noted; the scheduler will favour this instance via its raised
+      // effective priority. No immediate run.
+      return instance.runPromise;
+    default:
+      // created / collecting_params: demand recorded; runs once ready.
+      return null;
+  }
+}
+
+/**
+ * Comparator ordering the pending pool for slack-based draining. Lower sorts
+ * first (runs sooner):
+ *   1. mode rank — `deferred` (scheduled) before `pooled` (at_will);
+ *   2. demanded instances before non-demanded;
+ *   3. higher `priority` first;
+ *   4. earlier `enqueuedAt` first (FIFO tie-break).
+ *
+ * @param {Object} a
+ * @param {Object} b
+ * @returns {number}
+ */
+function comparePendingPriority(a, b) {
+  const rank = inst => (inst.state === INSTANCE_STATES.DEFERRED ? 0 : 1);
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (a.demanded !== b.demanded) return a.demanded ? -1 : 1;
+  if (a.priority !== b.priority) return b.priority - a.priority;
+  return (a.enqueuedAt || 0) - (b.enqueuedAt || 0);
+}
+
+/**
+ * The scheduler "tick": services the pending pool. Two phases:
+ *
+ *   1. Time-based promotion (always, slack-independent): every `deferred`
+ *      (scheduled) instance whose wait (`now - enqueuedAt`) has reached its
+ *      actionpot's predicted execution time (mean + 2×stddev) is promoted to an
+ *      eager run.
+ *   2. Slack-based draining: when `options.slack` is truthy, the remaining
+ *      pending instances are run in priority order (scheduled ahead of at_will)
+ *      up to `options.max` runs.
+ *
+ * The pool is pruned of any entries that are no longer waiting (e.g. cancelled).
+ *
+ * @param {Object} registry
+ * @param {Object} [options]
+ * @param {(boolean|Function)} [options.slack=false] Whether the system has spare
+ *        capacity (the injectable convenience signal). May be a function.
+ * @param {number} [options.now] Override for the current time; defaults to
+ *        `registry.clock()`.
+ * @param {number} [options.max=Infinity] Maximum number of instances to start.
+ * @returns {Object[]} The instances started by this tick (promotions first).
+ */
+export function serviceScheduler(registry, options) {
+  if (!registry || !Array.isArray(registry.pending)) {
+    throw new Error('serviceScheduler: invalid actionpot registry');
+  }
+  const opts = options || {};
+  const now = (opts.now != null) ? opts.now : registry.clock();
+  const max = (typeof opts.max === 'number' && opts.max >= 0) ? opts.max : Infinity;
+  const slack = (typeof opts.slack === 'function') ? !!opts.slack() : !!opts.slack;
+
+  // Prune stale entries: only genuinely-waiting instances belong in the pool.
+  registry.pending = registry.pending.filter(
+    inst => inst.state === INSTANCE_STATES.POOLED || inst.state === INSTANCE_STATES.DEFERRED
+  );
+
+  const started = [];
+
+  // Phase 1 — time-based promotion of scheduled (deferred) instances.
+  for (const instance of registry.pending.slice()) {
+    if (started.length >= max) break;
+    if (instance.state !== INSTANCE_STATES.DEFERRED) continue;
+    const def = registry.actionpots.get(instance.actionpot_id);
+    if (!def) continue;
+    const threshold = predictedExecutionTime(def);
+    if (threshold == null) continue;
+    if ((now - (instance.enqueuedAt || 0)) >= threshold) {
+      startEagerRun(registry, instance); // removeFromPending happens inside runInstance
+      started.push(instance);
+    }
+  }
+
+  // Phase 2 — slack-based draining in priority order.
+  if (slack) {
+    const ordered = registry.pending.slice().sort(comparePendingPriority);
+    for (const instance of ordered) {
+      if (started.length >= max) break;
+      startEagerRun(registry, instance);
+      started.push(instance);
+    }
+  }
+
+  return started;
 }
 
 // ─── Simulated effects + accept + undo (slice 4) ───────────────────────────
