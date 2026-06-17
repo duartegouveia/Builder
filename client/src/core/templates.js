@@ -57,7 +57,7 @@ function getAllEntities() { return _deps.all_entities || {}; }
  * Falls back to `-Date.now()` string if dep not injected.
  * @returns {string} A negative numeric string ID
  */
-function getNextNegativeId() { return _deps.getNextNegativeId ? _deps.getNextNegativeId() : String(-Date.now()); }
+function getNextNegativeId(st) { return _deps.getNextNegativeId ? _deps.getNextNegativeId(st) : String(-Date.now()); }
 
 /**
  * Generates a new GUID. Falls back to `crypto.randomUUID()` if dep not injected.
@@ -386,6 +386,15 @@ export function applyTemplate(templateName) {
     const cols = rel.columns || {};
     const colNames = Object.keys(cols);
 
+    // The real getNextNegativeId(st) reads st.columnTypes (to locate the id column)
+    // and st.relation.items (to find the current minimum id). Entries in all_entities
+    // are raw relation objects, so build a minimal state shim that satisfies both,
+    // reusing entitySt when it already carries columnTypes.
+    const colTypes = colNames.map(n => resolveColumnKind(cols[n]));
+    const idState = (entitySt && Array.isArray(entitySt.columnTypes) && entitySt.relation)
+      ? entitySt
+      : { columnTypes: colTypes, relation: rel };
+
     for (const templateRow of templateRows) {
       const newRow = templateRow.map(deepCloneCell);
 
@@ -393,7 +402,7 @@ export function applyTemplate(templateName) {
         const colDef = cols[colNames[i]];
         const kind = resolveColumnKind(colDef);
         if (kind === 'id') {
-          newRow[i] = getNextNegativeId();
+          newRow[i] = getNextNegativeId(idState);
         } else if (kind === 'guid') {
           newRow[i] = generateGuid();
         } else if (kind === 'ulid') {

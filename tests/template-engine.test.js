@@ -129,6 +129,43 @@ test('applyTemplate: regenerates id/guid/ulid/fid identity columns', () => {
   assert.equal(name, 'Alice', 'non-identity column copied through');
 });
 
+test('applyTemplate: threads a state with columnTypes to the real getNextNegativeId', () => {
+  reset();
+  // Mirror the real getNextNegativeId(st): it needs st.columnTypes to locate the
+  // id column and st.relation.items to find the current minimum id. Throws if st
+  // (or its columnTypes) is undefined — the exact crash this task fixes.
+  const realLikeNextNegativeId = (st) => {
+    const idColIdx = st.columnTypes.findIndex(t => t === 'id');
+    if (idColIdx === -1) return -1;
+    let minId = 0;
+    st.relation.items.forEach(row => {
+      const id = parseInt(row[idColIdx]);
+      if (!isNaN(id) && id < minId) minId = id;
+    });
+    return minId - 1;
+  };
+
+  const rel = {
+    name: 'person',
+    items: [[-3, 'Existing']],
+    columns: { id: { kind: 'id' }, name: { kind: 'string' } },
+    template_items: { T: [['old', 'Alice'], ['old', 'Bob']] }
+  };
+  setTemplateDeps({
+    all_entities: { person: rel },
+    getNextNegativeId: realLikeNextNegativeId,
+    generateGuid: () => 'g',
+    generateUlid: () => 'u',
+    generateFid: () => 'f',
+    resolveColumnKind: (c) => (c && typeof c === 'object' && c.kind) || 'string'
+  });
+
+  assert.doesNotThrow(() => applyTemplate('T'), 'no columnTypes-of-undefined crash');
+  // Both applied rows compute their id off the live items array as it grows.
+  assert.equal(rel.items[1][0], -4, 'first applied id is min(existing)-1');
+  assert.equal(rel.items[2][0], -5, 'second applied id accounts for the just-added row');
+});
+
 test('applyTemplate: fid column without a fid cfg is left as the cloned value', () => {
   reset();
   const rel = {
