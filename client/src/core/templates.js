@@ -860,6 +860,20 @@ export function showTemplateApplyDialog(st) {
 
   let selectedTemplate = '';
 
+  const selectItem = (item, name) => {
+    dialog.querySelectorAll('.template-selected').forEach(el => {
+      el.classList.remove('template-selected');
+      el.style.background = '';
+      el.style.borderColor = 'var(--border-subtle,#ddd)';
+    });
+    item.classList.add('template-selected');
+    item.style.background = 'var(--surface-subtle,#f0f0f0)';
+    item.style.borderColor = 'var(--border-strong,#999)';
+    selectedTemplate = name;
+  };
+
+  const selectableItems = [];
+
   for (const name of allNames) {
     if (isTemplateMode() && name === window.templateName) continue;
     const info = getTemplateInfo(name);
@@ -881,18 +895,15 @@ export function showTemplateApplyDialog(st) {
     }
 
     item.addEventListener('click', () => {
-      dialog.querySelectorAll('.template-selected').forEach(el => {
-        el.classList.remove('template-selected');
-        el.style.background = '';
-        el.style.borderColor = 'var(--border-subtle,#ddd)';
-      });
-      item.classList.add('template-selected');
-      item.style.background = 'var(--surface-subtle,#f0f0f0)';
-      item.style.borderColor = 'var(--border-strong,#999)';
-      selectedTemplate = name;
+      selectItem(item, name);
     });
 
     dialog.appendChild(item);
+    selectableItems.push({ item, name });
+  }
+
+  if (selectableItems.length === 1) {
+    selectItem(selectableItems[0].item, selectableItems[0].name);
   }
 
   const btnRow = document.createElement('div');
