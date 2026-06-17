@@ -1,5 +1,7 @@
 # Memory Index
 
+- [PWA & offline layer](pwa-offline-layer.md) — SW network-first for HTML/src + cache-first for hashed assets; IDB offline-store fail-soft so node tests no-op; cdm-i18n is the safe first-paint split, view modules aren't (sync switchView).
+
 - [Spreadsheet coordinates](spreadsheet-coordinates.md) — ss-row is ABSOLUTE (page offset + i), ss-col is 1-based; selection/arrow-nav must clamp to DOM rowMin..rowMax, not a 1-based count.
 
 - [Actionpot engine](actionpot-engine.md) — in-memory engine; runInstance is async w/ sync ready→running guard; strategies emit (not return); results replay to late subscribers; criteria {count}/{errorMargin}; eager auto-start via instance.runPromise.

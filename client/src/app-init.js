@@ -14,7 +14,6 @@
    */
 
   import { UTC_OFFSETS } from './calendar-engine.js';
-  import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
   import { ALL_EPISTEMIC_ENTITIES } from './epistemic/epistemic-entities.js';
   import { DEFAULT_REL_OPTIONS } from './core/constants.js';
   import { generateDemoRelation } from './core/demo.js';
@@ -22,6 +21,7 @@
   import { getPivotConfig, relationInstances, setManualResizeHeight, state, unregisterRelation } from './core/state.js';
   import { isI18nObject } from './core/utils.js';
   import { initBundleStorageModeFromStorage } from './data/bundle-storage.js';
+  import { scheduleSaveRelation, saveManyRelations, hydrateEntities, requestPersistentStorage, isOfflineStoreAvailable } from './data/offline-store.js';
   import { ACTORS_JSON, ADMIN_DATA_MANAGEMENT_JSON, ALL_COMPANIES_JSON, ALL_PRICELISTS_JSON, ALL_PRODUCTS_JSON, ALL_STOCKS_JSON, AUDITLOG_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, CATEGORIES_JSON, COLOR_OPTIONS_JSON, COMPANY_TYPES_JSON, DISTRIBUTOR_JSON, FEEDBACK_JSON, INTERFACE_CLASS_ACTION_JSON, INTERFACE_CLASS_ACTION_USER_JSON, INTERFACE_CLASS_JSON, INTERFACE_CLASS_USER_JSON, MENUS_JSON, PERMISSIONS_JSON, PRICELISTS_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, PRODUCTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_CATALOG_JSON, PRODUCT_CATEGORY_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_SPECIES_JSON, ROLES_JSON, STOCKS_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORT_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, STOCK_WAREHOUSE_JSON, TEXT_OPTIONS_JSON, USERS_JSON, USER_PREFERENCES_JSON } from './entities_as_json.js';
   import { QA_TEXT_RELATION } from './qa/qa-text-relation.js';
   import { initCdmMenu } from './ui/cdm-menu.js';
@@ -63,6 +63,57 @@ function parseRelation(...a) { return _deps.parseRelation(...a); }
 function renderPagination(...a) { return _deps.renderPagination(...a); }
 function renderViewTabs(...a) { return _deps.renderViewTabs(...a); }
 function setupResizeHandle(...a) { return _deps.setupResizeHandle(...a); }
+
+/**
+ * Persists every known entity (bundled + CDM + epistemic + lazily-loaded
+ * Schema.org) into IndexedDB for full offline browsing. Triggered ONLY by the
+ * explicit "Download all data" menu item — never automatically. Also requests
+ * persistent storage so the browser is less likely to evict the offline cache.
+ */
+async function downloadAllOfflineData() {
+  if (!isOfflineStoreAvailable()) {
+    showToast('Offline storage is not available in this browser.', 'error');
+    return;
+  }
+  showToast('Downloading all data for offline use…', 'info');
+  try {
+    // Register the lazy Schema.org entities so they are included in the snapshot.
+    try {
+      const mod = await import('./schema/schema-registry.js');
+      mod.ALL_SCHEMA_ENTITIES.forEach(function (entity) {
+        if (entity && entity.name && !all_entities[entity.name]) {
+          all_entities[entity.name] = entity;
+        }
+      });
+    } catch (err) {
+      console.warn('[offline] Could not load schema entities for download:', err);
+    }
+    // Register the lazy CDM entities too (deferred at startup, may not be in yet).
+    try {
+      const cdm = await import('./cdm/cdm-entities.js');
+      cdm.ALL_CDM_ENTITIES.forEach(function (entity) {
+        if (entity && entity.name && !all_entities[entity.name]) {
+          all_entities[entity.name] = entity;
+        }
+      });
+    } catch (err) {
+      console.warn('[offline] Could not load CDM entities for download:', err);
+    }
+    const entries = [];
+    Object.keys(all_entities || {}).forEach(function (name) {
+      const data = all_entities[name];
+      if (data && (data.pot === 'relation' || Array.isArray(data.items))) {
+        entries.push({ name: name, data: data });
+      }
+    });
+    const saved = await saveManyRelations(entries);
+    await requestPersistentStorage();
+    showToast('Saved ' + saved + ' relations for offline use.', 'success');
+  } catch (err) {
+    console.error('[offline] Download all failed:', err);
+    showToast('Failed to download all data for offline use.', 'error');
+  }
+}
 
   /**
  * Wires the Preferences language selector to the i18n state and localStorage.
@@ -296,6 +347,8 @@ export function init() {
     if (liveData && liveData.pot === 'relation') {
       createMainRelationInstance(liveData);
       // createSecondRelationInstance(liveData);
+      // Lazily persist opened relations for offline use (debounced).
+      if (name) scheduleSaveRelation(name, liveData);
     }
   }
 
@@ -1260,6 +1313,14 @@ export function init() {
     });
   }
 
+  var downloadAllBtn = document.querySelector('[data-testid="menu-download-all-offline"]');
+  if (downloadAllBtn) {
+    downloadAllBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      downloadAllOfflineData();
+    });
+  }
+
   rbacEnforceMenuVisibility(document.querySelector('.main-nav-menu'));
   rbacEnforceMenuVisibility(document.querySelector('.superadmin-nav-menu'));
 
@@ -1291,12 +1352,22 @@ export function init() {
     };
   }
 
-  ALL_CDM_ENTITIES.forEach(function(entity) {
-    if (entity && entity.name && !all_entities[entity.name]) {
-      all_entities[entity.name] = entity;
-    }
-  });
   initCdmMenu(loadRelationFromEntity);
+  // Register the ~200KB CDM entity registry into all_entities off the critical
+  // path. The CDM menu bar is built from a static mapping (no registry needed),
+  // and the default first-paint relation never references CDM entities — they are
+  // only needed for cross-references and the "download all" snapshot.
+  (window.requestIdleCallback || function (cb) { return setTimeout(cb, 0); })(function () {
+    import('./cdm/cdm-entities.js').then(function (mod) {
+      mod.ALL_CDM_ENTITIES.forEach(function (entity) {
+        if (entity && entity.name && !all_entities[entity.name]) {
+          all_entities[entity.name] = entity;
+        }
+      });
+    }).catch(function (err) {
+      console.warn('[cdm] background entity registration failed:', err);
+    });
+  });
 
   ALL_EPISTEMIC_ENTITIES.forEach(function(entity) {
     if (entity && entity.name && !all_entities[entity.name]) {
@@ -1344,20 +1415,27 @@ export function init() {
         console.error('[openRelationInNewTab] Failed to parse tab data:', e);
       }
     }
-  } else {
-    const _firstNavItem = document.querySelector('.nav-item');
-    if (_firstNavItem) {
-      const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
-      if (_firstSub) {
-        const _tid = _firstSub.getAttribute('data-testid');
-        const _m = menuMapping.find(([id]) => id === _tid);
-        if (_m) loadRelationFromEntity(_m[1]);
-      }
-    }
   }
 
-  const _loadingEl = document.getElementById('relation-loading-indicator');
-  if (_loadingEl) _loadingEl.remove();
+  // Restore any offline-saved relations (the user's edits win over bundled
+  // defaults), then load the default relation. The IndexedDB read is awaited
+  // only for this first render so the rest of init() stays synchronous; it
+  // fails soft (resolves to 0) when IndexedDB is unavailable.
+  hydrateEntities(all_entities).finally(function () {
+    if (!_openTabToken) {
+      const _firstNavItem = document.querySelector('.nav-item');
+      if (_firstNavItem) {
+        const _firstSub = _firstNavItem.querySelector('.nav-dropdown-item');
+        if (_firstSub) {
+          const _tid = _firstSub.getAttribute('data-testid');
+          const _m = menuMapping.find(([id]) => id === _tid);
+          if (_m) loadRelationFromEntity(_m[1]);
+        }
+      }
+    }
+    const _loadingEl = document.getElementById('relation-loading-indicator');
+    if (_loadingEl) _loadingEl.remove();
+  });
   
   btnParse?.addEventListener('click', () => {
     const val = textarea.value.trim();

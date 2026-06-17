@@ -44,6 +44,7 @@ import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPan
 import { setAIDeps, renderAiPromptsList, ensureAiHistoryRelation, renderAiHistoryRelation, addAiHistoryEntry, fetchAIModels, populateModelSelect, initAIView } from './views/ai.js';
 import { setVirtualRelationsDeps, buildVirtualRelationFromPipeline, isVirtualRelation, createVirtualRecord, previewVirtualUpdate, overwriteKey } from './core/virtual-relations.js';
 import { recomputeRelation } from './data/sync-pending.js';
+import { scheduleSaveRelation } from './data/offline-store.js';
 import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluateCriterion, evaluateGroup, executePipelineOp, executeSetOp, executeJoinOp, executeGroupByOp, executeAdvancedSearch, pipelineToPortable, pipelineFromPortable, saveAdvancedSearch, loadAdvancedSearch, deleteAdvancedSearch, showSaveSearchDialog, showAdvancedSearchPanel, buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction, getInputTypeForColumn, criteriaToPortable, criteriaFromPortable, findSharedColumns, rowMatchesOnColumns } from './ui/advanced-search.js';
 import { setPivotDeps, getCategoricalOrNumericColumns, initPivotConfig, renderPivotValuesConfig, computePivotData, generatePivotTable, renderPivotChart, downloadPivotChart, getAggLabels, getAggShortLabels, CHART_COLORS } from './views/pivot.js';
 import { setMultiOpsDeps, getMultiOperationsList, buildMultiOptionsHtml, buildMultiOptionsMenuHtml, handleMultiAction, buildMultiPanelNavigationHtml, alignMultiPanelFieldHeights, renderMultiPanelContent, setupMultiPanelSyncScroll, setupMergeRadioEvents, setupMultiPanelNavEvents, findNextAvailablePos, showMultiEditDialog, showGroupEditDialog, showMergeDialog, showMultiCopyDialog, showMultiDeleteDialog } from './ui/multi-operations.js';
@@ -73,7 +74,6 @@ import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from './ui/keyboard-
 import { initDatapotInbox } from './ui/datapot-inbox.js';
 import { initCdmMenu, toggleCdmMenu, closeCdmMenus } from './ui/cdm-menu.js';
 import { toggleEpistemicMenu } from './ui/epistemic-menu.js';
-import { ALL_CDM_ENTITIES } from './cdm/cdm-entities.js';
 let ALL_SCHEMA_ENTITIES = null;
 import { setInheritanceDeps, getIsAChain, wouldCreateIsACycle, getCanBeChildren, getCanBeTree, getInheritedColumns, cascadeUpCreate, cascadeDelete, cascadeRestore, countLinkedAncestorRows, countLinkedTypeRows, cascadeDownCreate, resolveInstanceData, getActiveTypes, addMixinType, removeMixinType, getEntityFieldsBySection, showSpecializeDialog, buildActiveTypeBadges, buildSectionedForm, ensureInstanceColumns, buildIsAEditPanel, saveIsAEditPanel } from './core/inheritance.js';
 import { setTemplateDeps, isTemplateMode, getActiveItems, setActiveItems, getTemplateNames, getTemplateNamesAcrossAllEntities, getTemplateInfo, ensureTemplateItems, applyTemplate, deleteTemplate, renameTemplate, canManageTemplates, showTemplateEnterDialog, showTemplateApplyDialog, showTemplateManageDialog, enterTemplateMode, exitTemplateMode, syncItemsForMode, renderTemplateTopBar, hideTemplateTopBar, persistTemplates, restoreTemplatesForRelation } from './core/templates.js';
@@ -1194,6 +1194,8 @@ function updateJsonOutput(st = state) {
   const name = st.relation && st.relation.name;
   if (name && all_entities[name]) {
     all_entities[name] = st.relation;
+    // Persist edits for offline use (debounced; fails soft if no IndexedDB).
+    scheduleSaveRelation(name, st.relation);
     if (name === 'text_options' || name === 'color_options') {
       invalidateOptionsSourceCache();
     }

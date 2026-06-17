@@ -1,6 +1,3 @@
-import { CDM_ENTITY_REGISTRY } from '../cdm/cdm-entities.js';
-import { CDM_I18N } from '../cdm/cdm-i18n.js';
-
 var _initialized = false;
 
 export function toggleCdmMenu() {
@@ -20,7 +17,15 @@ export function closeCdmMenus() {
   if (nav) closeAllCdmSubmenus(nav);
 }
 
-function applyCdmI18n(entityJson, entityKey) {
+async function applyCdmI18n(entityJson, entityKey) {
+  // Lazy-load the ~1.5MB CDM i18n table only when a CDM entity is actually
+  // opened, keeping it out of the first-paint entry chunk.
+  var CDM_I18N;
+  try {
+    CDM_I18N = (await import('../cdm/cdm-i18n.js')).CDM_I18N;
+  } catch (e) {
+    return entityJson;
+  }
   var i18n = CDM_I18N[entityKey];
   if (!i18n) return entityJson;
 
@@ -459,11 +464,16 @@ export function initCdmMenu(loadRelationFn) {
       for (var i = 0; i < menuMapping.length; i++) {
         if (menuMapping[i][0] === testId) {
           var entityKey = menuMapping[i][1];
-          var entityJson = CDM_ENTITY_REGISTRY[entityKey];
-          if (entityJson && loadRelationFn) {
-            var enriched = applyCdmI18n(entityJson, entityKey);
-            loadRelationFn(enriched);
-          }
+          // Lazy-load the ~200KB CDM entity registry only when an entity is
+          // actually opened, keeping it out of the first-paint entry chunk.
+          import('../cdm/cdm-entities.js').then(function (mod) {
+            var entityJson = mod.CDM_ENTITY_REGISTRY[entityKey];
+            if (entityJson && loadRelationFn) {
+              applyCdmI18n(entityJson, entityKey).then(function (enriched) {
+                loadRelationFn(enriched);
+              });
+            }
+          });
           break;
         }
       }
