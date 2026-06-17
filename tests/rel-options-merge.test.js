@@ -250,7 +250,74 @@ test('mergeRelOptions routes show_templates through the legacy migration', () =>
   const explicit = mergeRelOptions({ show_templates: true });
   assert.equal(explicit.show_templates, true);
 
-  // nothing relevant → default
+  // nothing relevant → default (templates are now on by default)
   const plain = mergeRelOptions({});
   assert.equal(plain.show_templates, DEFAULT_REL_OPTIONS.show_templates);
+  assert.equal(plain.show_templates, true);
+});
+
+test('templates are enabled by default for every relation', () => {
+  assert.equal(DEFAULT_REL_OPTIONS.show_templates, true);
+  assert.equal(mergeRelOptions({}).show_templates, true);
+  assert.equal(mergeRelOptions(undefined).show_templates, true);
+  // a relation that brings its own checklist still gets templates on
+  assert.equal(
+    mergeRelOptions({ general_always_visible_options: ['New'] }).show_templates,
+    true
+  );
+});
+
+test('mergeRelOptions seeds the four template ops when templates are enabled', () => {
+  // brand-new relation (no checklist of its own) → default checklist + 4 ops
+  const fresh = mergeRelOptions({});
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    assert.ok(
+      fresh.general_always_visible_options.includes(op),
+      `enabled templates must seed "${op}" into the always-visible checklist`
+    );
+  }
+  // each template op appears exactly once (no double-listing)
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    const count = fresh.general_always_visible_options.filter(o => o === op).length;
+    assert.equal(count, 1, `"${op}" must not be duplicated`);
+  }
+});
+
+test('mergeRelOptions seeding is additive — never removes a relation\'s own actions', () => {
+  const ownActions = ['New', 'Advanced Search', 'Export to file'];
+  const merged = mergeRelOptions({ general_always_visible_options: ownActions });
+
+  // every action the relation already listed survives
+  for (const op of ownActions) {
+    assert.ok(merged.general_always_visible_options.includes(op), `"${op}" must survive`);
+  }
+  // and the four template ops are appended on top
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    assert.ok(merged.general_always_visible_options.includes(op), `"${op}" must be seeded`);
+  }
+});
+
+test('mergeRelOptions does NOT seed template ops when templates are explicitly off', () => {
+  const merged = mergeRelOptions({
+    show_templates: false,
+    general_always_visible_options: ['New'],
+  });
+  assert.equal(merged.show_templates, false);
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    assert.ok(
+      !merged.general_always_visible_options.includes(op),
+      `disabled templates must not seed "${op}"`
+    );
+  }
+});
+
+test('mergeRelOptions seeding does not duplicate template ops already present', () => {
+  // a relation that already lists some template ops keeps a single copy of each
+  const merged = mergeRelOptions({
+    general_always_visible_options: ['New', 'Template Manage', 'Template Apply'],
+  });
+  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+    const count = merged.general_always_visible_options.filter(o => o === op).length;
+    assert.equal(count, 1, `"${op}" must appear exactly once`);
+  }
 });

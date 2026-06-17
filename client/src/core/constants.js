@@ -1185,7 +1185,7 @@ export const DEFAULT_REL_OPTIONS = {
   can_be_column: 'can_be',
   is_a_parent: null,
   can_be_children: [],
-  show_templates: false,
+  show_templates: true,
   cardinality_min: 0,
   cardinality_max: null,
   single_item_mode: 'dialog',
@@ -1239,7 +1239,8 @@ export const TEMPLATE_ALWAYS_VISIBLE_OPS = ['Template Manage', 'Template Enter',
  *      still lists any template op (older relations baked them into the default
  *      checklist), the flag defaults to true so those actions don't silently
  *      vanish now that templates are gated by the flag.
- *   3. Otherwise it falls back to the standard default (false).
+ *   3. Otherwise it falls back to the standard default (true) — templates are on
+ *      by default for every relation.
  *
  * Used by every rel_options load/merge path (parseRelation, initRelationInstance)
  * so the parse→init ordering can't defeat the migration.
@@ -1281,6 +1282,13 @@ function cloneRelOptionDefault(val) {
  * legacy migration consistent. Non-DEFAULT keys (e.g. the deserialized `uiState`)
  * are left to the caller to apply on top of the returned object.
  *
+ * When templates are enabled, the four template ops (Manage/Enter/Exit/Apply) are
+ * seeded into `general_always_visible_options` additively — they are appended only
+ * if missing, so a relation's existing actions are never removed and the Structure
+ * checklist shows them pre-checked. A user can still uncheck them per relation (the
+ * effective menu reads the live checklist, see getEffectiveAlwaysVisibleOptions),
+ * and an explicit `show_templates: false` skips the seeding entirely.
+ *
  * @param {object} parsedRelOptions - The raw, pre-merge rel_options from input
  * @returns {object} A fresh, fully-populated rel_options object
  */
@@ -1293,6 +1301,16 @@ export function mergeRelOptions(parsedRelOptions) {
       continue;
     }
     merged[key] = src[key] ?? cloneRelOptionDefault(DEFAULT_REL_OPTIONS[key]);
+  }
+  if (merged.show_templates) {
+    if (!Array.isArray(merged.general_always_visible_options)) {
+      merged.general_always_visible_options = [];
+    }
+    for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
+      if (!merged.general_always_visible_options.includes(op)) {
+        merged.general_always_visible_options.push(op);
+      }
+    }
   }
   return merged;
 }

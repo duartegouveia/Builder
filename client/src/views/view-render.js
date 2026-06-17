@@ -285,11 +285,13 @@ export function renderViewTabs() {
 
 /**
  * Resolves the effective list of always-visible action options for a relation.
- * The template operations (Manage/Enter/Exit/Apply) are gated entirely by the
- * relation's `show_templates` flag: when enabled, any missing template ops are
- * appended so template management is reachable straight from the actions menu;
- * when disabled, every template op is stripped out even if it still lingers in
- * the relation's `general_always_visible_options` checklist.
+ * The template operations (Manage/Enter/Exit/Apply) are gated by the relation's
+ * `show_templates` flag. When templates are enabled the four ops are seeded into
+ * `general_always_visible_options` up front by mergeRelOptions, so here we simply
+ * pass the checklist through — this lets a user uncheck an individual template op
+ * and have it disappear from the actions menu (checklist state == menu state).
+ * When templates are disabled, every template op is stripped out even if it still
+ * lingers in the relation's `general_always_visible_options` checklist.
  * @param {object} relOptions - The relation's rel_options object
  * @returns {string[]} The effective always-visible option keys
  */
@@ -298,11 +300,7 @@ export function getEffectiveAlwaysVisibleOptions(relOptions) {
   if (!relOptions || !relOptions.show_templates) {
     return base.filter(op => !TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op));
   }
-  const result = [...base];
-  for (const op of TEMPLATE_ALWAYS_VISIBLE_OPS) {
-    if (!result.includes(op)) result.push(op);
-  }
-  return result;
+  return [...base];
 }
 
 /**

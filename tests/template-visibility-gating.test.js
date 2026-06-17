@@ -19,11 +19,15 @@ import {
   resolveShowTemplatesFlag
 } from '../client/src/core/constants.js';
 
-test('default checklist no longer includes template ops', () => {
+test('default checklist does not bake in template ops; they are seeded by the merge', () => {
+  // The template ops are NOT baked into the raw default checklist — they are
+  // seeded additively by mergeRelOptions when show_templates is on. This keeps
+  // the per-relation merge the single place that controls template visibility.
   const hasTemplateOp = DEFAULT_REL_OPTIONS.general_always_visible_options
     .some(op => TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op));
   assert.equal(hasTemplateOp, false);
-  assert.equal(DEFAULT_REL_OPTIONS.show_templates, false);
+  // Templates are now ON by default for every relation.
+  assert.equal(DEFAULT_REL_OPTIONS.show_templates, true);
 });
 
 test('explicit show_templates value always wins', () => {
@@ -54,12 +58,14 @@ test('legacy relation with template ops in checklist migrates to enabled', () =>
   );
 });
 
-test('relation without template ops falls back to default (off)', () => {
+test('relation without template ops falls back to default (on)', () => {
+  // No explicit flag and no legacy template op in the checklist → the standard
+  // default now enables templates for every relation.
   assert.equal(
     resolveShowTemplatesFlag({ general_always_visible_options: ['New', 'Advanced Search'] }),
-    false
+    true
   );
-  assert.equal(resolveShowTemplatesFlag({}), false);
-  assert.equal(resolveShowTemplatesFlag(null), false);
-  assert.equal(resolveShowTemplatesFlag(undefined), false);
+  assert.equal(resolveShowTemplatesFlag({}), true);
+  assert.equal(resolveShowTemplatesFlag(null), true);
+  assert.equal(resolveShowTemplatesFlag(undefined), true);
 });
