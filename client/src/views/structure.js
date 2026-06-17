@@ -1989,9 +1989,13 @@ export function buildRelOptionsPanel(st, reRender) {
   /** @param {string} titleKey - Translation key for the section title. @param {Object} [triStateConfig] - If provided, adds a tri-state checkbox controlling all child toggles. @returns {HTMLDivElement} A collapsible section container. */
   function makeSection(titleKey, triStateConfig) {
     const sec = document.createElement('div');
-    sec.className = 'rel-options-section';
+    sec.className = 'rel-options-section collapsed';
     const h = document.createElement('div');
     h.className = 'rel-options-section-title';
+    const arrow = document.createElement('span');
+    arrow.className = 'section-arrow';
+    arrow.textContent = '▼';
+    h.appendChild(arrow);
     if (triStateConfig) {
       const triChk = document.createElement('input');
       triChk.type = 'checkbox';
@@ -2013,7 +2017,12 @@ export function buildRelOptionsPanel(st, reRender) {
     const titleSpan = document.createElement('span');
     titleSpan.textContent = t(titleKey);
     h.appendChild(titleSpan);
+    h.addEventListener('click', () => sec.classList.toggle('collapsed'));
     sec.appendChild(h);
+    const secBody = document.createElement('div');
+    secBody.className = 'rel-options-section-body';
+    sec.appendChild(secBody);
+    sec.appendChild = secBody.appendChild.bind(secBody);
     return sec;
   }
 
@@ -2166,9 +2175,13 @@ export function buildRelOptionsPanel(st, reRender) {
   function makeChecklistSection(titleKey, optKey, allItems) {
     const triStateConfig = { _triCheckbox: null, _childCheckboxes: [] };
     const sec = document.createElement('div');
-    sec.className = 'rel-options-section';
+    sec.className = 'rel-options-section collapsed';
     const h = document.createElement('div');
     h.className = 'rel-options-section-title';
+    const arrow = document.createElement('span');
+    arrow.className = 'section-arrow';
+    arrow.textContent = '▼';
+    h.appendChild(arrow);
     const triChk = document.createElement('input');
     triChk.type = 'checkbox';
     triChk.className = 'rel-options-section-tristate';
@@ -2190,6 +2203,7 @@ export function buildRelOptionsPanel(st, reRender) {
     const tag = defaultTag();
     if (!isDefaultEffective(optKey)) tag.style.display = 'none';
     h.appendChild(tag);
+    h.addEventListener('click', () => sec.classList.toggle('collapsed'));
     sec.appendChild(h);
 
     const grid = document.createElement('div');
@@ -2392,7 +2406,7 @@ export function buildRelOptionsPanel(st, reRender) {
   requestAnimationFrame(() => updateTriState(triFilters));
   body.appendChild(secFilters);
 
-  const allViewOptions = ['Table', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'];
+  const allViewOptions = ['Table', 'Spreadsheet', 'Cards', 'Agenda', 'Pivot', 'Analysis', 'AI', 'Saved', 'Structure'];
   body.appendChild(makeChecklistSection('relation.structure.ro_view_options', 'general_view_options', allViewOptions));
 
   const allAlwaysVisible = ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Manage', 'Template Enter', 'Template Exit', 'Template Apply', 'Give Feedback', 'Lessons'];

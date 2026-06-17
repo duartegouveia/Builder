@@ -52,6 +52,22 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+}
+.rel-options-section-title .section-arrow {
+  transition: transform 0.15s;
+  font-size: var(--text-2xs);
+  flex-shrink: 0;
+}
+.rel-options-section.collapsed .section-arrow {
+  transform: rotate(-90deg);
+}
+.rel-options-section.collapsed .rel-options-section-title {
+  margin-bottom: 0;
+}
+.rel-options-section.collapsed > *:not(.rel-options-section-title) {
+  display: none;
 }
 .rel-options-section-tristate {
   width: 14px;
