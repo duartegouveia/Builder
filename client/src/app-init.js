@@ -21,7 +21,7 @@
   import { rbacEnforceMenuVisibility, showRbacAdminDialog } from './core/rbac.js';
   import { getPivotConfig, relationInstances, setManualResizeHeight, state, unregisterRelation } from './core/state.js';
   import { isI18nObject } from './core/utils.js';
-  import { BUNDLE_STORAGE_PREF_KEY, getBundleStorageMode, initBundleStorageModeFromStorage, setBundleStorageMode } from './data/bundle-storage.js';
+  import { initBundleStorageModeFromStorage } from './data/bundle-storage.js';
   import { ACTORS_JSON, ADMIN_DATA_MANAGEMENT_JSON, ALL_COMPANIES_JSON, ALL_PRICELISTS_JSON, ALL_PRODUCTS_JSON, ALL_STOCKS_JSON, AUDITLOG_JSON, CATALOG_PRODUCT_CONVERSIONS_JSON, CATEGORIES_JSON, COLOR_OPTIONS_JSON, COMPANY_TYPES_JSON, DISTRIBUTOR_JSON, FEEDBACK_JSON, INTERFACE_CLASS_ACTION_JSON, INTERFACE_CLASS_ACTION_USER_JSON, INTERFACE_CLASS_JSON, INTERFACE_CLASS_USER_JSON, MENUS_JSON, PERMISSIONS_JSON, PRICELISTS_JSON, PRICELIST_PARTNER_JSON, PRICELIST_PRODUCTS_JSON, PRODUCTS_JSON, PRODUCT_BRANDS_JSON, PRODUCT_CATALOG_JSON, PRODUCT_CATEGORY_JSON, PRODUCT_FAMILIES_JSON, PRODUCT_SPECIES_JSON, ROLES_JSON, STOCKS_JSON, STOCK_HISTORIC_INVENTORY_DETAIL_JSON, STOCK_HISTORIC_INVENTORY_JSON, STOCK_IMPORTS_DETAILS_JSON, STOCK_IMPORTS_STATES_DETAILS_JSON, STOCK_IMPORTS_STATES_JSON, STOCK_IMPORTS_TYPES_JSON, STOCK_IMPORT_JSON, STOCK_INVENTORY_DETAIL_JSON, STOCK_INVENTORY_JSON, STOCK_WAREHOUSE_JSON, TEXT_OPTIONS_JSON, USERS_JSON, USER_PREFERENCES_JSON } from './entities_as_json.js';
   import { QA_TEXT_RELATION } from './qa/qa-text-relation.js';
   import { initCdmMenu } from './ui/cdm-menu.js';
@@ -65,28 +65,6 @@ function renderViewTabs(...a) { return _deps.renderViewTabs(...a); }
 function setupResizeHandle(...a) { return _deps.setupResizeHandle(...a); }
 
   /**
- * Wires the Preferences composite (bundle) storage selector to the bundle-storage module.
- * Loads the persisted preference into the active mode, reflects the active mode in the
- * dropdown, and persists + applies the user's choice on change. Safe to call when the
- * selector is absent (no-op beyond the init read).
- * @param {Document} [doc=document] - Document to query (injectable for tests).
- */
-export function wireBundleStorageSelector(doc) {
-  var d = doc || (typeof document !== 'undefined' ? document : null);
-  initBundleStorageModeFromStorage();
-  if (!d) return;
-  var bundleStorageSelector = d.getElementById('bundle-storage-selector');
-  if (bundleStorageSelector) {
-    bundleStorageSelector.value = getBundleStorageMode();
-    bundleStorageSelector.addEventListener('change', function() {
-      var mode = bundleStorageSelector.value === 'relational' ? 'relational' : 'object';
-      setBundleStorageMode(mode);
-      localStorage.setItem(BUNDLE_STORAGE_PREF_KEY, mode);
-    });
-  }
-}
-
-/**
  * Wires the Preferences language selector to the i18n state and localStorage.
  * On startup, if a persisted `relation_lang` exists AND the translation table
  * actually carries that language, it is loaded into `window.currentLang` and
@@ -272,7 +250,7 @@ export function init() {
 
   wireDecimalSepInput(document);
   wireThousandsSepInput(document);
-  wireBundleStorageSelector();
+  initBundleStorageModeFromStorage();
   wireUtcSelector(document);
 
   initThemeManager();

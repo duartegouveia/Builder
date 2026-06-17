@@ -3,8 +3,7 @@
  * client/src/app-init.js: the language selector, decimal-separator input,
  * thousands-separator input, and UTC timezone selector.
  *
- * These siblings of the composite-storage selector (covered in
- * tests/preferences-bundle-storage-selector.test.js) share the identical
+ * These controls share the identical
  * "reflect persisted value on startup / persist + update window state on change"
  * wiring but were previously untested. If any of them stopped persisting or
  * stopped loading the saved value, users would silently lose their setting and
