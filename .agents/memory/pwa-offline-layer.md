@@ -5,6 +5,10 @@ description: How the Relation Builder's installable PWA, IndexedDB offline data,
 
 # PWA & offline layer
 
+Keep classic browser scripts available before module execution in production.
+**Why:** Vite dev serves source files that its build skips. A successful HTML health check previously masked a missing translation runtime and a stuck table.
+**How to apply:** For new non-module script tags, verify JavaScript MIME types and rendered content against the compiled site, not just the preview.
+
 Three cooperating but independent concerns; keep them decoupled.
 
 ## Service worker (code/offline caching)

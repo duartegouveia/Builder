@@ -16,7 +16,11 @@ export function serveStatic(app) {
 
   app.use(express.static(distPath));
 
-  app.use("*", (req, res) => {
+  app.use((req, res) => {
+    // Missing scripts must not fall through to the HTML navigation fallback.
+    if (/\.(?:js|mjs|cjs)$/i.test(req.path)) {
+      return res.status(404).type("text").send("Script not found");
+    }
     const url = req.originalUrl;
     
     if (url === "/logic.html" || url.startsWith("/logic.html?")) {

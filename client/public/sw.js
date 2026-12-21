@@ -82,6 +82,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   if (url.origin !== self.location.origin) {
     event.respondWith(cacheFirst(request));

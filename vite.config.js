@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import path from "path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "url";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { metaImagesPlugin } from "./vite-plugin-meta-images.js";
@@ -9,6 +10,18 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
   plugins: [
+    {
+      name: "classic-browser-scripts",
+      apply: "build",
+      buildStart() {
+        // These run before the modules and expose globals. Keep classic script semantics.
+        for (const fileName of ["src/relation-translations.js", "src/touch-tooltip.js"]) {
+          const file = path.resolve(__dirname, "client", fileName);
+          this.addWatchFile(file);
+          this.emitFile({ type: "asset", fileName, source: readFileSync(file) });
+        }
+      },
+    },
     runtimeErrorOverlay(),
     metaImagesPlugin(),
     ...(process.env.NODE_ENV !== "production" &&

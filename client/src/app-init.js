@@ -345,7 +345,7 @@ export function init() {
     }
     textarea.value = JSON.stringify(liveData, null, 2);
     if (liveData && liveData.pot === 'relation') {
-      createMainRelationInstance(liveData);
+      if (!createMainRelationInstance(liveData)) return;
       // createSecondRelationInstance(liveData);
       // Lazily persist opened relations for offline use (debounced).
       if (name) scheduleSaveRelation(name, liveData);
@@ -647,6 +647,7 @@ export function init() {
 
         const offscreen = document.createElement('div');
         const tempState = initRelationInstance(offscreen, relData, { showJsonEditor: false, isNested: true });
+        if (!tempState) return showRelationLoadError(previewPanel);
         previewPanel.dataset.relationUid = tempState.uid;
 
         previewPanel.classList.add('relation_' + tempState.uid, 'relation-instance');
@@ -1469,7 +1470,7 @@ export function init() {
       items: [],
       log: []
     };
-    createMainRelationInstance(newRel);
+    if (!createMainRelationInstance(newRel)) return;
     textarea.value = JSON.stringify(state.relation, null, 2);
   });
 
@@ -1509,6 +1510,14 @@ export function init() {
     }
   }
 
+  function showRelationLoadError(container) {
+    delete container.dataset.relationUid;
+    const message = document.createElement('p');
+    message.setAttribute('role', 'alert');
+    message.textContent = window.t?.('relation.init_failed') || 'Não foi possível carregar a relação. Recarregue a página.';
+    container.replaceChildren(message);
+  }
+
   function createMainRelationInstance(relationData) {
     const mainContainer = document.querySelector('.relation-main-instance');
     if (!mainContainer) return;
@@ -1523,6 +1532,7 @@ export function init() {
     const clonedData = JSON.parse(JSON.stringify(relationData));
     
     const mainState = initRelationInstance(mainContainer, clonedData, { showJsonEditor: false, isNested: false });
+    if (!mainState) return showRelationLoadError(mainContainer);
     
     mainContainer.dataset.relationUid = mainState.uid;
     
@@ -1534,6 +1544,7 @@ export function init() {
     }
 
     updateRelationTitleH2();
+    return mainState;
   }
   
   // Create a second relation instance at the bottom of the body
@@ -1561,6 +1572,7 @@ export function init() {
     
     // Initialize the second instance
     const secondState = initRelationInstance(secondContainer, clonedData, { showJsonEditor: false, isNested: false });
+    if (!secondState) return showRelationLoadError(secondContainer);
     
     // Store uid for cleanup
     secondContainer.dataset.relationUid = secondState.uid;
