@@ -51,7 +51,12 @@ async function buildAll() {
     bundle: true,
     format: "cjs",
     outfile: "dist/index.cjs",
+    // CommonJS has no import.meta.url. Resolve static assets beside the bundle.
+    banner: {
+      js: 'const serverBundleUrl = require("node:url").pathToFileURL(__filename).href;',
+    },
     define: {
+      "import.meta.url": "serverBundleUrl",
       "process.env.NODE_ENV": '"production"',
     },
     minify: true,
