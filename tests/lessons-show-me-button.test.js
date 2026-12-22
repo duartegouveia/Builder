@@ -50,7 +50,7 @@ const {
 
 /* A minimal lesson dataset so the panel renders a lesson detail with one
  * current action. The action's Guide carries a real, usable milestone (an `on`
- * list + a target) so the panel actually ARMS it on open — that is what lets us
+ * list + a target) so the panel can arm it on Try — that is what lets us
  * prove the "Show me" handler disarms it before starting the demo. The `columns`
  * object shape (key order -> column index) is what the panel's
  * getLessonColumns / getActionColumns understand. */
@@ -98,6 +98,8 @@ function openLessonWithDemoCapture() {
     }
   });
 
+  document.body.innerHTML = '<button class="demo-trigger">Target</button>';
+  document.querySelector('.demo-trigger').onclick = e => e.target.classList.toggle('active');
   const st = makeState();
   openLessonPanelOnLesson('L1', st);
   return { demoCalls, st };
@@ -120,11 +122,7 @@ function completedActions() {
  * .demo-trigger element). The detector is a capture-phase listener on document,
  * so the event must originate from a node attached to the live document. */
 function fireMilestoneEvent() {
-  const trigger = global.document.createElement('div');
-  trigger.className = 'demo-trigger';
-  global.document.body.appendChild(trigger);
-  trigger.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
-  trigger.remove();
+  fireClick(document.querySelector('.demo-trigger'));
 }
 
 /* ---------------------------------------------------------------------------
@@ -165,17 +163,17 @@ test('show-me button: clicking invokes enterDemoMode with the action, action col
 });
 
 /* ---------------------------------------------------------------------------
- * Sanity control: the milestone really is armed on open, so the disarm test
- * below is meaningful. Firing the milestone event WITHOUT starting the demo
- * auto-completes the action.
+ * Opening is a preview; only an explicit attempt can advance.
  * ------------------------------------------------------------------------- */
-
-test('show-me button: control — the current action milestone is armed on open', () => {
+test('show-me button: the milestone is armed only after Try', async () => {
   openLessonWithDemoCapture();
-
-  assert.equal(completedActions()['L1:A1'], undefined, 'action starts not completed');
   fireMilestoneEvent();
-  assert.ok(completedActions()['L1:A1'], 'firing the armed milestone auto-completes the action');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(completedActions()['L1:A1'], undefined);
+  fireClick(document.querySelector('.lesson-try'));
+  fireMilestoneEvent();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(completedActions()['L1:A1']);
 });
 
 /* ---------------------------------------------------------------------------
@@ -187,6 +185,7 @@ test('show-me button: control — the current action milestone is armed on open'
 test('show-me button: starting the demo disarms the milestone so the step cannot also auto-complete', () => {
   openLessonWithDemoCapture();
 
+  fireClick(document.querySelector('.lesson-try'));
   fireClick(showMeButton());
   assert.equal(completedActions()['L1:A1'], undefined, 'starting the demo does not itself complete the action');
 

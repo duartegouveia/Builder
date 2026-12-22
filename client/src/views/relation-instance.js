@@ -829,7 +829,10 @@ function initInstanceEventListeners(st) {
 
   const lessonHintBtn = container.querySelector('.lesson-hint-icon');
   if (lessonHintBtn) {
-    lessonHintBtn.addEventListener('click', () => showLessonPanel(st));
+    lessonHintBtn.addEventListener('click', () => {
+      lessonHintBtn.focus({ preventScroll: true });
+      showLessonPanel(st);
+    });
   }
   
   // Always-visible options menu event listener

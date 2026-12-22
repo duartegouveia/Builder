@@ -41,7 +41,8 @@ function getGuide(actionRow, actionCols) {
  * @param {string} lessonId
  * @param {object} st - relation state
  */
-export function enterDemoMode(actionRow, actionCols, lessonId, st) {
+export function enterDemoMode(actionRow, actionCols, lessonId, st, scoped) {
+  if (scoped) return illustrate(scoped, actionRow[actionCols.ID]);
   if (_demoActive) return;
   const actionId = actionRow[actionCols['ID']];
   const guide = getGuide(actionRow, actionCols);
@@ -246,4 +247,30 @@ export function exitDemoMode() {
 
   const overlay = document.querySelector('.demo-overlay');
   if (overlay) overlay.remove();
+}
+
+// The guided panel stays mounted. Only decorate the target; never invoke it.
+function illustrate({ root, target, finish, missing }, id) {
+  _demoActive = true;
+  const cue = document.createElement('div');
+  cue.className = 'lesson-cue';
+  cue.textContent =
+    { '-55': 'Esc → ×', '-56': 'Tab / →   1 → 2', '-59': '↑ ↓ → —', '-25': 'Sol → 3' }[id] || '☞';
+  document.body.appendChild(cue);
+  const rect = target.getBoundingClientRect();
+  cue.style.top = Math.max(0, rect.top - 40) + 'px';
+  cue.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - cue.offsetWidth)) + 'px';
+  target.classList.add('lesson-focus-target');
+  const cancel = () => {
+    clearTimeout(timer);
+    target.classList.remove('lesson-focus-target');
+    cue.remove();
+    _demoActive = false;
+  };
+  const timer = setTimeout(() => {
+    cancel();
+    if (!root.contains(target) || !target.isConnected) missing();
+    else finish();
+  }, 1800);
+  return cancel;
 }

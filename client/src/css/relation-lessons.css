@@ -501,3 +501,197 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.15); }
 }
+
+.lesson-panel {
+  width: min(100vw, 390px);
+  height: 100dvh;
+  box-sizing: border-box;
+  z-index: 10020;
+}
+.lesson-panel :focus-visible,
+.lesson-focus-target {
+  outline: 3px solid var(--accent-color, #5653ce);
+  outline-offset: 2px;
+}
+.lesson-panel .lesson-item {
+  min-height: 38px;
+  box-sizing: border-box;
+}
+.lesson-detail-nav,
+.lesson-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lesson-detail-nav {
+  justify-content: space-between;
+}
+.lesson-detail button {
+  min-height: 40px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+  line-height: 1.2;
+}
+.lesson-detail button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lesson-guide {
+  background: var(--surface-subtle, #f6f7fb);
+  padding: 14px;
+  line-height: 1.45;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle, #dde1ef);
+}
+.lesson-guide strong,
+.lesson-status {
+  color: var(--accent-color, #5045ac);
+}
+.lesson-tools {
+  margin-top: 10px;
+}
+.lesson-tools button,
+.lesson-practice button,
+.lesson-practice select,
+.lesson-practice input:not([type='checkbox']) {
+  background: var(--surface-raised, #fff);
+  border: 1px solid var(--border-strong, #bfc6d7);
+  color: inherit;
+  max-width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  min-height: 40px;
+}
+.lesson-tools .lesson-try,
+.lesson-practice [aria-pressed='true'] {
+  background: var(--accent-color, #5045ac);
+  color: white;
+  border: none;
+  padding-inline: 16px;
+}
+.lesson-status:not(:empty) {
+  margin-top: 10px;
+}
+.lesson-panel.practising
+  :is(
+    .lesson-panel-header,
+    .lesson-actions-list,
+    .lesson-detail-footer,
+    .lesson-detail-summary,
+    .lesson-detail-points
+  ) {
+  display: none;
+}
+.lesson-panel.practising:not(.local-practice) {
+  height: auto;
+  max-height: 48dvh;
+}
+.lesson-panel.dock-left {
+  left: 0;
+  right: auto;
+}
+.lesson-panel.dock-bottom {
+  bottom: 0;
+  top: auto;
+}
+.lesson-panel.local-practice {
+  width: 100%;
+  max-width: none;
+  background: var(--surface-base, #f4f6fa);
+}
+.local-practice .lesson-detail {
+  width: min(100%, 780px);
+  box-sizing: border-box;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lesson-practice:not([hidden]) {
+  display: block;
+  overflow: auto;
+  padding: 14px;
+  background: var(--surface-raised, #fff);
+  border-radius: 10px;
+  flex: 1;
+  min-height: 140px;
+}
+.lesson-practice button,
+.lesson-practice input {
+  margin: 4px;
+}
+.lesson-practice input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+.lesson-practice table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.lesson-practice :is(td, th) {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-subtle, #ddd);
+}
+.lesson-practice article {
+  display: inline-block;
+  border: 1px solid var(--border-subtle, #ddd);
+  padding: 20px;
+  margin: 6px;
+  border-radius: 8px;
+}
+.lesson-practice output {
+  display: block;
+  text-align: right;
+}
+.lesson-practice .quick-search-clear,
+.lesson-practice .always-visible-menu,
+.lesson-practice .keyboard-help-badge {
+  position: static;
+  transform: none;
+  width: auto;
+  height: auto;
+  display: inline-block;
+  opacity: 1;
+}
+.lesson-panel [hidden] {
+  display: none !important;
+}
+.lesson-cue {
+  position: fixed;
+  z-index: 10040;
+  background: #282457;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 18px;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .lesson-panel.practising:not(.local-practice) {
+    width: 100%;
+    max-width: none;
+  }
+  .lesson-detail {
+    padding: 8px;
+  }
+  .lesson-guide {
+    padding: 8px;
+  }
+  .lesson-guide p {
+    margin: 4px 0;
+  }
+  .lesson-tools {
+    gap: 4px;
+  }
+  .lesson-detail button {
+    font-size: 13px;
+  }
+}

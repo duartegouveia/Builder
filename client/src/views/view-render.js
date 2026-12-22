@@ -124,7 +124,10 @@ export function renderViewTabs() {
       hintBtn.setAttribute('data-testid', 'button-lesson-hint');
       hintBtn.title = t('relation.lessons.lessons');
       hintBtn.textContent = '🎓';
-      hintBtn.addEventListener('click', () => showLessonPanel(state));
+      hintBtn.addEventListener('click', () => {
+        hintBtn.focus({ preventScroll: true });
+        showLessonPanel(state);
+      });
       tabsRight.appendChild(hintBtn);
     }
 

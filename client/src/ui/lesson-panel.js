@@ -1,5 +1,6 @@
 import { SCHEMA_VERSION, lessonCatalog, progression, actionKey, migrateProgress, mergeProgress } from '../core/lesson-progress.js';
-import { getCurrentView } from '../core/state.js';
+import { activeRoot, available, liveCheck, inLiveScope, liveMutation } from './lesson-live.js';
+import { createPractice, mountPractice } from './lesson-practice.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
 let _deps = {};
@@ -7,8 +8,37 @@ let _panelOpen = false;
 let _currentLessonId = null;
 let _currentActionIdx = 0;
 let _lastSt = null;
+
+let origin, exercise, stopDemo;
+let inactive = [];
+function protectProject(panel) {
+  // Keep keyboard focus and pointer events out of the underlying working relation.
+  inactive = [...document.body.children].filter((el) => el !== panel && !el.inert);
+  inactive.forEach((el) => (el.inert = true));
+}
+function restoreProject() {
+  inactive.forEach((el) => (el.inert = false));
+  inactive = [];
+}
+const list = { expanded: new Map(), top: 0, focus: null };
 // Rehearsal hides previous ticks in this detail only; never erase earned history.
-let practicePending = new Set();
+let replay = null;
+
+function rememberList(panel) {
+  if (!panel?.querySelector('.lesson-panel-list')) return;
+  list.top = panel.scrollTop;
+  const active = document.activeElement;
+  if (active?.matches('.lesson-item')) list.focus = active.dataset.testid;
+}
+
+function leaveExercise() {
+  disarmMilestone();
+  stopDemo?.();
+  stopDemo = null;
+  restoreProject();
+  exercise = null;
+  replay = null;
+}
 
 export function setLessonPanelDeps(deps) {
   _deps = deps;
@@ -25,22 +55,34 @@ export function setLessonPanelDeps(deps) {
  * ------------------------------------------------------------------------- */
 
 const _LISTEN_EVENTS = [
-  'click', 'change', 'input', 'keydown', 'mouseup', 'mousedown',
-  'dblclick', 'contextmenu', 'focusin', 'focus', 'mouseover'
+  'click',
+  'change',
+  'input',
+  'keydown',
+  'mouseup',
+  'mousedown',
+  'dblclick',
+  'contextmenu',
+  'focusin',
+  'focus',
+  'mouseover',
 ];
 
-let _armed = null;            // { milestone, actionId, lessonId, st }
+let _armed = null; // { milestone, actionId, lessonId, st }
 let _detectorInstalled = false;
 
 function installDetector() {
   if (_detectorInstalled) return;
-  _LISTEN_EVENTS.forEach(type => {
+  _LISTEN_EVENTS.forEach((type) => {
     document.addEventListener(type, onDetectorEvent, true);
   });
   _detectorInstalled = true;
 }
 
 function disarmMilestone() {
+  clearTimeout(_armed?.pending);
+  _armed?.observer?.disconnect();
+  _armed?.target?.classList.remove('lesson-focus-target');
   _armed = null;
 }
 
@@ -65,28 +107,55 @@ function onDetectorEvent(e) {
   const m = _armed.milestone;
   if (!milestoneEventArmed(m, e)) return;
 
-  if (m.custom) {
-    const th = e.target && e.target.closest && e.target.closest('.relation-th-sortable');
-    const col = th ? parseInt(th.dataset.col, 10) : NaN;
-    const shift = !!e.shiftKey;
-    const snap = _armed;
-    // Defer so the app's own bubble-phase handler updates st.sortCriteria first.
-    setTimeout(() => {
-      if (_armed !== snap) return;
-      if (checkSortCustom(m.custom, col, shift, snap.st)) fireArmed(snap);
-    }, 40);
+  const snap = _armed;
+  if (!e.target?.closest || !snap.root.contains(e.target)) return;
+  if (!snap.practice && !inLiveScope(snap.st, e.target)) return;
+  if (!milestoneSyncMatch(m, e, snap.root)) return;
+  const control = m.target && e.target.closest(m.target);
+  const col = Number.parseInt(control?.dataset.col, 10);
+  const shift = e.shiftKey || (m.custom && !!snap.root.querySelector('input[type=checkbox]:checked'));
+  if (
+    snap.practice &&
+    e.type === 'click' &&
+    ['-55', '-56'].includes(snap.actionId) &&
+    !e.target.closest('button')
+  )
     return;
+  const before = m.custom && JSON.stringify(snap.model?.sortCriteria);
+  // Only mutations caused by this event, not previous activity or the panel itself.
+  if (snap.observer) {
+    snap.observer.takeRecords();
+    snap.changed = false;
   }
-
-  if (milestoneSyncMatch(m, e)) fireArmed(_armed);
+  const version = ++snap.version;
+  clearTimeout(snap.pending);
+  snap.pending = setTimeout(
+    () => {
+      if (
+        _armed !== snap ||
+        version !== snap.version ||
+        _deps.isDemoActive?.() ||
+        !snap.root.isConnected
+      )
+        return;
+      if (m.custom) {
+        if (before === JSON.stringify(snap.model.sortCriteria)) return;
+        if (['sort_remove', 'sort_desc'].includes(m.custom) && col !== snap.model.startColumn) return;
+        if (!checkSortCustom(m.custom, col, shift, snap.model)) return;
+      } else if (snap.practice ? !snap.practice.check() : !snap.confirm(control, e, snap.changed))
+        return;
+      fireArmed(snap);
+    },
+    m.custom ? 40 : e.type === 'input' ? 400 : 0,
+  );
 }
 
-export function milestoneSyncMatch(m, e) {
+export function milestoneSyncMatch(m, e, root = document) {
   if (m.outside) {
     for (let i = 0; i < m.outside.length; i++) {
       if (e.target.closest && e.target.closest(m.outside[i])) return false;
     }
-    if (m.requires && !document.querySelector(m.requires)) return false;
+    if (m.requires && !root.querySelector(m.requires)) return false;
     return true;
   }
 
@@ -95,18 +164,18 @@ export function milestoneSyncMatch(m, e) {
     if (m.match === 'closest') {
       el = e.target.closest ? e.target.closest(m.target) : null;
     } else {
-      el = (e.target.matches && e.target.matches(m.target)) ? e.target : null;
+      el = e.target.matches && e.target.matches(m.target) ? e.target : null;
     }
     if (!el) return false;
     if (m.nonEmptyValue) {
       const v = el.value;
       if (v == null || String(v).trim() === '') return false;
     }
-    if (m.requires && !document.querySelector(m.requires)) return false;
+    if (m.requires && !root.querySelector(m.requires)) return false;
     return true;
   }
 
-  if (m.requires && !document.querySelector(m.requires)) return false;
+  if (m.requires && !root.querySelector(m.requires)) return false;
   return true;
 }
 
@@ -115,14 +184,14 @@ export function checkSortCustom(custom, col, shift, st) {
   if (custom === 'sort_clear') return crit.length === 0;
   if (custom === 'sort_simple') {
     if (shift || isNaN(col)) return false;
-    return !!crit.find(c => c.column === col);
+    return !!crit.find((c) => c.column === col);
   }
   if (custom === 'sort_multi') {
     if (!shift) return false;
     return crit.length >= 2;
   }
   if (isNaN(col)) return false;
-  const hit = crit.find(c => c.column === col);
+  const hit = crit.find((c) => c.column === col);
   if (custom === 'sort_asc') return !!(hit && hit.direction === 'asc');
   if (custom === 'sort_desc') return !!(hit && hit.direction === 'desc');
   if (custom === 'sort_remove') return !hit;
@@ -130,40 +199,127 @@ export function checkSortCustom(custom, col, shift, st) {
 }
 
 function fireArmed(armed) {
-  if (_armed === armed) _armed = null;
+  if (_armed !== armed) return;
+  disarmMilestone();
+  if (armed.practice) exercise = armed.model;
+  if (replay) {
+    const key = actionKey(armed.lessonId, armed.actionId);
+    replay[key] = true;
+    if (getCompletedActions()[key]) {
+      renderPanelContent(armed.panel, armed.st);
+      return;
+    }
+  }
   completeActionFlow(armed.actionId, armed.lessonId, armed.st);
 }
 
-/**
- * Arms the milestone for the first not-yet-completed action of the current
- * lesson. Actions without a usable milestone descriptor are logged (a broken
- * step is surfaced, not silently ignored).
- */
-function armMilestoneForCurrentAction(st) {
-  disarmMilestone();
-  if (!_currentLessonId || !canOpen(_currentLessonId)) return;
-
+function wirePractice(panel, st) {
+  const attempt = panel.querySelector('.lesson-try');
+  if (!attempt) return;
   const actions = getActionsForLesson(_currentLessonId);
-  const completedActions = getCompletedActions();
-  const actionCols = getActionColumns();
-  const idIdx = actionCols['ID'];
-  const guideIdx = actionCols['Guide'];
-
-  for (let i = 0; i < actions.length; i++) {
-    const actionId = actions[i][idIdx];
-    const key = actionKey(_currentLessonId, actionId);
-    if (completedActions[key] && !practicePending.has(key)) continue;
-
-    const guide = guideIdx != null ? actions[i][guideIdx] : null;
-    const milestone = (guide && typeof guide === 'object' && guide.milestone) ? guide.milestone : null;
-    if (milestone && Array.isArray(milestone.on) && milestone.on.length) {
-      installDetector();
-      _armed = { milestone: milestone, actionId: actionId, lessonId: _currentLessonId, st: st };
-    } else {
-      console.warn('[lessons] action has no usable milestone; auto-completion disabled for action', actionId);
+  const cols = getActionColumns();
+  const row = actions[_currentActionIdx],
+    id = row[cols.ID],
+    guide = row[cols.Guide];
+  const m = guide?.milestone;
+  const show = panel.querySelector('.lesson-show-me-btn');
+  const area = panel.querySelector('.lesson-practice');
+  const note = panel.querySelector('.lesson-status');
+  const cancel = panel.querySelector('.lesson-cancel');
+  const reset = () => {
+    exercise = null;
+    renderPanelContent(panel, st);
+    panel.querySelector('.lesson-try')?.focus();
+  };
+  const missing = () => {
+    disarmMilestone();
+    const prev = actions[_currentActionIdx - 1];
+    note.textContent = tf('relation.lessons.missing', {
+      need: prev ? getI18nValue(prev[cols.Context]) : t('relation.lessons.ready'),
+    });
+    panel.querySelector('.lesson-repose').focus();
+  };
+  const start = (demo) => {
+    disarmMilestone();
+    stopDemo?.();
+    stopDemo = null;
+    note.textContent = '';
+    if (!m) return missing();
+    const model = guide.practice ? structuredClone(exercise || createPractice()) : st;
+    const root = guide.practice ? area : activeRoot(st, m);
+    area.hidden = !guide.practice;
+    restoreProject();
+    area.inert = demo;
+    area.onclick = null;
+    area.replaceChildren();
+    const practice = guide.practice && mountPractice(root, model, id, _currentLessonId, reset);
+    const selector = id === '-72' ? '.btn-add-pivot-value' : m.target;
+    const target = practice?.target || (selector && available(root, selector, practice ? null : st));
+    if (
+      !target ||
+      !target.isConnected ||
+      !root.contains(target) ||
+      (m.requires && !root.querySelector(m.requires))
+    )
+      return missing();
+    if (practice) protectProject(panel);
+    panel.classList.add('practising');
+    panel.classList.toggle('local-practice', !!practice);
+    cancel.hidden = false;
+    panel.scrollTop = 0;
+    if (!practice) {
+      const bounds = target.getBoundingClientRect();
+      panel.classList.toggle('dock-left', bounds.left > window.innerWidth / 2);
+      panel.classList.toggle('dock-bottom', bounds.top < window.innerHeight / 2);
     }
-    break;
-  }
+    target.scrollIntoView?.({ block: 'nearest' });
+    if (demo) {
+      const finish = () => {
+        if (!panel.contains(show)) return;
+        stopDemo = null;
+        show.textContent = t('relation.demo.repeat');
+        note.textContent = t('relation.demo.your_turn') + ' · ' + t('relation.lessons.try');
+        attempt.focus({ preventScroll: true });
+      };
+      if (!_deps.enterDemoMode) return missing();
+      stopDemo = _deps.enterDemoMode(row, cols, _currentLessonId, st, { root, target, finish, missing });
+      return;
+    }
+
+    note.textContent = t(practice ? 'relation.lessons.practice' : 'relation.demo.your_turn');
+    installDetector();
+    _armed = {
+      target,
+      milestone: m,
+      actionId: id,
+      lessonId: _currentLessonId,
+      st,
+      root,
+      model,
+      practice,
+      panel,
+      version: 0,
+      confirm: practice ? null : liveCheck(root, target, id),
+    };
+    if (!practice) {
+      const snap = _armed;
+      snap.observer = new window.MutationObserver((records) => {
+        if (records.some((r) => liveMutation(st, root, r))) snap.changed = true;
+      });
+      snap.observer.observe(document.body, {
+        subtree: true,
+        attributes: true,
+        childList: true,
+        characterData: true,
+      });
+    }
+    if (!m.on.includes('focus') && !m.on.includes('focusin')) target.focus?.({ preventScroll: true });
+    else target.classList.add('lesson-focus-target');
+  };
+  cancel.onclick = () => renderPanelContent(panel, st);
+  panel.querySelector('.lesson-repose').onclick = reset;
+  show.onclick = () => start(true);
+  attempt.onclick = () => start(false);
 }
 
 function t(k) { return (window.t || function(x) { return x; })(k); }
@@ -297,7 +453,6 @@ export function markActionCompleted(actionId, lessonId = catalog().owners.get(St
   runClientMigration();
   const completed = getCompletedActions();
   const key = actionKey(lessonId, actionId);
-  practicePending.delete(key);
   if (!completed[key]) {
     completed[key] = new Date().toISOString();
     localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
@@ -526,7 +681,6 @@ export function resetMyProgress(panel, st) {
   // within the toast window. Read it before touching localStorage.
   const snapshot = migrateProgress(readCache(), catalog());
   resetEpoch++;
-  practicePending.clear();
 
   try {
     localStorage.removeItem('lesson_completed_actions');
@@ -586,7 +740,8 @@ function restoreProgressSnapshot(snapshot, panel, st) {
 function applyServerUpdate(data) {
   if (mergeServerProgressIntoCache(data) && _panelOpen) {
     const panel = document.querySelector('.lesson-panel');
-    if (panel) renderPanelContent(panel, _lastSt);
+    const current = panel?.querySelector('.current')?.dataset.actionId;
+    if (panel && !replay && (!current || getCompletedActions()[actionKey(_currentLessonId,current)])) renderPanelContent(panel, _lastSt);
   }
 }
 
@@ -607,6 +762,11 @@ function syncProgressFromServer() {
 }
 
 function openPanelInternal(st) {
+  origin = document.activeElement;
+  if (!origin || origin === document.body || origin.closest?.('.always-visible-menu'))
+    origin =
+      st?.container?.querySelector('.always-visible-trigger') ||
+      document.querySelector('.always-visible-trigger');
   runClientMigration();
   const state = currentProgress();
   if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
@@ -620,13 +780,26 @@ function openPanelInternal(st) {
   panel.className = 'lesson-panel';
   panel.dataset.testid = 'lesson-panel';
 
-  renderPanelContent(panel, st);
   document.body.appendChild(panel);
+  panel.addEventListener('focusin', (e) => {
+    if (e.target.matches('.lesson-item')) list.focus = e.target.dataset.testid;
+  });
+  panel.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (e.target.closest('.practice-help')) return;
+    if (panel.classList.contains('practising')) panel.querySelector('.lesson-cancel').click();
+    else if (_currentLessonId) panel.querySelector('.lesson-back-btn').click();
+    else closeLessonPanel();
+  });
+  panel.addEventListener('click', (e) => e.stopPropagation());
+  renderPanelContent(panel, st);
 }
 
 export function openLessonPanelOnLesson(lessonId, st) {
   disarmMilestone();
-  if (_currentLessonId !== String(lessonId)) practicePending.clear();
+  if(_currentLessonId!==String(lessonId)) leaveExercise();
+  rememberList(document.querySelector('.lesson-panel'));
   _currentLessonId = String(lessonId);
   _currentActionIdx = 0;
 
@@ -664,13 +837,16 @@ export function showLessonPanel(st) {
 }
 
 export function closeLessonPanel() {
-  disarmMilestone();
-  practicePending.clear();
+  rememberList(document.querySelector('.lesson-panel'));
+  leaveExercise();
   _panelOpen = false;
+  _suppressNextToggle=false;
   _currentLessonId = null;
   _currentActionIdx = 0;
   const panel = document.querySelector('.lesson-panel');
   if (panel) panel.remove();
+  if(origin?.isConnected) origin.focus({preventScroll:true});
+  origin=null;
 }
 
 export function isLessonPanelOpen() {
@@ -678,6 +854,11 @@ export function isLessonPanelOpen() {
 }
 
 function renderPanelContent(panel, st) {
+  rememberList(panel);
+  disarmMilestone();stopDemo?.();stopDemo=null;
+  restoreProject();
+  const focused=panel.contains?.(document.activeElement) && document.activeElement.dataset?.testid;
+  panel.className='lesson-panel';
   _lastSt = st;
   if (_currentLessonId && !canOpen(_currentLessonId)) {
     disarmMilestone();
@@ -697,23 +878,24 @@ function renderPanelContent(panel, st) {
   let html = '<div class="lesson-panel-header">';
   html += '<div class="lesson-panel-title-bar">';
   html += '<span class="lesson-panel-title">🎓 ' + t('relation.lessons.panel_title') + '</span>';
-  html += '<button class="lesson-panel-close" data-testid="lesson-panel-close">&times;</button>';
+  html += '<button class="lesson-panel-close" data-testid="lesson-panel-close" aria-label="' + t('relation.lessons.exit') + '">&times;</button>';
   html += '</div>';
 
   if (username) {
     html += '<div class="lesson-panel-user">' + username + '</div>';
   }
 
-  html += '<div class="lesson-panel-score">';
-  html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_current', { current: score }) + ' · ' + levelName + '</div>';
+  let scoreHtml = '<div class="lesson-panel-score">';
+  scoreHtml += '<div class="lesson-panel-points">' + tf('relation.lessons.points_current', { current: score }) + ' · ' + levelName + '</div>';
   const message = complete ? t('relation.lessons.course_complete')
     : next ? tf('relation.lessons.points_remaining', { remaining })
     : remaining ? tf('relation.lessons.course_remaining', { remaining })
     : tf('relation.lessons.lessons_remaining', { count: catalog().leaves.length - completedCount });
-  html += '<div class="lesson-panel-remaining">' + message + '</div>';
-  html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
-  html += '</div>';
+  scoreHtml += '<div class="lesson-panel-remaining">' + message + '</div>';
+  scoreHtml += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
+  scoreHtml += '</div>';
 
+  html += scoreHtml;
   html += '<div class="lesson-panel-summary">';
   html += '<span class="lesson-panel-completed" data-testid="text-completed-lessons">' + tf('relation.lessons.completed_count', { count: completedCount }) + '</span>';
   html += '<button class="lesson-reset-btn" data-testid="button-reset-progress">' + t('relation.lessons.reset_progress') + '</button>';
@@ -721,13 +903,18 @@ function renderPanelContent(panel, st) {
   html += '</div>';
 
   if (_currentLessonId) {
-    html += renderLessonDetail(st);
+    html = renderLessonDetail(st) + scoreHtml;
   } else {
     html += renderLessonList(level);
   }
 
   panel.innerHTML = html;
   attachPanelEvents(panel, st);
+  const focus=_currentLessonId?(panel.querySelector('.lesson-try') || panel.querySelector('.lesson-back-btn')):
+    [...panel.querySelectorAll('.lesson-item')].find(el=>el.dataset.testid===list.focus) || panel.querySelector('.lesson-panel-close');
+  const retained=!_currentLessonId && focused && panel.querySelector(`[data-testid="${focused}"]`);
+  (retained || focus)?.focus?.({preventScroll:true});
+  panel.scrollTop=_currentLessonId?0:list.top;
 }
 
 function renderLessonList(userLevel) {
@@ -846,15 +1033,13 @@ function renderLessonDetail(st) {
   const isLessonLocked = userLevel < lessonLevel;
 
   const actions = getActionsForLesson(_currentLessonId);
-  const completedActions = getCompletedActions();
+  const completedActions = replay || getCompletedActions();
   const actionCols = getActionColumns();
   const actionIdIdx = actionCols['ID'];
   const contextIdx = actionCols['Context'];
-  const orderIdx = actionCols['Order'];
-
   let html = '<div class="lesson-detail">';
   html += '<div class="lesson-detail-nav">';
-  html += '<button class="lesson-back-btn" data-testid="lesson-back">◀ ' + t('relation.lessons.panel_title') + '</button>';
+  html += `<button class="lesson-back-btn" data-testid="lesson-back">← ${t('relation.lessons.back')}</button><button class="lesson-panel-close" data-testid="lesson-panel-close">${t('relation.lessons.exit')}</button>`;
   html += '</div>';
   html += '<div class="lesson-detail-header">';
   html += '<h4>' + topic + '</h4>';
@@ -869,6 +1054,24 @@ function renderLessonDetail(st) {
     html += '<div class="lesson-detail-summary">' + summary + '</div>';
   }
 
+  const index = actions.findIndex((a) => !completedActions[actionKey(_currentLessonId,a[actionIdIdx])]);
+  if (index >= 0 && !isLessonLocked) {
+    const row = actions[index],
+      guide = row[actionCols.Guide];
+    const expected = guide?.expected;
+    html += `<section class="lesson-guide">
+        <strong>${t('relation.lessons.goal')} · ${t('relation.lessons.step')} ${index + 1}/${actions.length}</strong>
+        <p>${getI18nValue(row[contextIdx])}</p>
+        <div>${t('relation.lessons.expected')}: <b>${expected ? t(expected) : topic}</b></div>
+        <div class="lesson-tools">
+          <button class="lesson-show-me-btn" data-action-idx="${index}" data-testid="show-me-${row[actionIdIdx]}">${t('relation.lessons.show')}</button>
+          <button class="lesson-try" data-testid="lesson-try">${t('relation.lessons.try')}</button>
+          <button class="lesson-cancel" hidden>${t('relation.common.cancel')}</button>
+          <button class="lesson-repose" data-testid="lesson-reset-exercise">${t('relation.lessons.reset_exercise')}</button>
+        </div><div class="lesson-status" role="status"></div>
+      </section><section class="lesson-practice" hidden></section>`;
+  }
+
   let hasAnyCompleted = false;
   if (actions.length > 0) {
     html += '<div class="lesson-actions-list">';
@@ -877,7 +1080,7 @@ function renderLessonDetail(st) {
       const actionId = action[actionIdIdx];
       const context = getI18nValue(action[contextIdx]);
       const key = actionKey(_currentLessonId, actionId);
-      const isCompleted = !isLessonLocked && !!completedActions[key] && !practicePending.has(key);
+      const isCompleted = !isLessonLocked && !!completedActions[key];
       if (isCompleted) hasAnyCompleted = true;
       const isCurrent = !isLessonLocked && !firstIncompleteFound && !isCompleted;
       const isLocked = isLessonLocked || (!isCompleted && !isCurrent);
@@ -896,9 +1099,6 @@ function renderLessonDetail(st) {
         html += '<span class="lesson-action-status">○</span>';
       }
       html += '<span class="lesson-action-context">' + context + '</span>';
-      if (isCurrent) {
-        html += '<button class="lesson-show-me-btn" data-action-idx="' + idx + '" data-testid="show-me-' + actionId + '">▶ ' + t('relation.lessons.show_me') + '</button>';
-      }
       html += '</div>';
     });
     html += '</div>';
@@ -932,73 +1132,57 @@ function attachPanelEvents(panel, st) {
     }
   });
 
-  panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
+  panel.querySelectorAll('.lesson-item').forEach((item) => {
+    item.tabIndex = 0;
+    item.setAttribute('role', 'button');
+    item.onkeydown = (e) => {
+      if (['Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        item.click();
+      }
+    };
+  });
+  panel.querySelectorAll('.lesson-item.leaf').forEach((item) => {
     item.addEventListener('click', () => {
       if (!canOpen(item.dataset.lessonId)) return;
       disarmMilestone();
+      item.focus({ preventScroll: true });
       _currentLessonId = item.dataset.lessonId;
       _currentActionIdx = 0;
       renderPanelContent(panel, st);
     });
   });
 
-  panel.querySelectorAll('.lesson-item.group-node').forEach(item => {
-    item.addEventListener('click', () => {
-      const children = item.nextElementSibling;
-      if (children && children.classList.contains('lesson-children')) {
-        children.classList.toggle('collapsed');
-        const toggle = item.querySelector('.lesson-group-toggle');
-        if (toggle) toggle.textContent = children.classList.contains('collapsed') ? '▶' : '▼';
-      }
-    });
+  panel.querySelectorAll('.lesson-item.group-node').forEach((item) => {
+    const key = item.dataset.lessonId;
+    const apply = (open) => {
+      item.nextElementSibling.classList.toggle('collapsed', !open);
+      item.setAttribute('aria-expanded', String(open));
+      item.querySelector('.lesson-group-toggle').textContent = open ? '▼' : '▶';
+    };
+    apply(
+      list.expanded.get(key) ??
+        (item.parentElement.classList.contains('lesson-group-items') &&
+          Number(item.closest('.lesson-group').dataset.level) === currentProgress().level),
+    );
+    item.onclick = () => {
+      const open = item.getAttribute('aria-expanded') !== 'true';
+      list.expanded.set(key, open);
+      apply(open);
+      item.focus({ preventScroll: true });
+    };
   });
-
-  const userLevel = currentProgress().level;
-  const activeGroup = panel.querySelector('.lesson-group[data-level="' + userLevel + '"]');
-  if (activeGroup) {
-    activeGroup.querySelectorAll(':scope > .lesson-group-items > .lesson-item.group-node').forEach(item => {
-      const children = item.nextElementSibling;
-      if (children && children.classList.contains('lesson-children') && children.classList.contains('collapsed')) {
-        children.classList.remove('collapsed');
-        const toggle = item.querySelector('.lesson-group-toggle');
-        if (toggle) toggle.textContent = '▼';
-      }
-    });
-  }
-
   panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
-    disarmMilestone();
-    practicePending.clear();
+    leaveExercise();
     _currentLessonId = null;
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
   });
-
-  panel.querySelectorAll('.lesson-show-me-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const actionIdx = parseInt(btn.dataset.actionIdx);
-      _currentActionIdx = actionIdx;
-
-      const actions = getActionsForLesson(_currentLessonId);
-      if (actions[actionIdx] && _deps.enterDemoMode) {
-        const actionCols = getActionColumns();
-        disarmMilestone();
-        _deps.enterDemoMode(actions[actionIdx], actionCols, _currentLessonId, st);
-      }
-    });
-  });
-
-  if (_currentLessonId) {
-    armMilestoneForCurrentAction(st);
-  }
+  wirePractice(panel, st);
 
   panel.querySelector('.lesson-restart-btn')?.addEventListener('click', () => {
-    disarmMilestone();
-    const actions = getActionsForLesson(_currentLessonId);
-    const actionCols = getActionColumns();
-    const actionIdIdx = actionCols['ID'];
-    practicePending = new Set(actions.map(a => actionKey(_currentLessonId, a[actionIdIdx])));
+    leaveExercise();
+    replay = {};
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
   });
