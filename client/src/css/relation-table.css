@@ -156,7 +156,28 @@ body .min-h-screen .max-w-3xl {
 }
 
 /* Hierarchy drill-down cursor signaling: parent rows (with children) show a
-   drill-down cursor; leaf rows fall back to the default cursor since
-   double-click is a no-op for them. Applied only when shouldShowHierarchy. */
+   drill-down cursor; leaf rows show a not-allowed cursor so users know they
+   cannot drill down further. Interactive controls preserve their own cursors.
+   Applied only when shouldShowHierarchy. */
 table.relation-table tbody tr.hierarchy-parent-row { cursor: zoom-in; }
-table.relation-table tbody tr.hierarchy-leaf-row { cursor: default; }
+table.relation-table tbody tr.hierarchy-leaf-row { cursor: not-allowed; }
+table.relation-table tbody tr.hierarchy-parent-row .nested-relation-table-dynamic,
+table.relation-table tbody tr.hierarchy-leaf-row .nested-relation-table-dynamic {
+  cursor: default;
+}
+table.relation-table tbody tr.hierarchy-parent-row :is(button, a, select, input[type="checkbox"], input[type="radio"], label, .btn-row-ops),
+table.relation-table tbody tr.hierarchy-leaf-row :is(button, a, select, input[type="checkbox"], input[type="radio"], label, .btn-row-ops) {
+  cursor: pointer;
+}
+table.relation-table tbody tr.hierarchy-parent-row :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea),
+table.relation-table tbody tr.hierarchy-leaf-row :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea) {
+  cursor: text;
+}
+table.relation-table tbody tr.hierarchy-parent-row :is(input[readonly], textarea[readonly]),
+table.relation-table tbody tr.hierarchy-leaf-row :is(input[readonly], textarea[readonly]) {
+  cursor: inherit;
+}
+table.relation-table tbody tr.hierarchy-parent-row .drag-handle,
+table.relation-table tbody tr.hierarchy-leaf-row .drag-handle {
+  cursor: grab;
+}

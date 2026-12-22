@@ -218,10 +218,31 @@
     --info-panel-border: var(--palette-5-tint-2);
     --info-panel-text: var(--palette-5-shade-2);
 
-    --toast-info: var(--palette-1-dark);
-    --toast-success: var(--palette-2-dark);
-    --toast-warning: var(--palette-3-dark);
-    --toast-error: var(--palette-5-dark);
+    --toast-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+    --toast-info-bg: #f3f6fb;
+    --toast-info-border: #d2deee;
+    --toast-info-accent: #4c6f9f;
+    --toast-info-text: #1f334d;
+    --toast-success-bg: #f2f8f5;
+    --toast-success-border: #cce3d8;
+    --toast-success-accent: #3d7d63;
+    --toast-success-text: #1d3c30;
+    --toast-warning-bg: #fbf7ef;
+    --toast-warning-border: #e8d8b7;
+    --toast-warning-accent: #a6762e;
+    --toast-warning-text: #473212;
+    --toast-error-bg: #fcf4f4;
+    --toast-error-border: #ecd0d2;
+    --toast-error-accent: #a84d56;
+    --toast-error-text: #4a1e23;
+    --toast-action-bg: rgba(15, 23, 42, 0.05);
+    --toast-action-hover-bg: rgba(15, 23, 42, 0.11);
+    --toast-action-border: rgba(15, 23, 42, 0.18);
+    --toast-close-hover-bg: rgba(15, 23, 42, 0.08);
+    --toast-info: var(--toast-info-accent);
+    --toast-success: var(--toast-success-accent);
+    --toast-warning: var(--toast-warning-accent);
+    --toast-error: var(--toast-error-accent);
 
     --checkbox-accent: var(--palette-1);
 
@@ -372,10 +393,31 @@
 
     --dialog-overlay: rgba(0, 0, 0, 0.65);
 
-    --toast-info: var(--palette-1);
-    --toast-success: var(--palette-2);
-    --toast-warning: var(--palette-3);
-    --toast-error: var(--palette-5);
+    --toast-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.45), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+    --toast-info-bg: #1e2536;
+    --toast-info-border: #334361;
+    --toast-info-accent: #7da2d4;
+    --toast-info-text: #dde8f7;
+    --toast-success-bg: #1b2a25;
+    --toast-success-border: #2e4c41;
+    --toast-success-accent: #6db396;
+    --toast-success-text: #d7efe4;
+    --toast-warning-bg: #2c2419;
+    --toast-warning-border: #524129;
+    --toast-warning-accent: #d4a65a;
+    --toast-warning-text: #f3e6cf;
+    --toast-error-bg: #2e1e22;
+    --toast-error-border: #57343c;
+    --toast-error-accent: #d47b84;
+    --toast-error-text: #f6dfe2;
+    --toast-action-bg: rgba(255, 255, 255, 0.08);
+    --toast-action-hover-bg: rgba(255, 255, 255, 0.16);
+    --toast-action-border: rgba(255, 255, 255, 0.22);
+    --toast-close-hover-bg: rgba(255, 255, 255, 0.1);
+    --toast-info: var(--toast-info-accent);
+    --toast-success: var(--toast-success-accent);
+    --toast-warning: var(--toast-warning-accent);
+    --toast-error: var(--toast-error-accent);
     --shadow-focus: 0 0 0 3px var(--palette-1-shadow);
 
     --elevation-flat-bg: var(--slate-100);

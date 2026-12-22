@@ -455,8 +455,9 @@ export function renderCardsView(st = state) {
     }
     const idBadgeText = recordId !== null ? ('#' + recordId) : ('#' + (rowIdx + 1));
     const rowIdAttr = recordId !== null ? (' data-row-id="' + escapeHtml(String(recordId)) + '"') : '';
+    const hierarchyCardClass = showHierarchy ? (isLeaf ? ' hierarchy-leaf-card' : ' hierarchy-parent-card') : '';
     
-    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + (isLeaf ? ' leaf-node' : '') + '" role="article" tabindex="0" aria-label="' + escapeHtml(cardTitleText) + '" data-row-idx="' + rowIdx + '"' + rowIdAttr + (isLeaf ? ' data-leaf="true"' : '') + '>';
+    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + hierarchyCardClass + (isLeaf ? ' leaf-node' : '') + '" role="article" tabindex="0" aria-label="' + escapeHtml(cardTitleText) + '" data-row-idx="' + rowIdx + '"' + rowIdAttr + (isLeaf ? ' data-leaf="true"' : '') + '>';
     cardsHtml += '<div class="data-card-header">';
     cardsHtml += '<input type="checkbox" class="data-card-checkbox" ' + (isSelected ? 'checked' : '') + ' data-row-idx="' + rowIdx + '"' + rowIdAttr + ' aria-label="' + escapeHtml(t('relation.cards.select_record') + ' ' + cardTitleText) + '">';
     cardsHtml += '<button type="button" class="data-card-title" data-testid="card-title" data-row-idx="' + rowIdx + '"' + rowIdAttr + ' title="' + escapeHtml(t('relation.cards.open_record')) + '">' + escapeHtml(cardTitleText) + '</button>';
@@ -806,14 +807,11 @@ export function renderCardsView(st = state) {
   });
   
   cardsContent.querySelectorAll('.data-card').forEach(card => {
-    if (showHierarchy && !card.dataset.leaf) {
-      card.style.cursor = 'pointer';
-    }
+    let handledViaClickDetail = false;
     const handleDoubleActivation = (e) => {
       if (e.target.closest('input, button, select, textarea, [type="checkbox"]')) return false;
       const rowIdx = parseInt(card.dataset.rowIdx);
       if (shouldShowHierarchy(st)) {
-        if (card.dataset.leaf) return false;
         navigateHierarchyDown(rowIdx, st);
         return true;
       }
@@ -835,7 +833,11 @@ export function renderCardsView(st = state) {
       if (e.target.closest('input, button, [data-type="relation"]')) return;
 
       if (e.detail >= 2) {
-        if (handleDoubleActivation(e)) return;
+        if (handleDoubleActivation(e)) {
+          handledViaClickDetail = true;
+          setTimeout(() => { handledViaClickDetail = false; }, 0);
+          return;
+        }
       }
 
       const rowIdx = parseInt(card.dataset.rowIdx);
@@ -852,6 +854,10 @@ export function renderCardsView(st = state) {
       }
     });
     card.addEventListener('dblclick', (e) => {
+      if (handledViaClickDetail) {
+        handledViaClickDetail = false;
+        return;
+      }
       handleDoubleActivation(e);
     });
   });

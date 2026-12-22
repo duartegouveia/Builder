@@ -82,6 +82,25 @@
   outline-offset: 2px;
 }
 
+/* Hierarchy drill-down cursor signaling on cards */
+.data-card.hierarchy-parent-card {
+  cursor: zoom-in;
+}
+
+.data-card.hierarchy-leaf-card {
+  cursor: not-allowed;
+}
+
+.data-card.hierarchy-parent-card :is(button, a, select, input[type="checkbox"], input[type="radio"], label, .data-card-title, [data-type="relation"]),
+.data-card.hierarchy-leaf-card :is(button, a, select, input[type="checkbox"], input[type="radio"], label, .data-card-title, [data-type="relation"]) {
+  cursor: pointer;
+}
+
+.data-card.hierarchy-parent-card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea),
+.data-card.hierarchy-leaf-card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea) {
+  cursor: text;
+}
+
 .data-card-header {
   display: flex;
   justify-content: space-between;

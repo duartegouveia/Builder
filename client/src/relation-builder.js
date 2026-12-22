@@ -1564,7 +1564,8 @@ setHierarchyDeps({
   renderTable: function(st) { return renderTable(st); },
   renderCardsView: function(st) { return renderCardsView(st); },
   closeAllMenus: function() { return closeAllMenus(); },
-  insertColumnAfterInVisible: function(st, src, newCol) { return insertColumnAfterInVisible(st, src, newCol); }
+  insertColumnAfterInVisible: function(st, src, newCol) { return insertColumnAfterInVisible(st, src, newCol); },
+  showToast: function(m, type, duration, opts) { return showToast(m, type, duration, opts); }
 });
 
 

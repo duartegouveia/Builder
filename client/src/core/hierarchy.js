@@ -19,7 +19,7 @@ let _deps = {};
 /**
  * Registers external dependency functions used by hierarchy operations.
  * Uses the dependency-injection pattern to avoid circular imports.
- * Expected deps: renderTable, insertColumnAfterInVisible, closeAllMenus.
+ * Expected deps: renderTable, renderCardsView, insertColumnAfterInVisible, closeAllMenus, showToast.
  * @param {Object} deps - Map of dependency functions.
  */
 export function setHierarchyDeps(deps) {
@@ -115,11 +115,11 @@ export function navigateHierarchyUp(st) {
  * Navigates one level down in the hierarchy by setting the clicked row's ID
  * as the new hierarchy parent filter, then re-renders at page 1.
  *
+ * When the target row is a leaf (zero direct children), keeps the current
+ * hierarchy level unchanged and shows a translated warning toast.
+ *
  * @param {number} rowIdx - Index into `st.relation.items`.
  * @param {Object} st - Relation state.
- *
- * Note: No validation that the target row actually has children.
- * The table will simply show an empty set if there are no children.
  */
 export function navigateHierarchyDown(rowIdx, st) {
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
@@ -131,7 +131,12 @@ export function navigateHierarchyDown(rowIdx, st) {
   const itemId = item[idColIdx];
   if (itemId === null || itemId === undefined) return;
   
-  if (countDirectChildren(st, itemId) === 0) return;
+  if (countDirectChildren(st, itemId) === 0) {
+    if (_deps.showToast) {
+      _deps.showToast(t('relation.hierarchy.no_children'), 'warning');
+    }
+    return;
+  }
   
   setCurrentHierarchyValue(st, String(itemId));
   setCurrentPage(st, 1);
