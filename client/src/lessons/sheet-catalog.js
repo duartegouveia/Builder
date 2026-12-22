@@ -21,7 +21,7 @@ const formula = '[data-testid="input-ss-formula"]';
 const course = text(
   'Folha de Cálculo · treino local|Spreadsheet · local practice|Hoja de cálculo · práctica local|Tableur · exercice local|Foglio di calcolo · pratica locale|Tabellenkalkulation · lokale Übungen',
 );
-export const sheetLessons = [['60', course, '0', ref(), ref(), 60, 0, course]];
+export const sheetLessons = [['60', course, '0', ref(1), ref(), 5, 0, course]];
 export const sheetActions = [];
 function lesson(id, title, steps) {
   const label = text(title);

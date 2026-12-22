@@ -20,11 +20,9 @@ function records(entity) {
   return entity.items.map(row => Object.fromEntries(names.map((key, i) => [key, row[i]])));
 }
 
-export function lessonCatalog(classes = INTERFACE_CLASS_JSON, actions = INTERFACE_CLASS_ACTION_JSON, profile = 'regular') {
+export function lessonCatalog(classes = INTERFACE_CLASS_JSON, actions = INTERFACE_CLASS_ACTION_JSON, profile = 'all') {
   const rows = records(classes);
   const parents = new Set(rows.map(row => String(reference(row.parent))));
-  // Training is a separate local balance: neither its points nor its targets
-  // can change an existing account's level or completion percentage.
   const leaves = rows.filter(row => !parents.has(String(row.ID)) && row.Published !== false)
     .filter(row => profile === 'all' || isSheetLesson(row.ID) === (profile === 'training'))
     .map(row => ({ id: String(row.ID), level: Number(row.Level || 0), points: Number(row.Points || 0), actions: [] }));
@@ -42,6 +40,11 @@ export function lessonCatalog(classes = INTERFACE_CLASS_JSON, actions = INTERFAC
 
 const published = lessonCatalog();
 
+// Smallest multiple of 10 strictly greater than 60% of the available points
+// (clamped to available so tiny synthetic catalogues remain unlockable).
+const unlockThreshold = (available) =>
+  available > 0 ? Math.min(available, (Math.floor((available * 3) / 50) + 1) * 10) : 0;
+
 export function progression({ score = 0, completedLessons = {}, maxLevel = 0 } = {}, catalog = published) {
   const totals = { 0: 0, 1: 0, 10: 0 };
   let count = 0, earned = 0;
@@ -54,8 +57,12 @@ export function progression({ score = 0, completedLessons = {}, maxLevel = 0 } =
   }
   // A historical balance is a floor, never an extra award on top of the union.
   score = Math.max(earned, Number.isFinite(score) ? score : 0);
-  const thresholds = { 0: 0, 1: totals[0], 10: totals[0] + totals[1] };
-  const total = thresholds[10] + totals[10];
+  const thresholds = {
+    0: 0,
+    1: unlockThreshold(totals[0]),
+    10: unlockThreshold(totals[0] + totals[1]),
+  };
+  const total = totals[0] + totals[1] + totals[10];
   const level = levels.reduce((best, n) => totals[n] && score >= thresholds[n] ? Math.max(best, n) : best,
     levels.includes(maxLevel) ? maxLevel : 0);
   const next = levels.find(n => n > level && totals[n]);

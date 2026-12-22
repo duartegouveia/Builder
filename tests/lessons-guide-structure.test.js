@@ -127,11 +127,23 @@ import { getAssociationForeignKey, getAssociationEntity } from '../client/src/co
 import { lessonCatalog } from '../client/src/core/lesson-progress.js';
 
 test('published lessons have unique steps, valid references, contiguous order and six translations', () => {
-  const { leaves, byId } = lessonCatalog(undefined, undefined, 'all');
+  const { leaves, byId } = lessonCatalog();
   assert.equal(INTERFACE_CLASS_JSON.items.length, 53);
   assert.equal(leaves.length, 47);
   assert.equal(rows.length, 151);
   assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 151);
+  const classCols = Object.keys(INTERFACE_CLASS_JSON.columns);
+  const classIdIdx = classCols.indexOf('ID');
+  const classParentIdx = classCols.indexOf('parent');
+  const classOrderIdx = classCols.indexOf('Order');
+  const initChildren = INTERFACE_CLASS_JSON.items
+    .filter(row => {
+      const p = row[classParentIdx];
+      return p?.items?.length && String(getAssociationForeignKey(p.items[0], p)) === '1';
+    })
+    .sort((a, b) => a[classOrderIdx] - b[classOrderIdx]);
+  assert.deepEqual(initChildren.map(row => String(row[classIdIdx])), ['2', '3', '4', '11', '60', '20', '21', '22']);
+  assert.deepEqual(initChildren.map(row => row[classOrderIdx]), [1, 2, 3, 4, 5, 6, 7, 8]);
   const orders = new Map(leaves.map(l => [l.id, []]));
   for (const [id, ref, context, , order] of rows) {
     assert.equal(ref.items.length, 1);

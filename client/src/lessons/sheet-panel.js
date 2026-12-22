@@ -2,15 +2,12 @@ import { sheetActions, sheetLessons } from './sheet-catalog.js';
 import { lessonCatalog, progression } from '../core/lesson-progress.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
-const storageKey = () => 'sheet-training:' + (window.currentUser || 'local');
-const history = () => JSON.parse(localStorage.getItem(storageKey()) || '{}');
-export const sheetCompletion = (id) => history()[id];
 const label = (text) => text[window.currentLang] || text.pt;
-export function renderSheetLesson(panel, id, back, close) {
+export function renderSheetLesson(panel, id, back, close, { getProgress, onComplete } = {}) {
   const lesson = sheetLessons.find((row) => row[0] === id);
   const steps = sheetActions.filter(([, ref]) => getAssociationForeignKey(ref.items[0], ref) === id);
-  const course = lessonCatalog(undefined, undefined, 'training');
-  const key = storageKey();
+  const readProgress = getProgress || (() => progression({}, lessonCatalog()));
+  const user = window.currentUser || '';
   let index = 0;
   panel.classList.add('sheet-practice');
   panel.innerHTML = `<iframe title="Folha de Cálculo" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
@@ -26,9 +23,10 @@ export function renderSheetLesson(panel, id, back, close) {
   const status = find('[role=status]');
   find('.lesson-back-btn').onclick = back;
   find('.lesson-panel-close').onclick = close;
-  find('.lesson-restart-btn').onclick = () => renderSheetLesson(panel, id, back, close);
+  find('.lesson-restart-btn').onclick = () =>
+    renderSheetLesson(panel, id, back, close, { getProgress, onComplete });
   function draw() {
-    const p = progression({ completedLessons: history() }, course);
+    const p = readProgress();
     find('.lesson-panel-points').textContent =
       `${p.score} / ${p.total} ${window.t('relation.lessons.points_unit')}`;
     find('.lesson-actions-list').innerHTML = steps
@@ -49,19 +47,14 @@ export function renderSheetLesson(panel, id, back, close) {
   }
   // A detached frame (including a previous attempt) cannot credit the next run.
   frame.addEventListener('sheet-step', (e) => {
-    if (index >= steps.length || !frame.isConnected || storageKey() !== key || e.detail.id !== steps[index]?.[0])
+    if (index >= steps.length || !frame.isConnected || (window.currentUser || '') !== user || e.detail.id !== steps[index]?.[0])
       return;
     status.textContent = e.detail.help || '';
     status.dataset.observed = e.detail.observed || '';
     if (e.detail.success) {
       index++;
       if (index === steps.length) {
-        const completed = history();
-        const fresh = !completed[id];
-        if (fresh) {
-          completed[id] = { date: new Date().toISOString(), points: lesson[6] };
-          localStorage.setItem(key, JSON.stringify(completed));
-        }
+        const fresh = onComplete ? onComplete(id) : false;
         status.textContent = '✓ ' + label(lesson[1]) + (fresh ? ' +' + lesson[6] : '');
       }
     }

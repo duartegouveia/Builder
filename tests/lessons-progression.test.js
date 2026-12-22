@@ -9,9 +9,11 @@ const date = '2026-06-01T09:30:00Z';
 const completedLessons = Object.fromEntries(catalog.leaves.map(l => [l.id, { date, points: l.points }]));
 
 test('limits use published leaves only and opening advanced is not finishing', () => {
-  assert.deepEqual(progression().totals, { 0:99, 1:125, 10:330 });
-  assert.deepEqual([0,1,10].map(n => catalog.leaves.filter(l => l.level === n).length), [21,9,9]);
-  for (const [score, level, target] of [[98,0,99],[99,1,224],[223,1,224],[224,10,554]]) {
+  assert.deepEqual(progression().totals, { 0:139, 1:125, 10:330 });
+  assert.deepEqual(progression().thresholds, { 0:0, 1:90, 10:160 });
+  assert.equal(progression().total, 594);
+  assert.deepEqual([0,1,10].map(n => catalog.leaves.filter(l => l.level === n).length), [29,9,9]);
+  for (const [score, level, target] of [[89,0,90],[90,1,160],[159,1,160],[160,10,594]]) {
     const p = progression({score});
     assert.equal(p.level, level);
     assert.equal(p.target, target);
@@ -20,7 +22,7 @@ test('limits use published leaves only and opening advanced is not finishing', (
   }
   const partial = { ...completedLessons, 1:{date}, 2:null };
   assert.equal(progression({score:1000,completedLessons:partial}).complete, false);
-  assert.equal(progression({completedLessons}).score, 554);
+  assert.equal(progression({completedLessons}).score, 594);
   assert.equal(progression({completedLessons}).complete, true);
   assert.equal(progression({completedLessons}).percent, 100);
 });
@@ -28,10 +30,11 @@ test('limits use published leaves only and opening advanced is not finishing', (
 test('catalogue growth raises thresholds but preserves previous unlocks on either device', () => {
   const classes = structuredClone(INTERFACE_CLASS_JSON);
   classes.items[0][6] = 500; // a group
-  classes.items.push(['new', {}, 0, '1', null, 8, 10]);
+  classes.items.push(['new', {}, 0, '1', null, 9, 20]);
   const expanded = lessonCatalog(classes);
-  assert.equal(progression({}, expanded).total, 564);
-  for (const score of [99,224]) {
+  assert.equal(progression({}, expanded).total, 614);
+  assert.deepEqual(progression({}, expanded).thresholds, { 0:0, 1:100, 10:180 });
+  for (const score of [90,160]) {
     const old = migrateProgress({version:2,score});
     assert.ok(progression({score}, expanded).level < old.maxLevel);
     assert.equal(mergeProgress({}, old, expanded).maxLevel, old.maxLevel);
@@ -82,7 +85,7 @@ function fresh(score) {
 }
 
 test('locks, direct access, action detection, header and bar agree', () => {
-  for (const [score, id, locked, percent] of [[98,31,true,98],[99,31,false,44],[223,51,true,99],[224,51,false,40]]) {
+  for (const [score, id, locked, percent] of [[89,31,true,98],[90,31,false,56],[159,51,true,99],[160,51,false,26]]) {
     fresh(score);
     const item = query(`[data-lesson-id="${id}"]`);
     assert.equal(item.classList.contains('locked'),locked);
@@ -97,12 +100,47 @@ test('locks, direct access, action detection, header and bar agree', () => {
       assert.deepEqual(JSON.parse(localStorage.lesson_completed_actions),{});
     }
   }
-  fresh(554);
+  fresh(0);
+  const initGroup = query('[data-lesson-id="1"]');
+  assert.match(initGroup.querySelector('.lesson-item-meta').textContent, /#29 · 139/);
+  const initChildren = [...initGroup.nextElementSibling.children]
+    .filter(el => el.matches('.lesson-item'))
+    .map(el => el.dataset.lessonId);
+  assert.deepEqual(initChildren, ['2', '3', '4', '11', '60', '20', '21', '22']);
+  assert.match(query('[data-lesson-id="60"] .lesson-item-meta').textContent, /#8 · 40/);
+
+  fresh(594);
   assert.doesNotMatch(query('.lesson-panel-score').textContent,/Curso concluído/);
   panel.mergeServerProgressIntoCache({completedLessons});
   panel.openLessonPanelOnLesson(9,{});
   assert.match(query('.lesson-panel-score').textContent,/Curso concluído/);
   assert.equal(query('.lesson-panel-progress-fill').style.width,'100%');
+});
+
+test('legacy sheet-training local history migrates once into unified cache without losing dates', () => {
+  panel.closeLessonPanel();
+  localStorage.clear();
+  window.currentUser = '';
+  localStorage.setItem('lesson_schema_version', '3');
+  localStorage.setItem('interface_score', '85');
+  localStorage.setItem('lesson_completed_lessons', JSON.stringify({ '61': { date: '2026-04-01T08:00:00Z', points: 5 } }));
+  localStorage.setItem(
+    'sheet-training:local',
+    JSON.stringify({
+      '61': { date: '2026-05-01T08:00:00Z', points: 5 },
+      '62': { date: '2026-05-02T09:00:00Z', points: 5 },
+    }),
+  );
+  panel.showLessonPanel({});
+  assert.equal(localStorage.getItem('sheet-training:local'), null);
+  const stored = JSON.parse(localStorage.getItem('lesson_completed_lessons'));
+  assert.equal(stored['61'].date, '2026-04-01T08:00:00Z');
+  assert.equal(stored['62'].date, '2026-05-02T09:00:00Z');
+  assert.equal(stored['62'].points, 5);
+  assert.equal(Number(localStorage.getItem('interface_score')), 90);
+  assert.equal(query('[data-lesson-id="31"]').classList.contains('locked'), false);
+  assert.equal(panel.getLessonStatus('62'), 'completed');
+  assert.ok(panel.getLessonCompletionDate('62'));
 });
 
 test('both collision pairs stay independent across rehearsal, reopening and reset/undo', () => {

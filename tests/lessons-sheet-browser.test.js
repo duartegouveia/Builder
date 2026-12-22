@@ -116,6 +116,11 @@ function startStaticServer() {
       const method = (req.method || 'GET').toUpperCase();
       const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
       if (method !== 'GET' && method !== 'HEAD') {
+        if (reqUrl.pathname === '/api/progress') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true }));
+          return;
+        }
         serverWriteViolations.push({ method, url: reqUrl.pathname });
         res.writeHead(405, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Writes forbidden in training integration tests' }));
@@ -171,7 +176,7 @@ after(async () => {
 });
 
 // --- Disposable context + strict network interception -------------------------
-async function openDisposablePage() {
+async function openDisposablePage({ allowProgressSync = false } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport({ width: 1440, height: 900 });
@@ -202,6 +207,10 @@ async function openDisposablePage() {
       return;
     }
     if (method !== 'GET' && method !== 'HEAD') {
+      if (allowProgressSync && parsed.pathname === '/api/progress') {
+        req.continue();
+        return;
+      }
       writeAttempts.push({ method, url });
       req.abort('blockedbyclient');
       return;
@@ -753,9 +762,11 @@ if (SKIP) {
   test(`sheet training Chromium suite skipped: ${skipReason}`, { skip: skipReason }, () => {});
 }
 
-test('catalog preserves 151 unique action IDs and 39 regular lessons', () => {
+test('catalog preserves 151 unique action IDs and 47 published lessons', () => {
+  const all = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON);
   const regular = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON, 'regular');
   const training = lessonCatalog(INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON, 'training');
+  assert.equal(all.leaves.length, 47);
   assert.equal(regular.leaves.length, 39);
   assert.equal(training.leaves.length, 8);
   assert.equal(INTERFACE_CLASS_ACTION_JSON.items.length, 151);
@@ -809,10 +820,10 @@ for (const id of [61, 62, 63, 64, 65, 66, 67, 68]) {
 }
 
 test(
-  'navigation from /relation.html Aulas button through all 8 lessons, repeat without double credit, restart and 40/40 isolation',
+  'navigation from /relation.html Aulas button through all 8 lessons, repeat without double credit, restart and unified 40/594 credit',
   { skip: SKIP },
   async () => {
-    const env = await openDisposablePage();
+    const env = await openDisposablePage({ allowProgressSync: true });
     try {
       await env.page.goto(`${baseUrl}/relation.html`, { waitUntil: 'domcontentloaded' });
       await env.page.waitForFunction(() => !document.getElementById('relation-loading-indicator'), { timeout: 20000 });
@@ -820,7 +831,15 @@ test(
       await aulasBtn.click();
 
       await env.page.waitForSelector('.lesson-panel .lesson-panel-list', { visible: true, timeout: 10000 });
-      // Ensure training group (60) is expanded (level 0 groups start expanded by default)
+      // Verify Spreadsheet group (60) sits inside Initiation (1) right after Table (11) and before Cards (20)
+      const initOrder = await env.page.evaluate(() => {
+        const init = document.querySelector('[data-lesson-id="1"]');
+        return [...init.nextElementSibling.children]
+          .filter((el) => el.matches('.lesson-item'))
+          .map((el) => el.dataset.lessonId);
+      });
+      assert.deepEqual(initOrder, ['2', '3', '4', '11', '60', '20', '21', '22']);
+      // Expand Spreadsheet group (60) inside Initiation (1)
       const group60 = await env.page.waitForSelector('[data-lesson-id="60"]', { visible: true });
       const expanded60 = await group60.evaluate((el) => el.getAttribute('aria-expanded') === 'true');
       if (!expanded60) await group60.click();
@@ -864,7 +883,7 @@ test(
             );
             assert.match(msg, new RegExp(needle, 'i'), `expected observed value ${needle} in panel status: ${msg}`);
             const pts = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-            assert.match(pts, new RegExp(`^${expectedScore} / 40`), 'wrong attempt must not award points');
+            assert.match(pts, new RegExp(`^${expectedScore} / 594`), 'wrong attempt must not award points');
           },
         };
 
@@ -879,7 +898,7 @@ test(
         await RUNNERS[id](env.page, frame1, hooks, { withWrong: true, restartFresh });
         expectedScore += 5;
         const ptsAfterFirst = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-        assert.match(ptsAfterFirst, new RegExp(`^${expectedScore} / 40`), `score after lesson ${id}`);
+        assert.match(ptsAfterFirst, new RegExp(`^${expectedScore} / 594`), `score after lesson ${id}`);
         const statusFirst = await env.page.$eval('.lesson-panel [role=status]', (el) => el.textContent);
         assert.match(statusFirst, /\+5/, `first completion of ${id} should show +5`);
 
@@ -888,7 +907,7 @@ test(
         assert.equal(await hooks.completedCount(), 0, `restart of ${id} resets completed steps to 0`);
         await RUNNERS[id](env.page, frame2, hooks, { withWrong: false });
         const ptsAfterRepeat = await env.page.$eval('.lesson-panel .lesson-panel-points', (el) => el.textContent);
-        assert.match(ptsAfterRepeat, new RegExp(`^${expectedScore} / 40`), `repeat of ${id} must not double-credit`);
+        assert.match(ptsAfterRepeat, new RegExp(`^${expectedScore} / 594`), `repeat of ${id} must not double-credit`);
         const statusRepeat = await env.page.$eval('.lesson-panel [role=status]', (el) => el.textContent);
         assert.doesNotMatch(statusRepeat, /\+5/, `repeat of ${id} must not show +5 again`);
 
@@ -906,31 +925,31 @@ test(
         assert.equal(icon, '✓', `lesson ${id} marked completed in panel list`);
       }
 
-      // Verify 40/40 training score with ZERO credit on the 39 regular lessons
+      // Verify unified 40-point credit in the main course progress with no legacy sheet-training key
       const storageAudit = await env.page.evaluate(() => {
         const trainingKey = Object.keys(localStorage).find((k) => k.startsWith('sheet-training:'));
         return {
-          training: trainingKey ? JSON.parse(localStorage.getItem(trainingKey)) : {},
+          trainingKey,
           interfaceScore: localStorage.getItem('interface_score'),
-          regularLessons: JSON.parse(localStorage.getItem('lesson_completed_lessons') || '{}'),
-          regularActions: JSON.parse(localStorage.getItem('lesson_completed_actions') || '{}'),
-          regularHeader: document.querySelector('.lesson-panel .lesson-panel-points')?.textContent || '',
+          completedLessons: JSON.parse(localStorage.getItem('lesson_completed_lessons') || '{}'),
+          completedActions: JSON.parse(localStorage.getItem('lesson_completed_actions') || '{}'),
+          headerPoints: document.querySelector('.lesson-panel .lesson-panel-points')?.textContent || '',
           completedSummary: document.querySelector('[data-testid="text-completed-lessons"]')?.textContent || '',
         };
       });
-      assert.equal(Object.keys(storageAudit.training).length, 8);
+      assert.equal(storageAudit.trainingKey, undefined, 'no separate sheet-training key should be written');
+      assert.equal(Object.keys(storageAudit.completedLessons).length, 8);
       assert.equal(
-        Object.values(storageAudit.training).reduce((s, v) => s + Number(v.points || 0), 0),
+        Object.values(storageAudit.completedLessons).reduce((s, v) => s + Number(v.points || 0), 0),
         40,
       );
-      assert.equal(Number(storageAudit.interfaceScore || 0), 0, 'regular score must stay 0');
-      assert.deepEqual(storageAudit.regularLessons, {}, 'no regular lesson may be credited');
-      assert.deepEqual(storageAudit.regularActions, {}, 'no regular action may be credited');
-      assert.match(storageAudit.regularHeader, /\b0\b/, `regular header must stay at 0: ${storageAudit.regularHeader}`);
+      assert.equal(Number(storageAudit.interfaceScore || 0), 40, 'unified score must equal 40');
+      assert.deepEqual(storageAudit.completedActions, {}, 'no regular action may be credited');
+      assert.match(storageAudit.headerPoints, /\b40\b/, `main header must reflect 40 points: ${storageAudit.headerPoints}`);
       assert.match(
         storageAudit.completedSummary,
-        /\b0\b/,
-        `regular completed count must stay at 0: ${storageAudit.completedSummary}`,
+        /\b8\b/,
+        `completed count must reflect 8 lessons: ${storageAudit.completedSummary}`,
       );
       assert.equal(env.writeAttempts.length, 0, `unexpected write attempts: ${JSON.stringify(env.writeAttempts)}`);
       assert.equal(serverWriteViolations.length, 0, `server write violations: ${JSON.stringify(serverWriteViolations)}`);

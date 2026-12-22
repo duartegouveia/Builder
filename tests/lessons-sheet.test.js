@@ -293,7 +293,7 @@ test('a demonstration and its return preserve the current step and edited price'
   }
 });
 
-test('local profile, restart, exit, old level and stale frames are independent', async () => {
+test('unified credit, restart, exit, old level, stale frames and project isolation', async () => {
   const panel = await import('../client/src/ui/lesson-panel.js');
   const { INTERFACE_CLASS_JSON, INTERFACE_CLASS_ACTION_JSON } = await import('../client/src/entities_as_json.js');
   const { lessonCatalog, progression } = await import('../client/src/core/lesson-progress.js');
@@ -301,49 +301,78 @@ test('local profile, restart, exit, old level and stale frames are independent',
   panel.setLessonPanelDeps({ all_entities: entities });
   document.body.innerHTML = '';
   localStorage.clear();
-  window.currentUser = 'local learner';
-  const training = lessonCatalog(...entities, 'training');
-  assert.equal(training.leaves.length, 8);
-  assert.equal(progression({}, training).total, 40);
-  const origin = {
-    relation: { items: [[1, 'original']], log: [{ op: 'old' }] },
-    _ssUndoStack: ['old'],
-    selectedRows: new Set([1]),
+  const prevFetch = globalThis.fetch;
+  const panelCalls = [];
+  globalThis.fetch = window.fetch = async (...args) => {
+    panelCalls.push(args);
+    return { ok: false };
   };
-  const original = structuredClone(origin);
-  const event = (frame, id) =>
-    frame.dispatchEvent(new CustomEvent('sheet-step', { detail: { id, success: true } }));
-  for (const lesson of training.leaves.toReversed()) {
-    panel.openLessonPanelOnLesson(lesson.id, origin);
-    const old = q('iframe');
-    assert.ok(old.src.endsWith('#' + lesson.id));
-    q('.lesson-restart-btn').click();
-    event(old, lesson.actions[0]);
-    assert.equal(q('.lesson-action-item.current').dataset.actionId, lesson.actions[0]);
-    for (const action of lesson.actions) event(q('iframe'), action);
-    assert.equal(panel.getLessonStatus(lesson.id), 'completed');
-    const stamp = localStorage.getItem('sheet-training:local learner');
-    q('.lesson-restart-btn').click();
-    for (const action of lesson.actions) event(q('iframe'), action);
-    assert.equal(localStorage.getItem('sheet-training:local learner'), stamp);
-    panel.closeLessonPanel();
+  try {
+    window.currentUser = 'local learner';
+    const course = lessonCatalog(...entities);
+    const training = lessonCatalog(...entities, 'training');
+    assert.equal(course.leaves.length, 47);
+    assert.equal(progression({}, course).total, 594);
+    assert.equal(training.leaves.length, 8);
+    assert.equal(progression({}, training).total, 40);
+    const origin = {
+      relation: { items: [[1, 'original']], log: [{ op: 'old' }] },
+      _ssUndoStack: ['old'],
+      selectedRows: new Set([1]),
+    };
+    const original = structuredClone(origin);
+    const event = (frame, id) =>
+      frame.dispatchEvent(new CustomEvent('sheet-step', { detail: { id, success: true } }));
+    for (const lesson of training.leaves.toReversed()) {
+      panel.openLessonPanelOnLesson(lesson.id, origin);
+      const old = q('iframe');
+      assert.ok(old.src.endsWith('#' + lesson.id));
+      q('.lesson-restart-btn').click();
+      event(old, lesson.actions[0]);
+      assert.equal(q('.lesson-action-item.current').dataset.actionId, lesson.actions[0]);
+      for (const action of lesson.actions) event(q('iframe'), action);
+      assert.equal(panel.getLessonStatus(lesson.id), 'completed');
+      assert.ok(panel.getLessonCompletionDate(lesson.id));
+      const stamp = localStorage.getItem('lesson_completed_lessons');
+      const scoreBeforeRepeat = localStorage.getItem('interface_score');
+      q('.lesson-restart-btn').click();
+      for (const action of lesson.actions) event(q('iframe'), action);
+      assert.equal(localStorage.getItem('lesson_completed_lessons'), stamp);
+      assert.equal(localStorage.getItem('interface_score'), scoreBeforeRepeat);
+      panel.closeLessonPanel();
+      assert.equal(q('iframe'), null);
+    }
+    assert.ok(panelCalls.length > 0 && panelCalls.every(([url]) => String(url).startsWith('/api/progress')));
+    assert.equal(localStorage.getItem('sheet-training:local learner'), null);
+    assert.equal(localStorage.getItem('interface_score'), '40');
+    assert.equal(Object.keys(JSON.parse(localStorage.getItem('lesson_completed_lessons'))).length, 8);
+    localStorage.lesson_max_level = '10';
+    panel.openLessonPanelOnLesson('68', origin);
+    assert.match(q('.lesson-panel-points').textContent, /40 \/ 594/);
+    q('.lesson-back-btn').click();
     assert.equal(q('iframe'), null);
+    assert.equal(localStorage.lesson_max_level, '10');
+    assert.deepEqual(origin, original);
+    // Resetting clears sheet completions and score, and undo restores them.
+    let undo;
+    panel.setLessonPanelDeps({ all_entities: entities, showToast: (_m, _t, _d, opts) => { undo = opts?.onAction; } });
+    panel.resetMyProgress(null, origin);
+    assert.equal(localStorage.getItem('interface_score'), '0');
+    assert.equal(panel.getLessonStatus('68'), 'not_started');
+    // A stale frame opened under one user cannot credit after switching user.
+    panel.openLessonPanelOnLesson('68', origin);
+    const frame68 = q('iframe');
+    window.currentUser = 'another learner';
+    for (const action of training.byId.get('68').actions) event(frame68, action);
+    assert.equal(panel.getLessonStatus('68'), 'not_started');
+    assert.equal(localStorage.getItem('interface_score'), '0');
+    undo();
+    assert.equal(localStorage.getItem('interface_score'), '40');
+    assert.equal(panel.getLessonStatus('68'), 'completed');
+    panel.closeLessonPanel();
+  } finally {
+    globalThis.fetch = window.fetch = prevFetch;
   }
-  assert.equal(calls.length, 0);
-  assert.deepEqual(Object.keys(localStorage), ['sheet-training:local learner']);
-  localStorage.lesson_max_level = '10';
-  panel.openLessonPanelOnLesson('68', origin);
-  assert.match(q('.lesson-panel-points').textContent, /40 \/ 40/);
-  q('.lesson-back-btn').click();
-  assert.equal(q('iframe'), null);
-  assert.equal(localStorage.lesson_max_level, '10');
-  assert.deepEqual(origin, original);
-  window.currentUser = 'another learner';
-  assert.equal(panel.getLessonStatus('68'), 'not_started');
-  q('[data-lesson-id="68"]').click();
-  assert.match(q('.lesson-panel-points').textContent, /^0 \/ 40/);
-  panel.closeLessonPanel();
-  assert.equal(calls.length, 0);
 });
 
 test('step failure feedback reports the observed value and omits already-satisfied instructions', async () => {

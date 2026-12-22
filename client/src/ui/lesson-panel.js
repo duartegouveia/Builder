@@ -1,5 +1,5 @@
 import { isSheetLesson } from '../lessons/sheet-catalog.js';
-import { sheetCompletion, renderSheetLesson } from '../lessons/sheet-panel.js';
+import { renderSheetLesson } from '../lessons/sheet-panel.js';
 import { SCHEMA_VERSION, lessonCatalog, progression, actionKey, migrateProgress, mergeProgress } from '../core/lesson-progress.js';
 import { activeRoot, available, liveCheck, inLiveScope, liveMutation } from './lesson-live.js';
 import { createPractice, mountPractice } from './lesson-practice.js';
@@ -487,7 +487,8 @@ export function formatCompletionDate(iso) {
 
 /** Returns the formatted completion date for a lesson, or '' if not completed. */
 export function getLessonCompletionDate(lessonId) {
-  const entry = isSheetLesson(lessonId) ? sheetCompletion(lessonId) : getCompletedLessons()[lessonId];
+  runClientMigration();
+  const entry = getCompletedLessons()[lessonId];
   return entry ? formatCompletionDate(entry.date) : '';
 }
 
@@ -505,7 +506,6 @@ export function markLessonCompleted(lessonId) {
 }
 
 export function getLessonStatus(lessonId) {
-  if (isSheetLesson(lessonId)) return sheetCompletion(lessonId) ? 'completed' : 'not_started';
   runClientMigration();
   if (getCompletedLessons()[lessonId]) return 'completed';
   const completed = getCompletedActions();
@@ -638,7 +638,46 @@ function writeCache(cache) {
   localStorage.setItem('lesson_schema_version', String(cache.version));
 }
 
+function legacySheetStorageKey() {
+  return 'sheet-training:' + (getUsername() || 'local');
+}
+
+function migrateLegacySheetTraining() {
+  const key = legacySheetStorageKey();
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let legacy;
+  try {
+    legacy = JSON.parse(raw);
+  } catch (_) {
+    localStorage.removeItem(key);
+    return;
+  }
+  if (legacy && typeof legacy === 'object' && !Array.isArray(legacy)) {
+    const course = catalog();
+    const cache = readCache();
+    let added = 0;
+    for (const [id, entry] of Object.entries(legacy)) {
+      const lessonId = String(id);
+      if (!isSheetLesson(lessonId) || !entry || typeof entry !== 'object') continue;
+      const lesson = course.byId.get(lessonId);
+      if (!lesson || cache.completedLessons[lessonId]) continue;
+      cache.completedLessons[lessonId] = {
+        date: entry.date || new Date().toISOString(),
+        points: lesson.points,
+      };
+      added += lesson.points;
+    }
+    if (added > 0) {
+      cache.score += added;
+      writeCache(migrateProgress(cache, course));
+    }
+  }
+  localStorage.removeItem(key);
+}
+
 function runClientMigration() {
+  migrateLegacySheetTraining();
   if (Number(localStorage.getItem('lesson_schema_version')) >= SCHEMA_VERSION) return;
   writeCache(migrateProgress(readCache(), catalog()));
 }
@@ -682,6 +721,7 @@ function pushProgressToServer() {
 export function resetMyProgress(panel, st) {
   // Capture a pre-reset snapshot so the learner can undo an accidental wipe
   // within the toast window. Read it before touching localStorage.
+  runClientMigration();
   const snapshot = migrateProgress(readCache(), catalog());
   resetEpoch++;
 
@@ -690,6 +730,7 @@ export function resetMyProgress(panel, st) {
     localStorage.removeItem('lesson_completed_lessons');
     localStorage.removeItem('lesson_max_level');
     localStorage.removeItem('lesson_ambiguous_actions');
+    localStorage.removeItem(legacySheetStorageKey());
     localStorage.setItem('lesson_schema_version', String(SCHEMA_VERSION));
     setInterfaceScore(0);
   } catch (e) { /* localStorage unavailable: still try the server */ }
@@ -771,12 +812,10 @@ function openPanelInternal(st) {
       st?.container?.querySelector('.always-visible-trigger') ||
       document.querySelector('.always-visible-trigger');
   _panelOpen = true;
-  if (!isSheetLesson(_currentLessonId)) {
-    runClientMigration();
-    const state = currentProgress();
-    if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
-    syncProgressFromServer();
-  }
+  runClientMigration();
+  const state = currentProgress();
+  if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
+  syncProgressFromServer();
 
   let panel = document.querySelector('.lesson-panel');
   if (panel) panel.remove();
@@ -865,18 +904,26 @@ function renderPanelContent(panel, st) {
   const focused=panel.contains?.(document.activeElement) && document.activeElement.dataset?.testid;
   panel.className='lesson-panel';
   _lastSt = st;
+  if (_currentLessonId && !canOpen(_currentLessonId)) {
+    disarmMilestone();
+    _currentLessonId = null;
+  }
   if (isSheetLesson(_currentLessonId)) {
     protectProject(panel);
     renderSheetLesson(panel, _currentLessonId, () => {
       _currentLessonId = null;
       renderPanelContent(panel, st);
-    }, closeLessonPanel);
+    }, closeLessonPanel, {
+      getProgress: currentProgress,
+      onComplete: (lessonId) => {
+        runClientMigration();
+        const fresh = !getCompletedLessons()[lessonId];
+        if (fresh) markLessonCompleted(lessonId);
+        return fresh;
+      },
+    });
     panel.querySelector('.lesson-back-btn').focus({ preventScroll: true });
     return;
-  }
-  if (_currentLessonId && !canOpen(_currentLessonId)) {
-    disarmMilestone();
-    _currentLessonId = null;
   }
   // Recover a last step saved before an interruption or split across devices
   // before drawing the header, never as a side effect of rendering the detail.
@@ -1158,7 +1205,7 @@ function attachPanelEvents(panel, st) {
   });
   panel.querySelectorAll('.lesson-item.leaf').forEach((item) => {
     item.addEventListener('click', () => {
-      if (!isSheetLesson(item.dataset.lessonId) && !canOpen(item.dataset.lessonId)) return;
+      if (!canOpen(item.dataset.lessonId)) return;
       disarmMilestone();
       item.focus({ preventScroll: true });
       _currentLessonId = item.dataset.lessonId;
