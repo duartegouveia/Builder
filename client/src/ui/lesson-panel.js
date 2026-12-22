@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION, lessonCatalog, progression, actionKey, migrateProgress, mergeProgress } from '../core/lesson-progress.js';
 import { getCurrentView } from '../core/state.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
@@ -6,6 +7,8 @@ let _panelOpen = false;
 let _currentLessonId = null;
 let _currentActionIdx = 0;
 let _lastSt = null;
+// Rehearsal hides previous ticks in this detail only; never erase earned history.
+let practicePending = new Set();
 
 export function setLessonPanelDeps(deps) {
   _deps = deps;
@@ -138,7 +141,7 @@ function fireArmed(armed) {
  */
 function armMilestoneForCurrentAction(st) {
   disarmMilestone();
-  if (!_currentLessonId) return;
+  if (!_currentLessonId || !canOpen(_currentLessonId)) return;
 
   const actions = getActionsForLesson(_currentLessonId);
   const completedActions = getCompletedActions();
@@ -148,7 +151,8 @@ function armMilestoneForCurrentAction(st) {
 
   for (let i = 0; i < actions.length; i++) {
     const actionId = actions[i][idIdx];
-    if (completedActions[actionId]) continue;
+    const key = actionKey(_currentLessonId, actionId);
+    if (completedActions[key] && !practicePending.has(key)) continue;
 
     const guide = guideIdx != null ? actions[i][guideIdx] : null;
     const milestone = (guide && typeof guide === 'object' && guide.milestone) ? guide.milestone : null;
@@ -214,22 +218,24 @@ function setInterfaceScore(score) {
   localStorage.setItem('interface_score', String(score));
 }
 
-function getLevelForScore(score) {
-  if (score >= 1000) return 10;
-  if (score >= 500) return 1;
-  return 0;
+function catalog() {
+  return lessonCatalog(getInterfaceClassEntity() || undefined, getActionEntity() || undefined);
+}
+
+function currentProgress() {
+  return progression(readCache(), catalog());
+}
+
+function canOpen(id) {
+  const course = catalog();
+  const lesson = course.byId.get(String(id));
+  return !!lesson && lesson.level <= progression(readCache(), course).level;
 }
 
 function getLevelName(level) {
   if (level >= 10) return t('relation.lessons.level_advanced');
   if (level >= 1) return t('relation.lessons.level_intermediate');
   return t('relation.lessons.level_initiation');
-}
-
-function getNextLevelThreshold(score) {
-  if (score < 500) return 500;
-  if (score < 1000) return 1000;
-  return 1000;
 }
 
 function getLessons() {
@@ -286,13 +292,18 @@ function getCompletedActions() {
   return stored ? JSON.parse(stored) : {};
 }
 
-export function markActionCompleted(actionId) {
+export function markActionCompleted(actionId, lessonId = catalog().owners.get(String(actionId)), push = true) {
+  if (!canOpen(lessonId) || !catalog().byId.get(String(lessonId)).actions.includes(String(actionId))) return false;
+  runClientMigration();
   const completed = getCompletedActions();
-  if (!completed[actionId]) {
-    completed[actionId] = new Date().toISOString();
+  const key = actionKey(lessonId, actionId);
+  practicePending.delete(key);
+  if (!completed[key]) {
+    completed[key] = new Date().toISOString();
     localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
-    pushProgressToServer();
+    if (push) pushProgressToServer();
   }
+  return true;
 }
 
 function getCompletedLessons() {
@@ -323,41 +334,25 @@ export function getLessonCompletionDate(lessonId) {
   return entry ? formatCompletionDate(entry.date) : '';
 }
 
-export function markLessonCompleted(lessonId, points) {
-  const completed = getCompletedLessons();
-  if (!completed[lessonId]) {
-    completed[lessonId] = { date: new Date().toISOString(), points: points };
-    const score = getInterfaceScore();
-    setInterfaceScore(score + points);
-    localStorage.setItem('lesson_completed_lessons', JSON.stringify(completed));
-    pushProgressToServer();
-  }
+export function markLessonCompleted(lessonId) {
+  if (!canOpen(lessonId)) return;
+  runClientMigration();
+  const cache = readCache();
+  if (cache.completedLessons[lessonId]) return;
+  const course = catalog();
+  const { points } = course.byId.get(String(lessonId));
+  cache.completedLessons[lessonId] = { date: new Date().toISOString(), points };
+  cache.score += points;
+  writeCache(migrateProgress(cache, course));
+  pushProgressToServer();
 }
 
 export function getLessonStatus(lessonId) {
-  const completedLessons = getCompletedLessons();
-  if (completedLessons[lessonId]) return 'completed';
-
-  const completedActions = getCompletedActions();
-  const actionEntity = getActionEntity();
-  if (!actionEntity || !actionEntity.items) return 'not_started';
-
-  const actionCols = getActionColumns();
-  const classIdx = actionCols['Class'];
-  const idIdx = actionCols['ID'];
-
-  const lessonActions = actionEntity.items.filter(a => {
-    const classVal = a[classIdx];
-    if (!classVal) return false;
-    if (typeof classVal === 'object' && classVal.items) {
-      return classVal.items.some(ref => String(getAssociationForeignKey(ref, classVal)) === String(lessonId));
-    }
-    return String(classVal) === String(lessonId);
-  });
-
-  if (lessonActions.length === 0) return 'not_started';
-  const hasAnyCompleted = lessonActions.some(a => completedActions[a[idIdx]]);
-  return hasAnyCompleted ? 'started' : 'not_started';
+  runClientMigration();
+  if (getCompletedLessons()[lessonId]) return 'completed';
+  const completed = getCompletedActions();
+  const id = getActionColumns().ID;
+  return getActionsForLesson(lessonId).some(a => completed[actionKey(lessonId, a[id])]) ? 'started' : 'not_started';
 }
 
 function getActionsForLesson(lessonId) {
@@ -390,7 +385,7 @@ function buildLessonTree() {
   const pointsIdx = cols['Points'];
   const summaryIdx = cols['Summary'];
 
-  const nodes = lessons.map(item => {
+  const nodes = lessons.filter(item => item[cols.Published] !== false).map(item => {
     let parentId = null;
     const parentVal = item[parentIdx];
     if (parentVal && typeof parentVal === 'object' && parentVal.items && parentVal.items.length > 0) {
@@ -433,7 +428,7 @@ function buildLessonTree() {
 }
 
 function getTotalPoints(node) {
-  let sum = node.points || 0;
+  let sum = node.children.length ? 0 : Number(node.points || 0);
   (node.children || []).forEach(c => { sum += getTotalPoints(c); });
   return sum;
 }
@@ -463,59 +458,60 @@ let _suppressNextToggle = false;
  * Migration is keyed by schema version (no fixed-id checks).
  * ------------------------------------------------------------------------- */
 
-const LESSON_SCHEMA_VERSION = 2;
+let resetEpoch = 0;
+
+function readCache() {
+  return {
+    version: Number(localStorage.getItem('lesson_schema_version')),
+    score: getInterfaceScore(),
+    maxLevel: Number(localStorage.getItem('lesson_max_level')),
+    completedActions: getCompletedActions(),
+    completedLessons: getCompletedLessons(),
+    ambiguousActions: JSON.parse(localStorage.getItem('lesson_ambiguous_actions') || '{}')
+  };
+}
+
+function writeCache(cache) {
+  localStorage.setItem('lesson_ambiguous_actions', JSON.stringify(cache.ambiguousActions));
+  localStorage.setItem('lesson_completed_actions', JSON.stringify(cache.completedActions));
+  localStorage.setItem('lesson_completed_lessons', JSON.stringify(cache.completedLessons));
+  localStorage.setItem('lesson_max_level', String(cache.maxLevel));
+  setInterfaceScore(cache.score);
+  localStorage.setItem('lesson_schema_version', String(cache.version));
+}
 
 function runClientMigration() {
-  try {
-    const stored = parseInt(localStorage.getItem('lesson_schema_version') || '0', 10);
-    if (stored >= LESSON_SCHEMA_VERSION) return;
-    // Future structure-only migrations (keyed by version, never by record id)
-    // would run here. v2 introduces the declarative milestone model and the
-    // server-backed store; no destructive data change is needed.
-    localStorage.setItem('lesson_schema_version', String(LESSON_SCHEMA_VERSION));
-  } catch (e) {
-    console.error('[lessons] client migration error', e);
-  }
+  if (Number(localStorage.getItem('lesson_schema_version')) >= SCHEMA_VERSION) return;
+  writeCache(migrateProgress(readCache(), catalog()));
+}
+
+function differs(a, b) {
+  return a.score !== b.score || a.maxLevel !== b.maxLevel ||
+    ['completedActions', 'completedLessons', 'ambiguousActions'].some(field =>
+      Object.keys(a[field]).some(key => !Object.hasOwn(b[field], key)));
 }
 
 export function mergeServerProgressIntoCache(data) {
   if (!data || typeof data !== 'object') return false;
-  const localActions = getCompletedActions();
-  const localLessons = getCompletedLessons();
-  const srvActions = data.completedActions || {};
-  const srvLessons = data.completedLessons || {};
-  let changed = false;
-
-  Object.keys(srvActions).forEach(k => {
-    if (!localActions[k]) { localActions[k] = srvActions[k]; changed = true; }
-  });
-  Object.keys(srvLessons).forEach(k => {
-    if (!localLessons[k]) { localLessons[k] = srvLessons[k]; changed = true; }
-  });
-
-  localStorage.setItem('lesson_completed_actions', JSON.stringify(localActions));
-  localStorage.setItem('lesson_completed_lessons', JSON.stringify(localLessons));
-
-  const srvScore = typeof data.score === 'number' ? data.score : 0;
-  const localScore = getInterfaceScore();
-  if (srvScore > localScore) { setInterfaceScore(srvScore); changed = true; }
-
-  return changed;
+  const course = catalog();
+  const local = migrateProgress(readCache(), course);
+  const merged = mergeProgress(local, data, course);
+  writeCache(merged);
+  return differs(merged, local);
 }
 
 function pushProgressToServer() {
   try {
-    const payload = {
-      username: getUsername(),
-      version: LESSON_SCHEMA_VERSION,
-      score: getInterfaceScore(),
-      completedActions: getCompletedActions(),
-      completedLessons: getCompletedLessons()
-    };
+    const epoch = resetEpoch;
+    const payload = { username: getUsername(), ...readCache() };
     fetch('/api/progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
+    }).then(res => res.ok ? res.json() : null).then(result => {
+      if (epoch === resetEpoch && result?.progress && payload.username === getUsername()) {
+        applyServerUpdate(result.progress);
+      }
     }).catch(() => {});
   } catch (e) { /* offline: cache still holds the truth */ }
 }
@@ -528,15 +524,16 @@ function pushProgressToServer() {
 export function resetMyProgress(panel, st) {
   // Capture a pre-reset snapshot so the learner can undo an accidental wipe
   // within the toast window. Read it before touching localStorage.
-  const snapshot = {
-    score: getInterfaceScore(),
-    completedActions: getCompletedActions(),
-    completedLessons: getCompletedLessons()
-  };
+  const snapshot = migrateProgress(readCache(), catalog());
+  resetEpoch++;
+  practicePending.clear();
 
   try {
     localStorage.removeItem('lesson_completed_actions');
     localStorage.removeItem('lesson_completed_lessons');
+    localStorage.removeItem('lesson_max_level');
+    localStorage.removeItem('lesson_ambiguous_actions');
+    localStorage.setItem('lesson_schema_version', String(SCHEMA_VERSION));
     setInterfaceScore(0);
   } catch (e) { /* localStorage unavailable: still try the server */ }
 
@@ -573,9 +570,7 @@ export function resetMyProgress(panel, st) {
  */
 function restoreProgressSnapshot(snapshot, panel, st) {
   try {
-    localStorage.setItem('lesson_completed_actions', JSON.stringify(snapshot.completedActions || {}));
-    localStorage.setItem('lesson_completed_lessons', JSON.stringify(snapshot.completedLessons || {}));
-    setInterfaceScore(snapshot.score || 0);
+    writeCache(snapshot);
   } catch (e) { /* localStorage unavailable: still try the server */ }
 
   pushProgressToServer();
@@ -588,16 +583,15 @@ function restoreProgressSnapshot(snapshot, panel, st) {
   if (target) renderPanelContent(target, st);
 }
 
-/**
- * Counts lessons the learner has fully completed (server-synced cache).
- * @returns {number}
- */
-function getCompletedLessonsCount() {
-  const completed = getCompletedLessons();
-  return completed && typeof completed === 'object' ? Object.keys(completed).length : 0;
+function applyServerUpdate(data) {
+  if (mergeServerProgressIntoCache(data) && _panelOpen) {
+    const panel = document.querySelector('.lesson-panel');
+    if (panel) renderPanelContent(panel, _lastSt);
+  }
 }
 
 function syncProgressFromServer() {
+  const epoch = resetEpoch;
   let url;
   try {
     url = '/api/progress?username=' + encodeURIComponent(getUsername());
@@ -605,17 +599,17 @@ function syncProgressFromServer() {
   fetch(url)
     .then(res => (res && res.ok) ? res.json() : null)
     .then(data => {
-      const changed = mergeServerProgressIntoCache(data);
-      if (changed && _panelOpen) {
-        const panel = document.querySelector('.lesson-panel');
-        if (panel) renderPanelContent(panel, _lastSt);
-      }
+      if (!data || epoch !== resetEpoch) return;
+      applyServerUpdate(data);
+      if (differs(readCache(), migrateProgress(data, catalog()))) pushProgressToServer();
     })
     .catch(err => console.warn('[lessons] progress sync failed', err));
 }
 
 function openPanelInternal(st) {
   runClientMigration();
+  const state = currentProgress();
+  if (state.level > readCache().maxLevel) localStorage.setItem('lesson_max_level', String(state.level));
   _panelOpen = true;
   syncProgressFromServer();
 
@@ -632,6 +626,7 @@ function openPanelInternal(st) {
 
 export function openLessonPanelOnLesson(lessonId, st) {
   disarmMilestone();
+  if (_currentLessonId !== String(lessonId)) practicePending.clear();
   _currentLessonId = String(lessonId);
   _currentActionIdx = 0;
 
@@ -670,6 +665,7 @@ export function showLessonPanel(st) {
 
 export function closeLessonPanel() {
   disarmMilestone();
+  practicePending.clear();
   _panelOpen = false;
   _currentLessonId = null;
   _currentActionIdx = 0;
@@ -683,12 +679,20 @@ export function isLessonPanelOpen() {
 
 function renderPanelContent(panel, st) {
   _lastSt = st;
-  const score = getInterfaceScore();
-  const level = getLevelForScore(score);
-  const nextThreshold = getNextLevelThreshold(score);
+  if (_currentLessonId && !canOpen(_currentLessonId)) {
+    disarmMilestone();
+    _currentLessonId = null;
+  }
+  // Recover a last step saved before an interruption or split across devices
+  // before drawing the header, never as a side effect of rendering the detail.
+  if (_currentLessonId) {
+    const actions = catalog().byId.get(String(_currentLessonId)).actions;
+    const done = getCompletedActions();
+    if (actions.length && actions.every(id => done[actionKey(_currentLessonId, id)])) markLessonCompleted(_currentLessonId);
+  }
+  const { score, level, remaining, next, complete, percent: progressPercent, count: completedCount } = currentProgress();
   const levelName = getLevelName(level);
   const username = getUsername();
-  const progressPercent = Math.min(100, Math.round((score / nextThreshold) * 100));
 
   let html = '<div class="lesson-panel-header">';
   html += '<div class="lesson-panel-title-bar">';
@@ -701,17 +705,15 @@ function renderPanelContent(panel, st) {
   }
 
   html += '<div class="lesson-panel-score">';
-  const remaining = nextThreshold - score;
-  if (remaining > 0) {
-    html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_current', { current: score }) + '</div>';
-    html += '<div class="lesson-panel-remaining">' + tf('relation.lessons.points_remaining', { remaining: remaining }) + ' (' + levelName + ')</div>';
-  } else {
-    html += '<div class="lesson-panel-points">' + tf('relation.lessons.max_level_reached', { current: score }) + ' (' + levelName + ')</div>';
-  }
+  html += '<div class="lesson-panel-points">' + tf('relation.lessons.points_current', { current: score }) + ' · ' + levelName + '</div>';
+  const message = complete ? t('relation.lessons.course_complete')
+    : next ? tf('relation.lessons.points_remaining', { remaining })
+    : remaining ? tf('relation.lessons.course_remaining', { remaining })
+    : tf('relation.lessons.lessons_remaining', { count: catalog().leaves.length - completedCount });
+  html += '<div class="lesson-panel-remaining">' + message + '</div>';
   html += '<div class="lesson-panel-progress-bar"><div class="lesson-panel-progress-fill" style="width:' + progressPercent + '%"></div></div>';
   html += '</div>';
 
-  const completedCount = getCompletedLessonsCount();
   html += '<div class="lesson-panel-summary">';
   html += '<span class="lesson-panel-completed" data-testid="text-completed-lessons">' + tf('relation.lessons.completed_count', { count: completedCount }) + '</span>';
   html += '<button class="lesson-reset-btn" data-testid="button-reset-progress">' + t('relation.lessons.reset_progress') + '</button>';
@@ -840,7 +842,7 @@ function renderLessonDetail(st) {
   const summary = getI18nValue(lessonItem[summaryIdx]);
   const points = lessonItem[pointsIdx] || 0;
   const lessonLevel = parseInt(lessonItem[levelIdx]) || 0;
-  const userLevel = getLevelForScore(getInterfaceScore());
+  const userLevel = currentProgress().level;
   const isLessonLocked = userLevel < lessonLevel;
 
   const actions = getActionsForLesson(_currentLessonId);
@@ -874,7 +876,8 @@ function renderLessonDetail(st) {
     actions.forEach((action, idx) => {
       const actionId = action[actionIdIdx];
       const context = getI18nValue(action[contextIdx]);
-      const isCompleted = !isLessonLocked && !!completedActions[actionId];
+      const key = actionKey(_currentLessonId, actionId);
+      const isCompleted = !isLessonLocked && !!completedActions[key] && !practicePending.has(key);
       if (isCompleted) hasAnyCompleted = true;
       const isCurrent = !isLessonLocked && !firstIncompleteFound && !isCompleted;
       const isLocked = isLessonLocked || (!isCompleted && !isCurrent);
@@ -899,11 +902,6 @@ function renderLessonDetail(st) {
       html += '</div>';
     });
     html += '</div>';
-  }
-
-  const allCompleted = actions.length > 0 && actions.every(a => completedActions[a[actionIdIdx]]);
-  if (allCompleted && !getCompletedLessons()[_currentLessonId]) {
-    markLessonCompleted(_currentLessonId, points);
   }
 
   html += '<div class="lesson-detail-footer">';
@@ -936,6 +934,7 @@ function attachPanelEvents(panel, st) {
 
   panel.querySelectorAll('.lesson-item.leaf').forEach(item => {
     item.addEventListener('click', () => {
+      if (!canOpen(item.dataset.lessonId)) return;
       disarmMilestone();
       _currentLessonId = item.dataset.lessonId;
       _currentActionIdx = 0;
@@ -954,7 +953,7 @@ function attachPanelEvents(panel, st) {
     });
   });
 
-  const userLevel = getLevelForScore(getInterfaceScore());
+  const userLevel = currentProgress().level;
   const activeGroup = panel.querySelector('.lesson-group[data-level="' + userLevel + '"]');
   if (activeGroup) {
     activeGroup.querySelectorAll(':scope > .lesson-group-items > .lesson-item.group-node').forEach(item => {
@@ -969,6 +968,7 @@ function attachPanelEvents(panel, st) {
 
   panel.querySelector('.lesson-back-btn')?.addEventListener('click', () => {
     disarmMilestone();
+    practicePending.clear();
     _currentLessonId = null;
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
@@ -998,12 +998,7 @@ function attachPanelEvents(panel, st) {
     const actions = getActionsForLesson(_currentLessonId);
     const actionCols = getActionColumns();
     const actionIdIdx = actionCols['ID'];
-    const completed = getCompletedActions();
-    actions.forEach(a => {
-      delete completed[a[actionIdIdx]];
-    });
-    localStorage.setItem('lesson_completed_actions', JSON.stringify(completed));
-    pushProgressToServer();
+    practicePending = new Set(actions.map(a => actionKey(_currentLessonId, a[actionIdIdx])));
     _currentActionIdx = 0;
     renderPanelContent(panel, st);
   });
@@ -1020,13 +1015,12 @@ function attachPanelEvents(panel, st) {
 }
 
 export function shouldShowLessonIcon() {
-  return getInterfaceScore() < 100;
+  return !currentProgress().complete;
 }
 
 export function completeActionFlow(actionId, lessonId, st) {
+  if (!markActionCompleted(actionId, lessonId, false)) return;
   disarmMilestone();
-
-  markActionCompleted(actionId);
 
   var actionUserEntity = getActionUserEntity();
   if (actionUserEntity) {
@@ -1086,8 +1080,9 @@ export function completeActionFlow(actionId, lessonId, st) {
   var completedActions = getCompletedActions();
   var actionCols = getActionColumns();
   var actionIdIdx = actionCols['ID'];
-  var allDone = actions.length > 0 && actions.every(function(a) { return !!completedActions[a[actionIdIdx]]; });
+  var allDone = actions.length > 0 && actions.every(function(a) { return !!completedActions[actionKey(lessonId, a[actionIdIdx])]; });
 
+  if (!allDone || getCompletedLessons()[lessonId]) pushProgressToServer();
   if (allDone) {
     var lessons = getLessons();
     var lessonCols = getLessonColumns();

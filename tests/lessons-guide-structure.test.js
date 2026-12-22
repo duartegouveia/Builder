@@ -121,3 +121,28 @@ test('custom (sort) milestones always listen on click', () => {
     }
   });
 });
+
+import { INTERFACE_CLASS_JSON } from '../client/src/entities_as_json.js';
+import { getAssociationForeignKey, getAssociationEntity } from '../client/src/core/associations.js';
+import { lessonCatalog } from '../client/src/core/lesson-progress.js';
+
+test('published lessons have unique steps, valid references, contiguous order and six translations', () => {
+  const { leaves, byId } = lessonCatalog();
+  assert.equal(INTERFACE_CLASS_JSON.items.length, 44);
+  assert.equal(leaves.length, 39);
+  assert.equal(rows.length, 131);
+  assert.equal(new Set(rows.map(row => String(row[idIdx]))).size, 131);
+  const orders = new Map(leaves.map(l => [l.id, []]));
+  for (const [id, ref, context, , order] of rows) {
+    assert.equal(ref.items.length, 1);
+    assert.equal(getAssociationEntity(ref.items[0], ref), 'interface_class');
+    const lesson = String(getAssociationForeignKey(ref.items[0], ref));
+    assert.ok(byId.has(lesson), id);
+    orders.get(lesson).push(order);
+    for (const lang of ['pt','en','es','fr','it','de']) assert.ok(context[lang]?.trim(), `${id}: ${lang}`);
+  }
+  for (const [id, values] of orders) {
+    assert.ok(values.length, id);
+    assert.deepEqual(values.sort((a,b) => a-b), values.map((_,i) => i+1), id);
+  }
+});

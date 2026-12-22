@@ -173,9 +173,9 @@ test('show-me button: clicking invokes enterDemoMode with the action, action col
 test('show-me button: control — the current action milestone is armed on open', () => {
   openLessonWithDemoCapture();
 
-  assert.equal(completedActions().A1, undefined, 'action starts not completed');
+  assert.equal(completedActions()['L1:A1'], undefined, 'action starts not completed');
   fireMilestoneEvent();
-  assert.ok(completedActions().A1, 'firing the armed milestone auto-completes the action');
+  assert.ok(completedActions()['L1:A1'], 'firing the armed milestone auto-completes the action');
 });
 
 /* ---------------------------------------------------------------------------
@@ -188,12 +188,12 @@ test('show-me button: starting the demo disarms the milestone so the step cannot
   openLessonWithDemoCapture();
 
   fireClick(showMeButton());
-  assert.equal(completedActions().A1, undefined, 'starting the demo does not itself complete the action');
+  assert.equal(completedActions()['L1:A1'], undefined, 'starting the demo does not itself complete the action');
 
   // The step the demo would replay would otherwise satisfy the milestone; since
   // the handler disarmed it first, firing that event must NOT complete the action.
   fireMilestoneEvent();
-  assert.equal(completedActions().A1, undefined, 'milestone was disarmed before the demo, so no silent auto-completion');
+  assert.equal(completedActions()['L1:A1'], undefined, 'milestone was disarmed before the demo, so no silent auto-completion');
 });
 
 /* ---------------------------------------------------------------------------

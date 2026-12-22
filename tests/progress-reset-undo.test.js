@@ -13,8 +13,7 @@
  *
  * A real Express app (mirroring server/index.ts's json middleware) is mounted on
  * an ephemeral port and driven with the global fetch, so the actual route
- * handlers, body parsing and in-memory store all run end to end. The store is a
- * module-level singleton, so each test wipes it first via the no-username reset.
+ * handlers, body parsing and storage layer run end to end. Use an isolated test database.
  */
 
 import test, { after } from 'node:test';
@@ -23,7 +22,9 @@ import express from 'express';
 import { createServer } from 'node:http';
 
 import { createProgressRouter } from '../server/progress/router.js';
-import { pool } from '../server/db.js';
+import { db, pool } from '../server/db.js';
+import { eq } from 'drizzle-orm';
+import { progress } from '../shared/schema.js';
 
 // The progress store talks to Postgres through the shared neon connection pool,
 // whose idle socket + keepalive timer would otherwise keep this child process
@@ -92,7 +93,7 @@ function makeSnapshot(username) {
 test('POST /_reset blanks a user, then POST with the snapshot fully restores it', async () => {
   const { server, base } = await startServer();
   try {
-    const user = 'undo-tester';
+    const user = `undo-tester-${crypto.randomUUID()}`;
     const snapshot = makeSnapshot(user);
 
     // Seed the user's progress.
@@ -137,21 +138,20 @@ test('POST /_reset blanks a user, then POST with the snapshot fully restores it'
 test('per-user _reset only blanks the named user, leaving others intact', async () => {
   const { server, base } = await startServer();
   try {
-    await resetProgress(base, {}); // full wipe for isolation
 
-    const alice = makeSnapshot('alice');
-    const bob = makeSnapshot('bob');
+    const alice = makeSnapshot(`alice-${crypto.randomUUID()}`);
+    const bob = makeSnapshot(`bob-${crypto.randomUUID()}`);
     bob.score = 42;
     await postProgress(base, alice);
     await postProgress(base, bob);
 
-    await resetProgress(base, { username: 'alice' });
+    await resetProgress(base, { username: alice.username });
 
-    const aliceAfter = await getProgress(base, 'alice');
+    const aliceAfter = await getProgress(base, alice.username);
     assert.equal(aliceAfter.score, 0, "alice's record is blanked");
     assert.deepEqual(aliceAfter.completedLessons, {});
 
-    const bobAfter = await getProgress(base, 'bob');
+    const bobAfter = await getProgress(base, bob.username);
     assert.equal(bobAfter.score, 42, "bob's record is untouched");
     assert.deepEqual(bobAfter.completedLessons, bob.completedLessons);
   } finally {
@@ -166,7 +166,7 @@ test('per-user _reset only blanks the named user, leaving others intact', async 
 test('union-merge rebuilds a wiped record from a snapshot without losing entries', async () => {
   const { server, base } = await startServer();
   try {
-    const user = 'merge-tester';
+    const user = `merge-tester-${crypto.randomUUID()}`;
     const snapshot = makeSnapshot(user);
 
     await postProgress(base, snapshot);
@@ -191,7 +191,7 @@ test('union-merge rebuilds a wiped record from a snapshot without losing entries
 test('max-score policy never lowers a higher stored score on restore', async () => {
   const { server, base } = await startServer();
   try {
-    const user = 'maxscore-tester';
+    const user = `maxscore-tester-${crypto.randomUUID()}`;
 
     // Current record already has a high score from a later session.
     await postProgress(base, {
@@ -221,7 +221,7 @@ test('max-score policy never lowers a higher stored score on restore', async () 
 test('union-merge preserves the original timestamp on an already-completed entry', async () => {
   const { server, base } = await startServer();
   try {
-    const user = 'stamp-tester';
+    const user = `stamp-tester-${crypto.randomUUID()}`;
 
     await postProgress(base, {
       username: user,
@@ -247,6 +247,50 @@ test('union-merge preserves the original timestamp on an already-completed entry
       'existing lesson record is preserved');
     assert.equal(merged.progress.completedLessons.L2.points, 30,
       'new lesson is added');
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('concurrent device histories retain both credits, maximum unlock and isolated legacy evidence', async () => {
+  const { server, base } = await startServer();
+  const username = `devices-${crypto.randomUUID()}`;
+  const date = '2026-06-13';
+  try {
+    const first = {username,version:2,completedActions:{'-126':date,'-200':date},completedLessons:{15:{date,points:3}}};
+    const second = {username,version:3,maxLevel:10,completedLessons:{9:{date,points:5}}};
+    const responses = await Promise.all([first,second].map(body=>postProgress(base,body)));
+    assert.ok(responses.every(r=>r.ok));
+    const snapshot = await getProgress(base,username);
+    assert.equal(snapshot.version,3);
+    assert.equal(snapshot.score,8);
+    assert.equal(snapshot.maxLevel,10);
+    assert.deepEqual(snapshot.completedActions,{'15:-130':date});
+    assert.deepEqual(snapshot.ambiguousActions,{'-126':date});
+    assert.deepEqual((await postProgress(base,first)).progress,snapshot);
+    const reset = await resetProgress(base,{username});
+    assert.equal(reset.progress.maxLevel,0);
+    assert.deepEqual(reset.progress.ambiguousActions,{});
+    assert.deepEqual((await postProgress(base,{username,...snapshot})).progress,snapshot);
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test('GET migrates a saved legacy record without rewriting it or creating a new user', async () => {
+  const { server, base } = await startServer();
+  const username = `legacy-${crypto.randomUUID()}`;
+  const stored = () => db.select().from(progress).where(eq(progress.username, username));
+  try {
+    await getProgress(base, username);
+    assert.deepEqual(await stored(), []);
+    const data = {version:2,score:99,completedActions:{'-126':'old','-19':'known'}};
+    await db.insert(progress).values({username,data,updatedAt:1});
+    const result = await getProgress(base, username);
+    assert.equal(result.maxLevel, 1);
+    assert.deepEqual(result.ambiguousActions, {'-126':'old'});
+    assert.deepEqual(result.completedActions, {'10:-19':'known'});
+    assert.deepEqual(await stored(), [{username,data,updatedAt:1}]);
   } finally {
     await stopServer(server);
   }

@@ -107,7 +107,7 @@ test('completeActionFlow: completing one of two actions does not credit the less
 
   completeActionFlow('A1', 'L1', {});
 
-  assert.ok(completedActions()['A1'], 'A1 is recorded as completed');
+  assert.ok(completedActions()['L1:A1'], 'A1 is recorded as completed');
   assert.equal(completedLessons()['L1'], undefined, 'lesson not credited while an action is pending');
   assert.equal(score(), 0, 'no points awarded yet');
   assert.equal(getLessonStatus('L1'), 'started', 'status reflects partial progress');
@@ -119,7 +119,7 @@ test('completeActionFlow: finishing every action credits points once and marks t
   completeActionFlow('A1', 'L1', {});
   completeActionFlow('A2', 'L1', {});
 
-  assert.ok(completedActions()['A1'] && completedActions()['A2'], 'both actions recorded');
+  assert.ok(completedActions()['L1:A1'] && completedActions()['L1:A2'], 'both actions recorded');
   assert.ok(completedLessons()['L1'], 'lesson recorded as completed');
   assert.equal(completedLessons()['L1'].points, 50, 'stored credit equals the lesson points');
   assert.equal(score(), 50, 'score incremented by the lesson points');
@@ -147,11 +147,11 @@ test('markActionCompleted: records once and keeps the original timestamp', () =>
   freshEnv();
 
   markActionCompleted('A1');
-  const firstStamp = completedActions()['A1'];
+  const firstStamp = completedActions()['L1:A1'];
   assert.ok(firstStamp, 'action recorded');
 
   markActionCompleted('A1');
-  assert.equal(completedActions()['A1'], firstStamp, 'timestamp unchanged on repeat');
+  assert.equal(completedActions()['L1:A1'], firstStamp, 'timestamp unchanged on repeat');
   assert.equal(Object.keys(completedActions()).length, 1, 'no duplicate entry');
 });
 
@@ -190,8 +190,8 @@ test('mergeServerProgressIntoCache: adds server-only entries without clobbering 
 
   assert.equal(changed, true, 'merge reports a change when server adds entries');
   const acts = completedActions();
-  assert.equal(acts['A1'], 'local-A1', 'existing local action is not overwritten');
-  assert.equal(acts['A2'], 'server-A2', 'server-only action is added');
+  assert.equal(acts['L1:A1'], 'local-A1', 'existing local action is not overwritten');
+  assert.equal(acts['L1:A2'], 'server-A2', 'server-only action is added');
   const lessons = completedLessons();
   assert.equal(lessons['L1'].date, 'local', 'existing local lesson is not overwritten');
   assert.equal(lessons['L2'].points, 30, 'server-only lesson is added');
@@ -407,7 +407,7 @@ test('resetMyProgress: snapshot captures the full pre-reset progress for undo', 
   undo();
 
   assert.equal(score(), 80, 'snapshot restored the original score');
-  assert.deepEqual(completedActions(), { A1: 'ts-A1', A2: 'ts-A2' }, 'snapshot restored every completed action');
+  assert.deepEqual(completedActions(), { 'L1:A1': 'ts-A1', 'L1:A2': 'ts-A2' }, 'snapshot restored every completed action');
   assert.deepEqual(completedLessons(), { L1: { date: 'done', points: 50 } }, 'snapshot restored every completed lesson');
 });
 
@@ -427,6 +427,6 @@ test('resetMyProgress: undo re-pushes the captured snapshot to the server', () =
   assert.equal(saveCall.method, 'POST', 'save uses POST');
   assert.equal(saveCall.body.username, 'tester', 'save targets the current user');
   assert.equal(saveCall.body.score, 80, 'pushed score matches the snapshot');
-  assert.deepEqual(saveCall.body.completedActions, { A1: 'ts-A1', A2: 'ts-A2' }, 'pushed actions match the snapshot');
+  assert.deepEqual(saveCall.body.completedActions, { 'L1:A1': 'ts-A1', 'L1:A2': 'ts-A2' }, 'pushed actions match the snapshot');
   assert.deepEqual(saveCall.body.completedLessons, { L1: { date: 'done', points: 50 } }, 'pushed lessons match the snapshot');
 });

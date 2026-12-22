@@ -167,6 +167,7 @@
 
 .lesson-item.leaf {
   padding-right: 4px;
+  flex-wrap: wrap;
 }
 
 .lesson-status-icon {
@@ -197,7 +198,9 @@
 }
 
 .lesson-item-date {
-  flex-shrink: 0;
+  order: 1;
+  flex-basis: 100%;
+  padding-left: 22px;
   font-size: 0.65rem;
   color: var(--text-muted, #94a3b8);
   font-style: italic;

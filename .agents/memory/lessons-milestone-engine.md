@@ -27,5 +27,6 @@ The entity (inline Guide cell), not `.local/guides.json`, is the source of truth
 - A structural guard validates every `interface_class_action` Guide cell. Non-obvious valid shapes the guard must keep allowing: sort `custom` milestones also carry a `target` (column header, for the demo); a keydown milestone may have only a `key` filter and no selector ("press Escape anywhere"). So custom+target is fine; `outside`+`target` is the only mutually-exclusive pair.
 
 ## Progress persistence
-- Server `/api/progress` (server/progress/, isolated like feedback/sync) is durable; localStorage is a cache. Merge policy is **union** (completed sets only added, score = max) so a cleared client recovers and two tabs don't clobber. Client pushes after every completion, pulls + re-renders on panel open.
-- Migration is **schema-version keyed** (`lesson_schema_version`), never fixed-record-id checks (the old `migrateOrphanAction2`/`-2` hack is gone).
+- Treat the historical balance as a floor, not credit to add to the union of lessons. Migrate each device separately before combining histories.
+**Why:** An old shared action timestamp cannot be attributed using evidence from a different device or a later session. Keep unresolved timestamps separate even after a learner repeats the step.
+**How to apply:** Exercise HTTP progress tests against a disposable database only; never use a global reset for isolation. A local socket-only PostgreSQL cluster needs the node-postgres Drizzle adapter in place of the managed WebSocket driver during tests.
