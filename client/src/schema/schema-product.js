@@ -18,6 +18,9 @@ export const SCHEMA_PRODUCT_JSON = {
     "de": "Produkt",
     "fr": "Produit"
   },
+  "description": {
+    "pt": "Qualquer produto ou serviço oferecido, físico ou digital, incluindo bens de consumo, serviços ou veículos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_PRODUCT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -319,7 +327,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "mpn",
       "title": {
         "en": "Mpn",
-        "pt": "Mpn",
+        "pt": "MPN",
         "es": "Mpn",
         "it": "Mpn",
         "de": "Mpn",
@@ -598,7 +606,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "inProductGroupWithID",
       "title": {
         "en": "In Product Group With I D",
-        "pt": "No Grupo de Produtos Com ID",
+        "pt": "No Grupo de Produtos com ID",
         "es": "En el grupo de productos con ID",
         "it": "Nel Gruppo di Prodotti Con ID",
         "de": "In Produktgruppe mit ID",
@@ -900,7 +908,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "isVariantOf",
       "title": {
         "en": "Is Variant Of",
-        "pt": "É Variante De",
+        "pt": "É Variante de",
         "es": "Es Variante De",
         "it": "È Variante Di",
         "de": "Ist Variante Von",
@@ -1047,7 +1055,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -1222,7 +1230,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "isAccessoryOrSparePartFor",
       "title": {
         "en": "Is Accessory Or Spare Part For",
-        "pt": "É Acessório Ou Peça Sobressalente Para",
+        "pt": "É Acessório ou Peça Sobressalente para",
         "es": "Es Accesorio O Pieza De Repuesto Para",
         "it": "È Accessorio O Pezzo Di Ricambio Per",
         "de": "Ist Zubehör Oder Ersatzteil Für",
@@ -1247,7 +1255,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "isConsumableFor",
       "title": {
         "en": "Is Consumable For",
-        "pt": "É Consumível Para",
+        "pt": "É Consumível para",
         "es": "Es Consumible Para",
         "it": "È Consumabile Per",
         "de": "Ist Verbrauchsmaterial Für",
@@ -1272,7 +1280,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "isRelatedTo",
       "title": {
         "en": "Is Related To",
-        "pt": "Está Relacionado A",
+        "pt": "Está Relacionado a",
         "es": "Está Relacionado Con",
         "it": "È Correlato A",
         "de": "Ist Verbunden Mit",
@@ -1300,7 +1308,7 @@ export const SCHEMA_PRODUCT_JSON = {
       "name": "isSimilarTo",
       "title": {
         "en": "Is Similar To",
-        "pt": "É Similar A",
+        "pt": "É Similar a",
         "es": "Es Similar A",
         "it": "È Simile A",
         "de": "Ist Ähnlich Wie",
@@ -1585,6 +1593,9 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
     "de": "Einzelnes Produkt",
     "fr": "Produit Individuel"
   },
+  "description": {
+    "pt": "Um produto individual e único, identificável por um número de série ou identificador próprio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1592,7 +1603,12 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1602,7 +1618,7 @@ export const SCHEMA_INDIVIDUAL_PRODUCT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1669,6 +1685,9 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
     "de": "Produktgruppe",
     "fr": "Groupe de Produits"
   },
+  "description": {
+    "pt": "Grupo de produtos que representam variantes diferentes de um mesmo produto base, como cor ou tamanho."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1676,7 +1695,12 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1686,7 +1710,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1773,7 +1797,7 @@ export const SCHEMA_PRODUCT_GROUP_JSON = {
       "name": "variesBy",
       "title": {
         "en": "Varies By",
-        "pt": "Varia Por",
+        "pt": "Varia por",
         "es": "Varía Por",
         "it": "Varia Per",
         "de": "Variiert Durch",
@@ -1811,6 +1835,9 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
     "de": "Produktmodell",
     "fr": "Modèle de Produit"
   },
+  "description": {
+    "pt": "Ficha técnica ou especificação de um modelo de produto que descreve características comuns a todas as suas unidades."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1818,7 +1845,12 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1828,7 +1860,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1861,7 +1893,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "name": "isVariantOf",
       "title": {
         "en": "Is Variant Of",
-        "pt": "É Variante De",
+        "pt": "É Variante de",
         "es": "Es Variante De",
         "it": "È Variante Di",
         "de": "Ist Variante Von",
@@ -1896,7 +1928,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "name": "predecessorOf",
       "title": {
         "en": "Predecessor Of",
-        "pt": "Predecessor De",
+        "pt": "Predecessor de",
         "es": "Predecesor De",
         "it": "Predecessore Di",
         "de": "Vorgänger Von",
@@ -1921,7 +1953,7 @@ export const SCHEMA_PRODUCT_MODEL_JSON = {
       "name": "successorOf",
       "title": {
         "en": "Successor Of",
-        "pt": "Sucessor De",
+        "pt": "Sucessor de",
         "es": "Sucesor De",
         "it": "Successore Di",
         "de": "Nachfolger Von",
@@ -1959,6 +1991,9 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
     "de": "Einige Produkte",
     "fr": "Certains Produits"
   },
+  "description": {
+    "pt": "Espaço reservado para múltiplas unidades ou instâncias semelhantes de um mesmo produto ou serviço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1966,7 +2001,12 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1976,7 +2016,7 @@ export const SCHEMA_SOME_PRODUCTS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2046,6 +2086,9 @@ export const SCHEMA_VEHICLE_JSON = {
     "de": "Fahrzeug",
     "fr": "Véhicule"
   },
+  "description": {
+    "pt": "Dispositivo concebido para transportar pessoas ou mercadorias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2053,7 +2096,12 @@ export const SCHEMA_VEHICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2063,7 +2111,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2205,7 +2253,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "emissionsCO2",
       "title": {
         "en": "Emissions C O2",
-        "pt": "Emissões De CO2",
+        "pt": "Emissões de CO2",
         "es": "Emisiones De CO2",
         "it": "Emissioni Di CO2",
         "de": "CO2-Emissionen",
@@ -2227,7 +2275,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "knownVehicleDamages",
       "title": {
         "en": "Known Vehicle Damages",
-        "pt": "Danos Conhecidos Do Veículo",
+        "pt": "Danos Conhecidos do Veículo",
         "es": "Daños Conocidos Del Vehículo",
         "it": "Danni Noti Del Veicolo",
         "de": "Bekannte Fahrzeugschäden",
@@ -2382,7 +2430,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "vehicleInteriorType",
       "title": {
         "en": "Vehicle Interior Type",
-        "pt": "Tipo De Interior Do Veículo",
+        "pt": "Tipo de Interior do Veículo",
         "es": "Tipo De Interior Del Vehículo",
         "it": "Tipo Di Interno Del Veicolo",
         "de": "Fahrzeuginnenausstattung",
@@ -2501,7 +2549,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "mileageFromOdometer",
       "title": {
         "en": "Mileage From Odometer",
-        "pt": "Quilometragem Do Odômetro",
+        "pt": "Quilometragem do Odômetro",
         "es": "Kilometraje Del Odómetro",
         "it": "Chilometraggio Dal Contachilometri",
         "de": "Kilometerstand Vom Kilometerzähler",
@@ -2554,7 +2602,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "numberOfDoors",
       "title": {
         "en": "Number Of Doors",
-        "pt": "Número De Portas",
+        "pt": "Número de Portas",
         "es": "Número De Puertas",
         "it": "Numero Di Porte",
         "de": "Anzahl Der Türen",
@@ -2580,7 +2628,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "numberOfForwardGears",
       "title": {
         "en": "Number Of Forward Gears",
-        "pt": "Número De Marchas À Frente",
+        "pt": "Número de Marchas à Frente",
         "es": "Número De Marchas Hacia Adelante",
         "it": "Numero Di Marce Avanti",
         "de": "Anzahl Der Vorwärtsgänge",
@@ -2658,7 +2706,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "seatingCapacity",
       "title": {
         "en": "Seating Capacity",
-        "pt": "Capacidade De Lugares",
+        "pt": "Capacidade de Lugares",
         "es": "Capacidad De Asientos",
         "it": "Capacità Posti A Sedere",
         "de": "Sitzplatzkapazität",
@@ -2735,7 +2783,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "accelerationTime",
       "title": {
         "en": "Acceleration Time",
-        "pt": "Tempo De Aceleração",
+        "pt": "Tempo de Aceleração",
         "es": "Tiempo De Aceleración",
         "it": "Tempo Di Accelerazione",
         "de": "Beschleunigungszeit",
@@ -2867,7 +2915,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "meetsEmissionStandard",
       "title": {
         "en": "Meets Emission Standard",
-        "pt": "Atende Padrão De Emissão",
+        "pt": "Atende Padrão de Emissão",
         "es": "Cumple Estándar De Emisión",
         "it": "Soddisfa Lo Standard Di Emissione",
         "de": "Erfüllt Emissionsnorm",
@@ -2918,7 +2966,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "steeringPosition",
       "title": {
         "en": "Steering Position",
-        "pt": "Posição Da Direção",
+        "pt": "Posição da Direção",
         "es": "Posición Del Volante",
         "it": "Posizione Dello Sterzo",
         "de": "Lenkposition",
@@ -3021,7 +3069,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "vehicleSeatingCapacity",
       "title": {
         "en": "Vehicle Seating Capacity",
-        "pt": "Capacidade De Assentos Do Veículo",
+        "pt": "Capacidade de Assentos do Veículo",
         "es": "Capacidad De Asientos Del Vehículo",
         "it": "Capacità Posti A Sedere Del Veicolo",
         "de": "Sitzplatzkapazität Des Fahrzeugs",
@@ -3047,7 +3095,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "vehicleSpecialUsage",
       "title": {
         "en": "Vehicle Special Usage",
-        "pt": "Uso Especial Do Veículo",
+        "pt": "Uso Especial do Veículo",
         "es": "Uso Especial Del Vehículo",
         "it": "Uso Speciale Del Veicolo",
         "de": "Spezielle Fahrzeugnutzung",
@@ -3074,7 +3122,7 @@ export const SCHEMA_VEHICLE_JSON = {
       "name": "vehicleTransmission",
       "title": {
         "en": "Vehicle Transmission",
-        "pt": "Transmissão Do Veículo",
+        "pt": "Transmissão do Veículo",
         "es": "Transmisión Del Vehículo",
         "it": "Trasmissione Del Veicolo",
         "de": "Fahrzeuggetriebe",
@@ -3112,6 +3160,9 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
     "de": "Bus oder Reisebus",
     "fr": "Bus ou Car"
   },
+  "description": {
+    "pt": "Autocarro ou veículo rodoviário de grande porte destinado ao transporte coletivo de passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3119,7 +3170,12 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3129,7 +3185,7 @@ export const SCHEMA_BUS_OR_COACH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3222,6 +3278,9 @@ export const SCHEMA_CAR_JSON = {
     "de": "Auto",
     "fr": "Voiture"
   },
+  "description": {
+    "pt": "Automóvel ligeiro de passageiros com motor próprio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3229,7 +3288,12 @@ export const SCHEMA_CAR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3239,7 +3303,7 @@ export const SCHEMA_CAR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3332,6 +3396,9 @@ export const SCHEMA_MOTORCYCLE_JSON = {
     "de": "Motorrad",
     "fr": "Moto"
   },
+  "description": {
+    "pt": "Veículo motorizado de duas rodas concebido para transporte pessoal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3339,7 +3406,12 @@ export const SCHEMA_MOTORCYCLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3349,7 +3421,7 @@ export const SCHEMA_MOTORCYCLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3394,6 +3466,9 @@ export const SCHEMA_MOTORIZED_BICYCLE_JSON = {
     "de": "Motorisiertes Fahrrad",
     "fr": "Vélo Motorisé"
   },
+  "description": {
+    "pt": "Bicicleta equipada com motor auxiliar de propulsão."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3401,7 +3476,12 @@ export const SCHEMA_MOTORIZED_BICYCLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3411,7 +3491,7 @@ export const SCHEMA_MOTORIZED_BICYCLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

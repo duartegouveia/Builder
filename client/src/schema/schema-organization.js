@@ -18,6 +18,9 @@ export const SCHEMA_ORGANIZATION_JSON = {
     "de": "Organisation",
     "fr": "Organisation"
   },
+  "description": {
+    "pt": "Uma organização, como uma empresa, escola, ONG, clube, instituição ou entidade coletiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -405,7 +413,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "taxID",
       "title": {
         "en": "Tax I D",
-        "pt": "ID de imposto",
+        "pt": "ID de Imposto",
         "es": "ID de impuestos",
         "it": "ID fiscale",
         "de": "Steuer-ID",
@@ -476,7 +484,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "nonprofitStatus",
       "title": {
         "en": "Nonprofit Status",
-        "pt": "Status de organização sem fins lucrativos",
+        "pt": "Status de Organização sem Fins Lucrativos",
         "es": "Estatus de organización sin fines de lucro",
         "it": "Stato di non profit",
         "de": "Gemeinnützigkeitsstatus",
@@ -746,7 +754,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "legalAddress",
       "title": {
         "en": "Legal Address",
-        "pt": "Endereço legal",
+        "pt": "Endereço Legal",
         "es": "Dirección legal",
         "it": "Indirizzo legale",
         "de": "Rechtsanschrift",
@@ -1086,7 +1094,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "memberOf",
       "title": {
         "en": "Member Of",
-        "pt": "Membro De",
+        "pt": "Membro de",
         "es": "Miembro De",
         "it": "Membro Di",
         "de": "Mitglied Von",
@@ -1321,7 +1329,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "diversityPolicy",
       "title": {
         "en": "Diversity Policy",
-        "pt": "Política de diversidade",
+        "pt": "Política de Diversidade",
         "es": "Política de diversidad",
         "it": "Politica sulla diversità",
         "de": "Diversitätspolitik",
@@ -1626,7 +1634,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "hasShippingService",
       "title": {
         "en": "Has Shipping Service",
-        "pt": "Tem serviço de envio",
+        "pt": "Tem Serviço de Envio",
         "es": "Tiene servicio de envío",
         "it": "Ha servizio di spedizione",
         "de": "Hat Versandservice",
@@ -1756,7 +1764,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "ownershipFundingInfo",
       "title": {
         "en": "Ownership Funding Info",
-        "pt": "Informações de propriedade e financiamento",
+        "pt": "Informações de Propriedade e Financiamento",
         "es": "Información de propiedad y financiación",
         "it": "Informazioni sulla proprietà e sul finanziamento",
         "de": "Informationen zu Eigentum und Finanzierung",
@@ -1785,7 +1793,7 @@ export const SCHEMA_ORGANIZATION_JSON = {
       "name": "publishingPrinciples",
       "title": {
         "en": "Publishing Principles",
-        "pt": "Princípios de publicação",
+        "pt": "Princípios de Publicação",
         "es": "Principios de publicación",
         "it": "Principi di pubblicazione",
         "de": "Veröffentlichungsprinzipien",
@@ -1953,6 +1961,9 @@ export const SCHEMA_AIRLINE_JSON = {
     "de": "Fluggesellschaft",
     "fr": "Compagnie Aérienne"
   },
+  "description": {
+    "pt": "Organização que opera serviços comerciais de transporte aéreo de passageiros ou carga."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1960,7 +1971,12 @@ export const SCHEMA_AIRLINE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1970,7 +1986,7 @@ export const SCHEMA_AIRLINE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2062,6 +2078,9 @@ export const SCHEMA_CONSORTIUM_JSON = {
     "de": "Konsortium",
     "fr": "Consortium"
   },
+  "description": {
+    "pt": "Associação ou consórcio de organizações que colaboram para atingir objetivos comuns."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2069,7 +2088,12 @@ export const SCHEMA_CONSORTIUM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2079,7 +2103,7 @@ export const SCHEMA_CONSORTIUM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2124,6 +2148,9 @@ export const SCHEMA_COOPERATIVE_JSON = {
     "de": "Genossenschaft",
     "fr": "Coopérative"
   },
+  "description": {
+    "pt": "Organização autónoma gerida coletivamente pelos seus membros para benefício mútuo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2131,7 +2158,12 @@ export const SCHEMA_COOPERATIVE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2141,7 +2173,7 @@ export const SCHEMA_COOPERATIVE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2186,6 +2218,9 @@ export const SCHEMA_CORPORATION_JSON = {
     "de": "Unternehmen",
     "fr": "Corporation"
   },
+  "description": {
+    "pt": "Empresa ou sociedade comercial constituída como entidade jurídica própria."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2193,7 +2228,12 @@ export const SCHEMA_CORPORATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2203,7 +2243,7 @@ export const SCHEMA_CORPORATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2270,6 +2310,9 @@ export const SCHEMA_EDUCATIONAL_ORGANIZATION_JSON = {
     "de": "Bildungsorganisation",
     "fr": "Organisation Éducative"
   },
+  "description": {
+    "pt": "Instituição ou organização dedicada ao ensino, formação ou educação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2277,7 +2320,12 @@ export const SCHEMA_EDUCATIONAL_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2287,7 +2335,7 @@ export const SCHEMA_EDUCATIONAL_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2420,6 +2468,9 @@ export const SCHEMA_COLLEGE_OR_UNIVERSITY_JSON = {
     "de": "College oder Universität",
     "fr": "Collège ou Université"
   },
+  "description": {
+    "pt": "Instituição de ensino superior, faculdade ou universidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2427,7 +2478,12 @@ export const SCHEMA_COLLEGE_OR_UNIVERSITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2437,7 +2493,7 @@ export const SCHEMA_COLLEGE_OR_UNIVERSITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2482,6 +2538,9 @@ export const SCHEMA_ELEMENTARY_SCHOOL_JSON = {
     "de": "Grundschule",
     "fr": "École Primaire"
   },
+  "description": {
+    "pt": "Escola de ensino primário ou primeiro ciclo do ensino básico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2489,7 +2548,12 @@ export const SCHEMA_ELEMENTARY_SCHOOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2499,7 +2563,7 @@ export const SCHEMA_ELEMENTARY_SCHOOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2544,6 +2608,9 @@ export const SCHEMA_HIGH_SCHOOL_JSON = {
     "de": "Gymnasium",
     "fr": "Lycée"
   },
+  "description": {
+    "pt": "Escola de ensino secundário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2551,7 +2618,12 @@ export const SCHEMA_HIGH_SCHOOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2561,7 +2633,7 @@ export const SCHEMA_HIGH_SCHOOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2606,6 +2678,9 @@ export const SCHEMA_MIDDLE_SCHOOL_JSON = {
     "de": "Mittelschule",
     "fr": "Collège"
   },
+  "description": {
+    "pt": "Escola correspondente ao ensino básico intermédio (2.º e 3.º ciclos)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2613,7 +2688,12 @@ export const SCHEMA_MIDDLE_SCHOOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2623,7 +2703,7 @@ export const SCHEMA_MIDDLE_SCHOOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2668,6 +2748,9 @@ export const SCHEMA_PRESCHOOL_JSON = {
     "de": "Vorschule",
     "fr": "École Maternelle"
   },
+  "description": {
+    "pt": "Instituição de ensino pré-escolar ou jardim de infância."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2675,7 +2758,12 @@ export const SCHEMA_PRESCHOOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2685,7 +2773,7 @@ export const SCHEMA_PRESCHOOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2730,6 +2818,9 @@ export const SCHEMA_SCHOOL_JSON = {
     "de": "Schule",
     "fr": "École"
   },
+  "description": {
+    "pt": "Estabelecimento de ensino dedicado à educação de alunos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2737,7 +2828,12 @@ export const SCHEMA_SCHOOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2747,7 +2843,7 @@ export const SCHEMA_SCHOOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2792,6 +2888,9 @@ export const SCHEMA_FUNDING_SCHEME_JSON = {
     "de": "Finanzierungsplan",
     "fr": "Régime de Financement"
   },
+  "description": {
+    "pt": "Programa ou esquema estruturado que disponibiliza financiamento e bolsas a projetos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2799,7 +2898,12 @@ export const SCHEMA_FUNDING_SCHEME_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2809,7 +2913,7 @@ export const SCHEMA_FUNDING_SCHEME_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2854,6 +2958,9 @@ export const SCHEMA_GOVERNMENT_ORGANIZATION_JSON = {
     "de": "Regierungsorganisation",
     "fr": "Organisation Gouvernementale"
   },
+  "description": {
+    "pt": "Organização, ministério, agência ou organismo pertencente ao setor público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2861,7 +2968,12 @@ export const SCHEMA_GOVERNMENT_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2871,7 +2983,7 @@ export const SCHEMA_GOVERNMENT_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2916,6 +3028,9 @@ export const SCHEMA_LIBRARY_SYSTEM_JSON = {
     "de": "Bibliothekssystem",
     "fr": "Système de Bibliothèque"
   },
+  "description": {
+    "pt": "Rede ou sistema integrado que coordena múltiplas bibliotecas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2923,7 +3038,12 @@ export const SCHEMA_LIBRARY_SYSTEM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2933,7 +3053,7 @@ export const SCHEMA_LIBRARY_SYSTEM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2978,6 +3098,9 @@ export const SCHEMA_LOCAL_BUSINESS_JSON = {
     "de": "Lokales Geschäft",
     "fr": "Commerce Local"
   },
+  "description": {
+    "pt": "Negócio ou sucursal comercial com presença física num local específico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2985,7 +3108,12 @@ export const SCHEMA_LOCAL_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2995,7 +3123,7 @@ export const SCHEMA_LOCAL_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3281,6 +3409,9 @@ export const SCHEMA_ANIMAL_SHELTER_JSON = {
     "de": "Tierheim",
     "fr": "Refuge pour Animaux"
   },
+  "description": {
+    "pt": "Instituição dedicada ao acolhimento, cuidado e adoção de animais abandonados ou resgatados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3288,7 +3419,12 @@ export const SCHEMA_ANIMAL_SHELTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3298,7 +3434,7 @@ export const SCHEMA_ANIMAL_SHELTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3343,6 +3479,9 @@ export const SCHEMA_ARCHIVE_ORGANIZATION_JSON = {
     "de": "Archivorganisation",
     "fr": "Organisation d'Archives"
   },
+  "description": {
+    "pt": "Organização ou instituição que preserva e disponibiliza acervos documentais e históricos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3350,7 +3489,12 @@ export const SCHEMA_ARCHIVE_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3360,7 +3504,7 @@ export const SCHEMA_ARCHIVE_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3437,6 +3581,9 @@ export const SCHEMA_AUTOMOTIVE_BUSINESS_JSON = {
     "de": "Automobilgeschäft",
     "fr": "Affaires Automobiles"
   },
+  "description": {
+    "pt": "Negócio local relacionado com venda, aluguer, manutenção ou serviços para automóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3444,7 +3591,12 @@ export const SCHEMA_AUTOMOTIVE_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3454,7 +3606,7 @@ export const SCHEMA_AUTOMOTIVE_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3563,6 +3715,9 @@ export const SCHEMA_AUTO_BODY_SHOP_JSON = {
     "de": "Karosseriewerkstatt",
     "fr": "Atelier de Carrosserie"
   },
+  "description": {
+    "pt": "Oficina especializada na reparação e pintura de carroçarias de automóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3570,7 +3725,12 @@ export const SCHEMA_AUTO_BODY_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3580,7 +3740,7 @@ export const SCHEMA_AUTO_BODY_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3625,6 +3785,9 @@ export const SCHEMA_AUTO_DEALER_JSON = {
     "de": "Autohändler",
     "fr": "Concessionnaire Automobile"
   },
+  "description": {
+    "pt": "Concessionário dedicado à venda de automóveis novos ou usados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3632,7 +3795,12 @@ export const SCHEMA_AUTO_DEALER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3642,7 +3810,7 @@ export const SCHEMA_AUTO_DEALER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3687,6 +3855,9 @@ export const SCHEMA_AUTO_PARTS_STORE_JSON = {
     "de": "Ersatzteilgeschäft für Autos",
     "fr": "Magasin de Pièces Automobiles"
   },
+  "description": {
+    "pt": "Loja especializada na venda de peças e acessórios para veículos automóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3694,7 +3865,12 @@ export const SCHEMA_AUTO_PARTS_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3704,7 +3880,7 @@ export const SCHEMA_AUTO_PARTS_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3753,6 +3929,9 @@ export const SCHEMA_AUTO_RENTAL_JSON = {
     "de": "Autovermietung",
     "fr": "Location de Voitures"
   },
+  "description": {
+    "pt": "Empresa de aluguer de veículos automóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3760,7 +3939,12 @@ export const SCHEMA_AUTO_RENTAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3770,7 +3954,7 @@ export const SCHEMA_AUTO_RENTAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3815,6 +3999,9 @@ export const SCHEMA_AUTO_REPAIR_JSON = {
     "de": "Autoreparatur",
     "fr": "Réparation Automobile"
   },
+  "description": {
+    "pt": "Oficina mecânica especializada na reparação e manutenção de automóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3822,7 +4009,12 @@ export const SCHEMA_AUTO_REPAIR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3832,7 +4024,7 @@ export const SCHEMA_AUTO_REPAIR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3877,6 +4069,9 @@ export const SCHEMA_AUTO_WASH_JSON = {
     "de": "Autowäsche",
     "fr": "Lavage Automobile"
   },
+  "description": {
+    "pt": "Estabelecimento dedicado à lavagem e limpeza de veículos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3884,7 +4079,12 @@ export const SCHEMA_AUTO_WASH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3894,7 +4094,7 @@ export const SCHEMA_AUTO_WASH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3939,6 +4139,9 @@ export const SCHEMA_GAS_STATION_JSON = {
     "de": "Tankstelle",
     "fr": "Station-Service"
   },
+  "description": {
+    "pt": "Posto de abastecimento de combustíveis e serviços rodoviários."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3946,7 +4149,12 @@ export const SCHEMA_GAS_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3956,7 +4164,7 @@ export const SCHEMA_GAS_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4001,6 +4209,9 @@ export const SCHEMA_MOTORCYCLE_DEALER_JSON = {
     "de": "Motorradhändler",
     "fr": "Concessionnaire de Motocyclettes"
   },
+  "description": {
+    "pt": "Concessionário dedicado à venda de motociclos e acessórios."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4008,7 +4219,12 @@ export const SCHEMA_MOTORCYCLE_DEALER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4018,7 +4234,7 @@ export const SCHEMA_MOTORCYCLE_DEALER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4063,6 +4279,9 @@ export const SCHEMA_MOTORCYCLE_REPAIR_JSON = {
     "de": "Motorradreparatur",
     "fr": "Réparation de Motocyclettes"
   },
+  "description": {
+    "pt": "Oficina especializada na reparação e manutenção de motociclos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4070,7 +4289,12 @@ export const SCHEMA_MOTORCYCLE_REPAIR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4080,7 +4304,7 @@ export const SCHEMA_MOTORCYCLE_REPAIR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4125,6 +4349,9 @@ export const SCHEMA_CHILD_CARE_JSON = {
     "de": "Kinderbetreuung",
     "fr": "Garde d'Enfants"
   },
+  "description": {
+    "pt": "Serviço ou instituição dedicada ao cuidado e acompanhamento diário de crianças."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4132,7 +4359,12 @@ export const SCHEMA_CHILD_CARE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4142,7 +4374,7 @@ export const SCHEMA_CHILD_CARE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4187,6 +4419,9 @@ export const SCHEMA_DENTIST_JSON = {
     "de": "Zahnarzt",
     "fr": "Dentiste"
   },
+  "description": {
+    "pt": "Profissional ou clínica de medicina dentária."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4194,7 +4429,12 @@ export const SCHEMA_DENTIST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4204,7 +4444,7 @@ export const SCHEMA_DENTIST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4257,6 +4497,9 @@ export const SCHEMA_DRY_CLEANING_OR_LAUNDRY_JSON = {
     "de": "Chemische Reinigung oder Wäscherei",
     "fr": "Nettoyage à Sec ou Blanchisserie"
   },
+  "description": {
+    "pt": "Estabelecimento de lavandaria ou limpeza a seco de vestuário e têxteis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4264,7 +4507,12 @@ export const SCHEMA_DRY_CLEANING_OR_LAUNDRY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4274,7 +4522,7 @@ export const SCHEMA_DRY_CLEANING_OR_LAUNDRY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4319,6 +4567,9 @@ export const SCHEMA_EMERGENCY_SERVICE_JSON = {
     "de": "Notdienst",
     "fr": "Service d'Urgence"
   },
+  "description": {
+    "pt": "Serviço público ou local de resposta a situações de emergência, como bombeiros, polícia ou hospital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4326,7 +4577,12 @@ export const SCHEMA_EMERGENCY_SERVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4336,7 +4592,7 @@ export const SCHEMA_EMERGENCY_SERVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4421,6 +4677,9 @@ export const SCHEMA_FIRE_STATION_JSON = {
     "de": "Feuerwache",
     "fr": "Caserne de Pompiers"
   },
+  "description": {
+    "pt": "Quartel ou estação de bombeiros equipada para combate a incêndios e socorro."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4428,7 +4687,12 @@ export const SCHEMA_FIRE_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4438,7 +4702,7 @@ export const SCHEMA_FIRE_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4487,6 +4751,9 @@ export const SCHEMA_HOSPITAL_JSON = {
     "de": "Krankenhaus",
     "fr": "Hôpital"
   },
+  "description": {
+    "pt": "Instituição de saúde equipada para internamento, urgências, cirurgias e cuidados médicos especializados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4494,7 +4761,12 @@ export const SCHEMA_HOSPITAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4504,7 +4776,7 @@ export const SCHEMA_HOSPITAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4639,6 +4911,9 @@ export const SCHEMA_POLICE_STATION_JSON = {
     "de": "Polizeistation",
     "fr": "Poste de Police"
   },
+  "description": {
+    "pt": "Esquadra ou posto policial responsável pela segurança pública e aplicação da lei."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4646,7 +4921,12 @@ export const SCHEMA_POLICE_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4656,7 +4936,7 @@ export const SCHEMA_POLICE_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4705,6 +4985,9 @@ export const SCHEMA_EMPLOYMENT_AGENCY_JSON = {
     "de": "Arbeitsagentur",
     "fr": "Agence pour l'Emploi"
   },
+  "description": {
+    "pt": "Agência especializada no recrutamento, seleção e colocação profissional."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4712,7 +4995,12 @@ export const SCHEMA_EMPLOYMENT_AGENCY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4722,7 +5010,7 @@ export const SCHEMA_EMPLOYMENT_AGENCY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4767,6 +5055,9 @@ export const SCHEMA_ENTERTAINMENT_BUSINESS_JSON = {
     "de": "Unterhaltungsgeschäft",
     "fr": "Entreprise de Divertissement"
   },
+  "description": {
+    "pt": "Negócio local dedicado a atividades de lazer, espetáculos e entretenimento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4774,7 +5065,12 @@ export const SCHEMA_ENTERTAINMENT_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4784,7 +5080,7 @@ export const SCHEMA_ENTERTAINMENT_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4885,6 +5181,9 @@ export const SCHEMA_ADULT_ENTERTAINMENT_JSON = {
     "de": "Erwachsenenunterhaltung",
     "fr": "Divertissement pour Adultes"
   },
+  "description": {
+    "pt": "Estabelecimento ou negócio de entretenimento destinado exclusivamente a adultos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4892,7 +5191,12 @@ export const SCHEMA_ADULT_ENTERTAINMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4902,7 +5206,7 @@ export const SCHEMA_ADULT_ENTERTAINMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4947,6 +5251,9 @@ export const SCHEMA_AMUSEMENT_PARK_JSON = {
     "de": "Vergnügungspark",
     "fr": "Parc d'Attractions"
   },
+  "description": {
+    "pt": "Parque temático ou de diversões com atrações mecânicas, espetáculos e atividades de lazer."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4954,7 +5261,12 @@ export const SCHEMA_AMUSEMENT_PARK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4964,7 +5276,7 @@ export const SCHEMA_AMUSEMENT_PARK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5009,6 +5321,9 @@ export const SCHEMA_ART_GALLERY_JSON = {
     "de": "Kunstgalerie",
     "fr": "Galerie d'Art"
   },
+  "description": {
+    "pt": "Espaço comercial ou cultural dedicado à exposição e venda de obras de arte."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5016,7 +5331,12 @@ export const SCHEMA_ART_GALLERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5026,7 +5346,7 @@ export const SCHEMA_ART_GALLERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5071,6 +5391,9 @@ export const SCHEMA_CASINO_JSON = {
     "de": "Kasino",
     "fr": "Casino"
   },
+  "description": {
+    "pt": "Estabelecimento de entretenimento dedicado a jogos de fortuna ou azar."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5078,7 +5401,12 @@ export const SCHEMA_CASINO_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5088,7 +5416,7 @@ export const SCHEMA_CASINO_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5133,6 +5461,9 @@ export const SCHEMA_COMEDY_CLUB_JSON = {
     "de": "Comedy Club",
     "fr": "Club de Comédie"
   },
+  "description": {
+    "pt": "Clube ou sala dedicada a espetáculos de comédia ao vivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5140,7 +5471,12 @@ export const SCHEMA_COMEDY_CLUB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5150,7 +5486,7 @@ export const SCHEMA_COMEDY_CLUB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5195,6 +5531,9 @@ export const SCHEMA_MOVIE_THEATER_JSON = {
     "de": "Kino",
     "fr": "Cinéma"
   },
+  "description": {
+    "pt": "Sala ou complexo de cinema destinado à exibição comercial de filmes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5202,7 +5541,12 @@ export const SCHEMA_MOVIE_THEATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5212,7 +5556,7 @@ export const SCHEMA_MOVIE_THEATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5283,6 +5627,9 @@ export const SCHEMA_NIGHT_CLUB_JSON = {
     "de": "Nachtclub",
     "fr": "Boîte de Nuit"
   },
+  "description": {
+    "pt": "Discoteca ou clube noturno dedicado a música, dança e entretenimento noturno."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5290,7 +5637,12 @@ export const SCHEMA_NIGHT_CLUB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5300,7 +5652,7 @@ export const SCHEMA_NIGHT_CLUB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5345,6 +5697,9 @@ export const SCHEMA_FINANCIAL_SERVICE_JSON = {
     "de": "Finanzdienstleistung",
     "fr": "Service Financier"
   },
+  "description": {
+    "pt": "Negócio ou instituição que presta serviços financeiros, bancários ou de seguros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5352,7 +5707,12 @@ export const SCHEMA_FINANCIAL_SERVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5362,7 +5722,7 @@ export const SCHEMA_FINANCIAL_SERVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5439,7 +5799,7 @@ export const SCHEMA_FINANCIAL_SERVICE_JSON = {
       "name": "feesAndCommissionsSpecification",
       "title": {
         "en": "Fees And Commissions Specification",
-        "pt": "Especificação de taxas e comissões",
+        "pt": "Especificação de Taxas e Comissões",
         "es": "Especificación de tarifas y comisiones",
         "it": "Specifiche di commissioni e tariffe",
         "de": "Gebühren- und Provisionsspezifikation",
@@ -5474,6 +5834,9 @@ export const SCHEMA_ACCOUNTING_SERVICE_JSON = {
     "de": "Buchhaltungsservice",
     "fr": "Service Comptable"
   },
+  "description": {
+    "pt": "Serviço profissional de contabilidade, auditoria ou gestão fiscal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5481,7 +5844,12 @@ export const SCHEMA_ACCOUNTING_SERVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5491,7 +5859,7 @@ export const SCHEMA_ACCOUNTING_SERVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5536,6 +5904,9 @@ export const SCHEMA_AUTOMATED_TELLER_JSON = {
     "de": "Geldautomat",
     "fr": "Distributeur Automatique de Billets"
   },
+  "description": {
+    "pt": "Terminal bancário automático (caixa multibanco) para levantamentos, depósitos e operações financeiras."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5543,7 +5914,12 @@ export const SCHEMA_AUTOMATED_TELLER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5553,7 +5929,7 @@ export const SCHEMA_AUTOMATED_TELLER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5598,6 +5974,9 @@ export const SCHEMA_BANK_OR_CREDIT_UNION_JSON = {
     "de": "Bank oder Kreditgenossenschaft",
     "fr": "Banque ou Caisse de Crédit"
   },
+  "description": {
+    "pt": "Instituição financeira bancária ou cooperativa de crédito."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5605,7 +5984,12 @@ export const SCHEMA_BANK_OR_CREDIT_UNION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5615,7 +5999,7 @@ export const SCHEMA_BANK_OR_CREDIT_UNION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5660,6 +6044,9 @@ export const SCHEMA_INSURANCE_AGENCY_JSON = {
     "de": "Versicherungsagentur",
     "fr": "Agence d'Assurance"
   },
+  "description": {
+    "pt": "Agência ou mediadora especializada na comercialização e gestão de seguros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5667,7 +6054,12 @@ export const SCHEMA_INSURANCE_AGENCY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5677,7 +6069,7 @@ export const SCHEMA_INSURANCE_AGENCY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5722,6 +6114,9 @@ export const SCHEMA_FOOD_ESTABLISHMENT_JSON = {
     "de": "Lebensmittelbetrieb",
     "fr": "Établissement Alimentaire"
   },
+  "description": {
+    "pt": "Estabelecimento comercial dedicado à preparação ou venda de alimentos e bebidas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5729,7 +6124,12 @@ export const SCHEMA_FOOD_ESTABLISHMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5739,7 +6139,7 @@ export const SCHEMA_FOOD_ESTABLISHMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5946,6 +6346,9 @@ export const SCHEMA_BAKERY_JSON = {
     "de": "Bäckerei",
     "fr": "Boulangerie"
   },
+  "description": {
+    "pt": "Padaria ou pastelaria dedicada ao fabrico e venda de pão, bolos e produtos de panificação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5953,7 +6356,12 @@ export const SCHEMA_BAKERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5963,7 +6371,7 @@ export const SCHEMA_BAKERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6008,6 +6416,9 @@ export const SCHEMA_BAR_OR_PUB_JSON = {
     "de": "Bar oder Kneipe",
     "fr": "Bar ou Pub"
   },
+  "description": {
+    "pt": "Estabelecimento comercial dedicado principalmente ao serviço de bebidas e convívio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6015,7 +6426,12 @@ export const SCHEMA_BAR_OR_PUB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6025,7 +6441,7 @@ export const SCHEMA_BAR_OR_PUB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6070,6 +6486,9 @@ export const SCHEMA_BREWERY_JSON = {
     "de": "Brauerei",
     "fr": "Brasserie"
   },
+  "description": {
+    "pt": "Cervejaria dedicada à produção artesanal ou industrial e degustação de cerveja."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6077,7 +6496,12 @@ export const SCHEMA_BREWERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6087,7 +6511,7 @@ export const SCHEMA_BREWERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6132,6 +6556,9 @@ export const SCHEMA_CAFE_OR_COFFEE_SHOP_JSON = {
     "de": "Café oder Coffee Shop",
     "fr": "Café ou Salon de Thé"
   },
+  "description": {
+    "pt": "Café ou cafetaria onde são servidos cafés, bebidas quentes e refeições ligeiras."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6139,7 +6566,12 @@ export const SCHEMA_CAFE_OR_COFFEE_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6149,7 +6581,7 @@ export const SCHEMA_CAFE_OR_COFFEE_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6194,6 +6626,9 @@ export const SCHEMA_DISTILLERY_JSON = {
     "de": "Brennerei",
     "fr": "Distillerie"
   },
+  "description": {
+    "pt": "Destilaria dedicada à produção de bebidas espirituosas destiladas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6201,7 +6636,12 @@ export const SCHEMA_DISTILLERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6211,7 +6651,7 @@ export const SCHEMA_DISTILLERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6256,6 +6696,9 @@ export const SCHEMA_FAST_FOOD_RESTAURANT_JSON = {
     "de": "Fast-Food-Restaurant",
     "fr": "Restaurant Fast Food"
   },
+  "description": {
+    "pt": "Restaurante de refeições rápidas com serviço ágil."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6263,7 +6706,12 @@ export const SCHEMA_FAST_FOOD_RESTAURANT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6273,7 +6721,7 @@ export const SCHEMA_FAST_FOOD_RESTAURANT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6318,6 +6766,9 @@ export const SCHEMA_ICE_CREAM_SHOP_JSON = {
     "de": "Eisdiele",
     "fr": "Salon de Glaces"
   },
+  "description": {
+    "pt": "Gelataria especializada na venda de gelados e sobremesas frias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6325,7 +6776,12 @@ export const SCHEMA_ICE_CREAM_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6335,7 +6791,7 @@ export const SCHEMA_ICE_CREAM_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6380,6 +6836,9 @@ export const SCHEMA_RESTAURANT_JSON = {
     "de": "Restaurant",
     "fr": "Restaurant"
   },
+  "description": {
+    "pt": "Estabelecimento de restauração que prepara e serve refeições ao público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6387,7 +6846,12 @@ export const SCHEMA_RESTAURANT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6397,7 +6861,7 @@ export const SCHEMA_RESTAURANT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6442,6 +6906,9 @@ export const SCHEMA_WINERY_JSON = {
     "de": "Weingut",
     "fr": "Cave à Vin"
   },
+  "description": {
+    "pt": "Adega ou quinta vitivinícola dedicada à produção e degustação de vinhos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6449,7 +6916,12 @@ export const SCHEMA_WINERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6459,7 +6931,7 @@ export const SCHEMA_WINERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6504,6 +6976,9 @@ export const SCHEMA_GOVERNMENT_OFFICE_JSON = {
     "de": "Regierungsbüro",
     "fr": "Bureau du Gouvernement"
   },
+  "description": {
+    "pt": "Repartição pública ou balcão de atendimento de serviços governamentais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6511,7 +6986,12 @@ export const SCHEMA_GOVERNMENT_OFFICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6521,7 +7001,7 @@ export const SCHEMA_GOVERNMENT_OFFICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6598,6 +7078,9 @@ export const SCHEMA_POST_OFFICE_JSON = {
     "de": "Postamt",
     "fr": "Bureau de Poste"
   },
+  "description": {
+    "pt": "Estação de correios dedicada ao envio, receção e distribuição de correspondência e encomendas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6605,7 +7088,12 @@ export const SCHEMA_POST_OFFICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6615,7 +7103,7 @@ export const SCHEMA_POST_OFFICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6660,6 +7148,9 @@ export const SCHEMA_HEALTH_AND_BEAUTY_BUSINESS_JSON = {
     "de": "Gesundheits- und Schönheitsgeschäft",
     "fr": "Commerce de Santé et Beauté"
   },
+  "description": {
+    "pt": "Negócio local focado em cuidados pessoais, saúde, estética e bem-estar."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6667,7 +7158,12 @@ export const SCHEMA_HEALTH_AND_BEAUTY_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6677,7 +7173,7 @@ export const SCHEMA_HEALTH_AND_BEAUTY_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6774,6 +7270,9 @@ export const SCHEMA_BEAUTY_SALON_JSON = {
     "de": "Schönheitssalon",
     "fr": "Salon de Beauté"
   },
+  "description": {
+    "pt": "Salão de estética e beleza que oferece tratamentos faciais, corporais e de bem-estar."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6781,7 +7280,12 @@ export const SCHEMA_BEAUTY_SALON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6791,7 +7295,7 @@ export const SCHEMA_BEAUTY_SALON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6836,6 +7340,9 @@ export const SCHEMA_DAY_SPA_JSON = {
     "de": "Tages-Spa",
     "fr": "Spa de Jour"
   },
+  "description": {
+    "pt": "Estabelecimento de spa que oferece tratamentos de relaxamento e bem-estar sem alojamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6843,7 +7350,12 @@ export const SCHEMA_DAY_SPA_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6853,7 +7365,7 @@ export const SCHEMA_DAY_SPA_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6898,6 +7410,9 @@ export const SCHEMA_HAIR_SALON_JSON = {
     "de": "Friseursalon",
     "fr": "Salon de Coiffure"
   },
+  "description": {
+    "pt": "Salão de cabeleireiro dedicado a cortes, penteados e tratamentos capilares."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6905,7 +7420,12 @@ export const SCHEMA_HAIR_SALON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6915,7 +7435,7 @@ export const SCHEMA_HAIR_SALON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6960,6 +7480,9 @@ export const SCHEMA_HEALTH_CLUB_JSON = {
     "de": "Fitnessstudio",
     "fr": "Club de Santé"
   },
+  "description": {
+    "pt": "Clube de saúde e bem-estar com instalações desportivas, ginásio e serviços de relaxamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6967,7 +7490,12 @@ export const SCHEMA_HEALTH_CLUB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6977,7 +7505,7 @@ export const SCHEMA_HEALTH_CLUB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7026,6 +7554,9 @@ export const SCHEMA_NAIL_SALON_JSON = {
     "de": "Nagelstudio",
     "fr": "Salon de Manucure"
   },
+  "description": {
+    "pt": "Salão especializado em manicure, pedicure e cuidados de unhas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7033,7 +7564,12 @@ export const SCHEMA_NAIL_SALON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7043,7 +7579,7 @@ export const SCHEMA_NAIL_SALON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7088,6 +7624,9 @@ export const SCHEMA_TATTOO_PARLOR_JSON = {
     "de": "Tattoostudio",
     "fr": "Salon de Tatouage"
   },
+  "description": {
+    "pt": "Estúdio especializado na realização de tatuagens e arte corporal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7095,7 +7634,12 @@ export const SCHEMA_TATTOO_PARLOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7105,7 +7649,7 @@ export const SCHEMA_TATTOO_PARLOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7150,6 +7694,9 @@ export const SCHEMA_HOME_AND_CONSTRUCTION_BUSINESS_JSON = {
     "de": "Haus- und Baugeschäft",
     "fr": "Entreprise de Maison et Construction"
   },
+  "description": {
+    "pt": "Negócio local dedicado a construção, remodelação, manutenção e serviços domésticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7157,7 +7704,12 @@ export const SCHEMA_HOME_AND_CONSTRUCTION_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7167,7 +7719,7 @@ export const SCHEMA_HOME_AND_CONSTRUCTION_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7272,6 +7824,9 @@ export const SCHEMA_ELECTRICIAN_JSON = {
     "de": "Elektriker",
     "fr": "Électricien"
   },
+  "description": {
+    "pt": "Profissional ou empresa especializada em instalações e reparações elétricas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7279,7 +7834,12 @@ export const SCHEMA_ELECTRICIAN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7289,7 +7849,7 @@ export const SCHEMA_ELECTRICIAN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7334,6 +7894,9 @@ export const SCHEMA_GENERAL_CONTRACTOR_JSON = {
     "de": "Generalunternehmer",
     "fr": "Entrepreneur Général"
   },
+  "description": {
+    "pt": "Empreiteiro geral responsável pela execução e coordenação de obras de construção."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7341,7 +7904,12 @@ export const SCHEMA_GENERAL_CONTRACTOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7351,7 +7919,7 @@ export const SCHEMA_GENERAL_CONTRACTOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7396,6 +7964,9 @@ export const SCHEMA_HVAC_BUSINESS_JSON = {
     "de": "HVAC-Geschäft",
     "fr": "Entreprise de CVC"
   },
+  "description": {
+    "pt": "Empresa especializada em sistemas de aquecimento, ventilação e ar condicionado (AVAC)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7403,7 +7974,12 @@ export const SCHEMA_HVAC_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7413,7 +7989,7 @@ export const SCHEMA_HVAC_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7458,6 +8034,9 @@ export const SCHEMA_HOUSE_PAINTER_JSON = {
     "de": "Maler",
     "fr": "Peintre en Bâtiment"
   },
+  "description": {
+    "pt": "Profissional ou empresa especializada na pintura de edifícios e interiores."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7465,7 +8044,12 @@ export const SCHEMA_HOUSE_PAINTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7475,7 +8059,7 @@ export const SCHEMA_HOUSE_PAINTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7520,6 +8104,9 @@ export const SCHEMA_LOCKSMITH_JSON = {
     "de": "Schlüsseldienst",
     "fr": "Serrurier"
   },
+  "description": {
+    "pt": "Serralheiro ou especialista em fechaduras, chaves e sistemas de segurança."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7527,7 +8114,12 @@ export const SCHEMA_LOCKSMITH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7537,7 +8129,7 @@ export const SCHEMA_LOCKSMITH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7582,6 +8174,9 @@ export const SCHEMA_MOVING_COMPANY_JSON = {
     "de": "Umzugsunternehmen",
     "fr": "Entreprise de Déménagement"
   },
+  "description": {
+    "pt": "Empresa especializada em mudanças residenciais ou comerciais e transporte de mobiliário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7589,7 +8184,12 @@ export const SCHEMA_MOVING_COMPANY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7599,7 +8199,7 @@ export const SCHEMA_MOVING_COMPANY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7644,6 +8244,9 @@ export const SCHEMA_PLUMBER_JSON = {
     "de": "Klempner",
     "fr": "Plombier"
   },
+  "description": {
+    "pt": "Canalizador ou empresa especializada em instalações hidráulicas e saneamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7651,7 +8254,12 @@ export const SCHEMA_PLUMBER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7661,7 +8269,7 @@ export const SCHEMA_PLUMBER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7706,6 +8314,9 @@ export const SCHEMA_ROOFING_CONTRACTOR_JSON = {
     "de": "Dachdecker",
     "fr": "Entrepreneur en Toiture"
   },
+  "description": {
+    "pt": "Empresa ou empreiteiro especializado na construção e reparação de telhados e coberturas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7713,7 +8324,12 @@ export const SCHEMA_ROOFING_CONTRACTOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7723,7 +8339,7 @@ export const SCHEMA_ROOFING_CONTRACTOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7768,6 +8384,9 @@ export const SCHEMA_INTERNET_CAFE_JSON = {
     "de": "Internetcafé",
     "fr": "Cybercafé"
   },
+  "description": {
+    "pt": "Cibercafé que disponibiliza acesso público à Internet e computadores, frequentemente com serviço de cafetaria."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7775,7 +8394,12 @@ export const SCHEMA_INTERNET_CAFE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7785,7 +8409,7 @@ export const SCHEMA_INTERNET_CAFE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7830,6 +8454,9 @@ export const SCHEMA_LEGAL_SERVICE_JSON = {
     "de": "Rechtsdienstleistung",
     "fr": "Service Juridique"
   },
+  "description": {
+    "pt": "Negócio ou gabinete que presta serviços de aconselhamento e representação jurídica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7837,7 +8464,12 @@ export const SCHEMA_LEGAL_SERVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7847,7 +8479,7 @@ export const SCHEMA_LEGAL_SERVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7928,6 +8560,9 @@ export const SCHEMA_ATTORNEY_JSON = {
     "de": "Rechtsanwalt",
     "fr": "Avocat"
   },
+  "description": {
+    "pt": "Profissional ou escritório de advocacia que presta serviços jurídicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7935,7 +8570,12 @@ export const SCHEMA_ATTORNEY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7945,7 +8585,7 @@ export const SCHEMA_ATTORNEY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7990,6 +8630,9 @@ export const SCHEMA_NOTARY_JSON = {
     "de": "Notar",
     "fr": "Notaire"
   },
+  "description": {
+    "pt": "Cartório ou notário habilitado a autenticar documentos e atos jurídicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7997,7 +8640,12 @@ export const SCHEMA_NOTARY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8007,7 +8655,7 @@ export const SCHEMA_NOTARY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8052,6 +8700,9 @@ export const SCHEMA_LIBRARY_JSON = {
     "de": "Bibliothek",
     "fr": "Bibliothèque"
   },
+  "description": {
+    "pt": "Biblioteca que disponibiliza acesso a livros, publicações e recursos informativos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8059,7 +8710,12 @@ export const SCHEMA_LIBRARY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8069,7 +8725,7 @@ export const SCHEMA_LIBRARY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8114,6 +8770,9 @@ export const SCHEMA_LODGING_BUSINESS_JSON = {
     "de": "Beherbergungsbetrieb",
     "fr": "Hébergement"
   },
+  "description": {
+    "pt": "Negócio dedicado ao alojamento temporário de hóspedes e viajantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8121,7 +8780,12 @@ export const SCHEMA_LODGING_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8131,7 +8795,7 @@ export const SCHEMA_LODGING_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8428,6 +9092,9 @@ export const SCHEMA_BED_AND_BREAKFAST_JSON = {
     "de": "Bed & Breakfast",
     "fr": "Chambre d'Hôtes"
   },
+  "description": {
+    "pt": "Estabelecimento de alojamento de pequena dimensão que oferece dormida e pequeno-almoço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8435,7 +9102,12 @@ export const SCHEMA_BED_AND_BREAKFAST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8445,7 +9117,7 @@ export const SCHEMA_BED_AND_BREAKFAST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8490,6 +9162,9 @@ export const SCHEMA_CAMPGROUND_JSON = {
     "de": "Campingplatz",
     "fr": "Camping"
   },
+  "description": {
+    "pt": "Parque de campismo preparado para receber tendas, caravanas e campistas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8497,7 +9172,12 @@ export const SCHEMA_CAMPGROUND_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8507,7 +9187,7 @@ export const SCHEMA_CAMPGROUND_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8556,6 +9236,9 @@ export const SCHEMA_HOSTEL_JSON = {
     "de": "Hostel",
     "fr": "Auberge de Jeunesse"
   },
+  "description": {
+    "pt": "Albergue ou hostel que oferece alojamento económico, frequentemente com dormitórios partilhados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8563,7 +9246,12 @@ export const SCHEMA_HOSTEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8573,7 +9261,7 @@ export const SCHEMA_HOSTEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8618,6 +9306,9 @@ export const SCHEMA_HOTEL_JSON = {
     "de": "Hotel",
     "fr": "Hôtel"
   },
+  "description": {
+    "pt": "Estabelecimento hoteleiro que disponibiliza quartos e serviços de hospitalidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8625,7 +9316,12 @@ export const SCHEMA_HOTEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8635,7 +9331,7 @@ export const SCHEMA_HOTEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8680,6 +9376,9 @@ export const SCHEMA_MOTEL_JSON = {
     "de": "Motel",
     "fr": "Motel"
   },
+  "description": {
+    "pt": "Estabelecimento de alojamento rodoviário com acesso direto aos quartos a partir do estacionamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8687,7 +9386,12 @@ export const SCHEMA_MOTEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8697,7 +9401,7 @@ export const SCHEMA_MOTEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8742,6 +9446,9 @@ export const SCHEMA_RESORT_JSON = {
     "de": "Resort",
     "fr": "Centre de Vacances"
   },
+  "description": {
+    "pt": "Estância turística que combina alojamento com lazer, restauração e atividades recreativas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8749,7 +9456,12 @@ export const SCHEMA_RESORT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8759,7 +9471,7 @@ export const SCHEMA_RESORT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8836,6 +9548,9 @@ export const SCHEMA_SKI_RESORT_JSON = {
     "de": "Skigebiet",
     "fr": "Station de Ski"
   },
+  "description": {
+    "pt": "Estância de esqui equipada com pistas, teleféricos e alojamento para desportos de neve."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8843,7 +9558,12 @@ export const SCHEMA_SKI_RESORT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8853,7 +9573,7 @@ export const SCHEMA_SKI_RESORT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8902,6 +9622,9 @@ export const SCHEMA_VACATION_RENTAL_JSON = {
     "de": "Ferienwohnung",
     "fr": "Location de Vacances"
   },
+  "description": {
+    "pt": "Alojamento turístico de curta duração arrendado para férias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8909,7 +9632,12 @@ export const SCHEMA_VACATION_RENTAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8919,7 +9647,7 @@ export const SCHEMA_VACATION_RENTAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8964,6 +9692,9 @@ export const SCHEMA_MEDICAL_BUSINESS_JSON = {
     "de": "Medizinisches Geschäft",
     "fr": "Entreprise Médicale"
   },
+  "description": {
+    "pt": "Negócio local que presta serviços médicos ou de cuidados de saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8971,7 +9702,12 @@ export const SCHEMA_MEDICAL_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8981,7 +9717,7 @@ export const SCHEMA_MEDICAL_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9074,6 +9810,9 @@ export const SCHEMA_MEDICAL_CLINIC_JSON = {
     "de": "Medizinische Klinik",
     "fr": "Clinique Médicale"
   },
+  "description": {
+    "pt": "Clínica médica equipada para consultas, exames e cuidados ambulatórios."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9081,7 +9820,12 @@ export const SCHEMA_MEDICAL_CLINIC_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9091,7 +9835,7 @@ export const SCHEMA_MEDICAL_CLINIC_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9226,6 +9970,9 @@ export const SCHEMA_COVID_TESTING_FACILITY_JSON = {
     "de": "COVID-Testeinrichtung",
     "fr": "Installation de test COVID"
   },
+  "description": {
+    "pt": "Instalação médica destinada à realização de testes de diagnóstico da COVID-19."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9233,7 +9980,12 @@ export const SCHEMA_COVID_TESTING_FACILITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9243,7 +9995,7 @@ export const SCHEMA_COVID_TESTING_FACILITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9282,11 +10034,14 @@ export const SCHEMA_OPTICIAN_JSON = {
   "name": "Optician",
   "title": {
     "en": "Optician",
-    "pt": "Óptico",
+    "pt": "Ótico",
     "es": "Óptico",
     "it": "Ottico",
     "de": "Optiker",
     "fr": "Opticien"
+  },
+  "description": {
+    "pt": "Estabelecimento ótico especializado em óculos graduados, lentes de contacto e cuidados visuais."
   },
   "columns": {
     "id": {
@@ -9295,7 +10050,12 @@ export const SCHEMA_OPTICIAN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9305,7 +10065,7 @@ export const SCHEMA_OPTICIAN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9350,6 +10110,9 @@ export const SCHEMA_PHARMACY_JSON = {
     "de": "Apotheke",
     "fr": "Pharmacie"
   },
+  "description": {
+    "pt": "Farmácia autorizada a dispensar medicamentos, produtos de saúde e aconselhamento farmacêutico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9357,7 +10120,12 @@ export const SCHEMA_PHARMACY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9367,7 +10135,7 @@ export const SCHEMA_PHARMACY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9416,6 +10184,9 @@ export const SCHEMA_PHYSICIAN_JSON = {
     "de": "Arzt",
     "fr": "Médecin"
   },
+  "description": {
+    "pt": "Profissional ou entidade médica habilitada a prestar cuidados clínicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9423,7 +10194,12 @@ export const SCHEMA_PHYSICIAN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9433,7 +10209,7 @@ export const SCHEMA_PHYSICIAN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9645,6 +10421,9 @@ export const SCHEMA_INDIVIDUAL_PHYSICIAN_JSON = {
     "de": "Einzelner Arzt",
     "fr": "Médecin individuel"
   },
+  "description": {
+    "pt": "Médico que exerce clínica individualmente fora de uma estrutura coletiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9652,7 +10431,12 @@ export const SCHEMA_INDIVIDUAL_PHYSICIAN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9662,7 +10446,7 @@ export const SCHEMA_INDIVIDUAL_PHYSICIAN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9732,6 +10516,9 @@ export const SCHEMA_PHYSICIANS_OFFICE_JSON = {
     "de": "Arztpraxis",
     "fr": "Cabinet médical"
   },
+  "description": {
+    "pt": "Consultório médico onde um ou mais médicos realizam atendimento clínico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9739,7 +10526,12 @@ export const SCHEMA_PHYSICIANS_OFFICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9749,7 +10541,7 @@ export const SCHEMA_PHYSICIANS_OFFICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9794,6 +10586,9 @@ export const SCHEMA_PROFESSIONAL_SERVICE_JSON = {
     "de": "Professioneller Service",
     "fr": "Service professionnel"
   },
+  "description": {
+    "pt": "Negócio local que presta serviços especializados de natureza técnica ou profissional."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9801,7 +10596,12 @@ export const SCHEMA_PROFESSIONAL_SERVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9811,7 +10611,7 @@ export const SCHEMA_PROFESSIONAL_SERVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9856,6 +10656,9 @@ export const SCHEMA_RADIO_STATION_JSON = {
     "de": "Radiosender",
     "fr": "Station de radio"
   },
+  "description": {
+    "pt": "Estação emissora dedicada à produção e difusão de programação radiofónica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9863,7 +10666,12 @@ export const SCHEMA_RADIO_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9873,7 +10681,7 @@ export const SCHEMA_RADIO_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9918,6 +10726,9 @@ export const SCHEMA_REAL_ESTATE_AGENT_JSON = {
     "de": "Immobilienmakler",
     "fr": "Agent immobilier"
   },
+  "description": {
+    "pt": "Agente ou agência imobiliária dedicada à compra, venda e arrendamento de imóveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9925,7 +10736,12 @@ export const SCHEMA_REAL_ESTATE_AGENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9935,7 +10751,7 @@ export const SCHEMA_REAL_ESTATE_AGENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9980,6 +10796,9 @@ export const SCHEMA_RECYCLING_CENTER_JSON = {
     "de": "Recyclinghof",
     "fr": "Centre de recyclage"
   },
+  "description": {
+    "pt": "Centro de recolha, triagem e encaminhamento de materiais recicláveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9987,7 +10806,12 @@ export const SCHEMA_RECYCLING_CENTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9997,7 +10821,7 @@ export const SCHEMA_RECYCLING_CENTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10042,6 +10866,9 @@ export const SCHEMA_SELF_STORAGE_JSON = {
     "de": "Self Storage",
     "fr": "Self-stockage"
   },
+  "description": {
+    "pt": "Instalação que disponibiliza espaços individuais de armazenamento em regime de autoarmazenamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10049,7 +10876,12 @@ export const SCHEMA_SELF_STORAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10059,7 +10891,7 @@ export const SCHEMA_SELF_STORAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10104,6 +10936,9 @@ export const SCHEMA_SHOPPING_CENTER_JSON = {
     "de": "Einkaufszentrum",
     "fr": "Centre Commercial"
   },
+  "description": {
+    "pt": "Centro comercial que reúne diversas lojas, restauração e serviços num mesmo espaço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10111,7 +10946,12 @@ export const SCHEMA_SHOPPING_CENTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10121,7 +10961,7 @@ export const SCHEMA_SHOPPING_CENTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10166,6 +11006,9 @@ export const SCHEMA_SPORTS_ACTIVITY_LOCATION_JSON = {
     "de": "Sportliche Aktivität Location",
     "fr": "Lieu d'Activité Sportive"
   },
+  "description": {
+    "pt": "Instalação ou local dedicado à prática de atividades e modalidades desportivas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10173,7 +11016,12 @@ export const SCHEMA_SPORTS_ACTIVITY_LOCATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10183,7 +11031,7 @@ export const SCHEMA_SPORTS_ACTIVITY_LOCATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10292,6 +11140,9 @@ export const SCHEMA_BOWLING_ALLEY_JSON = {
     "de": "Bowlingbahn",
     "fr": "Bowling"
   },
+  "description": {
+    "pt": "Estabelecimento equipado com pistas para a prática de bowling."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10299,7 +11150,12 @@ export const SCHEMA_BOWLING_ALLEY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10309,7 +11165,7 @@ export const SCHEMA_BOWLING_ALLEY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10354,6 +11210,9 @@ export const SCHEMA_EXERCISE_GYM_JSON = {
     "de": "Fitnessstudio",
     "fr": "Salle de Sport"
   },
+  "description": {
+    "pt": "Ginásio ou academia equipada para treino físico e musculação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10361,7 +11220,12 @@ export const SCHEMA_EXERCISE_GYM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10371,7 +11235,7 @@ export const SCHEMA_EXERCISE_GYM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10416,6 +11280,9 @@ export const SCHEMA_GOLF_COURSE_JSON = {
     "de": "Golfplatz",
     "fr": "Terrain de Golf"
   },
+  "description": {
+    "pt": "Campo equipado para a prática de golfe."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10423,7 +11290,12 @@ export const SCHEMA_GOLF_COURSE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10433,7 +11305,7 @@ export const SCHEMA_GOLF_COURSE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10478,6 +11350,9 @@ export const SCHEMA_PUBLIC_SWIMMING_POOL_JSON = {
     "de": "Öffentliches Schwimmbad",
     "fr": "Piscine Publique"
   },
+  "description": {
+    "pt": "Piscina aberta ao público para natação, lazer ou treino desportivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10485,7 +11360,12 @@ export const SCHEMA_PUBLIC_SWIMMING_POOL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10495,7 +11375,7 @@ export const SCHEMA_PUBLIC_SWIMMING_POOL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10540,6 +11420,9 @@ export const SCHEMA_SPORTS_CLUB_JSON = {
     "de": "Sportverein",
     "fr": "Club de Sport"
   },
+  "description": {
+    "pt": "Clube ou associação dedicada à prática, formação e competição desportiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10547,7 +11430,12 @@ export const SCHEMA_SPORTS_CLUB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10557,7 +11445,7 @@ export const SCHEMA_SPORTS_CLUB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10602,6 +11490,9 @@ export const SCHEMA_STADIUM_OR_ARENA_JSON = {
     "de": "Stadion oder Arena",
     "fr": "Stade ou Arène"
   },
+  "description": {
+    "pt": "Estádio ou arena construída para acolher grandes eventos desportivos ou espetáculos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10609,7 +11500,12 @@ export const SCHEMA_STADIUM_OR_ARENA_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10619,7 +11515,7 @@ export const SCHEMA_STADIUM_OR_ARENA_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10668,6 +11564,9 @@ export const SCHEMA_TENNIS_COMPLEX_JSON = {
     "de": "Tennisanlage",
     "fr": "Complexe de Tennis"
   },
+  "description": {
+    "pt": "Complexo desportivo equipado com vários campos para a prática de ténis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10675,7 +11574,12 @@ export const SCHEMA_TENNIS_COMPLEX_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10685,7 +11589,7 @@ export const SCHEMA_TENNIS_COMPLEX_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10730,6 +11634,9 @@ export const SCHEMA_STORE_JSON = {
     "de": "Geschäft",
     "fr": "Magasin"
   },
+  "description": {
+    "pt": "Estabelecimento comercial de venda a retalho de bens ao público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10737,7 +11644,12 @@ export const SCHEMA_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10747,7 +11659,7 @@ export const SCHEMA_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10940,6 +11852,9 @@ export const SCHEMA_BIKE_STORE_JSON = {
     "de": "Fahrradladen",
     "fr": "Magasin de Vélos"
   },
+  "description": {
+    "pt": "Loja especializada na venda e manutenção de bicicletas e acessórios."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10947,7 +11862,12 @@ export const SCHEMA_BIKE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10957,7 +11877,7 @@ export const SCHEMA_BIKE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11002,6 +11922,9 @@ export const SCHEMA_BOOK_STORE_JSON = {
     "de": "Buchhandlung",
     "fr": "Librairie"
   },
+  "description": {
+    "pt": "Livraria dedicada à venda de livros e publicações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11009,7 +11932,12 @@ export const SCHEMA_BOOK_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11019,7 +11947,7 @@ export const SCHEMA_BOOK_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11064,6 +11992,9 @@ export const SCHEMA_CLOTHING_STORE_JSON = {
     "de": "Bekleidungsgeschäft",
     "fr": "Magasin de Vêtements"
   },
+  "description": {
+    "pt": "Loja dedicada à venda de vestuário e acessórios de moda."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11071,7 +12002,12 @@ export const SCHEMA_CLOTHING_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11081,7 +12017,7 @@ export const SCHEMA_CLOTHING_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11126,6 +12062,9 @@ export const SCHEMA_COMPUTER_STORE_JSON = {
     "de": "Computerladen",
     "fr": "Magasin d'Informatique"
   },
+  "description": {
+    "pt": "Loja especializada na venda de computadores, componentes e equipamentos informáticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11133,7 +12072,12 @@ export const SCHEMA_COMPUTER_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11143,7 +12087,7 @@ export const SCHEMA_COMPUTER_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11188,6 +12132,9 @@ export const SCHEMA_CONVENIENCE_STORE_JSON = {
     "de": "Convenience Store",
     "fr": "Supérette"
   },
+  "description": {
+    "pt": "Loja de conveniência de proximidade com produtos essenciais e horário alargado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11195,7 +12142,12 @@ export const SCHEMA_CONVENIENCE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11205,7 +12157,7 @@ export const SCHEMA_CONVENIENCE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11250,6 +12202,9 @@ export const SCHEMA_DEPARTMENT_STORE_JSON = {
     "de": "Kaufhaus",
     "fr": "Grand Magasin"
   },
+  "description": {
+    "pt": "Grande armazém comercial organizado em vários departamentos de produtos distintos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11257,7 +12212,12 @@ export const SCHEMA_DEPARTMENT_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11267,7 +12227,7 @@ export const SCHEMA_DEPARTMENT_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11312,6 +12272,9 @@ export const SCHEMA_ELECTRONICS_STORE_JSON = {
     "de": "Elektronikfachgeschäft",
     "fr": "Magasin d'Électronique"
   },
+  "description": {
+    "pt": "Loja dedicada à venda de equipamentos eletrónicos de consumo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11319,7 +12282,12 @@ export const SCHEMA_ELECTRONICS_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11329,7 +12297,7 @@ export const SCHEMA_ELECTRONICS_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11374,6 +12342,9 @@ export const SCHEMA_FLORIST_JSON = {
     "de": "Blumenladen",
     "fr": "Fleuriste"
   },
+  "description": {
+    "pt": "Florista dedicada à venda de flores, arranjos florais e plantas ornamentais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11381,7 +12352,12 @@ export const SCHEMA_FLORIST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11391,7 +12367,7 @@ export const SCHEMA_FLORIST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11436,6 +12412,9 @@ export const SCHEMA_FURNITURE_STORE_JSON = {
     "de": "Möbelgeschäft",
     "fr": "Magasin de Meubles"
   },
+  "description": {
+    "pt": "Loja dedicada à venda de mobiliário e artigos de decoração."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11443,7 +12422,12 @@ export const SCHEMA_FURNITURE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11453,7 +12437,7 @@ export const SCHEMA_FURNITURE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11498,6 +12482,9 @@ export const SCHEMA_GARDEN_STORE_JSON = {
     "de": "Gartengeschäft",
     "fr": "Jardinerie"
   },
+  "description": {
+    "pt": "Loja ou centro de jardinagem que vende plantas, sementes e utensílios de jardim."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11505,7 +12492,12 @@ export const SCHEMA_GARDEN_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11515,7 +12507,7 @@ export const SCHEMA_GARDEN_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11560,6 +12552,9 @@ export const SCHEMA_GROCERY_STORE_JSON = {
     "de": "Lebensmittelgeschäft",
     "fr": "Épicerie"
   },
+  "description": {
+    "pt": "Mercearia ou supermercado dedicado à venda de produtos alimentares e de consumo diário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11567,7 +12562,12 @@ export const SCHEMA_GROCERY_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11577,7 +12577,7 @@ export const SCHEMA_GROCERY_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11622,6 +12622,9 @@ export const SCHEMA_HARDWARE_STORE_JSON = {
     "de": "Baumarkt",
     "fr": "Quincaillerie"
   },
+  "description": {
+    "pt": "Loja de ferragens, ferramentas e materiais de bricolage."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11629,7 +12632,12 @@ export const SCHEMA_HARDWARE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11639,7 +12647,7 @@ export const SCHEMA_HARDWARE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11684,6 +12692,9 @@ export const SCHEMA_HOBBY_SHOP_JSON = {
     "de": "Hobbyladen",
     "fr": "Magasin de Hobbies"
   },
+  "description": {
+    "pt": "Loja especializada em artigos para passatempos, modelismo, artesanato ou colecionismo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11691,7 +12702,12 @@ export const SCHEMA_HOBBY_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11701,7 +12717,7 @@ export const SCHEMA_HOBBY_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11746,6 +12762,9 @@ export const SCHEMA_HOME_GOODS_STORE_JSON = {
     "de": "Haushaltswarengeschäft",
     "fr": "Magasin d'Articles pour la Maison"
   },
+  "description": {
+    "pt": "Loja de artigos para o lar, utensílios domésticos e decoração."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11753,7 +12772,12 @@ export const SCHEMA_HOME_GOODS_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11763,7 +12787,7 @@ export const SCHEMA_HOME_GOODS_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11808,6 +12832,9 @@ export const SCHEMA_JEWELRY_STORE_JSON = {
     "de": "Juweliergeschäft",
     "fr": "Bijouterie"
   },
+  "description": {
+    "pt": "Joalharia ou ourivesaria dedicada à venda de joias, relógios e artigos preciosos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11815,7 +12842,12 @@ export const SCHEMA_JEWELRY_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11825,7 +12857,7 @@ export const SCHEMA_JEWELRY_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11870,6 +12902,9 @@ export const SCHEMA_LIQUOR_STORE_JSON = {
     "de": "Spirituosengeschäft",
     "fr": "Magasin d'Alcool"
   },
+  "description": {
+    "pt": "Garrafeira ou loja especializada na venda de bebidas alcoólicas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11877,7 +12912,12 @@ export const SCHEMA_LIQUOR_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11887,7 +12927,7 @@ export const SCHEMA_LIQUOR_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11932,6 +12972,9 @@ export const SCHEMA_MENS_CLOTHING_STORE_JSON = {
     "de": "Herrenbekleidungsgeschäft",
     "fr": "Magasin de Vêtements pour Hommes"
   },
+  "description": {
+    "pt": "Loja especializada em vestuário e acessórios masculinos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11939,7 +12982,12 @@ export const SCHEMA_MENS_CLOTHING_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11949,7 +12997,7 @@ export const SCHEMA_MENS_CLOTHING_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11994,6 +13042,9 @@ export const SCHEMA_MOBILE_PHONE_STORE_JSON = {
     "de": "Handyladen",
     "fr": "Magasin de Téléphones Portables"
   },
+  "description": {
+    "pt": "Loja especializada na venda de telemóveis, smartphones e acessórios móveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12001,7 +13052,12 @@ export const SCHEMA_MOBILE_PHONE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12011,7 +13067,7 @@ export const SCHEMA_MOBILE_PHONE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12056,6 +13112,9 @@ export const SCHEMA_MOVIE_RENTAL_STORE_JSON = {
     "de": "Videothek",
     "fr": "Magasin de Location de Films"
   },
+  "description": {
+    "pt": "Loja dedicada ao aluguer de filmes e suportes audiovisuais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12063,7 +13122,12 @@ export const SCHEMA_MOVIE_RENTAL_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12073,7 +13137,7 @@ export const SCHEMA_MOVIE_RENTAL_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12118,6 +13182,9 @@ export const SCHEMA_MUSIC_STORE_JSON = {
     "de": "Musikgeschäft",
     "fr": "Magasin de Musique"
   },
+  "description": {
+    "pt": "Loja especializada na venda de instrumentos musicais, partituras ou gravações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12125,7 +13192,12 @@ export const SCHEMA_MUSIC_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12135,7 +13207,7 @@ export const SCHEMA_MUSIC_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12180,6 +13252,9 @@ export const SCHEMA_OFFICE_EQUIPMENT_STORE_JSON = {
     "de": "Büroausrüstungsladen",
     "fr": "Magasin de Fournitures de Bureau"
   },
+  "description": {
+    "pt": "Loja especializada em mobiliário, papelaria e equipamento de escritório."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12187,7 +13262,12 @@ export const SCHEMA_OFFICE_EQUIPMENT_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12197,7 +13277,7 @@ export const SCHEMA_OFFICE_EQUIPMENT_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12242,6 +13322,9 @@ export const SCHEMA_OUTLET_STORE_JSON = {
     "de": "Outlet",
     "fr": "Magasin d'Usine"
   },
+  "description": {
+    "pt": "Loja outlet dedicada à venda de produtos de marca ou excedentes a preços reduzidos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12249,7 +13332,12 @@ export const SCHEMA_OUTLET_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12259,7 +13347,7 @@ export const SCHEMA_OUTLET_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12304,6 +13392,9 @@ export const SCHEMA_PAWN_SHOP_JSON = {
     "de": "Pfandhaus",
     "fr": "Prêteur sur Gages"
   },
+  "description": {
+    "pt": "Casa de penhores que concede empréstimos garantidos por bens ou comercializa artigos usados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12311,7 +13402,12 @@ export const SCHEMA_PAWN_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12321,7 +13417,7 @@ export const SCHEMA_PAWN_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12366,6 +13462,9 @@ export const SCHEMA_PET_STORE_JSON = {
     "de": "Tierhandlung",
     "fr": "Animalerie"
   },
+  "description": {
+    "pt": "Loja especializada em produtos, alimentos e acessórios para animais de estimação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12373,7 +13472,12 @@ export const SCHEMA_PET_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12383,7 +13487,7 @@ export const SCHEMA_PET_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12428,6 +13532,9 @@ export const SCHEMA_SHOE_STORE_JSON = {
     "de": "Schuhgeschäft",
     "fr": "Magasin de Chaussures"
   },
+  "description": {
+    "pt": "Sapataria dedicada à venda de calçado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12435,7 +13542,12 @@ export const SCHEMA_SHOE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12445,7 +13557,7 @@ export const SCHEMA_SHOE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12490,6 +13602,9 @@ export const SCHEMA_SPORTING_GOODS_STORE_JSON = {
     "de": "Sportgeschäft",
     "fr": "Magasin d'Articles de Sport"
   },
+  "description": {
+    "pt": "Loja especializada em equipamento, vestuário e artigos para prática desportiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12497,7 +13612,12 @@ export const SCHEMA_SPORTING_GOODS_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12507,7 +13627,7 @@ export const SCHEMA_SPORTING_GOODS_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12552,6 +13672,9 @@ export const SCHEMA_TIRE_SHOP_JSON = {
     "de": "Reifenhandel",
     "fr": "Magasin de Pneus"
   },
+  "description": {
+    "pt": "Oficina ou loja especializada na venda, montagem e reparação de pneus."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12559,7 +13682,12 @@ export const SCHEMA_TIRE_SHOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12569,7 +13697,7 @@ export const SCHEMA_TIRE_SHOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12614,6 +13742,9 @@ export const SCHEMA_TOY_STORE_JSON = {
     "de": "Spielzeugladen",
     "fr": "Magasin de Jouets"
   },
+  "description": {
+    "pt": "Loja especializada na venda de brinquedos e jogos infantis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12621,7 +13752,12 @@ export const SCHEMA_TOY_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12631,7 +13767,7 @@ export const SCHEMA_TOY_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12676,6 +13812,9 @@ export const SCHEMA_WHOLESALE_STORE_JSON = {
     "de": "Großhandel",
     "fr": "Grossiste"
   },
+  "description": {
+    "pt": "Estabelecimento grossista dedicado à venda de mercadorias em grandes quantidades."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12683,7 +13822,12 @@ export const SCHEMA_WHOLESALE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12693,7 +13837,7 @@ export const SCHEMA_WHOLESALE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12738,6 +13882,9 @@ export const SCHEMA_TELEVISION_STATION_JSON = {
     "de": "Fernsehsender",
     "fr": "Chaîne de Télévision"
   },
+  "description": {
+    "pt": "Estação emissora dedicada à produção e transmissão de programação televisiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12745,7 +13892,12 @@ export const SCHEMA_TELEVISION_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12755,7 +13907,7 @@ export const SCHEMA_TELEVISION_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12800,6 +13952,9 @@ export const SCHEMA_TOURIST_INFORMATION_CENTER_JSON = {
     "de": "Touristeninformation",
     "fr": "Office de Tourisme"
   },
+  "description": {
+    "pt": "Posto de turismo que fornece informações, mapas e apoio a visitantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12807,7 +13962,12 @@ export const SCHEMA_TOURIST_INFORMATION_CENTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12817,7 +13977,7 @@ export const SCHEMA_TOURIST_INFORMATION_CENTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12862,6 +14022,9 @@ export const SCHEMA_TRAVEL_AGENCY_JSON = {
     "de": "Reisebüro",
     "fr": "Agence de Voyages"
   },
+  "description": {
+    "pt": "Agência de viagens que organiza reservas, pacotes turísticos e deslocações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12869,7 +14032,12 @@ export const SCHEMA_TRAVEL_AGENCY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12879,7 +14047,7 @@ export const SCHEMA_TRAVEL_AGENCY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12924,6 +14092,9 @@ export const SCHEMA_MEDICAL_ORGANIZATION_JSON = {
     "de": "Medizinische Organisation",
     "fr": "Organisation Médicale"
   },
+  "description": {
+    "pt": "Organização dedicada à prestação de cuidados de saúde, investigação clínica ou serviços médicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12931,7 +14102,12 @@ export const SCHEMA_MEDICAL_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12941,7 +14117,7 @@ export const SCHEMA_MEDICAL_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13111,6 +14287,9 @@ export const SCHEMA_DIAGNOSTIC_LAB_JSON = {
     "de": "Diagnoselabor",
     "fr": "Laboratoire de Diagnostic"
   },
+  "description": {
+    "pt": "Laboratório clínico especializado na realização de análises e exames de diagnóstico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13118,7 +14297,12 @@ export const SCHEMA_DIAGNOSTIC_LAB_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13128,7 +14312,7 @@ export const SCHEMA_DIAGNOSTIC_LAB_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13198,6 +14382,9 @@ export const SCHEMA_VETERINARY_CARE_JSON = {
     "de": "Tierärztliche Versorgung",
     "fr": "Soins Vétérinaires"
   },
+  "description": {
+    "pt": "Clínica ou serviço dedicado aos cuidados médicos e saúde de animais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13205,7 +14392,12 @@ export const SCHEMA_VETERINARY_CARE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13215,7 +14407,7 @@ export const SCHEMA_VETERINARY_CARE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13260,6 +14452,9 @@ export const SCHEMA_NGO_JSON = {
     "de": "NGO",
     "fr": "ONG"
   },
+  "description": {
+    "pt": "Organização não governamental sem fins lucrativos que atua em causas sociais, humanitárias ou ambientais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13267,7 +14462,12 @@ export const SCHEMA_NGO_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13277,7 +14477,7 @@ export const SCHEMA_NGO_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13322,6 +14522,9 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
     "de": "Nachrichtenmedienorganisation",
     "fr": "Organisation de Médias d'Information"
   },
+  "description": {
+    "pt": "Organização jornalística ou órgão de comunicação social dedicado à produção de notícias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13329,7 +14532,12 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13339,7 +14547,7 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13424,7 +14632,7 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       "name": "diversityPolicy",
       "title": {
         "en": "Diversity Policy",
-        "pt": "Política de diversidade",
+        "pt": "Política de Diversidade",
         "es": "Política de diversidad",
         "it": "Politica sulla diversità",
         "de": "Diversitätspolitik",
@@ -13554,7 +14762,7 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       "name": "noBylinesPolicy",
       "title": {
         "en": "No Bylines Policy",
-        "pt": "Política sem assinatura",
+        "pt": "Política sem Assinatura",
         "es": "Política sin autor",
         "it": "Politica senza byline",
         "de": "Keine Autorenrichtlinie",
@@ -13581,7 +14789,7 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       "name": "ownershipFundingInfo",
       "title": {
         "en": "Ownership Funding Info",
-        "pt": "Informações de propriedade e financiamento",
+        "pt": "Informações de Propriedade e Financiamento",
         "es": "Información de propiedad y financiación",
         "it": "Informazioni sulla proprietà e sul finanziamento",
         "de": "Informationen zu Eigentum und Finanzierung",
@@ -13636,7 +14844,7 @@ export const SCHEMA_NEWS_MEDIA_ORGANIZATION_JSON = {
       "name": "verificationFactCheckingPolicy",
       "title": {
         "en": "Verification Fact Checking Policy",
-        "pt": "Política de verificação e verificação de fatos",
+        "pt": "Política de Verificação e Verificação de Fatos",
         "es": "Política de Verificación y Comprobación de Hechos",
         "it": "Politica di Verifica e Fact-Checking",
         "de": "Verifizierungs- und Faktenprüfungsrichtlinie",
@@ -13674,6 +14882,9 @@ export const SCHEMA_ONLINE_BUSINESS_JSON = {
     "de": "Online-Geschäft",
     "fr": "Entreprise en Ligne"
   },
+  "description": {
+    "pt": "Negócio que opera exclusivamente ou predominantemente através da Internet."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13681,7 +14892,12 @@ export const SCHEMA_ONLINE_BUSINESS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13691,7 +14907,7 @@ export const SCHEMA_ONLINE_BUSINESS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13768,6 +14984,9 @@ export const SCHEMA_ONLINE_STORE_JSON = {
     "de": "Online-Shop",
     "fr": "Boutique en Ligne"
   },
+  "description": {
+    "pt": "Loja virtual dedicada à venda de produtos ou serviços através da Internet."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13775,7 +14994,12 @@ export const SCHEMA_ONLINE_STORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13785,7 +15009,7 @@ export const SCHEMA_ONLINE_STORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13849,7 +15073,7 @@ export const SCHEMA_ONLINE_STORE_JSON = {
       "name": "isStoreOn",
       "title": {
         "en": "Is Store On",
-        "pt": "A loja está em",
+        "pt": "A Loja Está em",
         "es": "La tienda está en",
         "it": "Il negozio è su",
         "de": "Der Laden ist auf",
@@ -13887,6 +15111,9 @@ export const SCHEMA_ONLINE_MARKETPLACE_JSON = {
     "de": "Online-Marktplatz",
     "fr": "Place de Marché en Ligne"
   },
+  "description": {
+    "pt": "Plataforma digital de comércio eletrónico onde múltiplos vendedores oferecem produtos ou serviços."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13894,7 +15121,12 @@ export const SCHEMA_ONLINE_MARKETPLACE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13904,7 +15136,7 @@ export const SCHEMA_ONLINE_MARKETPLACE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13974,6 +15206,9 @@ export const SCHEMA_PERFORMING_GROUP_JSON = {
     "de": "Performancegruppe",
     "fr": "Troupe de Spectacle"
   },
+  "description": {
+    "pt": "Grupo artístico de artes performativas, como uma banda, companhia de teatro ou grupo de dança."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13981,7 +15216,12 @@ export const SCHEMA_PERFORMING_GROUP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13991,7 +15231,7 @@ export const SCHEMA_PERFORMING_GROUP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14076,6 +15316,9 @@ export const SCHEMA_DANCE_GROUP_JSON = {
     "de": "Tanzgruppe",
     "fr": "Groupe de Danse"
   },
+  "description": {
+    "pt": "Grupo artístico ou companhia dedicada à prática e apresentação de dança."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14083,7 +15326,12 @@ export const SCHEMA_DANCE_GROUP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14093,7 +15341,7 @@ export const SCHEMA_DANCE_GROUP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14138,6 +15386,9 @@ export const SCHEMA_MUSIC_GROUP_JSON = {
     "de": "Musikgruppe",
     "fr": "Groupe de Musique"
   },
+  "description": {
+    "pt": "Banda, orquestra ou grupo musical que cria e interpreta música."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14145,7 +15396,12 @@ export const SCHEMA_MUSIC_GROUP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14155,7 +15411,7 @@ export const SCHEMA_MUSIC_GROUP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14280,6 +15536,9 @@ export const SCHEMA_THEATER_GROUP_JSON = {
     "de": "Theatergruppe",
     "fr": "Troupe de Théâtre"
   },
+  "description": {
+    "pt": "Companhia ou grupo artístico dedicado à criação e apresentação de espetáculos teatrais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14287,7 +15546,12 @@ export const SCHEMA_THEATER_GROUP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14297,7 +15561,7 @@ export const SCHEMA_THEATER_GROUP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14342,6 +15606,9 @@ export const SCHEMA_POLITICAL_PARTY_JSON = {
     "de": "Politische Partei",
     "fr": "Parti Politique"
   },
+  "description": {
+    "pt": "Organização política constituída para participar na vida cívica e disputar eleições."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14349,7 +15616,12 @@ export const SCHEMA_POLITICAL_PARTY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14359,7 +15631,7 @@ export const SCHEMA_POLITICAL_PARTY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14404,6 +15676,9 @@ export const SCHEMA_PROJECT_JSON = {
     "de": "Projekt",
     "fr": "Projet"
   },
+  "description": {
+    "pt": "Iniciativa ou empreendimento coletivo estruturado com objetivos, recursos e duração definidos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14411,7 +15686,12 @@ export const SCHEMA_PROJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14421,7 +15701,7 @@ export const SCHEMA_PROJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14502,6 +15782,9 @@ export const SCHEMA_FUNDING_AGENCY_JSON = {
     "de": "Förderagentur",
     "fr": "Agence de Financement"
   },
+  "description": {
+    "pt": "Entidade ou agência que financia projetos de investigação, inovação ou desenvolvimento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14509,7 +15792,12 @@ export const SCHEMA_FUNDING_AGENCY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14519,7 +15807,7 @@ export const SCHEMA_FUNDING_AGENCY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14564,6 +15852,9 @@ export const SCHEMA_RESEARCH_PROJECT_JSON = {
     "de": "Forschungsprojekt",
     "fr": "Projet de Recherche"
   },
+  "description": {
+    "pt": "Projeto estruturado com o objetivo de conduzir investigação científica ou aplicada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14571,7 +15862,12 @@ export const SCHEMA_RESEARCH_PROJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14581,7 +15877,7 @@ export const SCHEMA_RESEARCH_PROJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14626,6 +15922,9 @@ export const SCHEMA_RESEARCH_ORGANIZATION_JSON = {
     "de": "Forschungsorganisation",
     "fr": "Organisme de Recherche"
   },
+  "description": {
+    "pt": "Organização ou instituto dedicado à investigação científica, tecnológica ou académica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14633,7 +15932,12 @@ export const SCHEMA_RESEARCH_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14643,7 +15947,7 @@ export const SCHEMA_RESEARCH_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14688,6 +15992,9 @@ export const SCHEMA_SEARCH_RESCUE_ORGANIZATION_JSON = {
     "de": "Such- und Rettungsorganisation",
     "fr": "Organisme de Recherche et de Sauvetage"
   },
+  "description": {
+    "pt": "Organização especializada em operações de busca, salvamento e resgate."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14695,7 +16002,12 @@ export const SCHEMA_SEARCH_RESCUE_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14705,7 +16017,7 @@ export const SCHEMA_SEARCH_RESCUE_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14750,6 +16062,9 @@ export const SCHEMA_SPORTS_ORGANIZATION_JSON = {
     "de": "Sportorganisation",
     "fr": "Organisation Sportive"
   },
+  "description": {
+    "pt": "Organização dedicada à gestão, promoção ou prática de desporto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14757,7 +16072,12 @@ export const SCHEMA_SPORTS_ORGANIZATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14767,7 +16087,7 @@ export const SCHEMA_SPORTS_ORGANIZATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14867,6 +16187,9 @@ export const SCHEMA_SPORTS_TEAM_JSON = {
     "de": "Sportteam",
     "fr": "Équipe Sportive"
   },
+  "description": {
+    "pt": "Equipa composta por atletas que competem em conjunto numa modalidade desportiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14874,7 +16197,12 @@ export const SCHEMA_SPORTS_TEAM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14884,7 +16212,7 @@ export const SCHEMA_SPORTS_TEAM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15005,6 +16333,9 @@ export const SCHEMA_WORKERS_UNION_JSON = {
     "de": "Arbeitergewerkschaft",
     "fr": "Syndicat de Travailleurs"
   },
+  "description": {
+    "pt": "Sindicato que representa e defende os direitos e interesses coletivos dos trabalhadores."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -15012,7 +16343,12 @@ export const SCHEMA_WORKERS_UNION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15022,7 +16358,7 @@ export const SCHEMA_WORKERS_UNION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

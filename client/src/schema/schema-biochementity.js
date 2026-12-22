@@ -18,6 +18,9 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
     "de": "Biochemische Entität",
     "fr": "Entité Biochimique"
   },
+  "description": {
+    "pt": "Qualquer entidade biológica, química ou bioquímica, como um gene, proteína, substância química ou molécula."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -175,7 +183,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "name": "isEncodedByBioChemEntity",
       "title": {
         "en": "Is Encoded By Bio Chem Entity",
-        "pt": "É Codificado Por Entidade Bioquímica",
+        "pt": "É Codificado por Entidade Bioquímica",
         "es": "Es Codificado Por Entidad Bioquímica",
         "it": "È Codificato da una Entità BioChimica",
         "de": "Wird von BioChemEntity kodiert",
@@ -400,7 +408,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "name": "isInvolvedInBiologicalProcess",
       "title": {
         "en": "Is Involved In Biological Process",
-        "pt": "Está Envolvido Em Processo Biológico",
+        "pt": "Está Envolvido em Processo Biológico",
         "es": "Está Involucrado en Proceso Biológico",
         "it": "È Coinvolto in Processi Biologici",
         "de": "Ist an Biologischem Prozess Beteiligt",
@@ -429,7 +437,7 @@ export const SCHEMA_BIO_CHEM_ENTITY_JSON = {
       "name": "isLocatedInSubcellularLocation",
       "title": {
         "en": "Is Located In Subcellular Location",
-        "pt": "Está Localizado Em Localização Subcelular",
+        "pt": "Está Localizado em Localização Subcelular",
         "es": "Está Ubicado en Ubicación Subcelular",
         "it": "Si Trova in Posizione Subcellulare",
         "de": "Ist in Subzellulärer Lokalisation",
@@ -500,6 +508,9 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
     "de": "Chemische Substanz",
     "fr": "Substance Chimique"
   },
+  "description": {
+    "pt": "Porção de matéria de composição química constante, caracterizada pelas suas propriedades físicas e componentes químicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -507,7 +518,12 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -517,7 +533,7 @@ export const SCHEMA_CHEMICAL_SUBSTANCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -634,6 +650,9 @@ export const SCHEMA_GENE_JSON = {
     "de": "Gen",
     "fr": "Gène"
   },
+  "description": {
+    "pt": "Unidade discreta de hereditariedade composta por uma sequência de nucleótidos que codifica um produto funcional."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -641,7 +660,12 @@ export const SCHEMA_GENE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -651,7 +675,7 @@ export const SCHEMA_GENE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -737,7 +761,7 @@ export const SCHEMA_GENE_JSON = {
       "name": "alternativeOf",
       "title": {
         "en": "Alternative Of",
-        "pt": "Alternativa De",
+        "pt": "Alternativa de",
         "es": "Alternativa De",
         "it": "Alternativa A",
         "de": "Alternative von",
@@ -762,7 +786,7 @@ export const SCHEMA_GENE_JSON = {
       "name": "expressedIn",
       "title": {
         "en": "Expressed In",
-        "pt": "Expresso Em",
+        "pt": "Expresso em",
         "es": "Expresado En",
         "it": "Espresso In",
         "de": "Ausgedrückt in",
@@ -805,6 +829,9 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
     "de": "Molekulare Entität",
     "fr": "Entité Moléculaire"
   },
+  "description": {
+    "pt": "Qualquer átomo, molécula, ião, complexo ou radical constitucional ou isotopicamente distinto e identificável como entidade separada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -812,7 +839,12 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -822,7 +854,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -854,7 +886,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "name": "inChI",
       "title": {
         "en": "In Ch I",
-        "pt": "In Ch I",
+        "pt": "InChI",
         "es": "In Ch I",
         "it": "In Ch I",
         "de": "In Ch I",
@@ -876,7 +908,7 @@ export const SCHEMA_MOLECULAR_ENTITY_JSON = {
       "name": "inChIKey",
       "title": {
         "en": "In Ch I Key",
-        "pt": "In Ch I Key",
+        "pt": "Chave InChI",
         "es": "In Ch I Key",
         "it": "In Ch I Key",
         "de": "In Ch I Key",
@@ -1079,6 +1111,9 @@ export const SCHEMA_PROTEIN_JSON = {
     "de": "Protein",
     "fr": "Protéine"
   },
+  "description": {
+    "pt": "Macromolécula biológica composta por uma ou mais cadeias de aminoácidos que desempenha funções estruturais ou bioquímicas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1086,7 +1121,12 @@ export const SCHEMA_PROTEIN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1096,7 +1136,7 @@ export const SCHEMA_PROTEIN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

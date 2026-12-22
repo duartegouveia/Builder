@@ -18,6 +18,9 @@ export const SCHEMA_ACTION_JSON = {
     "de": "Aktion",
     "fr": "Action"
   },
+  "description": {
+    "pt": "Ação realizada por um agente direto e eventuais participantes indiretos sobre um objeto, num determinado tempo e local."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -502,11 +510,14 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
   "name": "AchieveAction",
   "title": {
     "en": "Achieve Action",
-    "pt": "Ação de alcançar",
+    "pt": "Ação de Alcançar",
     "es": "Acción de lograr",
     "it": "Azione di raggiungere",
     "de": "Erfolgsaktion",
     "fr": "Action de réalisation"
+  },
+  "description": {
+    "pt": "Ato de concluir com êxito ou atingir um objetivo, resultado ou meta anterior."
   },
   "columns": {
     "id": {
@@ -515,7 +526,12 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -525,7 +541,7 @@ export const SCHEMA_ACHIEVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -604,11 +620,14 @@ export const SCHEMA_LOSE_ACTION_JSON = {
   "name": "LoseAction",
   "title": {
     "en": "Lose Action",
-    "pt": "Ação de perder",
+    "pt": "Ação de Perder",
     "es": "Acción de perder",
     "it": "Azione di perdere",
     "de": "Verlieraktion",
     "fr": "Action de perdre"
+  },
+  "description": {
+    "pt": "Ato de ser derrotado ou não alcançar a vitória numa competição ou desafio."
   },
   "columns": {
     "id": {
@@ -617,7 +636,12 @@ export const SCHEMA_LOSE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -627,7 +651,7 @@ export const SCHEMA_LOSE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -691,11 +715,14 @@ export const SCHEMA_TIE_ACTION_JSON = {
   "name": "TieAction",
   "title": {
     "en": "Tie Action",
-    "pt": "Ação de empatar",
+    "pt": "Ação de Empatar",
     "es": "Acción de empatar",
     "it": "Azione di pareggio",
     "de": "Unentschieden-Aktion",
     "fr": "Action de nul"
+  },
+  "description": {
+    "pt": "Ato de terminar uma competição ou jogo em empate."
   },
   "columns": {
     "id": {
@@ -704,7 +731,12 @@ export const SCHEMA_TIE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -714,7 +746,7 @@ export const SCHEMA_TIE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -753,11 +785,14 @@ export const SCHEMA_WIN_ACTION_JSON = {
   "name": "WinAction",
   "title": {
     "en": "Win Action",
-    "pt": "Ação de ganhar",
+    "pt": "Ação de Ganhar",
     "es": "Acción de ganar",
     "it": "Azione di vincere",
     "de": "Gewinnaktion",
     "fr": "Action de gagner"
+  },
+  "description": {
+    "pt": "Ato de alcançar a vitória ou conquistar o primeiro lugar numa competição."
   },
   "columns": {
     "id": {
@@ -766,7 +801,12 @@ export const SCHEMA_WIN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -776,7 +816,7 @@ export const SCHEMA_WIN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -840,11 +880,14 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
   "name": "AssessAction",
   "title": {
     "en": "Assess Action",
-    "pt": "Ação de avaliar",
+    "pt": "Ação de Avaliar",
     "es": "Acción de evaluar",
     "it": "Azione di valutare",
     "de": "Bewertungsaktion",
     "fr": "Action d'évaluation"
+  },
+  "description": {
+    "pt": "Ato de formar uma opinião, avaliação ou julgamento sobre um objeto ou situação."
   },
   "columns": {
     "id": {
@@ -853,7 +896,12 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -863,7 +911,7 @@ export const SCHEMA_ASSESS_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -946,11 +994,14 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
   "name": "ChooseAction",
   "title": {
     "en": "Choose Action",
-    "pt": "Ação de escolher",
+    "pt": "Ação de Escolher",
     "es": "Acción de elegir",
     "it": "Azione di scegliere",
     "de": "Auswahlaktion",
     "fr": "Action de choix"
+  },
+  "description": {
+    "pt": "Ato de expressar preferência ou selecionar uma opção entre várias alternativas."
   },
   "columns": {
     "id": {
@@ -959,7 +1010,12 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -969,7 +1025,7 @@ export const SCHEMA_CHOOSE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1066,11 +1122,14 @@ export const SCHEMA_VOTE_ACTION_JSON = {
   "name": "VoteAction",
   "title": {
     "en": "Vote Action",
-    "pt": "Ação de votar",
+    "pt": "Ação de Votar",
     "es": "Acción de votar",
     "it": "Azione di votare",
     "de": "Abstimmungsaktion",
     "fr": "Action de vote"
+  },
+  "description": {
+    "pt": "Ato de expressar uma escolha formal através de voto numa eleição ou decisão."
   },
   "columns": {
     "id": {
@@ -1079,7 +1138,12 @@ export const SCHEMA_VOTE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1089,7 +1153,7 @@ export const SCHEMA_VOTE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1153,11 +1217,14 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
   "name": "IgnoreAction",
   "title": {
     "en": "Ignore Action",
-    "pt": "Ação de ignorar",
+    "pt": "Ação de Ignorar",
     "es": "Acción de ignorar",
     "it": "Azione di ignorare",
     "de": "Ignorieraktion",
     "fr": "Action d'ignorer"
+  },
+  "description": {
+    "pt": "Ato de desconsiderar intencionalmente um objeto, notificação ou proposta."
   },
   "columns": {
     "id": {
@@ -1166,7 +1233,12 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1176,7 +1248,7 @@ export const SCHEMA_IGNORE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1215,11 +1287,14 @@ export const SCHEMA_REACT_ACTION_JSON = {
   "name": "ReactAction",
   "title": {
     "en": "React Action",
-    "pt": "Ação de reagir",
+    "pt": "Ação de Reagir",
     "es": "Acción de reaccionar",
     "it": "Azione di reagire",
     "de": "Reaktionsaktion",
     "fr": "Action de réagir"
+  },
+  "description": {
+    "pt": "Ato de reagir ou responder emocionalmente a um objeto, conteúdo ou acontecimento."
   },
   "columns": {
     "id": {
@@ -1228,7 +1303,12 @@ export const SCHEMA_REACT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1238,7 +1318,7 @@ export const SCHEMA_REACT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1329,11 +1409,14 @@ export const SCHEMA_AGREE_ACTION_JSON = {
   "name": "AgreeAction",
   "title": {
     "en": "Agree Action",
-    "pt": "Ação de concordar",
+    "pt": "Ação de Concordar",
     "es": "Acción de acordar",
     "it": "Azione di concordare",
     "de": "Zustimmungsaktion",
     "fr": "Action d'accord"
+  },
+  "description": {
+    "pt": "Ato de expressar concordância ou opinião favorável relativamente a uma afirmação ou proposta."
   },
   "columns": {
     "id": {
@@ -1342,7 +1425,12 @@ export const SCHEMA_AGREE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1352,7 +1440,7 @@ export const SCHEMA_AGREE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1391,11 +1479,14 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
   "name": "DisagreeAction",
   "title": {
     "en": "Disagree Action",
-    "pt": "Ação de discordar",
+    "pt": "Ação de Discordar",
     "es": "Acción de discrepar",
     "it": "Azione di disaccordo",
     "de": "Ablehnungsaktion",
     "fr": "Action de désaccord"
+  },
+  "description": {
+    "pt": "Ato de expressar discordância relativamente a uma opinião, proposta ou afirmação."
   },
   "columns": {
     "id": {
@@ -1404,7 +1495,12 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1414,7 +1510,7 @@ export const SCHEMA_DISAGREE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1453,11 +1549,14 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
   "name": "DislikeAction",
   "title": {
     "en": "Dislike Action",
-    "pt": "Ação de não gostar",
+    "pt": "Ação de Não Gostar",
     "es": "Acción de no gustar",
     "it": "Azione di non gradire",
     "de": "Nichtgefallen-Aktion",
     "fr": "Action de ne pas aimer"
+  },
+  "description": {
+    "pt": "Ato de expressar sentimento negativo ou desagrado em relação a um objeto ou conteúdo."
   },
   "columns": {
     "id": {
@@ -1466,7 +1565,12 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1476,7 +1580,7 @@ export const SCHEMA_DISLIKE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1515,11 +1619,14 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
   "name": "EndorseAction",
   "title": {
     "en": "Endorse Action",
-    "pt": "Ação de apoiar",
+    "pt": "Ação de Apoiar",
     "es": "Acción de respaldar",
     "it": "Azione di sostenere",
     "de": "Befürwortungsaktion",
     "fr": "Action d'approbation"
+  },
+  "description": {
+    "pt": "Ato de manifestar apoio público ou recomendação a uma pessoa, entidade ou causa."
   },
   "columns": {
     "id": {
@@ -1528,7 +1635,12 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1538,7 +1650,7 @@ export const SCHEMA_ENDORSE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1605,11 +1717,14 @@ export const SCHEMA_LIKE_ACTION_JSON = {
   "name": "LikeAction",
   "title": {
     "en": "Like Action",
-    "pt": "Ação de gostar",
+    "pt": "Ação de Gostar",
     "es": "Acción de gustar",
     "it": "Azione di piacere",
     "de": "Gefallensaktion",
     "fr": "Action d'aimer"
+  },
+  "description": {
+    "pt": "Ato de expressar apreço ou sentimento positivo relativamente a um conteúdo ou item."
   },
   "columns": {
     "id": {
@@ -1618,7 +1733,12 @@ export const SCHEMA_LIKE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1628,7 +1748,7 @@ export const SCHEMA_LIKE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1667,11 +1787,14 @@ export const SCHEMA_WANT_ACTION_JSON = {
   "name": "WantAction",
   "title": {
     "en": "Want Action",
-    "pt": "Ação de querer",
+    "pt": "Ação de Querer",
     "es": "Acción de querer",
     "it": "Azione di volere",
     "de": "Wunschaktion",
     "fr": "Action de vouloir"
+  },
+  "description": {
+    "pt": "Ato de manifestar desejo ou interesse em adquirir ou experimentar um objeto."
   },
   "columns": {
     "id": {
@@ -1680,7 +1803,12 @@ export const SCHEMA_WANT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1690,7 +1818,7 @@ export const SCHEMA_WANT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1729,11 +1857,14 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
   "name": "ReviewAction",
   "title": {
     "en": "Review Action",
-    "pt": "Ação de revisar",
+    "pt": "Ação de Revisar",
     "es": "Acción de revisar",
     "it": "Azione di revisione",
     "de": "Überprüfungsaktion",
     "fr": "Action de révision"
+  },
+  "description": {
+    "pt": "Ato de elaborar e publicar uma crítica ou avaliação sobre um produto, obra ou serviço."
   },
   "columns": {
     "id": {
@@ -1742,7 +1873,12 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1752,7 +1888,7 @@ export const SCHEMA_REVIEW_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1816,11 +1952,14 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
   "name": "ConsumeAction",
   "title": {
     "en": "Consume Action",
-    "pt": "Ação de consumir",
+    "pt": "Ação de Consumir",
     "es": "Acción de consumir",
     "it": "Azione di consumare",
     "de": "Konsumaktion",
     "fr": "Action de consommer"
+  },
+  "description": {
+    "pt": "Ato de ingerir, utilizar ou fruir de um produto, serviço ou conteúdo."
   },
   "columns": {
     "id": {
@@ -1829,7 +1968,12 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1839,7 +1983,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1960,7 +2104,7 @@ export const SCHEMA_CONSUME_ACTION_JSON = {
       "name": "expectsAcceptanceOf",
       "title": {
         "en": "Expects Acceptance Of",
-        "pt": "Espera Aceitação De",
+        "pt": "Espera Aceitação de",
         "es": "Espera Aceptación De",
         "it": "Attende Accettazione Di",
         "de": "Erwartet Annahme von",
@@ -1992,11 +2136,14 @@ export const SCHEMA_DRINK_ACTION_JSON = {
   "name": "DrinkAction",
   "title": {
     "en": "Drink Action",
-    "pt": "Ação de beber",
+    "pt": "Ação de Beber",
     "es": "Acción de beber",
     "it": "Azione di bere",
     "de": "Trinkaktion",
     "fr": "Action de boire"
+  },
+  "description": {
+    "pt": "Ato de ingerir líquidos ou bebidas."
   },
   "columns": {
     "id": {
@@ -2005,7 +2152,12 @@ export const SCHEMA_DRINK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2015,7 +2167,7 @@ export const SCHEMA_DRINK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2054,11 +2206,14 @@ export const SCHEMA_EAT_ACTION_JSON = {
   "name": "EatAction",
   "title": {
     "en": "Eat Action",
-    "pt": "Ação de comer",
+    "pt": "Ação de Comer",
     "es": "Acción de comer",
     "it": "Azione di mangiare",
     "de": "Essensaktion",
     "fr": "Action de manger"
+  },
+  "description": {
+    "pt": "Ato de ingerir alimentos sólidos."
   },
   "columns": {
     "id": {
@@ -2067,7 +2222,12 @@ export const SCHEMA_EAT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2077,7 +2237,7 @@ export const SCHEMA_EAT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2116,11 +2276,14 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
   "name": "InstallAction",
   "title": {
     "en": "Install Action",
-    "pt": "Ação de instalar",
+    "pt": "Ação de Instalar",
     "es": "Acción de instalar",
     "it": "Azione di installare",
     "de": "Installationsaktion",
     "fr": "Action d'installation"
+  },
+  "description": {
+    "pt": "Ato de instalar uma aplicação, componente de software ou equipamento."
   },
   "columns": {
     "id": {
@@ -2129,7 +2292,12 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2139,7 +2307,7 @@ export const SCHEMA_INSTALL_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2178,11 +2346,14 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
   "name": "ListenAction",
   "title": {
     "en": "Listen Action",
-    "pt": "Ação de ouvir",
+    "pt": "Ação de Ouvir",
     "es": "Acción de escuchar",
     "it": "Azione di ascoltare",
     "de": "Hör-Aktion",
     "fr": "Action d'écoute"
+  },
+  "description": {
+    "pt": "Ato de consumir conteúdo sonoro ou áudio através da audição."
   },
   "columns": {
     "id": {
@@ -2191,7 +2362,12 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2201,7 +2377,7 @@ export const SCHEMA_LISTEN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2240,11 +2416,14 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
   "name": "PlayGameAction",
   "title": {
     "en": "Play Game Action",
-    "pt": "Ação de jogar",
+    "pt": "Ação de Jogar",
     "es": "Acción de jugar",
     "it": "Azione di giocare",
     "de": "Spielaktion",
     "fr": "Action de jouer"
+  },
+  "description": {
+    "pt": "Ato de jogar um videojogo ou jogo interativo."
   },
   "columns": {
     "id": {
@@ -2253,7 +2432,12 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2263,7 +2447,7 @@ export const SCHEMA_PLAY_GAME_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2328,11 +2512,14 @@ export const SCHEMA_READ_ACTION_JSON = {
   "name": "ReadAction",
   "title": {
     "en": "Read Action",
-    "pt": "Ação de ler",
+    "pt": "Ação de Ler",
     "es": "Acción de leer",
     "it": "Azione di leggere",
     "de": "Leseaktion",
     "fr": "Action de lire"
+  },
+  "description": {
+    "pt": "Ato de ler e consumir conteúdo escrito."
   },
   "columns": {
     "id": {
@@ -2341,7 +2528,12 @@ export const SCHEMA_READ_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2351,7 +2543,7 @@ export const SCHEMA_READ_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2390,11 +2582,14 @@ export const SCHEMA_USE_ACTION_JSON = {
   "name": "UseAction",
   "title": {
     "en": "Use Action",
-    "pt": "Ação de usar",
+    "pt": "Ação de Usar",
     "es": "Acción de usar",
     "it": "Azione di usare",
     "de": "Nutzungsaktion",
     "fr": "Action d'utiliser"
+  },
+  "description": {
+    "pt": "Ato de utilizar ou aplicar um objeto ou ferramenta para cumprir uma finalidade."
   },
   "columns": {
     "id": {
@@ -2403,7 +2598,12 @@ export const SCHEMA_USE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2413,7 +2613,7 @@ export const SCHEMA_USE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2484,11 +2684,14 @@ export const SCHEMA_WEAR_ACTION_JSON = {
   "name": "WearAction",
   "title": {
     "en": "Wear Action",
-    "pt": "Ação de usar",
+    "pt": "Ação de Usar",
     "es": "Acción de vestir",
     "it": "Azione di indossare",
     "de": "Trageaktion",
     "fr": "Action de porter"
+  },
+  "description": {
+    "pt": "Ato de vestir ou usar vestuário, calçado ou acessórios."
   },
   "columns": {
     "id": {
@@ -2497,7 +2700,12 @@ export const SCHEMA_WEAR_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2507,7 +2715,7 @@ export const SCHEMA_WEAR_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2546,11 +2754,14 @@ export const SCHEMA_VIEW_ACTION_JSON = {
   "name": "ViewAction",
   "title": {
     "en": "View Action",
-    "pt": "Ação de ver",
+    "pt": "Ação de Ver",
     "es": "Acción de ver",
     "it": "Azione di visualizzare",
     "de": "Betrachtungsaktion",
     "fr": "Action de voir"
+  },
+  "description": {
+    "pt": "Ato de visualizar conteúdo estático ou informativo."
   },
   "columns": {
     "id": {
@@ -2559,7 +2770,12 @@ export const SCHEMA_VIEW_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2569,7 +2785,7 @@ export const SCHEMA_VIEW_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2608,11 +2824,14 @@ export const SCHEMA_WATCH_ACTION_JSON = {
   "name": "WatchAction",
   "title": {
     "en": "Watch Action",
-    "pt": "Ação de assistir",
+    "pt": "Ação de Assistir",
     "es": "Acción de mirar",
     "it": "Azione di guardare",
     "de": "Beobachtungsaktion",
     "fr": "Action de regarder"
+  },
+  "description": {
+    "pt": "Ato de assistir a conteúdo audiovisual ou a um espetáculo ao vivo."
   },
   "columns": {
     "id": {
@@ -2621,7 +2840,12 @@ export const SCHEMA_WATCH_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2631,7 +2855,7 @@ export const SCHEMA_WATCH_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2670,11 +2894,14 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
   "name": "ControlAction",
   "title": {
     "en": "Control Action",
-    "pt": "Ação de controlar",
+    "pt": "Ação de Controlar",
     "es": "Acción de controlar",
     "it": "Azione di controllo",
     "de": "Kontrollaktion",
     "fr": "Action de contrôle"
+  },
+  "description": {
+    "pt": "Ato de exercer controlo sobre o estado ou operação de um dispositivo ou aplicação."
   },
   "columns": {
     "id": {
@@ -2683,7 +2910,12 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2693,7 +2925,7 @@ export const SCHEMA_CONTROL_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2788,11 +3020,14 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
   "name": "ActivateAction",
   "title": {
     "en": "Activate Action",
-    "pt": "Ação de ativar",
+    "pt": "Ação de Ativar",
     "es": "Acción de activar",
     "it": "Azione di attivare",
     "de": "Aktivierungsaktion",
     "fr": "Action d'activation"
+  },
+  "description": {
+    "pt": "Ato de iniciar ou colocar em funcionamento um dispositivo, aplicação ou serviço."
   },
   "columns": {
     "id": {
@@ -2801,7 +3036,12 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2811,7 +3051,7 @@ export const SCHEMA_ACTIVATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2850,11 +3090,14 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
   "name": "AuthenticateAction",
   "title": {
     "en": "Authenticate Action",
-    "pt": "Ação de autenticar",
+    "pt": "Ação de Autenticar",
     "es": "Acción de autenticar",
     "it": "Azione di autenticare",
     "de": "Authentifizierungsaktion",
     "fr": "Action d'authentification"
+  },
+  "description": {
+    "pt": "Ato de comprovar a identidade ou credenciais para aceder a um sistema ou recurso."
   },
   "columns": {
     "id": {
@@ -2863,7 +3106,12 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2873,7 +3121,7 @@ export const SCHEMA_AUTHENTICATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2912,11 +3160,14 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
   "name": "DeactivateAction",
   "title": {
     "en": "Deactivate Action",
-    "pt": "Ação de desativar",
+    "pt": "Ação de Desativar",
     "es": "Acción de desactivar",
     "it": "Azione di disattivare",
     "de": "Deaktivierungsaktion",
     "fr": "Action de désactivation"
+  },
+  "description": {
+    "pt": "Ato de desligar, interromper ou desativar um dispositivo, conta ou serviço."
   },
   "columns": {
     "id": {
@@ -2925,7 +3176,12 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2935,7 +3191,7 @@ export const SCHEMA_DEACTIVATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2974,11 +3230,14 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
   "name": "LoginAction",
   "title": {
     "en": "Login Action",
-    "pt": "Ação de login",
+    "pt": "Ação de Login",
     "es": "Acción de iniciar sesión",
     "it": "Azione di login",
     "de": "Login-Aktion",
     "fr": "Action de connexion"
+  },
+  "description": {
+    "pt": "Ato de iniciar sessão num sistema ou serviço mediante autenticação."
   },
   "columns": {
     "id": {
@@ -2987,7 +3246,12 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2997,7 +3261,7 @@ export const SCHEMA_LOGIN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3036,11 +3300,14 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
   "name": "ResetPasswordAction",
   "title": {
     "en": "Reset Password Action",
-    "pt": "Ação de redefinir senha",
+    "pt": "Ação de Redefinir Senha",
     "es": "Acción de restablecer contraseña",
     "it": "Azione di reimpostare la password",
     "de": "Passwort zurücksetzen",
     "fr": "Action de réinitialisation de mot de passe"
+  },
+  "description": {
+    "pt": "Ato de redefinir ou recuperar a palavra-passe de acesso a uma conta."
   },
   "columns": {
     "id": {
@@ -3049,7 +3316,12 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3059,7 +3331,7 @@ export const SCHEMA_RESET_PASSWORD_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3098,11 +3370,14 @@ export const SCHEMA_RESUME_ACTION_JSON = {
   "name": "ResumeAction",
   "title": {
     "en": "Resume Action",
-    "pt": "Ação de retomar",
+    "pt": "Ação de Retomar",
     "es": "Acción de reanudar",
     "it": "Azione di riprendere",
     "de": "Fortsetzungsaktion",
     "fr": "Action de reprendre"
+  },
+  "description": {
+    "pt": "Ato de retomar uma aplicação, reprodução ou processo anteriormente suspenso."
   },
   "columns": {
     "id": {
@@ -3111,7 +3386,12 @@ export const SCHEMA_RESUME_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3121,7 +3401,7 @@ export const SCHEMA_RESUME_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3160,11 +3440,14 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
   "name": "SuspendAction",
   "title": {
     "en": "Suspend Action",
-    "pt": "Ação de suspender",
+    "pt": "Ação de Suspender",
     "es": "Acción de suspender",
     "it": "Azione di sospendere",
     "de": "Sperrungsaktion",
     "fr": "Action de suspendre"
+  },
+  "description": {
+    "pt": "Ato de pausar ou suspender temporariamente a execução de um dispositivo ou serviço."
   },
   "columns": {
     "id": {
@@ -3173,7 +3456,12 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3183,7 +3471,7 @@ export const SCHEMA_SUSPEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3222,11 +3510,14 @@ export const SCHEMA_CREATE_ACTION_JSON = {
   "name": "CreateAction",
   "title": {
     "en": "Create Action",
-    "pt": "Ação de criar",
+    "pt": "Ação de Criar",
     "es": "Acción de crear",
     "it": "Azione di creare",
     "de": "Erstellungsaktion",
     "fr": "Action de créer"
+  },
+  "description": {
+    "pt": "Ato de conceber, produzir ou dar origem a um objeto ou obra a partir de materiais ou ideias."
   },
   "columns": {
     "id": {
@@ -3235,7 +3526,12 @@ export const SCHEMA_CREATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3245,7 +3541,7 @@ export const SCHEMA_CREATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3336,11 +3632,14 @@ export const SCHEMA_COOK_ACTION_JSON = {
   "name": "CookAction",
   "title": {
     "en": "Cook Action",
-    "pt": "Ação de cozinhar",
+    "pt": "Ação de Cozinhar",
     "es": "Acción de cocinar",
     "it": "Azione di cucinare",
     "de": "Kochaktion",
     "fr": "Action de cuisiner"
+  },
+  "description": {
+    "pt": "Ato de preparar ou confecionar alimentos e refeições."
   },
   "columns": {
     "id": {
@@ -3349,7 +3648,12 @@ export const SCHEMA_COOK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3359,7 +3663,7 @@ export const SCHEMA_COOK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3476,11 +3780,14 @@ export const SCHEMA_DRAW_ACTION_JSON = {
   "name": "DrawAction",
   "title": {
     "en": "Draw Action",
-    "pt": "Ação de desenhar",
+    "pt": "Ação de Desenhar",
     "es": "Acción de dibujar",
     "it": "Azione di disegnare",
     "de": "Zeichenaktion",
     "fr": "Action de dessiner"
+  },
+  "description": {
+    "pt": "Ato de criar uma representação visual usando traços, linhas ou técnicas de desenho."
   },
   "columns": {
     "id": {
@@ -3489,7 +3796,12 @@ export const SCHEMA_DRAW_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3499,7 +3811,7 @@ export const SCHEMA_DRAW_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3544,6 +3856,9 @@ export const SCHEMA_FILM_ACTION_JSON = {
     "de": "Film-Aktion",
     "fr": "Action de Film"
   },
+  "description": {
+    "pt": "Ato de captar imagens em movimento e som para produzir um filme ou vídeo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3551,7 +3866,12 @@ export const SCHEMA_FILM_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3561,7 +3881,7 @@ export const SCHEMA_FILM_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3606,6 +3926,9 @@ export const SCHEMA_PAINT_ACTION_JSON = {
     "de": "Malen-Aktion",
     "fr": "Action de Peindre"
   },
+  "description": {
+    "pt": "Ato de criar uma pintura aplicando pigmentos ou técnicas pictóricas sobre uma superfície."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3613,7 +3936,12 @@ export const SCHEMA_PAINT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3623,7 +3951,7 @@ export const SCHEMA_PAINT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3668,6 +3996,9 @@ export const SCHEMA_PHOTOGRAPH_ACTION_JSON = {
     "de": "Fotografieren-Aktion",
     "fr": "Action de Photographier"
   },
+  "description": {
+    "pt": "Ato de captar fotografias de um objeto, pessoa ou cena."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3675,7 +4006,12 @@ export const SCHEMA_PHOTOGRAPH_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3685,7 +4021,7 @@ export const SCHEMA_PHOTOGRAPH_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3730,6 +4066,9 @@ export const SCHEMA_WRITE_ACTION_JSON = {
     "de": "Schreiben-Aktion",
     "fr": "Action d'Écrire"
   },
+  "description": {
+    "pt": "Ato de redigir ou compor uma obra escrita ou texto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3737,7 +4076,12 @@ export const SCHEMA_WRITE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3747,7 +4091,7 @@ export const SCHEMA_WRITE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3818,6 +4162,9 @@ export const SCHEMA_FIND_ACTION_JSON = {
     "de": "Finden-Aktion",
     "fr": "Action de Trouver"
   },
+  "description": {
+    "pt": "Ato de procurar e localizar um objeto, informação ou resultado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3825,7 +4172,12 @@ export const SCHEMA_FIND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3835,7 +4187,7 @@ export const SCHEMA_FIND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3920,6 +4272,9 @@ export const SCHEMA_CHECK_ACTION_JSON = {
     "de": "Prüfen-Aktion",
     "fr": "Action de Vérifier"
   },
+  "description": {
+    "pt": "Ato de inspecionar, verificar ou confirmar o estado ou a validade de um objeto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3927,7 +4282,12 @@ export const SCHEMA_CHECK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3937,7 +4297,7 @@ export const SCHEMA_CHECK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3982,6 +4342,9 @@ export const SCHEMA_DISCOVER_ACTION_JSON = {
     "de": "Entdecken-Aktion",
     "fr": "Action de Découvrir"
   },
+  "description": {
+    "pt": "Ato de descobrir ou encontrar pela primeira vez um objeto, facto ou informação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3989,7 +4352,12 @@ export const SCHEMA_DISCOVER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3999,7 +4367,7 @@ export const SCHEMA_DISCOVER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4044,6 +4412,9 @@ export const SCHEMA_TRACK_ACTION_JSON = {
     "de": "Verfolgen-Aktion",
     "fr": "Action de Suivre"
   },
+  "description": {
+    "pt": "Ato de acompanhar o progresso, localização ou estado de entrega de um objeto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4051,7 +4422,12 @@ export const SCHEMA_TRACK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4061,7 +4437,7 @@ export const SCHEMA_TRACK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4131,6 +4507,9 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
     "de": "Interagieren-Aktion",
     "fr": "Action d'Interagir"
   },
+  "description": {
+    "pt": "Ato de interagir com outras pessoas, organizações ou sistemas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4138,7 +4517,12 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4148,7 +4532,7 @@ export const SCHEMA_INTERACT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4257,6 +4641,9 @@ export const SCHEMA_BEFRIEND_ACTION_JSON = {
     "de": "Anfreunden-Aktion",
     "fr": "Action de Se Lier d'Amitié"
   },
+  "description": {
+    "pt": "Ato de estabelecer uma relação de amizade ou ligação social com outra pessoa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4264,7 +4651,12 @@ export const SCHEMA_BEFRIEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4274,7 +4666,7 @@ export const SCHEMA_BEFRIEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4319,6 +4711,9 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
     "de": "Kommunizieren-Aktion",
     "fr": "Action de Communiquer"
   },
+  "description": {
+    "pt": "Ato de transmitir informação, mensagens ou ideias a um destinatário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4326,7 +4721,12 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4336,7 +4736,7 @@ export const SCHEMA_COMMUNICATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4529,6 +4929,9 @@ export const SCHEMA_ASK_ACTION_JSON = {
     "de": "Fragen-Aktion",
     "fr": "Action de Demander"
   },
+  "description": {
+    "pt": "Ato de formular uma pergunta a um destinatário com o objetivo de obter uma resposta."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4536,7 +4939,12 @@ export const SCHEMA_ASK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4546,7 +4954,7 @@ export const SCHEMA_ASK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4616,6 +5024,9 @@ export const SCHEMA_CHECK_IN_ACTION_JSON = {
     "de": "Check-In-Aktion",
     "fr": "Action de Check-in"
   },
+  "description": {
+    "pt": "Ato de comunicar a chegada ou presença num local, voo ou alojamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4623,7 +5034,12 @@ export const SCHEMA_CHECK_IN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4633,7 +5049,7 @@ export const SCHEMA_CHECK_IN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4678,6 +5094,9 @@ export const SCHEMA_CHECK_OUT_ACTION_JSON = {
     "de": "Check-Out-Aktion",
     "fr": "Action de Check-out"
   },
+  "description": {
+    "pt": "Ato de comunicar a saída ou encerramento de estadia num local ou alojamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4685,7 +5104,12 @@ export const SCHEMA_CHECK_OUT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4695,7 +5119,7 @@ export const SCHEMA_CHECK_OUT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4740,6 +5164,9 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
     "de": "Kommentieren-Aktion",
     "fr": "Action de Commenter"
   },
+  "description": {
+    "pt": "Ato de produzir e publicar um comentário sobre um conteúdo ou tema."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4747,7 +5174,12 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4757,7 +5189,7 @@ export const SCHEMA_COMMENT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4827,6 +5259,9 @@ export const SCHEMA_INFORM_ACTION_JSON = {
     "de": "Informieren-Aktion",
     "fr": "Action d'Informer"
   },
+  "description": {
+    "pt": "Ato de transmitir informação ou notificar um destinatário sobre factos ou eventos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4834,7 +5269,12 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4844,7 +5284,7 @@ export const SCHEMA_INFORM_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4950,6 +5390,9 @@ export const SCHEMA_CONFIRM_ACTION_JSON = {
     "de": "Bestätigen-Aktion",
     "fr": "Action de Confirmer"
   },
+  "description": {
+    "pt": "Ato de notificar ou validar que um evento, reserva ou ação está confirmado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4957,7 +5400,12 @@ export const SCHEMA_CONFIRM_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4967,7 +5415,7 @@ export const SCHEMA_CONFIRM_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5012,6 +5460,9 @@ export const SCHEMA_RSVP_ACTION_JSON = {
     "de": "RSVP-Aktion",
     "fr": "Action de RSVP"
   },
+  "description": {
+    "pt": "Ato de confirmar ou recusar presença em resposta a um convite para um evento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5019,7 +5470,12 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5029,7 +5485,7 @@ export const SCHEMA_RSVP_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5146,6 +5602,9 @@ export const SCHEMA_INVITE_ACTION_JSON = {
     "de": "Einladen-Aktion",
     "fr": "Action d'Inviter"
   },
+  "description": {
+    "pt": "Ato de convidar um destinatário a participar num evento, grupo ou atividade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5153,7 +5612,12 @@ export const SCHEMA_INVITE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5163,7 +5627,7 @@ export const SCHEMA_INVITE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5233,6 +5697,9 @@ export const SCHEMA_REPLY_ACTION_JSON = {
     "de": "Antworten-Aktion",
     "fr": "Action de Répondre"
   },
+  "description": {
+    "pt": "Ato de responder a uma mensagem, pergunta ou comentário recebido."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5240,7 +5707,12 @@ export const SCHEMA_REPLY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5250,7 +5722,7 @@ export const SCHEMA_REPLY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5320,6 +5792,9 @@ export const SCHEMA_SHARE_ACTION_JSON = {
     "de": "Teilen-Aktion",
     "fr": "Action de Partager"
   },
+  "description": {
+    "pt": "Ato de partilhar conteúdo, informação ou um objeto com outras pessoas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5327,7 +5802,12 @@ export const SCHEMA_SHARE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5337,7 +5817,7 @@ export const SCHEMA_SHARE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5382,6 +5862,9 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
     "de": "Folgen-Aktion",
     "fr": "Action de Suivre"
   },
+  "description": {
+    "pt": "Ato de acompanhar regularmente atualizações, publicações ou atividades de outra entidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5389,7 +5872,12 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5399,7 +5887,7 @@ export const SCHEMA_FOLLOW_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5472,6 +5960,9 @@ export const SCHEMA_JOIN_ACTION_JSON = {
     "de": "Beitreten-Aktion",
     "fr": "Action de Rejoindre"
   },
+  "description": {
+    "pt": "Ato de aderir ou juntar-se a um evento, grupo ou comunidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5479,7 +5970,12 @@ export const SCHEMA_JOIN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5489,7 +5985,7 @@ export const SCHEMA_JOIN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5559,6 +6055,9 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
     "de": "Verlassen-Aktion",
     "fr": "Action de Quitter"
   },
+  "description": {
+    "pt": "Ato de abandonar ou sair de um evento, grupo ou local."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5566,7 +6065,12 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5576,7 +6080,7 @@ export const SCHEMA_LEAVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5646,6 +6150,9 @@ export const SCHEMA_MARRY_ACTION_JSON = {
     "de": "Heiraten-Aktion",
     "fr": "Action de Se Marier"
   },
+  "description": {
+    "pt": "Ato de contrair matrimónio ou casamento com outra pessoa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5653,7 +6160,12 @@ export const SCHEMA_MARRY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5663,7 +6175,7 @@ export const SCHEMA_MARRY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5708,6 +6220,9 @@ export const SCHEMA_REGISTER_ACTION_JSON = {
     "de": "Registrieren-Aktion",
     "fr": "Action de S'inscrire"
   },
+  "description": {
+    "pt": "Ato de inscrever-se ou efetuar registo num serviço, evento ou comunidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5715,7 +6230,12 @@ export const SCHEMA_REGISTER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5725,7 +6245,7 @@ export const SCHEMA_REGISTER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5770,6 +6290,9 @@ export const SCHEMA_SUBSCRIBE_ACTION_JSON = {
     "de": "Abonnieren-Aktion",
     "fr": "Action de S'abonner"
   },
+  "description": {
+    "pt": "Ato de subscrever atualizações, publicações ou um serviço recorrente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5777,7 +6300,12 @@ export const SCHEMA_SUBSCRIBE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5787,7 +6315,7 @@ export const SCHEMA_SUBSCRIBE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5832,6 +6360,9 @@ export const SCHEMA_UN_REGISTER_ACTION_JSON = {
     "de": "Abmelden-Aktion",
     "fr": "Action de Se Désinscrire"
   },
+  "description": {
+    "pt": "Ato de cancelar a inscrição ou remover o registo de um serviço, evento ou comunidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5839,7 +6370,12 @@ export const SCHEMA_UN_REGISTER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5849,7 +6385,7 @@ export const SCHEMA_UN_REGISTER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5894,6 +6430,9 @@ export const SCHEMA_MOVE_ACTION_JSON = {
     "de": "Bewegen-Aktion",
     "fr": "Action de Déplacer"
   },
+  "description": {
+    "pt": "Ato de deslocar-se ou movimentar algo de um local para outro."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5901,7 +6440,12 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5911,7 +6455,7 @@ export const SCHEMA_MOVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6046,6 +6590,9 @@ export const SCHEMA_ARRIVE_ACTION_JSON = {
     "de": "Ankommen-Aktion",
     "fr": "Action d'Arriver"
   },
+  "description": {
+    "pt": "Ato de chegar a um destino após uma deslocação a partir de um ponto de origem."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6053,7 +6600,12 @@ export const SCHEMA_ARRIVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6063,7 +6615,7 @@ export const SCHEMA_ARRIVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6108,6 +6660,9 @@ export const SCHEMA_DEPART_ACTION_JSON = {
     "de": "Abfahren-Aktion",
     "fr": "Action de Partir"
   },
+  "description": {
+    "pt": "Ato de partir de um local de origem em direção a um destino."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6115,7 +6670,12 @@ export const SCHEMA_DEPART_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6125,7 +6685,7 @@ export const SCHEMA_DEPART_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6170,6 +6730,9 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
     "de": "Reisen-Aktion",
     "fr": "Action de Voyager"
   },
+  "description": {
+    "pt": "Ato de viajar de uma origem para um destino através de um meio de transporte ou percurso."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6177,7 +6740,12 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6187,7 +6755,7 @@ export const SCHEMA_TRAVEL_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6257,6 +6825,9 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
     "de": "Organisieren-Aktion",
     "fr": "Action d'Organiser"
   },
+  "description": {
+    "pt": "Ato de manipular, estruturar ou coordenar objetos, tarefas ou eventos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6264,7 +6835,12 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6274,7 +6850,7 @@ export const SCHEMA_ORGANIZE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6363,6 +6939,9 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
     "de": "Zuweisen-Aktion",
     "fr": "Action d'Attribuer"
   },
+  "description": {
+    "pt": "Ato de organizar tarefas ou recursos atribuindo-os a participantes ou finalidades."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6370,7 +6949,12 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6380,7 +6964,7 @@ export const SCHEMA_ALLOCATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6469,6 +7053,9 @@ export const SCHEMA_ACCEPT_ACTION_JSON = {
     "de": "Akzeptieren-Aktion",
     "fr": "Action d'Accepter"
   },
+  "description": {
+    "pt": "Ato de aceitar ou comprometer-se a aceitar um objeto, oferta ou convite proposto por alguém."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6476,7 +7063,12 @@ export const SCHEMA_ACCEPT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6486,7 +7078,7 @@ export const SCHEMA_ACCEPT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6531,6 +7123,9 @@ export const SCHEMA_ASSIGN_ACTION_JSON = {
     "de": "Zuweisen-Aktion",
     "fr": "Action d'Assigner"
   },
+  "description": {
+    "pt": "Ato de atribuir ou alocar uma tarefa, responsabilidade ou recurso a um destinatário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6538,7 +7133,12 @@ export const SCHEMA_ASSIGN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6548,7 +7148,7 @@ export const SCHEMA_ASSIGN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6593,6 +7193,9 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
     "de": "Autorisieren-Aktion",
     "fr": "Action d'Autoriser"
   },
+  "description": {
+    "pt": "Ato de conceder permissão ou autorização formal a um destinatário para executar algo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6600,7 +7203,12 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6610,7 +7218,7 @@ export const SCHEMA_AUTHORIZE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6685,6 +7293,9 @@ export const SCHEMA_REJECT_ACTION_JSON = {
     "de": "Ablehnen-Aktion",
     "fr": "Action de Rejeter"
   },
+  "description": {
+    "pt": "Ato de recusar uma proposta, convite, candidatura ou objeto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6692,7 +7303,12 @@ export const SCHEMA_REJECT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6702,7 +7318,7 @@ export const SCHEMA_REJECT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6747,6 +7363,9 @@ export const SCHEMA_APPLY_ACTION_JSON = {
     "de": "Anwenden-Aktion",
     "fr": "Action d'Appliquer"
   },
+  "description": {
+    "pt": "Ato de apresentar candidatura ou registo junto de uma organização para obter acesso ou participação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6754,7 +7373,12 @@ export const SCHEMA_APPLY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6764,7 +7388,7 @@ export const SCHEMA_APPLY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6809,6 +7433,9 @@ export const SCHEMA_BOOKMARK_ACTION_JSON = {
     "de": "Lesezeichen-Aktion",
     "fr": "Action de Marquer"
   },
+  "description": {
+    "pt": "Ato de guardar ou marcar um recurso ou conteúdo para fácil consulta posterior."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6816,7 +7443,12 @@ export const SCHEMA_BOOKMARK_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6826,7 +7458,7 @@ export const SCHEMA_BOOKMARK_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6871,6 +7503,9 @@ export const SCHEMA_PLAN_ACTION_JSON = {
     "de": "Aktionsplan",
     "fr": "Plan d'action"
   },
+  "description": {
+    "pt": "Ato de planear, agendar ou preparar a realização futura de uma atividade ou evento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6878,7 +7513,12 @@ export const SCHEMA_PLAN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6888,7 +7528,7 @@ export const SCHEMA_PLAN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6996,6 +7636,9 @@ export const SCHEMA_CANCEL_ACTION_JSON = {
     "de": "Aktion abbrechen",
     "fr": "Action d'annulation"
   },
+  "description": {
+    "pt": "Ato de anular ou desistir de um plano, reserva ou compromisso previamente estabelecido."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7003,7 +7646,12 @@ export const SCHEMA_CANCEL_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7013,7 +7661,7 @@ export const SCHEMA_CANCEL_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7058,6 +7706,9 @@ export const SCHEMA_RESERVE_ACTION_JSON = {
     "de": "Aktion reservieren",
     "fr": "Action de réservation"
   },
+  "description": {
+    "pt": "Ato de efetuar uma reserva prévia de um serviço, bilhete, mesa ou alojamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7065,7 +7716,12 @@ export const SCHEMA_RESERVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7075,7 +7731,7 @@ export const SCHEMA_RESERVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7120,6 +7776,9 @@ export const SCHEMA_SCHEDULE_ACTION_JSON = {
     "de": "Aktion planen",
     "fr": "Action de planification"
   },
+  "description": {
+    "pt": "Ato de agendar ou marcar a realização futura de uma tarefa, reunião ou evento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7127,7 +7786,12 @@ export const SCHEMA_SCHEDULE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7137,7 +7801,7 @@ export const SCHEMA_SCHEDULE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7182,6 +7846,9 @@ export const SCHEMA_PLAY_ACTION_JSON = {
     "de": "Aktion abspielen",
     "fr": "Action de jeu"
   },
+  "description": {
+    "pt": "Ato de jogar, praticar desporto ou participar em atividades recreativas ou performativas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7189,7 +7856,12 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7199,7 +7871,7 @@ export const SCHEMA_PLAY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7330,6 +8002,9 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
     "de": "Übungsaktion",
     "fr": "Action d'exercice"
   },
+  "description": {
+    "pt": "Ato de realizar exercício físico ou atividade desportiva para saúde ou recreio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7337,7 +8012,12 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7347,7 +8027,7 @@ export const SCHEMA_EXERCISE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7689,6 +8369,9 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
     "de": "Aktion ausführen",
     "fr": "Exécuter l'action"
   },
+  "description": {
+    "pt": "Ato de participar ou atuar num espetáculo, concerto ou apresentação artística."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7696,7 +8379,12 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7706,7 +8394,7 @@ export const SCHEMA_PERFORM_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7776,6 +8464,9 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
     "de": "Suchaktion",
     "fr": "Action de recherche"
   },
+  "description": {
+    "pt": "Ato de pesquisar um objeto ou informação através de critérios ou consultas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7783,7 +8474,12 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7793,7 +8489,7 @@ export const SCHEMA_SEARCH_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7860,6 +8556,9 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
     "de": "Aktion suchen nach",
     "fr": "Rechercher l'action vers"
   },
+  "description": {
+    "pt": "Ato de avançar ou recuar a reprodução de um conteúdo multimédia para um ponto temporal específico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7867,7 +8566,12 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7877,7 +8581,7 @@ export const SCHEMA_SEEK_TO_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7948,6 +8652,9 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
     "de": "Mathematik-Aktion lösen",
     "fr": "Résoudre l'action mathématique"
   },
+  "description": {
+    "pt": "Ato de resolver um problema ou expressão matemática passo a passo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7955,7 +8662,12 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7965,7 +8677,7 @@ export const SCHEMA_SOLVE_MATH_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8032,6 +8744,9 @@ export const SCHEMA_TRADE_ACTION_JSON = {
     "de": "Handelsaktion",
     "fr": "Action commerciale"
   },
+  "description": {
+    "pt": "Ato de participar numa transação comercial de troca de bens, serviços ou valores."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8039,7 +8754,12 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8049,7 +8769,7 @@ export const SCHEMA_TRADE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8227,6 +8947,9 @@ export const SCHEMA_BUY_ACTION_JSON = {
     "de": "Kaufaktion",
     "fr": "Action d'achat"
   },
+  "description": {
+    "pt": "Ato de adquirir propriedade ou acesso a um bem ou serviço em troca de pagamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8234,7 +8957,12 @@ export const SCHEMA_BUY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8244,7 +8972,7 @@ export const SCHEMA_BUY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8317,6 +9045,9 @@ export const SCHEMA_ORDER_ACTION_JSON = {
     "de": "Bestellaktion",
     "fr": "Action de commande"
   },
+  "description": {
+    "pt": "Ato de efetuar uma encomenda de bens ou serviços junto de um fornecedor."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8324,7 +9055,12 @@ export const SCHEMA_ORDER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8334,7 +9070,7 @@ export const SCHEMA_ORDER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8404,6 +9140,9 @@ export const SCHEMA_PAY_ACTION_JSON = {
     "de": "Zahlungsaktion",
     "fr": "Action de paiement"
   },
+  "description": {
+    "pt": "Ato de efetuar um pagamento financeiro a um destinatário em troca de bens ou serviços."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8411,7 +9150,12 @@ export const SCHEMA_PAY_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8421,7 +9165,7 @@ export const SCHEMA_PAY_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8496,6 +9240,9 @@ export const SCHEMA_PRE_ORDER_ACTION_JSON = {
     "de": "Vorbestellungsaktion",
     "fr": "Action de précommande"
   },
+  "description": {
+    "pt": "Ato de efetuar uma pré-encomenda de um produto antes do seu lançamento oficial."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8503,7 +9250,12 @@ export const SCHEMA_PRE_ORDER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8513,7 +9265,7 @@ export const SCHEMA_PRE_ORDER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8558,6 +9310,9 @@ export const SCHEMA_QUOTE_ACTION_JSON = {
     "de": "Angebotsaktion",
     "fr": "Action de devis"
   },
+  "description": {
+    "pt": "Ato de solicitar ou apresentar uma estimativa de preço ou orçamento para bens ou serviços."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8565,7 +9320,12 @@ export const SCHEMA_QUOTE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8575,7 +9335,7 @@ export const SCHEMA_QUOTE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8620,6 +9380,9 @@ export const SCHEMA_RENT_ACTION_JSON = {
     "de": "Mietaktion",
     "fr": "Action de location"
   },
+  "description": {
+    "pt": "Ato de alugar um bem ou propriedade mediante pagamento durante um período acordado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8627,7 +9390,12 @@ export const SCHEMA_RENT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8637,7 +9405,7 @@ export const SCHEMA_RENT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8735,6 +9503,9 @@ export const SCHEMA_SELL_ACTION_JSON = {
     "de": "Verkaufsaktion",
     "fr": "Action de vente"
   },
+  "description": {
+    "pt": "Ato de transferir a propriedade de um bem ou serviço a um comprador em troca de pagamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8742,7 +9513,12 @@ export const SCHEMA_SELL_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8752,7 +9528,7 @@ export const SCHEMA_SELL_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8825,6 +9601,9 @@ export const SCHEMA_TIP_ACTION_JSON = {
     "de": "Trinkgeld-Aktion",
     "fr": "Action de pourboire"
   },
+  "description": {
+    "pt": "Ato de oferecer uma gratificação ou gorjeta em reconhecimento de um serviço prestado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8832,7 +9611,12 @@ export const SCHEMA_TIP_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8842,7 +9626,7 @@ export const SCHEMA_TIP_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8917,6 +9701,9 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
     "de": "Übertragungsaktion",
     "fr": "Action de transfert"
   },
+  "description": {
+    "pt": "Ato de transferir um objeto físico ou abstrato de uma origem para um destino."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8924,7 +9711,12 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8934,7 +9726,7 @@ export const SCHEMA_TRANSFER_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9097,6 +9889,9 @@ export const SCHEMA_BORROW_ACTION_JSON = {
     "de": "Leihaktion",
     "fr": "Action d'emprunt"
   },
+  "description": {
+    "pt": "Ato de obter temporariamente um objeto de um credor com o compromisso de o devolver."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9104,7 +9899,12 @@ export const SCHEMA_BORROW_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9114,7 +9914,7 @@ export const SCHEMA_BORROW_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9187,6 +9987,9 @@ export const SCHEMA_DONATE_ACTION_JSON = {
     "de": "Spendenaktion",
     "fr": "Action de don"
   },
+  "description": {
+    "pt": "Ato de oferecer bens, serviços ou fundos gratuitamente a uma causa ou beneficiário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9194,7 +9997,12 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9204,7 +10012,7 @@ export const SCHEMA_DONATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9352,6 +10160,9 @@ export const SCHEMA_DOWNLOAD_ACTION_JSON = {
     "de": "Download-Aktion",
     "fr": "Action de téléchargement"
   },
+  "description": {
+    "pt": "Ato de transferir um ficheiro ou recurso digital de uma origem remota para um dispositivo local."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9359,7 +10170,12 @@ export const SCHEMA_DOWNLOAD_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9369,7 +10185,7 @@ export const SCHEMA_DOWNLOAD_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9414,6 +10230,9 @@ export const SCHEMA_GIVE_ACTION_JSON = {
     "de": "Aktion geben",
     "fr": "Action de donner"
   },
+  "description": {
+    "pt": "Ato de transferir a posse de um objeto a um destinatário sem exigir contrapartida."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9421,7 +10240,12 @@ export const SCHEMA_GIVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9431,7 +10255,7 @@ export const SCHEMA_GIVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9506,6 +10330,9 @@ export const SCHEMA_LEND_ACTION_JSON = {
     "de": "Leihaktion",
     "fr": "Action de prêter"
   },
+  "description": {
+    "pt": "Ato de ceder temporariamente um objeto a alguém sob condição de devolução."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9513,7 +10340,12 @@ export const SCHEMA_LEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9523,7 +10355,7 @@ export const SCHEMA_LEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9593,6 +10425,9 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
     "de": "Geldüberweisung",
     "fr": "Transfert d'argent"
   },
+  "description": {
+    "pt": "Ato de transferir fundos monetários de uma conta ou entidade de origem para um beneficiário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9600,7 +10435,12 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9610,7 +10450,7 @@ export const SCHEMA_MONEY_TRANSFER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9707,6 +10547,9 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
     "de": "Aktion empfangen",
     "fr": "Action de réception"
   },
+  "description": {
+    "pt": "Ato de receber fisicamente ou digitalmente um objeto proveniente de um remetente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9714,7 +10557,12 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9724,7 +10572,7 @@ export const SCHEMA_RECEIVE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9823,6 +10671,9 @@ export const SCHEMA_RETURN_ACTION_JSON = {
     "de": "Rückgabeaktion",
     "fr": "Action de retour"
   },
+  "description": {
+    "pt": "Ato de devolver um objeto previamente recebido, comprado ou emprestado ao seu remetente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9830,7 +10681,12 @@ export const SCHEMA_RETURN_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9840,7 +10696,7 @@ export const SCHEMA_RETURN_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9915,6 +10771,9 @@ export const SCHEMA_SEND_ACTION_JSON = {
     "de": "Sendeaktion",
     "fr": "Action d'envoi"
   },
+  "description": {
+    "pt": "Ato de enviar ou despachar um objeto ou mensagem para um destinatário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9922,7 +10781,12 @@ export const SCHEMA_SEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9932,7 +10796,7 @@ export const SCHEMA_SEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10032,6 +10896,9 @@ export const SCHEMA_TAKE_ACTION_JSON = {
     "de": "Aktion nehmen",
     "fr": "Action de prendre"
   },
+  "description": {
+    "pt": "Ato de tomar posse ou apropriar-se de um objeto a partir de uma origem."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10039,7 +10906,12 @@ export const SCHEMA_TAKE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10049,7 +10921,7 @@ export const SCHEMA_TAKE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10094,6 +10966,9 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
     "de": "Aktualisierungsaktion",
     "fr": "Action de Mise à Jour"
   },
+  "description": {
+    "pt": "Ato de gerir e alterar o conteúdo ou estado de um objeto ou coleção."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10101,7 +10976,12 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10111,7 +10991,7 @@ export const SCHEMA_UPDATE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10221,6 +11101,9 @@ export const SCHEMA_ADD_ACTION_JSON = {
     "de": "Hinzufügeaktion",
     "fr": "Action d'Ajout"
   },
+  "description": {
+    "pt": "Ato de editar uma coleção adicionando-lhe um ou mais elementos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10228,7 +11111,12 @@ export const SCHEMA_ADD_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10238,7 +11126,7 @@ export const SCHEMA_ADD_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10315,6 +11203,9 @@ export const SCHEMA_INSERT_ACTION_JSON = {
     "de": "Einfügeaktion",
     "fr": "Action d'Insertion"
   },
+  "description": {
+    "pt": "Ato de adicionar um elemento numa posição específica de uma coleção ordenada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10322,7 +11213,12 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10332,7 +11228,7 @@ export const SCHEMA_INSERT_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10438,6 +11334,9 @@ export const SCHEMA_APPEND_ACTION_JSON = {
     "de": "Anfügeaktion",
     "fr": "Action d'Ajout en Fin"
   },
+  "description": {
+    "pt": "Ato de inserir um elemento no final de uma coleção ordenada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10445,7 +11344,12 @@ export const SCHEMA_APPEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10455,7 +11359,7 @@ export const SCHEMA_APPEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10500,6 +11404,9 @@ export const SCHEMA_PREPEND_ACTION_JSON = {
     "de": "Voranstellaktion",
     "fr": "Action d'Ajout en Début"
   },
+  "description": {
+    "pt": "Ato de inserir um elemento no início de uma coleção ordenada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10507,7 +11414,12 @@ export const SCHEMA_PREPEND_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10517,7 +11429,7 @@ export const SCHEMA_PREPEND_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10562,6 +11474,9 @@ export const SCHEMA_DELETE_ACTION_JSON = {
     "de": "Löschaktion",
     "fr": "Action de Suppression"
   },
+  "description": {
+    "pt": "Ato de remover ou eliminar um elemento de uma coleção ou sistema."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10569,7 +11484,12 @@ export const SCHEMA_DELETE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10579,7 +11499,7 @@ export const SCHEMA_DELETE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10624,6 +11544,9 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
     "de": "Ersetzungsaktion",
     "fr": "Action de Remplacement"
   },
+  "description": {
+    "pt": "Ato de editar uma coleção substituindo um elemento existente por outro."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10631,7 +11554,12 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10641,7 +11569,7 @@ export const SCHEMA_REPLACE_ACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

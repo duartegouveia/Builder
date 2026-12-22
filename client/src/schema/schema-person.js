@@ -18,6 +18,9 @@ export const SCHEMA_PERSON_JSON = {
     "de": "Person",
     "fr": "Personne"
   },
+  "description": {
+    "pt": "Uma pessoa (viva, falecida, não morta ou fictícia)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_PERSON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_PERSON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -347,7 +355,7 @@ export const SCHEMA_PERSON_JSON = {
       "name": "taxID",
       "title": {
         "en": "Tax I D",
-        "pt": "ID de imposto",
+        "pt": "ID de Imposto",
         "es": "ID de impuestos",
         "it": "ID fiscale",
         "de": "Steuer-ID",
@@ -943,7 +951,7 @@ export const SCHEMA_PERSON_JSON = {
       "name": "memberOf",
       "title": {
         "en": "Member Of",
-        "pt": "Membro De",
+        "pt": "Membro de",
         "es": "Miembro De",
         "it": "Membro Di",
         "de": "Mitglied Von",
@@ -1527,7 +1535,7 @@ export const SCHEMA_PERSON_JSON = {
       "name": "publishingPrinciples",
       "title": {
         "en": "Publishing Principles",
-        "pt": "Princípios de publicação",
+        "pt": "Princípios de Publicação",
         "es": "Principios de publicación",
         "it": "Principi di pubblicazione",
         "de": "Veröffentlichungsprinzipien",
@@ -1681,7 +1689,7 @@ export const SCHEMA_PERSON_JSON = {
       "name": "worksFor",
       "title": {
         "en": "Works For",
-        "pt": "Trabalha Para",
+        "pt": "Trabalha para",
         "es": "Trabaja para",
         "it": "Lavora per",
         "de": "Arbeitet für",

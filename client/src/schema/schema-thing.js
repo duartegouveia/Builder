@@ -18,6 +18,9 @@ export const SCHEMA_THING_JSON = {
     "de": "Sache",
     "fr": "Chose"
   },
+  "description": {
+    "pt": "O tipo mais genérico de item no vocabulário Schema.org, raiz de toda a hierarquia de entidades."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_THING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "can_be": {
@@ -308,7 +316,7 @@ export const SCHEMA_THING_JSON = {
       "name": "sameAs",
       "title": {
         "en": "Same As",
-        "pt": "O mesmo que",
+        "pt": "O Mesmo que",
         "es": "Igual a",
         "it": "Identico a",
         "de": "Gleich wie",

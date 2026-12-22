@@ -18,6 +18,9 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
     "de": "Kreatives Werk",
     "fr": "Œuvre Créative"
   },
+  "description": {
+    "pt": "O tipo mais genérico de obra criativa, incluindo livros, filmes, fotografias, software, artigos e páginas Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -621,7 +629,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "discussionUrl",
       "title": {
         "en": "Discussion Url",
-        "pt": "URL de discussão",
+        "pt": "URL de Discussão",
         "es": "URL de discusión",
         "it": "URL discussione",
         "de": "Diskussion-URL",
@@ -845,7 +853,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "sdDatePublished",
       "title": {
         "en": "Sd Date Published",
-        "pt": "Data de publicação SD",
+        "pt": "Data de Publicação SD",
         "es": "Fecha de publicación SD",
         "it": "Data di pubblicazione SD",
         "de": "SD-Veröffentlichungsdatum",
@@ -938,7 +946,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "accessibilityAPI",
       "title": {
         "en": "Accessibility A P I",
-        "pt": "API de acessibilidade",
+        "pt": "API de Acessibilidade",
         "es": "API de accesibilidad",
         "it": "API di Accessibilità",
         "de": "Barrierefreiheits-API",
@@ -1202,7 +1210,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "creditText",
       "title": {
         "en": "Credit Text",
-        "pt": "Texto de crédito",
+        "pt": "Texto de Crédito",
         "es": "Texto de crédito",
         "it": "Testo di credito",
         "de": "Gutschrifttext",
@@ -1270,7 +1278,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "interactivityType",
       "title": {
         "en": "Interactivity Type",
-        "pt": "Tipo de interatividade",
+        "pt": "Tipo de Interatividade",
         "es": "Tipo de interactividad",
         "it": "Tipo di interattività",
         "de": "Interaktivitätstyp",
@@ -1292,7 +1300,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "isAccessibleForFree",
       "title": {
         "en": "Is Accessible For Free",
-        "pt": "É acessível gratuitamente",
+        "pt": "É Acessível Gratuitamente",
         "es": "Es accesible gratis",
         "it": "È accessibile gratuitamente",
         "de": "Kostenloser Zugang",
@@ -1652,7 +1660,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "isPartOf",
       "title": {
         "en": "Is Part Of",
-        "pt": "É Parte De",
+        "pt": "É Parte de",
         "es": "Es Parte De",
         "it": "Fa Parte Di",
         "de": "Ist Teil Von",
@@ -1752,7 +1760,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "recordedAt",
       "title": {
         "en": "Recorded At",
-        "pt": "Gravado Em",
+        "pt": "Gravado em",
         "es": "Grabado En",
         "it": "Registrato A",
         "de": "Aufgenommen Am",
@@ -1784,7 +1792,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "translationOfWork",
       "title": {
         "en": "Translation Of Work",
-        "pt": "Tradução da obra",
+        "pt": "Tradução da Obra",
         "es": "Traducción de la obra",
         "it": "Traduzione dell'opera",
         "de": "Übersetzung des Werkes",
@@ -1957,7 +1965,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "archivedAt",
       "title": {
         "en": "Archived At",
-        "pt": "Arquivado Em",
+        "pt": "Arquivado em",
         "es": "Archivado En",
         "it": "Archiviato Presso",
         "de": "Archiviert bei",
@@ -2008,7 +2016,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
-        "pt": "Mídia associada",
+        "pt": "Mídia Associada",
         "es": "Medios asociados",
         "it": "Media associati",
         "de": "Zugehörige Medien",
@@ -2243,7 +2251,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -2369,7 +2377,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "educationalAlignment",
       "title": {
         "en": "Educational Alignment",
-        "pt": "Alinhamento educacional",
+        "pt": "Alinhamento Educacional",
         "es": "Alineación educativa",
         "it": "Allineamento educativo",
         "de": "Bildungsbezogene Ausrichtung",
@@ -2473,7 +2481,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "interpretedAsClaim",
       "title": {
         "en": "Interpreted As Claim",
-        "pt": "Interpretado Como Reivindicação",
+        "pt": "Interpretado como Reivindicação",
         "es": "Interpretado Como Reclamación",
         "it": "Interpretato Come Affermazione",
         "de": "Als Behauptung interpretiert",
@@ -2499,7 +2507,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "isBasedOn",
       "title": {
         "en": "Is Based On",
-        "pt": "É Baseado Em",
+        "pt": "É Baseado em",
         "es": "Se Basa En",
         "it": "È Basato Su",
         "de": "Basiert Auf",
@@ -2843,7 +2851,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "publishingPrinciples",
       "title": {
         "en": "Publishing Principles",
-        "pt": "Princípios de publicação",
+        "pt": "Princípios de Publicação",
         "es": "Principios de publicación",
         "it": "Principi di pubblicazione",
         "de": "Veröffentlichungsprinzipien",
@@ -3185,7 +3193,7 @@ export const SCHEMA_CREATIVE_WORK_JSON = {
       "name": "usageInfo",
       "title": {
         "en": "Usage Info",
-        "pt": "Informações de uso",
+        "pt": "Informações de Uso",
         "es": "Información de uso",
         "it": "Informazioni sull'utilizzo",
         "de": "Nutzungsinformationen",
@@ -3245,11 +3253,14 @@ export const SCHEMA_AMP_STORY_JSON = {
   "name": "AmpStory",
   "title": {
     "en": "Amp Story",
-    "pt": "Amp Story",
+    "pt": "História AMP",
     "es": "Amp Story",
     "it": "Amp Story",
     "de": "Amp Story",
     "fr": "Amp Story"
+  },
+  "description": {
+    "pt": "História visual interativa em formato AMP concebida para leitura em ecrã inteiro em dispositivos móveis."
   },
   "columns": {
     "id": {
@@ -3258,7 +3269,12 @@ export const SCHEMA_AMP_STORY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3268,7 +3284,7 @@ export const SCHEMA_AMP_STORY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3317,6 +3333,9 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
     "de": "Archivkomponente",
     "fr": "Composant d'Archive"
   },
+  "description": {
+    "pt": "Objeto físico ou digital preservado como parte de uma coleção ou acervo arquivístico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3324,7 +3343,12 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3334,7 +3358,7 @@ export const SCHEMA_ARCHIVE_COMPONENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3440,6 +3464,9 @@ export const SCHEMA_ARTICLE_JSON = {
     "de": "Artikel",
     "fr": "Article"
   },
+  "description": {
+    "pt": "Artigo escrito, como um texto jornalístico, ensaio, relatório ou publicação académica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3447,7 +3474,12 @@ export const SCHEMA_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3457,7 +3489,7 @@ export const SCHEMA_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3744,6 +3776,9 @@ export const SCHEMA_ADVERTISER_CONTENT_ARTICLE_JSON = {
     "de": "Werbeinhaltsartikel",
     "fr": "Article de Contenu Annonceur"
   },
+  "description": {
+    "pt": "Artigo editorial patrocinado ou produzido por um anunciante para promover uma marca ou produto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3751,7 +3786,12 @@ export const SCHEMA_ADVERTISER_CONTENT_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3761,7 +3801,7 @@ export const SCHEMA_ADVERTISER_CONTENT_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3806,6 +3846,9 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
     "de": "Nachrichtenartikel",
     "fr": "Article de Journal"
   },
+  "description": {
+    "pt": "Artigo jornalístico que relata factos, acontecimentos atuais ou reportagens."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3813,7 +3856,12 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3823,7 +3871,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3995,7 +4043,7 @@ export const SCHEMA_NEWS_ARTICLE_JSON = {
       "name": "printSection",
       "title": {
         "en": "Print Section",
-        "pt": "Seção impressa",
+        "pt": "Seção Impressa",
         "es": "Sección impresa",
         "it": "Sezione di stampa",
         "de": "Druckbereich",
@@ -4030,6 +4078,9 @@ export const SCHEMA_ANALYSIS_NEWS_ARTICLE_JSON = {
     "de": "Analyse-Nachrichtenartikel",
     "fr": "Article d'Analyse d'Actualité"
   },
+  "description": {
+    "pt": "Artigo jornalístico que analisa e interpreta factos ou acontecimentos com base em dados e contexto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4037,7 +4088,12 @@ export const SCHEMA_ANALYSIS_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4047,7 +4103,7 @@ export const SCHEMA_ANALYSIS_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4092,6 +4148,9 @@ export const SCHEMA_ASK_PUBLIC_NEWS_ARTICLE_JSON = {
     "de": "Öffentlichkeitsbefragungs-Nachrichtenartikel",
     "fr": "Article de Journal 'Demandez au Public'"
   },
+  "description": {
+    "pt": "Artigo jornalístico que solicita contributos, testemunhos ou perguntas ao público para apoiar a reportagem."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4099,7 +4158,12 @@ export const SCHEMA_ASK_PUBLIC_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4109,7 +4173,7 @@ export const SCHEMA_ASK_PUBLIC_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4154,6 +4218,9 @@ export const SCHEMA_BACKGROUND_NEWS_ARTICLE_JSON = {
     "de": "Hintergrund-Nachrichtenartikel",
     "fr": "Article d'Actualité de Fond"
   },
+  "description": {
+    "pt": "Artigo jornalístico que fornece contexto histórico ou enquadramento adicional para uma notícia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4161,7 +4228,12 @@ export const SCHEMA_BACKGROUND_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4171,7 +4243,7 @@ export const SCHEMA_BACKGROUND_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4216,6 +4288,9 @@ export const SCHEMA_OPINION_NEWS_ARTICLE_JSON = {
     "de": "Meinungs-Nachrichtenartikel",
     "fr": "Article d'Opinion"
   },
+  "description": {
+    "pt": "Artigo jornalístico que expressa pontos de vista, comentários ou análise de opinião."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4223,7 +4298,12 @@ export const SCHEMA_OPINION_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4233,7 +4313,7 @@ export const SCHEMA_OPINION_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4278,6 +4358,9 @@ export const SCHEMA_REPORTAGE_NEWS_ARTICLE_JSON = {
     "de": "Reportage-Nachrichtenartikel",
     "fr": "Article de Reportage"
   },
+  "description": {
+    "pt": "Artigo jornalístico de reportagem baseado em cobertura direta de acontecimentos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4285,7 +4368,12 @@ export const SCHEMA_REPORTAGE_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4295,7 +4383,7 @@ export const SCHEMA_REPORTAGE_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4340,6 +4428,9 @@ export const SCHEMA_REVIEW_NEWS_ARTICLE_JSON = {
     "de": "Rezensions-Nachrichtenartikel",
     "fr": "Article de Revue"
   },
+  "description": {
+    "pt": "Artigo jornalístico que combina cobertura noticiosa com análise crítica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4347,7 +4438,12 @@ export const SCHEMA_REVIEW_NEWS_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4357,7 +4453,7 @@ export const SCHEMA_REVIEW_NEWS_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4406,6 +4502,9 @@ export const SCHEMA_REPORT_JSON = {
     "de": "Bericht",
     "fr": "Rapport"
   },
+  "description": {
+    "pt": "Relatório formal produzido por uma organização pública, empresarial ou institucional."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4413,7 +4512,12 @@ export const SCHEMA_REPORT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4423,7 +4527,7 @@ export const SCHEMA_REPORT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4490,6 +4594,9 @@ export const SCHEMA_SATIRICAL_ARTICLE_JSON = {
     "de": "Satirischer Artikel",
     "fr": "Article Satirique"
   },
+  "description": {
+    "pt": "Artigo humorístico ou satírico que não deve ser interpretado como relato factual."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4497,7 +4604,12 @@ export const SCHEMA_SATIRICAL_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4507,7 +4619,7 @@ export const SCHEMA_SATIRICAL_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4552,6 +4664,9 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
     "de": "Wissenschaftlicher Artikel",
     "fr": "Article Scientifique"
   },
+  "description": {
+    "pt": "Artigo académico ou científico publicado em revista especializada ou atas de conferência."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4559,7 +4674,12 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4569,7 +4689,7 @@ export const SCHEMA_SCHOLARLY_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4646,6 +4766,9 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
     "de": "Medizinisch-wissenschaftlicher Artikel",
     "fr": "Article Scientifique Médical"
   },
+  "description": {
+    "pt": "Artigo científico ou académico publicado na área da medicina e ciências da saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4653,7 +4776,12 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4663,7 +4791,7 @@ export const SCHEMA_MEDICAL_SCHOLARLY_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4730,6 +4858,9 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
     "de": "Social-Media-Beitrag",
     "fr": "Publication sur les Réseaux Sociaux"
   },
+  "description": {
+    "pt": "Publicação efetuada numa rede social ou plataforma colaborativa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4737,7 +4868,12 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4747,7 +4883,7 @@ export const SCHEMA_SOCIAL_MEDIA_POSTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4853,6 +4989,9 @@ export const SCHEMA_BLOG_POSTING_JSON = {
     "de": "Blogbeitrag",
     "fr": "Article de Blog"
   },
+  "description": {
+    "pt": "Publicação ou artigo individual num blogue."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4860,7 +4999,12 @@ export const SCHEMA_BLOG_POSTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4870,7 +5014,7 @@ export const SCHEMA_BLOG_POSTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4947,6 +5091,9 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
     "de": "Live-Blog-Beitrag",
     "fr": "Article de blog en direct"
   },
+  "description": {
+    "pt": "Publicação de blogue atualizada em tempo real para acompanhar um acontecimento em curso."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4954,7 +5101,12 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4964,7 +5116,7 @@ export const SCHEMA_LIVE_BLOG_POSTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5078,6 +5230,9 @@ export const SCHEMA_DISCUSSION_FORUM_POSTING_JSON = {
     "de": "Diskussionsforum-Beitrag",
     "fr": "Publication sur Forum de Discussion"
   },
+  "description": {
+    "pt": "Publicação inserida num fórum de discussão online."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5085,7 +5240,12 @@ export const SCHEMA_DISCUSSION_FORUM_POSTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5095,7 +5255,7 @@ export const SCHEMA_DISCUSSION_FORUM_POSTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5140,6 +5300,9 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
     "de": "Technischer Artikel",
     "fr": "Article Technique"
   },
+  "description": {
+    "pt": "Artigo técnico com instruções, especificações ou análises especializadas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5147,7 +5310,12 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5157,7 +5325,7 @@ export const SCHEMA_TECH_ARTICLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5278,6 +5446,9 @@ export const SCHEMA_API_REFERENCE_JSON = {
     "de": "API-Referenz",
     "fr": "Référence API"
   },
+  "description": {
+    "pt": "Documentação técnica de referência que descreve interfaces, métodos e parâmetros de uma API."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5285,7 +5456,12 @@ export const SCHEMA_API_REFERENCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5295,7 +5471,7 @@ export const SCHEMA_API_REFERENCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5428,6 +5604,9 @@ export const SCHEMA_ATLAS_JSON = {
     "de": "Atlas",
     "fr": "Atlas"
   },
+  "description": {
+    "pt": "Coleção organizada de mapas geográficos, históricos ou temáticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5435,7 +5614,12 @@ export const SCHEMA_ATLAS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5445,7 +5629,7 @@ export const SCHEMA_ATLAS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5490,6 +5674,9 @@ export const SCHEMA_BLOG_JSON = {
     "de": "Blog",
     "fr": "Blog"
   },
+  "description": {
+    "pt": "Publicação digital periódica organizada em entradas ou artigos cronológicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5497,7 +5684,12 @@ export const SCHEMA_BLOG_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5507,7 +5699,7 @@ export const SCHEMA_BLOG_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5539,7 +5731,7 @@ export const SCHEMA_BLOG_JSON = {
       "name": "issn",
       "title": {
         "en": "Issn",
-        "pt": "Issn",
+        "pt": "ISSN",
         "es": "Issn",
         "it": "Issn",
         "de": "Issn",
@@ -5600,6 +5792,9 @@ export const SCHEMA_BOOK_JSON = {
     "de": "Buch",
     "fr": "Livre"
   },
+  "description": {
+    "pt": "Obra literária ou informativa publicada em formato impresso ou digital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5607,7 +5802,12 @@ export const SCHEMA_BOOK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5617,7 +5817,7 @@ export const SCHEMA_BOOK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5837,6 +6037,9 @@ export const SCHEMA_AUDIOBOOK_JSON = {
     "de": "Hörbuch",
     "fr": "Livre audio"
   },
+  "description": {
+    "pt": "Livro narrado em formato áudio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5844,7 +6047,12 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5854,7 +6062,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5919,7 +6127,7 @@ export const SCHEMA_AUDIOBOOK_JSON = {
       "name": "readBy",
       "title": {
         "en": "Read By",
-        "pt": "Lido Por",
+        "pt": "Lido por",
         "es": "Leído Por",
         "it": "Letto Da",
         "de": "Gelesen von",
@@ -5957,6 +6165,9 @@ export const SCHEMA_SEQUENTIAL_ART_JSON = {
     "de": "Sequentialkunst",
     "fr": "Art Séquentiel"
   },
+  "description": {
+    "pt": "Obra narrativa construída através de imagens dispostas em sequência, como banda desenhada ou novela gráfica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5964,7 +6175,12 @@ export const SCHEMA_SEQUENTIAL_ART_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5974,7 +6190,7 @@ export const SCHEMA_SEQUENTIAL_ART_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6023,6 +6239,9 @@ export const SCHEMA_CERTIFICATION_JSON = {
     "de": "Zertifizierung",
     "fr": "Certification"
   },
+  "description": {
+    "pt": "Certificação oficial ou credencial que comprova o cumprimento de normas ou critérios de qualidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6030,7 +6249,12 @@ export const SCHEMA_CERTIFICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6040,7 +6264,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6154,7 +6378,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "name": "validFrom",
       "title": {
         "en": "Valid From",
-        "pt": "Válido A Partir De",
+        "pt": "Válido a Partir de",
         "es": "Válido Desde",
         "it": "Valido Dal",
         "de": "Gültig ab",
@@ -6323,7 +6547,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "name": "issuedBy",
       "title": {
         "en": "Issued By",
-        "pt": "Emitido Por",
+        "pt": "Emitido por",
         "es": "Emitido Por",
         "it": "Emesso da",
         "de": "Ausgestellt von",
@@ -6348,7 +6572,7 @@ export const SCHEMA_CERTIFICATION_JSON = {
       "name": "validIn",
       "title": {
         "en": "Valid In",
-        "pt": "Válido Em",
+        "pt": "Válido em",
         "es": "Válido En",
         "it": "Valido In",
         "de": "Gültig in",
@@ -6386,6 +6610,9 @@ export const SCHEMA_CHAPTER_JSON = {
     "de": "Kapitel",
     "fr": "Chapitre"
   },
+  "description": {
+    "pt": "Capítulo ou secção numerada de um livro ou obra escrita."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6393,7 +6620,12 @@ export const SCHEMA_CHAPTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6403,7 +6635,7 @@ export const SCHEMA_CHAPTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6516,6 +6748,9 @@ export const SCHEMA_CLAIM_JSON = {
     "de": "Anspruch",
     "fr": "Réclamation"
   },
+  "description": {
+    "pt": "Afirmação factual específica suscetível de verificação ou avaliação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6523,7 +6758,12 @@ export const SCHEMA_CLAIM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6533,7 +6773,7 @@ export const SCHEMA_CLAIM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6656,6 +6896,9 @@ export const SCHEMA_CLIP_JSON = {
     "de": "Clip",
     "fr": "Clip"
   },
+  "description": {
+    "pt": "Segmento ou excerto curto extraído de uma obra audiovisual, radiofónica ou de videojogo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6663,7 +6906,12 @@ export const SCHEMA_CLIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6673,7 +6921,7 @@ export const SCHEMA_CLIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6851,7 +7099,7 @@ export const SCHEMA_CLIP_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -6993,6 +7241,9 @@ export const SCHEMA_MOVIE_CLIP_JSON = {
     "de": "Filmclip",
     "fr": "Extrait de film"
   },
+  "description": {
+    "pt": "Segmento ou excerto curto extraído de um filme."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7000,7 +7251,12 @@ export const SCHEMA_MOVIE_CLIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7010,7 +7266,7 @@ export const SCHEMA_MOVIE_CLIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7055,6 +7311,9 @@ export const SCHEMA_RADIO_CLIP_JSON = {
     "de": "Radioclip",
     "fr": "Extrait Radio"
   },
+  "description": {
+    "pt": "Segmento ou excerto curto extraído de uma emissão de rádio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7062,7 +7321,12 @@ export const SCHEMA_RADIO_CLIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7072,7 +7336,7 @@ export const SCHEMA_RADIO_CLIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7117,6 +7381,9 @@ export const SCHEMA_TV_CLIP_JSON = {
     "de": "TV-Clip",
     "fr": "Extrait TV"
   },
+  "description": {
+    "pt": "Segmento ou excerto curto extraído de um programa televisivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7124,7 +7391,12 @@ export const SCHEMA_TV_CLIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7134,7 +7406,7 @@ export const SCHEMA_TV_CLIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7179,6 +7451,9 @@ export const SCHEMA_VIDEO_GAME_CLIP_JSON = {
     "de": "Videospiel-Clip",
     "fr": "Extrait de jeu vidéo"
   },
+  "description": {
+    "pt": "Segmento ou gravação curta de jogabilidade extraída de um videojogo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7186,7 +7461,12 @@ export const SCHEMA_VIDEO_GAME_CLIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7196,7 +7476,7 @@ export const SCHEMA_VIDEO_GAME_CLIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7241,6 +7521,9 @@ export const SCHEMA_CODE_JSON = {
     "de": "Code",
     "fr": "Code"
   },
+  "description": {
+    "pt": "Código fonte informático ou programa de computador (tipo histórico substituído por SoftwareSourceCode)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7248,7 +7531,12 @@ export const SCHEMA_CODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7258,7 +7546,7 @@ export const SCHEMA_CODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7303,6 +7591,9 @@ export const SCHEMA_COLLECTION_JSON = {
     "de": "Sammlung",
     "fr": "Collection"
   },
+  "description": {
+    "pt": "Coleção organizada de obras criativas ou itens relacionados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7310,7 +7601,12 @@ export const SCHEMA_COLLECTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7320,7 +7616,7 @@ export const SCHEMA_COLLECTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7419,6 +7715,9 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
     "de": "Produktsammlung",
     "fr": "Collection de produits"
   },
+  "description": {
+    "pt": "Coleção de produtos selecionados e apresentados como um conjunto ou pacote."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7426,7 +7725,12 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7436,7 +7740,7 @@ export const SCHEMA_PRODUCT_COLLECTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7510,6 +7814,9 @@ export const SCHEMA_COMIC_STORY_JSON = {
     "de": "Comic-Geschichte",
     "fr": "Histoire de Bande Dessinée"
   },
+  "description": {
+    "pt": "História narrativa contada através de arte sequencial em banda desenhada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7517,7 +7824,12 @@ export const SCHEMA_COMIC_STORY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7527,7 +7839,7 @@ export const SCHEMA_COMIC_STORY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7729,6 +8041,9 @@ export const SCHEMA_COMIC_COVER_ART_JSON = {
     "de": "Comic-Cover-Kunst",
     "fr": "Couverture de Bande Dessinée"
   },
+  "description": {
+    "pt": "Ilustração criada especificamente para a capa de uma banda desenhada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7736,7 +8051,12 @@ export const SCHEMA_COMIC_COVER_ART_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7746,7 +8066,7 @@ export const SCHEMA_COMIC_COVER_ART_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7795,6 +8115,9 @@ export const SCHEMA_COMMENT_JSON = {
     "de": "Kommentar",
     "fr": "Commentaire"
   },
+  "description": {
+    "pt": "Comentário publicado por um utilizador sobre uma obra, artigo ou discussão."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7802,7 +8125,12 @@ export const SCHEMA_COMMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7812,7 +8140,7 @@ export const SCHEMA_COMMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7994,6 +8322,9 @@ export const SCHEMA_ANSWER_JSON = {
     "de": "Antwort",
     "fr": "Réponse"
   },
+  "description": {
+    "pt": "Resposta apresentada a uma pergunta específica, como num fórum ou página de perguntas e respostas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8001,7 +8332,12 @@ export const SCHEMA_ANSWER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8011,7 +8347,7 @@ export const SCHEMA_ANSWER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8112,6 +8448,9 @@ export const SCHEMA_CORRECTION_COMMENT_JSON = {
     "de": "Korrekturkommentar",
     "fr": "Commentaire de Correction"
   },
+  "description": {
+    "pt": "Comentário que corrige ou retifica uma imprecisão numa obra criativa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8119,7 +8458,12 @@ export const SCHEMA_CORRECTION_COMMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8129,7 +8473,7 @@ export const SCHEMA_CORRECTION_COMMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8174,6 +8518,9 @@ export const SCHEMA_QUESTION_JSON = {
     "de": "Frage",
     "fr": "Question"
   },
+  "description": {
+    "pt": "Pergunta formulada por um utilizador à procura de resposta."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8181,7 +8528,12 @@ export const SCHEMA_QUESTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8191,7 +8543,7 @@ export const SCHEMA_QUESTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8364,6 +8716,9 @@ export const SCHEMA_CONVERSATION_JSON = {
     "de": "Konversation",
     "fr": "Conversation"
   },
+  "description": {
+    "pt": "Troca de mensagens ou diálogo entre dois ou mais participantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8371,7 +8726,12 @@ export const SCHEMA_CONVERSATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8381,7 +8741,7 @@ export const SCHEMA_CONVERSATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8426,6 +8786,9 @@ export const SCHEMA_COURSE_JSON = {
     "de": "Kurs",
     "fr": "Cours"
   },
+  "description": {
+    "pt": "Programa estruturado de ensino ou formação que oferece aulas, materiais e avaliação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8433,7 +8796,12 @@ export const SCHEMA_COURSE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8443,7 +8811,7 @@ export const SCHEMA_COURSE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8747,6 +9115,9 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
     "de": "Staffel eines kreativen Werkes",
     "fr": "Saison d'Œuvre Créative"
   },
+  "description": {
+    "pt": "Temporada que agrupa episódios ou partes de uma obra criativa em série."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8754,7 +9125,12 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8764,7 +9140,7 @@ export const SCHEMA_CREATIVE_WORK_SEASON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9095,6 +9471,9 @@ export const SCHEMA_PODCAST_SEASON_JSON = {
     "de": "Podcast-Staffel",
     "fr": "Saison de Podcast"
   },
+  "description": {
+    "pt": "Temporada que agrupa episódios de uma série de podcast."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9102,7 +9481,12 @@ export const SCHEMA_PODCAST_SEASON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9112,7 +9496,7 @@ export const SCHEMA_PODCAST_SEASON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9157,6 +9541,9 @@ export const SCHEMA_RADIO_SEASON_JSON = {
     "de": "Radio-Staffel",
     "fr": "Saison Radio"
   },
+  "description": {
+    "pt": "Temporada que agrupa episódios de uma série radiofónica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9164,7 +9551,12 @@ export const SCHEMA_RADIO_SEASON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9174,7 +9566,7 @@ export const SCHEMA_RADIO_SEASON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9219,6 +9611,9 @@ export const SCHEMA_TV_SEASON_JSON = {
     "de": "TV-Staffel",
     "fr": "Saison TV"
   },
+  "description": {
+    "pt": "Temporada que agrupa episódios de uma série televisiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9226,7 +9621,12 @@ export const SCHEMA_TV_SEASON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9236,7 +9636,7 @@ export const SCHEMA_TV_SEASON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9295,7 +9695,7 @@ export const SCHEMA_TV_SEASON_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -9333,6 +9733,9 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
     "de": "Reihe kreativer Werke",
     "fr": "Série d'Œuvre Créative"
   },
+  "description": {
+    "pt": "Grupo de obras criativas relacionadas publicadas em sequência ou sob um título comum."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9340,7 +9743,12 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9350,7 +9758,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9442,7 +9850,7 @@ export const SCHEMA_CREATIVE_WORK_SERIES_JSON = {
       "name": "issn",
       "title": {
         "en": "Issn",
-        "pt": "Issn",
+        "pt": "ISSN",
         "es": "Issn",
         "it": "Issn",
         "de": "Issn",
@@ -9526,6 +9934,9 @@ export const SCHEMA_BOOK_SERIES_JSON = {
     "de": "Buchreihe",
     "fr": "Série de Livres"
   },
+  "description": {
+    "pt": "Série de livros ligados por um tema, universo narrativo ou autoria comum."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9533,7 +9944,12 @@ export const SCHEMA_BOOK_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9543,7 +9959,7 @@ export const SCHEMA_BOOK_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9588,6 +10004,9 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
     "de": "Filmreihe",
     "fr": "Série de Films"
   },
+  "description": {
+    "pt": "Série de filmes relacionados que partilham narrativa, personagens ou universo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9595,7 +10014,12 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9605,7 +10029,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9690,7 +10114,7 @@ export const SCHEMA_MOVIE_SERIES_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -9781,6 +10205,9 @@ export const SCHEMA_PERIODICAL_JSON = {
     "de": "Periodikum",
     "fr": "Périodique"
   },
+  "description": {
+    "pt": "Publicação editada em números sucessivos e regulares, como uma revista ou jornal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9788,7 +10215,12 @@ export const SCHEMA_PERIODICAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9798,7 +10230,7 @@ export const SCHEMA_PERIODICAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9879,6 +10311,9 @@ export const SCHEMA_COMIC_SERIES_JSON = {
     "de": "Comic-Reihe",
     "fr": "Série de Bandes Dessinées"
   },
+  "description": {
+    "pt": "Série periódica de publicações de banda desenhada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9886,7 +10321,12 @@ export const SCHEMA_COMIC_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9896,7 +10336,7 @@ export const SCHEMA_COMIC_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -9941,6 +10381,9 @@ export const SCHEMA_NEWSPAPER_JSON = {
     "de": "Zeitung",
     "fr": "Journal"
   },
+  "description": {
+    "pt": "Publicação periódica informativa dedicada a notícias, reportagens e opinião."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9948,7 +10391,12 @@ export const SCHEMA_NEWSPAPER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9958,7 +10406,7 @@ export const SCHEMA_NEWSPAPER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10003,6 +10451,9 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
     "de": "Podcast-Reihe",
     "fr": "Série de Podcasts"
   },
+  "description": {
+    "pt": "Série periódica de episódios digitais de áudio ou vídeo distribuídos como podcast."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10010,7 +10461,12 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10020,7 +10476,7 @@ export const SCHEMA_PODCAST_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10119,6 +10575,9 @@ export const SCHEMA_RADIO_SERIES_JSON = {
     "de": "Radio-Reihe",
     "fr": "Série Radio"
   },
+  "description": {
+    "pt": "Série periódica de programas transmitidos por rádio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10126,7 +10585,12 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10136,7 +10600,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10315,7 +10779,7 @@ export const SCHEMA_RADIO_SERIES_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -10406,6 +10870,9 @@ export const SCHEMA_TV_SERIES_JSON = {
     "de": "TV-Serie",
     "fr": "Série TV"
   },
+  "description": {
+    "pt": "Série de programas produzidos para transmissão televisiva ou streaming."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10413,7 +10880,12 @@ export const SCHEMA_TV_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10423,7 +10895,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -10604,7 +11076,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -10654,7 +11126,7 @@ export const SCHEMA_TV_SERIES_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -10745,6 +11217,9 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
     "de": "Videospielreihe",
     "fr": "Série de Jeux Vidéo"
   },
+  "description": {
+    "pt": "Série ou franquia de videojogos relacionados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -10752,7 +11227,12 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -10762,7 +11242,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11072,7 +11552,7 @@ export const SCHEMA_VIDEO_GAME_SERIES_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -11238,6 +11718,9 @@ export const SCHEMA_DATA_CATALOG_JSON = {
     "de": "Datenkatalog",
     "fr": "Catalogue de Données"
   },
+  "description": {
+    "pt": "Catálogo que reúne e descreve múltiplos conjuntos de dados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11245,7 +11728,12 @@ export const SCHEMA_DATA_CATALOG_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11255,7 +11743,7 @@ export const SCHEMA_DATA_CATALOG_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11392,6 +11880,9 @@ export const SCHEMA_DATASET_JSON = {
     "de": "Datensatz",
     "fr": "Jeu de Données"
   },
+  "description": {
+    "pt": "Conjunto estruturado de dados recolhidos e organizados para análise ou publicação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11399,7 +11890,12 @@ export const SCHEMA_DATASET_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11409,7 +11905,7 @@ export const SCHEMA_DATASET_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11473,7 +11969,7 @@ export const SCHEMA_DATASET_JSON = {
       "name": "issn",
       "title": {
         "en": "Issn",
-        "pt": "Issn",
+        "pt": "ISSN",
         "es": "Issn",
         "it": "Issn",
         "de": "Issn",
@@ -11656,6 +12152,9 @@ export const SCHEMA_DATA_FEED_JSON = {
     "de": "Daten-Feed",
     "fr": "Flux de Données"
   },
+  "description": {
+    "pt": "Fluxo ou lista estruturada de itens de dados atualizáveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11663,7 +12162,12 @@ export const SCHEMA_DATA_FEED_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11673,7 +12177,7 @@ export const SCHEMA_DATA_FEED_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11779,6 +12283,9 @@ export const SCHEMA_COMPLETE_DATA_FEED_JSON = {
     "de": "Vollständiger Daten-Feed",
     "fr": "Flux de Données Complet"
   },
+  "description": {
+    "pt": "Feed de dados que representa um conjunto completo de registos de um determinado tipo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11786,7 +12293,12 @@ export const SCHEMA_COMPLETE_DATA_FEED_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11796,7 +12308,7 @@ export const SCHEMA_COMPLETE_DATA_FEED_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11841,6 +12353,9 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
     "de": "Menge definierter Begriffe",
     "fr": "Ensemble de Termes Définis"
   },
+  "description": {
+    "pt": "Conjunto de termos definidos pertencentes a um vocabulário controlado ou glossário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11848,7 +12363,12 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -11858,7 +12378,7 @@ export const SCHEMA_DEFINED_TERM_SET_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -11992,6 +12512,9 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
     "de": "Kategorie-Code-Set",
     "fr": "Ensemble de Codes de Catégorie"
   },
+  "description": {
+    "pt": "Conjunto estruturado de códigos de categoria normalizados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -11999,7 +12522,12 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12009,7 +12537,7 @@ export const SCHEMA_CATEGORY_CODE_SET_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12079,6 +12607,9 @@ export const SCHEMA_DIET_JSON = {
     "de": "Diät",
     "fr": "Régime Alimentaire"
   },
+  "description": {
+    "pt": "Regime alimentar estruturado seguido por razões de saúde, nutrição ou estilo de vida."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12086,7 +12617,12 @@ export const SCHEMA_DIET_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12096,7 +12632,7 @@ export const SCHEMA_DIET_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12261,6 +12797,9 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
     "de": "Digitales Dokument",
     "fr": "Document Numérique"
   },
+  "description": {
+    "pt": "Documento eletrónico em formato digital, como texto, apresentação ou folha de cálculo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12268,7 +12807,12 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12278,7 +12822,7 @@ export const SCHEMA_DIGITAL_DOCUMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12392,6 +12936,9 @@ export const SCHEMA_NOTE_DIGITAL_DOCUMENT_JSON = {
     "de": "Digitales Notizdokument",
     "fr": "Document Numérique de Note"
   },
+  "description": {
+    "pt": "Documento digital de apontamentos ou notas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12399,7 +12946,12 @@ export const SCHEMA_NOTE_DIGITAL_DOCUMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12409,7 +12961,7 @@ export const SCHEMA_NOTE_DIGITAL_DOCUMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12454,6 +13006,9 @@ export const SCHEMA_PRESENTATION_DIGITAL_DOCUMENT_JSON = {
     "de": "Digitales Präsentationsdokument",
     "fr": "Document Numérique de Présentation"
   },
+  "description": {
+    "pt": "Documento digital de apresentação em diapositivos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12461,7 +13016,12 @@ export const SCHEMA_PRESENTATION_DIGITAL_DOCUMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12471,7 +13031,7 @@ export const SCHEMA_PRESENTATION_DIGITAL_DOCUMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12516,6 +13076,9 @@ export const SCHEMA_SPREADSHEET_DIGITAL_DOCUMENT_JSON = {
     "de": "Digitales Tabellendokument",
     "fr": "Document Numérique de Tableur"
   },
+  "description": {
+    "pt": "Documento digital de folha de cálculo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12523,7 +13086,12 @@ export const SCHEMA_SPREADSHEET_DIGITAL_DOCUMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12533,7 +13101,7 @@ export const SCHEMA_SPREADSHEET_DIGITAL_DOCUMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12578,6 +13146,9 @@ export const SCHEMA_TEXT_DIGITAL_DOCUMENT_JSON = {
     "de": "Digitales Textdokument",
     "fr": "Document Numérique de Texte"
   },
+  "description": {
+    "pt": "Documento digital de processamento de texto."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12585,7 +13156,12 @@ export const SCHEMA_TEXT_DIGITAL_DOCUMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12595,7 +13171,7 @@ export const SCHEMA_TEXT_DIGITAL_DOCUMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12640,6 +13216,9 @@ export const SCHEMA_DRAWING_JSON = {
     "de": "Zeichnung",
     "fr": "Dessin"
   },
+  "description": {
+    "pt": "Obra visual bidimensional criada através de desenho manual ou digital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12647,7 +13226,12 @@ export const SCHEMA_DRAWING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12657,7 +13241,7 @@ export const SCHEMA_DRAWING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12702,6 +13286,9 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
     "de": "Bildungs-Berufsqualifikation",
     "fr": "Titre Professionnel Éducatif"
   },
+  "description": {
+    "pt": "Diploma, certificado, licença ou credencial que comprova qualificações académicas ou profissionais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12709,7 +13296,12 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12719,7 +13311,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -12832,7 +13424,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "name": "recognizedBy",
       "title": {
         "en": "Recognized By",
-        "pt": "Reconhecido Por",
+        "pt": "Reconhecido por",
         "es": "Reconocido por",
         "it": "Riconosciuto da",
         "de": "Anerkannt von",
@@ -12857,7 +13449,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "name": "validFor",
       "title": {
         "en": "Valid For",
-        "pt": "Válido Para",
+        "pt": "Válido para",
         "es": "Válido para",
         "it": "Valido per",
         "de": "Gültig für",
@@ -12882,7 +13474,7 @@ export const SCHEMA_EDUCATIONAL_OCCUPATIONAL_CREDENTIAL_JSON = {
       "name": "validIn",
       "title": {
         "en": "Valid In",
-        "pt": "Válido Em",
+        "pt": "Válido em",
         "es": "Válido En",
         "it": "Valido In",
         "de": "Gültig in",
@@ -12920,6 +13512,9 @@ export const SCHEMA_EPISODE_JSON = {
     "de": "Episode",
     "fr": "Épisode"
   },
+  "description": {
+    "pt": "Episódio individual pertencente a uma série ou temporada de rádio, televisão ou podcast."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -12927,7 +13522,12 @@ export const SCHEMA_EPISODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -12937,7 +13537,7 @@ export const SCHEMA_EPISODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13114,7 +13714,7 @@ export const SCHEMA_EPISODE_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -13255,6 +13855,9 @@ export const SCHEMA_PODCAST_EPISODE_JSON = {
     "de": "Podcast-Episode",
     "fr": "Épisode de Podcast"
   },
+  "description": {
+    "pt": "Episódio individual de uma série de podcast em áudio ou vídeo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13262,7 +13865,12 @@ export const SCHEMA_PODCAST_EPISODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13272,7 +13880,7 @@ export const SCHEMA_PODCAST_EPISODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13317,6 +13925,9 @@ export const SCHEMA_RADIO_EPISODE_JSON = {
     "de": "Radio-Episode",
     "fr": "Épisode Radio"
   },
+  "description": {
+    "pt": "Episódio individual de um programa ou série radiofónica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13324,7 +13935,12 @@ export const SCHEMA_RADIO_EPISODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13334,7 +13950,7 @@ export const SCHEMA_RADIO_EPISODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13379,6 +13995,9 @@ export const SCHEMA_TV_EPISODE_JSON = {
     "de": "TV-Episode",
     "fr": "Épisode TV"
   },
+  "description": {
+    "pt": "Episódio individual de uma série televisiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13386,7 +14005,12 @@ export const SCHEMA_TV_EPISODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13396,7 +14020,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13451,7 +14075,7 @@ export const SCHEMA_TV_EPISODE_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -13515,6 +14139,9 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
     "de": "Übungsplan",
     "fr": "Plan d'Exercice"
   },
+  "description": {
+    "pt": "Plano estruturado de exercícios físicos com metas, frequência e intensidade definidas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13522,7 +14149,12 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13532,7 +14164,7 @@ export const SCHEMA_EXERCISE_PLAN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -13785,6 +14417,9 @@ export const SCHEMA_GAME_JSON = {
     "de": "Spiel",
     "fr": "Jeu"
   },
+  "description": {
+    "pt": "Atividade recreativa ou competitiva regida por regras e objetivos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -13792,7 +14427,12 @@ export const SCHEMA_GAME_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -13802,7 +14442,7 @@ export const SCHEMA_GAME_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14008,6 +14648,9 @@ export const SCHEMA_VIDEO_GAME_JSON = {
     "de": "Videospiel",
     "fr": "Jeu Vidéo"
   },
+  "description": {
+    "pt": "Jogo eletrónico interativo executado numa plataforma de hardware ou software."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14015,7 +14658,12 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14025,7 +14673,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14245,7 +14893,7 @@ export const SCHEMA_VIDEO_GAME_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -14336,6 +14984,9 @@ export const SCHEMA_GUIDE_JSON = {
     "de": "Anleitung",
     "fr": "Guide"
   },
+  "description": {
+    "pt": "Guia estruturado que apresenta recomendações, instruções ou orientações sobre um tema."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14343,7 +14994,12 @@ export const SCHEMA_GUIDE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14353,7 +15009,7 @@ export const SCHEMA_GUIDE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14455,6 +15111,9 @@ export const SCHEMA_HOW_TO_JSON = {
     "de": "Anleitung",
     "fr": "Comment Faire"
   },
+  "description": {
+    "pt": "Conjunto estruturado de instruções passo a passo para alcançar um objetivo ou tarefa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14462,7 +15121,12 @@ export const SCHEMA_HOW_TO_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14472,7 +15136,7 @@ export const SCHEMA_HOW_TO_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -14761,6 +15425,9 @@ export const SCHEMA_RECIPE_JSON = {
     "de": "Rezept",
     "fr": "Recette"
   },
+  "description": {
+    "pt": "Receita culinária com ingredientes, quantidades e instruções de preparação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -14768,7 +15435,12 @@ export const SCHEMA_RECIPE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -14778,7 +15450,7 @@ export const SCHEMA_RECIPE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15043,11 +15715,14 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
   "name": "HowToDirection",
   "title": {
     "en": "How To Direction",
-    "pt": "Direção de Como Fazer",
+    "pt": "Direção de como Fazer",
     "es": "Dirección de Cómo Hacer",
     "it": "Direzione Come Fare",
     "de": "Anweisungsrichtung",
     "fr": "Direction du Guide Pratique"
+  },
+  "description": {
+    "pt": "Indicação ou instrução individual que descreve uma ação dentro de um passo de um guia HowTo."
   },
   "columns": {
     "id": {
@@ -15056,7 +15731,12 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15066,7 +15746,7 @@ export const SCHEMA_HOW_TO_DIRECTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15317,11 +15997,14 @@ export const SCHEMA_HOW_TO_SECTION_JSON = {
   "name": "HowToSection",
   "title": {
     "en": "How To Section",
-    "pt": "Seção de Como Fazer",
+    "pt": "Seção de como Fazer",
     "es": "Sección de Cómo Hacer",
     "it": "Sezione Come Fare",
     "de": "Anleitungsabschnitt",
     "fr": "Section Comment Faire"
+  },
+  "description": {
+    "pt": "Secção que agrupa vários passos relacionados dentro de um guia de instruções."
   },
   "columns": {
     "id": {
@@ -15330,7 +16013,12 @@ export const SCHEMA_HOW_TO_SECTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15340,7 +16028,7 @@ export const SCHEMA_HOW_TO_SECTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15387,11 +16075,14 @@ export const SCHEMA_HOW_TO_STEP_JSON = {
   "name": "HowToStep",
   "title": {
     "en": "How To Step",
-    "pt": "Passo de Como Fazer",
+    "pt": "Passo de como Fazer",
     "es": "Paso de Cómo Hacer",
     "it": "Passo Come Fare",
     "de": "Anleitungsschritt",
     "fr": "Étape du Guide Pratique"
+  },
+  "description": {
+    "pt": "Passo individual dentro de um conjunto de instruções passo a passo."
   },
   "columns": {
     "id": {
@@ -15400,7 +16091,12 @@ export const SCHEMA_HOW_TO_STEP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15410,7 +16106,7 @@ export const SCHEMA_HOW_TO_STEP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15457,11 +16153,14 @@ export const SCHEMA_HOW_TO_TIP_JSON = {
   "name": "HowToTip",
   "title": {
     "en": "How To Tip",
-    "pt": "Dica de Como Fazer",
+    "pt": "Dica de como Fazer",
     "es": "Consejo de Cómo Hacer",
     "it": "Consiglio Come Fare",
     "de": "Anleitungstipp",
     "fr": "Conseil du Guide Pratique"
+  },
+  "description": {
+    "pt": "Dica ou conselho complementar associado a um passo de um guia de instruções."
   },
   "columns": {
     "id": {
@@ -15470,7 +16169,12 @@ export const SCHEMA_HOW_TO_TIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15480,7 +16184,7 @@ export const SCHEMA_HOW_TO_TIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15529,6 +16233,9 @@ export const SCHEMA_HYPER_TOC_JSON = {
     "de": "Hyper TOC",
     "fr": "Hyper TOC"
   },
+  "description": {
+    "pt": "Índice interativo estruturado que liga a secções temporais ou lógicas de uma obra multimédia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -15536,7 +16243,12 @@ export const SCHEMA_HYPER_TOC_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15546,7 +16258,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15578,7 +16290,7 @@ export const SCHEMA_HYPER_TOC_JSON = {
       "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
-        "pt": "Mídia associada",
+        "pt": "Mídia Associada",
         "es": "Medios asociados",
         "it": "Media associati",
         "de": "Zugehörige Medien",
@@ -15641,6 +16353,9 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
     "de": "Hyper TOC-Eintrag",
     "fr": "Entrée Hyper TOC"
   },
+  "description": {
+    "pt": "Entrada individual num índice interativo que aponta para uma parte específica de uma obra."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -15648,7 +16363,12 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15658,7 +16378,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15712,7 +16432,7 @@ export const SCHEMA_HYPER_TOC_ENTRY_JSON = {
       "name": "associatedMedia",
       "title": {
         "en": "Associated Media",
-        "pt": "Mídia associada",
+        "pt": "Mídia Associada",
         "es": "Medios asociados",
         "it": "Media associati",
         "de": "Zugehörige Medien",
@@ -15775,6 +16495,9 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
     "de": "Lernressource",
     "fr": "Ressource Pédagogique"
   },
+  "description": {
+    "pt": "Recurso educativo físico ou digital concebido para apoiar o ensino ou a aprendizagem."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -15782,7 +16505,12 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -15792,7 +16520,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -15944,7 +16672,7 @@ export const SCHEMA_LEARNING_RESOURCE_JSON = {
       "name": "educationalAlignment",
       "title": {
         "en": "Educational Alignment",
-        "pt": "Alinhamento educacional",
+        "pt": "Alinhamento Educacional",
         "es": "Alineación educativa",
         "it": "Allineamento educativo",
         "de": "Bildungsbezogene Ausrichtung",
@@ -16060,6 +16788,9 @@ export const SCHEMA_QUIZ_JSON = {
     "de": "Quiz",
     "fr": "Quiz"
   },
+  "description": {
+    "pt": "Questionário interativo ou teste de avaliação de conhecimentos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16067,7 +16798,12 @@ export const SCHEMA_QUIZ_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16077,7 +16813,7 @@ export const SCHEMA_QUIZ_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -16122,6 +16858,9 @@ export const SCHEMA_SYLLABUS_JSON = {
     "de": "Lehrplan",
     "fr": "Programme"
   },
+  "description": {
+    "pt": "Programa curricular ou plano detalhado de conteúdos e avaliação de um curso."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16129,7 +16868,12 @@ export const SCHEMA_SYLLABUS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16139,7 +16883,7 @@ export const SCHEMA_SYLLABUS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -16184,6 +16928,9 @@ export const SCHEMA_LEGISLATION_JSON = {
     "de": "Gesetzgebung",
     "fr": "Législation"
   },
+  "description": {
+    "pt": "Documento legislativo, lei, decreto, regulamento ou norma jurídica oficial."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16191,7 +16938,12 @@ export const SCHEMA_LEGISLATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16201,7 +16953,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -16530,7 +17282,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "name": "legislationCountersignedBy",
       "title": {
         "en": "Legislation Countersigned By",
-        "pt": "Legislação Contrasignada Por",
+        "pt": "Legislação Contrasignada por",
         "es": "Legislación Refrendada Por",
         "it": "Legislazione Controfirmata Da",
         "de": "Gesetzgebung gegenzeichnet von",
@@ -16634,7 +17386,7 @@ export const SCHEMA_LEGISLATION_JSON = {
       "name": "legislationPassedBy",
       "title": {
         "en": "Legislation Passed By",
-        "pt": "Legislação Aprovada Por",
+        "pt": "Legislação Aprovada por",
         "es": "Legislación Aprobada Por",
         "it": "Legislazione Approvata Da",
         "de": "Gesetzgebung verabschiedet von",
@@ -16779,6 +17531,9 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
     "de": "Gesetzgebungsobjekt",
     "fr": "Objet Législatif"
   },
+  "description": {
+    "pt": "Representação em ficheiro digital de um documento legislativo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16786,7 +17541,12 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16796,7 +17556,7 @@ export const SCHEMA_LEGISLATION_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -16870,6 +17630,9 @@ export const SCHEMA_MANUSCRIPT_JSON = {
     "de": "Manuskript",
     "fr": "Manuscrit"
   },
+  "description": {
+    "pt": "Texto ou obra original escrita à mão ou em versão preliminar antes da publicação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16877,7 +17640,12 @@ export const SCHEMA_MANUSCRIPT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16887,7 +17655,7 @@ export const SCHEMA_MANUSCRIPT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -16932,6 +17700,9 @@ export const SCHEMA_MAP_JSON = {
     "de": "Karte",
     "fr": "Carte"
   },
+  "description": {
+    "pt": "Representação visual ou cartográfica de uma área geográfica ou espaço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -16939,7 +17710,12 @@ export const SCHEMA_MAP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -16949,7 +17725,7 @@ export const SCHEMA_MAP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -17019,6 +17795,9 @@ export const SCHEMA_MATH_SOLVER_JSON = {
     "de": "Mathelöser",
     "fr": "Résoudre les Maths"
   },
+  "description": {
+    "pt": "Ferramenta ou obra criativa dedicada à resolução passo a passo de problemas matemáticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -17026,7 +17805,12 @@ export const SCHEMA_MATH_SOLVER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -17036,7 +17820,7 @@ export const SCHEMA_MATH_SOLVER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -17107,6 +17891,9 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
     "de": "Medienobjekt",
     "fr": "Objet Multimédia"
   },
+  "description": {
+    "pt": "Objeto multimédia genérico, como imagem, áudio ou vídeo, incorporado numa página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -17114,7 +17901,12 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -17124,7 +17916,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -17613,7 +18405,7 @@ export const SCHEMA_MEDIA_OBJECT_JSON = {
       "name": "interpretedAsClaim",
       "title": {
         "en": "Interpreted As Claim",
-        "pt": "Interpretado Como Reivindicação",
+        "pt": "Interpretado como Reivindicação",
         "es": "Interpretado Como Reclamación",
         "it": "Interpretato Come Affermazione",
         "de": "Als Behauptung interpretiert",
@@ -17728,6 +18520,9 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
     "de": "Audioobjekt",
     "fr": "Objet Audio"
   },
+  "description": {
+    "pt": "Ficheiro ou recurso de áudio, como uma gravação musical, entrevista ou efeito sonoro."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -17735,7 +18530,12 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -17745,7 +18545,7 @@ export const SCHEMA_AUDIO_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -17896,6 +18696,9 @@ export const SCHEMA_AUDIO_OBJECT_SNAPSHOT_JSON = {
     "de": "Audioobjekt-Snapshot",
     "fr": "Instantané d'Objet Audio"
   },
+  "description": {
+    "pt": "Instantâneo ou captura fixa de um objeto de áudio num determinado momento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -17903,7 +18706,12 @@ export const SCHEMA_AUDIO_OBJECT_SNAPSHOT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -17913,7 +18721,7 @@ export const SCHEMA_AUDIO_OBJECT_SNAPSHOT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -17958,6 +18766,9 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
     "de": "Daten-Download",
     "fr": "Téléchargement de Données"
   },
+  "description": {
+    "pt": "Conjunto de dados disponível para transferência num formato descarregável."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -17965,7 +18776,12 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -17975,7 +18791,7 @@ export const SCHEMA_DATA_DOWNLOAD_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18080,6 +18896,9 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
     "de": "Bildobjekt",
     "fr": "Objet Image"
   },
+  "description": {
+    "pt": "Ficheiro ou recurso de imagem digital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18087,7 +18906,12 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18097,7 +18921,7 @@ export const SCHEMA_IMAGE_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18274,6 +19098,9 @@ export const SCHEMA_BARCODE_JSON = {
     "de": "Barcode",
     "fr": "Code-barres"
   },
+  "description": {
+    "pt": "Imagem que representa um código de barras legível por máquina."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18281,7 +19108,12 @@ export const SCHEMA_BARCODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18291,7 +19123,7 @@ export const SCHEMA_BARCODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18336,6 +19168,9 @@ export const SCHEMA_IMAGE_OBJECT_SNAPSHOT_JSON = {
     "de": "Bildobjekt-Snapshot",
     "fr": "Instantané d'Objet Image"
   },
+  "description": {
+    "pt": "Instantâneo ou captura fixa de um objeto de imagem num determinado momento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18343,7 +19178,12 @@ export const SCHEMA_IMAGE_OBJECT_SNAPSHOT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18353,7 +19193,7 @@ export const SCHEMA_IMAGE_OBJECT_SNAPSHOT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18398,6 +19238,9 @@ export const SCHEMA_MUSIC_VIDEO_OBJECT_JSON = {
     "de": "Musikvideo-Objekt",
     "fr": "Objet Clip Musical"
   },
+  "description": {
+    "pt": "Objeto de vídeo correspondente a um videoclipe musical."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18405,7 +19248,12 @@ export const SCHEMA_MUSIC_VIDEO_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18415,7 +19263,7 @@ export const SCHEMA_MUSIC_VIDEO_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18460,6 +19308,9 @@ export const SCHEMA_TEXT_OBJECT_JSON = {
     "de": "Textobjekt",
     "fr": "Objet Texte"
   },
+  "description": {
+    "pt": "Objeto multimédia que representa conteúdo textual estruturado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18467,7 +19318,12 @@ export const SCHEMA_TEXT_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18477,7 +19333,7 @@ export const SCHEMA_TEXT_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18522,6 +19378,9 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
     "de": "Videoobjekt",
     "fr": "Objet Vidéo"
   },
+  "description": {
+    "pt": "Ficheiro ou recurso de vídeo digital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18529,7 +19388,12 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18539,7 +19403,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18770,7 +19634,7 @@ export const SCHEMA_VIDEO_OBJECT_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -18811,6 +19675,9 @@ export const SCHEMA_VIDEO_OBJECT_SNAPSHOT_JSON = {
     "de": "Videoobjekt-Snapshot",
     "fr": "Instantané d'Objet Vidéo"
   },
+  "description": {
+    "pt": "Instantâneo ou captura fixa de um objeto de vídeo num determinado momento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18818,7 +19685,12 @@ export const SCHEMA_VIDEO_OBJECT_SNAPSHOT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18828,7 +19700,7 @@ export const SCHEMA_VIDEO_OBJECT_SNAPSHOT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18873,6 +19745,9 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
     "de": "Medienprüfartikel",
     "fr": "Élément de Révision Média"
   },
+  "description": {
+    "pt": "Conjunto de recursos multimédia agrupados como objeto de uma revisão de autenticidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18880,7 +19755,12 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18890,7 +19770,7 @@ export const SCHEMA_MEDIA_REVIEW_ITEM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -18960,6 +19840,9 @@ export const SCHEMA_MENU_JSON = {
     "de": "Menü",
     "fr": "Menu"
   },
+  "description": {
+    "pt": "Ementa ou lista estruturada de pratos e bebidas disponibilizados por um estabelecimento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -18967,7 +19850,12 @@ export const SCHEMA_MENU_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -18977,7 +19865,7 @@ export const SCHEMA_MENU_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -19072,6 +19960,9 @@ export const SCHEMA_MENU_SECTION_JSON = {
     "de": "Menüabschnitt",
     "fr": "Section du Menu"
   },
+  "description": {
+    "pt": "Secção agrupada dentro de uma ementa, como entradas, pratos principais ou sobremesas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -19079,7 +19970,12 @@ export const SCHEMA_MENU_SECTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -19089,7 +19985,7 @@ export const SCHEMA_MENU_SECTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -19184,6 +20080,9 @@ export const SCHEMA_MESSAGE_JSON = {
     "de": "Nachricht",
     "fr": "Message"
   },
+  "description": {
+    "pt": "Mensagem única transmitida de um remetente para um ou mais destinatários."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -19191,7 +20090,12 @@ export const SCHEMA_MESSAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -19201,7 +20105,7 @@ export const SCHEMA_MESSAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -19517,6 +20421,9 @@ export const SCHEMA_EMAIL_MESSAGE_JSON = {
     "de": "E-Mail-Nachricht",
     "fr": "Message E-mail"
   },
+  "description": {
+    "pt": "Mensagem de correio eletrónico enviada entre remetente e destinatários."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -19524,7 +20431,12 @@ export const SCHEMA_EMAIL_MESSAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -19534,7 +20446,7 @@ export const SCHEMA_EMAIL_MESSAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -19579,6 +20491,9 @@ export const SCHEMA_MOVIE_JSON = {
     "de": "Film",
     "fr": "Film"
   },
+  "description": {
+    "pt": "Obra cinematográfica ou filme."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -19586,7 +20501,12 @@ export const SCHEMA_MOVIE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -19596,7 +20516,7 @@ export const SCHEMA_MOVIE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -19733,7 +20653,7 @@ export const SCHEMA_MOVIE_JSON = {
       "name": "countryOfOrigin",
       "title": {
         "en": "Country Of Origin",
-        "pt": "País de origem",
+        "pt": "País de Origem",
         "es": "País de origen",
         "it": "Paese di origine",
         "de": "Ursprungsland",
@@ -19758,7 +20678,7 @@ export const SCHEMA_MOVIE_JSON = {
       "name": "musicBy",
       "title": {
         "en": "Music By",
-        "pt": "Música Por",
+        "pt": "Música por",
         "es": "Música Por",
         "it": "Musica di",
         "de": "Musik von",
@@ -19875,6 +20795,9 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
     "de": "Musikkomposition",
     "fr": "Composition Musicale"
   },
+  "description": {
+    "pt": "Obra musical composta, incluindo melodia, letra e estrutura harmónica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -19882,7 +20805,12 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -19892,7 +20820,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -20018,7 +20946,7 @@ export const SCHEMA_MUSIC_COMPOSITION_JSON = {
       "name": "recordedAs",
       "title": {
         "en": "Recorded As",
-        "pt": "Gravado Como",
+        "pt": "Gravado como",
         "es": "Grabado Como",
         "it": "Registrato Come",
         "de": "Aufgenommen als",
@@ -20188,6 +21116,9 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
     "de": "Musik-Playlist",
     "fr": "Liste de Lecture Musicale"
   },
+  "description": {
+    "pt": "Coleção ordenada de faixas ou gravações musicais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -20195,7 +21126,12 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -20205,7 +21141,7 @@ export const SCHEMA_MUSIC_PLAYLIST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -20336,6 +21272,9 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
     "de": "Musikalbum",
     "fr": "Album de Musique"
   },
+  "description": {
+    "pt": "Coleção de gravações musicais editadas em conjunto sob a forma de álbum."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -20343,7 +21282,12 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -20353,7 +21297,7 @@ export const SCHEMA_MUSIC_ALBUM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -20508,6 +21452,9 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
     "de": "Musikveröffentlichung",
     "fr": "Sortie Musicale"
   },
+  "description": {
+    "pt": "Edição comercial específica de um álbum musical, diferenciada por formato, editora ou região."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -20515,7 +21462,12 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -20525,7 +21477,7 @@ export const SCHEMA_MUSIC_RELEASE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -20731,6 +21683,9 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
     "de": "Musikaufnahme",
     "fr": "Enregistrement Musical"
   },
+  "description": {
+    "pt": "Gravação sonora específica de uma interpretação musical."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -20738,7 +21693,12 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -20748,7 +21708,7 @@ export const SCHEMA_MUSIC_RECORDING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -20954,6 +21914,9 @@ export const SCHEMA_PAINTING_JSON = {
     "de": "Gemälde",
     "fr": "Peinture"
   },
+  "description": {
+    "pt": "Obra de arte visual realizada com pigmentos sobre uma superfície."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -20961,7 +21924,12 @@ export const SCHEMA_PAINTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -20971,7 +21939,7 @@ export const SCHEMA_PAINTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21016,6 +21984,9 @@ export const SCHEMA_PHOTOGRAPH_JSON = {
     "de": "Fotografie",
     "fr": "Photographie"
   },
+  "description": {
+    "pt": "Fotografia captada por câmara analógica ou digital."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21023,7 +21994,12 @@ export const SCHEMA_PHOTOGRAPH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21033,7 +22009,7 @@ export const SCHEMA_PHOTOGRAPH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21078,6 +22054,9 @@ export const SCHEMA_PLAY_JSON = {
     "de": "Theaterstück",
     "fr": "Pièce de Théâtre"
   },
+  "description": {
+    "pt": "Obra dramática escrita para representação teatral."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21085,7 +22064,12 @@ export const SCHEMA_PLAY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21095,7 +22079,7 @@ export const SCHEMA_PLAY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21140,6 +22124,9 @@ export const SCHEMA_POSTER_JSON = {
     "de": "Poster",
     "fr": "Affiche"
   },
+  "description": {
+    "pt": "Cartaz gráfico destinado a divulgação visual, promocional ou informativa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21147,7 +22134,12 @@ export const SCHEMA_POSTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21157,7 +22149,7 @@ export const SCHEMA_POSTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21202,6 +22194,9 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
     "de": "Publikationsausgabe",
     "fr": "Numéro de Publication"
   },
+  "description": {
+    "pt": "Número ou edição específica de uma publicação periódica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21209,7 +22204,12 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21219,7 +22219,7 @@ export const SCHEMA_PUBLICATION_ISSUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21387,6 +22387,9 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
     "de": "Comic-Ausgabe",
     "fr": "Numéro de Bande Dessinée"
   },
+  "description": {
+    "pt": "Número ou edição individual de uma série periódica de banda desenhada."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21394,7 +22397,12 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21404,7 +22412,7 @@ export const SCHEMA_COMIC_ISSUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21596,6 +22604,9 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
     "de": "Publikationsband",
     "fr": "Volume de Publication"
   },
+  "description": {
+    "pt": "Volume que agrupa um conjunto de edições ou números de uma publicação periódica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21603,7 +22614,12 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21613,7 +22629,7 @@ export const SCHEMA_PUBLICATION_VOLUME_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21749,6 +22765,9 @@ export const SCHEMA_QUOTATION_JSON = {
     "de": "Zitat",
     "fr": "Citation"
   },
+  "description": {
+    "pt": "Citação textual atribuída a um autor, obra ou interveniente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21756,7 +22775,12 @@ export const SCHEMA_QUOTATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21766,7 +22790,7 @@ export const SCHEMA_QUOTATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -21839,6 +22863,9 @@ export const SCHEMA_REVIEW_JSON = {
     "de": "Rezension",
     "fr": "Critique"
   },
+  "description": {
+    "pt": "Crítica ou avaliação de um item, obra, produto ou serviço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -21846,7 +22873,12 @@ export const SCHEMA_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -21856,7 +22888,7 @@ export const SCHEMA_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22186,6 +23218,9 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
     "de": "Faktencheck",
     "fr": "Vérification de Faits"
   },
+  "description": {
+    "pt": "Avaliação de verificação de factos (fact-checking) aplicada a uma afirmação específica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22193,7 +23228,12 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22203,7 +23243,7 @@ export const SCHEMA_CLAIM_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22270,6 +23310,9 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
     "de": "Kritikerrezension",
     "fr": "Critique de Critique"
   },
+  "description": {
+    "pt": "Crítica elaborada por um crítico profissional e publicada por um órgão editorial."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22277,7 +23320,12 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22287,7 +23335,7 @@ export const SCHEMA_CRITIC_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22364,6 +23412,9 @@ export const SCHEMA_EMPLOYER_REVIEW_JSON = {
     "de": "Arbeitgeberbewertung",
     "fr": "Critique d'Employeur"
   },
+  "description": {
+    "pt": "Avaliação de uma organização enquanto entidade empregadora."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22371,7 +23422,12 @@ export const SCHEMA_EMPLOYER_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22381,7 +23437,7 @@ export const SCHEMA_EMPLOYER_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22426,6 +23482,9 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
     "de": "Medienkritik",
     "fr": "Critique des Médias"
   },
+  "description": {
+    "pt": "Avaliação de autenticidade ou integridade aplicada a um conteúdo multimédia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22433,7 +23492,12 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22443,7 +23507,7 @@ export const SCHEMA_MEDIA_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22564,6 +23628,9 @@ export const SCHEMA_RECOMMENDATION_JSON = {
     "de": "Empfehlung",
     "fr": "Recommandation"
   },
+  "description": {
+    "pt": "Crítica ou avaliação que recomenda especificamente um item ou serviço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22571,7 +23638,12 @@ export const SCHEMA_RECOMMENDATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22581,7 +23653,7 @@ export const SCHEMA_RECOMMENDATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22657,6 +23729,9 @@ export const SCHEMA_USER_REVIEW_JSON = {
     "de": "Nutzerbewertung",
     "fr": "Critique d'Utilisateur"
   },
+  "description": {
+    "pt": "Crítica ou avaliação escrita por um utilizador ou consumidor comum."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22664,7 +23739,12 @@ export const SCHEMA_USER_REVIEW_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22674,7 +23754,7 @@ export const SCHEMA_USER_REVIEW_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22719,6 +23799,9 @@ export const SCHEMA_SCULPTURE_JSON = {
     "de": "Skulptur",
     "fr": "Sculpture"
   },
+  "description": {
+    "pt": "Obra de arte visual tridimensional esculpida, modelada ou construída."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22726,7 +23809,12 @@ export const SCHEMA_SCULPTURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22736,7 +23824,7 @@ export const SCHEMA_SCULPTURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22781,6 +23869,9 @@ export const SCHEMA_SEASON_JSON = {
     "de": "Staffel",
     "fr": "Saison"
   },
+  "description": {
+    "pt": "Temporada de uma obra criativa em série (tipo histórico substituído por CreativeWorkSeason)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22788,7 +23879,12 @@ export const SCHEMA_SEASON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22798,7 +23894,7 @@ export const SCHEMA_SEASON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22843,6 +23939,9 @@ export const SCHEMA_SHEET_MUSIC_JSON = {
     "de": "Noten",
     "fr": "Partitions"
   },
+  "description": {
+    "pt": "Notação musical impressa ou digital destinada à leitura e execução instrumental ou vocal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22850,7 +23949,12 @@ export const SCHEMA_SHEET_MUSIC_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22860,7 +23964,7 @@ export const SCHEMA_SHEET_MUSIC_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22905,6 +24009,9 @@ export const SCHEMA_SHORT_STORY_JSON = {
     "de": "Kurzgeschichte",
     "fr": "Nouvelle"
   },
+  "description": {
+    "pt": "Narrativa literária breve de ficção."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22912,7 +24019,12 @@ export const SCHEMA_SHORT_STORY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22922,7 +24034,7 @@ export const SCHEMA_SHORT_STORY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -22967,6 +24079,9 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
     "de": "Softwareanwendung",
     "fr": "Application Logicielle"
   },
+  "description": {
+    "pt": "Aplicação ou programa informático concebido para desempenhar tarefas para utilizadores."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -22974,7 +24089,12 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -22984,7 +24104,7 @@ export const SCHEMA_SOFTWARE_APPLICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -23617,6 +24737,9 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
     "de": "Mobile Anwendung",
     "fr": "Application Mobile"
   },
+  "description": {
+    "pt": "Aplicação de software concebida para execução em dispositivos móveis."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -23624,7 +24747,12 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -23634,7 +24762,7 @@ export const SCHEMA_MOBILE_APPLICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -23701,6 +24829,9 @@ export const SCHEMA_OPERATING_SYSTEM_JSON = {
     "de": "Betriebssystem",
     "fr": "Système d'Exploitation"
   },
+  "description": {
+    "pt": "Sistema operativo de software que gere o hardware e a execução de aplicações num computador ou dispositivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -23708,7 +24839,12 @@ export const SCHEMA_OPERATING_SYSTEM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -23718,7 +24854,7 @@ export const SCHEMA_OPERATING_SYSTEM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -23763,6 +24899,9 @@ export const SCHEMA_RUNTIME_PLATFORM_JSON = {
     "de": "Laufzeitplattform",
     "fr": "Plateforme d'Exécution"
   },
+  "description": {
+    "pt": "Plataforma ou ambiente de execução necessário para correr aplicações de software."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -23770,7 +24909,12 @@ export const SCHEMA_RUNTIME_PLATFORM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -23780,7 +24924,7 @@ export const SCHEMA_RUNTIME_PLATFORM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -23825,6 +24969,9 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
     "de": "Webanwendung",
     "fr": "Application Web"
   },
+  "description": {
+    "pt": "Aplicação de software executada através de um navegador Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -23832,7 +24979,12 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -23842,7 +24994,7 @@ export const SCHEMA_WEB_APPLICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -23909,6 +25061,9 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
     "de": "Software-Quellcode",
     "fr": "Code Source Logiciel"
   },
+  "description": {
+    "pt": "Código fonte informático escrito numa linguagem de programação, incluindo bibliotecas e scripts."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -23916,7 +25071,12 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -23926,7 +25086,7 @@ export const SCHEMA_SOFTWARE_SOURCE_CODE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -24092,6 +25252,9 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
     "de": "Besondere Ankündigung",
     "fr": "Annonce Spéciale"
   },
+  "description": {
+    "pt": "Anúncio especial e urgente publicado por uma organização para informar o público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -24099,7 +25262,12 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -24109,7 +25277,7 @@ export const SCHEMA_SPECIAL_ANNOUNCEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -24499,6 +25667,9 @@ export const SCHEMA_STATEMENT_JSON = {
     "de": "Aussage",
     "fr": "Déclaration"
   },
+  "description": {
+    "pt": "Declaração formal ou afirmação atribuída a uma entidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -24506,7 +25677,12 @@ export const SCHEMA_STATEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -24516,7 +25692,7 @@ export const SCHEMA_STATEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -24561,6 +25737,9 @@ export const SCHEMA_THESIS_JSON = {
     "de": "Dissertation",
     "fr": "Thèse"
   },
+  "description": {
+    "pt": "Dissertação ou tese académica elaborada para obtenção de grau ou qualificação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -24568,7 +25747,12 @@ export const SCHEMA_THESIS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -24578,7 +25762,7 @@ export const SCHEMA_THESIS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -24610,7 +25794,7 @@ export const SCHEMA_THESIS_JSON = {
       "name": "inSupportOf",
       "title": {
         "en": "In Support Of",
-        "pt": "Em Apoio A",
+        "pt": "Em Apoio a",
         "es": "En Apoyo De",
         "it": "A Sostegno Di",
         "de": "Zur Unterstützung von",
@@ -24645,6 +25829,9 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
     "de": "Visuelles Kunstwerk",
     "fr": "Œuvre d'Art Visuel"
   },
+  "description": {
+    "pt": "Obra de arte visual, incluindo pintura, gravura, desenho, escultura ou instalação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -24652,7 +25839,12 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -24662,7 +25854,7 @@ export const SCHEMA_VISUAL_ARTWORK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25072,6 +26264,9 @@ export const SCHEMA_COVER_ART_JSON = {
     "de": "Cover-Art",
     "fr": "Jaquette"
   },
+  "description": {
+    "pt": "Obra de arte visual concebida como capa de um livro, álbum ou publicação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25079,7 +26274,12 @@ export const SCHEMA_COVER_ART_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25089,7 +26289,7 @@ export const SCHEMA_COVER_ART_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25166,6 +26366,9 @@ export const SCHEMA_WEB_CONTENT_JSON = {
     "de": "Webinhalte",
     "fr": "Contenu Web"
   },
+  "description": {
+    "pt": "Conteúdo editorial ou informativo publicado na Web que pode integrar uma ou mais páginas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25173,7 +26376,12 @@ export const SCHEMA_WEB_CONTENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25183,7 +26391,7 @@ export const SCHEMA_WEB_CONTENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25260,6 +26468,9 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
     "de": "Inhalt zum Gesundheitsthema",
     "fr": "Contenu sur un Sujet de Santé"
   },
+  "description": {
+    "pt": "Conteúdo Web dedicado a temas de saúde, medicina ou bem-estar."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25267,7 +26478,12 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25277,7 +26493,7 @@ export const SCHEMA_HEALTH_TOPIC_CONTENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25347,6 +26563,9 @@ export const SCHEMA_WEB_PAGE_JSON = {
     "de": "Webseite",
     "fr": "Page Web"
   },
+  "description": {
+    "pt": "Página individual acessível na World Wide Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25354,7 +26573,12 @@ export const SCHEMA_WEB_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25364,7 +26588,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25610,7 +26834,7 @@ export const SCHEMA_WEB_PAGE_JSON = {
       "name": "reviewedBy",
       "title": {
         "en": "Reviewed By",
-        "pt": "Revisado Por",
+        "pt": "Revisado por",
         "es": "Revisado Por",
         "it": "Revisionato Da",
         "de": "Geprüft von",
@@ -25702,6 +26926,9 @@ export const SCHEMA_ABOUT_PAGE_JSON = {
     "de": "Über Uns-Seite",
     "fr": "Page À Propos"
   },
+  "description": {
+    "pt": "Página Web dedicada a apresentar informações institucionais ou biográficas sobre uma entidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25709,7 +26936,12 @@ export const SCHEMA_ABOUT_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25719,7 +26951,7 @@ export const SCHEMA_ABOUT_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25764,6 +26996,9 @@ export const SCHEMA_CHECKOUT_PAGE_JSON = {
     "de": "Checkout-Seite",
     "fr": "Page de Paiement"
   },
+  "description": {
+    "pt": "Página Web onde o utilizador finaliza uma compra ou pagamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25771,7 +27006,12 @@ export const SCHEMA_CHECKOUT_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25781,7 +27021,7 @@ export const SCHEMA_CHECKOUT_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25826,6 +27066,9 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
     "de": "Sammlungsseite",
     "fr": "Page de Collection"
   },
+  "description": {
+    "pt": "Página Web que apresenta uma coleção ou listagem de itens relacionados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25833,7 +27076,12 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25843,7 +27091,7 @@ export const SCHEMA_COLLECTION_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -25920,6 +27168,9 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
     "de": "Mediengalerie",
     "fr": "Galerie Multimédia"
   },
+  "description": {
+    "pt": "Página Web que reúne uma coleção de recursos multimédia, como imagens e vídeos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25927,7 +27178,12 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -25937,7 +27193,7 @@ export const SCHEMA_MEDIA_GALLERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26018,6 +27274,9 @@ export const SCHEMA_IMAGE_GALLERY_JSON = {
     "de": "Bildergalerie",
     "fr": "Galerie d'Images"
   },
+  "description": {
+    "pt": "Página Web de galeria dedicada à exibição de imagens."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26025,7 +27284,12 @@ export const SCHEMA_IMAGE_GALLERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26035,7 +27299,7 @@ export const SCHEMA_IMAGE_GALLERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26080,6 +27344,9 @@ export const SCHEMA_VIDEO_GALLERY_JSON = {
     "de": "Videogalerie",
     "fr": "Galerie de vidéos"
   },
+  "description": {
+    "pt": "Página Web de galeria dedicada à exibição de vídeos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26087,7 +27354,12 @@ export const SCHEMA_VIDEO_GALLERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26097,7 +27369,7 @@ export const SCHEMA_VIDEO_GALLERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26136,11 +27408,14 @@ export const SCHEMA_CONTACT_PAGE_JSON = {
   "name": "ContactPage",
   "title": {
     "en": "Contact Page",
-    "pt": "Página de contato",
+    "pt": "Página de Contato",
     "es": "Página de contacto",
     "it": "Pagina di contatto",
     "de": "Kontaktseite",
     "fr": "Page de contact"
+  },
+  "description": {
+    "pt": "Página Web dedicada a disponibilizar meios de contacto com uma pessoa ou organização."
   },
   "columns": {
     "id": {
@@ -26149,7 +27424,12 @@ export const SCHEMA_CONTACT_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26159,7 +27439,7 @@ export const SCHEMA_CONTACT_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26204,6 +27484,9 @@ export const SCHEMA_FAQ_PAGE_JSON = {
     "de": "FAQ-Seite",
     "fr": "Page de FAQ"
   },
+  "description": {
+    "pt": "Página Web dedicada a perguntas frequentes e respetivas respostas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26211,7 +27494,12 @@ export const SCHEMA_FAQ_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26221,7 +27509,7 @@ export const SCHEMA_FAQ_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26260,11 +27548,14 @@ export const SCHEMA_ITEM_PAGE_JSON = {
   "name": "ItemPage",
   "title": {
     "en": "Item Page",
-    "pt": "Página do item",
+    "pt": "Página do Item",
     "es": "Página del artículo",
     "it": "Pagina dell'articolo",
     "de": "Artikelseite",
     "fr": "Page d'article"
+  },
+  "description": {
+    "pt": "Página Web dedicada principalmente a descrever um único item ou produto."
   },
   "columns": {
     "id": {
@@ -26273,7 +27564,12 @@ export const SCHEMA_ITEM_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26283,7 +27579,7 @@ export const SCHEMA_ITEM_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26328,6 +27624,9 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
     "de": "Medizinische Webseite",
     "fr": "Page Web Médicale"
   },
+  "description": {
+    "pt": "Página Web focada em conteúdos de medicina, doenças, tratamentos ou saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26335,7 +27634,12 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26345,7 +27649,7 @@ export const SCHEMA_MEDICAL_WEB_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26418,6 +27722,9 @@ export const SCHEMA_PROFILE_PAGE_JSON = {
     "de": "Profilseite",
     "fr": "Page de profil"
   },
+  "description": {
+    "pt": "Página Web dedicada ao perfil público de uma pessoa ou organização."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26425,7 +27732,12 @@ export const SCHEMA_PROFILE_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26435,7 +27747,7 @@ export const SCHEMA_PROFILE_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26480,6 +27792,9 @@ export const SCHEMA_QA_PAGE_JSON = {
     "de": "Q&A-Seite",
     "fr": "Page Q&R"
   },
+  "description": {
+    "pt": "Página Web estruturada em torno de uma pergunta principal e respetivas respostas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26487,7 +27802,12 @@ export const SCHEMA_QA_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26497,7 +27817,7 @@ export const SCHEMA_QA_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26542,6 +27862,9 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
     "de": "Immobilienanzeige",
     "fr": "Annonce Immobilière"
   },
+  "description": {
+    "pt": "Anúncio ou página Web dedicada à apresentação de um imóvel para venda ou arrendamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26549,7 +27872,12 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26559,7 +27887,7 @@ export const SCHEMA_REAL_ESTATE_LISTING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26655,6 +27983,9 @@ export const SCHEMA_SEARCH_RESULTS_PAGE_JSON = {
     "de": "Suchergebnisseite",
     "fr": "Page de résultats de recherche"
   },
+  "description": {
+    "pt": "Página Web que apresenta resultados obtidos a partir de uma pesquisa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26662,7 +27993,12 @@ export const SCHEMA_SEARCH_RESULTS_PAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26672,7 +28008,7 @@ export const SCHEMA_SEARCH_RESULTS_PAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26717,6 +28053,9 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
     "de": "Webseitenelement",
     "fr": "Élément de page Web"
   },
+  "description": {
+    "pt": "Elemento estrutural ou secção componente de uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26724,7 +28063,12 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26734,7 +28078,7 @@ export const SCHEMA_WEB_PAGE_ELEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26875,6 +28219,9 @@ export const SCHEMA_SITE_NAVIGATION_ELEMENT_JSON = {
     "de": "Website-Navigationselement",
     "fr": "Élément de navigation du site"
   },
+  "description": {
+    "pt": "Elemento estrutural de navegação de um sítio Web, como um menu principal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26882,7 +28229,12 @@ export const SCHEMA_SITE_NAVIGATION_ELEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26892,7 +28244,7 @@ export const SCHEMA_SITE_NAVIGATION_ELEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26937,6 +28289,9 @@ export const SCHEMA_TABLE_JSON = {
     "de": "Tabelle",
     "fr": "Tableau"
   },
+  "description": {
+    "pt": "Tabela estruturada apresentada como elemento de uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -26944,7 +28299,12 @@ export const SCHEMA_TABLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -26954,7 +28314,7 @@ export const SCHEMA_TABLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -26999,6 +28359,9 @@ export const SCHEMA_WP_AD_BLOCK_JSON = {
     "de": "WP-Anzeigenblock",
     "fr": "Bloc d'annonces WP"
   },
+  "description": {
+    "pt": "Secção de uma página Web reservada à exibição de publicidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -27006,7 +28369,12 @@ export const SCHEMA_WP_AD_BLOCK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -27016,7 +28384,7 @@ export const SCHEMA_WP_AD_BLOCK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -27061,6 +28429,9 @@ export const SCHEMA_WP_FOOTER_JSON = {
     "de": "WP-Footer",
     "fr": "Pied de page WP"
   },
+  "description": {
+    "pt": "Secção de rodapé de uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -27068,7 +28439,12 @@ export const SCHEMA_WP_FOOTER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -27078,7 +28454,7 @@ export const SCHEMA_WP_FOOTER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -27123,6 +28499,9 @@ export const SCHEMA_WP_HEADER_JSON = {
     "de": "WP-Header",
     "fr": "En-tête WP"
   },
+  "description": {
+    "pt": "Secção de cabeçalho de uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -27130,7 +28509,12 @@ export const SCHEMA_WP_HEADER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -27140,7 +28524,7 @@ export const SCHEMA_WP_HEADER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -27185,6 +28569,9 @@ export const SCHEMA_WP_SIDE_BAR_JSON = {
     "de": "WP-Seitenleiste",
     "fr": "Barre latérale WP"
   },
+  "description": {
+    "pt": "Secção de barra lateral de uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -27192,7 +28579,12 @@ export const SCHEMA_WP_SIDE_BAR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -27202,7 +28594,7 @@ export const SCHEMA_WP_SIDE_BAR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -27247,6 +28639,9 @@ export const SCHEMA_WEB_SITE_JSON = {
     "de": "Webseite",
     "fr": "Site Web"
   },
+  "description": {
+    "pt": "Conjunto de páginas Web relacionadas publicadas sob um mesmo domínio."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -27254,7 +28649,12 @@ export const SCHEMA_WEB_SITE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -27264,7 +28664,7 @@ export const SCHEMA_WEB_SITE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -27296,7 +28696,7 @@ export const SCHEMA_WEB_SITE_JSON = {
       "name": "issn",
       "title": {
         "en": "Issn",
-        "pt": "Issn",
+        "pt": "ISSN",
         "es": "Issn",
         "it": "Issn",
         "de": "Issn",

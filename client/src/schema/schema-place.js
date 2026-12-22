@@ -18,6 +18,9 @@ export const SCHEMA_PLACE_JSON = {
     "de": "Ort",
     "fr": "Lieu"
   },
+  "description": {
+    "pt": "Entidade com uma extensão física relativamente fixa no espaço geográfico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_PLACE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_PLACE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -558,7 +566,7 @@ export const SCHEMA_PLACE_JSON = {
       "name": "isAccessibleForFree",
       "title": {
         "en": "Is Accessible For Free",
-        "pt": "É acessível gratuitamente",
+        "pt": "É Acessível Gratuitamente",
         "es": "Es accesible gratis",
         "it": "È accessibile gratuitamente",
         "de": "Kostenloser Zugang",
@@ -796,7 +804,7 @@ export const SCHEMA_PLACE_JSON = {
       "name": "geoCoveredBy",
       "title": {
         "en": "Geo Covered By",
-        "pt": "Geo Coberto Por",
+        "pt": "Geo Coberto por",
         "es": "Geo Cubierto Por",
         "it": "Geo Coperto Da",
         "de": "Geo bedeckt von",
@@ -1187,6 +1195,9 @@ export const SCHEMA_ACCOMMODATION_JSON = {
     "de": "Unterkunft",
     "fr": "Hébergement"
   },
+  "description": {
+    "pt": "Alojamento físico destinado a hospedagem ou residência, como um quarto de hotel, casa ou apartamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1194,7 +1205,12 @@ export const SCHEMA_ACCOMMODATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1204,7 +1220,7 @@ export const SCHEMA_ACCOMMODATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1706,6 +1722,9 @@ export const SCHEMA_APARTMENT_JSON = {
     "de": "Wohnung",
     "fr": "Appartement"
   },
+  "description": {
+    "pt": "Unidade residencial independente integrada num edifício com várias habitações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1713,7 +1732,12 @@ export const SCHEMA_APARTMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1723,7 +1747,7 @@ export const SCHEMA_APARTMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1819,6 +1843,9 @@ export const SCHEMA_CAMPING_PITCH_JSON = {
     "de": "Campingplatz",
     "fr": "Emplacement de Camping"
   },
+  "description": {
+    "pt": "Espaço delimitado num parque de campismo destinado a uma tenda, caravana ou autocaravana."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1826,7 +1853,12 @@ export const SCHEMA_CAMPING_PITCH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1836,7 +1868,7 @@ export const SCHEMA_CAMPING_PITCH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1881,6 +1913,9 @@ export const SCHEMA_HOUSE_JSON = {
     "de": "Haus",
     "fr": "Maison"
   },
+  "description": {
+    "pt": "Edifício residencial independente concebido para habitação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1888,7 +1923,12 @@ export const SCHEMA_HOUSE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1898,7 +1938,7 @@ export const SCHEMA_HOUSE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2001,6 +2041,9 @@ export const SCHEMA_SINGLE_FAMILY_RESIDENCE_JSON = {
     "de": "Einfamilienhaus",
     "fr": "Résidence Unifamiliale"
   },
+  "description": {
+    "pt": "Habitação unifamiliar concebida para alojar uma única família."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2008,7 +2051,12 @@ export const SCHEMA_SINGLE_FAMILY_RESIDENCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2018,7 +2066,7 @@ export const SCHEMA_SINGLE_FAMILY_RESIDENCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2114,6 +2162,9 @@ export const SCHEMA_ROOM_JSON = {
     "de": "Zimmer",
     "fr": "Chambre"
   },
+  "description": {
+    "pt": "Divisão ou espaço interior fechado dentro de um edifício ou alojamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2121,7 +2172,12 @@ export const SCHEMA_ROOM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2131,7 +2187,7 @@ export const SCHEMA_ROOM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2212,6 +2268,9 @@ export const SCHEMA_HOTEL_ROOM_JSON = {
     "de": "Hotelzimmer",
     "fr": "Chambre d'Hôtel"
   },
+  "description": {
+    "pt": "Quarto individual ou partilhado disponibilizado para alojamento num hotel."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2219,7 +2278,12 @@ export const SCHEMA_HOTEL_ROOM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2229,7 +2293,7 @@ export const SCHEMA_HOTEL_ROOM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2328,6 +2392,9 @@ export const SCHEMA_MEETING_ROOM_JSON = {
     "de": "Besprechungszimmer",
     "fr": "Salle de Réunion"
   },
+  "description": {
+    "pt": "Sala equipada para a realização de reuniões, apresentações ou sessões de trabalho."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2335,7 +2402,12 @@ export const SCHEMA_MEETING_ROOM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2345,7 +2417,7 @@ export const SCHEMA_MEETING_ROOM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2390,6 +2462,9 @@ export const SCHEMA_SUITE_JSON = {
     "de": "Suite",
     "fr": "Suite"
   },
+  "description": {
+    "pt": "Conjunto de divisões ligadas entre si num hotel ou alojamento, oferecendo maior conforto e espaço."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2397,7 +2472,12 @@ export const SCHEMA_SUITE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2407,7 +2487,7 @@ export const SCHEMA_SUITE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2532,6 +2612,9 @@ export const SCHEMA_ADMINISTRATIVE_AREA_JSON = {
     "de": "Verwaltungsgebiet",
     "fr": "Zone Administrative"
   },
+  "description": {
+    "pt": "Região geográfica sob jurisdição administrativa ou governamental, como um país, estado ou cidade."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2539,7 +2622,12 @@ export const SCHEMA_ADMINISTRATIVE_AREA_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2549,7 +2637,7 @@ export const SCHEMA_ADMINISTRATIVE_AREA_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2638,6 +2726,9 @@ export const SCHEMA_CITY_JSON = {
     "de": "Stadt",
     "fr": "Ville"
   },
+  "description": {
+    "pt": "Área urbana ou município com administração local própria."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2645,7 +2736,12 @@ export const SCHEMA_CITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2655,7 +2751,7 @@ export const SCHEMA_CITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2700,6 +2796,9 @@ export const SCHEMA_COUNTRY_JSON = {
     "de": "Land",
     "fr": "Pays"
   },
+  "description": {
+    "pt": "Nação ou território soberano politicamente definido."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2707,7 +2806,12 @@ export const SCHEMA_COUNTRY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2717,7 +2821,7 @@ export const SCHEMA_COUNTRY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2762,6 +2866,9 @@ export const SCHEMA_SCHOOL_DISTRICT_JSON = {
     "de": "Schulbezirk",
     "fr": "District Scolaire"
   },
+  "description": {
+    "pt": "Área administrativa responsável pela gestão de escolas públicas numa região."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2769,7 +2876,12 @@ export const SCHEMA_SCHOOL_DISTRICT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2779,7 +2891,7 @@ export const SCHEMA_SCHOOL_DISTRICT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2824,6 +2936,9 @@ export const SCHEMA_STATE_JSON = {
     "de": "Bundesstaat",
     "fr": "État"
   },
+  "description": {
+    "pt": "Divisão administrativa territorial de um país, como um estado, província ou distrito."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2831,7 +2946,12 @@ export const SCHEMA_STATE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2841,7 +2961,7 @@ export const SCHEMA_STATE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2886,6 +3006,9 @@ export const SCHEMA_CIVIC_STRUCTURE_JSON = {
     "de": "Bürgerliche Struktur",
     "fr": "Structure Civique"
   },
+  "description": {
+    "pt": "Estrutura ou espaço público de uso cívico, como um parque, aeroporto, museu ou estação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2893,7 +3016,12 @@ export const SCHEMA_CIVIC_STRUCTURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2903,7 +3031,7 @@ export const SCHEMA_CIVIC_STRUCTURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3122,6 +3250,9 @@ export const SCHEMA_AIRPORT_JSON = {
     "de": "Flughafen",
     "fr": "Aéroport"
   },
+  "description": {
+    "pt": "Infraestrutura aeronáutica destinada à descolagem, aterragem e movimentação de aeronaves e passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3129,7 +3260,12 @@ export const SCHEMA_AIRPORT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3139,7 +3275,7 @@ export const SCHEMA_AIRPORT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3228,6 +3364,9 @@ export const SCHEMA_AQUARIUM_JSON = {
     "de": "Aquarium",
     "fr": "Aquarium"
   },
+  "description": {
+    "pt": "Instalação pública destinada à exposição e conservação de organismos aquáticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3235,7 +3374,12 @@ export const SCHEMA_AQUARIUM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3245,7 +3389,7 @@ export const SCHEMA_AQUARIUM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3290,6 +3434,9 @@ export const SCHEMA_BEACH_JSON = {
     "de": "Strand",
     "fr": "Plage"
   },
+  "description": {
+    "pt": "Faixa costeira ou ribeirinha de areia ou seixos junto a um corpo de água."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3297,7 +3444,12 @@ export const SCHEMA_BEACH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3307,7 +3459,7 @@ export const SCHEMA_BEACH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3352,6 +3504,9 @@ export const SCHEMA_BOAT_TERMINAL_JSON = {
     "de": "Bootsanleger",
     "fr": "Terminal de Bateaux"
   },
+  "description": {
+    "pt": "Terminal marítimo ou fluvial destinado ao embarque e desembarque de passageiros ou embarcações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3359,7 +3514,12 @@ export const SCHEMA_BOAT_TERMINAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3369,7 +3529,7 @@ export const SCHEMA_BOAT_TERMINAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3414,6 +3574,9 @@ export const SCHEMA_BRIDGE_JSON = {
     "de": "Brücke",
     "fr": "Pont"
   },
+  "description": {
+    "pt": "Estrutura construída para transpor um obstáculo físico, como um rio, vale ou via de comunicação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3421,7 +3584,12 @@ export const SCHEMA_BRIDGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3431,7 +3599,7 @@ export const SCHEMA_BRIDGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3476,6 +3644,9 @@ export const SCHEMA_BUS_STATION_JSON = {
     "de": "Busbahnhof",
     "fr": "Gare Routière"
   },
+  "description": {
+    "pt": "Estação rodoviária onde chegam, partem e fazem escala autocarros de transporte de passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3483,7 +3654,12 @@ export const SCHEMA_BUS_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3493,7 +3669,7 @@ export const SCHEMA_BUS_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3538,6 +3714,9 @@ export const SCHEMA_BUS_STOP_JSON = {
     "de": "Bushaltestelle",
     "fr": "Arrêt de Bus"
   },
+  "description": {
+    "pt": "Local sinalizado onde os autocarros param para entrada e saída de passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3545,7 +3724,12 @@ export const SCHEMA_BUS_STOP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3555,7 +3739,7 @@ export const SCHEMA_BUS_STOP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3600,6 +3784,9 @@ export const SCHEMA_CEMETERY_JSON = {
     "de": "Friedhof",
     "fr": "Cimetière"
   },
+  "description": {
+    "pt": "Local destinado à inumação, sepultura ou homenagem de pessoas falecidas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3607,7 +3794,12 @@ export const SCHEMA_CEMETERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3617,7 +3809,7 @@ export const SCHEMA_CEMETERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3662,6 +3854,9 @@ export const SCHEMA_CREMATORIUM_JSON = {
     "de": "Krematorium",
     "fr": "Crématorium"
   },
+  "description": {
+    "pt": "Instalação destinada à cremação de restos mortais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3669,7 +3864,12 @@ export const SCHEMA_CREMATORIUM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3679,7 +3879,7 @@ export const SCHEMA_CREMATORIUM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3724,6 +3924,9 @@ export const SCHEMA_EVENT_VENUE_JSON = {
     "de": "Veranstaltungsort",
     "fr": "Lieu d'Événements"
   },
+  "description": {
+    "pt": "Espaço físico concebido ou preparado para acolher eventos públicos ou privados."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3731,7 +3934,12 @@ export const SCHEMA_EVENT_VENUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3741,7 +3949,7 @@ export const SCHEMA_EVENT_VENUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3786,6 +3994,9 @@ export const SCHEMA_GOVERNMENT_BUILDING_JSON = {
     "de": "Regierungsgebäude",
     "fr": "Bâtiment Gouvernemental"
   },
+  "description": {
+    "pt": "Edifício que alberga instituições, serviços ou órgãos da administração pública."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3793,7 +4004,12 @@ export const SCHEMA_GOVERNMENT_BUILDING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3803,7 +4019,7 @@ export const SCHEMA_GOVERNMENT_BUILDING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3896,6 +4112,9 @@ export const SCHEMA_CITY_HALL_JSON = {
     "de": "Rathaus",
     "fr": "Mairie"
   },
+  "description": {
+    "pt": "Edifício sede do governo municipal ou câmara municipal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3903,7 +4122,12 @@ export const SCHEMA_CITY_HALL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3913,7 +4137,7 @@ export const SCHEMA_CITY_HALL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3958,6 +4182,9 @@ export const SCHEMA_COURTHOUSE_JSON = {
     "de": "Gerichtsgebäude",
     "fr": "Palais de Justice"
   },
+  "description": {
+    "pt": "Edifício onde funcionam tribunais e serviços judiciais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3965,7 +4192,12 @@ export const SCHEMA_COURTHOUSE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3975,7 +4207,7 @@ export const SCHEMA_COURTHOUSE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4020,6 +4252,9 @@ export const SCHEMA_DEFENCE_ESTABLISHMENT_JSON = {
     "de": "Verteidigungsanlage",
     "fr": "Établissement de Défense"
   },
+  "description": {
+    "pt": "Instalação ou estabelecimento pertencente às forças armadas ou à defesa nacional."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4027,7 +4262,12 @@ export const SCHEMA_DEFENCE_ESTABLISHMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4037,7 +4277,7 @@ export const SCHEMA_DEFENCE_ESTABLISHMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4082,6 +4322,9 @@ export const SCHEMA_EMBASSY_JSON = {
     "de": "Botschaft",
     "fr": "Ambassade"
   },
+  "description": {
+    "pt": "Representação diplomática oficial de um país num Estado estrangeiro."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4089,7 +4332,12 @@ export const SCHEMA_EMBASSY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4099,7 +4347,7 @@ export const SCHEMA_EMBASSY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4144,6 +4392,9 @@ export const SCHEMA_LEGISLATIVE_BUILDING_JSON = {
     "de": "Parlamentsgebäude",
     "fr": "Bâtiment Législatif"
   },
+  "description": {
+    "pt": "Edifício onde reúne um órgão legislativo, como um parlamento ou assembleia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4151,7 +4402,12 @@ export const SCHEMA_LEGISLATIVE_BUILDING_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4161,7 +4417,7 @@ export const SCHEMA_LEGISLATIVE_BUILDING_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4206,6 +4462,9 @@ export const SCHEMA_MUSEUM_JSON = {
     "de": "Museum",
     "fr": "Musée"
   },
+  "description": {
+    "pt": "Instituição e espaço dedicado à preservação, estudo e exposição de acervos culturais, históricos ou científicos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4213,7 +4472,12 @@ export const SCHEMA_MUSEUM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4223,7 +4487,7 @@ export const SCHEMA_MUSEUM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4268,6 +4532,9 @@ export const SCHEMA_MUSIC_VENUE_JSON = {
     "de": "Musikveranstaltungsort",
     "fr": "Lieu de Musique"
   },
+  "description": {
+    "pt": "Espaço dedicado à realização de concertos e atuações musicais ao vivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4275,7 +4542,12 @@ export const SCHEMA_MUSIC_VENUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4285,7 +4557,7 @@ export const SCHEMA_MUSIC_VENUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4330,6 +4602,9 @@ export const SCHEMA_PARK_JSON = {
     "de": "Park",
     "fr": "Parc"
   },
+  "description": {
+    "pt": "Espaço verde público ou área natural destinada a lazer, recreio e conservação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4337,7 +4612,12 @@ export const SCHEMA_PARK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4347,7 +4627,7 @@ export const SCHEMA_PARK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4392,6 +4672,9 @@ export const SCHEMA_PARKING_FACILITY_JSON = {
     "de": "Parkplatz",
     "fr": "Parking"
   },
+  "description": {
+    "pt": "Parque ou instalação destinada ao estacionamento de veículos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4399,7 +4682,12 @@ export const SCHEMA_PARKING_FACILITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4409,7 +4697,7 @@ export const SCHEMA_PARKING_FACILITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4454,6 +4742,9 @@ export const SCHEMA_PERFORMING_ARTS_THEATER_JSON = {
     "de": "Theater für darstellende Künste",
     "fr": "Théâtre des Arts du Spectacle"
   },
+  "description": {
+    "pt": "Teatro ou sala equipada para apresentações de artes performativas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4461,7 +4752,12 @@ export const SCHEMA_PERFORMING_ARTS_THEATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4471,7 +4767,7 @@ export const SCHEMA_PERFORMING_ARTS_THEATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4516,6 +4812,9 @@ export const SCHEMA_PLACE_OF_WORSHIP_JSON = {
     "de": "Gebetsstätte",
     "fr": "Lieu de Culte"
   },
+  "description": {
+    "pt": "Local destinado à prática religiosa, culto ou celebração espiritual."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4523,7 +4822,12 @@ export const SCHEMA_PLACE_OF_WORSHIP_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4533,7 +4837,7 @@ export const SCHEMA_PLACE_OF_WORSHIP_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4626,6 +4930,9 @@ export const SCHEMA_BUDDHIST_TEMPLE_JSON = {
     "de": "Buddhistischer Tempel",
     "fr": "Temple Bouddhiste"
   },
+  "description": {
+    "pt": "Local de culto e prática religiosa dedicado ao budismo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4633,7 +4940,12 @@ export const SCHEMA_BUDDHIST_TEMPLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4643,7 +4955,7 @@ export const SCHEMA_BUDDHIST_TEMPLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4688,6 +5000,9 @@ export const SCHEMA_CHURCH_JSON = {
     "de": "Kirche",
     "fr": "Église"
   },
+  "description": {
+    "pt": "Edifício ou local destinado ao culto cristão."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4695,7 +5010,12 @@ export const SCHEMA_CHURCH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4705,7 +5025,7 @@ export const SCHEMA_CHURCH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4782,6 +5102,9 @@ export const SCHEMA_CATHOLIC_CHURCH_JSON = {
     "de": "Katholische Kirche",
     "fr": "Église Catholique"
   },
+  "description": {
+    "pt": "Igreja ou templo dedicado ao culto cristão católico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4789,7 +5112,12 @@ export const SCHEMA_CATHOLIC_CHURCH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4799,7 +5127,7 @@ export const SCHEMA_CATHOLIC_CHURCH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4844,6 +5172,9 @@ export const SCHEMA_HINDU_TEMPLE_JSON = {
     "de": "Hindutempel",
     "fr": "Temple Hindou"
   },
+  "description": {
+    "pt": "Templo ou local de culto dedicado ao hinduísmo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4851,7 +5182,12 @@ export const SCHEMA_HINDU_TEMPLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4861,7 +5197,7 @@ export const SCHEMA_HINDU_TEMPLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4906,6 +5242,9 @@ export const SCHEMA_MOSQUE_JSON = {
     "de": "Moschee",
     "fr": "Mosquée"
   },
+  "description": {
+    "pt": "Local de culto e oração dedicado ao islamismo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4913,7 +5252,12 @@ export const SCHEMA_MOSQUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4923,7 +5267,7 @@ export const SCHEMA_MOSQUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4968,6 +5312,9 @@ export const SCHEMA_SYNAGOGUE_JSON = {
     "de": "Synagoge",
     "fr": "Synagogue"
   },
+  "description": {
+    "pt": "Local de culto, estudo e reunião da comunidade judaica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4975,7 +5322,12 @@ export const SCHEMA_SYNAGOGUE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4985,7 +5337,7 @@ export const SCHEMA_SYNAGOGUE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5030,6 +5382,9 @@ export const SCHEMA_PLAYGROUND_JSON = {
     "de": "Spielplatz",
     "fr": "Aire de Jeux"
   },
+  "description": {
+    "pt": "Espaço exterior equipado para recreio e brincadeira de crianças."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5037,7 +5392,12 @@ export const SCHEMA_PLAYGROUND_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5047,7 +5407,7 @@ export const SCHEMA_PLAYGROUND_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5092,6 +5452,9 @@ export const SCHEMA_PUBLIC_TOILET_JSON = {
     "de": "Öffentliche Toilette",
     "fr": "Toilettes Publiques"
   },
+  "description": {
+    "pt": "Instalação sanitária aberta à utilização do público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5099,7 +5462,12 @@ export const SCHEMA_PUBLIC_TOILET_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5109,7 +5477,7 @@ export const SCHEMA_PUBLIC_TOILET_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5154,6 +5522,9 @@ export const SCHEMA_RV_PARK_JSON = {
     "de": "Wohnmobilpark",
     "fr": "Parc de RV"
   },
+  "description": {
+    "pt": "Parque equipado com infraestruturas para estacionamento e permanência de autocaravanas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5161,7 +5532,12 @@ export const SCHEMA_RV_PARK_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5171,7 +5547,7 @@ export const SCHEMA_RV_PARK_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5216,6 +5592,9 @@ export const SCHEMA_SUBWAY_STATION_JSON = {
     "de": "U-Bahn-Station",
     "fr": "Station de Métro"
   },
+  "description": {
+    "pt": "Estação de transporte ferroviário subterrâneo ou metropolitano."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5223,7 +5602,12 @@ export const SCHEMA_SUBWAY_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5233,7 +5617,7 @@ export const SCHEMA_SUBWAY_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5278,6 +5662,9 @@ export const SCHEMA_TAXI_STAND_JSON = {
     "de": "Taxistand",
     "fr": "Station de Taxis"
   },
+  "description": {
+    "pt": "Local sinalizado onde os táxis aguardam passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5285,7 +5672,12 @@ export const SCHEMA_TAXI_STAND_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5295,7 +5687,7 @@ export const SCHEMA_TAXI_STAND_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5340,6 +5732,9 @@ export const SCHEMA_TRAIN_STATION_JSON = {
     "de": "Bahnhof",
     "fr": "Gare"
   },
+  "description": {
+    "pt": "Estação ferroviária destinada ao embarque e desembarque de comboios e passageiros."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5347,7 +5742,12 @@ export const SCHEMA_TRAIN_STATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5357,7 +5757,7 @@ export const SCHEMA_TRAIN_STATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5402,6 +5802,9 @@ export const SCHEMA_ZOO_JSON = {
     "de": "Zoo",
     "fr": "Zoo"
   },
+  "description": {
+    "pt": "Jardim zoológico onde são mantidos e exibidos animais de diversas espécies para educação e conservação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5409,7 +5812,12 @@ export const SCHEMA_ZOO_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5419,7 +5827,7 @@ export const SCHEMA_ZOO_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5464,6 +5872,9 @@ export const SCHEMA_LANDFORM_JSON = {
     "de": "Landform",
     "fr": "Forme de Relief"
   },
+  "description": {
+    "pt": "Formação natural da superfície terrestre, como uma montanha, continente ou corpo de água."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5471,7 +5882,12 @@ export const SCHEMA_LANDFORM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5481,7 +5897,7 @@ export const SCHEMA_LANDFORM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5570,6 +5986,9 @@ export const SCHEMA_BODY_OF_WATER_JSON = {
     "de": "Gewässer",
     "fr": "Masse d'Eau"
   },
+  "description": {
+    "pt": "Massa natural ou artificial de água, como um oceano, rio, lago ou canal."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5577,7 +5996,12 @@ export const SCHEMA_BODY_OF_WATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5587,7 +6011,7 @@ export const SCHEMA_BODY_OF_WATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5692,6 +6116,9 @@ export const SCHEMA_CANAL_JSON = {
     "de": "Kanal",
     "fr": "Canal"
   },
+  "description": {
+    "pt": "Via navegável ou curso de água artificial construído para transporte ou irrigação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5699,7 +6126,12 @@ export const SCHEMA_CANAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5709,7 +6141,7 @@ export const SCHEMA_CANAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5754,6 +6186,9 @@ export const SCHEMA_LAKE_BODY_OF_WATER_JSON = {
     "de": "See",
     "fr": "Lac"
   },
+  "description": {
+    "pt": "Corpo de água interior cercado por terra."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5761,7 +6196,12 @@ export const SCHEMA_LAKE_BODY_OF_WATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5771,7 +6211,7 @@ export const SCHEMA_LAKE_BODY_OF_WATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5816,6 +6256,9 @@ export const SCHEMA_OCEAN_BODY_OF_WATER_JSON = {
     "de": "Ozean",
     "fr": "Océan"
   },
+  "description": {
+    "pt": "Grande extensão contínua de água salgada que cobre parte significativa da superfície da Terra."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5823,7 +6266,12 @@ export const SCHEMA_OCEAN_BODY_OF_WATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5833,7 +6281,7 @@ export const SCHEMA_OCEAN_BODY_OF_WATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5878,6 +6326,9 @@ export const SCHEMA_POND_JSON = {
     "de": "Teich",
     "fr": "Étang"
   },
+  "description": {
+    "pt": "Pequeno corpo de água parado, natural ou artificial."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5885,7 +6336,12 @@ export const SCHEMA_POND_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5895,7 +6351,7 @@ export const SCHEMA_POND_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5940,6 +6396,9 @@ export const SCHEMA_RESERVOIR_JSON = {
     "de": "Stausee",
     "fr": "Réservoir"
   },
+  "description": {
+    "pt": "Albufeira ou reservatório artificial utilizado para armazenamento de água."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5947,7 +6406,12 @@ export const SCHEMA_RESERVOIR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5957,7 +6421,7 @@ export const SCHEMA_RESERVOIR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6002,6 +6466,9 @@ export const SCHEMA_RIVER_BODY_OF_WATER_JSON = {
     "de": "Fluss",
     "fr": "Fleuve"
   },
+  "description": {
+    "pt": "Curso natural de água doce que corre continuamente até desaguar noutro corpo de água."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6009,7 +6476,12 @@ export const SCHEMA_RIVER_BODY_OF_WATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6019,7 +6491,7 @@ export const SCHEMA_RIVER_BODY_OF_WATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6064,6 +6536,9 @@ export const SCHEMA_SEA_BODY_OF_WATER_JSON = {
     "de": "Meer",
     "fr": "Mer"
   },
+  "description": {
+    "pt": "Corpo de água salgada de grande dimensão, geralmente ligado a um oceano."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6071,7 +6546,12 @@ export const SCHEMA_SEA_BODY_OF_WATER_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6081,7 +6561,7 @@ export const SCHEMA_SEA_BODY_OF_WATER_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6126,6 +6606,9 @@ export const SCHEMA_WATERFALL_JSON = {
     "de": "Wasserfall",
     "fr": "Chute d'Eau"
   },
+  "description": {
+    "pt": "Queda natural de água de um curso de água sobre um desnível acentuado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6133,7 +6616,12 @@ export const SCHEMA_WATERFALL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6143,7 +6631,7 @@ export const SCHEMA_WATERFALL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6188,6 +6676,9 @@ export const SCHEMA_CONTINENT_JSON = {
     "de": "Kontinent",
     "fr": "Continent"
   },
+  "description": {
+    "pt": "Grande massa contínua de terra que constitui uma das principais divisões geográficas do planeta."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6195,7 +6686,12 @@ export const SCHEMA_CONTINENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6205,7 +6701,7 @@ export const SCHEMA_CONTINENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6250,6 +6746,9 @@ export const SCHEMA_MOUNTAIN_JSON = {
     "de": "Berg",
     "fr": "Montagne"
   },
+  "description": {
+    "pt": "Elevação natural proeminente da superfície terrestre."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6257,7 +6756,12 @@ export const SCHEMA_MOUNTAIN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6267,7 +6771,7 @@ export const SCHEMA_MOUNTAIN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6312,6 +6816,9 @@ export const SCHEMA_VOLCANO_JSON = {
     "de": "Vulkan",
     "fr": "Volcan"
   },
+  "description": {
+    "pt": "Formação geológica com abertura na crosta terrestre por onde podem ser expelidos magma, cinzas e gases."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6319,7 +6826,12 @@ export const SCHEMA_VOLCANO_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6329,7 +6841,7 @@ export const SCHEMA_VOLCANO_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6374,6 +6886,9 @@ export const SCHEMA_LANDMARKS_OR_HISTORICAL_BUILDINGS_JSON = {
     "de": "Wahrzeichen oder historische Gebäude",
     "fr": "Monuments Historiques"
   },
+  "description": {
+    "pt": "Monumento, marco geográfico ou edifício com relevância histórica ou cultural."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6381,7 +6896,12 @@ export const SCHEMA_LANDMARKS_OR_HISTORICAL_BUILDINGS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6391,7 +6911,7 @@ export const SCHEMA_LANDMARKS_OR_HISTORICAL_BUILDINGS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6436,6 +6956,9 @@ export const SCHEMA_RESIDENCE_JSON = {
     "de": "Wohnsitz",
     "fr": "Résidence"
   },
+  "description": {
+    "pt": "Local físico onde uma ou mais pessoas habitam."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6443,7 +6966,12 @@ export const SCHEMA_RESIDENCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6453,7 +6981,7 @@ export const SCHEMA_RESIDENCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6559,6 +7087,9 @@ export const SCHEMA_APARTMENT_COMPLEX_JSON = {
     "de": "Wohnanlage",
     "fr": "Complexe d'Appartements"
   },
+  "description": {
+    "pt": "Conjunto residencial composto por vários apartamentos num ou mais edifícios."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6566,7 +7097,12 @@ export const SCHEMA_APARTMENT_COMPLEX_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6576,7 +7112,7 @@ export const SCHEMA_APARTMENT_COMPLEX_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6742,6 +7278,9 @@ export const SCHEMA_GATED_RESIDENCE_COMMUNITY_JSON = {
     "de": "Eingezäunte Wohnanlage",
     "fr": "Communauté Résidentielle Clôturée"
   },
+  "description": {
+    "pt": "Condomínio ou comunidade residencial fechada com acesso controlado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6749,7 +7288,12 @@ export const SCHEMA_GATED_RESIDENCE_COMMUNITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6759,7 +7303,7 @@ export const SCHEMA_GATED_RESIDENCE_COMMUNITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6804,6 +7348,9 @@ export const SCHEMA_TOURIST_ATTRACTION_JSON = {
     "de": "Touristenattraktion",
     "fr": "Attraction Touristique"
   },
+  "description": {
+    "pt": "Local de interesse turístico visitado pelo seu valor cultural, histórico, natural ou recreativo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6811,7 +7358,12 @@ export const SCHEMA_TOURIST_ATTRACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6821,7 +7373,7 @@ export const SCHEMA_TOURIST_ATTRACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6918,6 +7470,9 @@ export const SCHEMA_TOURIST_DESTINATION_JSON = {
     "de": "Reiseziel",
     "fr": "Destination Touristique"
   },
+  "description": {
+    "pt": "Região, cidade ou local que integra diversas atrações e serviços para visitantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6925,7 +7480,12 @@ export const SCHEMA_TOURIST_DESTINATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6935,7 +7495,7 @@ export const SCHEMA_TOURIST_DESTINATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

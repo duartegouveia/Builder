@@ -18,6 +18,9 @@ export const SCHEMA_EVENT_JSON = {
     "de": "Veranstaltung",
     "fr": "Événement"
   },
+  "description": {
+    "pt": "Um acontecimento que ocorre num determinado momento e local, como um concerto, conferência ou festival."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -459,7 +467,7 @@ export const SCHEMA_EVENT_JSON = {
       "name": "isAccessibleForFree",
       "title": {
         "en": "Is Accessible For Free",
-        "pt": "É acessível gratuitamente",
+        "pt": "É Acessível Gratuitamente",
         "es": "Es accesible gratis",
         "it": "È accessibile gratuitamente",
         "de": "Kostenloser Zugang",
@@ -731,7 +739,7 @@ export const SCHEMA_EVENT_JSON = {
       "name": "recordedIn",
       "title": {
         "en": "Recorded In",
-        "pt": "Gravado Em",
+        "pt": "Gravado em",
         "es": "Grabado En",
         "it": "Registrato in",
         "de": "Aufgenommen in",
@@ -1264,6 +1272,9 @@ export const SCHEMA_BUSINESS_EVENT_JSON = {
     "de": "Geschäftsveranstaltung",
     "fr": "Événement d'affaires"
   },
+  "description": {
+    "pt": "Evento de caráter empresarial ou profissional, como uma reunião de negócios, feira comercial ou lançamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1271,7 +1282,12 @@ export const SCHEMA_BUSINESS_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1281,7 +1297,7 @@ export const SCHEMA_BUSINESS_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1326,6 +1342,9 @@ export const SCHEMA_CHILDRENS_EVENT_JSON = {
     "de": "Kinderveranstaltung",
     "fr": "Événement pour enfants"
   },
+  "description": {
+    "pt": "Evento concebido especialmente para crianças e famílias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1333,7 +1352,12 @@ export const SCHEMA_CHILDRENS_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1343,7 +1367,7 @@ export const SCHEMA_CHILDRENS_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1388,6 +1412,9 @@ export const SCHEMA_COMEDY_EVENT_JSON = {
     "de": "Comedy-Veranstaltung",
     "fr": "Événement comique"
   },
+  "description": {
+    "pt": "Evento ou espetáculo de comédia, como stand-up ou teatro cómico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1395,7 +1422,12 @@ export const SCHEMA_COMEDY_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1405,7 +1437,7 @@ export const SCHEMA_COMEDY_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1450,6 +1482,9 @@ export const SCHEMA_CONFERENCE_EVENT_JSON = {
     "de": "Konferenzveranstaltung",
     "fr": "Conférence"
   },
+  "description": {
+    "pt": "Evento de conferência que reúne participantes em torno de palestras, painéis ou debates temáticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1457,7 +1492,12 @@ export const SCHEMA_CONFERENCE_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1467,7 +1507,7 @@ export const SCHEMA_CONFERENCE_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1512,6 +1552,9 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
     "de": "Kursinstanz",
     "fr": "Instance de cours"
   },
+  "description": {
+    "pt": "Edição ou oferta específica de um curso, com datas, local ou modalidade de frequência definidos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1519,7 +1562,12 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1529,7 +1577,7 @@ export const SCHEMA_COURSE_INSTANCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1669,6 +1717,9 @@ export const SCHEMA_DANCE_EVENT_JSON = {
     "de": "Tanzveranstaltung",
     "fr": "Événement de danse"
   },
+  "description": {
+    "pt": "Evento social ou artístico dedicado à dança, como um baile ou espetáculo coreográfico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1676,7 +1727,12 @@ export const SCHEMA_DANCE_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1686,7 +1742,7 @@ export const SCHEMA_DANCE_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1731,6 +1787,9 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
     "de": "Lieferereignis",
     "fr": "Événement de livraison"
   },
+  "description": {
+    "pt": "Evento em que um item ou mercadoria fica disponível para entrega ou levantamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1738,7 +1797,12 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1748,7 +1812,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1802,7 +1866,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "name": "availableFrom",
       "title": {
         "en": "Available From",
-        "pt": "Disponível A Partir De",
+        "pt": "Disponível a Partir de",
         "es": "Disponible Desde",
         "it": "Disponibile Da",
         "de": "Verfügbar Ab",
@@ -1824,7 +1888,7 @@ export const SCHEMA_DELIVERY_EVENT_JSON = {
       "name": "availableThrough",
       "title": {
         "en": "Available Through",
-        "pt": "Disponível Até",
+        "pt": "Disponível até",
         "es": "Disponible Hasta",
         "it": "Disponibile Fino A",
         "de": "Verfügbar Bis",
@@ -1884,6 +1948,9 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
     "de": "Bildungsveranstaltung",
     "fr": "Événement éducatif"
   },
+  "description": {
+    "pt": "Evento de natureza educativa, como uma aula, seminário, oficina ou palestra."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1891,7 +1958,12 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1901,7 +1973,7 @@ export const SCHEMA_EDUCATION_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2025,6 +2097,9 @@ export const SCHEMA_EVENT_SERIES_JSON = {
     "de": "Veranstaltungsreihe",
     "fr": "Série d'événements"
   },
+  "description": {
+    "pt": "Série de eventos relacionados que ocorrem de forma recorrente ou agrupada, como edições anuais de um festival."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2032,7 +2107,12 @@ export const SCHEMA_EVENT_SERIES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2042,7 +2122,7 @@ export const SCHEMA_EVENT_SERIES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2091,6 +2171,9 @@ export const SCHEMA_EXHIBITION_EVENT_JSON = {
     "de": "Ausstellungsveranstaltung",
     "fr": "Événement d'exposition"
   },
+  "description": {
+    "pt": "Evento de exposição pública de obras, produtos, coleções ou projetos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2098,7 +2181,12 @@ export const SCHEMA_EXHIBITION_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2108,7 +2196,7 @@ export const SCHEMA_EXHIBITION_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2153,6 +2241,9 @@ export const SCHEMA_FESTIVAL_JSON = {
     "de": "Fest",
     "fr": "Festival"
   },
+  "description": {
+    "pt": "Evento festivo ou cultural, frequentemente de vários dias, dedicado à música, cinema, gastronomia ou artes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2160,7 +2251,12 @@ export const SCHEMA_FESTIVAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2170,7 +2266,7 @@ export const SCHEMA_FESTIVAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2215,6 +2311,9 @@ export const SCHEMA_FOOD_EVENT_JSON = {
     "de": "Essensveranstaltung",
     "fr": "Événement culinaire"
   },
+  "description": {
+    "pt": "Evento centrado em gastronomia, degustação, culinária ou bebidas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2222,7 +2321,12 @@ export const SCHEMA_FOOD_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2232,7 +2336,7 @@ export const SCHEMA_FOOD_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2277,6 +2381,9 @@ export const SCHEMA_HACKATHON_JSON = {
     "de": "Hackathon",
     "fr": "Hackathon"
   },
+  "description": {
+    "pt": "Evento colaborativo de curta duração em que participantes desenvolvem projetos de tecnologia ou software."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2284,7 +2391,12 @@ export const SCHEMA_HACKATHON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2294,7 +2406,7 @@ export const SCHEMA_HACKATHON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2339,6 +2451,9 @@ export const SCHEMA_LITERARY_EVENT_JSON = {
     "de": "Literaturveranstaltung",
     "fr": "Événement littéraire"
   },
+  "description": {
+    "pt": "Evento literário, como uma sessão de autógrafos, lançamento de livro, leitura pública ou tertúlia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2346,7 +2461,12 @@ export const SCHEMA_LITERARY_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2356,7 +2476,7 @@ export const SCHEMA_LITERARY_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2401,6 +2521,9 @@ export const SCHEMA_MUSIC_EVENT_JSON = {
     "de": "Musikveranstaltung",
     "fr": "Événement musical"
   },
+  "description": {
+    "pt": "Evento musical, como um concerto, recital ou atuação ao vivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2408,7 +2531,12 @@ export const SCHEMA_MUSIC_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2418,7 +2546,7 @@ export const SCHEMA_MUSIC_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2463,6 +2591,9 @@ export const SCHEMA_PERFORMING_ARTS_EVENT_JSON = {
     "de": "Darstellende Kunstveranstaltung",
     "fr": "Événement d'arts de la scène"
   },
+  "description": {
+    "pt": "Evento de artes performativas, incluindo teatro, dança, ópera ou espetáculos ao vivo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2470,7 +2601,12 @@ export const SCHEMA_PERFORMING_ARTS_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2480,7 +2616,7 @@ export const SCHEMA_PERFORMING_ARTS_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2525,6 +2661,9 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
     "de": "Veröffentlichungsveranstaltung",
     "fr": "Événement de publication"
   },
+  "description": {
+    "pt": "Evento associado à publicação, estreia ou difusão de uma obra criativa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2532,7 +2671,12 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2542,7 +2686,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2610,7 +2754,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "name": "publishedBy",
       "title": {
         "en": "Published By",
-        "pt": "Publicado Por",
+        "pt": "Publicado por",
         "es": "Publicado Por",
         "it": "Pubblicato Da",
         "de": "Veröffentlicht Von",
@@ -2638,7 +2782,7 @@ export const SCHEMA_PUBLICATION_EVENT_JSON = {
       "name": "publishedOn",
       "title": {
         "en": "Published On",
-        "pt": "Publicado Em",
+        "pt": "Publicado em",
         "es": "Publicado En",
         "it": "Pubblicato Su",
         "de": "Veröffentlicht Am",
@@ -2676,6 +2820,9 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
     "de": "Übertragungsereignis",
     "fr": "Événement de diffusion"
   },
+  "description": {
+    "pt": "Evento de transmissão de conteúdo audiovisual ou radiofónico através de um canal ou serviço de difusão."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2683,7 +2830,12 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2693,7 +2845,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2725,7 +2877,7 @@ export const SCHEMA_BROADCAST_EVENT_JSON = {
       "name": "isLiveBroadcast",
       "title": {
         "en": "Is Live Broadcast",
-        "pt": "É Transmissão Ao Vivo",
+        "pt": "É Transmissão ao Vivo",
         "es": "Es Transmisión en Vivo",
         "it": "È Trasmissione in Diretta",
         "de": "Ist Live-Übertragung",
@@ -2827,11 +2979,14 @@ export const SCHEMA_ON_DEMAND_EVENT_JSON = {
   "name": "OnDemandEvent",
   "title": {
     "en": "On Demand Event",
-    "pt": "Evento Sob Demanda",
+    "pt": "Evento sob Demanda",
     "es": "Evento Bajo Demanda",
     "it": "Evento su richiesta",
     "de": "On-Demand-Veranstaltung",
     "fr": "Événement à la demande"
+  },
+  "description": {
+    "pt": "Evento de publicação ou transmissão disponibilizado a pedido do utilizador em qualquer momento."
   },
   "columns": {
     "id": {
@@ -2840,7 +2995,12 @@ export const SCHEMA_ON_DEMAND_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2850,7 +3010,7 @@ export const SCHEMA_ON_DEMAND_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2895,6 +3055,9 @@ export const SCHEMA_SALE_EVENT_JSON = {
     "de": "Verkaufsveranstaltung",
     "fr": "Événement de vente"
   },
+  "description": {
+    "pt": "Evento comercial de vendas, saldos, promoções ou liquidação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2902,7 +3065,12 @@ export const SCHEMA_SALE_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2912,7 +3080,7 @@ export const SCHEMA_SALE_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2957,6 +3125,9 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
     "de": "Screening-Veranstaltung",
     "fr": "Événement de dépistage"
   },
+  "description": {
+    "pt": "Sessão de exibição pública ou privada de um filme ou obra audiovisual."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2964,7 +3135,12 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2974,7 +3150,7 @@ export const SCHEMA_SCREENING_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3092,6 +3268,9 @@ export const SCHEMA_SOCIAL_EVENT_JSON = {
     "de": "Soziales Ereignis",
     "fr": "Événement social"
   },
+  "description": {
+    "pt": "Evento social que reúne pessoas para convívio, celebração ou encontro comunitário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3099,7 +3278,12 @@ export const SCHEMA_SOCIAL_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3109,7 +3293,7 @@ export const SCHEMA_SOCIAL_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3154,6 +3338,9 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
     "de": "Sportveranstaltung",
     "fr": "Événement Sportif"
   },
+  "description": {
+    "pt": "Evento ou competição desportiva, como um jogo, torneio ou campeonato."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3161,7 +3348,12 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3171,7 +3363,7 @@ export const SCHEMA_SPORTS_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3348,6 +3540,9 @@ export const SCHEMA_THEATER_EVENT_JSON = {
     "de": "Theaterveranstaltung",
     "fr": "Événement Théâtral"
   },
+  "description": {
+    "pt": "Evento ou representação teatral apresentada perante um público."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3355,7 +3550,12 @@ export const SCHEMA_THEATER_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3365,7 +3565,7 @@ export const SCHEMA_THEATER_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3410,6 +3610,9 @@ export const SCHEMA_USER_INTERACTION_JSON = {
     "de": "Benutzerinteraktion",
     "fr": "Interaction Utilisateur"
   },
+  "description": {
+    "pt": "Interação registada de um utilizador com um conteúdo ou sistema (tipo histórico do Schema.org)."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3417,7 +3620,12 @@ export const SCHEMA_USER_INTERACTION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3427,7 +3635,7 @@ export const SCHEMA_USER_INTERACTION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3536,6 +3744,9 @@ export const SCHEMA_USER_BLOCKS_JSON = {
     "de": "Benutzer blockiert",
     "fr": "Utilisateur Bloque"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador bloqueia outro utilizador ou conteúdo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3543,7 +3754,12 @@ export const SCHEMA_USER_BLOCKS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3553,7 +3769,7 @@ export const SCHEMA_USER_BLOCKS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3598,6 +3814,9 @@ export const SCHEMA_USER_CHECKINS_JSON = {
     "de": "Benutzer Check-ins",
     "fr": "Enregistrements Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador regista a sua presença num local."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3605,7 +3824,12 @@ export const SCHEMA_USER_CHECKINS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3615,7 +3839,7 @@ export const SCHEMA_USER_CHECKINS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3660,6 +3884,9 @@ export const SCHEMA_USER_COMMENTS_JSON = {
     "de": "Benutzerkommentare",
     "fr": "Commentaires Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador publica um comentário."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3667,7 +3894,12 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3677,7 +3909,7 @@ export const SCHEMA_USER_COMMENTS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3842,6 +4074,9 @@ export const SCHEMA_USER_DOWNLOADS_JSON = {
     "de": "Benutzer-Downloads",
     "fr": "Téléchargements Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador transfere um ficheiro ou recurso."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3849,7 +4084,12 @@ export const SCHEMA_USER_DOWNLOADS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3859,7 +4099,7 @@ export const SCHEMA_USER_DOWNLOADS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3904,6 +4144,9 @@ export const SCHEMA_USER_LIKES_JSON = {
     "de": "Benutzer-Likes",
     "fr": "J'aime de l'utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador indica que gosta de um conteúdo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3911,7 +4154,12 @@ export const SCHEMA_USER_LIKES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3921,7 +4169,7 @@ export const SCHEMA_USER_LIKES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3966,6 +4214,9 @@ export const SCHEMA_USER_PAGE_VISITS_JSON = {
     "de": "Besuche der Benutzerseite",
     "fr": "Visites de Pages Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação que regista visitas de utilizadores a uma página Web."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3973,7 +4224,12 @@ export const SCHEMA_USER_PAGE_VISITS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3983,7 +4239,7 @@ export const SCHEMA_USER_PAGE_VISITS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4028,6 +4284,9 @@ export const SCHEMA_USER_PLAYS_JSON = {
     "de": "Benutzerwiedergaben",
     "fr": "Lectures Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador reproduz conteúdo multimédia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4035,7 +4294,12 @@ export const SCHEMA_USER_PLAYS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4045,7 +4309,7 @@ export const SCHEMA_USER_PLAYS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4084,11 +4348,14 @@ export const SCHEMA_USER_PLUS_ONES_JSON = {
   "name": "UserPlusOnes",
   "title": {
     "en": "User Plus Ones",
-    "pt": "User Plus Ones",
+    "pt": "Votos Positivos do Utilizador",
     "es": "User Plus Ones",
     "it": "User Plus Ones",
     "de": "User Plus Ones",
     "fr": "User Plus Ones"
+  },
+  "description": {
+    "pt": "Evento de interação em que um utilizador recomenda ou atribui um voto positivo a um item."
   },
   "columns": {
     "id": {
@@ -4097,7 +4364,12 @@ export const SCHEMA_USER_PLUS_ONES_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4107,7 +4379,7 @@ export const SCHEMA_USER_PLUS_ONES_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4152,6 +4424,9 @@ export const SCHEMA_USER_TWEETS_JSON = {
     "de": "Benutzer-Tweets",
     "fr": "Tweets Utilisateur"
   },
+  "description": {
+    "pt": "Evento de interação em que um utilizador partilha ou publica uma mensagem curta."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4159,7 +4434,12 @@ export const SCHEMA_USER_TWEETS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4169,7 +4449,7 @@ export const SCHEMA_USER_TWEETS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4214,6 +4494,9 @@ export const SCHEMA_VISUAL_ARTS_EVENT_JSON = {
     "de": "Veranstaltung der bildenden Künste",
     "fr": "Événement d'Arts Visuels"
   },
+  "description": {
+    "pt": "Evento dedicado às artes visuais, como pintura, escultura, fotografia ou instalações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4221,7 +4504,12 @@ export const SCHEMA_VISUAL_ARTS_EVENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4231,7 +4519,7 @@ export const SCHEMA_VISUAL_ARTS_EVENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

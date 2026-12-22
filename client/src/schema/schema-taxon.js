@@ -18,6 +18,9 @@ export const SCHEMA_TAXON_JSON = {
     "de": "Taxon",
     "fr": "Taxon"
   },
+  "description": {
+    "pt": "Conjunto de organismos agrupados segundo a sua relação evolutiva ou características biológicas comuns na taxonomia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -25,7 +28,12 @@ export const SCHEMA_TAXON_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -35,7 +43,7 @@ export const SCHEMA_TAXON_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",

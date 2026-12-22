@@ -11,7 +11,11 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
   "guid": "",
   "name": "MedicalEntity",
   "title": {
-    "en": "Medical Entity"
+    "en": "Medical Entity",
+    "pt": "Entidade Médica"
+  },
+  "description": {
+    "pt": "Entidade raiz no domínio médico e da saúde, abrangendo condições, procedimentos, medicamentos e estruturas anatómicas."
   },
   "columns": {
     "id": {
@@ -20,7 +24,12 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -30,7 +39,7 @@ export const SCHEMA_MEDICAL_ENTITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -390,6 +399,9 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
     "de": "Anatomische Struktur",
     "fr": "Structure Anatomique"
   },
+  "description": {
+    "pt": "Qualquer parte do corpo humano ou animal com forma e função estrutural, incluindo órgãos, tecidos e ossos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -397,7 +409,12 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -407,7 +424,7 @@ export const SCHEMA_ANATOMICAL_STRUCTURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -702,6 +719,9 @@ export const SCHEMA_BONE_JSON = {
     "de": "Knochen",
     "fr": "Os"
   },
+  "description": {
+    "pt": "Estrutura rígida do esqueleto que sustenta e protege os órgãos do corpo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -709,7 +729,12 @@ export const SCHEMA_BONE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -719,7 +744,7 @@ export const SCHEMA_BONE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -764,6 +789,9 @@ export const SCHEMA_BRAIN_STRUCTURE_JSON = {
     "de": "Gehirnstruktur",
     "fr": "Structure Cérébrale"
   },
+  "description": {
+    "pt": "Estrutura anatómica pertencente ao cérebro ou ao sistema nervoso central."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -771,7 +799,12 @@ export const SCHEMA_BRAIN_STRUCTURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -781,7 +814,7 @@ export const SCHEMA_BRAIN_STRUCTURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -826,6 +859,9 @@ export const SCHEMA_JOINT_JSON = {
     "de": "Gelenk",
     "fr": "Articulation"
   },
+  "description": {
+    "pt": "Ligação anatómica entre dois ou mais ossos que permite sustentação ou movimento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -833,7 +869,12 @@ export const SCHEMA_JOINT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -843,7 +884,7 @@ export const SCHEMA_JOINT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -958,6 +999,9 @@ export const SCHEMA_LIGAMENT_JSON = {
     "de": "Band",
     "fr": "Ligament"
   },
+  "description": {
+    "pt": "Faixa fibrosa de tecido conjuntivo que liga ossos entre si e estabiliza articulações."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -965,7 +1009,12 @@ export const SCHEMA_LIGAMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -975,7 +1024,7 @@ export const SCHEMA_LIGAMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1020,6 +1069,9 @@ export const SCHEMA_MUSCLE_JSON = {
     "de": "Muskel",
     "fr": "Muscle"
   },
+  "description": {
+    "pt": "Tecido anatómico contrátil responsável pelo movimento corporal e pela manutenção da postura."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1027,7 +1079,12 @@ export const SCHEMA_MUSCLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1037,7 +1094,7 @@ export const SCHEMA_MUSCLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1204,6 +1261,9 @@ export const SCHEMA_NERVE_JSON = {
     "de": "Nerv",
     "fr": "Nerf"
   },
+  "description": {
+    "pt": "Feixe de fibras nervosas que transmite impulsos elétricos entre o sistema nervoso central e o resto do corpo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1211,7 +1271,12 @@ export const SCHEMA_NERVE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1221,7 +1286,7 @@ export const SCHEMA_NERVE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1306,7 +1371,7 @@ export const SCHEMA_NERVE_JSON = {
       "name": "sourcedFrom",
       "title": {
         "en": "Sourced From",
-        "pt": "Originado De",
+        "pt": "Originado de",
         "es": "Originado De",
         "it": "Proveniente Da",
         "de": "Stammt aus",
@@ -1344,6 +1409,9 @@ export const SCHEMA_VESSEL_JSON = {
     "de": "Gefäß",
     "fr": "Vaisseau"
   },
+  "description": {
+    "pt": "Canal ou conduta anatómica que transporta fluidos biológicos, como sangue ou linfa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1351,7 +1419,12 @@ export const SCHEMA_VESSEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1361,7 +1434,7 @@ export const SCHEMA_VESSEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1446,6 +1519,9 @@ export const SCHEMA_ARTERY_JSON = {
     "de": "Arterie",
     "fr": "Artère"
   },
+  "description": {
+    "pt": "Vaso sanguíneo que transporta sangue a partir do coração para os restantes órgãos e tecidos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1453,7 +1529,12 @@ export const SCHEMA_ARTERY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1463,7 +1544,7 @@ export const SCHEMA_ARTERY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1520,7 +1601,7 @@ export const SCHEMA_ARTERY_JSON = {
       "name": "supplyTo",
       "title": {
         "en": "Supply To",
-        "pt": "Fornecer Para",
+        "pt": "Fornecer para",
         "es": "Suministra A",
         "it": "Fornisce A",
         "de": "Versorgung zu",
@@ -1558,6 +1639,9 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
     "de": "Lymphgefäß",
     "fr": "Vaisseau Lymphatique"
   },
+  "description": {
+    "pt": "Vaso que transporta linfa através do sistema linfático."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1565,7 +1649,12 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1575,7 +1664,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1607,7 +1696,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "name": "originatesFrom",
       "title": {
         "en": "Originates From",
-        "pt": "Origina De",
+        "pt": "Origina de",
         "es": "Se Origina De",
         "it": "Origina Da",
         "de": "Entspringt aus",
@@ -1660,7 +1749,7 @@ export const SCHEMA_LYMPHATIC_VESSEL_JSON = {
       "name": "runsTo",
       "title": {
         "en": "Runs To",
-        "pt": "Corre Para",
+        "pt": "Corre para",
         "es": "Corre Hacia",
         "it": "Scorre Verso",
         "de": "Verläuft zu",
@@ -1698,6 +1787,9 @@ export const SCHEMA_VEIN_JSON = {
     "de": "Vene",
     "fr": "Veine"
   },
+  "description": {
+    "pt": "Vaso sanguíneo que conduz o sangue de volta ao coração."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1705,7 +1797,12 @@ export const SCHEMA_VEIN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1715,7 +1812,7 @@ export const SCHEMA_VEIN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1747,7 +1844,7 @@ export const SCHEMA_VEIN_JSON = {
       "name": "drainsTo",
       "title": {
         "en": "Drains To",
-        "pt": "Drena Para",
+        "pt": "Drena para",
         "es": "Drena Hacia",
         "it": "Drena Verso",
         "de": "Leitet ab nach",
@@ -1838,6 +1935,9 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
     "de": "Anatomisches System",
     "fr": "Système Anatomique"
   },
+  "description": {
+    "pt": "Conjunto de estruturas anatómicas que cooperam para desempenhar uma função fisiológica comum, como o sistema circulatório."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -1845,7 +1945,12 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -1855,7 +1960,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -1909,7 +2014,7 @@ export const SCHEMA_ANATOMICAL_SYSTEM_JSON = {
       "name": "comprisedOf",
       "title": {
         "en": "Comprised Of",
-        "pt": "Composto Por",
+        "pt": "Composto por",
         "es": "Compuesto Por",
         "it": "Composto Da",
         "de": "Besteht aus",
@@ -2025,6 +2130,9 @@ export const SCHEMA_DRUG_CLASS_JSON = {
     "de": "Arzneimittelklasse",
     "fr": "Classe de Médicaments"
   },
+  "description": {
+    "pt": "Classe ou grupo de medicamentos com mecanismo de ação, estrutura química ou utilização terapêutica semelhantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2032,7 +2140,12 @@ export const SCHEMA_DRUG_CLASS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2042,7 +2155,7 @@ export const SCHEMA_DRUG_CLASS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2112,6 +2225,9 @@ export const SCHEMA_DRUG_COST_JSON = {
     "de": "Arzneimittelkosten",
     "fr": "Coût du Médicament"
   },
+  "description": {
+    "pt": "Informação sobre o custo ou preço de referência de um medicamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2119,7 +2235,12 @@ export const SCHEMA_DRUG_COST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2129,7 +2250,7 @@ export const SCHEMA_DRUG_COST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2318,6 +2439,9 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
     "de": "Lebensstiländerung",
     "fr": "Modification du Mode de Vie"
   },
+  "description": {
+    "pt": "Alteração de hábitos diários, como alimentação ou exercício, recomendada para prevenir ou tratar condições de saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2325,7 +2449,12 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2335,7 +2464,7 @@ export const SCHEMA_LIFESTYLE_MODIFICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2416,6 +2545,9 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
     "de": "Körperliche Aktivität",
     "fr": "Activité Physique"
   },
+  "description": {
+    "pt": "Qualquer atividade corporal que envolva movimento e gasto energético benéfico para a saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2423,7 +2555,12 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2433,7 +2570,7 @@ export const SCHEMA_PHYSICAL_ACTIVITY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2614,6 +2751,9 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
     "de": "Medizinische Ursache",
     "fr": "Cause Médicale"
   },
+  "description": {
+    "pt": "Agente, fator ou mecanismo que provoca ou contribui para o desenvolvimento de uma condição médica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2621,7 +2761,12 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2631,7 +2776,7 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -2663,7 +2808,7 @@ export const SCHEMA_MEDICAL_CAUSE_JSON = {
       "name": "causeOf",
       "title": {
         "en": "Cause Of",
-        "pt": "Causador De",
+        "pt": "Causador de",
         "es": "Causa De",
         "it": "Causa Di",
         "de": "Ursache Von",
@@ -2701,6 +2846,9 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
     "de": "Medizinischer Zustand",
     "fr": "Condition Médicale"
   },
+  "description": {
+    "pt": "Qualquer doença, lesão, perturbação ou estado clínico que afete a saúde de um organismo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -2708,7 +2856,12 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -2718,7 +2871,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3117,7 +3270,7 @@ export const SCHEMA_MEDICAL_CONDITION_JSON = {
       "name": "signOrSymptom",
       "title": {
         "en": "Sign Or Symptom",
-        "pt": "Sinal Ou Sintoma",
+        "pt": "Sinal ou Sintoma",
         "es": "Signo O Síntoma",
         "it": "Segno O Sintomo",
         "de": "Anzeichen Oder Symptom",
@@ -3234,6 +3387,9 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
     "de": "Infektionskrankheit",
     "fr": "Maladie Infectieuse"
   },
+  "description": {
+    "pt": "Doença causada por agentes infecciosos como bactérias, vírus, fungos ou parasitas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3241,7 +3397,12 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3251,7 +3412,7 @@ export const SCHEMA_INFECTIOUS_DISEASE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3365,6 +3526,9 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
     "de": "Medizinisches Anzeichen oder Symptom",
     "fr": "Signe ou Symptôme Médical"
   },
+  "description": {
+    "pt": "Qualquer sinal clínico objetivo ou sintoma subjetivo associado a uma condição médica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3372,7 +3536,12 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3382,7 +3551,7 @@ export const SCHEMA_MEDICAL_SIGN_OR_SYMPTOM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3493,6 +3662,9 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
     "de": "Medizinisches Zeichen",
     "fr": "Signe Médical"
   },
+  "description": {
+    "pt": "Manifestação objetiva de uma doença observada ou medida por um profissional de saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3500,7 +3672,12 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3510,7 +3687,7 @@ export const SCHEMA_MEDICAL_SIGN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3637,6 +3814,9 @@ export const SCHEMA_VITAL_SIGN_JSON = {
     "de": "Vitalzeichen",
     "fr": "Signe Vital"
   },
+  "description": {
+    "pt": "Sinal clínico fundamental que indica o funcionamento básico do organismo, como pulso, tensão arterial ou temperatura."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3644,7 +3824,12 @@ export const SCHEMA_VITAL_SIGN_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3654,7 +3839,7 @@ export const SCHEMA_VITAL_SIGN_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3699,6 +3884,9 @@ export const SCHEMA_MEDICAL_SYMPTOM_JSON = {
     "de": "Medizinisches Symptom",
     "fr": "Symptôme Médical"
   },
+  "description": {
+    "pt": "Manifestação subjetiva de uma condição médica percecionada e relatada pelo paciente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3706,7 +3894,12 @@ export const SCHEMA_MEDICAL_SYMPTOM_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3716,7 +3909,7 @@ export const SCHEMA_MEDICAL_SYMPTOM_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3761,6 +3954,9 @@ export const SCHEMA_MEDICAL_CONTRAINDICATION_JSON = {
     "de": "Medizinische Kontraindikation",
     "fr": "Contre-indication Médicale"
   },
+  "description": {
+    "pt": "Condição ou fator que torna desaconselhável ou perigosa a aplicação de um tratamento ou procedimento médico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3768,7 +3964,12 @@ export const SCHEMA_MEDICAL_CONTRAINDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3778,7 +3979,7 @@ export const SCHEMA_MEDICAL_CONTRAINDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -3823,6 +4024,9 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
     "de": "Medizinprodukt",
     "fr": "Dispositif Médical"
   },
+  "description": {
+    "pt": "Instrumento, aparelho ou equipamento utilizado para diagnóstico, prevenção, monitorização ou tratamento médico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -3830,7 +4034,12 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -3840,7 +4049,7 @@ export const SCHEMA_MEDICAL_DEVICE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4027,6 +4236,9 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
     "de": "Medizinische Leitlinie",
     "fr": "Directive Médicale"
   },
+  "description": {
+    "pt": "Diretriz clínica baseada em evidência científica para orientar decisões médicas."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4034,7 +4246,12 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4044,7 +4261,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4219,6 +4436,9 @@ export const SCHEMA_MEDICAL_GUIDELINE_CONTRAINDICATION_JSON = {
     "de": "Kontraindikation der medizinischen Leitlinie",
     "fr": "Contre-indication de la Directive Médicale"
   },
+  "description": {
+    "pt": "Diretriz clínica que identifica situações em que um tratamento ou procedimento está contraindicado."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4226,7 +4446,12 @@ export const SCHEMA_MEDICAL_GUIDELINE_CONTRAINDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4236,7 +4461,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_CONTRAINDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4281,6 +4506,9 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
     "de": "Empfehlung der medizinischen Leitlinie",
     "fr": "Recommandation de la Directive Médicale"
   },
+  "description": {
+    "pt": "Recomendação específica emitida no âmbito de uma diretriz médica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4288,7 +4516,12 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4298,7 +4531,7 @@ export const SCHEMA_MEDICAL_GUIDELINE_RECOMMENDATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4365,6 +4598,9 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
     "de": "Medizinische Indikation",
     "fr": "Indication Médicale"
   },
+  "description": {
+    "pt": "Condição clínica ou motivo que justifica a utilização de um medicamento, exame ou procedimento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4372,7 +4608,12 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4382,7 +4623,7 @@ export const SCHEMA_MEDICAL_INDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4467,6 +4708,9 @@ export const SCHEMA_APPROVED_INDICATION_JSON = {
     "de": "Zugelassene Indikation",
     "fr": "Indication Approuvée"
   },
+  "description": {
+    "pt": "Indicação médica formalmente aprovada por uma autoridade reguladora para a utilização de um medicamento ou terapia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4474,7 +4718,12 @@ export const SCHEMA_APPROVED_INDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4484,7 +4733,7 @@ export const SCHEMA_APPROVED_INDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4529,6 +4778,9 @@ export const SCHEMA_PREVENTION_INDICATION_JSON = {
     "de": "Präventionsindikation",
     "fr": "Indication de Prévention"
   },
+  "description": {
+    "pt": "Indicação médica que justifica um tratamento ou intervenção para prevenir uma doença."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4536,7 +4788,12 @@ export const SCHEMA_PREVENTION_INDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4546,7 +4803,7 @@ export const SCHEMA_PREVENTION_INDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4591,6 +4848,9 @@ export const SCHEMA_TREATMENT_INDICATION_JSON = {
     "de": "Behandlungsindikation",
     "fr": "Indication de Traitement"
   },
+  "description": {
+    "pt": "Indicação médica para a utilização de uma terapia ou medicamento no tratamento de uma condição existente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4598,7 +4858,12 @@ export const SCHEMA_TREATMENT_INDICATION_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4608,7 +4873,7 @@ export const SCHEMA_TREATMENT_INDICATION_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4653,6 +4918,9 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
     "de": "Medizinisches Immaterielles Gut",
     "fr": "Intangible Médical"
   },
+  "description": {
+    "pt": "Conceito ou entidade intangível do domínio médico, como códigos, posologias ou estatutos legais."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4660,7 +4928,12 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4670,7 +4943,7 @@ export const SCHEMA_MEDICAL_INTANGIBLE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4767,6 +5040,9 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
     "de": "DDx-Element",
     "fr": "Élément DDx"
   },
+  "description": {
+    "pt": "Elemento de diagnóstico diferencial que relaciona uma condição médica possível com sinais ou sintomas distintivos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4774,7 +5050,12 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4784,7 +5065,7 @@ export const SCHEMA_D_DX_ELEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -4879,6 +5160,9 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
     "de": "Dosierungsplan",
     "fr": "Schéma Posologique"
   },
+  "description": {
+    "pt": "Esquema posológico que especifica a dose, frequência e duração da administração de um medicamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -4886,7 +5170,12 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -4896,7 +5185,7 @@ export const SCHEMA_DOSE_SCHEDULE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5073,6 +5362,9 @@ export const SCHEMA_MAXIMUM_DOSE_SCHEDULE_JSON = {
     "de": "Maximaler Dosierungsplan",
     "fr": "Schéma Posologique Maximal"
   },
+  "description": {
+    "pt": "Esquema posológico que define a dose máxima segura recomendada de um medicamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5080,7 +5372,12 @@ export const SCHEMA_MAXIMUM_DOSE_SCHEDULE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5090,7 +5387,7 @@ export const SCHEMA_MAXIMUM_DOSE_SCHEDULE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5135,6 +5432,9 @@ export const SCHEMA_RECOMMENDED_DOSE_SCHEDULE_JSON = {
     "de": "Empfohlener Dosierungsplan",
     "fr": "Schéma Posologique Recommandé"
   },
+  "description": {
+    "pt": "Esquema posológico recomendado para um medicamento por entidades médicas ou fabricantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5142,7 +5442,12 @@ export const SCHEMA_RECOMMENDED_DOSE_SCHEDULE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5152,7 +5457,7 @@ export const SCHEMA_RECOMMENDED_DOSE_SCHEDULE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5197,6 +5502,9 @@ export const SCHEMA_REPORTED_DOSE_SCHEDULE_JSON = {
     "de": "Gemeldeter Dosierungsplan",
     "fr": "Schéma Posologique Rapporté"
   },
+  "description": {
+    "pt": "Esquema posológico relatado por pacientes ou observado na prática clínica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5204,7 +5512,12 @@ export const SCHEMA_REPORTED_DOSE_SCHEDULE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5214,7 +5527,7 @@ export const SCHEMA_REPORTED_DOSE_SCHEDULE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5259,6 +5572,9 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
     "de": "Rechtlicher Status des Medikaments",
     "fr": "Statut Légal du Médicament"
   },
+  "description": {
+    "pt": "Estatuto legal ou regulamentar de um medicamento, incluindo requisitos de receita médica ou controlo."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5266,7 +5582,12 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5276,7 +5597,7 @@ export const SCHEMA_DRUG_LEGAL_STATUS_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5346,6 +5667,9 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
     "de": "Arzneimittelstärke",
     "fr": "Force du Médicament"
   },
+  "description": {
+    "pt": "Concentração ou quantidade específica de princípio ativo presente numa formulação farmacêutica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5353,7 +5677,12 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5363,7 +5692,7 @@ export const SCHEMA_DRUG_STRENGTH_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5524,6 +5853,9 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
     "de": "Medizinischer Zustand",
     "fr": "Stade de la Condition Médicale"
   },
+  "description": {
+    "pt": "Estádio ou fase de progressão clínica de uma condição médica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5531,7 +5863,12 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5541,7 +5878,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5573,7 +5910,7 @@ export const SCHEMA_MEDICAL_CONDITION_STAGE_JSON = {
       "name": "stageAsNumber",
       "title": {
         "en": "Stage As Number",
-        "pt": "Estágio Como Número",
+        "pt": "Estágio como Número",
         "es": "Etapa Como Número",
         "it": "Stadio Come Numero",
         "de": "Stadium als Zahl",
@@ -5630,6 +5967,9 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
     "de": "Medizinisches Verfahren",
     "fr": "Procédure Médicale"
   },
+  "description": {
+    "pt": "Intervenção médica realizada num paciente com finalidade diagnóstica, terapêutica ou preventiva."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5637,7 +5977,12 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5647,7 +5992,7 @@ export const SCHEMA_MEDICAL_PROCEDURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5886,6 +6231,9 @@ export const SCHEMA_DIAGNOSTIC_PROCEDURE_JSON = {
     "de": "Diagnostisches Verfahren",
     "fr": "Procédure Diagnostique"
   },
+  "description": {
+    "pt": "Procedimento médico destinado a identificar, confirmar ou descartar uma doença ou condição de saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5893,7 +6241,12 @@ export const SCHEMA_DIAGNOSTIC_PROCEDURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5903,7 +6256,7 @@ export const SCHEMA_DIAGNOSTIC_PROCEDURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -5948,6 +6301,9 @@ export const SCHEMA_PALLIATIVE_PROCEDURE_JSON = {
     "de": "Palliativverfahren",
     "fr": "Procédure Palliative"
   },
+  "description": {
+    "pt": "Procedimento médico orientado para o alívio de sintomas e melhoria da qualidade de vida sem finalidade curativa."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -5955,7 +6311,12 @@ export const SCHEMA_PALLIATIVE_PROCEDURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -5965,7 +6326,7 @@ export const SCHEMA_PALLIATIVE_PROCEDURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6014,6 +6375,9 @@ export const SCHEMA_SURGICAL_PROCEDURE_JSON = {
     "de": "Chirurgisches Verfahren",
     "fr": "Procédure Chirurgicale"
   },
+  "description": {
+    "pt": "Procedimento médico que envolve intervenção cirúrgica manual ou instrumental sobre tecidos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6021,7 +6385,12 @@ export const SCHEMA_SURGICAL_PROCEDURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6031,7 +6400,7 @@ export const SCHEMA_SURGICAL_PROCEDURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6076,6 +6445,9 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
     "de": "Therapeutisches Verfahren",
     "fr": "Procédure Thérapeutique"
   },
+  "description": {
+    "pt": "Procedimento médico destinado a tratar ou curar uma doença, lesão ou condição clínica."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6083,7 +6455,12 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6093,7 +6470,7 @@ export const SCHEMA_THERAPEUTIC_PROCEDURE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6249,6 +6626,9 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
     "de": "Medizinische Therapie",
     "fr": "Thérapie Médicale"
   },
+  "description": {
+    "pt": "Intervenção terapêutica médica destinada a tratar, controlar ou aliviar uma condição de saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6256,7 +6636,12 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6266,7 +6651,7 @@ export const SCHEMA_MEDICAL_THERAPY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6431,6 +6816,9 @@ export const SCHEMA_OCCUPATIONAL_THERAPY_JSON = {
     "de": "Ergotherapie",
     "fr": "Ergothérapie"
   },
+  "description": {
+    "pt": "Terapia médica focada na recuperação ou adaptação da capacidade de realizar atividades do dia a dia."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6438,7 +6826,12 @@ export const SCHEMA_OCCUPATIONAL_THERAPY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6448,7 +6841,7 @@ export const SCHEMA_OCCUPATIONAL_THERAPY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6493,6 +6886,9 @@ export const SCHEMA_PHYSICAL_THERAPY_JSON = {
     "de": "Physiotherapie",
     "fr": "Physiothérapie"
   },
+  "description": {
+    "pt": "Terapia médica baseada em exercícios e técnicas físicas para restaurar mobilidade e função muscular."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6500,7 +6896,12 @@ export const SCHEMA_PHYSICAL_THERAPY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6510,7 +6911,7 @@ export const SCHEMA_PHYSICAL_THERAPY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6555,6 +6956,9 @@ export const SCHEMA_RADIATION_THERAPY_JSON = {
     "de": "Strahlentherapie",
     "fr": "Radiothérapie"
   },
+  "description": {
+    "pt": "Terapia médica que utiliza radiação ionizante para destruir ou controlar células doentes, como tumores."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6562,7 +6966,12 @@ export const SCHEMA_RADIATION_THERAPY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6572,7 +6981,7 @@ export const SCHEMA_RADIATION_THERAPY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6617,6 +7026,9 @@ export const SCHEMA_PSYCHOLOGICAL_TREATMENT_JSON = {
     "de": "Psychologische Behandlung",
     "fr": "Traitement Psychologique"
   },
+  "description": {
+    "pt": "Tratamento terapêutico focado na saúde mental, emoções e comportamento."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6624,7 +7036,12 @@ export const SCHEMA_PSYCHOLOGICAL_TREATMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6634,7 +7051,7 @@ export const SCHEMA_PSYCHOLOGICAL_TREATMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6679,6 +7096,9 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
     "de": "Medizinischer Risikokalkulator",
     "fr": "Estimateur de Risque Médical"
   },
+  "description": {
+    "pt": "Método ou instrumento utilizado para estimar a probabilidade de ocorrência de um desfecho clínico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6686,7 +7106,12 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6696,7 +7121,7 @@ export const SCHEMA_MEDICAL_RISK_ESTIMATOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6827,6 +7252,9 @@ export const SCHEMA_MEDICAL_RISK_CALCULATOR_JSON = {
     "de": "Medizinischer Risikokalkulator",
     "fr": "Calculateur de Risque Médical"
   },
+  "description": {
+    "pt": "Ferramenta ou fórmula clínica usada para calcular o risco de um paciente desenvolver determinada condição."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6834,7 +7262,12 @@ export const SCHEMA_MEDICAL_RISK_CALCULATOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6844,7 +7277,7 @@ export const SCHEMA_MEDICAL_RISK_CALCULATOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6889,6 +7322,9 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
     "de": "Medizinischer Risikowert",
     "fr": "Score de Risque Médical"
   },
+  "description": {
+    "pt": "Pontuação numérica obtida a partir de variáveis clínicas para estratificar o risco médico de um paciente."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6896,7 +7332,12 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6906,7 +7347,7 @@ export const SCHEMA_MEDICAL_RISK_SCORE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -6973,6 +7414,9 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
     "de": "Medizinischer Risikofaktor",
     "fr": "Facteur de Risque Médical"
   },
+  "description": {
+    "pt": "Característica, exposição ou comportamento associado a um aumento da probabilidade de desenvolver uma doença."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -6980,7 +7424,12 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -6990,7 +7439,7 @@ export const SCHEMA_MEDICAL_RISK_FACTOR_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7060,6 +7509,9 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
     "de": "Medizinische Studie",
     "fr": "Étude Médicale"
   },
+  "description": {
+    "pt": "Estudo científico concebido para investigar questões relacionadas com a medicina e a saúde."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7067,7 +7519,12 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7077,7 +7534,7 @@ export const SCHEMA_MEDICAL_STUDY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7290,6 +7747,9 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
     "de": "Medizinische Beobachtungsstudie",
     "fr": "Étude Observationnelle Médicale"
   },
+  "description": {
+    "pt": "Estudo clínico em que os investigadores observam resultados sem intervir diretamente na atribuição de tratamentos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7297,7 +7757,12 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7307,7 +7772,7 @@ export const SCHEMA_MEDICAL_OBSERVATIONAL_STUDY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7377,6 +7842,9 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
     "de": "Medizinische Studie",
     "fr": "Essai Médical"
   },
+  "description": {
+    "pt": "Ensaio clínico controlado para avaliar a segurança e eficácia de intervenções médicas em participantes."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7384,7 +7852,12 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7394,7 +7867,7 @@ export const SCHEMA_MEDICAL_TRIAL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7464,6 +7937,9 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
     "de": "Medizinischer Test",
     "fr": "Test Médical"
   },
+  "description": {
+    "pt": "Exame ou análise clínica efetuada para avaliar o estado de saúde ou detetar anomalias."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7471,7 +7947,12 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7481,7 +7962,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7557,7 +8038,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "name": "affectedBy",
       "title": {
         "en": "Affected By",
-        "pt": "Afetado Por",
+        "pt": "Afetado por",
         "es": "Afectado Por",
         "it": "Influenzato Da",
         "de": "Betroffen von",
@@ -7633,7 +8114,7 @@ export const SCHEMA_MEDICAL_TEST_JSON = {
       "name": "usedToDiagnose",
       "title": {
         "en": "Used To Diagnose",
-        "pt": "Usado Para Diagnosticar",
+        "pt": "Usado para Diagnosticar",
         "es": "Usado Para Diagnosticar",
         "it": "Usato Per Diagnosticare",
         "de": "Wird verwendet, um zu diagnostizieren",
@@ -7696,6 +8177,9 @@ export const SCHEMA_BLOOD_TEST_JSON = {
     "de": "Bluttest",
     "fr": "Analyse de Sang"
   },
+  "description": {
+    "pt": "Exame médico realizado através da análise de uma amostra de sangue."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7703,7 +8187,12 @@ export const SCHEMA_BLOOD_TEST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7713,7 +8202,7 @@ export const SCHEMA_BLOOD_TEST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7758,6 +8247,9 @@ export const SCHEMA_IMAGING_TEST_JSON = {
     "de": "Bildgebendes Verfahren",
     "fr": "Test d'Imagerie"
   },
+  "description": {
+    "pt": "Exame médico que recorre a técnicas de imagiologia, como radiografia, ecografia ou ressonância magnética."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7765,7 +8257,12 @@ export const SCHEMA_IMAGING_TEST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7775,7 +8272,7 @@ export const SCHEMA_IMAGING_TEST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7845,6 +8342,9 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
     "de": "Medizinisches Testpanel",
     "fr": "Panel de Tests Médicaux"
   },
+  "description": {
+    "pt": "Conjunto de exames médicos realizados em simultâneo sobre uma ou mais amostras."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7852,7 +8352,12 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7862,7 +8367,7 @@ export const SCHEMA_MEDICAL_TEST_PANEL_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -7932,6 +8437,9 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
     "de": "Pathologischer Test",
     "fr": "Test de Pathologie"
   },
+  "description": {
+    "pt": "Exame laboratorial que analisa amostras de tecidos, células ou fluidos corporais para fins diagnósticos."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -7939,7 +8447,12 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -7949,7 +8462,7 @@ export const SCHEMA_PATHOLOGY_TEST_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8016,6 +8529,9 @@ export const SCHEMA_SUBSTANCE_JSON = {
     "de": "Substanz",
     "fr": "Substance"
   },
+  "description": {
+    "pt": "Qualquer matéria ou composto de composição definida relevante no contexto médico ou farmacêutico."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8023,7 +8539,12 @@ export const SCHEMA_SUBSTANCE_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8033,7 +8554,7 @@ export const SCHEMA_SUBSTANCE_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8161,6 +8682,9 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
     "de": "Nahrungsergänzungsmittel",
     "fr": "Complément Alimentaire"
   },
+  "description": {
+    "pt": "Produto ingerido por via oral com ingredientes destinados a complementar a alimentação."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8168,7 +8692,12 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8178,7 +8707,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8280,7 +8809,7 @@ export const SCHEMA_DIETARY_SUPPLEMENT_JSON = {
       "name": "nonProprietaryName",
       "title": {
         "en": "Non Proprietary Name",
-        "pt": "Nome não proprietário",
+        "pt": "Nome Não Proprietário",
         "es": "Nombre no propietario",
         "it": "Nome non proprietario",
         "de": "Nicht proprietärer Name",
@@ -8460,6 +8989,9 @@ export const SCHEMA_DRUG_JSON = {
     "de": "Medikament",
     "fr": "Médicament"
   },
+  "description": {
+    "pt": "Substância química ou biológica utilizada na prevenção, diagnóstico, tratamento ou alívio de doenças."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -8467,7 +8999,12 @@ export const SCHEMA_DRUG_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -8477,7 +9014,7 @@ export const SCHEMA_DRUG_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
@@ -8777,7 +9314,7 @@ export const SCHEMA_DRUG_JSON = {
       "name": "nonProprietaryName",
       "title": {
         "en": "Non Proprietary Name",
-        "pt": "Nome não proprietário",
+        "pt": "Nome Não Proprietário",
         "es": "Nombre no propietario",
         "it": "Nome non proprietario",
         "de": "Nicht proprietärer Name",
@@ -9200,6 +9737,9 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
     "de": "Oberflächliche Anatomie",
     "fr": "Anatomie Superficielle"
   },
+  "description": {
+    "pt": "Região ou referência anatómica da superfície externa do corpo humano."
+  },
   "columns": {
     "id": {
       "attribute_kind": [
@@ -9207,7 +9747,12 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       ],
       "name": "id",
       "title": {
-        "en": "ID"
+        "en": "ID",
+        "pt": "ID"
+      },
+      "description": {
+        "en": "Unique identifier of the record.",
+        "pt": "Identificador único do registo."
       }
     },
     "is_a": {
@@ -9217,7 +9762,7 @@ export const SCHEMA_SUPERFICIAL_ANATOMY_JSON = {
       "name": "is_a",
       "title": {
         "en": "Is A",
-        "pt": "É Um",
+        "pt": "É um",
         "es": "Es Un",
         "it": "È Un",
         "de": "Ist Ein",
