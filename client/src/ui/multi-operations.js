@@ -110,9 +110,12 @@ export function getMultiOperationsList(st, selectedCount = null, filteredCount =
         ? selectedCount < 2
         : op.needsSelection && selectedCount === 0;
       const cardinalityDisabled = maxReached && CARDINALITY_BLOCKED_MULTI.has(op.value);
+      const removeUnselectedDisabled = op.value === 'remove-unselected' &&
+        (scopes.selectedMatching.length === 0 || unselectedCount === 0);
+      const clearOutsidePageDisabled = op.value === 'clear-outside-page' &&
+        scopes.selectedOutsidePage.length === 0;
       const disabled = selectionDisabled || cardinalityDisabled ||
-        ((op.value === 'remove-unselected' || op.value === 'clear-outside-page') &&
-          (op.value === 'remove-unselected' ? unselectedCount : scopes.selectedOutsidePage.length) === 0);
+        removeUnselectedDisabled || clearOutsidePageDisabled;
       return { ...op, disabled };
     });
 }

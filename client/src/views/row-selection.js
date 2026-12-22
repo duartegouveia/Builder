@@ -33,12 +33,17 @@ function notify(...args) { return (_deps.showToast || showToast)(...args); }
  * rows outside the scope or address a different item.
  */
 export function resolveUnselectedTargets(items, matchingIndices, selected) {
+  const selectedSet = selected instanceof Set ? selected : new Set(selected || []);
   const scope = [...new Set(matchingIndices || [])]
     .filter(index => Number.isInteger(index) && index >= 0 && index < items.length);
-  const targets = scope.filter(index => !selected.has(index));
+  const selectedInScope = scope.filter(index => selectedSet.has(index));
+  const targets = selectedInScope.length > 0
+    ? scope.filter(index => !selectedSet.has(index))
+    : [];
   const remove = new Set(targets);
   return {
     scope,
+    selectedInScope,
     targets,
     nextItems: items.filter((_, index) => !remove.has(index)),
   };
@@ -242,33 +247,49 @@ export function restoreRemovedRows(st, removedRows) {
   showToast(tf('relation.toast.records_restored', {count: removedRows.length}), 'success');
 }
 
+function cloneRowSnapshot(row) {
+  if (typeof structuredClone === 'function') {
+    try { return structuredClone(row); } catch (_) { /* fall through */ }
+  }
+  try { return JSON.parse(JSON.stringify(row)); } catch (_) { return row; }
+}
+
+function captureRemovedRowsSnapshot(st, items, targets) {
+  const removed = new Set(targets);
+  return [...targets]
+    .sort((a, b) => a - b)
+    .map(idx => {
+      let before = idx - 1;
+      while (before >= 0 && removed.has(before)) before--;
+      let after = idx + 1;
+      while (after < items.length && removed.has(after)) after++;
+      return {
+        idx,
+        row: cloneRowSnapshot(items[idx]),
+        id: getRowId(st, items[idx]),
+        beforeRow: before >= 0 ? items[before] : null,
+        afterRow: after < items.length ? items[after] : null,
+      };
+    });
+}
+
 /**
  * Removes all unselected rows, keeping only selected ones. Inverse of removeSelectedRows.
  * Logs the operation and resets pagination.
  * @param {object} [st=state] - Relation state
  */
-export function removeUnselectedRows(st = state, matchingIndices = getSortedIndices(st), renderFn = null) {
+export function removeUnselectedRows(st = state, matchingIndices = undefined, renderFn = null) {
   const initialItems = st.relation.items;
   const selected = getSelectedRows(st);
-  const initial = resolveUnselectedTargets(initialItems, matchingIndices, selected);
-  if (initial.targets.length === 0) return false;
+  const initialScope = matchingIndices !== undefined && matchingIndices !== null
+    ? matchingIndices
+    : (_deps.getMatchingIndices ? _deps.getMatchingIndices(st) : getSortedIndices(st));
+  const initial = resolveUnselectedTargets(initialItems, initialScope, selected);
+  if (initial.selectedInScope.length === 0 || initial.targets.length === 0) return false;
 
   const targetIdentities = identitySequence(st, initialItems, initial.targets);
   const scopeIdentities = identitySequence(st, initialItems, initial.scope);
-  const removedRows = initial.targets.map(idx => {
-    const removed = new Set(initial.targets);
-    let before = idx - 1;
-    while (before >= 0 && removed.has(before)) before--;
-    let after = idx + 1;
-    while (after < initialItems.length && removed.has(after)) after++;
-    return {
-      idx,
-      row: initialItems[idx],
-      id: getRowId(st, initialItems[idx]),
-      beforeRow: before >= 0 ? initialItems[before] : null,
-      afterRow: after < initialItems.length ? initialItems[after] : null,
-    };
-  });
+  const selectedInScopeIdentities = identitySequence(st, initialItems, initial.selectedInScope);
   const outsideCount = initialItems.length - initial.scope.length;
   const count = initial.targets.length;
   const confirmText = buildRemoveUnselectedConfirmMessage(count, outsideCount);
@@ -282,28 +303,35 @@ export function removeUnselectedRows(st = state, matchingIndices = getSortedIndi
     const current = resolveUnselectedTargets(currentItems, currentScope, getSelectedRows(st));
     const currentTargetIdentities = identitySequence(st, currentItems, current.targets);
     const currentScopeIdentities = identitySequence(st, currentItems, current.scope);
+    const currentSelectedInScopeIdentities = identitySequence(st, currentItems, current.selectedInScope);
     if (
       !sameIdentitySequence(scopeIdentities, currentScopeIdentities) ||
+      !sameIdentitySequence(selectedInScopeIdentities, currentSelectedInScopeIdentities) ||
       !sameIdentitySequence(targetIdentities, currentTargetIdentities)
     ) {
       notify(t('relation.toast.remove_unselected_scope_changed'), 'warning');
-      if (current.targets.length > 0) {
+      if (current.selectedInScope.length > 0 && current.targets.length > 0) {
         removeUnselectedRows(st, currentScope, renderFn);
       }
       return;
     }
+    if (current.selectedInScope.length === 0 || current.targets.length === 0) {
+      return;
+    }
 
+    const removedRows = captureRemovedRowsSnapshot(st, currentItems, current.targets);
     const selectedBeforeIds = captureSelectedIdentities(st);
     const removedIds = current.targets
       .map(index => getRowId(st, currentItems[index]))
       .filter(id => id !== null && id !== undefined);
     const removedRecords = current.targets.map(index => buildRowRecord(st, currentItems[index]));
+    const removedCount = current.targets.length;
     st.relation.items = current.nextItems;
     remapSelectedRows(st, selectedBeforeIds);
 
     logOperation(st, {
       op: 'remove_unselected',
-      removed: current.targets.length,
+      removed: removedCount,
       removed_ids: removedIds,
       records: removedRecords,
     });
@@ -314,9 +342,9 @@ export function removeUnselectedRows(st = state, matchingIndices = getSortedIndi
     const render = renderFn || (() => renderTable(st));
     render();
     updateJsonOutput(st);
-    notify(tf('relation.toast.records_deleted', {count}), 'success', 8000, {
+    notify(tf('relation.toast.records_deleted', {count: removedCount}), 'success', 8000, {
       actionLabel: t('relation.toast.undo'),
-      onAction: () => restoreItemsSnapshot(st, { removedRows }, count, renderFn),
+      onAction: () => restoreItemsSnapshot(st, { removedRows }, removedCount, renderFn),
     });
   });
   return true;
@@ -341,6 +369,8 @@ export function restoreItemsSnapshot(st, snapshotOrItems, restoredCount, renderF
   const selectedBeforeIds = captureSelectedIdentities(st);
   const items = st.relation.items;
   const inserted = [];
+  let lastBeforeAnchor = null;
+  let lastBeforeInsertAt = -1;
   for (const entry of [...removedRows].sort((a, b) => a.idx - b.idx)) {
     const { row, id } = entry;
     const alreadyPresent = id !== null && id !== undefined
@@ -349,11 +379,22 @@ export function restoreItemsSnapshot(st, snapshotOrItems, restoredCount, renderF
     if (alreadyPresent) continue;
     const afterIndex = entry.afterRow ? items.indexOf(entry.afterRow) : -1;
     const beforeIndex = entry.beforeRow ? items.indexOf(entry.beforeRow) : -1;
-    const at = afterIndex >= 0
-      ? afterIndex
-      : beforeIndex >= 0
-        ? beforeIndex + 1
-        : Math.min(entry.idx, items.length);
+    let at;
+    if (afterIndex >= 0) {
+      at = afterIndex;
+      lastBeforeAnchor = null;
+      lastBeforeInsertAt = -1;
+    } else if (beforeIndex >= 0) {
+      at = entry.beforeRow === lastBeforeAnchor && lastBeforeInsertAt >= 0
+        ? lastBeforeInsertAt + 1
+        : beforeIndex + 1;
+      lastBeforeAnchor = entry.beforeRow;
+      lastBeforeInsertAt = at;
+    } else {
+      at = Math.min(entry.idx, items.length);
+      lastBeforeAnchor = null;
+      lastBeforeInsertAt = -1;
+    }
     items.splice(at, 0, row);
     inserted.push(row);
   }

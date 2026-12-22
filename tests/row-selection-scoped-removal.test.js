@@ -432,3 +432,307 @@ test('DOM flow in Cards and Table pagination: filter USD, check C, cancel, confi
     if (prevTf === undefined) delete globalThis.tf; else globalThis.tf = prevTf;
   }
 });
+
+test('hidden selection disables only remove-unselected and refuses direct execution', () => {
+  withPtWindow(() => {
+    const rows = [[1, 'RBTEST 1'], [2, 'RBTEST 2']];
+    const st = makeState(rows, [0], 'table');
+    st.rel_options.general_multi_options = [
+      'Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked',
+      'Multi View', 'Multi Edit', 'Group Edit', 'Merge', 'Clear Outside Page',
+    ];
+    const matching = () => [1]; // Only RBTEST 2 visible; checked RBTEST 1 is hidden.
+
+    const resolved = resolveUnselectedTargets(rows, matching(), getSelectedRows(st));
+    assert.deepEqual(resolved.scope, [1]);
+    assert.deepEqual(resolved.selectedInScope, []);
+    assert.deepEqual(resolved.targets, []);
+    assert.deepEqual(resolved.nextItems, rows);
+
+    setMultiOpsDeps({
+      t: globalThis.window.t,
+      tf: (k, v = {}) => `${k}:${v.count ?? ''}`,
+      isCardinalityMaxReached: () => false,
+      getSelectedRows: () => getSelectedRows(st),
+      getSortedIndices: matching,
+      getCurrentPageIndices: matching,
+    });
+    const list = getMultiOperationsList(st, 1, 1, matching(), matching());
+    const byValue = Object.fromEntries(list.map(op => [op.value, op]));
+
+    assert.equal(byValue['remove-unselected'].disabled, true, 'remove-unselected must be disabled when all marks are hidden');
+    assert.equal(byValue['remove-selected'].disabled, false, 'remove-selected rule stays unchanged');
+    assert.equal(byValue['multi-view'].disabled, false, 'multi-view rule stays unchanged');
+    assert.equal(byValue['multi-edit'].disabled, false, 'multi-edit rule stays unchanged');
+    assert.equal(byValue['group-edit'].disabled, false, 'group-edit rule stays unchanged');
+    assert.equal(byValue['clear-outside-page'].disabled, false, 'clear-outside-page rule stays unchanged');
+    assert.equal(byValue['merge'].disabled, true, 'merge still requires >= 2 selections');
+    assert.equal(byValue['invert-page'].disabled, false, 'invert-page rule stays unchanged');
+    assert.equal(byValue['invert-all'].disabled, false, 'invert-all rule stays unchanged');
+
+    const calls = installRowSelectionHarness(matching);
+    assert.equal(removeUnselectedRows(st, matching(), () => { calls.renders++; }), false);
+    assert.equal(calls.dialogs.length, 0);
+    assert.deepEqual(st.relation.items, rows);
+    assert.equal(st.relation.log.length, 0);
+    assert.equal(calls.renders, 0);
+  });
+});
+
+test('filter or selection change before confirmation aborts without reopening when no mark remains in filter', () => {
+  withPtWindow(() => {
+    const rows = [[1, 'RBTEST 1'], [2, 'RBTEST 2'], [3, 'RBTEST 3']];
+    const st = makeState(rows, [0], 'table');
+    let scope = [0, 1];
+    const calls = installRowSelectionHarness(() => scope);
+
+    assert.equal(removeUnselectedRows(st, scope, () => { calls.renders++; }), true);
+    assert.equal(calls.dialogs.length, 1);
+
+    // Filter changes before confirm so RBTEST 1 is hidden and only RBTEST 2 is visible.
+    scope = [1];
+    calls.dialogs[0].onConfirm();
+
+    assert.deepEqual(st.relation.items, rows, 'must not delete rows when all marks become hidden');
+    assert.equal(st.relation.log.length, 0);
+    assert.equal(calls.renders, 0);
+    assert.equal(calls.toasts.at(-1).type, 'warning');
+    assert.equal(calls.dialogs.length, 1, 'must not reopen confirmation when no mark is in the filter');
+
+    // Also test unchecking the only in-scope mark before confirmation.
+    scope = [0, 1];
+    assert.equal(removeUnselectedRows(st, scope, () => { calls.renders++; }), true);
+    assert.equal(calls.dialogs.length, 2);
+    getSelectedRows(st).clear();
+    calls.dialogs[1].onConfirm();
+
+    assert.deepEqual(st.relation.items, rows, 'must not delete rows after selection is cleared');
+    assert.equal(st.relation.log.length, 0);
+    assert.equal(calls.toasts.at(-1).type, 'warning');
+    assert.equal(calls.dialogs.length, 2, 'must not reopen confirmation when selection is cleared');
+  });
+});
+
+test('DOM flow: hidden mark in RBTEST 2 disables remove-unselected in Table & Cards, clearing search removes only RBTEST 2, and Undo restores position and child sub-relations', () => {
+  const dom = new JSDOM(`<!doctype html><html><body>
+    <div class="relation-main-instance">
+      <div class="relation-pagination"></div>
+      <div class="cards-view-wrapper">
+        <div class="cards-content"></div>
+        <div class="cards-navigation"></div>
+      </div>
+    </div>
+  </body></html>`);
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevResizeObserver = globalThis.ResizeObserver;
+  const prevT = globalThis.t;
+  const prevTf = globalThis.tf;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+
+  const dict = {
+    'relation.multiops.remove_checked': 'Remover Marcados ({count})',
+    'relation.multiops.remove_unchecked': 'Remover Não Marcados ({count})',
+    'relation.multiops.multi_edit_label': 'Edição Múltipla ({count})',
+    'relation.multiops.group_edit_label': 'Edição em Grupo ({count})',
+    'relation.multiops.merge_label': 'Mesclar ({count})',
+    'relation.multiops.clear_outside_page': 'Limpar Fora da Página ({count})',
+    'relation.pagination.checked_actions': 'Ações de Marcados',
+    'relation.pagination.total': 'total',
+    'relation.pagination.filtered': 'filtrados',
+    'relation.pagination.checked': 'marcados',
+    'relation.pagination.selected_hidden': '{count} registo(s) selecionado(s) oculto(s) pelos resultados',
+    'relation.pagination.checked_outside_page': '{count} marcados fora da página',
+    'relation.pagination.per_page': 'por página',
+    'relation.pagination.per_card': 'por página',
+    'relation.pagination.all': 'Todos',
+    'relation.pagination.page': 'Página',
+    'relation.pagination.of': 'de',
+    'relation.cards.showing_of_total': 'A mostrar {visible} de {total}',
+    'relation.confirm.remove_unselected_only_one': 'Eliminar 1 resultado não marcado.',
+    'relation.toast.records_deleted': '{count} registos eliminados',
+    'relation.toast.records_restored': '{count} registos restaurados',
+    'relation.toast.undo': 'Anular',
+  };
+  dom.window.t = key => dict[key] || key;
+  dom.window.tf = (key, vars = {}) => Object.entries(vars).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    dict[key] || key
+  );
+  globalThis.t = dom.window.t;
+  globalThis.tf = dom.window.tf;
+
+  try {
+    const childSubRelation = {
+      columns: { id: 'id', label: 'string' },
+      items: [[101, 'Filho A'], [102, 'Filho B']],
+    };
+    const rows = [
+      [1, 'RBTEST 1', { columns: { id: 'id', label: 'string' }, items: [[100, 'Filho 1']] }],
+      [2, 'RBTEST 2', childSubRelation],
+    ];
+    const st = createRelationState();
+    st.container = dom.window.document.querySelector('.relation-main-instance');
+    st.relation = {
+      name: 'RbTestRelation',
+      columns: { ID: 'id', Name: 'string', Children: 'relation' },
+      items: rows,
+      log: [],
+    };
+    st.columnNames = ['ID', 'Name', 'Children'];
+    st.columnTypes = ['id', 'string', 'relation'];
+    st.columnAtts = [{}, {}, {}];
+    st.rel_options.show_multicheck = true;
+    st.rel_options.general_multi_options = [
+      'Remove Checked', 'Remove Unchecked', 'Multi Edit', 'Group Edit', 'Merge', 'Clear Outside Page',
+    ];
+
+    const computeMatching = (s) => {
+      const q = (s.rel_options.uiState.quickSearchText || '').toLowerCase();
+      const idxs = [];
+      s.relation.items.forEach((row, i) => {
+        if (!q || String(row[1]).toLowerCase().includes(q)) idxs.push(i);
+      });
+      setFilteredIndices(s, idxs);
+      setSortedIndices(s, idxs);
+      return idxs;
+    };
+
+    const toasts = [];
+    setRowSelectionDeps({
+      getMatchingIndices: computeMatching,
+      showConfirmDialog,
+      showToast: (msg, type, duration, options) => toasts.push({ msg, type, duration, options }),
+      updateJsonOutput() {},
+    });
+    setMultiOpsDeps({
+      t: dom.window.t,
+      tf: dom.window.tf,
+      isCardinalityMaxReached: () => false,
+      getPageSize: () => 10,
+      getCurrentPage: () => 1,
+      getSortedIndices: () => st.rel_options.uiState.sortedIndices,
+      getSelectedRows: () => getSelectedRows(st),
+      removeSelectedRows() {},
+      removeUnselectedRows,
+      renderTable: () => renderPagination(st),
+    });
+    setTableEventsDeps({
+      el: sel => st.container.querySelector(sel),
+      getTotalPages: () => 1,
+      isCardinalityMinUnmet: () => false,
+      isCardinalityMaxReached: () => false,
+      updateHeaderCheckbox() {},
+      handleSort() {},
+      toggleSelectAll() {},
+      guardHierarchyCycle() {},
+      showRowMenuForInstance() {},
+      shouldShowHierarchy: () => false,
+    });
+    setCardsDeps({
+      t: dom.window.t,
+      tf: dom.window.tf,
+      el: sel => st.container.querySelector(sel),
+      escapeHtml: s => String(s),
+      getAtt: () => null,
+      formatCellValue: v => typeof v === 'object' && v ? `${v.items.length} filhos` : String(v),
+      applyFilters: computeMatching,
+      applySorting() {},
+      buildMultiOptionsMenuHtml,
+      handleMultiAction,
+      closeAllMenus() {},
+      shouldShowHierarchy: () => false,
+      renderQrToCanvas() {},
+    });
+
+    // Mark record 1 (RBTEST 1) and filter to RBTEST 2.
+    getSelectedRows(st).add(0);
+    setQuickSearchText(st, 'RBTEST 2');
+    computeMatching(st);
+    renderPagination(st);
+    renderCardsView(st);
+
+    // Both Table and Cards show 1 hidden selection and disable Remove Unchecked only.
+    assert.match(
+      st.container.querySelector('[data-testid="table-selected-hidden"]').textContent,
+      /1 registo\(s\) selecionado\(s\) oculto\(s\)/
+    );
+    assert.match(
+      st.container.querySelector('[data-testid="cards-selected-hidden"]').textContent,
+      /1 registo\(s\) selecionado\(s\) oculto\(s\)/
+    );
+    const tableRemoveUnchecked = st.container.querySelector('.relation-pagination [data-action="remove-unselected"]');
+    const cardsRemoveUnchecked = st.container.querySelector('.cards-navigation [data-action="remove-unselected"]');
+    assert.equal(tableRemoveUnchecked.disabled, true);
+    assert.equal(cardsRemoveUnchecked.disabled, true);
+    assert.equal(st.container.querySelector('.relation-pagination [data-action="remove-selected"]').disabled, false);
+    assert.equal(st.container.querySelector('.cards-navigation [data-action="remove-selected"]').disabled, false);
+
+    // Clear search keeping record 1 marked -> Remove Unchecked becomes active in both views.
+    setQuickSearchText(st, '');
+    computeMatching(st);
+    renderPagination(st);
+    renderCardsView(st);
+
+    const enabledTableBtn = st.container.querySelector('.relation-pagination [data-action="remove-unselected"]');
+    const enabledCardsBtn = st.container.querySelector('.cards-navigation [data-action="remove-unselected"]');
+    assert.equal(enabledTableBtn.disabled, false);
+    assert.equal(enabledCardsBtn.disabled, false);
+    assert.match(enabledCardsBtn.textContent, /Remover Não Marcados \(1\)/);
+
+    // Confirm removal -> only RBTEST 2 (ID 2) is removed, RBTEST 1 stays marked.
+    enabledCardsBtn.click();
+    const confirmDialog = dom.window.document.querySelector('.confirm-dialog');
+    assert.ok(confirmDialog);
+    confirmDialog.querySelector('.btn-danger').click();
+
+    assert.deepEqual(st.relation.items.map(r => r[0]), [1]);
+    assert.deepEqual(st.relation.log.at(-1).removed_ids, [2]);
+    assert.deepEqual([...getSelectedRows(st)], [0]);
+
+    // Click Undo -> RBTEST 2 is restored at index 1 with all its child sub-relation items, and RBTEST 1 remains marked.
+    toasts.at(-1).options.onAction();
+    assert.deepEqual(st.relation.items.map(r => r[0]), [1, 2]);
+    assert.deepEqual(st.relation.items[1][2], childSubRelation);
+    assert.deepEqual([...getSelectedRows(st)], [0]);
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+    globalThis.ResizeObserver = prevResizeObserver;
+    if (prevT === undefined) delete globalThis.t; else globalThis.t = prevT;
+    if (prevTf === undefined) delete globalThis.tf; else globalThis.tf = prevTf;
+  }
+});
+
+test('undo preserves relative order for consecutive removed trailing rows with child sub-relations', () => {
+  withPtWindow(() => {
+    const childB = { columns: { id: 'id' }, items: [[21]] };
+    const childC = { columns: { id: 'id' }, items: [[31], [32]] };
+    const rows = [
+      [1, 'A', { columns: { id: 'id' }, items: [] }],
+      [2, 'B', childB],
+      [3, 'C', childC],
+    ];
+    const st = makeState(rows, [0], 'table');
+    st.columnNames = ['id', 'name', 'children'];
+    st.columnTypes = ['id', 'string', 'relation'];
+    const matching = () => st.relation.items.map((_, i) => i);
+    const calls = installRowSelectionHarness(matching);
+
+    assert.equal(removeUnselectedRows(st, matching(), () => { calls.renders++; }), true);
+    calls.dialogs[0].onConfirm();
+
+    assert.deepEqual(st.relation.items.map(r => r[1]), ['A']);
+    assert.deepEqual(st.relation.log.at(-1).removed_ids, [2, 3]);
+    assert.deepEqual([...getSelectedRows(st)], [0]);
+
+    // Undo restores B then C in exact original order with their child sub-relations intact.
+    calls.toasts.at(-1).options.onAction();
+    assert.deepEqual(st.relation.items.map(r => r[1]), ['A', 'B', 'C']);
+    assert.deepEqual(st.relation.items[1][2], childB);
+    assert.deepEqual(st.relation.items[2][2], childC);
+    assert.deepEqual([...getSelectedRows(st)], [0]);
+  });
+});
