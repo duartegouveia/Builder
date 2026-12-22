@@ -6,6 +6,8 @@ import { deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyP
 
 /** @type {Object} Dependency injection container for external functions provided by relation-builder */
 let _deps = {};
+let _closeActiveColumnMenu = null;
+let _columnMenuSequence = 0;
 
 /**
  * Registers external dependencies used throughout the column menu module.
@@ -66,34 +68,25 @@ function isLongPressJustTriggered() { return _deps.isLongPressJustTriggered ? _d
  * @param {HTMLElement} menu - The menu DOM element with inline left/top styles.
  */
 export function adjustMenuPosition(menu) {
+  const margin = 8;
   const rect = menu.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
-  
-  let left = parseFloat(menu.style.left) || rect.left;
-  let top = parseFloat(menu.style.top) || rect.top;
-  
-  // Adjust if menu goes beyond right edge
-  if (rect.right > viewportWidth - 10) {
-    left = Math.max(10, viewportWidth - rect.width - 10);
-    menu.style.left = left + 'px';
-  }
-  
-  // Adjust if menu goes beyond bottom edge
-  if (rect.bottom > viewportHeight - 10) {
-    top = Math.max(10, viewportHeight - rect.height - 10);
-    menu.style.top = top + 'px';
-  }
-  
-  // Adjust if menu goes beyond left edge
-  if (rect.left < 10) {
-    menu.style.left = '10px';
-  }
-  
-  // Adjust if menu goes beyond top edge
-  if (rect.top < 10) {
-    menu.style.top = '10px';
-  }
+  const maxWidth = Math.max(0, viewportWidth - margin * 2);
+  const maxHeight = Math.max(0, viewportHeight - margin * 2);
+  menu.style.maxWidth = `${maxWidth}px`;
+  menu.style.maxHeight = `${maxHeight}px`;
+  menu.style.overflowY = 'auto';
+  menu.style.overflowX = 'hidden';
+
+  const width = Math.min(rect.width || menu.offsetWidth || 200, maxWidth);
+  const height = Math.min(rect.height || menu.offsetHeight || 0, maxHeight);
+  const requestedLeft = Number.parseFloat(menu.style.left);
+  const requestedTop = Number.parseFloat(menu.style.top);
+  const left = Number.isFinite(requestedLeft) ? requestedLeft : rect.left;
+  const top = Number.isFinite(requestedTop) ? requestedTop : rect.top;
+  menu.style.left = `${Math.max(margin, Math.min(left, viewportWidth - width - margin))}px`;
+  menu.style.top = `${Math.max(margin, Math.min(top, viewportHeight - height - margin))}px`;
 }
 
 /**
@@ -127,11 +120,14 @@ export function countSyllables(word) {
  * @param {number} y - Vertical pixel position for the menu.
  * @param {Object} [st=state] - Relation state object.
  */
-export function showColumnMenu(colIdx, x, y, st = state) {
+export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
   closeAllMenus();
   
   const menu = document.createElement('div');
   menu.className = 'column-menu';
+  menu.id = `column-menu-${++_columnMenuSequence}`;
+  menu.setAttribute('role', 'dialog');
+  menu.setAttribute('aria-label', tf('relation.colmenu.options_for', { column: st.columnNames[colIdx] }));
   menu.style.left = x + 'px';
   menu.style.top = y + 'px';
   
@@ -339,6 +335,35 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   `;
   
   document.body.appendChild(menu);
+
+  if (trigger) {
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-controls', menu.id);
+  }
+  const closeColumnMenu = (restoreFocus = false) => {
+    menu.remove();
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.removeAttribute('aria-controls');
+    }
+    if (dismissMenu) document.removeEventListener('click', dismissMenu);
+    if (_closeActiveColumnMenu === closeColumnMenu) _closeActiveColumnMenu = null;
+    if (restoreFocus && trigger?.isConnected) trigger.focus();
+  };
+  _closeActiveColumnMenu = closeColumnMenu;
+
+  menu.querySelectorAll('.accordion-header').forEach((header, index) => {
+    const section = header.parentElement;
+    const content = section.querySelector('.accordion-content');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = header.className;
+    button.innerHTML = header.innerHTML;
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', `${menu.id}-section-${index}`);
+    content.id = `${menu.id}-section-${index}`;
+    section.replaceChild(button, header);
+  });
   
   // Accordion behavior - only one open at a time
   menu.querySelectorAll('.accordion-header').forEach(header => {
@@ -354,6 +379,9 @@ export function showColumnMenu(colIdx, x, y, st = state) {
       if (!isOpen) {
         section.classList.add('open');
       }
+      menu.querySelectorAll('.accordion-header').forEach((button) => {
+        button.setAttribute('aria-expanded', String(button.parentElement.classList.contains('open')));
+      });
       
       // Adjust position after size change
       requestAnimationFrame(() => adjustMenuPosition(menu));
@@ -362,6 +390,39 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   
   // Initial position adjustment
   requestAnimationFrame(() => adjustMenuPosition(menu));
+  menu.querySelector('.accordion-header')?.focus();
+
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeColumnMenu(true);
+      return;
+    }
+    if (e.key === 'Enter' && e.target.matches('button') && !e.target.disabled) {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.target.matches('input, select, textarea')) return;
+
+    const controls = [...menu.querySelectorAll('.accordion-header, .accordion-content button, .accordion-content input, .accordion-content select, .accordion-content textarea')]
+      .filter((control) => {
+        const section = control.closest('.accordion-section');
+        if (control.disabled || (section && control.closest('.accordion-content') && !section.classList.contains('open'))) return false;
+        return control.getAttribute('type') !== 'hidden';
+      });
+    if (!controls.length) return;
+    e.preventDefault();
+    const currentIndex = controls.indexOf(document.activeElement);
+    const offset = e.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = currentIndex < 0
+      ? (offset > 0 ? 0 : controls.length - 1)
+      : (currentIndex + offset + controls.length) % controls.length;
+    controls[nextIndex].focus();
+    controls[nextIndex].scrollIntoView?.({ block: 'nearest' });
+  });
   
   // Disable color binning button if < 2 unique colors
   const colorBinBtn = menu.querySelector('.color-binning-btn');
@@ -377,17 +438,18 @@ export function showColumnMenu(colIdx, x, y, st = state) {
   }
   
   menu.addEventListener('click', (e) => {
-    const action = e.target.dataset.action;
+    const actionTarget = e.target.closest('[data-action]');
+    const action = actionTarget?.dataset.action;
     if (!action) return;
     
     // Handle inline filter actions with input values
     if (action === 'apply-topn') {
-      const row = e.target.closest('.column-menu-item-inline');
+      const row = actionTarget.closest('.column-menu-item-inline');
       const position = row.querySelector('.filter-position-select').value;
       const n = parseInt(row.querySelector('.filter-n-input').value) || 10;
       if (n > 0) {
         applyPositionFilter(colIdx, position, n, false, st);
-        menu.remove();
+        closeColumnMenu();
         setCurrentPage(st, 1);
         renderTable(st);
         showToast(t('relation.toast.filter_topn'), 'success');
@@ -395,12 +457,12 @@ export function showColumnMenu(colIdx, x, y, st = state) {
       return;
     }
     if (action === 'apply-topn-pct') {
-      const row = e.target.closest('.column-menu-item-inline');
+      const row = actionTarget.closest('.column-menu-item-inline');
       const position = row.querySelector('.filter-position-select').value;
       const pct = parseInt(row.querySelector('.filter-pct-input').value) || 10;
       if (pct > 0 && pct <= 100) {
         applyPositionFilter(colIdx, position, pct, true, st);
-        menu.remove();
+        closeColumnMenu();
         setCurrentPage(st, 1);
         renderTable(st);
         showToast(t('relation.toast.filter_percent'), 'success');
@@ -408,13 +470,13 @@ export function showColumnMenu(colIdx, x, y, st = state) {
       return;
     }
     if (action === 'apply-outliers') {
-      const row = e.target.closest('.column-menu-item-inline');
+      const row = actionTarget.closest('.column-menu-item-inline');
       const method = row.querySelector('.filter-outlier-method').value;
       const multiplier = parseFloat(row.querySelector('.filter-mult-input').value) || 1.5;
       const mode = row.querySelector('.filter-outlier-mode').value;
       if (multiplier > 0) {
         applyOutliersFilter(colIdx, method, multiplier, mode, st);
-        menu.remove();
+        closeColumnMenu();
         setCurrentPage(st, 1);
         renderTable(st);
         showToast(t('relation.toast.filter_outlier'), 'success');
@@ -423,7 +485,7 @@ export function showColumnMenu(colIdx, x, y, st = state) {
     }
     if (action === 'apply-color-binning') {
       applyColorBinning(colIdx, st);
-      menu.remove();
+      closeColumnMenu();
       renderTable(st);
       showToast(t('relation.toast.created_from_colors'), 'success');
       return;
@@ -434,7 +496,7 @@ export function showColumnMenu(colIdx, x, y, st = state) {
       const method = section.querySelector('.binning-method-select').value;
       if (bins >= 2) {
         applyBinning(colIdx, bins, method, st);
-        menu.remove();
+        closeColumnMenu();
         renderTable(st);
         showToast(t('relation.toast.binning_applied'), 'success');
       }
@@ -446,18 +508,18 @@ export function showColumnMenu(colIdx, x, y, st = state) {
     }
     
     handleColumnMenuAction(colIdx, action, st);
-    menu.remove();
+    closeColumnMenu();
   });
   
-  document.addEventListener('click', function closeMenu(e) {
+  function dismissMenu(e) {
     // Don't close if this click is from a long press release
     if (isLongPressJustTriggered()) return;
     
     if (!menu.contains(e.target)) {
-      menu.remove();
-      document.removeEventListener('click', closeMenu);
+      closeColumnMenu();
     }
-  }, { once: false });
+  }
+  document.addEventListener('click', dismissMenu);
 }
 
 /**
@@ -2962,6 +3024,11 @@ export function showStatisticsPanel(colIdx) {
  * color palette dialogs). Also closes open always-visible and checked-actions menus.
  */
 export function closeAllMenus() {
+  if (_closeActiveColumnMenu) _closeActiveColumnMenu();
+  document.querySelectorAll('.column-menu-trigger[aria-expanded="true"]').forEach(trigger => {
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-controls');
+  });
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .nested-relation-dialog:not(.selection-dialog), .group-cols-dialog, .color-palette-dialog').forEach(el => el.remove());
   document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open, .superadmin-options-menu.open').forEach(el => el.classList.remove('open'));
 }
@@ -2973,6 +3040,11 @@ export function closeAllMenus() {
  * and info-badge-popup while excluding nested-relation-dialog.
  */
 export function closeChildDialogs() {
+  if (_closeActiveColumnMenu) _closeActiveColumnMenu();
+  document.querySelectorAll('.column-menu-trigger[aria-expanded="true"]').forEach(trigger => {
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-controls');
+  });
   document.querySelectorAll('.column-menu, .filter-dialog, .stats-panel, .row-ops-menu, .group-cols-dialog, .color-palette-dialog, .named-colors-dialog, .info-badge-popup').forEach(el => el.remove());
   document.querySelectorAll('.always-visible-menu.open, .checked-actions-menu.open, .superadmin-options-menu.open').forEach(el => el.classList.remove('open'));
 }

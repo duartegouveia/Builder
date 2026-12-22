@@ -29,6 +29,7 @@ export function showKeyboardHelpTooltip(e) {
   keyboardHelpTooltipEl.innerHTML = `
     <strong>${t('relation.common.keyboard_shortcuts_title')}</strong><br>
     <b>Right-click</b> — ${t('relation.common.shortcut_rightclick')}<br>
+    <b>Shift+F10</b> — ${t('relation.common.shortcut_shiftf10')}<br>
     <b>Shift+click</b> — ${t('relation.common.shortcut_shiftclick')}<br>
     <b>Ctrl+click</b> — ${t('relation.common.shortcut_ctrlclick')}<br>
     <b>TAB / SHIFT+TAB</b> — ${t('relation.common.shortcut_tab')}<br>

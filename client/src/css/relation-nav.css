@@ -401,18 +401,19 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   background: var(--primary, var(--primary-600));
   color: var(--white);
   border: none;
-  border-radius: 50%;
-  font-size: var(--text-base);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   line-height: 1;
-  padding: 0;
+  padding: 3px 8px;
   cursor: pointer;
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
+  width: auto;
+  height: auto;
+  min-width: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   opacity: 0.75;
   transition: opacity var(--transition-fast), var(--transition-transform);
 }
@@ -421,6 +422,11 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
   opacity: 1;
   transform: scale(1.1);
   background: var(--primary-hover, var(--primary-700));
+}
+
+.toolbar-action-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
 }
 
 .quick-search-wrapper {

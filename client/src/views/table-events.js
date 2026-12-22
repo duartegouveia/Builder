@@ -7,10 +7,11 @@
  * via setTableEventsDeps.
  */
 
-import { getColumnsVisible, getCurrentPage, getHighlightedRow, getPageSize, getSelectedColumns, getSelectedRows, getSortedIndices, setColumnsVisible, setCurrentPage, setHighlightedRow, setPageSize, setShowAllDescendants, state } from '../core/state.js';
+import { getColumnsVisible, getCurrentPage, getHighlightedRow, getPageSize, getSelectedColumns, getSelectedRows, getSortedIndices, setColumnsVisible, setCurrentPage, setFilters, setHighlightedRow, setPageSize, setShowAllDescendants, state } from '../core/state.js';
 import { activateOnKeyboard, logOperation } from '../core/utils.js';
 import { navigateHierarchyDown, navigateHierarchyUp } from '../core/hierarchy.js';
 import { closeAllMenus, openFilterDialogForColumn, showBinIntervalsPopup, showColumnMenu, showStatisticsPanel } from '../ui/column-menu.js';
+import { handleAlwaysVisibleAction } from '../ui/advanced-search.js';
 import { buildMultiOptionsMenuHtml, handleMultiAction } from '../ui/multi-operations.js';
 import { handleRowOperation, showNestedRelationDialog, updateRelationFromInput } from '../ui/row-operations.js';
 import { renderTable } from './table.js';
@@ -290,10 +291,11 @@ export function attachTableEventListeners(st = state, container = null) {
     addLongPressSupport(th, (e, clientX, clientY) => {
       e.preventDefault?.();
       const colIdx = parseInt(th.dataset.col);
-      showColumnMenu(colIdx, clientX, clientY, st);
+      showColumnMenu(colIdx, clientX, clientY, st, th.querySelector('.column-menu-trigger'));
     });
     
     th.addEventListener('click', (e) => {
+      if (e.target.closest('.column-menu-trigger, .col-resize-handle, button, input, select, textarea, [role="button"]')) return;
       // Skip if this was a long press
       if (th._wasLongPress && th._wasLongPress()) return;
       
@@ -315,7 +317,39 @@ export function attachTableEventListeners(st = state, container = null) {
     th.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const colIdx = parseInt(th.dataset.col);
-      showColumnMenu(colIdx, e.clientX, e.clientY, st);
+      showColumnMenu(colIdx, e.clientX, e.clientY, st, th.querySelector('.column-menu-trigger'));
+    });
+
+    th.addEventListener('keydown', (e) => {
+      if (e.key !== 'F10' || !e.shiftKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const trigger = th.querySelector('.column-menu-trigger');
+      const rect = trigger ? trigger.getBoundingClientRect() : th.getBoundingClientRect();
+      showColumnMenu(parseInt(th.dataset.col), rect.left, rect.bottom, st, trigger);
+    });
+  });
+
+  tableContainer.querySelectorAll('.column-menu-trigger').forEach(trigger => {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = trigger.getBoundingClientRect();
+      showColumnMenu(parseInt(trigger.dataset.col), rect.left, rect.bottom, st, trigger);
+    });
+  });
+
+  tableContainer.querySelectorAll('.relation-empty-actions [data-empty-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.dataset.emptyAction === 'import') {
+        handleAlwaysVisibleAction(st, 'import-file');
+      } else if (button.dataset.emptyAction === 'new-row' || button.dataset.emptyAction === 'new-fast-row') {
+        handleAlwaysVisibleAction(st, button.dataset.emptyAction);
+      } else if (button.dataset.emptyAction === 'clear-filters') {
+        setFilters(st, {});
+        setCurrentPage(st, 1);
+        renderTable(st);
+      }
     });
   });
   

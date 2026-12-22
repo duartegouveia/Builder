@@ -9,7 +9,7 @@
   import { getAttDisplayName, getI18nText, translateKind } from '../core/attribute-display.js';
   import { formatAuditDisplay, getAuditColumnIndices, hasAnyAuditColumns, isAuditAtt } from '../core/audit.js';
   import { getActiveKind, getAtt } from '../core/column-introspection.js';
-  import { CONTAINER_KINDS } from '../core/constants.js';
+  import { CONTAINER_KINDS, DEFAULT_REL_OPTIONS } from '../core/constants.js';
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
   import { applyFilters, applyQuickSearch } from '../core/filtering.js';
   import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, isHierarchyLeaf } from '../core/hierarchy.js';
@@ -315,6 +315,17 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
         ${colorScaleLegend}
       </div>
     `;
+    const columnOptionsButton = document.createElement('button');
+    columnOptionsButton.type = 'button';
+    columnOptionsButton.className = 'column-menu-trigger';
+    columnOptionsButton.dataset.col = idx;
+    columnOptionsButton.dataset.testid = `button-column-options-${idx}`;
+    columnOptionsButton.setAttribute('aria-label', tf('relation.colmenu.options_for', { column: name }));
+    columnOptionsButton.setAttribute('aria-haspopup', 'dialog');
+    columnOptionsButton.setAttribute('aria-expanded', 'false');
+    columnOptionsButton.title = tf('relation.colmenu.options_for', { column: name });
+    columnOptionsButton.textContent = '⋮';
+    th.querySelector('.relation-th-content')?.appendChild(columnOptionsButton);
     const resizeHandle = document.createElement('div');
     resizeHandle.className = 'col-resize-handle';
     resizeHandle.dataset.col = idx;
@@ -546,6 +557,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   const childrenCountMap = hierarchyActive ? buildChildrenCountMap(st) : null;
   st._hierarchyChildrenCountMap = childrenCountMap;
 
+  let renderedRowCount = 0;
   pageIndices.forEach((rowIdx) => {
     const virtualRow = st._advancedSearchVirtualRows && st._advancedSearchVirtualRows.get(rowIdx);
     const row = virtualRow ? virtualRow.row : st.relation.items[rowIdx];
@@ -651,7 +663,8 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
       opsBtn.className = 'btn-row-ops';
       opsBtn.dataset.row = rowIdx;
       opsBtn.title = t('relation.rowops.row_operations');
-      opsBtn.textContent = '⋮';
+      opsBtn.setAttribute('aria-label', t('relation.rowops.row_operations'));
+      opsBtn.innerHTML = `⋮ <span class="row-ops-button-label">${t('relation.rowops.actions')}</span>`;
       opsTd.appendChild(opsBtn);
     } else if (canDragDrop) {
       const handle = document.createElement('span');
@@ -742,7 +755,51 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     }
     
     tbody.appendChild(tr);
+    renderedRowCount++;
   });
+
+  if (renderedRowCount === 0) {
+    const emptyRow = document.createElement('tr');
+    emptyRow.className = 'relation-empty-state';
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = Math.max(1, headerRow.children.length);
+    const emptyActions = document.createElement('div');
+    emptyActions.className = 'relation-empty-actions';
+    const alwaysVisibleOptions = st.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
+    const hasCreateAction = alwaysVisibleOptions.includes('New') || alwaysVisibleOptions.includes('New Fast');
+    const hasImportAction = alwaysVisibleOptions.includes('Import from File');
+
+    if (hasCreateAction) {
+      const createButton = document.createElement('button');
+      createButton.type = 'button';
+      createButton.className = 'empty-state-action';
+      const createAction = alwaysVisibleOptions.includes('New') ? 'new-row' : 'new-fast-row';
+      createButton.dataset.emptyAction = createAction;
+      createButton.textContent = `＋ ${createAction === 'new-fast-row' ? t('relation.rowops.new_fast') : t('relation.rowops.new')}`;
+      emptyActions.appendChild(createButton);
+    }
+    if (hasImportAction) {
+      const importButton = document.createElement('button');
+      importButton.type = 'button';
+      importButton.className = 'empty-state-action';
+      importButton.dataset.emptyAction = 'import';
+      importButton.textContent = `📥 ${t('relation.rowops.import_file')}`;
+      emptyActions.appendChild(importButton);
+    }
+    if (Object.keys(getFilters(st)).length > 0) {
+      const clearFiltersButton = document.createElement('button');
+      clearFiltersButton.type = 'button';
+      clearFiltersButton.className = 'empty-state-action';
+      clearFiltersButton.dataset.emptyAction = 'clear-filters';
+      clearFiltersButton.textContent = t('relation.filter.clear_all');
+      emptyActions.appendChild(clearFiltersButton);
+    }
+    if (emptyActions.childElementCount > 0) {
+      emptyCell.appendChild(emptyActions);
+      emptyRow.appendChild(emptyCell);
+      tbody.appendChild(emptyRow);
+    }
+  }
   
   table.appendChild(tbody);
   

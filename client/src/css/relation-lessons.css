@@ -474,6 +474,10 @@
 }
 
 .lesson-hint-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   background: none;
   border: none;
   font-size: 1.2rem;

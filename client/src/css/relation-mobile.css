@@ -468,6 +468,36 @@
     width: 2.5em;
   }
 
+  .relation .column-menu-trigger {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+  }
+
+  .relation .btn-new-quick,
+  .relation .lesson-hint-icon {
+    min-height: var(--touch-target-min);
+  }
+
+  .relation .relation-th-ops,
+  .relation .relation-td-ops {
+    width: 48px;
+    min-width: 48px;
+  }
+
+  .relation .row-ops-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   .relation .table-wrapper,
   .relation .relation-table-wrapper {
     overflow-x: auto;
@@ -545,6 +575,12 @@
     box-sizing: border-box;
     overflow-x: auto;
     font-size: var(--text-xs);
+  }
+
+  body .column-menu {
+    overflow-x: hidden;
+    overflow-y: auto;
+    max-height: calc(100dvh - 16px);
   }
 
   body .filter-dialog,

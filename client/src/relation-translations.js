@@ -905,6 +905,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.rowops.checked_rows": { pt: "Marcados ({count} linhas)", en: "Checked ({count} rows)", es: "Marcados ({count} filas)", fr: "Cochés ({count} lignes)", it: "Selezionati ({count} righe)", de: "Markiert ({count} Zeilen)" },
   "relation.rowops.remove_checked": { pt: "Remover Marcados", en: "Remove Checked", es: "Eliminar Marcados", fr: "Supprimer Cochés", it: "Rimuovi Selezionati", de: "Markierte Entfernen" },
   "relation.rowops.row_operations": { pt: "Operações de linha", en: "Row operations", es: "Operaciones de fila", fr: "Opérations de ligne", it: "Operazioni di riga", de: "Zeilenoperationen" },
+  "relation.colmenu.options_for": { pt: "Opções de {column}", en: "Options for {column}", es: "Opciones de {column}", fr: "Options pour {column}", it: "Opzioni per {column}", de: "Optionen für {column}" },
 
   // Common buttons / generic labels
   "relation.common.apply": { pt: "Aplicar", en: "Apply", es: "Aplicar", fr: "Appliquer", it: "Applica", de: "Anwenden" },
@@ -1613,6 +1614,7 @@ window.RELATION_TRANSLATIONS = {
   // ─── KEYBOARD SHORTCUTS ────────────────────────────────────
   "relation.common.keyboard_shortcuts_title": { pt: "Atalhos de teclado e rato", en: "Keyboard and mouse shortcuts", es: "Atajos de teclado y ratón", fr: "Raccourcis clavier et souris", it: "Scorciatoie da tastiera e mouse", de: "Tastatur- und Maus-Shortcuts" },
   "relation.common.shortcut_rightclick": { pt: "menu de contexto da coluna", en: "column context menu", es: "menú contextual de columna", fr: "menu contextuel de colonne", it: "menu contestuale colonna", de: "Spalten-Kontextmenü" },
+  "relation.common.shortcut_shiftf10": { pt: "abre o mesmo menu de coluna que o botão Opções e o clique direito", en: "opens the same column menu as the Options button and right-click", es: "abre el mismo menú de columna que el botón Opciones y el clic derecho", fr: "ouvre le même menu de colonne que le bouton Options et le clic droit", it: "apre lo stesso menu colonna del pulsante Opzioni e del clic destro", de: "öffnet dasselbe Spaltenmenü wie die Schaltfläche Optionen und der Rechtsklick" },
   "relation.common.shortcut_shiftclick": { pt: "ordenar por várias colunas", en: "sort by multiple columns", es: "ordenar por varias columnas", fr: "trier par plusieurs colonnes", it: "ordinare per più colonne", de: "nach mehreren Spalten sortieren" },
   "relation.common.shortcut_ctrlclick": { pt: "selecionar colunas", en: "select columns", es: "seleccionar columnas", fr: "sélectionner des colonnes", it: "selezionare colonne", de: "Spalten auswählen" },
   "relation.common.shortcut_tab": { pt: "avançar / recuar entre campos de input", en: "move forward / backward between input fields", es: "avanzar / retroceder entre campos", fr: "avancer / reculer entre les champs", it: "avanzare / retrocedere tra i campi", de: "zwischen Eingabefeldern vor / zurück" },

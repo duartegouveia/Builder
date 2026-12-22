@@ -257,7 +257,7 @@ export function initRelationInstance(container, relationData, options = {}) {
   // Build New button HTML (blue + button)
   const hasNewOption = alwaysVisibleOptions.includes('New') || alwaysVisibleOptions.includes('New Fast');
   const newButtonHtml = (showSearchAndActions && hasNewOption)
-    ? `<button class="btn btn-primary btn-sm btn-new-quick" title="${t('relation.rowops.new')}" data-testid="button-new-quick" style="${searchActionsDisplay}">+</button>`
+    ? `<button class="btn btn-primary btn-sm btn-new-quick" title="${t('relation.rowops.new')}" aria-label="${t('relation.rowops.new')}" data-testid="button-new-quick" style="${searchActionsDisplay}">＋ <span class="toolbar-action-label">${t('relation.rowops.new')}</span></button>`
     : '';
 
   // Build actions select HTML
@@ -271,7 +271,7 @@ export function initRelationInstance(container, relationData, options = {}) {
     : '';
   
   const badgeHtml = hasTableView ? `<span class="keyboard-help-badge" title="${t('relation.shortcuts.help_badge')}" data-i18n-title="relation.shortcuts.help_badge" data-testid="button-help-keyboard" style="${badgeDisplay}">ℹ</span>` : '';
-  const lessonHintHtml = shouldShowLessonIcon() ? `<button class="lesson-hint-icon" data-testid="button-lesson-hint" title="${t('relation.lessons.lessons')}">🎓</button>` : '';
+  const lessonHintHtml = shouldShowLessonIcon() ? `<button class="lesson-hint-icon" data-testid="button-lesson-hint" title="${t('relation.lessons.lessons')}" aria-label="${t('relation.lessons.lessons')}">🎓 <span class="toolbar-action-label">${t('relation.lessons.lessons')}</span></button>` : '';
   const hasRightContent = lessonHintHtml || searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
   
   const hasViewTabs = viewOptions.length > 0;
