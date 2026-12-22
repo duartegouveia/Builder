@@ -238,30 +238,53 @@ Além das tabelas, o projeto tem duas camadas só-em-memória documentadas em
 
 ### Comandos de verificação e testes
 
+A instalação determinística de dependências utiliza `npm ci` sobre `package-lock.json`
+(com todas as 760 entradas públicas normalizadas para `https://registry.npmjs.org/...`,
+sem pacotes privados nem anfitriões internos, respeitando o registo configurado no
+ambiente de execução).
+
 Os passos de controlo estático, compilação e testes estão separados em scripts
 independentes no `package.json`:
 
 | Comando | Finalidade | Dependências externas |
 |---|---|---|
-| `npm run check` | Verificação estática TypeScript (`tsc --noEmit` com `tsconfig.json`) sobre `server/index.ts`, `script/build.ts`, `script/run-tests.js`, `drizzle.config.js` e módulos importados | Nenhuma |
-| `npm run build` | Compilação completa (`tsx script/build.ts`: cliente Vite + servidor esbuild `dist/index.cjs`) | Nenhuma |
+| `npm run check` | Verificação estática TypeScript (`tsc --noEmit` com `tsconfig.json`, `strict: true`, `allowJs: true`, **`checkJs: false`**): valida os ficheiros `.ts` incluídos (`server/**/*.ts` e `script/**/*.ts`) e permite `script/run-tests.js`, `drizzle.config.js` e módulos `.js` importados no grafo sem verificar tipos em JS; exclui `server/replit_integrations`, `client/replit_integrations` e `shared/models` | Nenhuma |
+| `npm run build` | Compilação completa (`tsx script/build.ts`: cliente Vite em `dist/public` + servidor esbuild em `dist/index.cjs`) | Nenhuma |
 | `npm run test:unit` | Testes unitários e `jsdom` (exclui automaticamente testes de BD e de navegador) | Nenhuma |
-| `npm run test:browser` | Testes de impressão em navegador real (`tests/paper-form-print-browser.test.js`) | Chromium + `puppeteer-core` + `pdfjs-dist` (faz *skip* se ausentes) |
-| `npm run test:db` | Testes que importam transitivamente `server/db.js` (sync, decks, progresso) | PostgreSQL isolado |
+| `npm run test:browser` | Testes em Chromium real abrangendo **edição inline** na folha (`spreadsheet-inline-edit-browser.test.js`), **treino de lições 61–68** (`lessons-sheet-browser.test.js`), **recuperação local / persistência** (`local-recovery-browser.test.js`) e **impressão A4/PDF** (`paper-form-print-browser.test.js`) | Chromium + `puppeteer-core` (+ `pdfjs-dist` na impressão; build `dist/public` prévio para edição inline) |
+| `npm run test:db` | Testes que importam transitivamente `server/db.js` (sync, decks, progresso) | Base PostgreSQL descartável e isolada |
 | `npm test` | Suíte completa (`node --test tests/`) | PostgreSQL (e Chromium se instalado) |
 
-### Executar os testes de PostgreSQL numa base isolada
+### Requisitos de Chromium e comportamento de *skip* (`test:browser`)
+
+- **Binário do navegador**: resolvido por `PUPPETEER_EXECUTABLE_PATH` ou no `PATH`
+  (`chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`), em
+  conjunto com `puppeteer-core` (e `pdfjs-dist` para a verificação de PDF de
+  impressão).
+- **Pré-requisito de build (`dist/public`)**: executar `npm run build` antes de
+  `npm run test:browser`. Em particular, `tests/spreadsheet-inline-edit-browser.test.js`
+  serve `dist/public/sheet-training.html` e faz *skip* se o ficheiro compilado não
+  existir; `tests/lessons-sheet-browser.test.js` verifica a frescura de `dist/public`
+  e invoca `npx vite build` automaticamente se necessário; `tests/local-recovery-browser.test.js`
+  usa um servidor Vite em memória com perfis Chromium temporários descartáveis; e
+  `tests/paper-form-print-browser.test.js` gera e inspeciona PDFs em memória.
+- **Comportamento de *skip***: na ausência de Chromium, `puppeteer-core`,
+  `pdfjs-dist` (para o teste de impressão) ou de `dist/public/sheet-training.html`
+  (para o teste de edição inline), os testes afetados fazem *skip* limpo em vez de
+  falhar, mantendo a execução verde em ambientes sem navegador.
+
+### Executar os testes de PostgreSQL numa base descartável e isolada
 
 Os testes de `npm run test:db` executam operações destrutivas sobre as tabelas
-(`_reset`, remoção de registos de teste). **Nunca** devem apontar para a base de
-dados de produção.
+(`_reset`, remoção de registos de teste). Devem correr **exclusivamente** numa base
+PostgreSQL descartável dedicada a testes e **nunca** apontar para produção.
 
-1. Criar ou aprovisionar uma base PostgreSQL dedicada para testes e definir
-   `TEST_DATABASE_URL`:
+1. Criar ou aprovisionar uma base PostgreSQL descartável dedicada para testes e
+   definir `TEST_DATABASE_URL`:
    ```bash
    export TEST_DATABASE_URL="postgresql://user:pass@host:5432/relation_builder_test"
    ```
-2. Aplicar o esquema Drizzle (`shared/schema.js`) nessa base isolada:
+2. Aplicar o esquema Drizzle (`shared/schema.js`) nessa base descartável:
    ```bash
    DATABASE_URL="$TEST_DATABASE_URL" npm run db:push
    ```
