@@ -4988,7 +4988,8 @@ function showAnchoredSortChoiceDialog(st, opts) {
 
   const dialog = document.createElement('div');
   dialog.className = 'confirm-dialog';
-  dialog.style.maxWidth = '480px';
+  dialog.style.width = 'min(480px, calc(100vw - 16px))';
+  dialog.style.maxWidth = 'calc(100vw - 16px)';
   dialog.innerHTML = `
     <h3 style="margin:0 0 8px 0;">${escapeHtml(t('relation.rowops.sort_active_title'))}</h3>
     <p class="confirm-dialog-message" style="margin:0 0 14px 0;">${escapeHtml(t('relation.rowops.sort_active_msg'))}</p>
@@ -5058,12 +5059,12 @@ function showAnchorMissingDialog(st, activeAnchor, onPick) {
   const pickAnotherHtml = orderedIndices.length > 0 ? `
     <div style="margin:10px 0;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:6px;display:flex;flex-direction:column;gap:6px;">
       <label style="font-size:12px;font-weight:600;">${escapeHtml(t('relation.rowops.place_near_row'))}</label>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <select class="anchor-replacement-side" data-testid="select-anchor-replacement-side" style="flex:0 0 auto;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <select class="anchor-replacement-side" data-testid="select-anchor-replacement-side" style="flex:0 0 auto;max-width:100%;">
           <option value="above" ${activeAnchor && activeAnchor.side === 'above' ? 'selected' : ''}>${escapeHtml(t('relation.lineops.insert_above'))}</option>
           <option value="below" ${!activeAnchor || activeAnchor.side !== 'above' ? 'selected' : ''}>${escapeHtml(t('relation.lineops.insert_below'))}</option>
         </select>
-        <select class="anchor-replacement-row" data-testid="select-anchor-replacement" style="flex:1 1 auto;">
+        <select class="anchor-replacement-row" data-testid="select-anchor-replacement" style="flex:1 1 120px;min-width:0;max-width:100%;">
           ${rowOptionsHtml}
         </select>
         <button type="button" class="btn btn-primary" data-action="apply-replacement" data-testid="button-anchor-pos-apply">${escapeHtml(t('relation.common.save'))}</button>
@@ -5073,7 +5074,8 @@ function showAnchorMissingDialog(st, activeAnchor, onPick) {
 
   const dialog = document.createElement('div');
   dialog.className = 'confirm-dialog';
-  dialog.style.maxWidth = '500px';
+  dialog.style.width = 'min(500px, calc(100vw - 16px))';
+  dialog.style.maxWidth = 'calc(100vw - 16px)';
   dialog.innerHTML = `
     <h3 style="margin:0 0 8px 0;">${escapeHtml(t('relation.rowops.anchor_missing_title'))}</h3>
     <p class="confirm-dialog-message" style="margin:0 0 12px 0;">${escapeHtml(t('relation.rowops.anchor_missing_msg'))}</p>

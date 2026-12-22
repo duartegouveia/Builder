@@ -635,8 +635,10 @@
 
 /* Selection Dialogs */
 .selection-dialog {
-  max-width: 90vw;
-  width: 900px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(900px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
 }
 
 .selection-dialog .popup-content-body {
@@ -650,7 +652,10 @@
 .choose-many-dialog .selection-search-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .choose-many-dialog .selection-search-bar .quick-search-wrapper { flex:1; min-width:120px; }
 .choose-many-dialog {
-  width: 950px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(950px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
 }
 
 .choose-many-body {
@@ -732,6 +737,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px;
+  box-sizing: border-box;
   z-index: 100000;
 }
 
@@ -739,8 +746,12 @@
   background: var(--white, var(--white));
   border-radius: var(--radius-lg);
   padding: 24px 28px;
-  min-width: 320px;
-  max-width: 440px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(440px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: 90vh;
+  max-height: min(90dvh, calc(100dvh - 16px));
   box-shadow: 0 8px 32px var(--overlay-bg);
   display: flex;
   flex-direction: column;
@@ -764,6 +775,7 @@
 
 .confirm-dialog-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
   flex-shrink: 0;
@@ -797,11 +809,15 @@
   background: var(--card-bg, var(--card));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: 90%;
-  max-width: 700px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 700px);
+  max-width: calc(100vw - 16px);
   max-height: 80vh;
+  max-height: min(80dvh, calc(100dvh - 16px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 8px 32px var(--overlay-bg);
 }
 
@@ -904,10 +920,15 @@
   background: var(--white, var(--white));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: 90%;
-  max-width: 500px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 500px);
+  max-width: calc(100vw - 16px);
+  max-height: 90vh;
+  max-height: min(90dvh, calc(100dvh - 16px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 8px 32px var(--overlay-bg);
 }
 
@@ -989,11 +1010,15 @@
   background: var(--white, var(--white));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: 92%;
-  max-width: 750px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(92vw, 750px);
+  max-width: calc(100vw - 16px);
   max-height: 85vh;
+  max-height: min(85dvh, calc(100dvh - 16px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 8px 32px var(--overlay-bg);
 }
 
@@ -1301,8 +1326,12 @@
 }
 
 .icon-set-dialog {
-  max-width: 500px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 500px);
+  max-width: calc(100vw - 16px);
   max-height: 80vh;
+  max-height: min(80dvh, calc(100dvh - 16px));
   display: flex;
   flex-direction: column;
 }
@@ -1464,8 +1493,12 @@
 
 /* Chart Options Dialog */
 .pivot-chart-options-dialog {
-  max-width: 520px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 520px);
+  max-width: calc(100vw - 16px);
   max-height: 85vh;
+  max-height: min(85dvh, calc(100dvh - 16px));
   display: flex;
   flex-direction: column;
 }
@@ -1633,9 +1666,12 @@
   border-radius: var(--radius-lg, 8px);
   box-shadow: var(--shadow-xl);
   padding: 20px 24px;
-  max-width: 480px;
-  width: 90vw;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 480px);
+  max-width: calc(100vw - 16px);
   max-height: 85vh;
+  max-height: min(85dvh, calc(100dvh - 16px));
   overflow-y: auto;
 }
 
@@ -2097,8 +2133,12 @@
   background: var(--bg-primary, var(--white));
   border-radius: var(--radius-md);
   box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-  max-width: 700px; width: 90%;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90vw, 700px);
+  max-width: calc(100vw - 16px);
   max-height: 80vh;
+  max-height: min(80dvh, calc(100dvh - 16px));
   display: flex; flex-direction: column;
   overflow: hidden;
 }

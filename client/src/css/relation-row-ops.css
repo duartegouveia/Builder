@@ -150,14 +150,13 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   z-index: 1000;
-  min-width: 700px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  width: 90vw;
-  max-width: 1400px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(92vw, 1400px);
+  max-width: calc(100vw - 16px);
   height: 90vh;
   max-height: 90vh;
+  max-height: min(90dvh, calc(100dvh - 16px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -167,7 +166,10 @@
   padding: var(--space-4);
   overflow: auto;
   flex: 1;
-  min-height: 300px;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .virtual-provenance-banner {
@@ -458,11 +460,22 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   z-index: 1000;
-  min-width: 360px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(420px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: 90vh;
+  max-height: min(90dvh, calc(100dvh - 16px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .group-cols-content {
   padding: var(--space-4);
+  overflow: auto;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .group-cols-content label {
@@ -520,6 +533,9 @@
 /* Row Operation Content - View, Edit, Copy, Delete, New, Paper Form */
 .row-operation-content {
   padding: var(--space-4);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .row-field {
@@ -528,6 +544,9 @@
   gap: var(--space-1);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border-light);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .row-field:last-child {
@@ -540,6 +559,8 @@
   flex-direction: row;
   align-items: flex-start;
   gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .row-field-label-wrapper {
@@ -551,6 +572,7 @@
 .row-field-value-wrapper {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
 }
 
 .row-field-input-row {
@@ -559,6 +581,8 @@
   align-items: center;
   gap: var(--space-1);
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .row-field-input-row > .relation-input,
@@ -704,7 +728,10 @@
 .paper-form-input-placeholder {
   border-bottom: 1px solid var(--black);
   height: 25px;
-  min-width: 200px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .paper-form-textarea-placeholder {

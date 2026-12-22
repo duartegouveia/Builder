@@ -2060,7 +2060,7 @@ function showStatisticsPanelForInstance(st, colIdx) {
   
   const popup = document.createElement('div');
   popup.className = 'stats-popup';
-  popup.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; z-index: 1000; min-width: 200px;';
+  popup.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; z-index: 1000; box-sizing: border-box; min-width: 0; max-width: calc(100vw - 16px);';
   
   let statsHtml = `<h4 style="margin-bottom: 0.5rem;">${name} Statistics</h4>`;
   statsHtml += `<p>Count: ${values.length}</p>`;

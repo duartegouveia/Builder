@@ -1103,7 +1103,7 @@ export function showHelpPopup(titleText, descText) {
   overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10001;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:8px;padding:16px 20px;min-width:320px;max-width:520px;box-shadow:0 4px 16px rgba(0,0,0,0.15);';
+  dialog.style.cssText = 'background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:8px;padding:16px 20px;box-sizing:border-box;min-width:0;width:min(520px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-shadow:0 4px 16px rgba(0,0,0,0.15);';
 
   const title = document.createElement('div');
   title.style.cssText = 'font-size:14px;font-weight:600;color:var(--foreground);margin-bottom:10px;';
@@ -1184,7 +1184,7 @@ export function showSaveSearchDialog(existingNames, onSave, defaultScope = 'you'
   overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10000;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:8px;padding:16px 20px;min-width:320px;max-width:400px;box-shadow:0 4px 16px rgba(0,0,0,0.15);';
+  dialog.style.cssText = 'background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:8px;padding:16px 20px;box-sizing:border-box;min-width:0;width:min(400px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-shadow:0 4px 16px rgba(0,0,0,0.15);';
 
   const title = document.createElement('div');
   title.style.cssText = 'font-size:14px;font-weight:600;color:var(--foreground);margin-bottom:12px;';

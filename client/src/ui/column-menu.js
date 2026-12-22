@@ -482,7 +482,8 @@ export function showColumnsVisibilityDialog(st) {
   
   const dialog = document.createElement('div');
   dialog.className = 'confirm-dialog';
-  dialog.style.maxWidth = '640px';
+  dialog.style.width = 'min(640px, calc(100vw - 16px))';
+  dialog.style.maxWidth = 'calc(100vw - 16px)';
   dialog.style.maxHeight = '85vh';
   
   const currentCV = getColumnsVisible(st);

@@ -255,8 +255,9 @@ export function showSortPanelDialog(st) {
 
   const dialog = document.createElement('div');
   dialog.className = 'export-dialog';
-  dialog.style.maxWidth = '700px';
-  dialog.style.minWidth = '500px';
+  dialog.style.width = 'min(700px, calc(100vw - 16px))';
+  dialog.style.maxWidth = 'calc(100vw - 16px)';
+  dialog.style.minWidth = '0';
 
   /**
    * Renders (or re-renders) the list of sort criteria rows inside the dialog.

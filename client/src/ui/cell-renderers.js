@@ -1664,8 +1664,9 @@ export function showCounterpartPicker(counterparts, onSelect) {
   overlay.className = 'nested-relation-overlay';
   const dialog = document.createElement('div');
   dialog.className = 'nested-relation-dialog counterpart-picker-dialog';
-  dialog.style.maxWidth = '340px';
-  dialog.style.minWidth = '260px';
+  dialog.style.width = 'min(340px, calc(100vw - 16px))';
+  dialog.style.maxWidth = 'calc(100vw - 16px)';
+  dialog.style.minWidth = '0';
 
   const listHtml = counterparts.map((cp, idx) => {
     const name = typeof cp === 'string' ? cp : cp.counterpart_entity;

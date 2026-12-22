@@ -147,8 +147,12 @@ body .min-h-screen .max-w-3xl {
 .popup-content-body {
   padding: var(--space-4);
   overflow-y: auto;
+  overflow-x: auto;
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Hierarchy drill-down cursor signaling: parent rows (with children) show a

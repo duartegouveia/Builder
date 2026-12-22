@@ -1060,7 +1060,7 @@ export function showSpecializeDialog(st, rowIdx) {
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:400px;max-width:600px;max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;box-sizing:border-box;min-width:0;width:min(600px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
 
   const title = document.createElement('h3');
   title.style.cssText = 'margin:0 0 12px 0;';
@@ -1180,7 +1180,7 @@ function showSpecializeDialogForInstance(instanceId, entityName, st, onUpdate) {
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:400px;max-width:600px;max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;box-sizing:border-box;min-width:0;width:min(600px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
 
   const title = document.createElement('h3');
   title.style.cssText = 'margin:0 0 12px 0;';

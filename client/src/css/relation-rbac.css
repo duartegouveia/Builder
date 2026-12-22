@@ -1,5 +1,5 @@
 /* ===== RBAC Admin UI (T123) ===== */
-.rbac-admin-panel { min-width: 600px; max-height: 70vh; overflow-y: auto; }
+.rbac-admin-panel { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; max-height: 70vh; overflow-y: auto; }
 .rbac-admin-tabs { display: flex; gap: var(--space-1); border-bottom: 2px solid var(--border-color, var(--slate-200)); margin-bottom: 16px; }
 .rbac-admin-tab { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: var(--text-base); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--text-secondary, var(--slate-500)); transition: var(--transition-all); }
 .rbac-admin-tab:hover { color: var(--text-primary, var(--slate-700)); }

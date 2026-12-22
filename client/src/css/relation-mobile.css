@@ -119,13 +119,70 @@
   }
 
   .confirm-dialog {
-    min-width: auto;
-    max-width: calc(100vw - 32px);
-    margin: 0 var(--space-2);
+    min-width: 0;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    margin: 0;
   }
 
-  .selection-dialog {
+  .nested-relation-dialog,
+  .selection-dialog,
+  .choose-many-dialog,
+  .group-cols-dialog,
+  .filter-dialog,
+  .export-dialog,
+  .import-dialog,
+  .assoc-select-dialog,
+  .integrity-check-dialog,
+  .bin-intervals-popup,
+  .binning-help-dialog,
+  .color-palette-dialog,
+  .diagram-popup,
+  .hierarchy-help-dialog,
+  .icon-set-dialog,
+  .pivot-chart-options-dialog,
+  .preferences-dialog,
+  .named-colors-dialog-content {
+    min-width: 0;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+
+  .nested-relation-dialog,
+  .selection-dialog,
+  .choose-many-dialog {
     width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .popup-content-body,
+  .nested-relation-content,
+  .filter-dialog-body,
+  .export-dialog-body,
+  .import-dialog-body,
+  .row-operation-content {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    box-sizing: border-box;
+  }
+
+  .row-field-horizontal {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .row-field-horizontal .row-field-label-wrapper {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  .row-field input,
+  .row-field select,
+  .row-field textarea {
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .adv-search-mode-toggle {
@@ -202,7 +259,7 @@
 
   .integrity-check-dialog {
     width: calc(100vw - 16px);
-    max-width: none;
+    max-width: calc(100vw - 16px);
   }
 
   .multi-panels-2,
@@ -620,9 +677,9 @@
   body .selection-dialog,
   body .choose-many-dialog,
   body .integrity-check-dialog {
-    max-width: 100%;
-    min-width: unset;
-    width: 100%;
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    width: calc(100vw - 16px);
     box-sizing: border-box;
     overflow-x: auto;
     left: 50%;
@@ -630,10 +687,22 @@
     padding: var(--space-2);
   }
 
+  body .export-dialog,
+  body .import-dialog,
+  body .hierarchy-help-dialog,
+  body .icon-set-dialog,
+  body .pivot-chart-options-dialog {
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    width: calc(100vw - 16px);
+    box-sizing: border-box;
+    overflow-x: auto;
+  }
+
   body .diagram-popup {
-    max-width: 100%;
-    min-width: unset;
-    width: 100%;
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    width: calc(100vw - 16px);
     box-sizing: border-box;
     overflow-x: auto;
     padding: var(--space-2);
@@ -641,9 +710,9 @@
 
   body .confirm-dialog,
   body .confirm-dialog-overlay .confirm-dialog {
-    max-width: 100%;
-    min-width: unset;
-    width: 100%;
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    width: calc(100vw - 16px);
     box-sizing: border-box;
     padding: var(--space-2);
   }
@@ -653,9 +722,9 @@
   }
 
   body .assoc-select-dialog {
-    max-width: 100%;
-    min-width: unset;
-    width: 100%;
+    max-width: calc(100vw - 16px);
+    min-width: 0;
+    width: calc(100vw - 16px);
     box-sizing: border-box;
     overflow-x: auto;
     padding: var(--space-2);
