@@ -21,6 +21,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   classifyTests,
@@ -466,5 +467,25 @@ test("real project classification places run-tests-guard.test.mjs and db-pool-cl
   assert.equal(buckets.browser.includes("tests/run-tests-guard.test.mjs"), false);
   assert.equal(buckets.db.includes("tests/run-tests-guard.test.mjs"), false);
   assert.equal(buckets.unit.includes("tests/db-pool-cleanup-guard.test.js"), true);
-  assert.equal(buckets.browser.length, 4);
+
+  const testsDir = path.dirname(fileURLToPath(import.meta.url));
+  const projectRoot = path.resolve(testsDir, "..");
+  const expectedBrowserTests = [];
+  function walkBrowserTests(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkBrowserTests(full);
+      } else if (entry.isFile() && entry.name.endsWith("-browser.test.js")) {
+        expectedBrowserTests.push(path.relative(projectRoot, full).split(path.sep).join("/"));
+      }
+    }
+  }
+  walkBrowserTests(testsDir);
+  expectedBrowserTests.sort();
+
+  assert.equal(expectedBrowserTests.includes("tests/merge-persistence-browser.test.js"), true);
+  assert.equal(expectedBrowserTests.includes("tests/spreadsheet-persistence-browser.test.js"), true);
+  assert.deepEqual([...buckets.browser].sort(), expectedBrowserTests);
 });
