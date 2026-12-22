@@ -125,7 +125,7 @@ describe('Cards view — filtering, labels, keyboard & Table continuity', () => 
     setFilteringDeps({
       t: translate,
       getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
-      shouldShowHierarchy: () => false
+      shouldShowHierarchy: (st) => Boolean(st?.rel_options?.show_hierarchy)
     });
 
     setMultiOpsDeps({
@@ -161,7 +161,7 @@ describe('Cards view — filtering, labels, keyboard & Table continuity', () => 
       getColumnOptions: () => ({}),
       buildMultiOptionsMenuHtml,
       handleMultiAction,
-      shouldShowHierarchy: () => false,
+      shouldShowHierarchy: (st) => Boolean(st?.rel_options?.show_hierarchy),
       showNestedRelationDialog: () => {},
       closeAllMenus: () => {},
       showGenericDialog: () => {},
@@ -318,5 +318,23 @@ describe('Cards view — filtering, labels, keyboard & Table continuity', () => 
     const selectedIds = [...getSelectedRows(st)].map((idx) => st.relation.items[idx][0]);
     assert.deepEqual(selectedIds, ['15']);
     assert.equal(getSortedIndices(st).length, 3);
+  });
+
+  it('renders the decorative pyramid SVG in the cards hierarchy indicator without the tree emoji', () => {
+    const st = buildCategoryState({ rel_options: { show_hierarchy: true } });
+    st.container = mountCardsDom(document);
+    applyFilters(st);
+    renderCardsView(st);
+
+    const indicator = st.container.querySelector('[data-testid="cards-hierarchy-breadcrumb"] .hierarchy-indicator');
+    assert.ok(indicator, 'cards hierarchy indicator is rendered');
+    assert.ok(!indicator.textContent.includes('🌳'), 'tree emoji is removed');
+    assert.equal(indicator.textContent.trim(), 'Hierarquia:');
+
+    const svg = indicator.querySelector('svg.hierarchy-indicator-icon');
+    assert.ok(svg, 'pyramid SVG icon is rendered inside cards hierarchy indicator');
+    assert.equal(svg.getAttribute('aria-hidden'), 'true');
+    assert.equal(svg.getAttribute('stroke'), 'currentColor');
+    assert.ok(svg.querySelectorAll('path').length >= 2, 'pyramid SVG draws outline and front edge');
   });
 });

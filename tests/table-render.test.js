@@ -28,6 +28,7 @@ globalThis.t = (k) => k;
 globalThis.tf = (k) => k;
 
 const { setTableDeps, renderTable } = await import('../client/src/views/table.js');
+const { setFilteringDeps } = await import('../client/src/core/filtering.js');
 const { setQuickSearchText } = await import('../client/src/core/state.js');
 
 const noop = () => {};
@@ -230,4 +231,58 @@ test('renderTable: an empty quick search offers a clear action and shows no resu
 
   assert.ok(container.querySelector('[data-testid="table-no-results"]'));
   assert.ok(container.querySelector('[data-testid="table-clear-search"]'));
+});
+
+/* -------------------------- hierarchy indicator --------------------------- */
+
+test('renderTable: hierarchy indicator renders the decorative pyramid SVG instead of tree emoji', () => {
+  setFilteringDeps({
+    t: (k) => k,
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+    shouldShowHierarchy: () => true,
+  });
+  setTableDeps({
+    appendDerivedCellInput: () => false,
+    applyConditionalFormatting: noop,
+    attachTableEventListeners: noop,
+    el: (sel) => document.querySelector(sel),
+    getColumnWidth: () => 0,
+    getCurrentPageIndices: (st) => st.relation.items.map((_, i) => i),
+    getSortIndicator: () => '',
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+    renderGroupByPanel: noop,
+    renderPagination: noop,
+    reorderRowByDragDrop: noop,
+    setupResizeHandle: noop,
+    shouldShowHierarchy: () => true,
+    syncFooterColumnWidths: noop,
+    updateHeaderCheckbox: noop,
+  });
+
+  const { st, container } = makeState({
+    show_hierarchy: true,
+    hierarchy_column: 'parent',
+    hierarchy_root_value: '',
+  });
+  st.columnNames = ['id', 'name', 'parent'];
+  st.columnTypes = ['id', 'string', 'string'];
+  st.columnAtts = [att('id'), att('string'), att('string')];
+  st.relation = {
+    name: 'Categories',
+    columns: { id: att('id'), name: att('string'), parent: att('string') },
+    items: [['1', 'Root', ''], ['2', 'Child', '1']],
+  };
+
+  renderTable(st);
+
+  const indicator = container.querySelector('[data-testid="hierarchy-breadcrumb"] .hierarchy-indicator');
+  assert.ok(indicator, 'hierarchy indicator is rendered');
+  assert.ok(!indicator.textContent.includes('🌳'), 'tree emoji is removed');
+  assert.equal(indicator.textContent.trim(), 'relation.hierarchy.indicator_label');
+
+  const svg = indicator.querySelector('svg.hierarchy-indicator-icon');
+  assert.ok(svg, 'pyramid SVG icon is rendered inside hierarchy indicator');
+  assert.equal(svg.getAttribute('aria-hidden'), 'true');
+  assert.equal(svg.getAttribute('stroke'), 'currentColor');
+  assert.ok(svg.querySelectorAll('path').length >= 2, 'pyramid SVG draws outline and front edge');
 });

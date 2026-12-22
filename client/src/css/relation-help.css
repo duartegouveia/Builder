@@ -1561,6 +1561,13 @@
   font-size: var(--text-sm);
 }
 
+.hierarchy-indicator-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  display: block;
+}
+
 .hierarchy-breadcrumb-bar {
   display: flex;
   align-items: center;

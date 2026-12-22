@@ -16,7 +16,7 @@ import { filterTags } from '../ui/column-preview.js';
   import { CONTAINER_KINDS, DEFAULT_REL_OPTIONS } from '../core/constants.js';
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
   import { applyFilters, applyQuickSearch } from '../core/filtering.js';
-  import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, isHierarchyLeaf } from '../core/hierarchy.js';
+  import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, HIERARCHY_PYRAMID_ICON_SVG, isHierarchyLeaf } from '../core/hierarchy.js';
   import { getLookupConfig, isLookupAtt, resolveLookupColumnDef, resolveLookupPath } from '../core/lookups.js';
   import { applyRbacEnforcement } from '../core/rbac.js';
   import { applySorting } from '../core/sorting.js';
@@ -354,7 +354,10 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   breadcrumbContainer.dataset.testid = 'hierarchy-breadcrumb';
   const hierIndicator = document.createElement('span');
   hierIndicator.className = 'hierarchy-indicator';
-  hierIndicator.textContent = '🌳 ' + t('relation.hierarchy.indicator_label');
+  hierIndicator.innerHTML = HIERARCHY_PYRAMID_ICON_SVG;
+  const hierIndicatorLabel = document.createElement('span');
+  hierIndicatorLabel.textContent = t('relation.hierarchy.indicator_label');
+  hierIndicator.appendChild(hierIndicatorLabel);
   breadcrumbContainer.appendChild(hierIndicator);
   const hierPath = buildHierarchyPath(st);
   hierPath.forEach((segment, segIdx) => {

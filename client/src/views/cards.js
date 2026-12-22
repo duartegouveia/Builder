@@ -37,7 +37,7 @@ import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSor
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
   getShowAllDescendants, setShowAllDescendants, getFilters, setFilters, getQuickSearchText } from '../core/state.js';
 import { getActiveKind } from '../core/column-introspection.js';
-import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
+import { buildHierarchyPath, countDirectChildren, countAllDescendants, HIERARCHY_PYRAMID_ICON_SVG, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { resolveDerivedCell } from '../core/derived.js';
@@ -370,7 +370,7 @@ export function renderCardsView(st = state) {
   const showHierarchy = shouldShowHierarchy(st);
   if (showHierarchy) {
     let breadcrumbHtml = '<div class="cards-breadcrumb-bar hierarchy-breadcrumb-bar" data-testid="cards-hierarchy-breadcrumb">';
-    breadcrumbHtml += '<span class="hierarchy-indicator">🌳 ' + t('relation.hierarchy.indicator_label') + '</span>';
+    breadcrumbHtml += '<span class="hierarchy-indicator">' + HIERARCHY_PYRAMID_ICON_SVG + '<span>' + escapeHtml(t('relation.hierarchy.indicator_label')) + '</span></span>';
     const hierPath = buildHierarchyPath(st);
     hierPath.forEach((segment, segIdx) => {
       if (segIdx > 0) breadcrumbHtml += '<span class="hierarchy-breadcrumb-sep"> > </span>';

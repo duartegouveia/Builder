@@ -2,6 +2,18 @@ import { getCurrentHierarchyValue, setCurrentHierarchyValue, setCurrentPage, get
 import { logOperation } from './utils.js';
 import { getAssociationForeignKey } from './associations.js';
 
+/**
+ * Inline vector icon of a tall quadrangular pyramid for the hierarchy breadcrumb indicator.
+ * Uses `currentColor` so it adapts to the active theme and `aria-hidden="true"` because
+ * the adjacent translated label already conveys meaning to assistive technologies.
+ */
+export const HIERARCHY_PYRAMID_ICON_SVG =
+  '<svg class="hierarchy-indicator-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+    '<path d="M12 2 L12 22 L19 17.5 Z" fill="currentColor" fill-opacity="0.16" stroke="none"/>' +
+    '<path d="M12 2 L5 17.5 L12 22 L19 17.5 Z"/>' +
+    '<path d="M12 2 L12 22"/>' +
+  '</svg>';
+
 let _deps = {};
 
 /**
