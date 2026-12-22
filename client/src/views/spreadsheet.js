@@ -1526,6 +1526,7 @@ function beginCellEdit(st, td, initialKey = null) {
         new: newValue
       });
       if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
     }
     done = true;
     committing = false;
