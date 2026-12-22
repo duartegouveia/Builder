@@ -38,6 +38,8 @@ import { generateGuid } from '../kinds/guid.js';
 import { generateUlid } from '../kinds/ulid.js';
 import { generateFid } from '../kinds/fid.js';
 import { resolveUnselectedTargets } from '../views/row-selection.js';
+import { evaluateRow } from '../core/field-validation.js';
+import { isAuditAtt } from '../core/audit.js';
 
 let deps = {};
 
@@ -90,7 +92,9 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0,
     .filter(opt => multiOperationsMap[opt])
     .map(opt => {
       const op = multiOperationsMap[opt];
-      const selectionDisabled = op.needsSelection && selectedCount === 0;
+      const selectionDisabled = op.value === 'merge'
+        ? selectedCount < 2
+        : op.needsSelection && selectedCount === 0;
       const cardinalityDisabled = maxReached && CARDINALITY_BLOCKED_MULTI.has(op.value);
       const disabled = selectionDisabled || cardinalityDisabled ||
         (op.value === 'remove-unselected' && unselectedCount === 0);
@@ -278,7 +282,10 @@ export function alignMultiPanelFieldHeights(container) {
  * @param {Object} [options={}] - Additional flags: isEdit, isMerge, mergeState.
  */
 export function renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options = {}) {
-  const { generateRowFormattedContent, initRelationFieldsInContainer, initFileFieldsInContainer, injectDatapotViewUi } = deps;
+  const {
+    generateRowFormattedContent, initRelationFieldsInContainer, initFileFieldsInContainer,
+    initMergeEditorsInContainer, injectDatapotViewUi
+  } = deps;
   const { isEdit = false, isMerge = false, mergeState = null } = options;
   const panelsDiv = container.querySelector('.multi-panels-grid');
   if (!panelsDiv) return;
@@ -287,10 +294,14 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
   for (let p = 0; p < numPanels; p++) {
     const pos = panelPositions[p];
     const rowIdx = checkedIndices[pos];
-    const row = st.relation.items[rowIdx];
+    const sourceRow = st.relation.items[rowIdx];
+    const row = isMerge && p === 0
+      ? getMergeCandidateRow(st, rowIdx, mergeState)
+      : sourceRow;
     const panelDiv = document.createElement('div');
     panelDiv.className = 'multi-panel';
     panelDiv.dataset.panel = p;
+    panelDiv.dataset.rowIdx = rowIdx;
     let panelMode = mode;
     if (isMerge) {
       panelMode = p === 0 ? 'edit' : 'view';
@@ -307,7 +318,11 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
     initRelationFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit');
     initFileFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit');
     if (isMerge && p === 0) {
-      injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx);
+      if (typeof initMergeEditorsInContainer === 'function') {
+        initMergeEditorsInContainer(panelDiv, st, row);
+      }
+      markMergeEditors(panelDiv);
+      injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx, mergeState);
     }
     if (panelMode === 'view' && !(isMerge && p > 0) && typeof injectDatapotViewUi === 'function') {
       injectDatapotViewUi(panelDiv, st, row);
@@ -356,19 +371,27 @@ export function setupMultiPanelSyncScroll(container) {
 export function setupMergeRadioEvents(container, st, checkedIndices, panelPositions) {
   container.querySelectorAll('.merge-field-radio').forEach(radio => {
     radio.addEventListener('change', () => {
-      const colIdx = parseInt(radio.dataset.col);
-      const srcRowIdx = parseInt(radio.dataset.rowIdx);
-      const type = st.columnTypes[colIdx];
-      const srcValue = st.relation.items[srcRowIdx][colIdx];
+      const colIdx = Number.parseInt(radio.dataset.col, 10);
+      const srcRowIdx = Number.parseInt(radio.dataset.rowIdx, 10);
+      const mergeState = container._mergeState;
+      if (!mergeState || !Number.isInteger(colIdx) || !Number.isInteger(srcRowIdx)) return;
+      mergeState.radioSelections[colIdx] = srcRowIdx;
+      // Keep simple editors visually in sync. Complex editors are read from the
+      // isolated candidate/source value at confirmation time.
       const editPanel = container.querySelector('.multi-panel[data-panel="0"]');
-      if (!editPanel) return;
-      const input = editPanel.querySelector(`[data-col="${colIdx}"]`);
-      if (!input) return;
-      if (type === 'boolean') { input.checked = !!srcValue; }
-      else if (type === 'number') { input.value = (srcValue && typeof srcValue === 'object' && srcValue.input) ? srcValue.input : (srcValue !== null && srcValue !== undefined ? srcValue : ''); }
-      else if (type === 'int' || type === 'float' || type === 'range') { input.value = srcValue !== null && srcValue !== undefined ? srcValue : ''; }
-      else if (input.tagName === 'SELECT') { input.value = srcValue !== null ? srcValue : ''; }
-      else { input.value = srcValue !== null && srcValue !== undefined ? srcValue : ''; }
+      const input = resolveMergeEditor(editPanel, colIdx);
+      if (!input || srcRowIdx === Number(editPanel?.dataset.rowIdx)) return;
+      const value = st.relation.items[srcRowIdx]?.[colIdx];
+      const control = input.matches?.('input,select,textarea') ? input :
+        input.querySelector?.('input:not([type="radio"]),select,textarea');
+      if (!control) return;
+      if (st.columnTypes[colIdx] === 'boolean') control.checked = !!value;
+      else if (control.tagName === 'SELECT') control.value = value == null ? '' : String(value);
+      else if (control.type !== 'checkbox') {
+        control.value = st.columnTypes[colIdx] === 'number' && value && typeof value === 'object'
+          ? (value.input ?? value.value ?? '')
+          : (value == null ? '' : String(value));
+      }
     });
   });
 }
@@ -388,29 +411,37 @@ export function setupMergeRadioEvents(container, st, checkedIndices, panelPositi
  */
 export function setupMultiPanelNavEvents(container, st, checkedIndices, panelPositions, numPanels, mode, options) {
   const { isEdit = false, isMerge = false } = options;
+  const beforeNavigate = () => {
+    if (isMerge && typeof options.beforeNavigate === 'function') options.beforeNavigate();
+  };
   container.querySelectorAll('.multi-panel-nav').forEach(nav => {
     const p = parseInt(nav.dataset.panel);
     nav.querySelector('.mp-first')?.addEventListener('click', () => {
+      beforeNavigate();
       panelPositions[p] = 0;
       if (isEdit) panelPositions[p] = findNextAvailablePos(panelPositions, p, 0, checkedIndices.length, 1);
       renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options);
     });
     nav.querySelector('.mp-prev')?.addEventListener('click', () => {
+      beforeNavigate();
       let newPos = panelPositions[p] - 1;
       if (isEdit) newPos = findNextAvailablePos(panelPositions, p, newPos, checkedIndices.length, -1);
       if (newPos >= 0) { panelPositions[p] = newPos; renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options); }
     });
     nav.querySelector('.mp-next')?.addEventListener('click', () => {
+      beforeNavigate();
       let newPos = panelPositions[p] + 1;
       if (isEdit) newPos = findNextAvailablePos(panelPositions, p, newPos, checkedIndices.length, 1);
       if (newPos < checkedIndices.length) { panelPositions[p] = newPos; renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options); }
     });
     nav.querySelector('.mp-last')?.addEventListener('click', () => {
+      beforeNavigate();
       panelPositions[p] = checkedIndices.length - 1;
       if (isEdit) panelPositions[p] = findNextAvailablePos(panelPositions, p, checkedIndices.length - 1, checkedIndices.length, -1);
       renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, mode, options);
     });
     nav.querySelector('.mp-input')?.addEventListener('change', (e) => {
+      beforeNavigate();
       let val = parseInt(e.target.value) - 1;
       if (isNaN(val) || val < 0) val = 0;
       if (val >= checkedIndices.length) val = checkedIndices.length - 1;
@@ -721,25 +752,54 @@ function buildFieldHistogram(st, checkedIndices, colIdx) {
 }
 
 /**
- * Opens the Merge dialog for combining multiple checked records into one. Panel 0
- * is the editable "target" record; panels 1+ are read-only "source" records with
- * radio buttons per field to select which value to pull into the target. For relation
- * columns, checkboxes allow selecting individual sub-items to merge. On execute:
- * updates the target row with collected values, merges selected relation sub-items
- * (handling duplicate negative IDs), removes all non-target checked rows from items,
- * resets filters/sorted indices, logs the merge operation, and refreshes the table.
- *
- * Note: Destructures `getSelectedRows` twice (as both `getSelectedRows` and `_gs`) —
- * the `_gs` alias is unused and could be removed.
+ * Opens the Merge dialog for combining selected records. It edits an isolated
+ * destination candidate, validates it against the post-merge rows, asks the user
+ * to confirm the field changes and removed IDs, then applies and logs the merge.
+ * Relation sub-items are copied without mutating their source rows, and the
+ * success toast can restore the original rows and their order.
  * @param {Object} st - Relation state object.
  */
 export function showMergeDialog(st) {
-  const { t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode, renderTable, outputRelationState, escapeHtml, getSelectedRows: _gs, setFilteredIndices, setSortedIndices, getFilteredIndices, getRowId, buildRowRecord, logOperation } = deps;
+  const {
+    t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode,
+    renderTable, outputRelationState, escapeHtml, setFilteredIndices, setSortedIndices,
+    getFilteredIndices, getSortedIndices, getRowId, buildRowRecord, logOperation,
+    getAtt, getAttDisplayName, readMergeFieldValue, resolveDerivedCell
+  } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
   if (checkedIndices.length < 2) { showToast(t('relation.toast.select_2_merge'), 'warning'); return; }
   let numPanels = Math.min(2, checkedIndices.length);
   let panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
-  const mergeState = { radioSelections: {} };
+  const mergeState = { radioSelections: {}, candidates: new Map() };
+
+  const getCandidate = (rowIdx) => {
+    if (!mergeState.candidates.has(rowIdx)) {
+      mergeState.candidates.set(rowIdx, cloneMergeValue(st.relation.items[rowIdx]));
+    }
+    return mergeState.candidates.get(rowIdx);
+  };
+  const collectCurrentTarget = () => {
+    if (!bodyRef) return;
+    const editPanel = bodyRef.querySelector('.multi-panel[data-panel="0"]');
+    const rowIdx = Number(editPanel?.dataset.rowIdx);
+    const row = getCandidate(rowIdx);
+    if (!editPanel || !row) return;
+    st.columnNames.forEach((_, colIdx) => {
+      if (isProtectedMergeColumn(st, colIdx, getAtt)) return;
+      const result = readMergeFieldValue
+        ? readMergeFieldValue(editPanel, st, row, colIdx)
+        : readMergeEditorValueFromDom(editPanel, st, row, colIdx);
+      if (!result) return;
+      if (result.error) {
+        mergeState.inputErrors = mergeState.inputErrors || new Map();
+        mergeState.inputErrors.set(colIdx, result.error);
+      } else {
+        if (result.value === undefined) return;
+        row[colIdx] = cloneMergeValue(result.value);
+        if (mergeState.inputErrors) mergeState.inputErrors.delete(colIdx);
+      }
+    });
+  };
 
   const panelCountOptions = [2, 3, 4].map(n =>
     `<option value="${n}" ${n === numPanels ? 'selected' : ''} ${checkedIndices.length < n ? 'disabled' : ''}>${n} ${t('relation.multiops.panels')}</option>`
@@ -763,6 +823,7 @@ export function showMergeDialog(st) {
     bodyRef = container;
     container.innerHTML = '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view', { isMerge: true, mergeState });
+    container._mergeState = mergeState;
   }, `🔗 ${tf('relation.multiops.merge', {count: checkedIndices.length})}`, footerHtml);
 
   setTimeout(() => {
@@ -774,69 +835,182 @@ export function showMergeDialog(st) {
       infoBadge.addEventListener('click', () => infoPopup.classList.toggle('hidden'));
     }
     wrapper.querySelector('.mp-panel-count')?.addEventListener('change', (e) => {
+      collectCurrentTarget();
       numPanels = parseInt(e.target.value);
       panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
       if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'view', { isMerge: true, mergeState });
+      if (bodyRef) bodyRef._mergeState = mergeState;
     });
     wrapper.querySelector('.merge-execute')?.addEventListener('click', () => {
       if (!bodyRef) return;
+      if (checkedIndices.length < 2) {
+        showToast(t('relation.toast.select_2_merge'), 'warning');
+        return;
+      }
+      collectCurrentTarget();
       const editPanel = bodyRef.querySelector('.multi-panel[data-panel="0"]');
       if (!editPanel) return;
-      const targetRowIdx = checkedIndices[panelPositions[0]];
-      st.columnNames.forEach((name, colIdx) => {
-        const type = st.columnTypes[colIdx];
-        if (type === 'id') return;
-        if (type === 'relation') {
-          const mergeRelItems = [];
-          const existingRel = st.relation.items[targetRowIdx][colIdx];
-          if (existingRel && existingRel.items) mergeRelItems.push(...existingRel.items);
-          bodyRef.querySelectorAll(`.merge-rel-check[data-col="${colIdx}"]:checked`).forEach(cb => {
-            const srcPanel = parseInt(cb.dataset.srcPanel);
-            const itemIdx = parseInt(cb.dataset.itemIdx);
-            const srcRowIdx = checkedIndices[panelPositions[srcPanel]];
-            const srcRel = st.relation.items[srcRowIdx][colIdx];
-            if (srcRel && srcRel.items && srcRel.items[itemIdx]) {
-              const item = [...srcRel.items[itemIdx]];
-              const idColIdx = srcRel.columns ? srcRel.columns.findIndex(c => c[1] === 'id') : -1;
-              if (idColIdx >= 0 && item[idColIdx] < 0) {
-                const existingIds = mergeRelItems.map(r => r[idColIdx]).filter(id => typeof id === 'number');
-                const duplicate = existingIds.includes(item[idColIdx]);
-                if (duplicate) {
-                  let minId = Math.min(0, ...existingIds);
-                  item[idColIdx] = minId - 1;
-                }
-              }
-              mergeRelItems.push(item);
-            }
-          });
-          if (existingRel) {
-            st.relation.items[targetRowIdx][colIdx] = { ...existingRel, items: mergeRelItems };
-          }
-        } else {
-          const input = editPanel.querySelector(`[data-col="${colIdx}"]`);
-          if (input) {
-            let value;
-            if (type === 'boolean') { value = input.checked; }
-            else if (type === 'int') { value = input.value === '' ? null : parseInt(input.value); }
-            else if (type === 'float' || type === 'range') { value = input.value === '' ? null : parseFloat(input.value); }
-            else { value = input.value; }
-            st.relation.items[targetRowIdx][colIdx] = value;
-          }
+      const targetRowIdx = Number(editPanel.dataset.rowIdx);
+      const originalTarget = st.relation.items[targetRowIdx];
+      const candidate = cloneMergeValue(getCandidate(targetRowIdx));
+      const errorsByColumn = new Map(mergeState.inputErrors || []);
+
+      st.columnNames.forEach((_, colIdx) => {
+        if (isProtectedMergeColumn(st, colIdx, getAtt)) return;
+        const sourceRowIdx = mergeState.radioSelections[colIdx];
+        if (Number.isInteger(sourceRowIdx) && sourceRowIdx !== targetRowIdx) {
+          candidate[colIdx] = cloneMergeValue(st.relation.items[sourceRowIdx]?.[colIdx]);
+        }
+        if (containsNonFiniteNumber(candidate[colIdx])) {
+          errorsByColumn.set(colIdx, t('relation.fieldval.number_invalid') || 'Invalid numeric value.');
         }
       });
-      const indicesToRemove = checkedIndices.filter(idx => idx !== targetRowIdx).sort((a, b) => b - a);
-      const mergedIntoId = getRowId(st, st.relation.items[targetRowIdx]);
-      const mergedIds = indicesToRemove.map(idx => getRowId(st, st.relation.items[idx]));
-      const mergedResult = buildRowRecord(st, st.relation.items[targetRowIdx]);
-      indicesToRemove.forEach(idx => st.relation.items.splice(idx, 1));
-      getSelectedRows(st).clear();
-      setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
-      setSortedIndices(st, [...getFilteredIndices(st)]);
-      logOperation(st, { op: 'merge', merged_count: indicesToRemove.length, target_id: mergedIntoId, merged_ids: mergedIds, result: mergedResult });
-      renderTable(st);
-      outputRelationState(st);
-      showToast(t('relation.toast.merge_success'), 'success');
-      if (closeHandler) closeHandler();
+
+      // Relation sub-items are additive and retain their relation metadata.
+      st.columnNames.forEach((_, colIdx) => {
+        if (st.columnTypes[colIdx] !== 'relation') return;
+        const selected = bodyRef.querySelectorAll(`.merge-rel-check[data-col="${colIdx}"]:checked`);
+        if (!selected.length) return;
+        const destination = candidate[colIdx];
+        let mergedRelation = destination && typeof destination === 'object'
+          ? cloneMergeValue(destination)
+          : null;
+        for (const checkbox of selected) {
+          const sourcePanel = Number(checkbox.dataset.srcPanel);
+          const itemIdx = Number(checkbox.dataset.itemIdx);
+          const sourceRowIdx = checkedIndices[panelPositions[sourcePanel]];
+          const sourceRelation = st.relation.items[sourceRowIdx]?.[colIdx];
+          const sourceItem = sourceRelation?.items?.[itemIdx];
+          if (!sourceItem) continue;
+          if (!mergedRelation) mergedRelation = cloneMergeValue(sourceRelation);
+          if (!Array.isArray(mergedRelation.items)) mergedRelation.items = [];
+          const item = cloneMergeValue(sourceItem);
+          const idColIdx = getNestedRelationIdColumn(sourceRelation);
+          if (idColIdx >= 0 && item[idColIdx] < 0) {
+            const existingIds = mergedRelation.items.map((r) => r[idColIdx]).filter(Number.isFinite);
+            if (existingIds.includes(item[idColIdx])) item[idColIdx] = Math.min(0, ...existingIds) - 1;
+          }
+          mergedRelation.items.push(item);
+        }
+        if (mergedRelation) candidate[colIdx] = mergedRelation;
+      });
+
+      const removedAscending = checkedIndices
+        .filter((idx) => idx !== targetRowIdx)
+        .sort((a, b) => a - b);
+      const removedSet = new Set(removedAscending);
+      const remainingItems = st.relation.items.flatMap((row, idx) =>
+        removedSet.has(idx) ? [] : [idx === targetRowIdx ? candidate : row]
+      );
+      const candidateRowIdx = remainingItems.indexOf(candidate);
+      const candidateState = {
+        ...st,
+        relation: { ...st.relation, items: remainingItems },
+        _derivedCache: new Map(),
+      };
+
+      // Resolve calculated columns against the isolated post-merge state before
+      // running the full row validator, without writing computed values to source rows.
+      const validationCandidate = cloneMergeValue(candidate);
+      if (typeof resolveDerivedCell === 'function') {
+        st.columnNames.forEach((_, colIdx) => {
+          const att = getAtt ? getAtt(st, colIdx) : null;
+          if (st.columnTypes[colIdx] === 'derived' || st.columnTypes[colIdx] === 'lookup' ||
+              (att && (att.derived || att.formula || att.expression ||
+                (Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived'))))) {
+            const computed = resolveDerivedCell(candidateState, candidateRowIdx, colIdx);
+            if (computed && !computed.error && computed.value !== undefined) {
+              validationCandidate[colIdx] = cloneMergeValue(computed.value);
+            }
+          }
+        });
+      }
+
+      const validation = evaluateRow(candidateState, validationCandidate, {
+        excludeRowIdx: candidateRowIdx,
+        getAtt: (s, c) => getAtt ? getAtt(s, c) : null,
+        getLabel: (s, c) => (getAttDisplayName ? getAttDisplayName(s, c) : null) || st.columnNames[c],
+      });
+      validation.corrections.forEach((correction) => {
+        if (Number.isInteger(correction.colIdx) && !isProtectedMergeColumn(st, correction.colIdx, getAtt)) {
+          candidate[correction.colIdx] = cloneMergeValue(validationCandidate[correction.colIdx]);
+        }
+      });
+      validation.errors.forEach((error) => {
+        if (Number.isInteger(error.colIdx)) {
+          const existing = errorsByColumn.get(error.colIdx) || [];
+          errorsByColumn.set(error.colIdx, [...existing, error.message]);
+        }
+      });
+      renderMergeValidationErrors(editPanel, errorsByColumn);
+      if (errorsByColumn.size > 0 || validation.hasErrors) {
+        const messages = [
+          ...Array.from(errorsByColumn.values()).flat(),
+          ...validation.errors.filter((error) => !Number.isInteger(error.colIdx)).map((error) => error.message),
+        ];
+        showToast(messages.filter(Boolean).join('\n') || t('relation.toast.merge_validation_failed'), 'error');
+        return;
+      }
+
+      const changes = st.columnNames.flatMap((name, colIdx) => {
+        if (mergeValuesEqual(originalTarget[colIdx], candidate[colIdx])) return [];
+        const label = (getAttDisplayName ? getAttDisplayName(st, colIdx) : null) || name;
+        return [`${label}: ${formatMergeValue(originalTarget[colIdx])} → ${formatMergeValue(candidate[colIdx])}`];
+      });
+      const mergedIds = removedAscending.map((idx) => getRowId(st, st.relation.items[idx]));
+      const confirmation = [
+        t('relation.multiops.merge_confirm_intro') || 'Confirmar a fusão das alterações seguintes:',
+        ...(changes.length ? changes.map((change) => `• ${change}`) : [`• ${t('relation.multiops.merge_no_field_changes') || 'Sem alterações de campos.'}`]),
+        `${t('relation.multiops.merge_remove_ids') || 'IDs dos registos a remover'}: ${mergedIds.map(formatMergeValue).join(', ')}`,
+      ].join('\n');
+
+      showConfirmDialog(confirmation, () => {
+        const originalRows = checkedIndices
+          .map((idx) => ({ idx, row: st.relation.items[idx] }))
+          .sort((a, b) => a.idx - b.idx);
+        const originalFiltered = [...getFilteredIndices(st)];
+        const originalSorted = [...getSortedIndices(st)];
+        const originalSelection = [...getSelectedRows(st)];
+
+        st.relation.items[targetRowIdx] = candidate;
+        removedAscending.slice().reverse().forEach((idx) => st.relation.items.splice(idx, 1));
+        getSelectedRows(st).clear();
+        setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
+        setSortedIndices(st, [...getFilteredIndices(st)]);
+        const mergedIntoId = getRowId(st, candidate);
+        logOperation(st, {
+          op: 'merge',
+          merged_count: removedAscending.length,
+          target_id: mergedIntoId,
+          merged_ids: mergedIds,
+          result: buildRowRecord(st, candidate),
+        });
+        renderTable(st);
+        outputRelationState(st);
+        showToast(t('relation.toast.merge_success'), 'success', 5000, {
+          actionLabel: t('relation.toast.undo'),
+          onAction: () => {
+            const currentTargetIdx = st.relation.items.indexOf(candidate);
+            if (currentTargetIdx >= 0) {
+              st.relation.items.splice(currentTargetIdx, 1, originalTarget);
+            } else {
+              st.relation.items.splice(Math.min(targetRowIdx, st.relation.items.length), 0, originalTarget);
+            }
+            originalRows.filter(({ idx }) => idx !== targetRowIdx).forEach(({ idx, row }) => {
+              st.relation.items.splice(Math.min(idx, st.relation.items.length), 0, row);
+            });
+            setFilteredIndices(st, originalFiltered);
+            setSortedIndices(st, originalSorted);
+            const selection = getSelectedRows(st);
+            selection.clear();
+            originalSelection.forEach((idx) => selection.add(idx));
+            logOperation(st, { op: 'undo_merge', target_id: mergedIntoId, restored_ids: mergedIds });
+            renderTable(st);
+            outputRelationState(st);
+          },
+        });
+        if (closeHandler) closeHandler();
+      });
     });
   }, 0);
 }
@@ -850,14 +1024,13 @@ export function showMergeDialog(st) {
  * @param {Object} st - Relation state object.
  * @param {number} rowIdx - Row index of the record displayed in the edit panel.
  */
-function injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx) {
-  const fields = panelDiv.querySelectorAll('.row-field');
+function injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx, mergeState) {
+  const fields = panelDiv.querySelectorAll('[data-field-col]');
   fields.forEach(field => {
-    const input = field.querySelector('[data-col]');
+    const colIdx = Number.parseInt(field.dataset.fieldCol, 10);
+    if (!Number.isInteger(colIdx) || isProtectedMergeColumn(st, colIdx, deps.getAtt)) return;
+    const input = resolveMergeEditor(field, colIdx);
     if (!input) return;
-    const colIdx = parseInt(input.dataset.col);
-    const type = st.columnTypes[colIdx];
-    if (type === 'id' || type === 'relation') return;
     field.classList.add('merge-field-row');
     const radioWrapper = document.createElement('div');
     radioWrapper.className = 'merge-radio-wrapper';
@@ -868,7 +1041,10 @@ function injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx) {
     radio.dataset.col = colIdx;
     radio.dataset.panel = '0';
     radio.dataset.rowIdx = rowIdx;
-    radio.checked = true;
+    radio.dataset.mergeSource = 'true';
+    radio.checked = mergeState?.radioSelections?.[colIdx] === undefined
+      ? true
+      : mergeState.radioSelections[colIdx] === rowIdx;
     radioWrapper.appendChild(radio);
     field.insertBefore(radioWrapper, field.firstChild);
   });
@@ -896,6 +1072,7 @@ function generateMergePanelContent(st, row, rowIdx, mergeState, panelIdx) {
     const type = st.columnTypes[colIdx];
     if (type === 'id') return;
     const value = row[colIdx];
+    const canSelect = !isProtectedMergeColumn(st, colIdx, deps.getAtt);
     html += `<div class="row-field row-field-${type} row-field-top-down merge-field-row">`;
     if (type === 'relation') {
       html += `<label class="row-field-label">${escapeHtml(name)}</label>`;
@@ -910,9 +1087,12 @@ function generateMergePanelContent(st, row, rowIdx, mergeState, panelIdx) {
         html += '<span class="null-value"></span>';
       }
     } else {
-      html += `<div class="merge-radio-wrapper">`;
-      html += `<input type="radio" class="merge-field-radio" name="merge-field-${colIdx}" data-col="${colIdx}" data-panel="${panelIdx}" data-row-idx="${rowIdx}">`;
-      html += `</div>`;
+      if (canSelect) {
+        html += `<div class="merge-radio-wrapper">`;
+        const checked = mergeState?.radioSelections?.[colIdx] === rowIdx;
+        html += `<input type="radio" class="merge-field-radio" name="merge-field-${colIdx}" data-merge-source="true" data-col="${colIdx}" data-panel="${panelIdx}" data-row-idx="${rowIdx}"${checked ? ' checked' : ''}>`;
+        html += `</div>`;
+      }
       html += `<label class="row-field-label">${escapeHtml(name)}</label>`;
       html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
     }
@@ -920,6 +1100,176 @@ function generateMergePanelContent(st, row, rowIdx, mergeState, panelIdx) {
   });
   html += '</div>';
   return html;
+}
+
+function getMergeCandidateRow(st, rowIdx, mergeState) {
+  if (!mergeState) return cloneMergeValue(st.relation.items[rowIdx]);
+  if (!mergeState.candidates) mergeState.candidates = new Map();
+  if (!mergeState.candidates.has(rowIdx)) {
+    mergeState.candidates.set(rowIdx, cloneMergeValue(st.relation.items[rowIdx]));
+  }
+  return mergeState.candidates.get(rowIdx);
+}
+
+function cloneMergeValue(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (value instanceof Date) return new Date(value.getTime());
+  if (value instanceof Map) {
+    const copy = new Map();
+    seen.set(value, copy);
+    value.forEach((v, k) => copy.set(cloneMergeValue(k, seen), cloneMergeValue(v, seen)));
+    return copy;
+  }
+  if (value instanceof Set) {
+    const copy = new Set();
+    seen.set(value, copy);
+    value.forEach((v) => copy.add(cloneMergeValue(v, seen)));
+    return copy;
+  }
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+  if (typeof Blob !== 'undefined' && value instanceof Blob) return value;
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return value.slice ? value.slice() : value;
+  // Keep browser-native values (File, Blob, DOM nodes, etc.) by reference. They
+  // are immutable payloads, not editable object graphs.
+  if (typeof Node !== 'undefined' && value instanceof Node) return value;
+  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
+  seen.set(value, copy);
+  Object.keys(value).forEach((key) => { copy[key] = cloneMergeValue(value[key], seen); });
+  return copy;
+}
+
+function getNestedRelationIdColumn(relation) {
+  const columns = relation && relation.columns;
+  if (Array.isArray(columns)) {
+    return columns.findIndex((col) =>
+      (Array.isArray(col) ? col[1] : col?.type) === 'id' ||
+      (Array.isArray(col) ? col[0] : col?.name) === 'id'
+    );
+  }
+  if (columns && typeof columns === 'object') {
+    return Object.keys(columns).findIndex((name) => {
+      const column = columns[name];
+      const kinds = column && (column.attribute_kind || column.kind || column.type);
+      return name === 'id' || kinds === 'id' || (Array.isArray(kinds) && kinds.includes('id'));
+    });
+  }
+  return -1;
+}
+
+function mergeValuesEqual(a, b, seen = new WeakMap()) {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (a instanceof Date || b instanceof Date) return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  let paired = seen.get(a);
+  if (paired === b) return true;
+  if (paired) return false;
+  seen.set(a, b);
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return aKeys.length === bKeys.length &&
+    aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && mergeValuesEqual(a[key], b[key], seen));
+}
+
+function formatMergeValue(value) {
+  if (value === null || value === undefined) return '∅';
+  if (typeof value === 'object') {
+    try { return JSON.stringify(value); } catch (_) { return '[objeto]'; }
+  }
+  return String(value);
+}
+
+function containsNonFiniteNumber(value, seen = new WeakSet()) {
+  if (typeof value === 'number') return !Number.isFinite(value);
+  if (!value || typeof value !== 'object') return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  return Object.keys(value).some((key) => containsNonFiniteNumber(value[key], seen));
+}
+
+function isProtectedMergeColumn(st, colIdx, getAtt) {
+  const type = st.columnTypes[colIdx];
+  const att = getAtt ? getAtt(st, colIdx) : null;
+  if (type === 'id' || type === 'lookup' || type === 'derived' || isAuditAtt(att)) return true;
+  if (att && (att.readonly || att.derived || att.formula || att.expression || att.unique_in_relation)) return true;
+  if (att && Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived')) return true;
+  const candidateKeys = st.relation?.rel_options?.unique_candidate_keys || [];
+  return candidateKeys.some((group) => Array.isArray(group) && group.includes(st.columnNames[colIdx]));
+}
+
+function markMergeEditors(panelDiv) {
+  panelDiv.querySelectorAll('[data-field-col]').forEach((field) => {
+    const colIdx = Number.parseInt(field.dataset.fieldCol, 10);
+    if (!Number.isInteger(colIdx)) return;
+    field.querySelectorAll(`[data-col="${colIdx}"]`).forEach((element) => {
+      if (element.matches('.merge-field-radio, .merge-rel-check') ||
+          element.closest('[data-field-col]') !== field) return;
+      element.dataset.mergeEditor = 'true';
+    });
+  });
+}
+
+function resolveMergeEditor(container, colIdx) {
+  if (!container) return null;
+  const matches = [...container.querySelectorAll(`[data-merge-editor="true"][data-col="${colIdx}"]`)];
+  return matches.find((element) => element.matches('input,select,textarea')) ||
+    matches.find((element) => element.matches('.number-input-wrapper,.credit-card-form,.bank-account-form,.regex-form,.code-editor-form,.guid-edit-wrapper,.ulid-edit-wrapper,.fid-edit-wrapper,.isbn-input-wrapper,.multi-value-editor,.i18n-editor,.object-editor,.bundle-editor,.calendar-date-editor')) ||
+    matches[0] || null;
+}
+
+function readMergeEditorValueFromDom(container, st, row, colIdx) {
+  const type = st.columnTypes[colIdx];
+  const editor = resolveMergeEditor(container, colIdx);
+  if (!editor) return { value: row[colIdx] };
+  const control = editor.matches('input,select,textarea') ? editor :
+    editor.querySelector('input:not([type="radio"]),select,textarea');
+  if (type === 'boolean') return { value: control ? !!control.checked : row[colIdx] };
+  if (type === 'number') {
+    const raw = control ? control.value : '';
+    if (!raw.trim()) return { value: null };
+    const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
+    const cfg = deps.getNumberConfig ? deps.getNumberConfig(att) : {};
+    const parsed = deps.parseNumberInput ? deps.parseNumberInput(raw, cfg) : { input: raw, value: Number(raw), error: null };
+    return parsed.value === null ? { error: parsed.errorMessage || tMergeNumberError() } : { value: parsed };
+  }
+  if (type === 'int' || type === 'float' || type === 'range') {
+    const range = container.querySelector(`.range-number[data-merge-editor="true"][data-col="${colIdx}"]`);
+    const raw = range ? range.value : control?.value;
+    if (raw === '' || raw === null || raw === undefined) return { value: null };
+    const n = Number(raw);
+    if (!Number.isFinite(n) || (type === 'int' && !Number.isInteger(n))) return { error: tMergeNumberError() };
+    return { value: n };
+  }
+  if (type === 'radio') {
+    const selected = editor.querySelector('input[type="radio"]:checked');
+    return { value: selected ? selected.value : null };
+  }
+  if (control) return { value: control.value };
+  return { value: row[colIdx] };
+}
+
+function tMergeNumberError() {
+  return (deps.t && deps.t('relation.fieldval.number_invalid')) || 'Valor numérico inválido.';
+}
+
+function renderMergeValidationErrors(panel, errorsByColumn) {
+  panel.querySelectorAll('.merge-field-validation').forEach((element) => element.remove());
+  panel.querySelectorAll('.merge-field-invalid').forEach((field) => field.classList.remove('merge-field-invalid'));
+  errorsByColumn.forEach((messages, colIdx) => {
+    const field = panel.querySelector(`[data-field-col="${colIdx}"]`);
+    if (!field) return;
+    const block = document.createElement('div');
+    block.className = 'row-field-validation merge-field-validation';
+    (Array.isArray(messages) ? messages : [messages]).filter(Boolean).forEach((message) => {
+      const item = document.createElement('div');
+      item.className = 'row-field-validation-item row-field-validation-item-error';
+      item.textContent = message;
+      block.appendChild(item);
+    });
+    field.classList.add('merge-field-invalid');
+    field.appendChild(block);
+  });
 }
 
 /**

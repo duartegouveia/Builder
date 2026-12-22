@@ -411,6 +411,91 @@ export function readLiveFieldValue(container, st, colIdx, rowIdx) {
 }
 
 /**
+ * Reads one merge destination editor without ever matching the source-choice
+ * radios. Complex widgets that mutate their isolated row return that typed
+ * value directly; scalar widgets are parsed using the same rules as save.
+ *
+ * @returns {{value:*}|{error:string}} A typed value, or a blocking parse error.
+ */
+export function readMergeFieldValue(container, st, row, colIdx) {
+  const type = st.columnTypes ? st.columnTypes[colIdx] : null;
+  const att = getAtt(st, colIdx);
+  const selector = `[data-merge-editor="true"][data-col="${colIdx}"]`;
+  const nodes = [...container.querySelectorAll(selector)];
+  const find = (className) => nodes.find((node) => node.matches(className)) ||
+    container.querySelector(`${className}[data-merge-editor="true"][data-col="${colIdx}"]`);
+
+  if (type === 'credit_card') {
+    const form = find('.credit-card-form') || find('.credit-card-edit-wrapper');
+    return { value: form?._getCreditCardValue ? form._getCreditCardValue() : row[colIdx] };
+  }
+  if (type === 'bank_account') {
+    const form = find('.bank-account-form') || find('.bank-account-edit-wrapper');
+    return { value: form?._getBankAccountValue ? form._getBankAccountValue() : row[colIdx] };
+  }
+  if (type === 'regular_expression') {
+    const form = find('.regex-form') || find('.regex-edit-wrapper');
+    return { value: form?._getRegexValue ? form._getRegexValue() : row[colIdx] };
+  }
+  if (type === 'code') {
+    const form = find('.code-editor-form') || find('.code-edit-wrapper');
+    return { value: form?._getCodeValue ? form._getCodeValue() : row[colIdx] };
+  }
+  if (type === 'isbn') {
+    const input = nodes.find((node) => node.matches('input')) ||
+      find('.isbn-input-wrapper')?.querySelector('input');
+    return { value: input ? (input.value.replace(/[-\s]/g, '') || null) : row[colIdx] };
+  }
+  if (type === 'guid' || type === 'ulid' || type === 'fid') {
+    const wrapperClass = type === 'guid' ? '.guid-edit-wrapper' : type === 'ulid' ? '.ulid-edit-wrapper' : '.fid-edit-wrapper';
+    const wrapper = find(wrapperClass);
+    const input = wrapper?.querySelector('input');
+    const accessor = type === 'guid' ? '_getGuidValue' : type === 'ulid' ? '_getUlidValue' : '_getFidValue';
+    return { value: wrapper && typeof wrapper[accessor] === 'function' ? wrapper[accessor]() : input ? input.value : row[colIdx] };
+  }
+  if (type === 'relation' || type === 'pointer' || type === 'file' ||
+      type === 'i18n' || type === 'object' || type === 'bundle' ||
+      type === 'set' || type === 'bag' || type === 'tuple' ||
+      isMultiBehavior(type, att) || type === 'date' || type === 'datetime' || type === 'time') {
+    return { value: row[colIdx] };
+  }
+
+  const editor = nodes.find((node) => node.matches('input,select,textarea')) ||
+    nodes.find((node) => node.matches('.range-edit-wrapper,.number-input-wrapper,.relation-radio-group')) ||
+    nodes[0];
+  if (!editor) return { value: row[colIdx] };
+  const control = editor.matches('input,select,textarea')
+    ? editor
+    : editor.querySelector('input:not([type="radio"]),select,textarea') || editor;
+
+  if (type === 'boolean') return { value: !!control.checked };
+  if (type === 'radio') {
+    const checked = editor.querySelector('input[type="radio"]:checked');
+    return { value: checked ? checked.value : null };
+  }
+  if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+    const raw = control.value;
+    if (!String(raw ?? '').trim()) return { value: null };
+    const cfg = getNumberConfig(att);
+    const parsed = parseNumberInput(raw, cfg);
+    if (parsed.value === null) return { error: formatValidationError('value_parse_error', cfg) };
+    return { value: parsed };
+  }
+  if (type === 'int' || type === 'float' || type === 'range') {
+    const rangeNumber = nodes.find((node) => node.matches('.range-number')) ||
+      container.querySelector(`.range-number[data-merge-editor="true"][data-col="${colIdx}"]`);
+    const raw = rangeNumber ? rangeNumber.value : control.value;
+    if (raw === '' || raw === null || raw === undefined) return { value: null };
+    const value = Number(raw);
+    if (!Number.isFinite(value) || (type === 'int' && !Number.isInteger(value))) {
+      return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+    }
+    return { value };
+  }
+  return { value: control.value };
+}
+
+/**
  * @function buildLiveRow
  * @description Builds a row snapshot from the current form values for the
  * simple, readable column types, falling back to `baseRow` for complex types.
@@ -1973,6 +2058,26 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
   initMultiKindSelectors(container, st, row, { getAtt, createEditInputHtml, initRelationFieldsInContainer });
   initCollectionEditors(container, st, row);
   initSpecialKindEditorsInContainer(container, st, row, mode);
+  initContainerInteractions(container);
+}
+
+/**
+ * Initializes every editor type used by the merge destination. The destination
+ * row passed here is an isolated candidate, so existing widgets can keep their
+ * normal typed mutation/accessor behavior without touching stored records.
+ */
+export function initMergeEditorsInContainer(container, st, row) {
+  initMultiInputsInContainer(container, st, row, 'multi_merge');
+  initI18nEditorsInContainer(container, st, row, 'multi_merge');
+  initObjectEditorsInContainer(container, st, row, 'multi_merge');
+  initBundleEditorsInContainer(container, st, row, 'multi_merge');
+  initCalendarDateEditorsInContainer(container, st, row, 'multi_merge');
+  initNumberEditorsInContainer(container, st, row, 'multi_merge');
+  initColorEditorsInContainer(container);
+  initAccordionSelectsInContainer(container, st);
+  initMultiKindSelectors(container, st, row, { getAtt, createEditInputHtml, initRelationFieldsInContainer });
+  initCollectionEditors(container, st, row);
+  initSpecialKindEditorsInContainer(container, st, row, 'multi_merge');
   initContainerInteractions(container);
 }
 

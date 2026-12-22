@@ -56,11 +56,11 @@ function sameIdentitySequence(a, b) {
   return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
 }
 
-function remapSelectedRows(st, selectedIdentities) {
-  const wanted = new Set(selectedIdentities);
+function remapSelectedRows(st, selectedRowsOrIdentities) {
+  const wanted = new Set(selectedRowsOrIdentities);
   const next = new Set();
   st.relation.items.forEach((row, index) => {
-    if (wanted.has(rowIdentity(st, row))) next.add(index);
+    if (wanted.has(row) || wanted.has(rowIdentity(st, row))) next.add(index);
   });
   setSelectedRows(st, next);
 }
