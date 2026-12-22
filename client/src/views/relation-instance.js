@@ -697,12 +697,16 @@ export function initRelationInstance(container, relationData, options = {}) {
         <div class="saved-views-list"></div>
         <div class="saved-form">
           <div class="saved-section-label" data-i18n="relation.saved.save_new_label">${t('relation.saved.save_new_label')}</div>
+          <div class="saved-components">
+            ${['format', 'records', 'log'].map((key, i) => `
+              <label><input type="checkbox" class="saved-chk-${key}" ${i === 0 ? 'checked' : ''}>
+                <span><strong>${t(['relation.saved.type_format','relation.saved.type_records','relation.saved.type_log'][i])}</strong>
+                <small>${t(['relation.saved.format_hint','relation.saved.records_hint','relation.saved.log_hint'][i])}</small></span>
+              </label>`).join('')}
+          </div>
           <div class="saved-form-row">
             <input type="text" class="saved-name-input saved-name-input-sm" placeholder="${t('relation.saved.name_placeholder')}" maxlength="80" />
-            <label class="saved-checkbox-label"><input type="checkbox" class="saved-chk-records" checked /> ${t('relation.saved.type_records')}</label>
-            <label class="saved-checkbox-label"><input type="checkbox" class="saved-chk-format" checked /> ${t('relation.saved.type_format')}</label>
-            <label class="saved-checkbox-label"><input type="checkbox" class="saved-chk-log" checked /> ${t('relation.saved.type_log')}</label>
-            <select class="saved-scope-select">
+            <select class="saved-scope-select" aria-label="${t('relation.export.scope')}">
               <option value="you">${t('relation.saved.scope_you')}</option>
               <option value="everyone">${t('relation.saved.scope_everyone')}</option>
             </select>
@@ -711,6 +715,7 @@ export function initRelationInstance(container, relationData, options = {}) {
               ${t('relation.saved.save_btn')}
             </button>
           </div>
+          <p class="saved-limits" data-i18n="relation.saved.limits">${t('relation.saved.limits')}</p>
         </div>
       </div>
     </div>

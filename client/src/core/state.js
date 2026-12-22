@@ -109,11 +109,10 @@ export function deserializeFilters(filters) {
  * @note `groupedData` is explicitly set to `null` and indices to `[]` because
  *   these are recomputed on every render cycle. This prevents stale computed
  *   data from being persisted and loaded into a future session.
- * @note Uses shallow spread — nested objects within uiState (e.g., pivotConfig,
- *   binning) are shared by reference, not deep-cloned.
+ * Nested options belong to the snapshot, never to the live view.
  */
 export function serializeUiState(uiState) {
-  return {
+  return structuredClone({
     ...uiState,
     selectedRows: uiState.selectedRows instanceof Set ? Array.from(uiState.selectedRows) : uiState.selectedRows,
     expandedGroups: uiState.expandedGroups instanceof Set ? Array.from(uiState.expandedGroups) : uiState.expandedGroups,
@@ -122,7 +121,7 @@ export function serializeUiState(uiState) {
     groupedData: null,
     filteredIndices: [],
     sortedIndices: []
-  };
+  });
 }
 
 /**
@@ -138,16 +137,16 @@ export function serializeUiState(uiState) {
  *   `new Set([])` to avoid errors from corrupted or legacy persisted state.
  */
 export function deserializeUiState(uiState) {
-  return {
+  return structuredClone({
     ...uiState,
-    selectedRows: new Set(Array.isArray(uiState.selectedRows) ? uiState.selectedRows : []),
-    expandedGroups: new Set(Array.isArray(uiState.expandedGroups) ? uiState.expandedGroups : []),
-    selectedColumns: new Set(Array.isArray(uiState.selectedColumns) ? uiState.selectedColumns : []),
+    selectedRows: new Set(Array.isArray(uiState.selectedRows) || uiState.selectedRows instanceof Set ? uiState.selectedRows : []),
+    expandedGroups: new Set(Array.isArray(uiState.expandedGroups) || uiState.expandedGroups instanceof Set ? uiState.expandedGroups : []),
+    selectedColumns: new Set(Array.isArray(uiState.selectedColumns) || uiState.selectedColumns instanceof Set ? uiState.selectedColumns : []),
     filters: deserializeFilters(uiState.filters),
     groupedData: null,
     filteredIndices: [],
     sortedIndices: []
-  };
+  });
 }
 
 /**
@@ -193,6 +192,12 @@ export function initializeUiState(relation) {
   if (relation.rel_options.groupByColumns && relation.rel_options.groupByColumns.length > 0 && (!relation.rel_options.uiState.groupByColumns || relation.rel_options.uiState.groupByColumns.length === 0)) {
     relation.rel_options.uiState.groupByColumns = relation.rel_options.groupByColumns;
   }
+  for (const key of ['ssFormats', 'ssRowHeights']) {
+    if (relation.rel_options[key] && !Object.keys(relation.rel_options.uiState[key] || {}).length) {
+      relation.rel_options.uiState[key] = relation.rel_options[key];
+    }
+  }
+  relation.rel_options.uiState = structuredClone(relation.rel_options.uiState);
   return relation;
 }
 
@@ -269,7 +274,7 @@ export function createRelationState() {
     columnTypes: [],
     columnAtts: [],
     options: {},
-    rel_options: { ...DEFAULT_REL_OPTIONS, uiState: deserializeUiState({ ...DEFAULT_UI_STATE }) },
+    rel_options: { ...DEFAULT_REL_OPTIONS, savedSearches: [], uiState: deserializeUiState({ ...DEFAULT_UI_STATE }) },
     cardsResizeObserver: null,
     columnDependencies: {}
   };
@@ -743,10 +748,17 @@ export function setShowAllDescendants(st, value) {
 export function saveCurrentViewAsDefault(st) {
   const ui = getUiState(st);
   const fields = ['sortCriteria', 'filters', 'formatting', 'groupByColumns', 'columns_visible', 'ssFormats', 'ssRowHeights'];
+  if (st.relation) st.relation.rel_options ??= {};
   for (const f of fields) {
-    const value = ui[f];
-    if (st.rel_options) st.rel_options[f] = value;
-    if (st.relation && st.relation.rel_options) st.relation.rel_options[f] = value;
+    st.rel_options[f] = structuredClone(ui[f]);
+    if (st.relation) {
+      const value = f === 'filters' ? serializeFilters(ui[f]) : ui[f];
+      st.relation.rel_options[f] = structuredClone(value);
+      // A relation reopened in memory may already have a previous seed.
+      if (st.relation.rel_options.uiState && st.relation.rel_options.uiState !== ui) {
+        st.relation.rel_options.uiState[f] = structuredClone(value);
+      }
+    }
   }
 }
 

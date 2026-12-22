@@ -1,8 +1,10 @@
 import { ownedElement } from './view-scope.js';
 import { state, serializeUiState, deserializeUiState, getUiState, setCurrentView } from '../core/state.js';
-import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
+import { components, snapshotSchema, previewSavedSnapshot, revision } from './saved-preview.js';
+import { DEFAULT_UI_STATE, DEFAULT_REL_OPTIONS } from '../core/constants.js';
 
 let _deps = {};
+const initialized = new WeakMap();
 
 /**
  * Sets the external dependency functions used by this module.
@@ -142,6 +144,11 @@ export function initSavedView(st = state) {
   if (!panel) return;
 
   if (!st.relation.saved) st.relation.saved = [];
+  if (initialized.get(panel) === st) {
+    renderSavedViewsList(st);
+    return;
+  }
+  initialized.set(panel, st);
 
   const nameInput = panel.querySelector('.saved-name-input');
   const chkFormat = panel.querySelector('.saved-chk-format');
@@ -151,7 +158,7 @@ export function initSavedView(st = state) {
   const saveBtn = panel.querySelector('.btn-save-view');
 
   const updateSaveBtnState = () => {
-    const anyChecked = (chkFormat && chkFormat.checked) || (chkRecords && chkRecords.checked) || (chkLog && chkLog.checked);
+    const anyChecked = (chkFormat?.checked ?? true) || (chkRecords && chkRecords.checked) || (chkLog && chkLog.checked);
     const hasName = nameInput && nameInput.value.trim().length > 0;
     const canSave = anyChecked && hasName;
     const btn = panel.querySelector('.btn-save-view');
@@ -178,13 +185,13 @@ export function initSavedView(st = state) {
         return;
       }
       const includeFormat = chkFormat ? chkFormat.checked : true;
-      const includeRecords = chkRecords ? chkRecords.checked : true;
-      const includeLog = chkLog ? chkLog.checked : true;
+      const includeRecords = !!chkRecords?.checked;
+      const includeLog = !!chkLog?.checked;
       if (!includeFormat && !includeRecords && !includeLog) {
         if (_deps.showToast) _deps.showToast(t('relation.saved.select_at_least_one'), 'warning');
         return;
       }
-      const scope = scopeSelect.value;
+      const scope = scopeSelect?.value || 'you';
       const currentUser = window.currentUser || '';
       const matchesIdentity = (s) => {
         if (s.name !== name) return false;
@@ -198,7 +205,6 @@ export function initSavedView(st = state) {
       if (exists) {
         if (!confirm(tf('relation.saved.view_exists_confirm', {name: name}))) return;
         priorCreatedBy = exists.createdBy || '';
-        st.relation.saved = st.relation.saved.filter(s => !matchesIdentity(s));
       }
       const includes = { format: includeFormat, records: includeRecords, log: includeLog };
       const snapshot = createSavedSnapshotMulti(st, includes);
@@ -217,11 +223,14 @@ export function initSavedView(st = state) {
         data: JSON.stringify(snapshot)
       };
       if (scope === 'you') entry.user = currentUser;
+      if (exists) st.relation.saved = st.relation.saved.filter(s => !matchesIdentity(s));
       st.relation.saved.push(entry);
       nameInput.value = '';
       const savedScope = (scope === 'you') ? 'you' : 'everyone';
       const matchingRadio = panel.querySelector(`.saved-scope-radio[value="${savedScope}"]`);
       if (matchingRadio) matchingRadio.checked = true;
+      const searches = panel.querySelector('.saved-kind-radio[value="searches"]');
+      if (searches?.checked) panel.querySelector('.saved-kind-radio[value="views"]').checked = true;
       persistSavedFilters(st, panel);
       renderSavedViewsList(st);
       updateSaveBtnState();
@@ -257,76 +266,12 @@ export function initSavedView(st = state) {
   });
 }
 
-/**
- * Creates a saved snapshot of the current relation state based on a legacy `type` flag.
- * Superseded by `createSavedSnapshotMulti` but retained for backward compatibility with older saved views.
- *
- * Type-based snapshot creation (deprecated approach):
- * - 'format': Captures column definitions and UI layout (widths, sort order, visibility)
- * - 'records': Captures the items array (all rows)
- * - 'both': Captures both format and records
- * - 'log': Captures the operation audit log
- * 
- * Serialization strategy:
- * - UI state is serialized via serializeUiState() for JSON compatibility
- * - Columns and items are deep-cloned via JSON.parse(JSON.stringify()) to prevent mutations
- * - Log entries are deep-cloned similarly
- * 
- * Pattern note: This function uses the same deep-clone approach as createSavedSnapshotMulti,
- * ensuring snapshot isolation from the live state.
- *
- * @param {Object} st - Relation state object containing relation, rel_options properties.
- * @param {string} type - One of 'format', 'records', 'both', 'log'.
- * @returns {Object} Snapshot object with optional `uiState`, `columns`, `items`, `log` properties.
- */
 export function createSavedSnapshot(st, type) {
-  const snapshot = {};
-  if (type === 'format' || type === 'both') {
-    snapshot.uiState = serializeUiState(getUiState(st));
-    snapshot.columns = deepClone(st.relation.columns);
-  }
-  if (type === 'records' || type === 'both') {
-    snapshot.items = deepClone(st.relation.items);
-  }
-  if (type === 'log') {
-    snapshot.log = deepClone(st.relation.log || []);
-  }
-  return snapshot;
+  return createSavedSnapshotMulti(st, components({ type }));
 }
 
-/**
- * Creates a saved snapshot using an explicit includes map, allowing any combination
- * of format, records, and log to be captured independently.
- * 
- * Modern approach to snapshot creation with explicit boolean flags for each component:
- * - includes.format: Save UI layout (columns, widths, sort, selection) + column definitions (kind, config, validation)
- * - includes.records: Save all table rows/items
- * - includes.log: Save operation history/audit trail
- *
- * Deep cloning strategy:
- * - Uses `JSON.parse(JSON.stringify(...))` for format safety and mutation prevention
- * - All components are independently optional — any combination of flags can be true
- * - Snapshot data is isolated from live state — mutations to snapshot won't affect original
- * - If log is missing in state, defaults to empty array `[]`
- *
- * Usage pattern:
- * ```
- * const includes = { format: true, records: true, log: false };
- * const snapshot = createSavedSnapshotMulti(st, includes);
- * const entry = {
- *   name: 'My View',
- *   data: JSON.stringify(snapshot),
- *   includes: includes,
- *   ...
- * };
- * ```
- *
- * @param {Object} st - Relation state object containing relation, rel_options, columnNames.
- * @param {Object} includes - Object with boolean flags: `{ format?: bool, records?: bool, log?: bool }`.
- * @returns {Object} Snapshot object with optional `uiState`, `columns`, `items`, `log` properties (only included if their flags are true).
- */
 export function createSavedSnapshotMulti(st, includes) {
-  const snapshot = {};
+  const snapshot = { schema: snapshotSchema(st.relation) };
   if (includes.format) {
     snapshot.uiState = serializeUiState(getUiState(st));
     snapshot.columns = deepClone(st.relation.columns);
@@ -350,116 +295,162 @@ export function createSavedSnapshotMulti(st, includes) {
 export function computeSnapshotMeta(snapshot) {
   return {
     rowCount: snapshot && snapshot.items ? snapshot.items.length : 0,
-    colCount: snapshot && snapshot.columns ? Object.keys(snapshot.columns).length : 0,
+    colCount: snapshot?.columns ? Object.keys(snapshot.columns).length : snapshot?.schema?.columns.length ?? 0,
     logCount: snapshot && snapshot.log ? snapshot.log.length : 0
   };
 }
 
-/**
- * Restores a previously saved snapshot into the current relation state.
- *
- * State mutation pattern: This function directly mutates `st` in place. It does NOT create a new
- * state object — it replaces properties of the existing state. This allows the UI to react to changes
- * through the existing reactive bindings.
- *
- * Backward compatibility:
- * - Handles both legacy `type`-based entries (format/records/both/log/all) and modern `includes`-based entries
- * - `includes` takes precedence if present; fallback to `type` field for older saved snapshots
- * - Both approaches are treated identically in the restoration logic
- * 
- * Restoration flow:
- * 1. Parse the serialized snapshot JSON from savedEntry.data
- * 2. Determine which components to restore (format, records, log) based on includes flags OR legacy type
- * 3. If restoring format:
- *    - Deserialize UI state (layout, column widths, sort order, selections)
- *    - Deep-clone columns back into st.relation.columns
- *    - Rebuild st.columnNames and st.columnTypes from the restored columns
- * 4. If restoring records:
- *    - Deep-clone items array back into st.relation.items
- * 5. If restoring log:
- *    - Deep-clone log array back into st.relation.log
- *    - Display toast showing operation count
- * 6. Re-apply active filters and sorting to the restored data (via _deps.applyFilters/applySorting)
- * 7. Determine appropriate view:
- *    - Prefer 'table' if available in general_view_options
- *    - Fall back to 'cards' if table unavailable
- *    - Fall back to first available view option
- *    - Default to 'table' if no options found
- * 8. Switch view and update view tab active states
- *
- * Caveats & issues:
- * - Column order depends on Object.keys iteration order. In practice, modern JS preserves insertion order.
- * - columnNames and columnTypes are rebuilt as arrays, losing any map structure if present.
- * - Large snapshots (millions of rows) will cause noticeable pause during JSON.parse + object assignment.
- * - No validation that snapshot data is well-formed — JSON.parse will throw if corrupted.
- * - Toast messages use hardcoded locale (e.g., 'pt-PT' in date formatting), not the current language setting.
- *
- * @param {Object} st - Relation state object to restore into (mutated in place).
- * @param {Object} savedEntry - Saved entry object with properties:
- *   - data: string (JSON-serialized snapshot)
- *   - type: string (legacy field: 'format', 'records', 'both', 'log', 'all')
- *   - includes: object (modern field: { format?: bool, records?: bool, log?: bool })
- * @returns {void}
- */
-export function restoreSavedSnapshot(st, savedEntry) {
-  const snapshot = JSON.parse(savedEntry.data);
-  const type = savedEntry.type;
-  const inc = savedEntry.includes || {};
-  const restoreFormat = inc.format || type === 'format' || type === 'both' || type === 'all';
-  const restoreRecords = inc.records || type === 'records' || type === 'both' || type === 'all';
-  const restoreLog = inc.log || type === 'log' || type === 'all';
+// Only one in-memory undo per relation. Never include it in JSON or offline data.
+const undoByRelation = new WeakMap();
 
-  if (restoreFormat) {
-    if (snapshot.uiState) {
-      st.rel_options.uiState = deserializeUiState(snapshot.uiState);
-    }
-    if (snapshot.columns) {
-      st.relation.columns = deepClone(snapshot.columns);
-      st.columnNames = Object.keys(st.relation.columns);
-      st.columnTypes = Object.values(st.relation.columns);
-    }
-  }
-  if (restoreRecords) {
-    if (snapshot.items) {
-      st.relation.items = deepClone(snapshot.items);
-    }
-  }
-  if (restoreLog) {
-    if (snapshot.log) {
-      st.relation.log = deepClone(snapshot.log);
-      if (_deps.showToast) _deps.showToast(tf('relation.toast.log_restored', {count: snapshot.log.length}), 'info');
-    }
-  }
+function refresh(st) {
+  _deps.applyFilters?.(st);
+  _deps.applySorting?.(st);
+  const views = (st.rel_options.general_view_options || DEFAULT_REL_OPTIONS.general_view_options).map(v => v.toLowerCase());
+  const target = ['table', 'cards', 'spreadsheet'].find(v => views.includes(v)) || views[0] || 'table';
+  if (!st.container) return _deps.switchView?.(target);
+  const input = st.container.querySelector('.quick-search-input');
+  if (input) input.value = st.rel_options.uiState?.quickSearchText || '';
+  setCurrentView(st, target);
+  _deps.switchViewForInstance?.(st, target);
+  st.container.querySelectorAll('.view-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === target));
+}
 
-  // Snapshot semantics: "records" views replace the live data with a point-in-time
-  // copy that can be stale, so warn explicitly; "format-only" views simply re-apply
-  // layout/formatting to whatever data is currently loaded.
-  if (_deps.showToast) {
-    if (restoreRecords && snapshot.items) {
-      const d = new Date(savedEntry.datetime);
-      const when = isNaN(d.getTime()) ? '' : d.toLocaleString(getUserLocale());
-      _deps.showToast(tf('relation.toast.records_snapshot_restored', {when}), 'warning');
-    } else if (restoreFormat && !restoreRecords) {
-      _deps.showToast(t('relation.toast.format_restored'), 'info');
+function applyParts(st, inc, data) {
+  const previous = { items: st.relation.items, log: st.relation.log, uiState: st.rel_options.uiState };
+  try {
+    if (inc.format) st.rel_options.uiState = deserializeUiState({ ...DEFAULT_UI_STATE, ...data.uiState });
+    if (inc.records) st.relation.items = structuredClone(data.items);
+    if (inc.log) st.relation.log = structuredClone(data.log);
+    refresh(st);
+    return true;
+  } catch (err) {
+    if (inc.records) st.relation.items = previous.items;
+    if (inc.log) st.relation.log = previous.log;
+    st.rel_options.uiState = previous.uiState;
+    console.error(err);
+    return false;
+  }
+}
+
+export function undoSavedSnapshot(st) {
+  const undo = undoByRelation.get(st.relation);
+  if (!undo || undo.owner !== st || undo.user !== window.currentUser || revision(st, undo.inc) !== undo.revision) {
+    _deps.showToast?.(t('relation.saved.stale'), 'warning');
+    return false;
+  }
+  if (!applyParts(st, undo.inc, undo.data)) {
+    _deps.showToast?.(t('relation.saved.invalid'), 'error');
+    return false;
+  }
+  undoByRelation.delete(st.relation);
+  undo.banner?.remove();
+  return true;
+}
+
+function showUndo(st, undo) {
+  const host = st.container?.querySelector('.view-tabs') || st.container?.querySelector('.saved-panel');
+  if (!host) return;
+  const banner = document.createElement('div');
+  banner.className = 'saved-undo';
+  banner.setAttribute('role', 'status');
+  banner.textContent = t('relation.saved.undo_hint');
+  const button = document.createElement('button');
+  button.className = 'btn btn-outline btn-sm';
+  button.textContent = t('relation.saved.undo');
+  button.onclick = () => {
+    if (!undoSavedSnapshot(st)) banner.remove();
+  };
+  banner.append(button);
+  host.after(banner);
+  undo.banner = banner;
+}
+
+/** Commit a confirmed restore, rechecking the entry and live state before writing. */
+export function restoreSavedSnapshot(st, entry, expected) {
+  const plan = previewSavedSnapshot(st, entry);
+  if (plan.error) return plan.error;
+  if (expected && (expected.relation !== st.relation || expected.revision !== plan.revision ||
+      expected.entry !== JSON.stringify(entry) || expected.user !== window.currentUser ||
+      !st.relation.saved?.includes(entry))) return 'relation.saved.stale';
+  const { inc, data } = plan;
+  const undo = { owner: st, user: window.currentUser, inc: { ...inc }, data: createSavedSnapshotMulti(st, inc) };
+  if (!applyParts(st, inc, data)) return 'relation.saved.invalid';
+  undo.revision = revision(st, inc);
+  undoByRelation.get(st.relation)?.banner?.remove();
+  undoByRelation.set(st.relation, undo);
+  showUndo(st, undo);
+  if (inc.format && !inc.records) _deps.showToast?.(t('relation.toast.format_restored'), 'info');
+  if (inc.log) _deps.showToast?.(tf('relation.toast.log_restored', { count: data.log.length }), 'info');
+  return null;
+}
+
+function labels(inc) {
+  return [inc.format && t('relation.saved.type_format'), inc.records && t('relation.saved.type_records'),
+    inc.log && t('relation.saved.type_log')].filter(Boolean).join(' + ');
+}
+
+function timestamp(datetime) {
+  const date = new Date(datetime || '');
+  if (!Number.isFinite(date.getTime())) return t('relation.saved.unknown');
+  const seconds = (date.getTime() - Date.now()) / 1000;
+  const [unit, size] = [['day',86400], ['hour',3600], ['minute',60], ['second',1]].find(([,n]) => Math.abs(seconds) >= n) || ['second',1];
+  const age = new Intl.RelativeTimeFormat(getUserLocale(), { numeric: 'auto' }).format(Math.trunc(seconds / size), unit);
+  return `${date.toLocaleString(getUserLocale())} · ${age}`;
+}
+
+function showPreview(st, entry) {
+  const plan = previewSavedSnapshot(st, entry);
+  const expected = { revision: plan.revision, relation: st.relation, entry: JSON.stringify(entry), user: window.currentUser };
+  const dialog = document.createElement('dialog');
+  dialog.className = 'saved-preview';
+  dialog.setAttribute('aria-label', t('relation.saved.review'));
+  function line(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    dialog.append(node);
+    return node;
+  }
+  const close = line('button', '×');
+  close.className = 'btn-close-detail-panel';
+  close.setAttribute('aria-label', t('relation.common.close'));
+  line('h2', t('relation.saved.review'));
+  line('strong', `${plan.current.relation || '—'} · ${entry.name}`);
+  line('p', timestamp(entry.datetime));
+  line('p', `${t('relation.saved.replace')}: ${labels(plan.inc)}`);
+  line('p', `${t('relation.saved.schema')}: ${plan.current.version} → ${plan.version ?? t('relation.saved.unknown')}`);
+  if (plan.after !== undefined) {
+    line('strong', `${t('relation.saved.type_records')}: ${plan.before} → ${plan.after}`);
+    if (plan.diff) {
+      line('p', `${t('relation.saved.restore_ids')}: ${plan.diff.restore.join(', ') || '—'}`);
+      line('p', `${t('relation.saved.change_ids')}: ${plan.diff.change.join(', ') || '—'}`);
+      line('p', `${t('relation.saved.remove_ids')}: ${plan.diff.remove.join(', ') || '—'}`);
     }
   }
-
-  const itemCount = (st.relation.items || []).length;
-  if (_deps.applyFilters) _deps.applyFilters(st);
-  if (_deps.applySorting) _deps.applySorting(st);
-  const viewOpts = st.rel_options.general_view_options || DEFAULT_REL_OPTIONS.general_view_options;
-  const hasTable = viewOpts.some(v => v.toLowerCase() === 'table');
-  const hasCards = viewOpts.some(v => v.toLowerCase() === 'cards');
-  const targetView = hasTable ? 'table' : hasCards ? 'cards' : (viewOpts[0]?.toLowerCase() || 'table');
-  if (st.container) {
-    setCurrentView(st, targetView);
-    if (_deps.switchViewForInstance) _deps.switchViewForInstance(st, targetView);
-    st.container.querySelectorAll('.view-tab').forEach(t => {
-      t.classList.toggle('active', t.dataset.view === targetView);
-    });
-  } else {
-    if (_deps.switchView) _deps.switchView(targetView);
-  }
+  const error = line('p', plan.error ? t(plan.error) : '');
+  error.setAttribute('role', 'alert');
+  const footer = line('footer', '');
+  const cancel = document.createElement('button');
+  cancel.textContent = t('relation.common.cancel');
+  cancel.className = 'btn btn-outline';
+  cancel.autofocus = true;
+  const confirm = document.createElement('button');
+  confirm.textContent = t('relation.saved.restore_btn');
+  confirm.className = 'btn btn-primary';
+  confirm.disabled = !!plan.error;
+  footer.append(cancel, confirm);
+  cancel.onclick = close.onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  confirm.onclick = () => {
+    if (!dialog.open || confirm.disabled) return;
+    const issue = restoreSavedSnapshot(st, entry, expected);
+    if (issue) {
+      confirm.disabled = true;
+      error.textContent = t(issue);
+    } else dialog.close();
+  };
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 /**
@@ -492,56 +483,6 @@ export function deleteSavedView(st, name, scope, user) {
   renderSavedViewsList(st);
 }
 
-/**
- * Renders the list of saved views in the `.saved-views-list` container.
- * 
- * This is the main rendering function for the saved views UI. It handles:
- * - Filtering entries by scope (user-private vs shared)
- * - Generating HTML for each saved entry with metadata
- * - Binding event listeners for restore/delete actions
- * - Empty state message when no matches
- *
- * Rendering workflow:
- * 1. Locate the `.saved-views-list` DOM element (respecting container scope)
- * 2. Read the currently selected scope filter from radio buttons ('you' or 'everyone')
- * 3. Filter st.relation.saved array:
- *    - If scope='you': show entries where scope='you' AND user === currentUser
- *    - If scope='everyone': show entries where scope='everyone'
- * 4. If no matches, render empty message and return early
- * 5. Build type/scope label and icon maps (translated via t())
- * 6. For each matching entry:
- *    - Parse snapshot.data to extract metadata: log count, row count, column count
- *    - Format datetime using pt-PT locale (hardcoded, not language-aware)
- *    - Generate HTML card with: name, icon, type label, metadata, scope, datetime, action buttons
- * 7. Insert generated HTML into container
- * 8. Bind event listeners to all saved items and buttons:
- *    - Double-click or restore button click → restoreSavedSnapshot()
- *    - Delete button click → confirm dialog → deleteSavedView()
- *    - e.stopPropagation() used to prevent double-click from firing restore when clicking delete
- *
- * Performance considerations:
- * - Each entry's snapshot.data is parsed (JSON.parse) to extract metadata, which is O(n) per entry
- * - For large snapshots (MB+ sizes), this parsing can cause UI lag
- * - Issue: Metadata (row count, col count, log count) should be cached at save time instead of parsed on render
- * - Event listeners are re-bound on every render (not delegated) — inefficient for many entries
- * 
- * Index mismatch caveat:
- * - HTML uses data-saved-idx="${idx}" which refers to the filtered `saved` array index (0-based)
- * - Deletion uses saved[idx].name, which correctly looks up the entry in the filtered array
- * - However, if scope filter changes between render and delete click, index mismatch could occur
- * - Current code mitigates this by checking `idx >= 0 && idx < saved.length` before access
- * 
- * Scope filtering logic:
- * - The scope radio button's value is read dynamically on each render
- * - Allows users to switch between 'you' and 'everyone' without re-initializing
- * - User scope entries must have: scope='you' AND user === window.currentUser
- * - If window.currentUser changes during session, entries become invisible without re-render
- *
- * @param {Object} st - Relation state object containing:
- *   - st.relation.saved: Array of saved entries (each with name, datetime, type, includes, scope, data, [user])
- *   - st.container: Optional DOM container (if present, used to scope element queries)
- * @returns {void}
- */
 export function renderSavedViewsList(st) {
   const container = elMain('.saved-views-list', st);
   if (!container) return;
@@ -551,36 +492,14 @@ export function renderSavedViewsList(st) {
 
   const savedPanel = container.closest('.saved-panel');
   const scopeRadio = savedPanel ? savedPanel.querySelector('.saved-scope-radio:checked') : null;
-  const scopeFilter = scopeRadio ? scopeRadio.value : 'everyone';
+  const scopeFilter = scopeRadio ? scopeRadio.value : 'you';
   const kindRadio = savedPanel ? savedPanel.querySelector('.saved-kind-radio:checked') : null;
   const kindFilter = kindRadio ? kindRadio.value : 'all';
   const currentUser = window.currentUser || '';
-  let saved;
-  if (scopeFilter === 'you') {
-    saved = allSaved.filter(s => s.scope === 'you' && s.user === currentUser);
-  } else {
-    saved = allSaved.filter(s => s.scope === 'everyone');
-  }
-
-  const visibleSearches = allSearches.filter(s => {
-    const sc = s.scope || 'you';
-    if (scopeFilter === 'you') {
-      if (sc !== 'you') return false;
-      if (!s.scope && !s.user) return true;
-      return (s.user || '') === currentUser;
-    }
-    return sc === 'everyone';
-  }).map((s, idx) => ({
-    kind: 'search',
-    searchIdx: idx,
-    name: s.name,
-    datetime: s.datetime || new Date().toISOString(),
-    scope: s.scope || 'you',
-    user: s.user || '',
-    createdBy: s.createdBy || s.user || '',
-    _raw: s
-  }));
-  saved = saved.map(e => ({ ...e, kind: 'view' })).concat(visibleSearches);
+  const visible = s => (s.scope || 'you') === scopeFilter &&
+    (scopeFilter === 'everyone' || (s.user ?? s.createdBy ?? (s.scope ? '' : currentUser)) === currentUser);
+  let saved = allSaved.filter(visible).map(e => ({ ...e, scope: e.scope || 'you', kind: 'view', _raw: e }))
+    .concat(allSearches.filter(visible).map(e => ({ ...e, scope: e.scope || 'you', kind: 'search', _raw: e })));
 
   if (kindFilter === 'views') {
     saved = saved.filter(e => e.kind !== 'search');
@@ -593,7 +512,6 @@ export function renderSavedViewsList(st) {
     return;
   }
 
-  const typeLabels = { format: t('relation.saved.type_format_label'), records: t('relation.saved.type_records_label'), both: t('relation.saved.type_both_label'), log: t('relation.saved.type_log_label'), all: t('relation.saved.type_both_label') };
   const scopeLabels = { you: t('relation.saved.scope_you_label'), everyone: t('relation.saved.scope_everyone_label') };
   const typeIcons = {
     format: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m3 15 2 2 4-4"/></svg>',
@@ -602,33 +520,6 @@ export function renderSavedViewsList(st) {
     all: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>',
     log: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>'
   };
-
-  /**
-   * Builds a human-readable label describing what a saved entry includes.
-   * 
-   * Backward-compatible label generation:
-   * - If entry has modern `includes` object: build label from boolean flags
-   *   - Iterates through format, records, log and translates each enabled component
-   *   - Joins components with ' + ' separator
-   *   - Example: "Format + Records" or just "Log"
-   * - If entry uses legacy `type` field: look up pre-calculated type label
-   *   - Falls back to the type value itself if not in typeLabels map
-   * 
-   * Translation: All component names are translated via t() for current language.
-   * 
-   * @param {Object} entry - A saved view entry with properties: includes (object or undefined) and type (string)
-   * @returns {string} Human-readable label (e.g., "Format + Records + Log" or "Format and Records Combined")
-   */
-  function getIncludesLabel(entry) {
-    if (entry.includes) {
-      const parts = [];
-      if (entry.includes.format) parts.push(t('relation.saved.type_format'));
-      if (entry.includes.records) parts.push(t('relation.saved.type_records'));
-      if (entry.includes.log) parts.push(t('relation.saved.type_log'));
-      return parts.join(' + ');
-    }
-    return typeLabels[entry.type] || entry.type;
-  }
 
   /**
    * Returns the appropriate SVG icon for a saved entry based on its includes/type.
@@ -664,93 +555,49 @@ export function renderSavedViewsList(st) {
 
   const searchIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
 
-  let html = '<div class="saved-items">';
+  const list = document.createElement('div');
+  list.className = 'saved-items';
   saved.forEach((entry, idx) => {
-    const d = new Date(entry.datetime);
-    const userLocale = getUserLocale();
-    const dateStr = d.toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit', year: 'numeric' });
-    const timeStr = d.toLocaleTimeString(userLocale, { hour: '2-digit', minute: '2-digit' });
-    if (entry.kind === 'search') {
-      const searchLabel = t('relation.saved.type_search');
-      const opCount = (entry._raw.pipeline || []).length;
-      const extra = opCount > 0 ? ' ' + tf('relation.saved.ops_count', {count: opCount}) : '';
-      html += `
-        <div class="saved-item" data-saved-idx="${idx}" title="${t('relation.saved.dblclick_restore_label')}">
-          <div class="saved-item-info">
-            <span class="saved-item-name">${entry.name}</span>
-            <span class="saved-item-meta">
-              ${searchIcon} ${searchLabel}${extra}
-              &middot; ${scopeLabels[entry.scope] || entry.scope}
-              &middot; ${dateStr} ${timeStr}
-              ${entry.scope === 'everyone' && entry.createdBy ? '&middot; ' + tf('relation.saved.saved_by', {user: entry.createdBy}) : ''}
-            </span>
-          </div>
-          <div class="saved-item-actions">
-            <button class="btn-restore-saved" data-saved-idx="${idx}" title="${t('relation.saved.restore_btn')}">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-            </button>
-            <button class="btn-delete-saved" data-saved-idx="${idx}" title="${t('relation.saved.delete_btn')}">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-            </button>
-          </div>
-        </div>`;
-      return;
+    const search = entry.kind === 'search';
+    const inc = components(entry);
+    const details = [st.relation.name || '—', scopeLabels[entry.scope], timestamp(entry.datetime)];
+    if (entry.createdBy) details.push(tf('relation.saved.saved_by', { user: entry.createdBy }));
+    if (search) {
+      details.unshift(t('relation.saved.type_search'), tf('relation.saved.ops_count', { count: entry.pipeline?.length || 0 }));
+    } else {
+      let meta = entry.meta;
+      if (!meta) {
+        try { meta = computeSnapshotMeta(JSON.parse(entry.data)); } catch { meta = {}; }
+      }
+      const counts = [];
+      if (inc.records) counts.push(tf('relation.saved.rows', { count: meta.rowCount ?? '—' }));
+      if (inc.format || inc.records) counts.push(tf('relation.saved.cols', { count: meta.colCount || (inc.format ? 0 : '—') }));
+      if (inc.log) counts.push(tf('relation.saved.ops_count', { count: meta.logCount ?? '—' }));
+      details.unshift(inc.records ? t('relation.saved.photo') : t('relation.saved.working'), labels(inc), counts.join(', '));
     }
-    let extraMeta = '';
-    const inc = entry.includes || {};
-    const hasLog = inc.log || entry.type === 'log' || entry.type === 'all';
-    const hasRecords = inc.records || entry.type === 'records' || entry.type === 'both' || entry.type === 'all';
-    const hasFormat = inc.format || entry.type === 'format' || entry.type === 'both' || entry.type === 'all';
-    // Prefer the counts cached at save time; only parse the full snapshot JSON
-    // as a fallback for older entries saved before `meta` existed.
-    let meta = entry.meta;
-    if (!meta && (hasLog || hasRecords)) {
-      try {
-        const parsed = JSON.parse(entry.data);
-        meta = {
-          rowCount: parsed.items ? parsed.items.length : 0,
-          colCount: parsed.columns ? Object.keys(parsed.columns).length : 0,
-          logCount: parsed.log ? parsed.log.length : 0
-        };
-      } catch(e) { meta = { rowCount: 0, colCount: 0, logCount: 0 }; }
-    }
-    if (hasLog && meta && meta.logCount > 0) {
-      extraMeta += ` (${meta.logCount} ops)`;
-    }
-    if (hasRecords && meta) {
-      const itemCount = meta.rowCount || 0;
-      const colCount = meta.colCount || 0;
-      if (itemCount > 0) extraMeta += ` (${itemCount} rows`;
-      if (colCount > 0) extraMeta += `, ${colCount} cols`;
-      if (itemCount > 0 || colCount > 0) extraMeta += ')';
-    }
-    html += `
-      <div class="saved-item" data-saved-idx="${idx}" title="${t('relation.saved.dblclick_restore_label')}">
-        <div class="saved-item-info">
-          <span class="saved-item-name">${entry.name}</span>
-          <span class="saved-item-meta">
-            ${getIncludesIcon(entry)} ${getIncludesLabel(entry)}${extraMeta}
-            &middot; ${scopeLabels[entry.scope] || entry.scope}
-            &middot; ${dateStr} ${timeStr}
-            ${entry.scope === 'everyone' && entry.createdBy ? '&middot; ' + tf('relation.saved.saved_by', {user: entry.createdBy}) : ''}
-          </span>
-        </div>
-        <div class="saved-item-actions">
-          <button class="btn-restore-saved" data-saved-idx="${idx}" title="${t('relation.saved.restore_btn')}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-          </button>
-          <button class="btn-delete-saved" data-saved-idx="${idx}" title="${t('relation.saved.delete_btn')}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-          </button>
-        </div>
-      </div>`;
+    const action = search ? t('relation.saved.open_search') : t('relation.saved.review');
+    const item = document.createElement('div');
+    item.className = 'saved-item';
+    item.dataset.savedIdx = idx;
+    item.title = action;
+    item.innerHTML = `<div class="saved-item-info"><span class="saved-item-name"></span>
+      <span class="saved-item-meta">${search ? searchIcon : getIncludesIcon(entry)}</span></div>
+      <div class="saved-item-actions"><button class="btn-restore-saved" data-saved-idx="${idx}"></button>
+      <button class="btn-delete-saved" data-saved-idx="${idx}">×</button></div>`;
+    item.querySelector('.saved-item-name').textContent = entry.name;
+    item.querySelector('.saved-item-meta').append(details.join(' · '));
+    const btn = item.querySelector('.btn-restore-saved');
+    btn.textContent = btn.title = action;
+    item.querySelector('.btn-delete-saved').title = t('relation.saved.delete_btn');
+    item.querySelector('.btn-delete-saved').setAttribute('aria-label', t('relation.saved.delete_btn'));
+    list.append(item);
   });
-  html += '</div>';
-  container.innerHTML = html;
+  container.replaceChildren(list);
 
   function handleRestore(idx) {
     if (idx < 0 || idx >= saved.length) return;
     const entry = saved[idx];
+    if (currentUser !== (window.currentUser || '')) return renderSavedViewsList(st);
     if (entry.kind === 'search') {
       if (_deps.loadAdvancedSearch && _deps.showAdvancedSearchPanel) {
         const loaded = _deps.loadAdvancedSearch(st, entry.name, entry.scope, entry.user);
@@ -758,18 +605,17 @@ export function renderSavedViewsList(st) {
           if (_deps.showToast) _deps.showToast(tf('relation.toast.search_load_failed', {name: entry.name}), 'error');
           return;
         }
+        refresh(st);
         _deps.showAdvancedSearchPanel(st);
         if (_deps.showToast) _deps.showToast(tf('relation.toast.search_loaded', {name: entry.name}), 'success');
       }
       return;
     }
-    // restoreSavedSnapshot emits context-specific feedback (stale-records warning,
-    // format-applied info, or log-restored info), so no generic toast is needed.
-    restoreSavedSnapshot(st, entry);
+    showPreview(st, entry._raw);
   }
 
   container.querySelectorAll('.saved-item').forEach(item => {
-    item.addEventListener('dblclick', () => handleRestore(parseInt(item.dataset.savedIdx)));
+    item.addEventListener('dblclick', e => { if (!e.target.closest('button')) handleRestore(Number(item.dataset.savedIdx)); });
   });
 
   container.querySelectorAll('.btn-restore-saved').forEach(btn => {
@@ -791,7 +637,8 @@ export function renderSavedViewsList(st) {
         }
         return;
       }
-      deleteSavedView(st, entry.name, entry.scope, entry.user);
+      st.relation.saved = st.relation.saved.filter(item => item !== entry._raw);
+      renderSavedViewsList(st);
       if (_deps.showToast) _deps.showToast(t('relation.toast.view_deleted'), 'success');
     });
   });

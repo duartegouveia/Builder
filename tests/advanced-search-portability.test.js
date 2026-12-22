@@ -824,3 +824,29 @@ test('advanced search panel preview, invalid apply, reopen status, and clear use
     else globalThis.document = previousDocument;
   }
 });
+
+test('saved search reopens by column name after reload/reorder, keeping scope, author and live data', async t => {
+  const { saveAdvancedSearch, loadAdvancedSearch, listVisibleSavedSearches } = await import('../client/src/ui/advanced-search.js');
+  const { mergeRelOptions } = await import('../client/src/core/constants.js');
+  const previous = global.window;
+  global.window = { currentUser:'a' };
+  t.after(()=>{ global.window=previous; });
+  setAdvancedSearchDeps({ getUiState });
+  const st = makeSt({names:['id','city','name']});
+  st.rel_options = {};
+  const pipeline = [{type:'filter',logic:'and',criteria:[{col:2,op:'contains',value:'Ann'}]}];
+  saveAdvancedSearch(st,'A',pipeline,'subtractive','you');
+  saveAdvancedSearch(st,'B',pipeline,'subtractive','everyone');
+  pipeline[0].criteria[0].value='X';
+  const other = makeSt({names:['id','name','city']});
+  other.relation.items=[[4,'Edited','Porto']];
+  other.rel_options=mergeRelOptions(JSON.parse(JSON.stringify(st.relation.rel_options)));
+  const loaded=loadAdvancedSearch(other,'A','you','a');
+  assert.equal(loaded.pipeline[0].criteria[0].col,1);
+  assert.equal(loaded.pipeline[0].criteria[0].value,'Ann');
+  loaded.pipeline[0].criteria[0].value='Y';
+  assert.equal(other.rel_options.savedSearches[0].pipeline[0].criteria[0].value,'Ann');
+  assert.deepEqual(other.relation.items,[[4,'Edited','Porto']]);
+  window.currentUser='b';
+  assert.deepEqual(listVisibleSavedSearches(other).map(s=>[s.name,s.scope,s.createdBy]),[['B','everyone','a']]);
+});

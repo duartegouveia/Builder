@@ -1,27 +1,10 @@
-/**
- * Regression coverage for the saved-views snapshot hardening in
- * client/src/views/saved.js (cheap clones, cached list metadata, and clear
- * "format-only" vs "records" snapshot semantics).
- *
- * These behaviours back two of the goals of the advanced-search / analysis /
- * saved-views layer:
- *   - saving/restoring stays cheap and the saved list renders counts from cached
- *     metadata (`computeSnapshotMeta`) instead of re-parsing the full snapshot;
- *   - a "records" snapshot replaces the live data with a point-in-time copy and
- *     must warn that it can be stale, while a "format-only" snapshot just
- *     re-applies layout to whatever data is loaded (an info toast, no warning).
- *
- * saved.js reads `window.t` / `window.tf` at call time and resolves the date
- * locale from `window.currentLang`, so every test installs a minimal global
- * `window`. With `window.tf` echoing its key (and vars), toast assertions can
- * check exactly which message fired.
- */
-
+import { JSDOM } from 'jsdom';
+import { previewSavedSnapshot } from '../client/src/views/saved-preview.js';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  setSavedDeps,
+  setSavedDeps, initSavedView, undoSavedSnapshot,
   computeSnapshotMeta,
   createSavedSnapshot,
   createSavedSnapshotMulti,
@@ -111,26 +94,6 @@ test('createSavedSnapshotMulti format-only captures columns + uiState but no rec
   assert.equal(meta.logCount, 0);
 });
 
-test('restoreSavedSnapshot warns that a records snapshot may be stale, with a locale-formatted timestamp', () => {
-  window.tf = (key, vars) => key + '::' + (vars && vars.when !== undefined ? vars.when : '');
-  const toasts = withToastDeps();
-
-  const st = makeSt();
-  const snap = createSavedSnapshotMulti(st, { records: true });
-  const iso = '2026-01-15T10:30:00.000Z';
-  restoreSavedSnapshot(st, { data: JSON.stringify(snap), includes: { records: true }, datetime: iso });
-
-  const warn = toasts.find((t) => t.sev === 'warning');
-  assert.ok(warn, 'a records restore should emit a warning toast');
-  assert.ok(
-    warn.msg.startsWith('relation.toast.records_snapshot_restored'),
-    'warning should use the stale-records message key',
-  );
-  const when = warn.msg.split('::')[1];
-  assert.ok(when.length > 0, 'the warning should carry a formatted timestamp');
-  assert.notEqual(when, iso, 'timestamp should be locale-formatted, not the raw ISO string');
-});
-
 test('restoreSavedSnapshot reports a format-only restore as an info toast (no stale warning)', () => {
   const toasts = withToastDeps();
 
@@ -168,19 +131,145 @@ test('restoreSavedSnapshot replaces live items with an isolated copy of the snap
   assert.equal(snap.items[0][1], 'Ann', 'restored rows must be a clone, not the snapshot array');
 });
 
-test('restoreSavedSnapshot honours a legacy type="both" entry (format + records) and still warns', () => {
+test('legacy both: unknown version, compare by ID and nested content, no late warning', () => {
   const toasts = withToastDeps();
-
   const st = makeSt();
+  st.relation.items[0][1] = { a: 1, b: [2] };
   const snap = createSavedSnapshot(st, 'both');
-  restoreSavedSnapshot(st, {
-    data: JSON.stringify(snap),
-    type: 'both',
-    datetime: new Date().toISOString(),
-  });
+  delete snap.schema;
+  const entry = { type: 'both', data: JSON.stringify(snap) };
+  st.relation.items = [[3,'changed'], [1,{ b:[2], a:1 }], [8,'new']];
+  const before = structuredClone(st);
+  const plan = previewSavedSnapshot(st, entry);
+  assert.deepEqual(st, before);
+  assert.equal(plan.version, undefined);
+  assert.deepEqual(plan.diff, { restore:[2], change:[3], remove:[8] });
+  assert.equal(restoreSavedSnapshot(st, entry), null);
+  assert.deepEqual(st.relation.items, snap.items);
+  assert.ok(!toasts.some(x => x.sev === 'warning'));
+  assert.equal(undoSavedSnapshot(st), true);
+  assert.deepEqual(st.relation.items, before.relation.items);
+  assert.equal(undoSavedSnapshot(st), false);
+});
 
-  assert.ok(
-    toasts.some((x) => x.sev === 'warning'),
-    'a legacy "both" snapshot still carries records and must warn about staleness',
-  );
+test('invalid or incompatible components never partially restore', () => {
+  withToastDeps();
+  const st = makeSt();
+  st.relation.schemaVersion = 3;
+  const snapshot = createSavedSnapshot(st, 'all');
+  st.relation.log = [];
+  for (const [patch, issue] of [
+    [{items:[[1,'a'],['1','b']]}, 'ambiguous'], [{items:[[null,'a']]}, 'ambiguous'],
+    [{items:[[1]]}, 'incompatible'], [{schema:{...snapshot.schema,version:4}}, 'incompatible'],
+    [{columns:{name:'string',id:'int'}}, 'incompatible'], [{log:{}}, 'invalid'],
+    [{uiState:{filters:{0:{type:'indices',indices:{}}}}}, 'invalid'], [{items:undefined}, 'invalid']
+  ]) {
+    const before = structuredClone(st);
+    assert.equal(restoreSavedSnapshot(st,{type:'all',data:JSON.stringify({...snapshot,...patch})}), 'relation.saved.' + issue);
+    assert.deepEqual(st,before);
+  }
+  assert.equal(restoreSavedSnapshot(st,{type:'both',data:'{' }), 'relation.saved.invalid');
+});
+
+test('format only keeps schema, edits and history, nested options and Set filters are isolated', () => {
+  withToastDeps();
+  const st = makeSt();
+  st.rel_options.uiState = { filters:{0:{type:'indices',indices:new Set([1])}}, formatting:{1:{color:'red'}} };
+  const snap = createSavedSnapshot(st,'format');
+  st.rel_options.uiState.formatting[1].color = 'blue';
+  st.relation.columns.name.title = 'Title';
+  st.relation.items.pop();
+  st.relation.log.push({op:'delete'});
+  const before = structuredClone(st.relation);
+  assert.equal(restoreSavedSnapshot(st,{type:'all',includes:{format:true},data:JSON.stringify(snap)}),null);
+  assert.deepEqual(st.relation,before);
+  assert.deepEqual(st.rel_options.uiState.filters[0].indices,new Set([1]));
+  assert.equal(st.rel_options.uiState.formatting[1].color,'red');
+  st.relation.items.pop();
+  assert.equal(undoSavedSnapshot(st),true);
+  assert.equal(st.relation.items.length,1);
+  assert.equal(st.rel_options.uiState.formatting[1].color,'blue');
+});
+
+test('private snapshot: 6 → 5 → close/cancel → restore → undo; stale preview is blocked', async t => {
+  const dom = new JSDOM(`<main><div class="saved-panel"><input class="saved-name-input">
+    <input type="checkbox" checked class="saved-chk-records"><button class="btn-save-view"></button>
+    <div class="saved-views-list"></div></div></main>`);
+  const old = global.document;
+  global.document = dom.window.document;
+  t.after(() => { global.document = old; dom.window.close(); });
+  dom.window.HTMLDialogElement.prototype.showModal = function(){ this.open = true; };
+  dom.window.HTMLDialogElement.prototype.close = function(){ this.open = false; this.onclose(); };
+  window.currentUser='test';
+  window.tf=(key,vars)=>key+vars.count;
+  withToastDeps();
+  const st = makeSt();
+  const q = sel => document.querySelector(sel);
+  st.container=q('main');
+  st.relation.items.push([4,'D'],[5,'E'],[6,'F']);
+  st.rel_options.uiState = { filteredIndices:[0] };
+  initSavedView(st);
+  q('input').value='Teste';
+  q('input').dispatchEvent(new dom.window.Event('input'));
+  q('.btn-save-view').click();
+  assert.deepEqual(st.relation.saved[0].includes,{format:true,records:true,log:false});
+  st.relation.items.pop();
+  const before=structuredClone(st.relation);
+  const open=()=>q('.btn-restore-saved').click();
+  q('.saved-item').dispatchEvent(new dom.window.MouseEvent('dblclick'));
+  assert.match(q('dialog').textContent,/5 → 6/);
+  assert.match(q('dialog').textContent,/restore_ids: 6/);
+  q('dialog .btn-close-detail-panel').click();
+  open(); q('dialog .btn-outline').click();
+  assert.deepEqual(st.relation,before);
+  assert.equal(q('.saved-undo'),null);
+  open(); q('dialog .btn-primary').click();
+  assert.equal(st.relation.items.length,6);
+  q('.saved-undo button').click();
+  assert.deepEqual(st.relation,before);
+  open(); st.relation.items[0][1]='new'; q('dialog .btn-primary').click();
+  assert.equal(q('[role=alert]').textContent,'relation.saved.stale');
+  assert.equal(st.relation.items[0][1],'new');
+  assert.equal(st.relation.items.length,5);
+});
+
+test('views, searches and all respect both scopes, including zero-record snapshots', t => {
+  const old = global.document;
+  const dom = new JSDOM(`<main><div class="saved-panel">
+    ${['you','everyone'].map(s=>`<input type="radio" name="scope" value="${s}" class="saved-scope-radio">`).join('')}
+    ${['all','views','searches'].map(s=>`<input type="radio" name="kind" value="${s}" class="saved-kind-radio">`).join('')}
+    <div class="saved-views-list"></div></div></main>`);
+  global.document = dom.window.document;
+  t.after(()=>{ global.document = old; dom.window.close(); });
+  window.currentUser='me';
+  window.tf=(k,v)=>`${v.count} ${k}`;
+  const st=makeSt();
+  st.container=document.querySelector('main');
+  const entries=[{scope:'you',user:'me'}, {scope:'you',user:'other'}, {scope:'everyone',createdBy:'other'}];
+  st.relation.saved=entries.map((e,i)=>({...e,name:'view'+i,type:'records',data:'{"items":[]}',meta:{rowCount:0,colCount:2}}));
+  st.rel_options.savedSearches=entries.map((e,i)=>({...e,name:'search'+i,pipeline:[]}));
+  initSavedView(st);
+  for (const [scope,i] of [['you',0],['everyone',2]]) {
+    document.querySelector(`[value=${scope}]`).click();
+    for (const [kind,expected] of [['views',['view'+i]],['searches',['search'+i]],['all',['view'+i,'search'+i]]]) {
+      document.querySelector(`[value=${kind}]`).click();
+      assert.deepEqual([...document.querySelectorAll('.saved-item-name')].map(n=>n.textContent),expected);
+      if (kind==='views') assert.match(document.querySelector('.saved-item-meta').textContent,/photo.*0 relation.saved.rows.*2 relation.saved.cols/);
+    }
+  }
+});
+
+test('undo stays per relation and cannot overwrite a subsequent edit', () => {
+  withToastDeps();
+  const a=makeSt(), b=makeSt();
+  for (const st of [a,b]) {
+    const data=JSON.stringify(createSavedSnapshot(st,'records'));
+    st.relation.items.pop();
+    assert.equal(restoreSavedSnapshot(st,{type:'records',data}),null);
+  }
+  a.relation.items[0][1]='edited';
+  assert.equal(undoSavedSnapshot(a),false);
+  assert.equal(a.relation.items[0][1],'edited');
+  assert.equal(undoSavedSnapshot(b),true);
+  assert.equal(b.relation.items.length,2);
 });

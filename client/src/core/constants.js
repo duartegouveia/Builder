@@ -1237,6 +1237,9 @@ export const DEFAULT_REL_OPTIONS = {
   filters: {},
   formatting: {},
   groupByColumns: [],
+  ssFormats: {},
+  ssRowHeights: {},
+  savedSearches: [],
   unique_candidate_keys: [],
   manual_order: [],
   order: {
@@ -1328,6 +1331,7 @@ export function mergeRelOptions(parsedRelOptions) {
     }
     merged[key] = src[key] ?? cloneRelOptionDefault(DEFAULT_REL_OPTIONS[key]);
   }
+  merged.savedSearches = Array.isArray(src.savedSearches) ? structuredClone(src.savedSearches) : [];
   if (merged.show_templates) {
     if (!Array.isArray(merged.general_always_visible_options)) {
       merged.general_always_visible_options = [];

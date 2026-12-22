@@ -898,7 +898,7 @@ export function applyAdvancedSearchToState(st, pipeline, mode) {
   const preview = executeAdvancedSearchPreview(st, pipeline, mode);
   getUiState(st).advancedSearchApplied = {
     mode,
-    pipeline: pipelineToPortable(pipeline, st),
+    pipeline: structuredClone(pipelineToPortable(pipeline, st)),
     matchCount: preview.indices.length
   };
   setCurrentPage(st, 1);
@@ -1211,6 +1211,19 @@ export function pipelineFromPortable(pipeline, st) {
   });
 }
 
+function syncSavedSearches(st) {
+  if (st.relation) {
+    st.relation.rel_options ??= {};
+    st.relation.rel_options.savedSearches = structuredClone(st.rel_options.savedSearches);
+  }
+  updateJsonOutput(st);
+}
+
+// Legacy entries without owner metadata belong to the current session.
+function privateOwner(entry, currentUser) {
+  return entry.user ?? entry.createdBy ?? (entry.scope ? '' : currentUser);
+}
+
 /**
  * Saves an advanced search pipeline under a given name in `st.rel_options.savedSearches`.
  * If a search with the same name exists, it is overwritten. Otherwise a new entry
@@ -1222,18 +1235,18 @@ export function pipelineFromPortable(pipeline, st) {
  * @param {string} mode - 'subtractive' or 'additive'.
  */
 export function saveAdvancedSearch(st, name, pipeline, mode, scope = 'you') {
-  if (!st.rel_options.savedSearches) st.rel_options.savedSearches = [];
+  st.rel_options.savedSearches = [...(st.rel_options.savedSearches || [])];
   const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
   const entry = {
     name,
-    pipeline: pipelineToPortable(pipeline, st),
+    pipeline: structuredClone(pipelineToPortable(pipeline, st)),
     mode,
     scope: scope === 'everyone' ? 'everyone' : 'you',
     user: scope === 'everyone' ? '' : currentUser,
     createdBy: currentUser,
     datetime: new Date().toISOString()
   };
-  const existing = st.rel_options.savedSearches.findIndex(s => s.name === name && (s.scope || 'you') === entry.scope && (entry.scope === 'everyone' || (s.user || '') === entry.user));
+  const existing = st.rel_options.savedSearches.findIndex(s => s.name === name && (s.scope || 'you') === entry.scope && (entry.scope === 'everyone' || privateOwner(s, currentUser) === entry.user));
   if (existing >= 0) {
     const prev = st.rel_options.savedSearches[existing];
     if (prev && prev.createdBy) entry.createdBy = prev.createdBy;
@@ -1241,7 +1254,7 @@ export function saveAdvancedSearch(st, name, pipeline, mode, scope = 'you') {
   } else {
     st.rel_options.savedSearches.push(entry);
   }
-  updateJsonOutput(st);
+  syncSavedSearches(st);
 }
 
 /**
@@ -1256,8 +1269,7 @@ export function listVisibleSavedSearches(st) {
   return all.filter(s => {
     const scope = s.scope || 'you';
     if (scope === 'everyone') return true;
-    if (!s.scope && !s.user) return true;
-    return (s.user || '') === currentUser;
+    return privateOwner(s, currentUser) === currentUser;
   });
 }
 
@@ -1277,15 +1289,15 @@ export function loadAdvancedSearch(st, name, scope, user) {
     const sScope = s.scope || 'you';
     if (scope !== undefined && sScope !== scope) return false;
     if (sScope === 'everyone') return scope === undefined || scope === 'everyone';
-    const sUser = s.user || '';
+    const sUser = privateOwner(s, currentUser);
     const wantUser = user !== undefined ? user : currentUser;
-    return sUser === wantUser;
+    return sUser === currentUser && sUser === wantUser;
   });
   if (!entry) return null;
-  const pipeline = pipelineFromPortable(entry.pipeline, st);
+  const pipeline = pipelineFromPortable(structuredClone(entry.pipeline), st);
   const mode = entry.mode;
   const uiState = getUiState(st);
-  uiState.advancedSearch = { mode, pipeline: pipelineToPortable(pipeline, st) };
+  uiState.advancedSearch = { mode, pipeline: structuredClone(pipelineToPortable(pipeline, st)) };
   // Warn early if the saved pipeline references columns that no longer exist
   // (e.g. loaded against a relation whose columns were renamed/removed).
   const { missingColumns } = validatePipeline(st, pipeline);
@@ -1312,11 +1324,11 @@ export function deleteAdvancedSearch(st, name, scope, user) {
       if (scope === undefined || scope === 'everyone') return false;
       return true;
     }
-    const sUser = s.user || '';
+    const sUser = privateOwner(s, currentUser);
     const wantUser = user !== undefined ? user : currentUser;
-    return sUser !== wantUser;
+    return sUser !== currentUser || sUser !== wantUser;
   });
-  updateJsonOutput(st);
+  syncSavedSearches(st);
 }
 
 /**
@@ -1558,7 +1570,7 @@ export function showAdvancedSearchPanel(st) {
 
   /** Serialises the current pipeline and mode into the per-instance `uiState.advancedSearch` so it survives panel close/reopen within the same session. */
   function persistState() {
-    getUiState(st).advancedSearch = { mode, pipeline: pipelineToPortable(pipeline, st) };
+    getUiState(st).advancedSearch = { mode, pipeline: structuredClone(pipelineToPortable(pipeline, st)) };
   }
 
   /**
@@ -2461,7 +2473,7 @@ export function showAdvancedSearchPanel(st) {
       loadBtn.textContent = t('relation.advsearch.load');
       loadBtn.setAttribute('data-testid', 'adv-load-search-' + s.name);
       loadBtn.addEventListener('click', () => {
-        const loaded = loadAdvancedSearch(st, s.name, s.scope || 'you', s.user || '');
+        const loaded = loadAdvancedSearch(st, s.name, s.scope || 'you', s.user);
         if (loaded) {
           mode = loaded.mode;
           pipeline = loaded.pipeline;
@@ -2482,7 +2494,7 @@ export function showAdvancedSearchPanel(st) {
       delBtn.textContent = t('relation.advsearch.delete_btn');
       delBtn.setAttribute('data-testid', 'adv-delete-search-' + s.name);
       delBtn.addEventListener('click', () => {
-        deleteAdvancedSearch(st, s.name, s.scope || 'you', s.user || '');
+        deleteAdvancedSearch(st, s.name, s.scope || 'you', s.user);
         rebuildSavedSection(body);
         showToast(tf('relation.toast.search_deleted', {name: s.name}), 'info');
       });
@@ -2649,8 +2661,7 @@ export function showAdvancedSearchPanel(st) {
           const sc = s.scope || 'you';
           if (sc !== targetScope) return false;
           if (targetScope === 'everyone') return true;
-          if (!s.scope && !s.user) return true;
-          return (s.user || '') === currentUser;
+          return privateOwner(s, currentUser) === currentUser;
         }).map(s => s.name);
       };
       showSaveSearchDialog(namesByScope, (chosenName, chosenScope) => {
