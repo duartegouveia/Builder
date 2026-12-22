@@ -414,81 +414,19 @@ test('validatePipeline warns when a set op shares column names but differs in ty
   }
 });
 
-test('validatePipeline checks a set op against the post-group-by/join shape, not the base relation', () => {
-  const st = makeSt({
-    names: ['id', 'name', 'age', 'salary'],
-    types: ['int', 'string', 'int', 'number'],
-  });
-
-  // After the group-by the running shape is ['age', 'sum_salary']; after the
-  // join the joined relation's columns ('oid', 'label') are appended, giving
-  // ['age', 'sum_salary', 'oid', 'label']. Register targets keyed off those
-  // INTERMEDIATE shapes — not the base ['id','name','age','salary'].
+test('search keeps base fields after grouping and match filters; virtual/aggregate-only names are unavailable', () => {
+  const st = makeSt({ names: ['id', 'name', 'age', 'salary'], types: ['int','string','int','number'] });
+  const relation = columns => ({ columns, items: [] });
   setAdvancedSearchDeps({
-    all_entities: {
-      Other: { columns: { oid: {}, label: {} } },
-      // Matches the shape right after the group-by.
-      Grouped: { columns: { age: {}, sum_salary: {} } },
-      // Matches the shape right after the group-by + join.
-      Joined: { columns: { age: {}, sum_salary: {}, oid: {}, label: {} } },
-      // Matches the BASE relation only — should now be flagged because the
-      // running shape has already changed.
-      BaseShape: { columns: { id: {}, name: {}, age: {}, salary: {} } },
-    },
-    resolveAttColumns: (cols) => {
-      const names = Object.keys(cols || {});
-      return { names, types: names.map(() => 'string'), atts: [] };
-    },
+    all_entities: { Other: relation({label:'string'}), Base: relation({name:'string'}),
+      Grouped: relation({sum_salary:'number'}), Joined: relation({label:'string'}) },
+    resolveAttColumns: columns => ({ names: Object.keys(columns), types: Object.values(columns) }),
   });
-
-  try {
-    const pipeline = [
-      {
-        type: 'groupby',
-        groupColumns: [2], // age
-        aggregations: [{ col: 3, fn: 'sum', as: 'sum_salary' }], // salary
-      },
-      // Set op right after group-by: target matches the grouped shape → OK.
-      { type: 'set', setOp: 'intersection', withRelation: 'Grouped' },
-      // …but the base-shaped relation no longer matches → flagged.
-      { type: 'set', setOp: 'intersection', withRelation: 'BaseShape' },
-      {
-        type: 'join',
-        joinType: 'inner',
-        withRelation: 'Other',
-        onColumns: [{ left: 0, right: 0 }],
-      },
-      // Set op after the join: target matches grouped+joined shape → OK.
-      { type: 'set', setOp: 'intersection', withRelation: 'Joined' },
-    ];
-
-    const { incompatibleSets, missingColumns, regexErrors } = validatePipeline(st, pipeline);
-
-    // Only the base-shaped target is flagged; the intermediate-shaped ones pass.
-    assert.equal(incompatibleSets.length, 1);
-    assert.ok(
-      incompatibleSets[0].startsWith('BaseShape'),
-      'only the base-shaped target should be flagged after the group-by changed the shape',
-    );
-    assert.ok(
-      !incompatibleSets.some((d) => d.startsWith('Grouped')),
-      'a target matching the post-group-by shape must not be flagged',
-    );
-    assert.ok(
-      !incompatibleSets.some((d) => d.startsWith('Joined')),
-      'a target matching the post-join shape must not be flagged',
-    );
-    assert.deepEqual(missingColumns, []);
-    assert.deepEqual(regexErrors, []);
-  } finally {
-    setAdvancedSearchDeps({
-      all_entities: { Other: otherRelation },
-      resolveAttColumns: (cols) => {
-        const names = Object.keys(cols || {});
-        return { names, types: names.map(() => 'string'), atts: [] };
-      },
-    });
-  }
+  const pipeline = buildInternalPipeline().slice(1);
+  pipeline[1].onColumns[0].right = 0;
+  for (const withRelation of ['Base','Grouped','Joined']) pipeline.push({type:'set', setOp:'intersection', withRelation});
+  const issues = validatePipeline(st, pipeline);
+  assert.deepEqual(issues.stageErrors.map(Boolean), [false,false,false,true,true]);
 });
 
 test('validatePipeline reports invalid regex criteria via regexErrors', () => {
@@ -548,7 +486,7 @@ function makeSetOpFixture() {
     all_entities: { Other: other },
     resolveAttColumns: (cols) => {
       const names = Object.keys(cols || {});
-      return { names, types: names.map(() => 'string'), atts: [] };
+      return { names, types: names.map(n => n === 'id' ? 'int' : 'string'), atts: [] };
     },
   });
   return { st, other };
@@ -576,16 +514,9 @@ test('executeSetOp union merges deduplicated rows from both relations', () => {
     assert.equal(result.length, 5, 'union should yield 3 current + 2 new rows');
     assert.deepEqual(result, [0, 1, 2, 3, 4]);
 
-    // The two new rows are materialized into the current relation's layout,
-    // copying only the shared id/name columns; the non-shared "age" stays empty.
-    assert.equal(st.relation.items.length, 5);
-    assert.deepEqual(st.relation.items[3], [4, 'Dan', undefined]);
-    assert.deepEqual(st.relation.items[4], [5, 'Eve', undefined]);
-
-    // Re-running the same union must NOT duplicate the already-merged rows.
-    const again = executeSetOp(st, op, [0, 1, 2, 3, 4]);
-    assert.deepEqual(again, [0, 1, 2, 3, 4]);
-    assert.equal(st.relation.items.length, 5, 'repeat union must not grow the data');
+    assert.equal(st.relation.items.length, 3, 'new rows must stay in the working copy');
+    assert.deepEqual(executeSetOp(st, op, current), result);
+    assert.equal(st.relation.items.length, 3);
   } finally {
     restoreSetOpDeps();
   }

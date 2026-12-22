@@ -246,6 +246,21 @@ export function isFieldRefResolvable(st, ref) {
   return false;
 }
 
+// Execution needs stricter checks than the portable selector's head-only test.
+export function validSearchField(st, ref) {
+  if (!isFieldRefResolvable(st, ref)) return false;
+  if (typeof ref === 'number') return Number.isInteger(ref);
+  if (st.columnNames.includes(ref)) return true;
+  const [head, ...path] = ref.split('.');
+  let members = getBundleMembers(colDefByName(st, head));
+  for (const part of path) {
+    const member = members.find(m => memberName(m) === part);
+    if (!member) return false;
+    members = memberSubMembers(member);
+  }
+  return !members.length;
+}
+
 /* ------------------------------ tree model ------------------------------- */
 
 /**
@@ -522,6 +537,7 @@ export function createFieldTreeSelector(st, options) {
     emptyText: tr('relation.advsearch.field_none')
   };
 
+  let clickRoot;
   function onDocClick(e) {
     if (!wrap.contains(e.target)) close();
   }
@@ -531,11 +547,12 @@ export function createFieldTreeSelector(st, options) {
     search.value = '';
     ctx.term = '';
     setTimeout(() => search.focus(), 0);
-    document.addEventListener('click', onDocClick);
+    clickRoot = wrap.closest('.adv-search-panel') || document;
+    clickRoot.addEventListener('click', onDocClick, true);
   }
   function close() {
     dropdown.style.display = 'none';
-    document.removeEventListener('click', onDocClick);
+    clickRoot?.removeEventListener('click', onDocClick, true);
   }
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();

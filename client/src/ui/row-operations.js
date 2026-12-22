@@ -7379,11 +7379,12 @@ export function openNestedRelationDialog(relationData) {
   document.body.appendChild(overlay);
   document.body.appendChild(dialog);
   
-  const builderContainer = document.getElementById(`${dialogId}-builder`);
+  const builderContainer = dialog.querySelector('.nested-relation-builder-container');
   const instanceState = initRelationInstance(builderContainer, relationData, { showJsonEditor: false, isNested: true });
   
   const closeDialog = () => {
     if (instanceState) {
+      searchPopups.get(instanceState)?.();
       relationInstances.delete(instanceState.uid);
       unregisterRelation(instanceState.uid);
     }
@@ -7506,6 +7507,9 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
   return closeHandler;
 }
 
+const searchPopups = new WeakMap();
+let searchPopupId = 0;
+
 /**
  * @function showContentInPopup
  * @description Renders content in a modal popup dialog with overlay. Creates header (title + close),
@@ -7519,10 +7523,11 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
  * @returns {Function} Close handler function
  */
 export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
-  document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
-  
-  const dialogId = `content-dialog-${Date.now()}`;
-  
+  const owner = options.searchOwner;
+  if (owner) searchPopups.get(owner)?.();
+  else document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
+  const dialogId = owner ? `search-dialog-${++searchPopupId}` : `content-dialog-${Date.now()}`;
+
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
   overlay.id = `${dialogId}-overlay`;
@@ -7552,10 +7557,12 @@ export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml
   setTimeout(() => { if (!options.skipFocus) focusFirstElement(body); }, 50);
 
   const closeDialog = () => {
+    if (owner) searchPopups.delete(owner);
     overlay.remove();
     dialog.remove();
   };
-  
+  if (owner) searchPopups.set(owner, closeDialog);
+
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDialog(); });
   dialog.querySelector('.btn-close-dialog').addEventListener('click', closeDialog);
   dialog.querySelector('.close-popup').addEventListener('click', closeDialog);

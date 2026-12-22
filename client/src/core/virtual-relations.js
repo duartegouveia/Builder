@@ -22,6 +22,10 @@ import { relationsRegistry } from './state.js';
 import { checkPermission as rbacCheckPermission } from './rbac.js';
 import { isAssociationAtt, buildImportedAssociation } from './associations.js';
 
+import { sameKey } from './search-keys.js';
+import { joinIssue } from '../ui/search-validation.js';
+import { getFieldRefValue } from '../ui/field-tree-selector.js';
+
 let _deps = {};
 
 /**
@@ -205,13 +209,18 @@ function cloneColumnDef(srcRel, srcColName, editable) {
 function joinContext(vctx, joinOp) {
   const rightName = joinOp.withRelation;
   const rightRel = getAllEntities()[rightName];
-  if (!rightRel || !rightRel.items) {
+  if (!rightRel?.columns || !Array.isArray(rightRel.items)) {
     throw new Error(tf('relation.virtual.err_no_relation', { name: rightName || '?' }));
   }
   const rightResolved = resolveAttColumns(rightRel.columns || {});
   const rightIdIdx = idColumnIndex(rightResolved);
-  const onColumns = (joinOp.onColumns || []).filter(m => m && m.left != null && m.right != null);
-  const joinType = joinOp.joinType || 'inner';
+  const joinType = joinOp.joinType;
+  const left = { columnNames: vctx.names, columnTypes: vctx.types, relation: { columns: Object.fromEntries(vctx.names.map((name,i) => [name, vctx.defs[i]])) } };
+  const right = makeSourceState(rightName, rightRel, rightResolved);
+  const issue = joinIssue(left, right, joinOp, t);
+  if (issue) throw new Error(issue);
+  const onColumns = joinType === 'cross' ? [] : joinOp.onColumns;
+  const matchesPair = (l, r) => onColumns.every(m => sameKey(getFieldRefValue(l, m.left, left), getFieldRefValue(r, m.right, right)));
   const segmentId = vctx.segments.length;
 
   // Build right-side column metadata (names disambiguated against existing ones).
@@ -228,13 +237,6 @@ function joinContext(vctx, joinOp) {
       prov: { segmentId, relationName: rightName, sourceColIdx: i, sourceColName: name, editable: ed.editable, reason: ed.reason, importable: ed.importable }
     };
   });
-
-  const matchRight = (leftRow) => {
-    if (onColumns.length === 0) return [];
-    return rightRel.items.filter(rRow =>
-      onColumns.every(m => String(leftRow[m.left] ?? '') === String(rRow[m.right] ?? ''))
-    );
-  };
 
   const emptyRight = rightResolved.names.map(() => null);
   const newItems = [];
@@ -256,25 +258,22 @@ function joinContext(vctx, joinOp) {
   } else if (joinType === 'right') {
     // Emit one composite row per right record, attaching a matching left if any.
     rightRel.items.forEach(rRow => {
-      const matchedLeft = vctx.items.filter((leftValues, li) =>
-        onColumns.length > 0 && onColumns.every(m => String(leftValues[m.left] ?? '') === String(rRow[m.right] ?? ''))
-      );
-      if (matchedLeft.length === 0) {
+      let found = false;
+      vctx.items.forEach((row, i) => {
+        if (!matchesPair(row, rRow)) return;
+        found = true;
+        pushCombined(row, vctx.rowProv[i], rRow);
+      });
+      if (!found) {
         const nullLeftValues = vctx.names.map(() => null);
         const nullLeftProv = vctx.segments.map(() => null);
         pushCombined(nullLeftValues, nullLeftProv, rRow);
-      } else {
-        vctx.items.forEach((leftValues, li) => {
-          if (onColumns.every(m => String(leftValues[m.left] ?? '') === String(rRow[m.right] ?? ''))) {
-            pushCombined(leftValues, vctx.rowProv[li], rRow);
-          }
-        });
       }
     });
   } else {
     // inner / left
     vctx.items.forEach((leftValues, li) => {
-      const matches = matchRight(leftValues);
+      const matches = rightRel.items.filter(row => matchesPair(leftValues, row));
       if (matches.length > 0) {
         matches.forEach(rRow => pushCombined(leftValues, vctx.rowProv[li], rRow));
       } else if (joinType === 'left') {
@@ -284,6 +283,7 @@ function joinContext(vctx, joinOp) {
   }
 
   return {
+    types: [...vctx.types, ...rightResolved.types],
     names: [...vctx.names, ...rightCols.map(c => c.vname)],
     defs: [...vctx.defs, ...rightCols.map(c => c.def)],
     colProv: [...vctx.colProv, ...rightCols.map(c => c.prov)],
@@ -316,10 +316,13 @@ export function buildVirtualRelationFromPipeline(st, pipeline, mode) {
 
   // 1) Narrow the base/left side using filter/set ops that precede the first join.
   const preOps = ops.slice(0, firstJoinIdx).filter(o => o.type === 'filter' || o.type === 'set' || !o.type);
-  let leftIndices = st.relation.items.map((_, i) => i);
+  const items = st.relation.items.slice();
+  const working = { ...st, relation: { ...st.relation, items } };
+  const context = { items, virtualRowOrigins: new Map() };
+  let leftIndices = items.map((_, i) => i);
   if (_deps.executePipelineOp && preOps.length > 0) {
     for (const op of preOps) {
-      leftIndices = _deps.executePipelineOp(st, op, leftIndices);
+      leftIndices = _deps.executePipelineOp(working, op, leftIndices, context);
     }
   }
 
@@ -342,25 +345,22 @@ export function buildVirtualRelationFromPipeline(st, pipeline, mode) {
 
   let vctx = {
     names: baseNames,
+    types: st.columnTypes,
     defs: baseDefs,
     colProv: baseColProv,
-    items: leftIndices.map(i => st.relation.items[i].map(v => v)),
-    rowProv: leftIndices.map(i => [{ relationName: baseName, recordId: baseIdIdx >= 0 ? st.relation.items[i][baseIdIdx] : null }]),
+    items: leftIndices.map(i => items[i].slice()),
+    rowProv: leftIndices.map(i => [i >= st.relation.items.length ? null : { relationName: baseName, recordId: baseIdIdx >= 0 ? items[i][baseIdIdx] : null }]),
     segments: [{ id: 0, relationName: baseName, idColIdx: baseIdIdx }],
     usedNames,
     joinKeys: []
   };
 
   // 2) Apply each join (and detect provenance-losing group-by ops).
-  let provenanceLost = false;
+  const provenanceLost = ops.some(op => op.type === 'groupby');
   try {
     for (let k = firstJoinIdx; k < ops.length; k++) {
       const op = ops[k];
-      if (op.type === 'join') {
-        vctx = joinContext(vctx, op);
-      } else if (op.type === 'groupby') {
-        provenanceLost = true;
-      }
+      if (op.type === 'join') vctx = joinContext(vctx, op);
     }
   } catch (e) {
     return { ok: false, error: e.message || String(e) };

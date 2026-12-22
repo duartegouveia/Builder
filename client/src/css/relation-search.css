@@ -690,3 +690,20 @@ button.field-tree-leaf:hover {
   color: var(--muted-foreground, #888);
   font-style: italic;
 }
+
+.adv-step-feedback {
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+}
+.adv-step-sample { color: var(--foreground); }
+.adv-step-error:not(:empty), .adv-step-count:not(:empty) {
+  margin-top: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.adv-step-error { color: var(--destructive, #b42318); }
+.adv-step-count { color: var(--foreground); }
+.adv-search-actions .adv-btn:disabled { opacity: .5; cursor: not-allowed; }

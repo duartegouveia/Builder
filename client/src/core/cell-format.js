@@ -1,5 +1,5 @@
 import { getAtt, isMultiBehavior, getMultiBaseType } from './column-introspection.js';
-import { isAssociationAtt, getAssociationConfig } from './associations.js';
+import { isAssociationAtt, getAssociationConfig, getAssociationEntity, getAssociationForeignKey } from './associations.js';
 import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
 import { escapeHtml, escapeAttr } from './utils.js';
 import { getNumberConfig, formatNumberValue, parseNumberInput } from './validation.js';
@@ -11,6 +11,13 @@ import { parseCreditCardValue, CARD_NETWORK_SYMBOLS } from '../kinds/credit-card
 import { parseBankAccountValue, getIBANCountry, COUNTRY_FLAGS, formatIBAN } from '../kinds/bank-account.js';
 import { formatISBN, validateISBN } from '../kinds/isbn.js';
 import { fidToNatoPhonetic } from '../kinds/fid.js';
+
+export function formatAssociationLabels(value, att) {
+  const cfg = getAssociationConfig(att);
+  return (value?.items || []).map(row => resolveAssociationFkLabel(
+    getAssociationEntity(row, value) ?? '', String(getAssociationForeignKey(row, value) ?? ''), cfg
+  ));
+}
 
 export function formatCellValue(value, type, colName, st) {
   if (value === null || value === undefined) return '';
@@ -31,15 +38,10 @@ export function formatCellValue(value, type, colName, st) {
       if (isAssociationAtt(att)) {
         const items = value?.items || [];
         if (items.length === 0) return '<span class="assoc-cell-empty">—</span>';
-        const cfg = getAssociationConfig(att);
-        const labels = items.map(row => {
-          const entity = row[1] || '';
-          const fk = row[2] || '';
-          return resolveAssociationFkLabel(entity, fk, cfg);
-        });
+        const labels = formatAssociationLabels(value, att);
         const tooltip = labels.join(', ');
         const display = labels.length === 1 ? labels[0] : labels.join(' · ');
-        return `<span class="assoc-cell-summary" title="${escapeHtml(tooltip)}">${escapeHtml(display)}</span>`;
+        return `<span class="assoc-cell-summary" title="${escapeAttr(tooltip)}">${escapeHtml(display)}</span>`;
       }
     }
     const count = value?.items?.length || 0;

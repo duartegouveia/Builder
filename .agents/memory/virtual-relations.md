@@ -101,3 +101,5 @@ the index), so preview and write-back agree. The index is stable across a batch
 because import only mutates-in-place + appends (never reorders/deletes). The `@idx:`
 prefix is NUL-free (survives the dialog's data-testid/innerHTML round-trip) and only
 used when there's no id column at all (no collision with real ids).
+
+**Advanced search vs virtual results:** Keep the left schema throughout a search, even after matching or HAVING. Only virtual joins accumulate fields. **Why:** the requested semantics select original rows (plus union working rows), not SQL projections. **How to apply:** validate new steps against the result they actually consume; never give a union-only row the base record's write-back identity.

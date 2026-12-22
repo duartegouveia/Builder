@@ -74,6 +74,13 @@ export function applyFilters(st) {
   const advancedPreview = applied
     ? executeAdvancedSearchPreview(defaultSt, pipelineFromPortable(applied.pipeline || [], defaultSt), applied.mode)
     : null;
+  // A restored pipeline may no longer match the live schema. Never replace
+  // the last valid selection with an unfiltered (or partially filtered) one.
+  if (advancedPreview?.ok === false) {
+    defaultSt._advancedSearchError = advancedPreview.issues.stageErrors.filter(Boolean).join(' · ');
+    return;
+  }
+  delete defaultSt._advancedSearchError;
   const virtualRows = new Map();
   if (advancedPreview) {
     for (const [idx, origin] of advancedPreview.virtualRowOrigins) {

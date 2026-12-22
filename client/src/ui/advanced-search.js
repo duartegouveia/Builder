@@ -5,11 +5,9 @@ import {
   createFieldTreeSelector,
   getFieldRefType,
   getFieldRefValue,
-  getFieldRefName,
   fieldRefToPortable,
   fieldRefFromPortable,
   firstLeafRef,
-  isFieldRefResolvable,
 } from './field-tree-selector.js';
 import { createDistributionRowsEditor } from './distribution-rows.js';
 import { exitTemplateMode as canonicalExitTemplateMode, templateActionDisabled, getTemplateNamesAcrossAllEntities } from '../core/templates.js';
@@ -18,7 +16,10 @@ import { setCardsCurrentPage } from '../core/state.js';
 import { commandGroups, stateKey, targetFor, visible, toggleBar } from './superadmin.js';
 import { toggleJsonPanel } from './json-panel.js';
 
-  isFieldRefResolvable
+import { inspectSearch, aggregateLabel, havingOperator } from './search-validation.js';
+import { scalar, searchKey, sameKey, compatibleTypes } from '../core/search-keys.js';
+import { formatAssociationLabels } from '../core/cell-format.js';
+import { isAssociationAtt as association } from '../core/associations.js';
 
 let _deps = {};
 
@@ -77,28 +78,9 @@ function resolveAttColumns(cols) { return _deps.resolveAttColumns ? _deps.resolv
 /** Displays a toast notification with `msg` and severity `type`. */
 function showToast(msg, type, duration, options) { if (_deps.showToast) _deps.showToast(msg, type, duration, options); }
 
-/**
- * Runs `validatePipeline` and surfaces any problems to the user via toasts:
- * a single grouped warning for missing columns and one error per invalid regex.
- * @param {Object} st - Relation state.
- * @param {Array} pipeline - Internal pipeline about to be executed.
- * @returns {boolean} True when the pipeline is free of detected issues.
- */
-function reportPipelineIssues(st, pipeline) {
-  const { regexErrors, missingColumns, incompatibleSets, typeMismatchedSets } = validatePipeline(st, pipeline);
-  if (missingColumns.length) {
-    showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
-  }
-  if (incompatibleSets && incompatibleSets.length) {
-    showToast(tf('relation.toast.search_incompatible_set', { relations: incompatibleSets.join(', ') }), 'warning');
-  }
-  if (typeMismatchedSets && typeMismatchedSets.length) {
-    showToast(tf('relation.toast.search_set_type_mismatch', { relations: typeMismatchedSets.join(', ') }), 'warning');
-  }
-  regexErrors.forEach(detail => {
-    showToast(tf('relation.toast.search_regex_error', { detail }), 'error');
-  });
-  return regexErrors.length === 0 && missingColumns.length === 0;
+function reportPipelineIssues(st, pipeline, issues = validatePipeline(st, pipeline)) {
+  if (!issues.valid) showToast(issues.stageErrors.filter(Boolean).join(' · '), 'error');
+  return issues.valid;
 }
 /** Re-renders the table view for relation state `st`. */
 function renderTable(st) { if (_deps.renderTable) _deps.renderTable(st); }
@@ -111,7 +93,7 @@ function applySorting(st) { if (_deps.applySorting) _deps.applySorting(st); }
 /** Refreshes the JSON output panel with the current state of `st`. */
 function updateJsonOutput(st) { if (_deps.updateJsonOutput) _deps.updateJsonOutput(st); }
 /** Renders content in the detail panel or popup depending on UI mode. @returns {Function|null} Close handler. */
-function showContentBasedOnMode(st, cb, title, footer) { return _deps.showContentBasedOnMode ? _deps.showContentBasedOnMode(st, cb, title, footer) : null; }
+function showContentBasedOnMode(st, cb, title, footer) { return _deps.showContentBasedOnMode ? _deps.showContentBasedOnMode(st, cb, title, footer, { searchOwner: st }) : null; }
 /** @returns {HTMLElement|null} The detail panel DOM element for `st`. */
 function getDetailPanel(st) { return _deps.getDetailPanel ? _deps.getDetailPanel(st) : null; }
 /** Closes all open dropdown/context menus in the UI. */
@@ -300,7 +282,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
     testid: 'adv-criterion-col',
     onSelect: (ref) => {
       criterion.col = ref;
-      populateOps();
+      populateOps(true);
       criterion.op = opSelect.value;
       criterion.value = '';
       criterion.value2 = '';
@@ -315,7 +297,7 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
   opSelect.setAttribute('data-testid', 'adv-criterion-op');
 
   /** Rebuilds the operator `<select>` dropdown based on the currently selected column's type. Resets the operator if the current one is invalid for the new type. */
-  function populateOps() {
+  function populateOps(reset = false) {
     const colType = getFieldRefType(st, criterion.col) || 'string';
     const ops = getOperatorsForType(colType);
     opSelect.innerHTML = '';
@@ -327,8 +309,8 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
       opSelect.appendChild(opt);
     });
     if (!ops.find(o => o.value === criterion.op)) {
-      criterion.op = ops[0].value;
-      opSelect.value = ops[0].value;
+      if (reset) criterion.op = ops[0].value;
+      opSelect.value = criterion.op ?? '';
     }
   }
   populateOps();
@@ -436,26 +418,23 @@ export function buildCriterionRow(st, criterion, onChange, onRemove) {
  * @note String comparisons are case-insensitive. Regex errors are silently caught
  *   and treated as non-matching. Null/undefined values return false for most operators
  *   except is_null (true) and not_equals (true).
- * @issue The 'number' type is handled alongside int/float/range for numeric coercion,
- *   but it is not explicitly listed in the `colType` branch — relies on the else-string
- *   fallback, which may cause incorrect comparisons for the 'number' att kind.
  */
 export function evaluateCriterion(row, criterion, st) {
-  const value = getFieldRefValue(row, criterion.col, st);
+  const value = scalar(getFieldRefValue(row, criterion.col, st));
   const op = criterion.op;
   const colType = getFieldRefType(st, criterion.col) || 'string';
   let result = false;
 
   if (op === 'is_null') {
-    result = value === null || value === undefined || value === '';
+    result = value == null;
   } else if (op === 'is_not_null') {
-    result = value !== null && value !== undefined && value !== '';
+    result = value != null;
   } else if (op === 'is_true') {
     result = value === true || value === 'true' || value === 1;
   } else if (op === 'is_false') {
     result = value === false || value === 'false' || value === 0;
   } else if (op === 'in_list' || op === 'not_in_list') {
-    const listStr = String(criterion.value || '');
+    const listStr = String(criterion.value ?? '');
     const list = listStr.split(',').map(v => v.trim()).filter(v => v !== '');
     const strVal = value != null ? String(value) : '';
     const found = list.some(v => v === strVal);
@@ -486,9 +465,8 @@ export function evaluateCriterion(row, criterion, st) {
     else {
       let numVal = value, compVal = criterion.value, compVal2 = criterion.value2;
       if (colType === 'int' || colType === 'float' || colType === 'range' || colType === 'number') {
-        numVal = colType === 'number' && value && typeof value === 'object' && 'value' in value
-          ? Number(value.value)
-          : Number(value);
+        if (value === '') return !!criterion.not;
+        numVal = Number(value);
         compVal = Number(compVal);
         if (compVal2 !== undefined && compVal2 !== '') compVal2 = Number(compVal2);
       } else if (colType === 'date' || colType === 'datetime') {
@@ -570,7 +548,7 @@ export function executePipelineOp(st, op, currentIndices, executionContext) {
  *   of the other relation.
  */
 export function findSharedColumns(st, otherRelation) {
-  const otherResolved = resolveAttColumns(otherRelation.columns);
+  const otherResolved = resolveAttColumns(otherRelation.columns || {});
   const shared = [];
   for (let i = 0; i < st.columnNames.length; i++) {
     const name = st.columnNames[i];
@@ -584,20 +562,17 @@ export function findSharedColumns(st, otherRelation) {
 
 /**
  * Checks whether two rows match on all specified shared columns.
- * Comparison is string-based (both values coerced via `String()`).
+ * Uses the same typed keys as grouping and virtual joins.
  *
  * @param {Array} leftRow - Row from the left/current relation.
  * @param {Array} rightRow - Row from the right/other relation.
  * @param {Array<{leftIdx:number, rightIdx:number}>} sharedCols - Column mapping pairs.
  * @returns {boolean} True if all mapped columns have equal string representations.
  *
- * @note Null/undefined values are coerced to empty string via `?? ''`.
  */
 export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
   for (const sc of sharedCols) {
-    const lv = String(leftRow[sc.leftIdx] ?? '');
-    const rv = String(rightRow[sc.rightIdx] ?? '');
-    if (lv !== rv) return false;
+    if (!sameKey(leftRow[sc.leftIdx], rightRow[sc.rightIdx])) return false;
   }
   return true;
 }
@@ -609,7 +584,7 @@ export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
  * - union: returns the deduplicated combination of the current rows and the other
  *   relation's rows. Foreign rows that have no match among the current relation's
  *   rows (on the shared columns) are materialized into the current relation's
- *   column layout, appended to `st.relation.items`, and their indices added to the
+ *   column layout, appended to the working copy, and their indices added to the
  *   result. Foreign rows that match an existing row reuse that existing row's
  *   index instead of being duplicated, so repeated executions never grow the data.
  * - intersection: keeps only rows that have a matching row in the other relation.
@@ -628,7 +603,7 @@ export function executeSetOp(st, op, currentIndices, executionContext) {
   const otherItems = otherRelation.items;
 
   if (op.setOp === 'union') {
-    const items = st.relation.items;
+    const items = executionContext?.items ?? st.relation.items.slice();
     const colCount = (st.columnNames || []).length;
     const resultIndices = currentIndices.slice();
     const inResult = new Set(currentIndices);
@@ -648,9 +623,7 @@ export function executeSetOp(st, op, currentIndices, executionContext) {
       // copying across only the shared columns; non-shared columns stay empty.
       const newRow = new Array(colCount).fill(undefined);
       for (const sc of shared) {
-        newRow[sc.leftIdx] = executionContext
-          ? clonePlainData(oRow[sc.rightIdx])
-          : oRow[sc.rightIdx];
+        newRow[sc.leftIdx] = clonePlainData(oRow[sc.rightIdx]);
       }
       const newIdx = items.length;
       items.push(newRow);
@@ -696,16 +669,11 @@ export function executeSetOp(st, op, currentIndices, executionContext) {
  * @param {number[]} currentIndices - Current row indices.
  * @returns {number[]} Resulting row indices after the join filter.
  *
- * @issue Left and cross joins are no-ops — they don't actually produce joined/combined
- *   rows. Right join behaves identically to inner join (filters left rows that match).
- *   True relational join semantics would require producing new composite rows, which
- *   is not possible with the current index-based filtering approach.
- * @issue `otherResolved` is computed but never used.
  */
 export function executeJoinOp(st, op, currentIndices) {
   const otherRelation = getAllEntities()[op.withRelation];
   if (!otherRelation || !otherRelation.items) return currentIndices;
-  const otherResolved = resolveAttColumns(otherRelation.columns);
+  const otherResolved = resolveAttColumns(otherRelation.columns || {});
   const onColumns = op.onColumns || [];
 
   if (op.joinType === 'left' || op.joinType === 'cross') {
@@ -719,9 +687,7 @@ export function executeJoinOp(st, op, currentIndices) {
       const row = st.relation.items[i];
       return otherRelation.items.some(oRow => {
         return onColumns.every(mapping => {
-          const lv = String(getFieldRefValue(row, mapping.left, st) ?? '');
-          const rv = String(getFieldRefValue(oRow, mapping.right, otherSt) ?? '');
-          return lv === rv;
+          return sameKey(getFieldRefValue(row, mapping.left, st), getFieldRefValue(oRow, mapping.right, otherSt));
         });
       });
     });
@@ -745,15 +711,6 @@ export function executeJoinOp(st, op, currentIndices) {
  * @returns {number[]} Row indices belonging to groups that pass the HAVING clause,
  *   sorted in ascending order.
  *
- * @note The group key is formed by joining stringified column values with NUL character.
- * @note Without a HAVING clause, this operation is a no-op (all indices returned).
- *   The grouping itself doesn't transform the result set — it only serves as a
- *   mechanism for the HAVING filter.
- * @issue HAVING uses 'and' logic only (short-circuits on first failure per group);
- *   the `having.logic` field for 'or' combination is not implemented — all criteria
- *   are evaluated with implicit AND.
- * @issue NaN values from non-numeric cells are silently filtered out of aggregation
- *   inputs, which may produce surprising results for count vs sum.
  */
 export function executeGroupByOp(st, op, currentIndices) {
   const groupColumns = op.groupColumns || [];
@@ -765,7 +722,7 @@ export function executeGroupByOp(st, op, currentIndices) {
   const groups = new Map();
   for (const idx of currentIndices) {
     const row = st.relation.items[idx];
-    const key = groupColumns.map(c => String(getFieldRefValue(row, c, st) ?? '')).join('\x00');
+    const key = JSON.stringify(groupColumns.map(c => searchKey(getFieldRefValue(row, c, st))));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(idx);
   }
@@ -780,8 +737,8 @@ export function executeGroupByOp(st, op, currentIndices) {
     for (let ai = 0; ai < aggregations.length; ai++) {
       const agg = aggregations[ai];
       const vals = indices.map(i => {
-        const v = getFieldRefValue(st.relation.items[i], agg.col, st);
-        return v !== null && v !== undefined && v !== '' ? parseFloat(v) : NaN;
+        const v = scalar(getFieldRefValue(st.relation.items[i], agg.col, st));
+        return v !== null && v !== undefined && v !== '' ? Number(v) : NaN;
       }).filter(v => !isNaN(v));
 
       let computed = 0;
@@ -792,31 +749,16 @@ export function executeGroupByOp(st, op, currentIndices) {
         case 'min': computed = vals.length > 0 ? Math.min(...vals) : 0; break;
         case 'max': computed = vals.length > 0 ? Math.max(...vals) : 0; break;
       }
-      const label = agg.as || (agg.fn + '_' + getFieldRefName(st, agg.col));
+      const label = aggregateLabel(st, agg);
       aggResults.push({ index: ai, label, value: computed });
     }
 
-    let passes = true;
-    for (const hc of having.criteria) {
-      const aggIdx = typeof hc.col === 'number' ? hc.col : aggResults.findIndex(a => a.label === hc.col);
-      const val = aggIdx >= 0 && aggIdx < aggResults.length ? aggResults[aggIdx].value : 0;
-      const compVal = parseFloat(hc.value) || 0;
-      const compVal2 = parseFloat(hc.value2) || 0;
-      let match = true;
-      switch (hc.op) {
-        case 'eq': match = val === compVal; break;
-        case 'neq': match = val !== compVal; break;
-        case 'gt': match = val > compVal; break;
-        case 'gte': match = val >= compVal; break;
-        case 'lt': match = val < compVal; break;
-        case 'lte': match = val <= compVal; break;
-        case 'between': match = val >= compVal && val <= compVal2; break;
-        default: match = true;
-      }
-      if (hc.not) match = !match;
-      if (!match) { passes = false; break; }
-    }
-
+    const matches = hc => {
+      const idx = typeof hc.col === 'number' ? hc.col : aggResults.findIndex(a => a.label === hc.col);
+      if (!aggResults[idx]) return false;
+      return evaluateCriterion([aggResults[idx].value], { ...hc, col: 0, op: havingOperator(hc.op) }, { columnTypes: ['number'] });
+    };
+    const passes = having.logic === 'or' ? having.criteria.some(matches) : having.criteria.every(matches);
     if (passes) result.push(...indices);
   }
 
@@ -851,35 +793,24 @@ function clonePlainData(value) {
  * exist only in this working copy and carry the relation they came from.
  */
 export function executeAdvancedSearchPreview(st, pipeline, mode) {
-  const workingSt = {
-    ...st,
-    relation: {
-      ...st.relation,
-      items: (st.relation.items || []).map(row => clonePlainData(row))
-    }
-  };
-  const virtualRowOrigins = new Map();
-  const executionContext = { virtualRowOrigins };
-  const items = workingSt.relation.items;
-  const totalIndices = items.map((_, i) => i);
-  if (!pipeline || pipeline.length === 0) {
-    return { indices: totalIndices, items, virtualRowOrigins };
+  const issues = validatePipeline(st, pipeline);
+  const virtualRowOrigins = new Map(), counts = [];
+  if (!issues.valid) return { ok: false, issues, indices: [], items: [], virtualRowOrigins, counts };
+  const items = (st.relation.items || []).map(row => clonePlainData(row));
+  const workingSt = { ...st, relation: { ...st.relation, items } };
+  const context = { items, virtualRowOrigins };
+  const all = items.map((_, i) => i);
+  const accumulated = new Set();
+  let indices = all;
+  for (const op of pipeline || []) {
+    const input = mode === 'additive' ? all : indices;
+    const matches = executePipelineOp(workingSt, op, input, context);
+    if (mode === 'additive') matches.forEach(i => accumulated.add(i));
+    else indices = matches;
+    counts.push({ input: input.length, matches: matches.length, output: mode === 'additive' ? accumulated.size : matches.length });
   }
-
-  if (mode === 'additive') {
-    const resultSet = new Set();
-    for (const op of pipeline) {
-      const matches = executePipelineOp(workingSt, op, totalIndices, executionContext);
-      matches.forEach(i => resultSet.add(i));
-    }
-    return { indices: Array.from(resultSet).sort((a, b) => a - b), items, virtualRowOrigins };
-  } else {
-    let currentIndices = [...totalIndices];
-    for (const op of pipeline) {
-      currentIndices = executePipelineOp(workingSt, op, currentIndices, executionContext);
-    }
-    return { indices: currentIndices, items, virtualRowOrigins };
-  }
+  if (mode === 'additive' && counts.length) indices = [...accumulated].sort((a,b) => a-b);
+  return { ok: true, indices, items, virtualRowOrigins, counts };
 }
 
 /**
@@ -892,11 +823,11 @@ export function executeAdvancedSearch(st, pipeline, mode) {
 
 /** Validates and commits an advanced search without replacing a prior valid one on error. */
 export function applyAdvancedSearchToState(st, pipeline, mode) {
-  const issues = validatePipeline(st, pipeline);
-  const valid = reportPipelineIssues(st, pipeline);
-  if (!valid) return { ok: false, issues };
-
   const preview = executeAdvancedSearchPreview(st, pipeline, mode);
+  if (!preview.ok) {
+    reportPipelineIssues(st, pipeline, preview.issues);
+    return { ok: false, issues: preview.issues };
+  }
   getUiState(st).advancedSearchApplied = {
     mode,
     pipeline: structuredClone(pipelineToPortable(pipeline, st)),
@@ -913,6 +844,7 @@ export function applyAdvancedSearchToState(st, pipeline, mode) {
 /** Removes only the applied advanced-search layer and recalculates the view. */
 export function clearAppliedAdvancedSearch(st) {
   getUiState(st).advancedSearchApplied = null;
+  delete st._advancedSearchError;
   st._advancedSearchVirtualRows = new Map();
   setCurrentPage(st, 1);
   setCardsCurrentPage(st, 1);
@@ -920,178 +852,10 @@ export function clearAppliedAdvancedSearch(st) {
   applySorting(st);
 }
 
-/**
- * Validates a pipeline before execution, collecting user-facing problems that
- * would otherwise fail silently:
- *  - `regexErrors`: invalid regular-expression patterns in `regex` criteria.
- *  - `missingColumns`: column references that no longer resolve against the
- *    current relation (e.g. a saved search loaded after a column was renamed).
- *
- * Detection is read-only; it never mutates the pipeline. Callers surface the
- * results via toasts so the user understands why results may be incomplete.
- *
- * @param {Object} st - Relation state.
- * @param {Array} pipeline - Internal (index/path-based) pipeline.
- * @returns {{regexErrors: string[], missingColumns: string[], incompatibleSets: string[], typeMismatchedSets: string[]}} Deduplicated issues.
- */
 export function validatePipeline(st, pipeline) {
-  const regexErrors = [];
-  const missingColumns = [];
-  const incompatibleSets = [];
-  const typeMismatchedSets = [];
-
-  // Collapse the various column kinds into broad families that behave the same
-  // way under a set op's value comparison. Two columns whose kinds land in the
-  // same family (e.g. 'int' and 'number', or 'string' and 'select') line up
-  // fine; columns in different families (e.g. text vs numeric) do not.
-  const setTypeFamily = (type) => {
-    switch (type) {
-      case 'int':
-      case 'float':
-      case 'number':
-      case 'range':
-        return 'number';
-      case 'string':
-      case 'textarea':
-      case 'select':
-        return 'text';
-      case 'date':
-      case 'datetime':
-      case 'time':
-        return 'datetime';
-      default:
-        return type || 'text';
-    }
-  };
-
-  const noteMissing = (ref, resolveSt = st, relationLabel = '') => {
-    if (ref === null || ref === undefined || ref === '') return;
-    if (isFieldRefResolvable(resolveSt, ref)) return;
-    const base = typeof ref === 'string' ? ref : String(ref);
-    const label = relationLabel ? relationLabel + '.' + base : base;
-    if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
-  };
-
-  const checkCriteria = (criteria) => {
-    (criteria || []).forEach(c => {
-      noteMissing(c.col);
-      if (c.op === 'regex' && c.value) {
-        try { new RegExp(String(c.value)); }
-        catch (e) {
-          const detail = String(c.value) + ' (' + (e && e.message ? e.message : 'invalid') + ')';
-          if (regexErrors.indexOf(detail) < 0) regexErrors.push(detail);
-        }
-      }
-    });
-  };
-
-  // Track the running ("left-hand") column shape as the pipeline progresses.
-  // A set op matches rows on shared column NAMES against whatever the previous
-  // operations produced — NOT the base relation — so the compatibility check
-  // below must compare against this evolving shape:
-  //   - filter keeps the current shape unchanged
-  //   - group-by replaces it with the group columns + aggregation columns
-  //   - join appends the joined relation's columns
-  let runningNames = (st.columnNames || []).slice();
-  // Track the running column TYPES in lockstep with runningNames so the set-op
-  // check below can compare the type of each shared column, not just its name.
-  let runningTypes = (st.columnTypes || []).slice();
-
-  (pipeline || []).forEach(op => {
-    const type = op.type || 'filter';
-    if (type === 'filter') {
-      checkCriteria(op.criteria);
-      // filter narrows rows only; the column shape is unchanged.
-    } else if (type === 'set') {
-      const ref = op.withRelation;
-      if (ref !== null && ref !== undefined && ref !== '') {
-        const target = getAllEntities()[ref];
-        if (!target) {
-          const label = typeof ref === 'string' ? ref : String(ref);
-          if (missingColumns.indexOf(label) < 0) missingColumns.push(label);
-        } else {
-          // The target relation exists, but a union/intersection/difference only
-          // makes sense when its column shape lines up with the current result.
-          // Set ops match rows on shared column NAMES (see executeSetOp /
-          // findSharedColumns), so flag relations whose columns don't line up
-          // with the running (intermediate) shape rather than the base relation.
-          const leftNames = runningNames.slice();
-          const leftTypes = runningTypes.slice();
-          const rightResolved = resolveAttColumns(target.columns);
-          const rightNames = rightResolved.names || [];
-          const rightTypes = rightResolved.types || [];
-          const sharedCount = leftNames.filter(n => rightNames.indexOf(n) >= 0).length;
-          const sameShape = leftNames.length === rightNames.length &&
-            leftNames.every((n, i) => n === rightNames[i]);
-          if (!sameShape) {
-            const label = typeof ref === 'string' ? ref : String(ref);
-            const detail = sharedCount === 0
-              ? label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, none shared)'
-              : label + ' (' + leftNames.length + ' \u2260 ' + rightNames.length + ' columns, ' + sharedCount + ' shared)';
-            if (incompatibleSets.indexOf(detail) < 0) incompatibleSets.push(detail);
-          }
-          // Beyond name alignment, a shared column whose data is a different kind
-          // (e.g. a text "id" on one side, a numeric "id" on the other) makes the
-          // set op silently misbehave. Flag those name-matches-type-differs cases
-          // separately so the warning stays trustworthy.
-          const typeMismatches = [];
-          leftNames.forEach((n, i) => {
-            const ri = rightNames.indexOf(n);
-            if (ri < 0) return;
-            const lt = leftTypes[i] || 'string';
-            const rt = rightTypes[ri] || 'string';
-            if (setTypeFamily(lt) !== setTypeFamily(rt)) {
-              typeMismatches.push(n + ': ' + lt + ' \u2260 ' + rt);
-            }
-          });
-          if (typeMismatches.length) {
-            const label = typeof ref === 'string' ? ref : String(ref);
-            const detail = label + ' (' + typeMismatches.join(', ') + ')';
-            if (typeMismatchedSets.indexOf(detail) < 0) typeMismatchedSets.push(detail);
-          }
-          // A set op filters rows; it does not change the column shape.
-        }
-      }
-    } else if (type === 'join') {
-      const otherRelation = getAllEntities()[op.withRelation];
-      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
-      const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
-      const rightLabel = op.withRelation || 'joined';
-      (op.onColumns || []).forEach(m => {
-        noteMissing(m.left);
-        noteMissing(m.right, otherSt, rightLabel);
-      });
-      // A join appends the joined relation's columns to the current shape.
-      runningNames = runningNames.concat(otherResolved.names || []);
-      runningTypes = runningTypes.concat(otherResolved.types || []);
-    } else if (type === 'groupby') {
-      (op.groupColumns || []).forEach(c => noteMissing(c));
-      (op.aggregations || []).forEach(a => noteMissing(a.col));
-      // A group-by collapses rows into one per group; the result shape becomes
-      // the group columns followed by the aggregation (output) columns. Mirror
-      // the label scheme used by executeGroupByOp's aggregation results.
-      const groupNames = (op.groupColumns || []).map(c => getFieldRefName(st, c));
-      const aggNames = (op.aggregations || []).map(a => a.as || (a.fn + '_' + getFieldRefName(st, a.col)));
-      runningNames = groupNames.concat(aggNames);
-      // Group columns keep their source type; every aggregation (count/sum/avg/
-      // min/max) yields a numeric output.
-      const groupTypes = (op.groupColumns || []).map(c => getFieldRefType(st, c) || 'string');
-      const aggTypes = (op.aggregations || []).map(() => 'number');
-      runningTypes = groupTypes.concat(aggTypes);
-    }
-  });
-
-  return { regexErrors, missingColumns, incompatibleSets, typeMismatchedSets };
+  return inspectSearch(st, pipeline || [], getAllEntities(), resolveAttColumns, getOperatorsForType, t);
 }
 
-/**
- * Converts an array of criteria from internal (column-index-based) format to
- * portable (column-name-based) format for serialization/saved searches.
- *
- * @param {Array<Object>} criteria - Array of criterion objects with numeric `col` indices.
- * @param {Object} st - Relation state with `columnNames`.
- * @returns {Array<Object>} Criteria with `col` replaced by column name strings.
- */
 export function criteriaToPortable(criteria, st) {
   return criteria.map(c => ({
     col: fieldRefToPortable(c.col, st),
@@ -1109,10 +873,7 @@ export function criteriaToPortable(criteria, st) {
  * @param {Array<Object>} criteria - Portable criteria with string `col` names.
  * @param {Object} st - Relation state with `columnNames`.
  * @returns {Array<Object>} Criteria with `col` resolved to numeric indices.
- *   If a column name is not found, defaults to index 0.
- *
- * @issue Defaulting unresolved column names to index 0 may silently apply criteria
- *   to the wrong column rather than raising an error or skipping the criterion.
+ *   Unknown names survive for validation.
  */
 export function criteriaFromPortable(criteria, st) {
   return criteria.map(c => {
@@ -1139,13 +900,13 @@ export function pipelineToPortable(pipeline, st) {
     }
     if (op.type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
-      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
+      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns || {}) : { names: [], types: [] };
       const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
       return {
         type: 'join', joinType: op.joinType, withRelation: op.withRelation,
-        onColumns: (op.onColumns || []).map(m => ({
-          left: fieldRefToPortable(m.left, st),
-          right: fieldRefToPortable(m.right, otherSt)
+        onColumns: (Array.isArray(op.onColumns) ? op.onColumns : []).map(m => ({
+          left: fieldRefToPortable(m?.left, st),
+          right: fieldRefToPortable(m?.right, otherSt)
         }))
       };
     }
@@ -1157,7 +918,7 @@ export function pipelineToPortable(pipeline, st) {
           col: fieldRefToPortable(a.col, st),
           fn: a.fn, as: a.as
         })),
-        having: op.having ? { logic: op.having.logic, criteria: criteriaToPortable(op.having.criteria || [], st) } : null
+        having: op.having ? { logic: op.having.logic, criteria: (op.having.criteria || []).map(c => ({ ...c })) } : null
       };
     }
     return op;
@@ -1187,13 +948,13 @@ export function pipelineFromPortable(pipeline, st) {
     }
     if (op.type === 'join') {
       const otherRelation = getAllEntities()[op.withRelation];
-      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns) : { names: [], types: [] };
+      const otherResolved = otherRelation ? resolveAttColumns(otherRelation.columns || {}) : { names: [], types: [] };
       const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherRelation ? otherRelation.columns : {} } };
       return {
         type: 'join', joinType: op.joinType, withRelation: op.withRelation,
-        onColumns: (op.onColumns || []).map(m => ({
-          left: fieldRefFromPortable(m.left, st),
-          right: fieldRefFromPortable(m.right, otherSt)
+        onColumns: (Array.isArray(op.onColumns) ? op.onColumns : []).map(m => ({
+          left: fieldRefFromPortable(m?.left, st),
+          right: fieldRefFromPortable(m?.right, otherSt)
         }))
       };
     }
@@ -1205,7 +966,7 @@ export function pipelineFromPortable(pipeline, st) {
           col: fieldRefFromPortable(a.col, st),
           fn: a.fn, as: a.as
         })),
-        having: op.having ? { logic: op.having.logic, criteria: criteriaFromPortable(op.having.criteria || [], st) } : null
+        having: op.having ? { logic: op.having.logic, criteria: (op.having.criteria || []).map(c => ({ ...c })) } : null
       };
     }
     return op;
@@ -1236,6 +997,7 @@ function privateOwner(entry, currentUser) {
  * @param {string} mode - 'subtractive' or 'additive'.
  */
 export function saveAdvancedSearch(st, name, pipeline, mode, scope = 'you') {
+  if (!reportPipelineIssues(st, pipeline)) return false;
   st.rel_options.savedSearches = [...(st.rel_options.savedSearches || [])];
   const currentUser = (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
   const entry = {
@@ -1295,16 +1057,12 @@ export function loadAdvancedSearch(st, name, scope, user) {
     return sUser === currentUser && sUser === wantUser;
   });
   if (!entry) return null;
+  if (!Array.isArray(entry.pipeline)) return null;
   const pipeline = pipelineFromPortable(structuredClone(entry.pipeline), st);
-  const mode = entry.mode;
+  if (!reportPipelineIssues(st, pipeline)) return null;
+  const mode = entry.mode || 'subtractive';
   const uiState = getUiState(st);
   uiState.advancedSearch = { mode, pipeline: structuredClone(pipelineToPortable(pipeline, st)) };
-  // Warn early if the saved pipeline references columns that no longer exist
-  // (e.g. loaded against a relation whose columns were renamed/removed).
-  const { missingColumns } = validatePipeline(st, pipeline);
-  if (missingColumns.length) {
-    showToast(tf('relation.toast.search_missing_columns', { cols: missingColumns.join(', ') }), 'warning');
-  }
   return { pipeline, mode };
 }
 
@@ -1522,7 +1280,7 @@ export function showSaveSearchDialog(existingNames, onSave, defaultScope = 'you'
  * Opens the full Advanced Search panel UI for a relation.
  *
  * This is the main entry point for the advanced search feature. It:
- * 1. Closes any open menus, hides the table wrapper
+ * 1. Closes any open menus
  * 2. Restores previous search state from `uiState.advancedSearch` if available
  * 3. Renders a panel with mode toggle (subtractive/additive), pipeline builder,
  *    action buttons (execute, clear, reset, save, apply), and saved searches list
@@ -1546,13 +1304,6 @@ export function showSaveSearchDialog(existingNames, onSave, defaultScope = 'you'
  *
  * @param {Object} st - Relation state.
  *
- * @note The document-level click listener for closing the add-operation menu is
- *   registered without `once: true`, which means it will keep firing on every click.
- *   This is intentional (closes the menu on any outside click) but adds a permanent
- *   listener that is never removed.
- * @issue The table wrapper restore logic attaches click handlers to close buttons
- *   found at call time; if the panel is re-opened in a different DOM context, old
- *   handlers may reference stale elements.
  */
 export function showAdvancedSearchPanel(st) {
   closeAllMenus();
@@ -1566,11 +1317,43 @@ export function showAdvancedSearchPanel(st) {
     pipeline = uiState.advancedSearch.pipeline ? pipelineFromPortable(uiState.advancedSearch.pipeline, st) : [];
   }
 
-  const tableWrapper = el('.view-table .relation-table-wrapper', st) || el('.relation-table-wrapper', st);
-  if (tableWrapper) tableWrapper.style.display = 'none';
+  let panel;
+  function refreshFeedback(counts, preserve = false) {
+    const issues = validatePipeline(st, pipeline);
+    const hints = {
+      filter: 'relation.advsearch.sample_filter', groupby: 'relation.advsearch.sample_group',
+      inner: 'relation.advsearch.sample_match', right: 'relation.advsearch.sample_match',
+      left: 'relation.advsearch.sample_left', cross: 'relation.advsearch.sample_cross',
+      intersection: 'relation.advsearch.sample_intersection', difference: 'relation.advsearch.sample_difference',
+      union: 'relation.advsearch.sample_union'
+    };
+    panel.querySelectorAll('.adv-step-feedback').forEach((box, i) => {
+      const op = pipeline[i];
+      if (!op) return;
+      const kind = op.joinType || op.setOp || op.type || 'filter';
+      box.querySelector('.adv-step-sample').textContent = hints[kind] ? t(hints[kind]) : '';
+      const error = issues.stageErrors[i];
+      box.querySelector('.adv-step-error').textContent = error;
+      markInvalidCriteria(box.parentElement, !!error);
+      if (preserve && issues.valid) return;
+      box.querySelector('.adv-step-count').textContent = counts?.[i]
+        ? tf(mode === 'additive' ? 'relation.advsearch.step_add' : 'relation.advsearch.step_count', counts[i]) : '';
+    });
+    for (const action of ['adv-execute','adv-apply','adv-save','adv-open-virtual']) {
+      const button = panel.querySelector(`[data-testid="${action}"]`);
+      button.disabled = !issues.valid || (action === 'adv-open-virtual' && !pipeline.some(o => o.type === 'join'));
+    }
+    if (!counts && (!preserve || !issues.valid)) {
+      const results = panel.querySelector('.adv-search-results');
+      results.replaceChildren();
+      results.style.display = 'none';
+    }
+    return issues.valid;
+  }
 
   /** Serialises the current pipeline and mode into the per-instance `uiState.advancedSearch` so it survives panel close/reopen within the same session. */
   function persistState() {
+    refreshFeedback();
     getUiState(st).advancedSearch = { mode, pipeline: structuredClone(pipelineToPortable(pipeline, st)) };
   }
 
@@ -1600,7 +1383,7 @@ export function showAdvancedSearchPanel(st) {
 
     const logicBtn = document.createElement('button');
     logicBtn.className = 'logic-btn ' + (group.logic === 'and' ? 'logic-and' : 'logic-or');
-    logicBtn.textContent = group.logic.toUpperCase();
+    logicBtn.textContent = (group.logic || 'and').toUpperCase();
     logicBtn.setAttribute('data-testid', 'adv-group-logic-' + gIdx);
     logicBtn.addEventListener('click', () => {
       group.logic = group.logic === 'and' ? 'or' : 'and';
@@ -1681,6 +1464,7 @@ export function showAdvancedSearchPanel(st) {
       sel.appendChild(opt);
     });
     sel.addEventListener('change', () => {
+      if (op.type === 'join') op.onColumns = [];
       op[field] = sel.value;
       persistState();
       if (onChange) onChange();
@@ -1757,7 +1541,7 @@ export function showAdvancedSearchPanel(st) {
       infoDiv.innerHTML = '';
       if (op.withRelation && getAllEntities()[op.withRelation]) {
         const otherRel = getAllEntities()[op.withRelation];
-        const otherCols = Object.keys(otherRel.columns);
+        const otherCols = Object.keys(otherRel.columns || {});
         const shared = st.columnNames.filter(n => otherCols.includes(n));
         const info = document.createElement('span');
         info.className = 'adv-op-info-text';
@@ -1819,7 +1603,7 @@ export function showAdvancedSearchPanel(st) {
       if (op.joinType === v) o.selected = true;
       jtSel.appendChild(o);
     });
-    jtSel.addEventListener('change', () => { op.joinType = jtSel.value; persistState(); });
+    jtSel.addEventListener('change', () => { op.joinType = jtSel.value; rebuildJoinMappings(); persistState(); });
     row1.appendChild(lbl1);
     row1.appendChild(jtSel);
     cardBody.appendChild(row1);
@@ -1838,17 +1622,10 @@ export function showAdvancedSearchPanel(st) {
     mappingContainer.className = 'adv-join-mapping';
     cardBody.appendChild(mappingContainer);
 
-    /** @returns {string[]} Column names from the target relation, or empty array if not selected. */
-    function getOtherColumnNames() {
-      if (!op.withRelation || !getAllEntities()[op.withRelation]) return [];
-      return Object.keys(getAllEntities()[op.withRelation].columns);
-    }
-
-    /** Re-renders all column mapping rows inside the join card, including left/right selects, add-mapping button, and auto-detect button. */
     function rebuildJoinMappings() {
       mappingContainer.innerHTML = '';
+      if (op.joinType === 'cross' || !getAllEntities()[op.withRelation]?.columns) return;
       if (!op.onColumns) op.onColumns = [];
-      const otherNames = getOtherColumnNames();
 
       const mappingLabel = document.createElement('div');
       mappingLabel.className = 'adv-op-field-label';
@@ -1856,7 +1633,7 @@ export function showAdvancedSearchPanel(st) {
       mappingContainer.appendChild(mappingLabel);
 
       const otherEntity = op.withRelation ? getAllEntities()[op.withRelation] : null;
-      const otherResolved = otherEntity ? resolveAttColumns(otherEntity.columns) : { names: [], types: [], atts: [] };
+      const otherResolved = otherEntity ? resolveAttColumns(otherEntity.columns || {}) : { names: [], types: [], atts: [] };
       const otherSt = { columnNames: otherResolved.names, columnTypes: otherResolved.types, relation: { columns: otherEntity ? otherEntity.columns : {} } };
 
       op.onColumns.forEach((mapping, mIdx) => {
@@ -1907,7 +1684,7 @@ export function showAdvancedSearchPanel(st) {
       addMappingBtn.className = 'btn-add-criterion';
       addMappingBtn.textContent = t('relation.advsearch.add_mapping');
       addMappingBtn.addEventListener('click', () => {
-        op.onColumns.push({ left: 0, right: 0 });
+        op.onColumns.push({ left: null, right: null });
         persistState();
         rebuildJoinMappings();
       });
@@ -1918,7 +1695,8 @@ export function showAdvancedSearchPanel(st) {
       autoBtn.textContent = t('relation.advsearch.auto_detect');
       autoBtn.setAttribute('data-testid', 'adv-join-autodetect-' + gIdx);
       autoBtn.addEventListener('click', () => {
-        const detectedMappings = autoDetectJoinColumns(st, op.withRelation);
+        const detectedMappings = autoDetectJoinColumns(st, op.withRelation).filter(pair =>
+          compatibleTypes(st.columnTypes[pair.left], otherResolved.types[pair.right]));
         if (detectedMappings.length > 0) {
           op.onColumns = detectedMappings;
           persistState();
@@ -1948,14 +1726,11 @@ export function showAdvancedSearchPanel(st) {
    * @param {string} targetRelation - Name of the target entity to join with.
    * @returns {Array<{left:number, right:number}>} Detected column index mappings.
    *
-   * @issue When mapping via associations/pointers, assumes the right-side column
-   *   is always 'id', which may not hold for all schemas.
-   * @issue Variable `t` on line 1378 shadows the translation function `t()`.
    */
   function autoDetectJoinColumns(st, targetRelation) {
     if (!targetRelation || !getAllEntities()[targetRelation]) return [];
     const mappings = [];
-    const otherNames = Object.keys(getAllEntities()[targetRelation].columns);
+    const { names: otherNames, types: otherTypes } = resolveAttColumns(getAllEntities()[targetRelation].columns || {});
 
     for (let i = 0; i < st.columnNames.length; i++) {
       const att = getAtt(st, i);
@@ -1965,8 +1740,8 @@ export function showAdvancedSearchPanel(st) {
           for (const cp of cfg.counterparts) {
             const cpEntity = typeof cp === 'string' ? cp : cp.counterpart_entity;
             if (cpEntity === targetRelation) {
-              const rightIdx = otherNames.indexOf('id');
-              mappings.push({ left: i, right: rightIdx >= 0 ? rightIdx : 0 });
+              const rightIdx = otherTypes.indexOf('id');
+              if (rightIdx >= 0 && compatibleTypes(st.columnTypes[i], otherTypes[rightIdx])) mappings.push({ left: i, right: rightIdx });
             }
           }
         }
@@ -1977,8 +1752,8 @@ export function showAdvancedSearchPanel(st) {
           for (const t of cfg.targets) {
             const tEntity = typeof t === 'string' ? t : t.entity;
             if (tEntity === targetRelation) {
-              const rightIdx = otherNames.indexOf('id');
-              mappings.push({ left: i, right: rightIdx >= 0 ? rightIdx : 0 });
+              const rightIdx = otherTypes.indexOf('id');
+              if (rightIdx >= 0 && compatibleTypes(st.columnTypes[i], otherTypes[rightIdx])) mappings.push({ left: i, right: rightIdx });
             }
           }
         }
@@ -2069,6 +1844,15 @@ export function showAdvancedSearchPanel(st) {
     if (!op.aggregations) op.aggregations = [];
 
     /** Re-renders all aggregation rows (column select, function select, alias input, remove button) plus an "add aggregation" button inside the aggregation container. */
+    function updateAggregate(agg, changes) {
+      const previous = aggregateLabel(st, agg);
+      Object.assign(agg, changes);
+      for (const c of op.having.criteria) {
+        if (c.col === previous) c.col = aggregateLabel(st, agg);
+      }
+      rebuildHaving();
+      persistState();
+    }
     function rebuildAggregations() {
       aggContainer.innerHTML = '';
       op.aggregations.forEach((agg, aIdx) => {
@@ -2080,7 +1864,7 @@ export function showAdvancedSearchPanel(st) {
           getAttDisplayName: (s, i) => getAttDisplayName(s, i),
           t,
           testid: 'adv-agg-col-' + gIdx + '-' + aIdx,
-          onSelect: (ref) => { agg.col = ref; persistState(); rebuildHaving(); }
+          onSelect: (ref) => { updateAggregate(agg, { col: ref }); }
         });
         colSel.classList.add('adv-op-select');
 
@@ -2093,14 +1877,14 @@ export function showAdvancedSearchPanel(st) {
           if (agg.fn === f) o.selected = true;
           fnSel.appendChild(o);
         });
-        fnSel.addEventListener('change', () => { agg.fn = fnSel.value; persistState(); });
+        fnSel.addEventListener('change', () => { updateAggregate(agg, { fn: fnSel.value }); });
 
         const asInput = document.createElement('input');
         asInput.type = 'text';
         asInput.className = 'adv-op-input';
         asInput.placeholder = t('relation.advsearch.label_placeholder');
         asInput.value = agg.as || '';
-        asInput.addEventListener('input', () => { agg.as = asInput.value; persistState(); });
+        asInput.addEventListener('input', () => { updateAggregate(agg, { as: asInput.value }); });
 
         const rmBtn = document.createElement('button');
         rmBtn.className = 'btn-remove-criterion';
@@ -2109,6 +1893,7 @@ export function showAdvancedSearchPanel(st) {
           op.aggregations.splice(aIdx, 1);
           persistState();
           rebuildAggregations();
+          rebuildHaving();
         });
 
         aggRow.appendChild(colSel);
@@ -2125,6 +1910,7 @@ export function showAdvancedSearchPanel(st) {
         op.aggregations.push({ col: (firstLeafRef(st, { getAttDisplayName: (s, i) => getAttDisplayName(s, i) }) ?? 0), fn: 'count', as: '' });
         persistState();
         rebuildAggregations();
+        rebuildHaving();
       });
       aggContainer.appendChild(addAggBtn);
     }
@@ -2147,7 +1933,7 @@ export function showAdvancedSearchPanel(st) {
 
       const havingLogicBtn = document.createElement('button');
       havingLogicBtn.className = 'logic-btn ' + (op.having.logic === 'and' ? 'logic-and' : 'logic-or');
-      havingLogicBtn.textContent = op.having.logic.toUpperCase();
+      havingLogicBtn.textContent = (op.having.logic || 'and').toUpperCase();
       havingLogicBtn.style.cssText = 'margin-bottom:6px;';
       havingLogicBtn.addEventListener('click', () => {
         op.having.logic = op.having.logic === 'and' ? 'or' : 'and';
@@ -2160,9 +1946,11 @@ export function showAdvancedSearchPanel(st) {
         const hRow = document.createElement('div');
         hRow.className = 'adv-groupby-having-row';
 
-        const aggLabels = op.aggregations.map(a => a.as || (a.fn + '_' + st.columnNames[a.col]));
+        const aggLabels = op.aggregations.map(a => aggregateLabel(st, a));
         const colSel = document.createElement('select');
         colSel.className = 'adv-op-select';
+        if (Number.isInteger(hc.col) && aggLabels[hc.col]) hc.col = aggLabels[hc.col];
+        if (!aggLabels.includes(hc.col)) colSel.appendChild(new window.Option(hc.col || '—', hc.col || ''));
         aggLabels.forEach((name, i) => {
           const o = document.createElement('option');
           o.value = name;
@@ -2178,7 +1966,7 @@ export function showAdvancedSearchPanel(st) {
           const o = document.createElement('option');
           o.value = v;
           o.textContent = lbl;
-          if (hc.op === v) o.selected = true;
+          if (havingOperator(hc.op) === v) o.selected = true;
           opSel.appendChild(o);
         });
         opSel.addEventListener('change', () => { hc.op = opSel.value; persistState(); rebuildHaving(); });
@@ -2187,7 +1975,7 @@ export function showAdvancedSearchPanel(st) {
         valInput.type = 'number';
         valInput.className = 'adv-op-input';
         valInput.placeholder = t('relation.advsearch.value_placeholder');
-        valInput.value = hc.value || '';
+        valInput.value = hc.value ?? '';
         valInput.addEventListener('input', () => { hc.value = valInput.value; persistState(); });
 
         const rmBtn = document.createElement('button');
@@ -2208,7 +1996,7 @@ export function showAdvancedSearchPanel(st) {
           val2Input.type = 'number';
           val2Input.className = 'adv-op-input';
           val2Input.placeholder = t('relation.advsearch.value2_placeholder');
-          val2Input.value = hc.value2 || '';
+          val2Input.value = hc.value2 ?? '';
           val2Input.addEventListener('input', () => { hc.value2 = val2Input.value; persistState(); });
           hRow.appendChild(val2Input);
         }
@@ -2224,10 +2012,11 @@ export function showAdvancedSearchPanel(st) {
       });
 
       const addHavingBtn = document.createElement('button');
+      addHavingBtn.disabled = !op.aggregations.length;
       addHavingBtn.className = 'btn-add-criterion';
       addHavingBtn.textContent = t('relation.advsearch.add_having');
       addHavingBtn.addEventListener('click', () => {
-        const defaultLabel = op.aggregations.length > 0 ? (op.aggregations[0].as || op.aggregations[0].fn + '_' + st.columnNames[op.aggregations[0].col]) : '';
+        const defaultLabel = op.aggregations.length > 0 ? aggregateLabel(st, op.aggregations[0]) : '';
         op.having.criteria.push({ col: defaultLabel, op: 'gt', value: '', value2: '', not: false });
         persistState();
         rebuildHaving();
@@ -2280,7 +2069,18 @@ export function showAdvancedSearchPanel(st) {
         card = buildGroupByCard(body, op, gIdx);
       }
 
-      if (card) pipelineContainer.appendChild(card);
+      if (card) {
+        const feedback = document.createElement('div');
+        feedback.className = 'adv-step-feedback';
+        feedback.innerHTML = '<div class="adv-step-sample"></div><div class="adv-step-error" role="alert"></div><div class="adv-step-count" role="status"></div>';
+        if (op.type === 'join') {
+          const notice = document.createElement('div');
+          notice.textContent = t('relation.advsearch.virtual_notice');
+          feedback.querySelector('.adv-step-sample').after(notice);
+        }
+        card.firstElementChild.after(feedback);
+        pipelineContainer.appendChild(card);
+      }
     });
 
     rebuildSavedSection(body);
@@ -2299,7 +2099,7 @@ export function showAdvancedSearchPanel(st) {
     }
     section.style.display = 'flex';
     const count = document.createElement('span');
-    count.textContent = tf('relation.advsearch.applied_count', {
+    count.textContent = st._advancedSearchError || tf('relation.advsearch.applied_count', {
       matched: applied.matchCount ?? 0,
       total: st.relation.items.length
     });
@@ -2310,7 +2110,6 @@ export function showAdvancedSearchPanel(st) {
     clearAppliedBtn.addEventListener('click', () => {
       clearAppliedAdvancedSearch(st);
       renderTable(st);
-      if (tableWrapper) tableWrapper.style.display = '';
       updateJsonOutput(st);
       if (closeHandler) closeHandler();
       showToast(t('relation.toast.search_cleared'), 'info');
@@ -2344,6 +2143,7 @@ export function showAdvancedSearchPanel(st) {
   function renderResultsPreview(body, preview) {
     const section = body.querySelector('.adv-search-results');
     if (!section) return;
+    refreshFeedback(preview.counts);
     const resultIndices = preview.indices;
     section.innerHTML = '';
     section.style.display = 'block';
@@ -2408,9 +2208,14 @@ export function showAdvancedSearchPanel(st) {
         const td = document.createElement('td');
         td.style.cssText = 'padding:4px 6px;border-bottom:1px solid var(--border,#eee);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         const v = row[cIdx];
-        td.textContent = v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+        const att = st.columnAtts?.[cIdx] ?? getAtt(st, cIdx) ?? st.relation.columns?.[st.columnNames[cIdx]];
+        const value = scalar(v);
+        if (association(att)) td.textContent = formatAssociationLabels(v, att).join(' · ') || '—';
+        else if (st.columnTypes[cIdx] === 'password') td.textContent = '••••';
+        else td.textContent = value == null ? '∅' : value === '' ? '“”' : typeof value === 'object' ? JSON.stringify(value) : String(value);
         tr.appendChild(td);
       });
+      if (preview.virtualRowOrigins.size && !origin) tr.appendChild(document.createElement('td'));
       if (origin) {
         const source = document.createElement('td');
         source.textContent = tf('relation.advsearch.virtual_source_label', { relation: origin.relation || '' });
@@ -2509,7 +2314,7 @@ export function showAdvancedSearchPanel(st) {
   }
 
   const closeHandler = showContentBasedOnMode(st, (body) => {
-    const panel = document.createElement('div');
+    panel = document.createElement('div');
     panel.className = 'adv-search-panel';
 
     const panelHelpRow = document.createElement('div');
@@ -2619,7 +2424,7 @@ export function showAdvancedSearchPanel(st) {
       addOpMenu.style.display = addOpMenu.style.display === 'none' ? 'block' : 'none';
     });
 
-    document.addEventListener('click', () => { addOpMenu.style.display = 'none'; }, { once: false });
+    panel.addEventListener('click', () => { addOpMenu.style.display = 'none'; });
 
     addOpWrapper.appendChild(addOpBtn);
     addOpWrapper.appendChild(addOpMenu);
@@ -2630,11 +2435,8 @@ export function showAdvancedSearchPanel(st) {
     executeBtn.title = t('relation.advsearch.execute_tooltip');
     executeBtn.setAttribute('data-testid', 'adv-execute');
     executeBtn.addEventListener('click', () => {
-      const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
-      const valid = reportPipelineIssues(st, validPipeline);
-      markInvalidCriteria(body, !valid);
-      if (!valid) return;
-      const preview = executeAdvancedSearchPreview(st, validPipeline, mode);
+      if (!refreshFeedback()) return;
+      const preview = executeAdvancedSearchPreview(st, pipeline, mode);
       renderResultsPreview(body, preview);
       updateJsonOutput(st);
       showToast(tf('relation.toast.search_results', {matched: preview.indices.length, total: st.relation.items.length}), 'info');
@@ -2666,7 +2468,7 @@ export function showAdvancedSearchPanel(st) {
         }).map(s => s.name);
       };
       showSaveSearchDialog(namesByScope, (chosenName, chosenScope) => {
-        saveAdvancedSearch(st, chosenName, pipeline, mode, chosenScope);
+        if (saveAdvancedSearch(st, chosenName, pipeline, mode, chosenScope) === false) return;
         rebuildSavedSection(body);
         showToast(tf('relation.toast.search_saved', {name: chosenName}), 'info');
       });
@@ -2679,15 +2481,12 @@ export function showAdvancedSearchPanel(st) {
     applyBtn.setAttribute('data-testid', 'adv-apply');
     applyBtn.addEventListener('click', () => {
       persistState();
-      const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
-      const applied = applyAdvancedSearchToState(st, validPipeline, mode);
-      markInvalidCriteria(body, !applied.ok);
+      const applied = applyAdvancedSearchToState(st, pipeline, mode);
       if (!applied.ok) return;
       const preview = applied.preview;
       renderResultsPreview(body, preview);
       renderAppliedSearchStatus(body);
       renderTable(st);
-      if (tableWrapper) tableWrapper.style.display = '';
       updateJsonOutput(st);
       if (closeHandler) closeHandler();
       showToast(tf('relation.toast.search_applied', {matched: preview.indices.length, total: st.relation.items.length}), 'info');
@@ -2699,13 +2498,13 @@ export function showAdvancedSearchPanel(st) {
     virtualBtn.title = t('relation.virtual.open_tooltip');
     virtualBtn.setAttribute('data-testid', 'adv-open-virtual');
     virtualBtn.addEventListener('click', () => {
-      const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
-      const hasJoin = validPipeline.some(o => o && o.type === 'join' && o.withRelation);
+      if (!refreshFeedback(null, true)) return;
+      const hasJoin = pipeline.some(o => o && o.type === 'join' && o.withRelation);
       if (!hasJoin) {
         showToast(t('relation.virtual.err_no_join'), 'error');
         return;
       }
-      const result = buildVirtualRelationFromPipeline(st, validPipeline, mode);
+      const result = buildVirtualRelationFromPipeline(st, pipeline, mode);
       if (!result || !result.ok) {
         showToast((result && result.error) || t('relation.virtual.err_build'), 'error');
         return;
@@ -2737,30 +2536,7 @@ export function showAdvancedSearchPanel(st) {
 
   }, t('relation.rowops.advanced_search'), '');
 
-  /** Restores table wrapper visibility after the advanced search panel is closed. */
-  function restoreTable() {
-    if (tableWrapper) tableWrapper.style.display = '';
-  }
 
-  const detailPanel = getDetailPanel(st);
-  if (detailPanel) {
-    const closeBtns = detailPanel.querySelectorAll('.btn-close-detail-panel, .close-panel');
-    closeBtns.forEach(btn => {
-      btn.addEventListener('click', restoreTable);
-    });
-  }
-
-  const popupOverlay = document.querySelector('.nested-relation-overlay');
-  if (popupOverlay) {
-    popupOverlay.addEventListener('click', restoreTable);
-  }
-  const popupDialog = document.querySelector('.nested-relation-dialog');
-  if (popupDialog) {
-    const closeBtns = popupDialog.querySelectorAll('.btn-close-dialog, .close-popup');
-    closeBtns.forEach(btn => {
-      btn.addEventListener('click', restoreTable);
-    });
-  }
 }
 
 /**
