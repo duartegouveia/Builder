@@ -50,6 +50,7 @@ import {
 } from '../core/derived.js';
 import { getRowId, logOperation, escapeHtml } from '../core/utils.js';
 import { getAssociationForeignKey } from '../core/associations.js';
+import { checkPermission as rbacCheckPermission } from '../core/rbac.js';
 
 /** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
 let _deps = {};
@@ -440,6 +441,21 @@ function wireGridInteractions(st, table) {
 
   tbody.addEventListener('mousedown', (e) => {
     if (e.target.closest('.ss-inline-editor')) return;
+    const auditTd = e.target.closest('td.relation-td-audit');
+    if (auditTd) {
+      const root = getScope(st);
+      const reasonEl = root && root.querySelector('.ss-readonly-reason');
+      const editInFormBtn = root && root.querySelector('.ss-edit-in-form-btn');
+      const reason = t('relation.spreadsheet.readonly_audit', 'Audit fields are read-only');
+      auditTd.dataset.readonlyReason = reason;
+      if (reasonEl) {
+        reasonEl.textContent = reason;
+        reasonEl.dataset.reasonCode = 'audit';
+        reasonEl.classList.remove('ss-hidden');
+      }
+      if (editInFormBtn) editInFormBtn.classList.add('ss-hidden');
+      return;
+    }
     const td = e.target.closest('td.ss-cell');
     if (!td) return;
     clearPasteErrorStyles(getScope(st));
@@ -745,6 +761,9 @@ function renderToolbar(st, root, deferSelectionSync = false) {
     <button type="button" class="ss-formula-inherit-btn ss-hidden" data-testid="button-ss-formula-inherit"
       title="${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}">${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}</button>
     <span class="ss-formula-scope-warning ss-hidden" data-testid="text-ss-formula-scope">${t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna')}</span>
+    <span class="ss-readonly-reason ss-hidden" data-testid="text-ss-readonly-reason" role="status"></span>
+    <button type="button" class="ss-edit-in-form-btn ss-hidden" data-testid="button-ss-edit-in-form"
+      title="${t('relation.spreadsheet.edit_in_form', 'Editar na ficha')}">${t('relation.spreadsheet.edit_in_form', 'Editar na ficha')}</button>
     <button class="ss-add-formula-col" data-testid="button-ss-add-formula" title="${t('relation.spreadsheet.add_formula_column', 'Add formula column')}">ƒ +</button>
     <button class="ss-insert-row-btn" data-side="above" data-testid="button-ss-insert-above" title="${t('relation.lineops.insert_above', 'Insert above')}">+↑</button>
     <button class="ss-insert-row-btn" data-side="below" data-testid="button-ss-insert-below" title="${t('relation.lineops.insert_below', 'Insert below')}">+↓</button>
@@ -855,6 +874,19 @@ function renderToolbar(st, root, deferSelectionSync = false) {
   if (inheritBtn) {
     inheritBtn.addEventListener('click', () => {
       restoreActiveCellInheritance(st, root);
+    });
+  }
+
+  const editInFormBtn = toolbar.querySelector('.ss-edit-in-form-btn');
+  if (editInFormBtn) {
+    editInFormBtn.addEventListener('click', () => {
+      const act = st._ssActive;
+      if (!act || !Number.isInteger(act.rowIdx)) return;
+      const editability = evaluateSpreadsheetCellEditability(st, act.colIdx);
+      if (!editability.canEditInForm) return;
+      if (_deps.showRowEditDialog) {
+        _deps.showRowEditDialog(st, act.rowIdx, 'edit');
+      }
     });
   }
 
@@ -1027,8 +1059,35 @@ function refreshFormulaBar(st, root) {
   const scopeEl = root.querySelector('.ss-formula-scope-warning');
   const scopeSelect = root.querySelector('.ss-formula-scope-select');
   const inheritBtn = root.querySelector('.ss-formula-inherit-btn');
+  const reasonEl = root.querySelector('.ss-readonly-reason');
+  const editInFormBtn = root.querySelector('.ss-edit-in-form-btn');
   if (!refEl || !input) return;
   input.removeAttribute('aria-invalid');
+  const clearEditStatus = () => {
+    if (reasonEl) {
+      reasonEl.textContent = '';
+      delete reasonEl.dataset.reasonCode;
+      reasonEl.classList.add('ss-hidden');
+    }
+    if (editInFormBtn) editInFormBtn.classList.add('ss-hidden');
+  };
+  const showEditStatus = (editability) => {
+    if (reasonEl) {
+      if (editability && !editability.canEditInline && editability.reason) {
+        reasonEl.textContent = editability.reason;
+        reasonEl.dataset.reasonCode = editability.code || '';
+        reasonEl.classList.remove('ss-hidden');
+      } else {
+        reasonEl.textContent = '';
+        delete reasonEl.dataset.reasonCode;
+        reasonEl.classList.add('ss-hidden');
+      }
+    }
+    if (editInFormBtn) {
+      const offerFormEdit = !!(editability && !editability.canEditInline && editability.canEditInForm && typeof _deps.showRowEditDialog === 'function');
+      editInFormBtn.classList.toggle('ss-hidden', !offerFormEdit);
+    }
+  };
   const act = st._ssActive;
   if (!act) {
     refEl.textContent = '—';
@@ -1038,6 +1097,7 @@ function refreshFormulaBar(st, root) {
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    clearEditStatus();
     return;
   }
   const addressCol = buildAddressModel(st).letterCols.indexOf(act.colIdx)+1;
@@ -1046,6 +1106,7 @@ function refreshFormulaBar(st, root) {
   const colIdx = act.colIdx;
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
   const sscfg = getSpreadsheetCfg(att);
+  const editability = evaluateSpreadsheetCellEditability(st, colIdx);
   if (sscfg) {
     // Formula column: show explicit scope selector («Toda a coluna» vs «Só este registo»)
     // and project stable attribute keys to the current grid column letters for display.
@@ -1058,21 +1119,24 @@ function refreshFormulaBar(st, root) {
       col: addressCol,
       notation: st._ssNotation === 'lc' ? 'lc' : 'a1'
     });
+    const canAuthorFormula = (!_deps.canAuthorDerived || _deps.canAuthorDerived()) && hasRbacRelationUpdatePermission(st);
     input.value = displayFormula;
-    input.disabled = false;
-    input.dataset.mode = 'formula';
+    input.disabled = !canAuthorFormula;
+    input.dataset.mode = canAuthorFormula ? 'formula' : 'readonly';
     const activeScope = override ? 'record' : 'column';
     if (scopeSelect) {
       scopeSelect.value = activeScope;
+      scopeSelect.disabled = !canAuthorFormula;
       scopeSelect.classList.remove('ss-hidden');
     }
     if (inheritBtn) {
-      inheritBtn.classList.toggle('ss-hidden', !override);
+      inheritBtn.classList.toggle('ss-hidden', !override || !canAuthorFormula);
     }
     if (scopeEl) {
       scopeEl.classList.remove('ss-hidden');
       updateFormulaScopePresentation(st, root, activeScope);
     }
+    showEditStatus(editability);
   } else if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
     // Other derived (e.g. lookup): read-only, show the computed value.
     const d = _deps.resolveDerivedCell ? _deps.resolveDerivedCell(st, act.rowIdx, colIdx) : null;
@@ -1082,16 +1146,17 @@ function refreshFormulaBar(st, root) {
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    showEditStatus(editability);
   } else {
     const row = st.relation.items[act.rowIdx];
     const v = row ? row[colIdx] : null;
-    const editable = isCellInlineEditable(st, colIdx);
     input.value = formatScalarValue(v);
-    input.disabled = !editable;
-    input.dataset.mode = editable ? 'value' : 'readonly';
+    input.disabled = !editability.canEditInline;
+    input.dataset.mode = editability.canEditInline ? 'value' : 'readonly';
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    showEditStatus(editability);
   }
 }
 
@@ -1117,7 +1182,7 @@ function commitFormulaBar(st, root, raw) {
   if (mode === 'readonly') return;
 
   if (mode === 'formula') {
-    if (_deps.canAuthorDerived && !_deps.canAuthorDerived()) {
+    if ((_deps.canAuthorDerived && !_deps.canAuthorDerived()) || !hasRbacRelationUpdatePermission(st)) {
       if (_deps.showToast) _deps.showToast(t('relation.structure.dv_rbac_denied', 'Permission denied'), 'error');
       return;
     }
@@ -1218,6 +1283,12 @@ function commitFormulaBar(st, root, raw) {
   }
 
   // Plain cell value write.
+  const editability = evaluateSpreadsheetCellEditability(st, target.colIdx);
+  if (!editability.canEditInline) {
+    if (editability.reason && _deps.showToast) _deps.showToast(editability.reason, 'info');
+    refreshFormulaBar(st, root);
+    return;
+  }
   if (setCellValue(st, target.rowIdx, target.colIdx, raw, { rowKey: act.rowKey, colKey: act.colKey })) {
     clearSpreadsheetParserCache(st);
     if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
@@ -1226,18 +1297,95 @@ function commitFormulaBar(st, root, raw) {
   }
 }
 
+/** @private RBAC permission check using injected dep or core/rbac checkPermission. */
+function checkPerm(resourceType, resourceId, action, username) {
+  const fn = _deps.checkPermission || rbacCheckPermission;
+  return fn ? fn(resourceType, resourceId, action, username) : true;
+}
+
+/** @private Resolves the current username for RBAC evaluation. */
+function getCurrentRbacUsername() {
+  return (typeof window !== 'undefined' && window.currentUser) ? window.currentUser : '';
+}
+
+/** @private True when RBAC permits updating the relation (independent of DOM buttons). */
+function hasRbacRelationUpdatePermission(st) {
+  const entityName = st && st.relation && st.relation.name ? st.relation.name : '';
+  if (!entityName) return true;
+  return checkPerm('relation', entityName, 'update', getCurrentRbacUsername());
+}
+
+/**
+ * Shared editability evaluator for the Spreadsheet view (F2, double-click, typing,
+ * paste, formula bar, and toolbar status).
+ *
+ * Evaluation order:
+ *   1. Protected categories (ID, audit, derived/calculated, readonly, RBAC-hidden).
+ *   2. Effective RBAC authorization for relation and column update (never DOM buttons).
+ *   3. Inline editing preference of the relation / Spreadsheet (`editable` or `spreadsheet_editable`).
+ *   4. Inline type support.
+ *
+ * @param {Object} st - Relation state
+ * @param {number} colIdx - Column index
+ * @returns {{ canEditInline: boolean, canEditInForm: boolean, code: string, reason: string|null }}
+ */
+export function evaluateSpreadsheetCellEditability(st, colIdx) {
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  const type = st && st.columnTypes ? st.columnTypes[colIdx] : null;
+
+  // 1. Protected categories
+  if (type === 'id') {
+    return { canEditInline: false, canEditInForm: false, code: 'id', reason: t('relation.spreadsheet.readonly_id', 'ID fields are read-only') };
+  }
+  if (_deps.isAuditAtt && _deps.isAuditAtt(att)) {
+    return { canEditInline: false, canEditInForm: false, code: 'audit', reason: t('relation.spreadsheet.readonly_audit', 'Audit fields are read-only') };
+  }
+  if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
+    return { canEditInline: false, canEditInForm: false, code: 'derived', reason: t('relation.spreadsheet.readonly_derived', 'Calculated fields are read-only') };
+  }
+  if (att && att.readonly) {
+    return { canEditInline: false, canEditInForm: false, code: 'readonly_attribute', reason: t('relation.spreadsheet.readonly_attribute', 'This field is read-only') };
+  }
+  if (att && att._rbac_hidden) {
+    return { canEditInline: false, canEditInForm: false, code: 'rbac_hidden', reason: t('relation.spreadsheet.readonly_permission', 'Sem permissão para editar este campo') };
+  }
+
+  // 2. Effective RBAC authorization (relation + column)
+  const entityName = st && st.relation && st.relation.name ? st.relation.name : '';
+  const colName = st && st.columnNames ? st.columnNames[colIdx] : '';
+  const username = getCurrentRbacUsername();
+  if (entityName && !checkPerm('relation', entityName, 'update', username)) {
+    return { canEditInline: false, canEditInForm: false, code: 'rbac_denied', reason: t('relation.spreadsheet.readonly_permission_relation', 'Sem permissão para editar esta relação') };
+  }
+  if (entityName && colName && !checkPerm('column', entityName + '.' + colName, 'update', username)) {
+    return { canEditInline: false, canEditInForm: false, code: 'rbac_denied', reason: t('relation.spreadsheet.readonly_permission_column', 'Sem permissão para editar esta coluna') };
+  }
+
+  // 3. Inline editing preference (relation editable OR spreadsheet-specific editable)
+  const ro = st && st.rel_options;
+  const inlineEnabled = !!(ro && (ro.editable === true || ro.spreadsheet_editable === true));
+  if (!inlineEnabled) {
+    return { canEditInline: false, canEditInForm: true, code: 'inline_disabled', reason: t('relation.spreadsheet.inline_disabled', 'Edição direta na grelha desativada') };
+  }
+
+  // 4. Inline type support
+  const typeSupported = !(att && att.multiple === true) && (
+    type === 'relation'
+      ? !!(_deps.isAssociationAtt && _deps.isAssociationAtt(att))
+      : INLINE_EDITABLE_TYPES.has(type)
+  );
+  if (!typeSupported) {
+    return { canEditInline: false, canEditInForm: true, code: 'unsupported_type', reason: t('relation.spreadsheet.edit_in_form_only', 'Este tipo de campo só pode ser editado na ficha') };
+  }
+
+  return { canEditInline: true, canEditInForm: true, code: 'ok', reason: null };
+}
+
 /** @private Explains why a cell cannot be edited directly. */
 function cellReadOnlyReason(st, colIdx) {
-  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
-  const type = st.columnTypes && st.columnTypes[colIdx];
-  if (type === 'id') return t('relation.spreadsheet.readonly_id', 'ID fields are read-only');
-  if (_deps.isAuditAtt && _deps.isAuditAtt(att)) return t('relation.spreadsheet.readonly_audit', 'Audit fields are read-only');
-  if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
-    return t('relation.spreadsheet.readonly_derived', 'Calculated fields are read-only');
-  }
-  if (att && att.readonly) return t('relation.spreadsheet.readonly_attribute', 'This field is read-only');
-  if (!st.rel_options || !st.rel_options.editable) return t('relation.spreadsheet.readonly_relation', 'This relation is read-only');
-  return null;
+  const editability = evaluateSpreadsheetCellEditability(st, colIdx);
+  if (editability.canEditInline || editability.code === 'unsupported_type') return null;
+  return editability.reason;
 }
 
 function cloneCellValue(value) {
@@ -1263,14 +1411,16 @@ function beginCellEdit(st, td, initialKey = null) {
   const colIdx = parseInt(td.dataset.col, 10);
   const identity = identityForCell(st, td);
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
-  const reason = cellReadOnlyReason(st, colIdx);
-  if (reason) {
-    td.dataset.readonlyReason = reason;
-    if (_deps.showToast) _deps.showToast(reason, 'info');
-    return;
-  }
-  if (!isCellInlineEditable(st, colIdx)) {
-    if (_deps.showRowEditDialog) _deps.showRowEditDialog(st, rowIdx, 'edit');
+  const editability = evaluateSpreadsheetCellEditability(st, colIdx);
+  if (!editability.canEditInline) {
+    if (editability.code === 'unsupported_type' && editability.canEditInForm && _deps.showRowEditDialog) {
+      _deps.showRowEditDialog(st, rowIdx, 'edit');
+      return;
+    }
+    if (editability.reason) {
+      td.dataset.readonlyReason = editability.reason;
+      if (_deps.showToast) _deps.showToast(editability.reason, 'info');
+    }
     return;
   }
 
@@ -1419,7 +1569,7 @@ function beginCellEdit(st, td, initialKey = null) {
  * @returns {boolean} true if written, false if skipped (read-only).
  */
 function setCellValue(st, rowIdx, colIdx, raw, expectedIdentity = null) {
-  if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) return false;
+  if (!evaluateSpreadsheetCellEditability(st, colIdx).canEditInline) return false;
   const row = st.relation.items[rowIdx];
   if (!row) return false;
   if (expectedIdentity && getStableRowIdentity(st, rowIdx) !== expectedIdentity.rowKey) return false;
@@ -1815,14 +1965,12 @@ function pasteAtActive(st, text) {
         continue;
       }
 
-      const roReason = cellReadOnlyReason(st, target.colIdx);
-      if (roReason) {
-        failures.push({ coord, node, reason: roReason });
-        continue;
-      }
-
-      if (!isCellInlineEditable(st, target.colIdx)) {
-        failures.push({ coord, node, reason: t('relation.spreadsheet.paste_unsupported', 'This column does not support pasting') });
+      const editability = evaluateSpreadsheetCellEditability(st, target.colIdx);
+      if (!editability.canEditInline) {
+        const reason = editability.code === 'unsupported_type'
+          ? t('relation.spreadsheet.paste_unsupported', 'This column does not support pasting')
+          : editability.reason;
+        failures.push({ coord, node, reason });
         continue;
       }
 
@@ -2045,12 +2193,7 @@ function getSpreadsheetCfg(att) {
 
 /** @private True when a column is a simple scalar that supports inline edit. */
 function isCellInlineEditable(st, colIdx) {
-  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
-  const type = st.columnTypes ? st.columnTypes[colIdx] : null;
-  if (cellReadOnlyReason(st, colIdx)) return false;
-  if (att && att.multiple === true) return false;
-  if (type === 'relation') return !!(_deps.isAssociationAtt && _deps.isAssociationAtt(att));
-  return INLINE_EDITABLE_TYPES.has(type);
+  return evaluateSpreadsheetCellEditability(st, colIdx).canEditInline;
 }
 
 /** @private Unwraps number objects before formatting as a scalar string. */

@@ -1194,6 +1194,7 @@ export const NAMED_COLORS_RELATION = {
  */
 export const DEFAULT_REL_OPTIONS = {
   editable: false,
+  spreadsheet_editable: false,
   show_multicheck: false,
   show_natural_order: false,
   show_id: true,

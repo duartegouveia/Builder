@@ -7560,6 +7560,7 @@ export const ALL_PRODUCTS_JSON = {
   },
   "rel_options": {
     "editable": false,
+    "spreadsheet_editable": true,
     "show_multicheck": true,
     "show_natural_order": true,
     "show_id": true,

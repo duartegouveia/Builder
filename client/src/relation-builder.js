@@ -1436,6 +1436,7 @@ import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
 setSpreadsheetDeps({
   getVisibleColumnIndices, getAtt, getAttDisplayName, resolveDerivedCell, isDerivedColumn,
   clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn, canAuthorDerived,
+  checkPermission,
   startAnchoredInsert, showRowMenuForInstance, isCardinalityMaxReached,
   parseSpreadsheetCellValue, createSpreadsheetCellEditor, isAssociationAtt, isAuditAtt,
   evaluateRow, stampAuditFields, logOperation, syncAssociationDraftChanges,

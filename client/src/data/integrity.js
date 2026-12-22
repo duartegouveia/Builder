@@ -725,6 +725,9 @@ export function checkRelationIntegrity(relation, path = 'root') {
     if (ro.editable !== undefined && typeof ro.editable !== 'boolean') {
       warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_editable_type', { type: typeof ro.editable }) });
     }
+    if (ro.spreadsheet_editable !== undefined && typeof ro.spreadsheet_editable !== 'boolean') {
+      warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_spreadsheet_editable_type', { type: typeof ro.spreadsheet_editable }) });
+    }
     if (ro.show_multicheck !== undefined && typeof ro.show_multicheck !== 'boolean') {
       warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.rel_options_multicheck_type', { type: typeof ro.show_multicheck }) });
     }
