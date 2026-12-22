@@ -95,6 +95,220 @@ export function syncImportedAssociations(st, row, assocMeta, syncCounterpartAsso
   });
 }
 
+function _tf(key, vars, fallback) {
+  const fn = (typeof tf === 'function' && tf) || (typeof globalThis.window?.tf === 'function' && globalThis.window.tf);
+  if (fn) {
+    const res = fn(key, vars);
+    if (res && res !== key) return res;
+  }
+  return fallback.replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] !== undefined ? String(vars[k]) : ''));
+}
+
+function isPlainObject(v) {
+  return Object.prototype.toString.call(v) === '[object Object]';
+}
+
+export function validateNestedRelationValue(obj, colName, rowNum) {
+  const row = rowNum ?? '?';
+  const column = colName || '';
+  if (!isPlainObject(obj) || obj.pot !== 'relation') {
+    return {
+      ok: false,
+      code: 'invalid_pot',
+      message: _tf(
+        'relation.import.relation_invalid_pot',
+        { row, column },
+        'Row {row}, column "{column}": nested relation must have pot set to "relation". Fix the JSON or re-export using reversible CSV.',
+      ),
+    };
+  }
+  if (!isPlainObject(obj.columns)) {
+    return {
+      ok: false,
+      code: 'invalid_columns',
+      message: _tf(
+        'relation.import.relation_invalid_columns',
+        { row, column },
+        'Row {row}, column "{column}": nested relation must define "columns" as an object. Fix the JSON or re-export using reversible CSV.',
+      ),
+    };
+  }
+  if (!Array.isArray(obj.items)) {
+    return {
+      ok: false,
+      code: 'invalid_items',
+      message: _tf(
+        'relation.import.relation_invalid_items',
+        { row, column },
+        'Row {row}, column "{column}": nested relation must define "items" as an array of arrays. Fix the JSON or re-export using reversible CSV.',
+      ),
+    };
+  }
+  const colEntries = Object.entries(obj.columns);
+  const expectedWidth = colEntries.length;
+  for (let i = 0; i < obj.items.length; i++) {
+    const childRow = obj.items[i];
+    if (!Array.isArray(childRow)) {
+      return {
+        ok: false,
+        code: 'invalid_items',
+        message: _tf(
+          'relation.import.relation_invalid_items',
+          { row, column },
+          'Row {row}, column "{column}": nested relation must define "items" as an array of arrays. Fix the JSON or re-export using reversible CSV.',
+        ),
+      };
+    }
+    if (childRow.length !== expectedWidth) {
+      return {
+        ok: false,
+        code: 'invalid_row_width',
+        message: _tf(
+          'relation.import.relation_invalid_row_width',
+          { row, column, childRow: i + 1, found: childRow.length, expected: expectedWidth },
+          'Row {row}, column "{column}": child row #{childRow} has {found} value(s), but "columns" defines {expected}. Fix the child row or re-export using reversible CSV.',
+        ),
+      };
+    }
+    for (let c = 0; c < colEntries.length; c++) {
+      const [childColName, childColDef] = colEntries[c];
+      if (resolveColumnKind(childColDef) !== 'relation') continue;
+      const cell = childRow[c];
+      if (cell == null) continue;
+      if (typeof cell === 'string' && cell.trim() === '[Relation]') {
+        return {
+          ok: false,
+          code: 'legacy_relation_placeholder',
+          message: _tf(
+            'relation.import.relation_legacy_placeholder',
+            { row, column: `${column}.${childColName}` },
+            'Row {row}, column "{column}": legacy [Relation] placeholder does not contain nested records and cannot be imported. Re-export using reversible CSV or replace with valid relation JSON.',
+          ),
+        };
+      }
+      if (typeof cell === 'object') {
+        const nested = validateNestedRelationValue(cell, `${column}.${childColName}`, rowNum);
+        if (!nested.ok) return nested;
+      }
+    }
+  }
+  return { ok: true, value: obj };
+}
+
+export function parseNestedRelationCell(raw, { colName, att, rowNum } = {}) {
+  const row = rowNum ?? '?';
+  const column = colName || '';
+  const isAssoc = isAssociationAtt(att);
+  if (raw === null || raw === undefined) return { ok: true, value: null };
+  if (typeof raw === 'object') return validateNestedRelationValue(raw, column, rowNum);
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      code: 'invalid_pot',
+      message: _tf(
+        'relation.import.relation_invalid_pot',
+        { row, column },
+        'Row {row}, column "{column}": nested relation must have pot set to "relation". Fix the JSON or re-export using reversible CSV.',
+      ),
+    };
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '') return { ok: true, value: isAssoc ? '' : null };
+  if (trimmed === '[Relation]') {
+    return {
+      ok: false,
+      code: 'legacy_relation_placeholder',
+      message: _tf(
+        'relation.import.relation_legacy_placeholder',
+        { row, column },
+        'Row {row}, column "{column}": legacy [Relation] placeholder does not contain nested records and cannot be imported. Re-export using reversible CSV or replace with valid relation JSON.',
+      ),
+    };
+  }
+  if (isAssoc && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+    return { ok: true, value: raw };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid_json',
+      message: _tf(
+        'relation.import.relation_invalid_json',
+        { row, column },
+        'Row {row}, column "{column}": invalid nested relation JSON. Fix the JSON syntax or re-export using reversible CSV.',
+      ),
+    };
+  }
+  return validateNestedRelationValue(parsed, column, rowNum);
+}
+
+export function getIdColumnContract(st, idColIdx) {
+  if (!st || !st.relation || !st.relation.columns || idColIdx < 0) return 'string';
+  const colNames = Object.keys(st.relation.columns);
+  const colName = colNames[idColIdx];
+  const colDef = colName ? st.relation.columns[colName] : null;
+  const att = getAtt(st, idColIdx) || (colDef && typeof colDef === 'object' ? colDef : null);
+  if (att && typeof att === 'object') {
+    const explicitType = att.id_type || att.value_type || att.data_type || (att.type && att.type !== 'id' ? att.type : null);
+    if (explicitType === 'number' || explicitType === 'int' || explicitType === 'integer' || explicitType === 'numeric' || att.numeric === true) {
+      return 'numeric';
+    }
+    if (explicitType === 'string') return 'string';
+    if (Array.isArray(att.attribute_kind) && att.attribute_kind.some(k => k === 'int' || k === 'integer' || k === 'number' || k === 'float')) {
+      return 'numeric';
+    }
+  }
+  const existing = (st.relation.items || [])
+    .map(r => (Array.isArray(r) ? r[idColIdx] : null))
+    .filter(v => v !== null && v !== undefined && v !== '');
+  if (existing.length > 0 && existing.every(v => typeof v === 'number' && Number.isFinite(v))) {
+    return 'numeric';
+  }
+  return 'string';
+}
+
+export function canonicalIdKey(val) {
+  if (val === null || val === undefined) return null;
+  const s = String(val).trim();
+  return s === '' ? null : s;
+}
+
+export function normalizeImportId(raw, contract, colName, rowNum) {
+  if (raw === null || raw === undefined) return { ok: true, value: '' };
+  const trimmed = typeof raw === 'string' ? raw.trim() : String(raw).trim();
+  if (trimmed === '') return { ok: true, value: '' };
+  if (contract === 'numeric') {
+    if (!/^[+-]?\d+(\.\d+)?$/.test(trimmed)) {
+      return {
+        ok: false,
+        code: 'invalid_numeric_id',
+        message: _tf(
+          'relation.import.id_invalid_numeric',
+          { row: rowNum ?? '?', column: colName || '', value: trimmed },
+          'Row {row}, column "{column}": ID "{value}" is not a valid number for this column. Provide a numeric ID or leave it blank to auto-generate.',
+        ),
+      };
+    }
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) {
+      return {
+        ok: false,
+        code: 'invalid_numeric_id',
+        message: _tf(
+          'relation.import.id_invalid_numeric',
+          { row: rowNum ?? '?', column: colName || '', value: trimmed },
+          'Row {row}, column "{column}": ID "{value}" is not a valid number for this column. Provide a numeric ID or leave it blank to auto-generate.',
+        ),
+      };
+    }
+    return { ok: true, value: num };
+  }
+  return { ok: true, value: trimmed };
+}
+
 // Validation applies corrections in place. Keep both its candidate and its
 // comparison set private until the destination has been confirmed.
 function importDraft(st) {
@@ -104,17 +318,53 @@ function importDraft(st) {
     relation: { ...st.relation, items: (st.relation.items || []).slice() } };
 }
 
-function prepareImportRow(draft, srcRow, fields, convertValue, join = false) {
+function prepareImportRow(draft, srcRow, fields, convertValue, join = false, rowNum = null) {
   const payload = new Array(draft.columnNames.length).fill(join ? null : '');
   let failed;
+  const cellErrors = [];
   for (const { srcIdx, destIdx, destCol, kind } of fields) {
-    let raw = srcRow[srcIdx] ?? '';
+    const rawInput = srcRow[srcIdx];
+    let raw = rawInput ?? '';
     const type = resolveColumnKind(kind);
+    const displayCol = columnDisplayName(draft, destCol);
     try {
-      if (convertValue) payload[destIdx] = convertValue(raw, type);
-      // Associations validate the raw key. Only commit builds links and syncs them.
-      else if (type === 'relation' || type === 'id') payload[destIdx] = String(raw);
-      else {
+      if (type === 'relation') {
+        const candidate = convertValue ? convertValue(rawInput === undefined ? '' : rawInput, type) : rawInput;
+        const parsedRel = parseNestedRelationCell(candidate, { colName: displayCol, att: getAtt(draft, destIdx), rowNum });
+        if (!parsedRel.ok) {
+          cellErrors.push({ field: destCol, message: parsedRel.message });
+          continue;
+        }
+        payload[destIdx] = parsedRel.value;
+      } else if (type === 'id') {
+        const candidate = convertValue ? convertValue(rawInput === undefined ? '' : rawInput, type) : rawInput;
+        const contract = getIdColumnContract(draft, destIdx);
+        const norm = normalizeImportId(candidate, contract, displayCol, rowNum);
+        if (!norm.ok) {
+          cellErrors.push({ field: destCol, message: norm.message });
+          continue;
+        }
+        const key = canonicalIdKey(norm.value);
+        if (key !== null) {
+          const collides = (draft.relation.items || []).some(existingRow =>
+            Array.isArray(existingRow) && canonicalIdKey(existingRow[destIdx]) === key,
+          );
+          if (collides) {
+            cellErrors.push({
+              field: destCol,
+              message: _tf(
+                'relation.import.id_collision',
+                { row: rowNum ?? '?', column: displayCol, id: key },
+                'Row {row}, column "{column}": ID collision for "{id}" (already exists in current records or in this file). Change the ID to a unique value or leave it blank to auto-generate.',
+              ),
+            });
+            continue;
+          }
+        }
+        payload[destIdx] = norm.value;
+      } else if (convertValue) {
+        payload[destIdx] = convertValue(raw, type);
+      } else {
         // CSV exports JS decimals with a dot even in comma-decimal locales.
         if (['float', 'range'].includes(type) && globalThis.window?.decimalSeparator === ',') {
           raw = String(raw).trim().replace(/^([+-]?\d+)\.(\d+)([eE][+-]?\d+)?$/, '$1,$2$3');
@@ -126,6 +376,16 @@ function prepareImportRow(draft, srcRow, fields, convertValue, join = false) {
     } catch {
       failed ||= destCol;
     }
+  }
+  if (cellErrors.length > 0) {
+    return {
+      ok: false,
+      payload,
+      reason: 'validation_error',
+      detail: cellErrors[0].message,
+      column: cellErrors[0].field,
+      errors: cellErrors,
+    };
   }
   if (failed) return { ok:false, payload, reason:'conversion_error', detail:failed, column:failed };
   const vr = validateImportedRow(draft, payload);
@@ -141,29 +401,35 @@ function regularFields(st, mapping) {
   for (const {srcIdx, destSelect} of mapping) {
     const destCol = destSelect.value;
     const destIdx = names.indexOf(destCol);
-    if (!destCol || destIdx < 0 || (destIdx === idColIdx && st.relation.items.length)) continue;
+    if (!destCol || destIdx < 0) continue;
     fields.push({srcIdx, destCol, destIdx, kind:destKinds[destIdx]});
   }
   return { fields, idColIdx };
 }
 
-// An empty copy can retain explicitly mapped IDs. Appending to an existing
-// relation still allocates fresh contiguous IDs, as before.
+// Allocate fresh contiguous IDs for rows whose ID cell is empty, honoring the
+// ID column contract (string vs numeric) and canonical ID uniqueness.
 function assignImportIds(st, idColIdx, rows) {
   if (idColIdx < 0) return;
-  const used = new Set(st.relation.items.map(row => String(row[idColIdx])));
-  let next = st.relation.items.reduce((max, row) => {
+  const contract = getIdColumnContract(st, idColIdx);
+  const used = new Set();
+  for (const row of (st.relation.items || [])) {
+    const key = canonicalIdKey(row[idColIdx]);
+    if (key !== null) used.add(key);
+  }
+  let next = (st.relation.items || []).reduce((max, row) => {
     const id = Number(row[idColIdx]);
     return Number.isSafeInteger(id) && id < Number.MAX_SAFE_INTEGER ? Math.max(max, id) : max;
   }, 0) + 1;
   for (const row of rows) {
-    const id = row[idColIdx];
-    if (id === '' || id == null || used.has(String(id))) {
+    const key = canonicalIdKey(row[idColIdx]);
+    if (key === null || used.has(key)) {
       while (used.has(String(next))) next = next >= Number.MAX_SAFE_INTEGER ? 1 : next + 1;
-      row[idColIdx] = String(next);
+      row[idColIdx] = contract === 'numeric' ? next : String(next);
       next = next >= Number.MAX_SAFE_INTEGER ? 1 : next + 1;
     }
-    used.add(String(row[idColIdx]));
+    const assignedKey = canonicalIdKey(row[idColIdx]);
+    if (assignedKey !== null) used.add(assignedKey);
   }
 }
 
@@ -197,8 +463,8 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const sampleErrors = [];
   const sampleWarnings = [];
 
-  table.rows.forEach(srcRow => {
-    const vres = prepareImportRow(draft, srcRow, fields, convertValue);
+  table.rows.forEach((srcRow, rowIdx) => {
+    const vres = prepareImportRow(draft, srcRow, fields, convertValue, false, rowIdx + 1);
     if (!vres.ok) {
       rejected++;
       if (sampleErrors.length < 5) sampleErrors.push(...(vres.errors || [{field:vres.column, message:vres.detail}]));
@@ -954,8 +1220,8 @@ export function showImportDialog(st) {
     const join = !!_rb('isVirtualRelation')?.(st.relation);
     const { fields, idColIdx } = join ? computeJoinFields() : computeRegularFields();
     const draft = importDraft(st);
-    const converted = table.rows.map(row => {
-      const result = prepareImportRow(draft, row, fields, _rb('convertValue'), join);
+    const converted = table.rows.map((row, rowIdx) => {
+      const result = prepareImportRow(draft, row, fields, _rb('convertValue'), join, rowIdx + 1);
       if (result.ok && !join) draft.relation.items.push(result.payload);
       return result;
     });
@@ -980,7 +1246,11 @@ export function showImportDialog(st) {
       html += `<tr><td>${i+1} ${escapeAttr(reason)}</td>`;
       table.headers.forEach((_,j) => {
         const f = mapped.get(j);
-        const after = !f ? '—' : (r.reason === 'conversion_error' && r.column === f.destCol ? '×' : display(r.payload[f.destIdx]));
+        const hasFieldErr = f && !r.ok && (
+          (r.reason === 'conversion_error' && r.column === f.destCol) ||
+          (Array.isArray(r.errors) && r.errors.some(e => e && e.field === f.destCol))
+        );
+        const after = !f ? '—' : (hasFieldErr ? '×' : display(r.payload[f.destIdx]));
         html += `<td>${display(table.rows[i][j])} → ${after}</td>`;
       });
       html += '</tr>';
@@ -1033,7 +1303,7 @@ export function showImportDialog(st) {
       }
       return { name: dc, kind, editable, importable, entity };
     });
-    const selectableCols = destInfo.filter(d => d.importable && (d.kind !== 'id' || (!isVirtual && !st.relation.items.length))).map(d => d.name);
+    const selectableCols = destInfo.filter(d => d.importable && (d.kind !== 'id' || !isVirtual)).map(d => d.name);
     const labelFor = (info) => {
       let label = `${info.name} (${info.kind})`;
       if (isVirtual && info.entity) label += ` — ${info.entity}`;
@@ -1817,10 +2087,13 @@ export function showImportDialog(st) {
       captureEdits();
       let fixed = 0;
       const remaining = [];
+      const draft = importDraft(st);
+      readyRows.forEach(r => { if (r && r.payload) draft.relation.items.push(r.payload); });
       currentFailures.forEach(f => {
-        const res = flow.prepareRow(f.srcRow);
+        const res = flow.prepareRow(f.srcRow, draft, f.index);
         if (res.ok) {
           fixed++;
+          draft.relation.items.push(res.payload);
           readyRows.push({ index: f.index, srcRow: f.srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings, editErrors: null });
         } else {
           f.reason = res.reason;
@@ -2193,8 +2466,8 @@ export function showImportDialog(st) {
        * Dry-run a source row: convert + validate (auto-correcting in place) without
        * touching `st.relation.items`. Returns the prepared row on success.
        */
-      prepareRow(srcRow, draft = importDraft(st)) {
-        return prepareImportRow(draft, srcRow, fields, convertValue);
+      prepareRow(srcRow, draft = importDraft(st), rowNum = null) {
+        return prepareImportRow(draft, srcRow, fields, convertValue, false, rowNum);
       },
       /** Commit prepared rows: assign contiguous ids and append them. */
       commit(prepared) {

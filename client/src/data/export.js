@@ -119,7 +119,8 @@ function materializeRow(st, srcIdx, columnCount) {
  *        but other complex objects (arrays, plain objects) are silently coerced via `String()`,
  *        which produces `[object Object]`. Consider using `JSON.stringify` for non-relation objects.
  */
-export function exportToCSV(items, columnNames) {
+export function exportToCSV(items, columnNames, options = {}) {
+  const visualOnly = !!(options && options.visualOnly);
   const escape = v => {
     const s = v == null ? '' : String(v);
     if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r') || s.includes(';')) {
@@ -129,7 +130,9 @@ export function exportToCSV(items, columnNames) {
   };
   const header = columnNames.map(escape).join(';');
   const rows = items.map(row => row.map((cell, i) => {
-    if (cell && typeof cell === 'object' && cell.pot === 'relation') return escape('[Relation]');
+    if (cell && typeof cell === 'object' && cell.pot === 'relation') {
+      return escape(visualOnly ? '[Relation]' : JSON.stringify(cell));
+    }
     if (cell && typeof cell === 'object' && 'value' in cell) return escape(cell.input || cell.value);
     return escape(cell);
   }).join(';'));
@@ -642,6 +645,13 @@ export function showExportDialog(st) {
           <label><input type="radio" name="export-format" value="dbunit"> DBUnit XML</label>
         </div>
       </div>
+      <div class="export-section export-csv-mode-section">
+        <label class="export-label">${t('relation.export.csv_mode')}</label>
+        <div class="export-radios">
+          <label><input type="radio" name="export-csv-mode" value="reversible" checked> ${t('relation.export.csv_mode_reversible')}</label>
+          <label><input type="radio" name="export-csv-mode" value="visual"> ${t('relation.export.csv_mode_visual')}</label>
+        </div>
+      </div>
       <div class="export-section export-template-section" style="display:none">
         <label class="export-label">${t('relation.export.template')}</label>
         <select class="export-template-select">
@@ -671,8 +681,13 @@ export function showExportDialog(st) {
   dialog.querySelector('.export-cancel').addEventListener('click', closeDialog);
 
   const formatRadios = dialog.querySelectorAll('input[name="export-format"]');
+  const csvModeSection = dialog.querySelector('.export-csv-mode-section');
   const templateSection = dialog.querySelector('.export-template-section');
   const templateSelect = dialog.querySelector('.export-template-select');
+
+  const syncCsvModeVisibility = (format) => {
+    if (csvModeSection) csvModeSection.style.display = format === 'csv' ? '' : 'none';
+  };
 
   const loadTemplates = async (format) => {
     templateSelect.innerHTML = `<option value="">${t('relation.export.template_default')}</option>`;
@@ -695,7 +710,11 @@ export function showExportDialog(st) {
     }
   };
 
-  formatRadios.forEach(r => r.addEventListener('change', () => loadTemplates(r.value)));
+  formatRadios.forEach(r => r.addEventListener('change', () => {
+    syncCsvModeVisibility(r.value);
+    loadTemplates(r.value);
+  }));
+  syncCsvModeVisibility('csv');
   loadTemplates('csv');
 
   dialog.querySelector('.export-confirm').disabled = !snapshot.scopes.all.length;
@@ -732,7 +751,9 @@ export function showExportDialog(st) {
       }
     } else {
       if (format === 'csv') {
-        content = exportToCSV(items, columnNames);
+        const csvModeEl = dialog.querySelector('input[name="export-csv-mode"]:checked');
+        const visualOnly = csvModeEl ? csvModeEl.value === 'visual' : false;
+        content = exportToCSV(items, columnNames, { visualOnly });
         filename = `${relationName}.csv`;
         mimeType = 'text/csv;charset=utf-8';
       } else if (format === 'excel') {
