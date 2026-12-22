@@ -6,6 +6,7 @@
    * (DOM lookup, pagination, event wiring, etc.) are supplied via setTableDeps.
    */
 
+  import { ownedElement } from './view-scope.js';
   import { getAttDisplayName, getI18nText, translateKind } from '../core/attribute-display.js';
   import { formatAuditDisplay, getAuditColumnIndices, hasAnyAuditColumns, isAuditAtt } from '../core/audit.js';
   import { getActiveKind, getAtt } from '../core/column-introspection.js';
@@ -115,7 +116,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   const gridOpts = st._gridRenderOpts || null;
   const containerSelector = (gridOpts && gridOpts.containerSelector) || '.relation-table-container';
   const container = st.container
-    ? st.container.querySelector(containerSelector)
+    ? ownedElement(st.container, containerSelector)
     : el(containerSelector);
   
   if (!container) return;

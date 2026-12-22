@@ -798,7 +798,9 @@ function initInstanceEventListeners(st) {
   // View tab clicks
   container.querySelectorAll('.view-tab').forEach(tab => {
     tab.addEventListener('click', () => {
-      container.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+      container.querySelectorAll('.view-tab').forEach(t => {
+        if (!isInsideNestedRelation(t, container)) t.classList.remove('active');
+      });
       tab.classList.add('active');
       switchViewForInstance(st, tab.dataset.view);
       
@@ -965,7 +967,8 @@ export function switchViewForInstance(st, view) {
   const mainPanel = container.querySelector(':scope > .relation-flex-wrapper > .relation-main-panel');
   const scope = mainPanel || container;
 
-  const tableWrapper = container.querySelector('.relation-table-wrapper');
+  const owned = selector => Array.from(scope.querySelectorAll(selector)).find(node => !isInsideNestedRelation(node, scope));
+  const tableWrapper = owned('.relation-table-wrapper');
   if (tableWrapper) tableWrapper.style.display = '';
   clearDetailPanel(st);
   
@@ -975,28 +978,25 @@ export function switchViewForInstance(st, view) {
   });
   
   // Show the selected view (only the one belonging to THIS instance)
-  let viewWrapper = null;
-  scope.querySelectorAll(`.view-${view}`).forEach(w => {
-    if (!viewWrapper && !isInsideNestedRelation(w, scope)) viewWrapper = w;
-  });
+  const viewWrapper = owned(`.view-${view}`);
   if (viewWrapper) {
     viewWrapper.style.display = 'block';
   }
   
   // Show/hide search and actions based on view (only visible for table/cards)
   const isTableOrCards = view === 'table' || view === 'cards' || view === 'spreadsheet';
-  const searchWrapper = container.querySelector('.quick-search-wrapper');
-  const actionsWrapper = container.querySelector('.always-visible-wrapper');
-  const saWrapper = container.querySelector('.superadmin-options-wrapper');
+  const searchWrapper = owned('.quick-search-wrapper');
+  const actionsWrapper = owned('.always-visible-wrapper');
+  const saWrapper = owned('.superadmin-options-wrapper');
   if (searchWrapper) searchWrapper.style.display = isTableOrCards ? '' : 'none';
   if (actionsWrapper) actionsWrapper.style.display = isTableOrCards ? '' : 'none';
   if (saWrapper) saWrapper.style.display = isTableOrCards ? '' : 'none';
-  const newQuickBtn = container.querySelector(".btn-new-quick");
+  const newQuickBtn = owned(".btn-new-quick");
   if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? "" : "none";
-  const assocBtns = container.querySelector(".assoc-toolbar-buttons");
+  const assocBtns = owned(".assoc-toolbar-buttons");
   if (assocBtns) assocBtns.style.display = isTableOrCards ? "" : "none";
   
-  recalcMostUsedForAllSelectColumns(st);
+  if (view !== 'structure') recalcMostUsedForAllSelectColumns(st);
 
   // Render the view - use parametrized functions
   if (view === 'table') {
@@ -1014,7 +1014,7 @@ export function switchViewForInstance(st, view) {
   } else if (view === 'saved') {
     renderSaved(st);
   } else if (view === 'structure') {
-    renderStructure(st);
+    renderStructure(st, viewWrapper);
   } else if (view === 'agenda') {
     renderAgendaView(st);
   } else {

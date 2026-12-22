@@ -564,7 +564,7 @@ function elAllMain(selector, st = state) {
 function isInsideNestedRelation(node, stopAt) {
   let parent = node.parentElement;
   while (parent && parent !== stopAt) {
-    if (parent.classList.contains('ai-history-container')) return true;
+    if (parent.classList.contains('relation-instance') || parent.classList.contains('ai-history-container')) return true;
     for (const cls of parent.classList) {
       if (cls.startsWith('relation_')) return true;
     }
@@ -579,7 +579,7 @@ function isInsideNestedRelation(node, stopAt) {
  * @returns {HTMLElement|null} The detail panel DOM element
  */
 function getDetailPanel(st = state) {
-  return el('.relation-detail-panel', st);
+  return el(':scope > .relation-flex-wrapper > .relation-detail-panel', st);
 }
 
 /**
@@ -1569,6 +1569,7 @@ function handleSort(colIdx, addToExisting, st = state) {
 }
 
 setColumnMenuDeps({
+  buildColumnDependencies,
   t: function(k) { return t(k); },
   tf: function(k, v) { return tf(k, v); },
   el: function(s, st) { return el(s, st); },

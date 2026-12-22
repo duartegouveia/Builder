@@ -443,6 +443,7 @@ test('renderStructure: builds a columns table with one row per column', () => {
 
 test('renderStructure: renders the toolbar with the new-column button', () => {
   const { st, container } = buildStructureState();
+  st.rel_options.editable = true;
   renderStructure(st);
   assert.ok(container.querySelector('.structure-panel .structure-toolbar'),
     'toolbar present');

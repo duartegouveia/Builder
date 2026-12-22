@@ -1,3 +1,4 @@
+import { columnImpact } from '../core/column-impact.js';
 import { state, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, getColumnsVisible, setColumnsVisible, getBinning, setBinning, getBinningConfig, setBinningConfig, setCurrentPage, setExpandedGroups } from '../core/state.js';
 import { COLOR_PALETTES, DEFAULT_REL_OPTIONS } from '../core/constants.js';
 import { escapeHtml, getWcagContrastRatio, getContrastTextColor, computeQuartile, logOperation } from '../core/utils.js';
@@ -713,6 +714,17 @@ export function showColumnsVisibilityDialog(st) {
  * @param {Object} [st=state] - Relation state object.
  */
 export function handleColumnMenuAction(colIdx, action, st = state) {
+  if (action === 'remove-column' || action === 'remove-selected-cols') {
+    if (!st.rel_options?.editable || st.relation?._virtual) {
+      showToast(t('relation.spreadsheet.readonly_relation'), 'info');
+      return;
+    }
+    const indices = action === 'remove-column' ? [colIdx] : [...getSelectedColumns(st)];
+    if (!indices.length || indices.length >= st.columnNames.length) return;
+    const names = indices.map(i => st.columnNames[i]);
+    const message = tf('relation.structure.delete_col_confirm', { col: names.join(', ') });
+    if (!window.confirm(message + columnImpact(st, names, t))) return;
+  }
   switch (action) {
     case 'sort-panel':
       showSortPanelDialog(st);
@@ -3075,6 +3087,7 @@ export function removeColumn(colIdx, st = state) {
   
   st.columnNames.splice(colIdx, 1);
   st.columnTypes.splice(colIdx, 1);
+  st.columnAtts?.splice(colIdx, 1);
   delete st.options[colName];
   
   st.relation.items = st.relation.items.map(row => {
@@ -3083,11 +3096,9 @@ export function removeColumn(colIdx, st = state) {
     return newRow;
   });
   
-  const newColumns = {};
-  st.columnNames.forEach((name, idx) => {
-    newColumns[name] = st.columnTypes[idx];
-  });
-  st.relation.columns = newColumns;
+  // Keep the surviving attributes (especially formulas), not just their type tokens.
+  delete st.relation.columns[colName];
+  _deps.buildColumnDependencies?.(st);
   
   setSortCriteria(st, getSortCriteria(st)
     .filter(c => c.column !== colIdx)

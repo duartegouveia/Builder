@@ -154,7 +154,7 @@ function buildScene(colCount = 40) {
     columnNames: resolved.names,
     columnTypes: resolved.types,
     columnAtts: resolved.atts,
-    rel_options: JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)),
+    rel_options: { ...JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)), editable: true },
   };
 
   renderStructure(st);
@@ -262,7 +262,7 @@ function buildPageScene(colCount = 40) {
     columnNames: resolved.names,
     columnTypes: resolved.types,
     columnAtts: resolved.atts,
-    rel_options: JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)),
+    rel_options: { ...JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)), editable: true },
   };
 
   renderStructure(st);

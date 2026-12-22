@@ -33,3 +33,11 @@ MutationObserver, localStorage) that the el()-based fake doesn't fully emulate.
   `#relation-pagination` accumulate across renders and shadow scoped lookups.
 - DOM gotcha: a node has one parent; appending a wrapped child to body too moves
   it out of the wrapper.
+
+For regressions crossing the main and instance navigation paths, simulate the main
+host's shallow state copy **before** interacting with the instance.
+**Why:** replacing metadata arrays (e.g. adding a formula) can leave the host
+snapshot stale; copying after the edit or testing only one dispatcher hides this.
+**How to apply:** mount a real instance, mirror its state once, edit through its
+tabs, then navigate with the global dispatcher. Place a nested instance *before*
+the owner's view so an unscoped first-match query cannot pass by accident.

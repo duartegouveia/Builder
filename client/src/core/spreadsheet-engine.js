@@ -1115,7 +1115,7 @@ function inspectFormulaReferences(formulaBody, columnNames, model, curRow, curCo
  * @private Collects direct local column dependencies for an existing derived column
  * (supports spreadsheet, expression, and function modes) for indirect cycle detection.
  */
-function getExistingColumnDeps(st, colIdx, vctx, allEntities) {
+function getExistingColumnDeps(st, colIdx, vctx, allEntities, unresolved) {
   const att = (st && Array.isArray(st.columnAtts) && st.columnAtts[colIdx]) ||
     (st?.relation?.columns && st.relation.columns[vctx.columnNames[colIdx]]) || null;
   if (!att || typeof att !== 'object') return new Set();
@@ -1127,6 +1127,7 @@ function getExistingColumnDeps(st, colIdx, vctx, allEntities) {
     for (const a of d.dependencies.atts) {
       const idx = vctx.columnNames.indexOf(a);
       if (idx >= 0) out.add(idx);
+      else unresolved?.add(a);
     }
   }
   if (d.mode === 'spreadsheet' && d.formula) {
@@ -1134,7 +1135,8 @@ function getExistingColumnDeps(st, colIdx, vctx, allEntities) {
     const body = normalizeFunctionNames(raw[0] === '=' ? raw.slice(1) : raw);
     let c = vctx.model.letterCols.indexOf(colIdx) + 1;
     if (c < 1) c = vctx.model.letterCols.length + 1;
-    const { deps } = inspectFormulaReferences(body, vctx.columnNames, vctx.model, 1, c, allEntities);
+    const { deps, unknownRefs } = inspectFormulaReferences(body, vctx.columnNames, vctx.model, 1, c, allEntities);
+    unknownRefs.forEach(ref => unresolved?.add(ref));
     deps.forEach((i) => out.add(i));
   } else if (d.mode === 'expression' && d.expression) {
     const expr = String(d.expression);
@@ -1145,6 +1147,17 @@ function getExistingColumnDeps(st, colIdx, vctx, allEntities) {
     });
   }
   return out;
+}
+
+/** Static inspection only: use the validation address space without executing user formulas. */
+export function inspectDerivedDependencies(st, colIdx, cfg) {
+  const ctx = buildVirtualValidationContext(st, { targetColIdx: colIdx });
+  const unresolved = new Set();
+  const deps = getExistingColumnDeps(st, colIdx, ctx, _deps.getAllEntities?.() || {}, unresolved);
+  const uncertain = cfg.mode !== 'spreadsheet' || !cfg.formula ||
+    /!|\b(?:INDIRECT|OFFSET)\s*\(/i.test(cfg.formula) ||
+    Object.keys(cfg.options?.record_overrides?.entries || {}).length > 0;
+  return { names: Array.from(deps, i => ctx.columnNames[i]), unresolved: [...unresolved], uncertain };
 }
 
 /**

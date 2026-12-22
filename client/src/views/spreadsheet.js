@@ -26,6 +26,7 @@
  * cycle with the relation-builder entry module.
  */
 
+import { ownedElement } from './view-scope.js';
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
 import { renderTable } from './table.js';
 import {
@@ -111,15 +112,7 @@ const INLINE_EDITABLE_TYPES = new Set([
 
 /** @private Resolves the spreadsheet root + scope element for a relation state. */
 function getScope(st) {
-  if (st.container) {
-    const ownerRel = st.container.closest ? st.container.closest('.relation-container') : null;
-    const candidates = Array.from(st.container.querySelectorAll('.view-spreadsheet'));
-    const owned = candidates.find((el) => {
-      const rel = el.closest ? el.closest('.relation-container') : null;
-      return !ownerRel || !rel || rel === ownerRel;
-    });
-    return owned || candidates[0] || null;
-  }
+  if (st.container) return ownedElement(st.container, '.view-spreadsheet');
   return typeof document !== 'undefined' ? (document.querySelector('.view-spreadsheet') || null) : null;
 }
 

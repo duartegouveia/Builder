@@ -1,3 +1,4 @@
+import { ownedElement } from './view-scope.js';
 import { state, serializeUiState, deserializeUiState, getUiState, setCurrentView } from '../core/state.js';
 import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
 
@@ -62,7 +63,7 @@ function deepClone(value) {
  * @returns {Element|null} The matched DOM element or null.
  */
 function elMain(selector, st = state) {
-  if (st.container) return st.container.querySelector(selector);
+  if (st.container) return ownedElement(st.container, selector);
   const main = document.querySelector('.relation-main');
   return main ? main.querySelector(selector) : document.querySelector(selector);
 }
@@ -137,7 +138,7 @@ function persistSavedFilters(st, panel) {
  * @param {Object} [st=state] - Relation state object.
  */
 export function initSavedView(st = state) {
-  const panel = st.container ? st.container.querySelector('.saved-panel') : elMain('.saved-panel', st);
+  const panel = elMain('.saved-panel', st);
   if (!panel) return;
 
   if (!st.relation.saved) st.relation.saved = [];
@@ -542,7 +543,7 @@ export function deleteSavedView(st, name, scope, user) {
  * @returns {void}
  */
 export function renderSavedViewsList(st) {
-  const container = st.container ? st.container.querySelector('.saved-views-list') : elMain('.saved-views-list', st);
+  const container = elMain('.saved-views-list', st);
   if (!container) return;
 
   const allSaved = st.relation.saved || [];

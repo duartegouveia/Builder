@@ -16,7 +16,7 @@
  */
 
 import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/constants.js';
-import { state, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
+import { state, relationInstances, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
 import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
@@ -310,8 +310,11 @@ export function getEffectiveAlwaysVisibleOptions(relOptions) {
  * @param {string} viewName - View key (e.g., 'table', 'cards', 'pivot')
  */
 export function switchView(viewName) {
+  // The main state is a shallow snapshot. ƒ + replaces the instance's column arrays.
+  const live = relationInstances.get(state.uid);
+  const active = live && live.container === state.container && live.relation === state.relation ? live : state;
   if (viewName !== 'spreadsheet') {
-    unmountSpreadsheet(state);
+    unmountSpreadsheet(active);
   }
   setCurrentView(state, viewName);
   
@@ -357,7 +360,7 @@ export function switchView(viewName) {
   } else if (viewName === 'cards') {
     renderCardsView();
   } else if (viewName === 'spreadsheet') {
-    renderSpreadsheet(state);
+    renderSpreadsheet(active);
   } else if (viewName === 'pivot') {
     initPivotConfig();
   } else if (viewName === 'analysis') {
@@ -367,7 +370,7 @@ export function switchView(viewName) {
   } else if (viewName === 'saved') {
     renderSaved(state);
   } else if (viewName === 'structure') {
-    renderStructure(state);
+    renderStructure(active, viewEl);
   } else if (viewName === 'agenda') {
     renderAgendaView(state);
   }

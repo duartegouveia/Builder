@@ -95,7 +95,7 @@ function buildScene() {
     columnNames: resolved.names,
     columnTypes: resolved.types,
     columnAtts: resolved.atts,
-    rel_options: JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)),
+    rel_options: { ...JSON.parse(JSON.stringify(DEFAULT_REL_OPTIONS)), editable: true },
   };
 
   renderStructure(st);

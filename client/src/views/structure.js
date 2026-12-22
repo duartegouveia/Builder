@@ -1,6 +1,9 @@
+import { ownedElement } from './view-scope.js';
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
 import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
+import { getI18nText } from '../core/attribute-display.js';
 import { getActiveKind } from '../core/column-introspection.js';
+import { calculatedInfo, columnImpact } from '../core/column-impact.js';
 import { state } from '../core/state.js';
 import { escapeHtml, resolveGroupDynamicItems } from '../core/utils.js';
 import { parseNumberInput } from '../core/validation.js';
@@ -1569,7 +1572,7 @@ export function buildBundleMembersEditor(parent, curVal, persist) {
 
 export function buildStructureColumnRows(st) {
   const rows = [];
-  if (!st.columnNames || !st.relation?.columns) return rows;
+  if (!st.columnNames || !st.relation?.columns) throw new Error(t('relation.structure.no_schema'));
   for (let i = 0; i < st.columnNames.length; i++) {
     const name = st.columnNames[i];
     const rawCol = st.relation.columns[name];
@@ -1577,7 +1580,7 @@ export function buildStructureColumnRows(st) {
     const att = getAtt(st, i);
     const isAtt = isAttObject(rawCol);
     const displayName = isAtt ? getAttDisplayName(st, i) : name;
-    const shortName = isAtt ? (typeof att.short_name === 'object' ? (att.short_name.pt || '') : (att.short_name || '')) : '';
+    const shortName = isAtt ? getI18nText(att.short_name) : '';
     rows.push({
       order: i,
       name: name,
@@ -1586,6 +1589,8 @@ export function buildStructureColumnRows(st) {
       displayName: displayName,
       shortName: shortName,
       att: isAtt ? { ...att } : null,
+      calculation: calculatedInfo(st, i),
+      provenance: st.relation._virtual?.colProv?.[i],
       originalKind: type,
       rawCol: rawCol
     });
@@ -2695,16 +2700,136 @@ export function buildRelationInfoPanel(st, reRender) {
  *
  * @param {Object} [st=state] - The relation state object. Defaults to the global state.
  */
-export function renderStructure(st = state) {
-  const structurePanel = st.container ? st.container.querySelector('.structure-panel') : elMain('.structure-panel');
-  if (!structurePanel) return;
-
-  if (!st.relation) {
-    structurePanel.innerHTML = '<p style="color:var(--muted-foreground,#888);padding:16px;">' + t('relation.structure.no_relation_loaded') + '</p>';
+export function renderStructure(st = state, view = st.container ? ownedElement(st.container, '.view-structure') : elMain('.view-structure', st)) {
+  const container = st.container || document.querySelector('.relation_' + st.uid);
+  const scope = container?.querySelector(':scope > .relation-flex-wrapper > .relation-main-panel') || container;
+  const panel = view ? view.querySelector(':scope > .structure-panel') : scope?.querySelector(':scope > .structure-panel');
+  if (!panel) {
+    if (!scope) return;
+    const host = view || document.createElement('div');
+    if (!view) {
+      host.className = 'view-content view-structure';
+      scope.appendChild(host);
+    }
+    const replacement = document.createElement('div');
+    replacement.className = 'structure-panel';
+    host.appendChild(replacement);
+    structureNotice(replacement, t('relation.structure.no_panel'), () => renderStructure(st, host));
     return;
   }
+  const retry = () => renderStructure(st, view);
+  let stage = 'build';
+  function failure(error) {
+    console.error('[Structure]', st.uid, st.relation?.name, stage, error);
+    const message = stage === 'build' ? t('relation.structure.build_failed') : t('relation.structure.display_failed');
+    structureNotice(panel, message + ' ' + (error?.message || String(error)), retry);
+  }
+  try {
+    const relation = st.relation;
+    if (!relation) return structureNotice(panel, t('relation.structure.no_relation_loaded'), retry);
+    const keys = Object.keys(relation.columns || {});
+    if (!keys.length) return structureNotice(panel, t('relation.structure.no_schema'), retry);
+    if ((relation.pot && relation.pot !== 'relation') || Array.isArray(relation.columns) || !Array.isArray(relation.items) ||
+        ![st.columnNames, st.columnTypes, st.columnAtts].every(a => Array.isArray(a) && a.length === keys.length) ||
+        keys.some((key, i) => key !== st.columnNames[i] || typeof st.columnTypes[i] !== 'string' ||
+          (typeof relation.columns[key] !== 'string' && !isAttObject(relation.columns[key])) ||
+          (isAttObject(relation.columns[key]) && !getAtt(st, i)))) {
+      return structureNotice(panel, t('relation.structure.incompatible'), retry);
+    }
+    const rows = buildStructureColumnRows(st);
+    stage = 'display';
+    if (!st.rel_options?.editable || isVirtualRelation(relation)) {
+      renderReadOnlyStructure(panel, rows);
+    } else {
+      renderStructureEditor(st, panel, rows, failure);
+    }
+  } catch (error) { failure(error); }
+}
 
-  let structureRows = buildStructureColumnRows(st);
+function structureNotice(panel, message, retry) {
+  const text = document.createElement('p');
+  text.setAttribute('role', 'alert');
+  text.textContent = message;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-outline btn-sm';
+  button.textContent = t('relation.structure.retry_view');
+  button.addEventListener('click', retry);
+  panel.replaceChildren(text, button);
+}
+
+function appendColumnSummary(cell, row) {
+  const label = row.displayName;
+  if (label && label !== row.name) cell.append(' — ' + label);
+  const cp = row.provenance;
+  if (cp) {
+    const badge = document.createElement('span');
+    badge.className = 'structure-badge ' + (cp.editable ? 'structure-badge-virtual-editable' : 'structure-badge-virtual-readonly');
+    badge.textContent = cp.editable ? tf('relation.structure.virt_editable', { src: cp.relationName || '?' })
+      : tf('relation.structure.virt_readonly', { reason: cp.reason || t('relation.structure.fld_readonly') });
+    cell.appendChild(badge);
+  }
+  const info = row.calculation;
+  if (!info) return;
+  const detail = document.createElement('div');
+  detail.className = 'structure-calculation';
+  detail.style.overflowWrap = 'anywhere';
+  detail.textContent = `${t('relation.structure.dv_enable')} → ${translateKind(info.type)} · ` +
+    `${t('relation.structure.dv_formula')}: ${info.formula || '—'} · ${t('relation.structure.inputs')} ` +
+    ([...info.names, ...info.relations].join(', ') || '—');
+  if (info.uncertain || info.unresolved.length) {
+    detail.append(' · ' + t('relation.structure.uncertain') + ' ' + (info.unresolved.join(', ') || '?'));
+  }
+  cell.appendChild(detail);
+}
+
+// No editor initialization, drag listeners or write controls on a read-only relation.
+function renderReadOnlyStructure(panel, rows) {
+  const notice = document.createElement('p');
+  notice.textContent = t('relation.spreadsheet.readonly_relation');
+  const table = document.createElement('table');
+  table.className = 'structure-columns-table';
+  const header = table.createTHead().insertRow();
+  for (const text of ['#', t('relation.structure.th_name'), t('relation.structure.th_kind')]) {
+    const th = document.createElement('th');
+    th.textContent = text;
+    header.appendChild(th);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = row.order;
+    const name = tr.insertCell();
+    const key = document.createElement('strong');
+    key.textContent = row.name;
+    name.appendChild(key);
+    appendColumnSummary(name, row);
+    tr.insertCell().textContent = translateKind(row.kind);
+  }
+  panel.replaceChildren(notice, table);
+}
+
+function renderStructureEditor(st, structurePanel, structureRows, failure) {
+  function confirmTypes(changes) {
+    const lines = [];
+    const sources = [];
+    for (const [idx, change] of Object.entries(changes)) {
+      const row = structureRows[idx];
+      if (!row || !change) continue;
+      const activeKind = getActiveKind(change.att);
+      const kind = change.kind || (activeKind && resolveKindType(activeKind)) || row.originalKind;
+      const result = change.att?.derived?.type;
+      const kindsChanged = change.att?.attribute_kind &&
+        JSON.stringify(change.att.attribute_kind) !== JSON.stringify(row.att?.attribute_kind || [getAttKindFromType(row.originalKind)]);
+      if (kind !== row.originalKind || kindsChanged || (result && result !== row.calculation?.type)) {
+        sources.push(row.name);
+        const from = row.calculation ? `derived:${row.calculation.type}` : row.originalKind;
+        const to = result ? `derived:${result}` : change.kind || change.att?.attribute_kind?.join(', ') || kind;
+        lines.push(`${row.name}: ${from} → ${to}`);
+      }
+    }
+    return !sources.length || window.confirm(t('relation.structure.change_type') + '\n' + lines.join('\n') + columnImpact(st, sources, t));
+  }
   let selectedIdx = null;
   let editingIdx = null;
   let pendingChanges = {};
@@ -2733,6 +2858,7 @@ export function renderStructure(st = state) {
   function applyRowChanges(rowIdx) {
     const rowChanges = pendingChanges[rowIdx];
     if (!rowChanges) { editingIdx = null; detailIdx = null; detailSnapshot = null; render(); return; }
+    if (!confirmTypes({ [rowIdx]: rowChanges })) return;
     const result = applyValidatedRowChanges(st, structureRows, rowIdx, rowChanges);
     if (!result.applied) { showToast(result.errors[0], 'error', 6000); return; }
     delete pendingChanges[rowIdx];
@@ -2874,6 +3000,10 @@ export function renderStructure(st = state) {
 
   /** Full re-render of the structure panel: clears DOM, rebuilds toolbar, columns table, options panel, and detail editor. */
   function render() {
+    try { drawEditor(); } catch (error) { failure(error); }
+  }
+
+  function drawEditor() {
     structurePanel.innerHTML = '';
 
     const toolbar = document.createElement('div');
@@ -2919,13 +3049,17 @@ export function renderStructure(st = state) {
     if (selectedIdx !== null) {
       const delBtn = document.createElement('button');
       delBtn.className = 'structure-btn-delete';
+      delBtn.disabled = structureRows.length <= 1;
       delBtn.textContent = t('relation.structure.delete_column_btn');
       delBtn.addEventListener('click', () => {
         const row = structureRows[selectedIdx];
         if (!row) return;
-        if (!confirm(tf('relation.structure.delete_col_confirm', {col: row.name}))) return;
+        if (structureRows.length <= 1 || !window.confirm(tf('relation.structure.delete_col_confirm', {col: row.name}) + columnImpact(st, [row.name], t))) return;
         delete st.relation.columns[row.name];
-        st.relation.items.forEach(item => { delete item[row.name]; });
+        st.relation.items.forEach(item => {
+          if (Array.isArray(item)) item.splice(selectedIdx, 1);
+          else delete item[row.name];
+        });
         const resolved = resolveAttColumns(st.relation.columns);
         st.columnNames = resolved.names;
         st.columnTypes = resolved.types;
@@ -2962,6 +3096,7 @@ export function renderStructure(st = state) {
       applyAllBtn.className = 'structure-btn-apply';
       applyAllBtn.textContent = t('relation.structure.apply_all_btn');
       applyAllBtn.addEventListener('click', () => {
+        if (!confirmTypes(pendingChanges)) return;
         const result = applyValidatedAllChanges(st, structureRows, pendingChanges);
         if (!result.applied) { showToast(result.errors[0], 'error', 6000); return; }
         pendingChanges = {};
@@ -3491,6 +3626,7 @@ export function renderStructure(st = state) {
         const nameStrong = document.createElement('strong');
         nameStrong.textContent = changes.newName || row.name;
         tdName2.appendChild(nameStrong);
+        appendColumnSummary(tdName2, row);
         if (rowInGroup) {
           const mb = document.createElement('span');
           mb.className = 'structure-badge structure-badge-member';
@@ -3516,20 +3652,6 @@ export function renderStructure(st = state) {
         }
         if (rowContainerKind) {
           tr.title = t('relation.structure.drop_into_container');
-        }
-        if (isVirtualRelation(st.relation) && st.relation._virtual && Array.isArray(st.relation._virtual.colProv)) {
-          const cp = st.relation._virtual.colProv[idx];
-          if (cp) {
-            const vb = document.createElement('span');
-            if (cp.editable) {
-              vb.className = 'structure-badge structure-badge-virtual-editable';
-              vb.textContent = tf('relation.structure.virt_editable', { src: cp.relationName || '?' });
-            } else {
-              vb.className = 'structure-badge structure-badge-virtual-readonly';
-              vb.textContent = tf('relation.structure.virt_readonly', { reason: cp.reason || 'readonly' });
-            }
-            tdName2.appendChild(vb);
-          }
         }
         tr.appendChild(tdName2);
         const tdKind2 = document.createElement('td');
@@ -3690,10 +3812,7 @@ export function renderStructure(st = state) {
           pendingChanges[detailIdx].convertToAtt
         );
         if (hasAnyChanges) {
-          applySingleStructureChange(detailIdx, structureRows[detailIdx], st, pendingChanges[detailIdx]);
-          pendingChanges[detailIdx] = {};
-          showToast(t('relation.toast.changes_applied'), 'success');
-          reinitRelationFromStructure(st);
+          applyRowChanges(detailIdx);
           return;
         }
         const savedIdx = detailIdx;
@@ -6183,8 +6302,9 @@ export function applySingleStructureChange(idx, row, st, changes) {
     const oldKind = row.originalKind;
 
     st.relation.items.forEach(item => {
-      if (item[colName] !== undefined) {
-        item[colName] = convertValueForKindChange(item[colName], oldKind, newKind);
+      const key = Array.isArray(item) ? idx : colName;
+      if (item[key] !== undefined) {
+        item[key] = convertValueForKindChange(item[key], oldKind, newKind);
       }
     });
 
