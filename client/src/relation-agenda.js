@@ -43,10 +43,26 @@
     return e;
   }
 
+  function gregorianDaysInMonthFallback(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  function gregorianFirstDowFallback(year, month) {
+    return new Date(year, month - 1, 1).getDay();
+  }
+
+  function gregorianAddDaysFallback(year, month, day, numDays) {
+    var d = new Date(year, month - 1, day + numDays);
+    return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+  }
+
   function getCalDaysInMonth(cal, year, month) {
-    if (!calEngine) return 30;
+    if (!calEngine) {
+      if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') return gregorianDaysInMonthFallback(year, month);
+      return 30;
+    }
     var def = calEngine.CALENDAR_DEFINITIONS[cal];
-    if (!def) return 30;
+    if (!def) return gregorianDaysInMonthFallback(year, month);
     switch (cal) {
       case 'persian': return calEngine.persianDaysInMonth(year, month);
       case 'hebrew': return calEngine.hebrewDaysInMonth(year, month);
@@ -80,13 +96,24 @@
   }
 
   function getCalFirstDow(cal, year, month) {
-    if (!calEngine) return 0;
+    if (!calEngine) {
+      if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') return gregorianFirstDowFallback(year, month);
+      return 0;
+    }
     var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: 1 });
     return calEngine.weekdayFromJDN(jdn);
   }
 
   function getCalMonthName(cal, month, lang, fmt) {
-    if (!calEngine) return 'Month ' + month;
+    if (!calEngine) {
+      if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
+        try {
+          var df = new Date(2020, month - 1, 1);
+          return new Intl.DateTimeFormat(lang, { month: fmt || 'long' }).format(df);
+        } catch (_) {}
+      }
+      return 'Month ' + month;
+    }
     var def = calEngine.CALENDAR_DEFINITIONS[cal];
     if (!def || !def.month_names) {
       if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
@@ -169,7 +196,12 @@
   }
 
   function calAddDays(cal, year, month, day, numDays) {
-    if (!calEngine) return { year: year, month: month, day: day };
+    if (!calEngine) {
+      if (cal === 'gregorian' || cal === 'gregorian_swatchbeats') {
+        return gregorianAddDaysFallback(year, month, day, numDays);
+      }
+      return { year: year, month: month, day: day };
+    }
     var jdn = calEngine.calendarToJDN(cal, { year: year, month: month, day: day });
     jdn += numDays;
     var result = calEngine.jdnToCalendar(cal, jdn);
@@ -182,8 +214,10 @@
   }
 
   function isTodayInCal(cal, y, m, d) {
-    if (cal === 'gregorian') return y === TODAY_YEAR && m === TODAY_MONTH && d === TODAY_DAY;
-    var todayCal = gregorianToCal(cal, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+    var now = new Date();
+    var ty = now.getFullYear(), tm = now.getMonth() + 1, td = now.getDate();
+    if (cal === 'gregorian') return y === ty && m === tm && d === td;
+    var todayCal = gregorianToCal(cal, ty, tm, td);
     return todayCal.year === y && todayCal.month === m && todayCal.day === d;
   }
 
@@ -233,23 +267,43 @@
         var calDate = gregorianToCal(cal, gY, gM, gD);
         var key = toKey(calDate.year, calDate.month, calDate.day);
         if (!idx[key]) idx[key] = [];
-        idx[key].push({ setIndex: si, name: ds.name, color: ds.color, rowId: entry.rowId });
+        idx[key].push({
+          setIndex: si,
+          name: ds.name,
+          color: ds.color,
+          rowId: entry.rowId,
+          colIdx: entry.colIdx !== undefined ? entry.colIdx : ds.colIdx,
+          colName: entry.colName || ds.colName || null,
+          fieldLabel: entry.fieldLabel || ds.name || '',
+          role: entry.role !== undefined ? entry.role : (ds.role || null),
+          time: entry.time || null,
+          date: dateStr
+        });
       });
     });
     return idx;
   }
 
-  function renderDots(entries) {
+  function renderDots(entries, tFn) {
     var wrap = el('div', 'rel-agenda-dots');
     var max = Math.min(entries.length, 9);
     for (var i = 0; i < max; i++) {
-      var dot = el('span', 'rel-agenda-dot');
+      var dot = el('span', 'rel-agenda-dot', { 'aria-hidden': 'true' });
       dot.style.backgroundColor = entries[i].color || '#888';
       wrap.appendChild(dot);
     }
+    var countBadge = el('span', 'rel-agenda-count', { 'data-testid': 'agenda-day-count' });
+    countBadge.textContent = String(entries.length);
+    wrap.appendChild(countBadge);
     var names = [];
-    entries.forEach(function (e) { if (names.indexOf(e.name) === -1) names.push(e.name); });
-    wrap.title = names.join(', ');
+    entries.forEach(function (e) {
+      var lbl = e.fieldLabel || e.name;
+      if (lbl && names.indexOf(lbl) === -1) names.push(lbl);
+    });
+    var countDesc = entries.length === 1
+      ? (tFn ? tFn('relation.agenda.events_count_one', { count: 1 }) : '1 event')
+      : (tFn ? tFn('relation.agenda.events_count_many', { count: entries.length }) : entries.length + ' events');
+    wrap.title = countDesc + (names.length ? ': ' + names.join(', ') : '');
     return wrap;
   }
 
@@ -270,7 +324,17 @@
     var onDayClick = options.onDayClick || null;
     var onNavigate = options.onNavigate || null;
     var t = options.t || function (key) { return key; };
+    var tf = options.tf || function (key, params) {
+      var s = t(key);
+      if (params) {
+        Object.keys(params).forEach(function (pk) {
+          s = s.replace(new RegExp('\\{' + pk + '\\}', 'g'), String(params[pk]));
+        });
+      }
+      return s;
+    };
     var initialized = false;
+    var selectedGregorianKey = null;
 
     function initCalState() {
       if (state.calendarType !== 'gregorian' && engineReady) {
@@ -291,10 +355,12 @@
     function setView(mode) { state.viewMode = mode; notify(); render(); }
 
     function goToday() {
-      var tc = gregorianToCal(state.calendarType, TODAY_YEAR, TODAY_MONTH, TODAY_DAY);
+      var now = new Date();
+      var tc = gregorianToCal(state.calendarType, now.getFullYear(), now.getMonth() + 1, now.getDate());
       state.year = tc.year;
       state.month = tc.month;
       state.day = tc.day;
+      // Explicitly preserves state.viewMode (scale)
       notify(); render();
     }
 
@@ -310,6 +376,8 @@
           }
           while (getCalDaysInMonth(cal, state.year, state.month) === 0 && state.month > 0) state.month--;
           if (state.month < 1) { state.year--; state.month = getCalMonthsInYear(cal, state.year); }
+          var maxPrevD = getCalDaysInMonth(cal, state.year, state.month);
+          if (state.day > maxPrevD) state.day = Math.max(1, maxPrevD);
           break;
         case 'week':
           var r = calAddDays(cal, state.year, state.month, state.day, -7);
@@ -332,6 +400,8 @@
           var maxM = getCalMonthsInYear(cal, state.year);
           if (state.month > maxM) { state.month = 1; state.year++; }
           while (getCalDaysInMonth(cal, state.year, state.month) === 0 && state.month < getCalMonthsInYear(cal, state.year)) state.month++;
+          var maxNextD = getCalDaysInMonth(cal, state.year, state.month);
+          if (state.day > maxNextD) state.day = Math.max(1, maxNextD);
           break;
         case 'week':
           var r = calAddDays(cal, state.year, state.month, state.day, 7);
@@ -525,11 +595,30 @@
       notify(); render();
     }
 
+    function formatDayAriaLabel(cal, y, m, d, entries) {
+      var dateText = d + ' ' + getCalMonthName(cal, m, state.locale) + ' ' + y;
+      if (!entries || !entries.length) {
+        return dateText;
+      }
+      var countText = entries.length === 1
+        ? tf('relation.agenda.events_count_one', { count: 1 })
+        : tf('relation.agenda.events_count_many', { count: entries.length });
+      var names = [];
+      entries.forEach(function (e) {
+        var lbl = e.fieldLabel || e.name;
+        if (lbl && names.indexOf(lbl) === -1) names.push(lbl);
+      });
+      return dateText + ' — ' + countText + (names.length ? ': ' + names.join(', ') : '');
+    }
+
     function dayCell(y, m, d, idx, extraCls) {
       var cal = state.calendarType;
-      var cell = el('div', 'rel-agenda-cell' + (extraCls ? ' ' + extraCls : ''));
+      var cell = el('div', 'rel-agenda-cell' + (extraCls ? ' ' + extraCls : ''), {
+        role: 'button',
+        tabindex: '0'
+      });
       var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: y, month: m, day: d }) : 0;
-      var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+      var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : new Date(y, m - 1, d).getDay();
       var calDef = calEngine ? calEngine.CALENDAR_DEFINITIONS[cal] : null;
       if (calDef && calDef.rest_decade_day) {
         if (m === 13) {
@@ -546,20 +635,37 @@
         if (dow === 6) cell.classList.add('rel-agenda-rest-secondary');
       }
       if (isTodayInCal(cal, y, m, d)) cell.classList.add('rel-agenda-today');
+      var gDateForKey = calToGregorian(cal, y, m, d);
+      var gKeyForCell = toKey(gDateForKey.year, gDateForKey.month, gDateForKey.day);
+      if (selectedGregorianKey && selectedGregorianKey === gKeyForCell) {
+        cell.classList.add('rel-agenda-selected');
+      }
       var num = el('span', 'rel-agenda-day-num');
       num.textContent = d;
       cell.appendChild(num);
       var key = toKey(y, m, d);
       var entries = idx[key];
-      if (entries && entries.length) cell.appendChild(renderDots(entries));
+      if (entries && entries.length) cell.appendChild(renderDots(entries, tf));
+      cell.setAttribute('aria-label', formatDayAriaLabel(cal, y, m, d, entries));
       cell.setAttribute('data-testid', 'agenda-cell-' + y + '-' + m + '-' + d);
-      cell.onclick = function () {
+      cell.setAttribute('data-gregorian-key', gKeyForCell);
+      var activate = function () {
         state.day = d; state.month = m; state.year = y;
+        selectedGregorianKey = gKeyForCell;
+        container.querySelectorAll('.rel-agenda-cell.rel-agenda-selected').forEach(function (c) {
+          c.classList.remove('rel-agenda-selected');
+        });
+        cell.classList.add('rel-agenda-selected');
         notify();
         if (onDayClick) {
-          var gDate = calToGregorian(cal, y, m, d);
-          var gKey = toKey(gDate.year, gDate.month, gDate.day);
-          onDayClick(gKey, entries || []);
+          onDayClick(gKeyForCell, entries || [], cell);
+        }
+      };
+      cell.onclick = activate;
+      cell.onkeydown = function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          activate();
         }
       };
       return cell;
@@ -680,28 +786,56 @@
       return arr;
     }
 
+    function getWeekDays(cal) {
+      var days = [];
+      if (calEngine) {
+        var jdn = calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day });
+        var dow = calEngine.weekdayFromJDN(jdn);
+        var startJdn = jdn - dow;
+        for (var i = 0; i < 7; i++) days.push(jdnToCalSafe(cal, startJdn + i));
+      } else {
+        var dowFb = new Date(state.year, state.month - 1, state.day).getDay();
+        for (var j = 0; j < 7; j++) {
+          days.push(gregorianAddDaysFallback(state.year, state.month, state.day, j - dowFb));
+        }
+      }
+      return days;
+    }
+
     function renderWeek(wrap) {
       var cal = state.calendarType;
       var idx = buildDateIndex(state.dateSets, cal);
-      var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
-      var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
-      var startJdn = jdn - dow;
       var headerRow = el('div', 'rel-agenda-week-header');
       headerRow.appendChild(el('div', 'rel-agenda-hour-spacer'));
-      var days = [];
+      var days = getWeekDays(cal);
       for (var i = 0; i < 7; i++) {
-        var dayJdn = startJdn + i;
-        var dd = calEngine ? jdnToCalSafe(cal, dayJdn) : { year: state.year, month: state.month, day: state.day + i };
-        days.push(dd);
-        var th = el('div', 'rel-agenda-week-day-header');
-        var wdName = el('div', 'rel-agenda-week-header-wday');
-        wdName.textContent = getCalWeekdayName(cal, i, state.locale, 'short');
-        var wdNum = el('div', 'rel-agenda-week-header-daynum');
-        wdNum.textContent = dd.day + '/' + dd.month;
-        th.appendChild(wdName);
-        th.appendChild(wdNum);
-        if (isTodayInCal(cal, dd.year, dd.month, dd.day)) th.classList.add('rel-agenda-today');
-        headerRow.appendChild(th);
+        (function (dd, dayIdx) {
+          var th = el('div', 'rel-agenda-week-day-header', { role: 'button', tabindex: '0' });
+          var wdName = el('div', 'rel-agenda-week-header-wday');
+          wdName.textContent = getCalWeekdayName(cal, dayIdx, state.locale, 'short');
+          var wdNum = el('div', 'rel-agenda-week-header-daynum');
+          wdNum.textContent = dd.day + '/' + dd.month;
+          th.appendChild(wdName);
+          th.appendChild(wdNum);
+          var key = toKey(dd.year, dd.month, dd.day);
+          var dayEntries = idx[key] || [];
+          if (dayEntries.length) th.appendChild(renderDots(dayEntries, tf));
+          th.setAttribute('aria-label', formatDayAriaLabel(cal, dd.year, dd.month, dd.day, dayEntries));
+          if (isTodayInCal(cal, dd.year, dd.month, dd.day)) th.classList.add('rel-agenda-today');
+          var openWeekDay = function () {
+            if (onDayClick) {
+              var gDate = calToGregorian(cal, dd.year, dd.month, dd.day);
+              var gKey = toKey(gDate.year, gDate.month, gDate.day);
+              selectedGregorianKey = gKey;
+              onDayClick(gKey, dayEntries, th);
+            }
+          };
+          th.onclick = openWeekDay;
+          th.onkeydown = function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openWeekDay(); }
+          };
+          headerRow.appendChild(th);
+        })(days[i], i);
       }
       wrap.appendChild(headerRow);
       var body = el('div', 'rel-agenda-week-body');
@@ -722,7 +856,7 @@
           var cell = el('div', 'rel-agenda-week-cell');
           var key = toKey(dd.year, dd.month, dd.day);
           if (idx[key]) {
-            var dot = el('span', 'rel-agenda-dot');
+            var dot = el('span', 'rel-agenda-dot', { 'aria-hidden': 'true' });
             dot.style.backgroundColor = idx[key][0].color || '#888';
             cell.appendChild(dot);
           }
@@ -736,16 +870,29 @@
     function renderDay(wrap) {
       var cal = state.calendarType;
       var idx = buildDateIndex(state.dateSets, cal);
-      var hdr = el('div', 'rel-agenda-day-header');
+      var hdr = el('div', 'rel-agenda-day-header', { role: 'button', tabindex: '0' });
       var jdn = calEngine ? calEngine.calendarToJDN(cal, { year: state.year, month: state.month, day: state.day }) : 0;
-      var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : 0;
+      var dow = calEngine ? calEngine.weekdayFromJDN(jdn) : new Date(state.year, state.month - 1, state.day).getDay();
       hdr.textContent = getCalWeekdayName(cal, dow, state.locale, 'short') + ' ' +
         state.day + ' ' + getCalMonthName(cal, state.month, state.locale) + ' ' + state.year;
       if (isTodayInCal(cal, state.year, state.month, state.day)) hdr.classList.add('rel-agenda-today');
-      wrap.appendChild(hdr);
       var key = toKey(state.year, state.month, state.day);
       var entries = idx[key] || [];
-      if (entries.length) wrap.appendChild(renderDots(entries));
+      hdr.setAttribute('aria-label', formatDayAriaLabel(cal, state.year, state.month, state.day, entries));
+      var openCurrentDay = function () {
+        if (onDayClick) {
+          var gDate = calToGregorian(cal, state.year, state.month, state.day);
+          var gKey = toKey(gDate.year, gDate.month, gDate.day);
+          selectedGregorianKey = gKey;
+          onDayClick(gKey, entries, hdr);
+        }
+      };
+      hdr.onclick = openCurrentDay;
+      hdr.onkeydown = function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCurrentDay(); }
+      };
+      wrap.appendChild(hdr);
+      if (entries.length) wrap.appendChild(renderDots(entries, tf));
       var body = el('div', 'rel-agenda-day-body');
       var hours = hourLabels();
       hours.forEach(function (lbl) {
@@ -767,6 +914,71 @@
       wrap.appendChild(body);
     }
 
+    function getPeriodSummary() {
+      var cal = state.calendarType;
+      var idx = buildDateIndex(state.dateSets, cal);
+      var visibleEventsInPeriod = 0;
+      if (state.viewMode === 'year_grid' || state.viewMode === 'year_rows') {
+        var prefixY = state.year + '-';
+        Object.keys(idx).forEach(function (k) {
+          if (k.indexOf(prefixY) === 0) visibleEventsInPeriod += idx[k].length;
+        });
+      } else if (state.viewMode === 'month') {
+        var prefixM = state.year + '-' + pad(state.month) + '-';
+        Object.keys(idx).forEach(function (k) {
+          if (k.indexOf(prefixM) === 0) visibleEventsInPeriod += idx[k].length;
+        });
+      } else if (state.viewMode === 'week') {
+        var wDays = getWeekDays(cal);
+        wDays.forEach(function (dd) {
+          var k = toKey(dd.year, dd.month, dd.day);
+          if (idx[k]) visibleEventsInPeriod += idx[k].length;
+        });
+      } else if (state.viewMode === 'day') {
+        var dk = toKey(state.year, state.month, state.day);
+        if (idx[dk]) visibleEventsInPeriod += idx[dk].length;
+      }
+
+      var totalEvents = 0;
+      var totalVisibleEvents = 0;
+      var visibleGregorianDates = [];
+      (state.dateSets || []).forEach(function (ds) {
+        var count = (ds.dates && ds.dates.length) || 0;
+        totalEvents += count;
+        if (!ds.hidden && ds.visible !== false && ds.dates) {
+          totalVisibleEvents += count;
+          ds.dates.forEach(function (e) {
+            if (typeof e.date === 'string' && e.date.length >= 10) {
+              visibleGregorianDates.push(e.date.slice(0, 10));
+            }
+          });
+        }
+      });
+      visibleGregorianDates.sort();
+      var nearestEventDate = visibleGregorianDates.length ? visibleGregorianDates[0] : null;
+      return {
+        viewMode: state.viewMode,
+        year: state.year,
+        month: state.month - 1,
+        day: state.day,
+        visibleEventsInPeriod: visibleEventsInPeriod,
+        totalVisibleEvents: totalVisibleEvents,
+        totalEvents: totalEvents,
+        nearestEventDate: nearestEventDate
+      };
+    }
+
+    function getEntriesForGregorianKey(gKey) {
+      if (!gKey || typeof gKey !== 'string') return [];
+      var parts = gKey.slice(0, 10).split('-');
+      if (parts.length < 3) return [];
+      var cal = state.calendarType;
+      var idx = buildDateIndex(state.dateSets, cal);
+      var calDate = gregorianToCal(cal, parseInt(parts[0], 10), parseInt(parts[1], 10), parseInt(parts[2], 10));
+      var key = toKey(calDate.year, calDate.month, calDate.day);
+      return idx[key] || [];
+    }
+
     function render() {
       container.innerHTML = '';
       var wrap = el('div', 'rel-agenda-container');
@@ -781,6 +993,7 @@
       container.appendChild(wrap);
     }
 
+    render();
     ensureEngine().then(function () {
       initCalState();
       render();
@@ -798,6 +1011,14 @@
         state.year = y; state.month = m + 1; state.day = d;
         notify(); render();
       },
+      clearSelectedDay: function () {
+        selectedGregorianKey = null;
+        container.querySelectorAll('.rel-agenda-cell.rel-agenda-selected').forEach(function (c) {
+          c.classList.remove('rel-agenda-selected');
+        });
+      },
+      getPeriodSummary: getPeriodSummary,
+      getEntriesForGregorianKey: getEntriesForGregorianKey,
       setCalendar: function (cal) { switchCalendar(cal); },
       getState: function () {
         return {

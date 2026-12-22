@@ -884,7 +884,14 @@ if (typeof window !== 'undefined') {
 
 setAgendaDeps({
   elMain: elMain,
-  numericToGregorianDisplay: numericToGregorianDisplay
+  numericToGregorianDisplay: numericToGregorianDisplay,
+  formatCellValue: formatCellValue,
+  getColumnOptions: getColumnOptions,
+  getAtt: getAtt,
+  switchView: switchView,
+  handleRowOperation: handleRowOperation,
+  t: function(k) { return (window.t || function(x) { return x; })(k); },
+  tf: function(k, p) { return (window.tf || function(x) { return x; })(k, p); }
 });
 
 setCardsDeps({
