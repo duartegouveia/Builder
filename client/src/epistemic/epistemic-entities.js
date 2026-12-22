@@ -38,6 +38,14 @@ function dpAtt(kind, name, description, threshold) {
   };
 }
 
+function idAtt(description) {
+  return {
+    attribute_kind: ['id'],
+    name: { pt: 'ID', en: 'ID', es: 'ID', fr: 'ID', it: 'ID', de: 'ID' },
+    description: description
+  };
+}
+
 const EPISTEMIC_REL_OPTIONS = {
   editable: true,
   show_multicheck: true,
@@ -65,7 +73,14 @@ export const EPISTEMIC_BANK_ACCOUNT_JSON = {
     de: 'Bankkonto mit einer vollständigen epistemischen DataPot-Ebene für jedes Attribut.'
   },
   columns: {
-    id: 'id',
+    id: idAtt({
+      pt: 'Identificador único da conta bancária.',
+      en: 'Unique identifier of the bank account.',
+      es: 'Identificador único de la cuenta bancaria.',
+      fr: 'Identifiant unique du compte bancaire.',
+      it: 'Identificatore univoco del conto bancario.',
+      de: 'Eindeutige Kennung des Bankkontos.'
+    }),
     holder: dpAtt('string',
       { pt: 'Titular', en: 'Holder', es: 'Titular', fr: 'Titulaire', it: 'Intestatario', de: 'Inhaber' },
       { pt: 'Nome do titular da conta.', en: 'Name of the account holder.', es: 'Nombre del titular de la cuenta.', fr: 'Nom du titulaire du compte.', it: 'Nome dell\'intestatario del conto.', de: 'Name des Kontoinhabers.' }),
@@ -111,7 +126,14 @@ export const EPISTEMIC_TASKS_JSON = {
     de: 'Aufgabenliste mit einer vollständigen epistemischen DataPot-Ebene für jedes Attribut.'
   },
   columns: {
-    id: 'id',
+    id: idAtt({
+      pt: 'Identificador único da tarefa.',
+      en: 'Unique identifier of the task.',
+      es: 'Identificador único de la tarea.',
+      fr: 'Identifiant unique de la tâche.',
+      it: 'Identificatore univoco dell\'attività.',
+      de: 'Eindeutige Kennung der Aufgabe.'
+    }),
     title: dpAtt('string',
       { pt: 'Título', en: 'Title', es: 'Título', fr: 'Titre', it: 'Titolo', de: 'Titel' },
       { pt: 'Título da tarefa.', en: 'Task title.', es: 'Título de la tarea.', fr: 'Titre de la tâche.', it: 'Titolo dell\'attività.', de: 'Aufgabentitel.' }),
@@ -154,7 +176,14 @@ export const EPISTEMIC_AGENDA_JSON = {
     de: 'Veranstaltungskalender mit einer vollständigen epistemischen DataPot-Ebene für jedes Attribut.'
   },
   columns: {
-    id: 'id',
+    id: idAtt({
+      pt: 'Identificador único do evento.',
+      en: 'Unique identifier of the event.',
+      es: 'Identificador único del evento.',
+      fr: 'Identifiant unique de l\'événement.',
+      it: 'Identificatore univoco dell\'evento.',
+      de: 'Eindeutige Kennung der Veranstaltung.'
+    }),
     title: dpAtt('string',
       { pt: 'Título', en: 'Title', es: 'Título', fr: 'Titre', it: 'Titolo', de: 'Titel' },
       { pt: 'Título do evento.', en: 'Event title.', es: 'Título del evento.', fr: 'Titre de l\'événement.', it: 'Titolo dell\'evento.', de: 'Titel der Veranstaltung.' }),

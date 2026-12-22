@@ -22,32 +22,39 @@ import { NAMED_COLORS_RELATION } from './constants.js';
 function t(k) { return (window.t || function (x) { return x; })(k); }
 
 /**
- * Gets the internationalized title for a column, trying att.name then att.short_name with
- * language fallback (current → en → pt). Falls back to the raw column name.
+ * Gets the internationalized title for a column, trying localized att.name, then att.title,
+ * then string att.name, then att.short_name with language fallback (current → en → pt).
+ * Falls back to the raw column name.
  * @param {object} st - Relation state
  * @param {number} colIdx - Column index
  * @returns {string} The localized column title
  */
 export function getAttI18nTitle(st, colIdx) {
-  const lang = window.currentLang || 'pt';
   const att = getAtt(st, colIdx);
   if (att) {
     const name = att.name;
     if (name && typeof name === 'object') {
-      return name[lang] || name.en || name.pt || st.columnNames[colIdx];
+      const resolved = getI18nText(name);
+      if (resolved) return resolved;
+    }
+    const title = att.title;
+    if (title) {
+      const resolved = getI18nText(title);
+      if (resolved) return resolved;
     }
     if (name && typeof name === 'string') return name;
     const shortName = att.short_name;
-    if (shortName && typeof shortName === 'object') {
-      return shortName[lang] || shortName.en || shortName.pt || st.columnNames[colIdx];
+    if (shortName) {
+      const resolved = getI18nText(shortName);
+      if (resolved) return resolved;
     }
-    if (shortName && typeof shortName === 'string') return shortName;
   }
   return st.columnNames[colIdx];
 }
 
 /**
- * Gets the display name for a column, preferring short_name over name.
+ * Gets the display name for a column, preferring short_name, then localized name,
+ * then localized title, then string name.
  * Uses getI18nText for localization resolution.
  * @param {object} st - Relation state
  * @param {number} colIdx - Column index
@@ -62,16 +69,23 @@ export function getAttDisplayName(st, colIdx) {
       if (resolved) return resolved;
     }
     const name = att.name;
-    if (name) {
+    if (name && typeof name === 'object') {
       const resolved = getI18nText(name);
       if (resolved) return resolved;
     }
+    const title = att.title;
+    if (title) {
+      const resolved = getI18nText(title);
+      if (resolved) return resolved;
+    }
+    if (name && typeof name === 'string') return name;
   }
   return st.columnNames[colIdx];
 }
 
 /**
- * Gets the full (non-abbreviated) name for a column, using att.name only.
+ * Gets the full (non-abbreviated) name for a column, preferring localized att.name,
+ * then att.title, then string att.name.
  * Falls back to raw column name from st.columnNames.
  * @param {object} st - Relation state
  * @param {number} colIdx - Column index
@@ -79,9 +93,18 @@ export function getAttDisplayName(st, colIdx) {
  */
 export function getAttFullName(st, colIdx) {
   const att = getAtt(st, colIdx);
-  if (att && att.name) {
-    const resolved = getI18nText(att.name);
-    if (resolved) return resolved;
+  if (att) {
+    const name = att.name;
+    if (name && typeof name === 'object') {
+      const resolved = getI18nText(name);
+      if (resolved) return resolved;
+    }
+    const title = att.title;
+    if (title) {
+      const resolved = getI18nText(title);
+      if (resolved) return resolved;
+    }
+    if (name && typeof name === 'string') return name;
   }
   return st.columnNames[colIdx];
 }

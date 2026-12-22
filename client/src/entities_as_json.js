@@ -69,40 +69,196 @@ export const PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "product",
+  "title": {"pt":"Produto","en":"Product"},
+  "_i18n_desc": {"pt":"Catálogo de produtos de consumo com marca, EAN, categoria e associações.","en":"Consumer product catalog with brand, EAN, category, and associations."},
   "columns": {
-    "id": "id",
-    "external_ref": "string",
-    "name": "string",
-    "brand": "string",
-    "subbrand": "string",
-    "ean": "string",
-    "min_stock": "int",
-    "order": "int",
-    "category": "string",
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "external_ref": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Referência Externa",
+        "en": "External Reference"
+      },
+      "description": {
+        "pt": "Referência externa do registo noutros sistemas.",
+        "en": "External reference of the record in other systems."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "brand": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Marca",
+        "en": "Brand"
+      },
+      "description": {
+        "pt": "Marca principal do produto.",
+        "en": "Main product brand."
+      }
+    },
+    "subbrand": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Submarca",
+        "en": "Subbrand"
+      },
+      "description": {
+        "pt": "Submarca ou linha do produto.",
+        "en": "Product subbrand or line."
+      }
+    },
+    "ean": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "EAN",
+        "en": "EAN"
+      },
+      "description": {
+        "pt": "Código de barras EAN do produto.",
+        "en": "Product EAN barcode."
+      }
+    },
+    "min_stock": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Stock Mínimo",
+        "en": "Minimum Stock"
+      },
+      "description": {
+        "pt": "Quantidade mínima de stock recomendada.",
+        "en": "Recommended minimum stock quantity."
+      }
+    },
+    "order": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Ordem",
+        "en": "Order"
+      },
+      "description": {
+        "pt": "Ordem de apresentação ou sequência.",
+        "en": "Display or sequence order."
+      }
+    },
+    "category": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Categoria",
+        "en": "Category"
+      },
+      "description": {
+        "pt": "Categoria do produto.",
+        "en": "Product category."
+      }
+    },
     "main_category": {
-      "attribute_kind": ["association"],
-      "name": "Main Category",
-      "short_name": "Category Link",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Categoria Principal",
+        "en": "Main Category"
+      },
+      "short_name": {
+        "pt": "Categoria",
+        "en": "Category"
+      },
+      "description": {
+        "pt": "Associação à categoria principal do produto.",
+        "en": "Association to the product main category."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
-        "counterparts": [{"counterpart_entity": "category", "counterpart_association_att": "linked_products"}]
+        "counterparts": [
+          {
+            "counterpart_entity": "category",
+            "counterpart_association_att": "linked_products"
+          }
+        ]
       }
     },
     "related_products": {
-      "attribute_kind": ["association"],
-      "name": "Related Products",
-      "short_name": "Related",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Produtos Relacionados",
+        "en": "Related Products"
+      },
+      "short_name": {
+        "pt": "Relacionados",
+        "en": "Related"
+      },
+      "description": {
+        "pt": "Produtos associados ou complementares.",
+        "en": "Associated or complementary products."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": null,
-        "counterparts": [{"counterpart_entity": "product", "counterpart_association_att": "related_products"}]
+        "counterparts": [
+          {
+            "counterpart_entity": "product",
+            "counterpart_association_att": "related_products"
+          }
+        ]
       }
     },
     "label": {
-      "attribute_kind": ["derived"],
-      "name": "Label",
-      "short_name": "Label",
+      "attribute_kind": [
+        "derived"
+      ],
+      "name": {
+        "pt": "Etiqueta",
+        "en": "Label"
+      },
+      "short_name": {
+        "pt": "Etiqueta",
+        "en": "Label"
+      },
+      "description": {
+        "pt": "Etiqueta calculada combinando marca e nome do produto.",
+        "en": "Derived label combining product brand and name."
+      },
       "derived": {
         "mode": "function",
         "fn": "return [ctx.record.brand, ctx.record.name].filter(Boolean).join(' — ');",
@@ -110,15 +266,31 @@ export const PRODUCTS_JSON = {
       }
     },
     "reorder_point": {
-      "attribute_kind": ["derived"],
-      "name": "Reorder Point",
-      "short_name": "Reorder",
+      "attribute_kind": [
+        "derived"
+      ],
+      "name": {
+        "pt": "Ponto de Encomenda",
+        "en": "Reorder Point"
+      },
+      "short_name": {
+        "pt": "Encomenda",
+        "en": "Reorder"
+      },
+      "description": {
+        "pt": "Ponto de reposição calculado a partir do stock mínimo.",
+        "en": "Reorder threshold calculated from minimum stock."
+      },
       "derived": {
         "mode": "expression",
         "expression": "min_stock * 2",
         "type": "int",
         "cache": true,
-        "dependencies": { "atts": ["min_stock"] }
+        "dependencies": {
+          "atts": [
+            "min_stock"
+          ]
+        }
       }
     }
   },
@@ -174,18 +346,73 @@ export const CATEGORIES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "category",
+  "title": {"pt":"Categoria","en":"Category"},
+  "_i18n_desc": {"pt":"Categorias de produtos com associação de retorno aos produtos.","en":"Product categories with back-reference association to products."},
   "columns": {
-    "id": "id",
-    "external_ref": "string",
-    "name": "string",
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "external_ref": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Referência Externa",
+        "en": "External Reference"
+      },
+      "description": {
+        "pt": "Referência externa do registo noutros sistemas.",
+        "en": "External reference of the record in other systems."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "linked_products": {
-      "attribute_kind": ["association"],
-      "name": "Linked Products",
-      "short_name": "Products",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Produtos Associados",
+        "en": "Linked Products"
+      },
+      "short_name": {
+        "pt": "Produtos",
+        "en": "Products"
+      },
+      "description": {
+        "pt": "Produtos associados a esta categoria.",
+        "en": "Products linked to this category."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": null,
-        "counterparts": [{"counterpart_entity": "product", "counterpart_association_att": "main_category"}]
+        "counterparts": [
+          {
+            "counterpart_entity": "product",
+            "counterpart_association_att": "main_category"
+          }
+        ]
       }
     }
   },
@@ -235,22 +462,204 @@ export const STOCKS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_item",
+  "title": {"pt":"Item de Stock","en":"Stock Item"},
+  "_i18n_desc": {"pt":"Registos de inventário por distribuidor, armazém, produto e lote.","en":"Inventory records by distributor, warehouse, product, and batch."},
   "columns": {
-    "id": "id",
-    "stock_date": "date",
-    "distributor_id": "string",
-    "distributor_name": "string",
-    "postal_code": "string",
-    "dist_wharehouse_id": "string",
-    "wharehouse_name": "string",
-    "postal_code_wharehouse": "string",
-    "product_code": "string",
-    "product_name": "string",
-    "available_stock": "int",
-    "blocked_stock": "int",
-    "batch": "string",
-    "batch_expiration_date": "date",
-    "category": "string"
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "stock_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Stock",
+        "en": "Stock Date"
+      },
+      "description": {
+        "pt": "Data de referência da fotografia de stock.",
+        "en": "Reference date of the stock snapshot."
+      }
+    },
+    "distributor_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Distribuidor",
+        "en": "Distributor ID"
+      },
+      "description": {
+        "pt": "Identificador do distribuidor.",
+        "en": "Distributor identifier."
+      }
+    },
+    "distributor_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Distribuidor",
+        "en": "Distributor Name"
+      },
+      "description": {
+        "pt": "Nome do distribuidor.",
+        "en": "Distributor name."
+      }
+    },
+    "postal_code": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal",
+        "en": "Postal Code"
+      },
+      "description": {
+        "pt": "Código postal do distribuidor.",
+        "en": "Distributor postal code."
+      }
+    },
+    "dist_wharehouse_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Armazém do Distribuidor",
+        "en": "Distributor Warehouse ID"
+      },
+      "description": {
+        "pt": "Identificador do armazém no distribuidor.",
+        "en": "Warehouse identifier at the distributor."
+      }
+    },
+    "wharehouse_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Armazém",
+        "en": "Warehouse Name"
+      },
+      "description": {
+        "pt": "Nome do armazém.",
+        "en": "Warehouse name."
+      }
+    },
+    "postal_code_wharehouse": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Armazém",
+        "en": "Warehouse Postal Code"
+      },
+      "description": {
+        "pt": "Código postal do armazém.",
+        "en": "Warehouse postal code."
+      }
+    },
+    "product_code": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código do Produto",
+        "en": "Product Code"
+      },
+      "description": {
+        "pt": "Código ou EAN do produto.",
+        "en": "Product code or EAN."
+      }
+    },
+    "product_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Produto",
+        "en": "Product Name"
+      },
+      "description": {
+        "pt": "Designação do produto.",
+        "en": "Product name."
+      }
+    },
+    "available_stock": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Stock Disponível",
+        "en": "Available Stock"
+      },
+      "description": {
+        "pt": "Quantidade de stock disponível.",
+        "en": "Available stock quantity."
+      }
+    },
+    "blocked_stock": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Stock Bloqueado",
+        "en": "Blocked Stock"
+      },
+      "description": {
+        "pt": "Quantidade de stock bloqueado.",
+        "en": "Blocked stock quantity."
+      }
+    },
+    "batch": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Lote",
+        "en": "Batch"
+      },
+      "description": {
+        "pt": "Número ou código do lote.",
+        "en": "Batch number or code."
+      }
+    },
+    "batch_expiration_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Validade do Lote",
+        "en": "Batch Expiration Date"
+      },
+      "description": {
+        "pt": "Data de validade do lote de produto.",
+        "en": "Expiration date of the product batch."
+      }
+    },
+    "category": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Categoria",
+        "en": "Category"
+      },
+      "description": {
+        "pt": "Categoria do produto.",
+        "en": "Product category."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -358,13 +767,87 @@ export const PRICELISTS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "pricelist",
+  "title": {"pt":"Lista de Preços","en":"Pricelist"},
+  "_i18n_desc": {"pt":"Preços de produtos por intervalo de datas.","en":"Product prices across date ranges."},
   "columns": {
-    "id": "id",
-    "start_date": "date",
-    "end_date": "date",
-    "pl_name": "string",
-    "product_id": "string",
-    "price": "float"
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "start_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date"
+      },
+      "description": {
+        "pt": "Data de início de vigência do preço.",
+        "en": "Price effective start date."
+      }
+    },
+    "end_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data de fim de vigência do preço.",
+        "en": "Price effective end date."
+      }
+    },
+    "pl_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome da Lista de Preços",
+        "en": "Pricelist Name"
+      },
+      "description": {
+        "pt": "Nome ou ano da lista de preços.",
+        "en": "Name or year of the pricelist."
+      }
+    },
+    "product_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Produto",
+        "en": "Product ID"
+      },
+      "description": {
+        "pt": "Identificador do produto.",
+        "en": "Product identifier."
+      }
+    },
+    "price": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Preço",
+        "en": "Price"
+      },
+      "description": {
+        "pt": "Preço unitário do produto.",
+        "en": "Unit price of the product."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -428,29 +911,334 @@ export const USERS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "admin_user",
+  "title": {"pt":"Utilizador de Administração","en":"Admin User"},
+  "_i18n_desc": {"pt":"Contas de utilizador do sistema com credenciais, estado de acesso e nível de interface.","en":"System user accounts with credentials, access status, and interface level."},
   "columns": {
-    "ID": "id",
-    "IntegrationID": "string",
-    "UserName": "string",
-    "Password": "string",
-    "Name": "string",
-    "Email": "string",
-    "Phone": "string",
-    "Active": "boolean",
-    "LastLogin": "datetime",
-    "Locale": "string",
-    "PasswordDate": "datetime",
-    "PasswordExpired": "boolean",
-    "IsExternal": "boolean",
-    "ExternalUser": "string",
-    "Notes": "textarea",
-    "UserCode": "string",
-    "HasMFA": "boolean",
-    "MFAKey": "string",
-    "FailedAttempts": "int",
-    "FailedAttemptDate": "datetime",
-    "InterfaceLevel": { attribute_kind: ['select'], options: { 0: [{ 0: { pt: 'Novato', en: 'Novice', es: 'Novato', fr: 'Novice', it: 'Principiante', de: 'Anfänger' } }], 5: [{ 5: { pt: 'Intermédio', en: 'Intermediate', es: 'Intermedio', fr: 'Intermédiaire', it: 'Intermedio', de: 'Fortgeschritten' } }], 10: [{ 10: { pt: 'Avançado', en: 'Advanced', es: 'Avanzado', fr: 'Avancé', it: 'Avanzato', de: 'Experte' } }] } },
-    "InterfaceScore": { attribute_kind: ['number'], default_value: 0 }
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
+    "UserName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome de Utilizador",
+        "en": "Username"
+      },
+      "description": {
+        "pt": "Identificador de início de sessão do utilizador.",
+        "en": "User login identifier."
+      }
+    },
+    "Password": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Palavra-Passe",
+        "en": "Password"
+      },
+      "description": {
+        "pt": "Palavra-passe de acesso do utilizador.",
+        "en": "User access password."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "Email": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Email",
+        "en": "Email"
+      },
+      "description": {
+        "pt": "Endereço de correio eletrónico do utilizador.",
+        "en": "User email address."
+      }
+    },
+    "Phone": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Telefone",
+        "en": "Phone"
+      },
+      "description": {
+        "pt": "Número de telefone de contacto.",
+        "en": "Contact phone number."
+      }
+    },
+    "Active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    },
+    "LastLogin": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Último Acesso",
+        "en": "Last Login"
+      },
+      "description": {
+        "pt": "Data e hora do último início de sessão.",
+        "en": "Date and time of the last login."
+      }
+    },
+    "Locale": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Idioma",
+        "en": "Locale"
+      },
+      "description": {
+        "pt": "Código de idioma e região do utilizador.",
+        "en": "User language and region code."
+      }
+    },
+    "PasswordDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data da Palavra-Passe",
+        "en": "Password Date"
+      },
+      "description": {
+        "pt": "Data da última definição da palavra-passe.",
+        "en": "Date the password was last set."
+      }
+    },
+    "PasswordExpired": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Palavra-Passe Expirada",
+        "en": "Password Expired"
+      },
+      "description": {
+        "pt": "Indica se a palavra-passe expirou e exige alteração.",
+        "en": "Indicates whether the password has expired and requires reset."
+      }
+    },
+    "IsExternal": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Utilizador Externo",
+        "en": "Is External"
+      },
+      "description": {
+        "pt": "Indica se a conta pertence a um utilizador externo.",
+        "en": "Indicates whether the account belongs to an external user."
+      }
+    },
+    "ExternalUser": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Identificador Externo",
+        "en": "External User"
+      },
+      "description": {
+        "pt": "Identificador do utilizador no fornecedor externo.",
+        "en": "User identifier in the external identity provider."
+      }
+    },
+    "Notes": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Notas",
+        "en": "Notes"
+      },
+      "description": {
+        "pt": "Observações e notas adicionais.",
+        "en": "Additional notes and remarks."
+      }
+    },
+    "UserCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Utilizador",
+        "en": "User Code"
+      },
+      "description": {
+        "pt": "Código interno ou de referência do utilizador.",
+        "en": "Internal or reference code of the user."
+      }
+    },
+    "HasMFA": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Tem MFA",
+        "en": "Has MFA"
+      },
+      "description": {
+        "pt": "Indica se a autenticação multifator (MFA) está ativa.",
+        "en": "Indicates whether multi-factor authentication (MFA) is enabled."
+      }
+    },
+    "MFAKey": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Chave MFA",
+        "en": "MFA Key"
+      },
+      "description": {
+        "pt": "Chave configurada para autenticação multifator.",
+        "en": "Configured key for multi-factor authentication."
+      }
+    },
+    "FailedAttempts": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Tentativas Falhadas",
+        "en": "Failed Attempts"
+      },
+      "description": {
+        "pt": "Número de tentativas falhadas de início de sessão.",
+        "en": "Number of failed login attempts."
+      }
+    },
+    "FailedAttemptDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data da Tentativa Falhada",
+        "en": "Failed Attempt Date"
+      },
+      "description": {
+        "pt": "Data e hora da última tentativa falhada.",
+        "en": "Date and time of the last failed attempt."
+      }
+    },
+    "InterfaceLevel": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Nível de Interface",
+        "en": "Interface Level"
+      },
+      "description": {
+        "pt": "Nível de experiência do utilizador na interface.",
+        "en": "User experience level in the interface."
+      },
+      "options": {
+        "0": [
+          {
+            "0": {
+              "pt": "Novato",
+              "en": "Novice",
+              "es": "Novato",
+              "fr": "Novice",
+              "it": "Principiante",
+              "de": "Anfänger"
+            }
+          }
+        ],
+        "5": [
+          {
+            "5": {
+              "pt": "Intermédio",
+              "en": "Intermediate",
+              "es": "Intermedio",
+              "fr": "Intermédiaire",
+              "it": "Intermedio",
+              "de": "Fortgeschritten"
+            }
+          }
+        ],
+        "10": [
+          {
+            "10": {
+              "pt": "Avançado",
+              "en": "Advanced",
+              "es": "Avanzado",
+              "fr": "Avancé",
+              "it": "Avanzato",
+              "de": "Experte"
+            }
+          }
+        ]
+      }
+    },
+    "InterfaceScore": {
+      "attribute_kind": [
+        "number"
+      ],
+      "name": {
+        "pt": "Pontuação de Interface",
+        "en": "Interface Score"
+      },
+      "description": {
+        "pt": "Pontuação acumulada de domínio da interface.",
+        "en": "Accumulated interface mastery score."
+      },
+      "default_value": 0
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -479,15 +1267,113 @@ export const AUDITLOG_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "admin_auditlog",
+  "title": {"pt":"Registo de Auditoria","en":"Audit Log"},
+  "_i18n_desc": {"pt":"Registo de ações administrativas, datas de execução e eventuais erros.","en":"Log of administrative actions, execution timestamps, and errors."},
   "columns": {
-    "ID": "id",
-    "CompanyID": "string",
-    "UserID": "string",
-    "Date": "datetime",
-    "Context": "string",
-    "Action": "string",
-    "EndDate": "datetime",
-    "Error": "textarea"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "CompanyID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID da Empresa",
+        "en": "Company ID"
+      },
+      "description": {
+        "pt": "Identificador da empresa associada.",
+        "en": "Identifier of the associated company."
+      }
+    },
+    "UserID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Utilizador",
+        "en": "User ID"
+      },
+      "description": {
+        "pt": "Identificador do utilizador que executou a ação.",
+        "en": "Identifier of the user who performed the action."
+      }
+    },
+    "Date": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data",
+        "en": "Date"
+      },
+      "description": {
+        "pt": "Data e hora de início da ação registada.",
+        "en": "Start date and time of the logged action."
+      }
+    },
+    "Context": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Contexto",
+        "en": "Context"
+      },
+      "description": {
+        "pt": "Módulo ou contexto onde a ação ocorreu.",
+        "en": "Module or context where the action occurred."
+      }
+    },
+    "Action": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Ação",
+        "en": "Action"
+      },
+      "description": {
+        "pt": "Tipo de ação executada.",
+        "en": "Type of action performed."
+      }
+    },
+    "EndDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data e hora de fim.",
+        "en": "End date and time."
+      }
+    },
+    "Error": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Erro",
+        "en": "Error"
+      },
+      "description": {
+        "pt": "Detalhes de erro caso a ação tenha falhado.",
+        "en": "Error details if the action failed."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -517,13 +1403,51 @@ export const COMPANY_TYPES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_type",
+  "title": {"pt":"Tipo de Empresa","en":"Company Type"},
+  "_i18n_desc": {"pt":"Classificação de tipos de empresa e respetivas referências associadas.","en":"Classification of company types and their associated references."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "references": {
-      "attribute_kind": ["association"],
-      "name": "References",
-      "short_name": "Refs",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Referências",
+        "en": "References"
+      },
+      "short_name": {
+        "pt": "Referências",
+        "en": "Refs"
+      },
+      "description": {
+        "pt": "Empresas associadas a este tipo de empresa.",
+        "en": "Companies associated with this company type."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": null,
@@ -564,22 +1488,204 @@ export const ALL_STOCKS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock",
+  "title": {"pt":"Stock","en":"Stock"},
+  "_i18n_desc": {"pt":"Registos gerais de stock por distribuidor, armazém, produto e lote.","en":"General stock records by distributor, warehouse, product, and batch."},
   "columns": {
-    "id": "id",
-    "stock_date": "date",
-    "distributor_id": "string",
-    "distributor_name": "string",
-    "postal_code": "string",
-    "dist_wharehouse_id": "string",
-    "wharehouse_name": "string",
-    "postal_code_wharehouse": "string",
-    "product_code": "string",
-    "product_name": "string",
-    "available_stock": "int",
-    "blocked_stock": "int",
-    "batch": "string",
-    "batch_expiration_date": "date",
-    "category": "string"
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "stock_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Stock",
+        "en": "Stock Date"
+      },
+      "description": {
+        "pt": "Data de referência da fotografia de stock.",
+        "en": "Reference date of the stock snapshot."
+      }
+    },
+    "distributor_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Distribuidor",
+        "en": "Distributor ID"
+      },
+      "description": {
+        "pt": "Identificador do distribuidor.",
+        "en": "Distributor identifier."
+      }
+    },
+    "distributor_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Distribuidor",
+        "en": "Distributor Name"
+      },
+      "description": {
+        "pt": "Nome do distribuidor.",
+        "en": "Distributor name."
+      }
+    },
+    "postal_code": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal",
+        "en": "Postal Code"
+      },
+      "description": {
+        "pt": "Código postal do distribuidor.",
+        "en": "Distributor postal code."
+      }
+    },
+    "dist_wharehouse_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Armazém do Distribuidor",
+        "en": "Distributor Warehouse ID"
+      },
+      "description": {
+        "pt": "Identificador do armazém no distribuidor.",
+        "en": "Warehouse identifier at the distributor."
+      }
+    },
+    "wharehouse_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Armazém",
+        "en": "Warehouse Name"
+      },
+      "description": {
+        "pt": "Nome do armazém.",
+        "en": "Warehouse name."
+      }
+    },
+    "postal_code_wharehouse": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Armazém",
+        "en": "Warehouse Postal Code"
+      },
+      "description": {
+        "pt": "Código postal do armazém.",
+        "en": "Warehouse postal code."
+      }
+    },
+    "product_code": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código do Produto",
+        "en": "Product Code"
+      },
+      "description": {
+        "pt": "Código ou EAN do produto.",
+        "en": "Product code or EAN."
+      }
+    },
+    "product_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Produto",
+        "en": "Product Name"
+      },
+      "description": {
+        "pt": "Designação do produto.",
+        "en": "Product name."
+      }
+    },
+    "available_stock": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Stock Disponível",
+        "en": "Available Stock"
+      },
+      "description": {
+        "pt": "Quantidade de stock disponível.",
+        "en": "Available stock quantity."
+      }
+    },
+    "blocked_stock": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Stock Bloqueado",
+        "en": "Blocked Stock"
+      },
+      "description": {
+        "pt": "Quantidade de stock bloqueado.",
+        "en": "Blocked stock quantity."
+      }
+    },
+    "batch": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Lote",
+        "en": "Batch"
+      },
+      "description": {
+        "pt": "Número ou código do lote.",
+        "en": "Batch number or code."
+      }
+    },
+    "batch_expiration_date": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Validade do Lote",
+        "en": "Batch Expiration Date"
+      },
+      "description": {
+        "pt": "Data de validade do lote de produto.",
+        "en": "Expiration date of the product batch."
+      }
+    },
+    "category": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Categoria",
+        "en": "Category"
+      },
+      "description": {
+        "pt": "Categoria do produto.",
+        "en": "Product category."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -679,21 +1785,191 @@ export const DISTRIBUTOR_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "distributor",
+  "title": {"pt":"Distribuidor","en":"Distributor"},
+  "_i18n_desc": {"pt":"Empresas distribuidoras com morada, dados fiscais, código GLN e estado.","en":"Distributor companies with address, tax data, GLN code, and status."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
-    "InternalID": "string",
-    "Street": "string",
-    "City": "string",
-    "PostalCode": "string",
-    "Country": "string",
-    "TaxNumber": "string",
-    "GLNCode": "string",
-    "Inactive": "boolean",
-    "IntegrationCode": "string",
-    "CompanyTypeID": "int",
-    "StateID": "int",
-    "LastUpdated": "datetime"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "InternalID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID Interno",
+        "en": "Internal ID"
+      },
+      "description": {
+        "pt": "Identificador interno da entidade.",
+        "en": "Internal entity identifier."
+      }
+    },
+    "Street": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua",
+        "en": "Street"
+      },
+      "description": {
+        "pt": "Morada de rua.",
+        "en": "Street address."
+      }
+    },
+    "City": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade",
+        "en": "City"
+      },
+      "description": {
+        "pt": "Cidade da morada.",
+        "en": "Address city."
+      }
+    },
+    "PostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal",
+        "en": "Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada.",
+        "en": "Address postal code."
+      }
+    },
+    "Country": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "País",
+        "en": "Country"
+      },
+      "description": {
+        "pt": "País da morada.",
+        "en": "Address country."
+      }
+    },
+    "TaxNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número Fiscal",
+        "en": "Tax Number"
+      },
+      "description": {
+        "pt": "Número de identificação fiscal.",
+        "en": "Tax identification number."
+      }
+    },
+    "GLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN",
+        "en": "GLN Code"
+      },
+      "description": {
+        "pt": "Código Global Location Number (GLN).",
+        "en": "Global Location Number (GLN) code."
+      }
+    },
+    "Inactive": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Inativo",
+        "en": "Inactive"
+      },
+      "description": {
+        "pt": "Indica se o registo está inativo.",
+        "en": "Indicates whether the record is inactive."
+      }
+    },
+    "IntegrationCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Integração",
+        "en": "Integration Code"
+      },
+      "description": {
+        "pt": "Código de integração com sistemas externos.",
+        "en": "Integration code with external systems."
+      }
+    },
+    "CompanyTypeID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Tipo de Empresa",
+        "en": "Company Type ID"
+      },
+      "description": {
+        "pt": "Identificador do tipo de empresa do distribuidor.",
+        "en": "Identifier of the distributor company type."
+      }
+    },
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    },
+    "LastUpdated": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Última Atualização",
+        "en": "Last Updated"
+      },
+      "description": {
+        "pt": "Data e hora da última atualização do registo.",
+        "en": "Date and time when the record was last updated."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -723,12 +1999,38 @@ export const ADMIN_DATA_MANAGEMENT_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "admin_data_management",
+  "title": {"pt":"Gestão de Dados","en":"Data Management"},
+  "_i18n_desc": {"pt":"Controlo de carregamentos e históricos de dados administrativos por empresa cliente.","en":"Control of administrative data loads and histories by client company."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "ClientCompanyID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Empresa Cliente",
+        "en": "Client Company"
+      },
+      "short_name": {
+        "pt": "Cliente",
+        "en": "Client"
+      },
+      "description": {
+        "pt": "Empresa cliente proprietária dos dados.",
+        "en": "Client company that owns the data."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -741,14 +2043,110 @@ export const ADMIN_DATA_MANAGEMENT_JSON = {
         ]
       }
     },
-    "DataType": "int",
-    "StartDate": "datetime",
-    "OriginalLoadID": "string",
-    "Source": "int",
-    "EDITableID": "int",
-    "HistoryID": "int",
-    "FileName": "string",
-    "NumberOfLines": "int"
+    "DataType": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Tipo de Dados",
+        "en": "Data Type"
+      },
+      "description": {
+        "pt": "Código do tipo de dados carregados.",
+        "en": "Code of the loaded data type."
+      }
+    },
+    "StartDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date"
+      },
+      "description": {
+        "pt": "Data e hora de início.",
+        "en": "Start date and time."
+      }
+    },
+    "OriginalLoadID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Carregamento Original",
+        "en": "Original Load ID"
+      },
+      "description": {
+        "pt": "Identificador do carregamento original.",
+        "en": "Identifier of the original data load."
+      }
+    },
+    "Source": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Origem",
+        "en": "Source"
+      },
+      "description": {
+        "pt": "Código da origem do carregamento.",
+        "en": "Code of the load source."
+      }
+    },
+    "EDITableID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Tabela EDI",
+        "en": "EDI Table ID"
+      },
+      "description": {
+        "pt": "Identificador da tabela EDI de origem.",
+        "en": "Identifier of the source EDI table."
+      }
+    },
+    "HistoryID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID de Histórico",
+        "en": "History ID"
+      },
+      "description": {
+        "pt": "Identificador do registo de histórico correspondente.",
+        "en": "Identifier of the corresponding history record."
+      }
+    },
+    "FileName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Ficheiro",
+        "en": "File Name"
+      },
+      "description": {
+        "pt": "Nome do ficheiro carregado.",
+        "en": "Name of the loaded file."
+      }
+    },
+    "NumberOfLines": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número de Linhas",
+        "en": "Number of Lines"
+      },
+      "description": {
+        "pt": "Número total de linhas processadas ou contidas no ficheiro.",
+        "en": "Total number of lines processed or contained in the file."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -781,27 +2179,272 @@ export const USER_PREFERENCES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "user_preferences",
+  "title": {"pt":"Preferências de Utilizador","en":"User Preferences"},
+  "_i18n_desc": {"pt":"Perfil, preferências de idioma, dados profissionais e identificadores do utilizador.","en":"User profile, language preferences, professional data, and identifiers."},
   "columns": {
-    "id": "id",
-    "avatar": "file",
-    "title": "select",
-    "first_name": "string",
-    "last_name": "string",
-    "short_name": "string",
-    "full_name": "string",
-    "suffix": "select",
-    "gender": "select",
-    "gender_abbrev": "select",
-    "company_name": "string",
-    "department": "select",
-    "job_title": "string",
-    "duns_number": { "attribute_kind": ["text"], "name": "DUNS Number", "validation_regex": "^\\d{9}$" },
-    "ein": { "attribute_kind": ["text"], "name": "EIN", "validation_regex": "^\\d{2}-\\d{7}$" },
-    "ssn": { "attribute_kind": ["text"], "name": "SSN", "validation_regex": "^\\d{3}-\\d{2}-\\d{4}$" },
-    "preferred_language": "select",
-    "buzzword": "string",
-    "catch_phrase": "string",
-    "slogan": "string"
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "avatar": {
+      "attribute_kind": [
+        "file"
+      ],
+      "name": {
+        "pt": "Avatar",
+        "en": "Avatar"
+      },
+      "description": {
+        "pt": "Imagem de perfil do utilizador.",
+        "en": "User profile image."
+      }
+    },
+    "title": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Título",
+        "en": "Title"
+      },
+      "description": {
+        "pt": "Título honorífico ou de tratamento.",
+        "en": "Honorific or salutation title."
+      }
+    },
+    "first_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Primeiro Nome",
+        "en": "First Name"
+      },
+      "description": {
+        "pt": "Primeiro nome do utilizador.",
+        "en": "User first name."
+      }
+    },
+    "last_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Apelido",
+        "en": "Last Name"
+      },
+      "description": {
+        "pt": "Apelido do utilizador.",
+        "en": "User last name."
+      }
+    },
+    "short_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome Curto",
+        "en": "Short Name"
+      },
+      "description": {
+        "pt": "Nome abreviado de apresentação.",
+        "en": "Abbreviated display name."
+      }
+    },
+    "full_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome Completo",
+        "en": "Full Name"
+      },
+      "description": {
+        "pt": "Nome completo do utilizador.",
+        "en": "User full name."
+      }
+    },
+    "suffix": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Sufixo",
+        "en": "Suffix"
+      },
+      "description": {
+        "pt": "Sufixo do nome (ex.: Jr., Sr.).",
+        "en": "Name suffix (e.g., Jr., Sr.)."
+      }
+    },
+    "gender": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Género",
+        "en": "Gender"
+      },
+      "description": {
+        "pt": "Género do utilizador.",
+        "en": "User gender."
+      }
+    },
+    "gender_abbrev": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Abreviatura de Género",
+        "en": "Gender Abbreviation"
+      },
+      "description": {
+        "pt": "Abreviatura do género.",
+        "en": "Gender abbreviation."
+      }
+    },
+    "company_name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome da Empresa",
+        "en": "Company Name"
+      },
+      "description": {
+        "pt": "Nome da empresa do utilizador.",
+        "en": "User company name."
+      }
+    },
+    "department": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Departamento",
+        "en": "Department"
+      },
+      "description": {
+        "pt": "Departamento onde o utilizador trabalha.",
+        "en": "Department where the user works."
+      }
+    },
+    "job_title": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cargo",
+        "en": "Job Title"
+      },
+      "description": {
+        "pt": "Função ou cargo profissional.",
+        "en": "Professional role or job title."
+      }
+    },
+    "duns_number": {
+      "attribute_kind": [
+        "text"
+      ],
+      "name": {
+        "pt": "Número DUNS",
+        "en": "DUNS Number"
+      },
+      "description": {
+        "pt": "Número de identificação empresarial DUNS.",
+        "en": "DUNS business identification number."
+      },
+      "validation_regex": "^\\d{9}$"
+    },
+    "ein": {
+      "attribute_kind": [
+        "text"
+      ],
+      "name": {
+        "pt": "EIN",
+        "en": "EIN"
+      },
+      "description": {
+        "pt": "Número de identificação de empregador (EIN).",
+        "en": "Employer Identification Number (EIN)."
+      },
+      "validation_regex": "^\\d{2}-\\d{7}$"
+    },
+    "ssn": {
+      "attribute_kind": [
+        "text"
+      ],
+      "name": {
+        "pt": "SSN",
+        "en": "SSN"
+      },
+      "description": {
+        "pt": "Número de segurança social (SSN).",
+        "en": "Social Security Number (SSN)."
+      },
+      "validation_regex": "^\\d{3}-\\d{2}-\\d{4}$"
+    },
+    "preferred_language": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Idioma Preferido",
+        "en": "Preferred Language"
+      },
+      "description": {
+        "pt": "Idioma preferido para a interface.",
+        "en": "Preferred interface language."
+      }
+    },
+    "buzzword": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Palavra-Chave",
+        "en": "Buzzword"
+      },
+      "description": {
+        "pt": "Expressão ou palavra-chave de destaque.",
+        "en": "Highlight keyword or buzzword."
+      }
+    },
+    "catch_phrase": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Frase de Impacto",
+        "en": "Catch Phrase"
+      },
+      "description": {
+        "pt": "Frase característica ou lema curto.",
+        "en": "Characteristic catch phrase."
+      }
+    },
+    "slogan": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Slogan",
+        "en": "Slogan"
+      },
+      "description": {
+        "pt": "Slogan da empresa ou perfil.",
+        "en": "Company or profile slogan."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"],
@@ -880,22 +2523,130 @@ export const TEXT_OPTIONS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "text_options",
+  "title": {"pt":"Opções de Texto","en":"Text Options"},
+  "_i18n_desc": {"pt":"Conjuntos reutilizáveis de opções de texto localizadas com ordenação e estado.","en":"Reusable sets of localized text options with ordering and status."},
   "columns": {
-    "ID": "id",
-    "name": "string",
-    "key": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "key": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Chave",
+        "en": "Key"
+      },
+      "description": {
+        "pt": "Chave técnica da opção.",
+        "en": "Technical option key."
+      }
+    },
     "value": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Valor", "en": "Value", "es": "Valor", "fr": "Valeur", "it": "Valore", "de": "Wert" },
-      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Valor",
+        "en": "Value",
+        "es": "Valor",
+        "fr": "Valeur",
+        "it": "Valore",
+        "de": "Wert"
+      },
+      "description": {
+        "pt": "Texto localizado da opção.",
+        "en": "Localized option text."
+      },
+      "object": {
+        "key_mode": "fixed",
+        "keys": [
+          "pt",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "de"
+        ]
+      }
     },
     "description": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Descrição", "en": "Description", "es": "Descripción", "fr": "Description", "it": "Descrizione", "de": "Beschreibung" },
-      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Descrição",
+        "en": "Description",
+        "es": "Descripción",
+        "fr": "Description",
+        "it": "Descrizione",
+        "de": "Beschreibung"
+      },
+      "description": {
+        "pt": "Descrição detalhada do registo.",
+        "en": "Detailed description of the record."
+      },
+      "object": {
+        "key_mode": "fixed",
+        "keys": [
+          "pt",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "de"
+        ]
+      }
     },
-    "order": "int",
-    "active": "boolean"
+    "order": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Ordem",
+        "en": "Order"
+      },
+      "description": {
+        "pt": "Ordem de apresentação ou sequência.",
+        "en": "Display or sequence order."
+      }
+    },
+    "active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"],
@@ -945,23 +2696,143 @@ export const COLOR_OPTIONS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "color_options",
+  "title": {"pt":"Opções de Cor","en":"Color Options"},
+  "_i18n_desc": {"pt":"Conjuntos reutilizáveis de opções com cor associada, ordenação e estado.","en":"Reusable sets of options with an associated color, ordering, and status."},
   "columns": {
-    "ID": "id",
-    "name": "string",
-    "key": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "key": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Chave",
+        "en": "Key"
+      },
+      "description": {
+        "pt": "Chave técnica da opção de cor.",
+        "en": "Technical color option key."
+      }
+    },
     "value": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Valor", "en": "Value", "es": "Valor", "fr": "Valeur", "it": "Valore", "de": "Wert" },
-      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Valor",
+        "en": "Value",
+        "es": "Valor",
+        "fr": "Valeur",
+        "it": "Valore",
+        "de": "Wert"
+      },
+      "description": {
+        "pt": "Texto localizado da opção de cor.",
+        "en": "Localized color option text."
+      },
+      "object": {
+        "key_mode": "fixed",
+        "keys": [
+          "pt",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "de"
+        ]
+      }
     },
-    "color": "color",
+    "color": {
+      "attribute_kind": [
+        "color"
+      ],
+      "name": {
+        "pt": "Cor",
+        "en": "Color"
+      },
+      "description": {
+        "pt": "Cor associada à opção.",
+        "en": "Color associated with the option."
+      }
+    },
     "description": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Descrição", "en": "Description", "es": "Descripción", "fr": "Description", "it": "Descrizione", "de": "Beschreibung" },
-      "object": { "key_mode": "fixed", "keys": ["pt", "en", "es", "fr", "it", "de"] }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Descrição",
+        "en": "Description",
+        "es": "Descripción",
+        "fr": "Description",
+        "it": "Descrizione",
+        "de": "Beschreibung"
+      },
+      "description": {
+        "pt": "Descrição detalhada do registo.",
+        "en": "Detailed description of the record."
+      },
+      "object": {
+        "key_mode": "fixed",
+        "keys": [
+          "pt",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "de"
+        ]
+      }
     },
-    "order": "int",
-    "active": "boolean"
+    "order": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Ordem",
+        "en": "Order"
+      },
+      "description": {
+        "pt": "Ordem de apresentação ou sequência.",
+        "en": "Display or sequence order."
+      }
+    },
+    "active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"],
@@ -1013,20 +2884,209 @@ export const MENUS_JSON = {
   pot: 'relation',
   guid: 'menus-template-001',
   name: 'menus',
-  columns: {
-    ID: 'id',
-    text: { attribute_kind: ['object'], description: 'Menu item label', mandatory: true },
-    parent: 'string',
-    icon: 'string',
-    code_ref: 'string',
-    order: 'int',
-    visible: 'boolean',
-    render_mode: { attribute_kind: ['select'], options: { horizontal: [{ horizontal: { pt: 'Horizontal', en: 'Horizontal', es: 'Horizontal', fr: 'Horizontal', it: 'Orizzontale', de: 'Horizontal' } }], vertical: [{ vertical: { pt: 'Vertical', en: 'Vertical', es: 'Vertical', fr: 'Vertical', it: 'Verticale', de: 'Vertikal' } }] } },
-    separator_before: 'boolean',
-    shortcut: 'string',
-    tooltip: { attribute_kind: ['object'], description: 'Hover tooltip' },
-    required_roles: 'string',
-    css_class: 'string'
+  "title": {"pt":"Menus","en":"Menus"},
+  "_i18n_desc": {"pt":"Estrutura hierárquica de itens de menu da aplicação, atalhos e permissões.","en":"Hierarchical structure of application menu items, shortcuts, and permissions."},
+  "columns": {
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "text": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Texto",
+        "en": "Text"
+      },
+      "description": {
+        "pt": "Etiqueta localizada do item de menu.",
+        "en": "Localized label of the menu item."
+      },
+      "mandatory": true
+    },
+    "parent": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Registo pai na hierarquia.",
+        "en": "Parent record in the hierarchy."
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      }
+    },
+    "icon": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Ícone",
+        "en": "Icon"
+      },
+      "description": {
+        "pt": "Ícone apresentado junto ao item de menu.",
+        "en": "Icon displayed next to the menu item."
+      }
+    },
+    "code_ref": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Referência de Código",
+        "en": "Code Reference"
+      },
+      "description": {
+        "pt": "Referência de ação ou comando associado ao menu.",
+        "en": "Action or command reference bound to the menu."
+      }
+    },
+    "order": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Ordem",
+        "en": "Order"
+      },
+      "description": {
+        "pt": "Ordem de apresentação ou sequência.",
+        "en": "Display or sequence order."
+      }
+    },
+    "visible": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Visível",
+        "en": "Visible"
+      },
+      "description": {
+        "pt": "Indica se o item de menu está visível.",
+        "en": "Indicates whether the menu item is visible."
+      }
+    },
+    "render_mode": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Modo de Apresentação",
+        "en": "Render Mode"
+      },
+      "description": {
+        "pt": "Disposição visual do item de menu.",
+        "en": "Visual layout mode of the menu item."
+      },
+      "options": {
+        "horizontal": [
+          {
+            "horizontal": {
+              "pt": "Horizontal",
+              "en": "Horizontal",
+              "es": "Horizontal",
+              "fr": "Horizontal",
+              "it": "Orizzontale",
+              "de": "Horizontal"
+            }
+          }
+        ],
+        "vertical": [
+          {
+            "vertical": {
+              "pt": "Vertical",
+              "en": "Vertical",
+              "es": "Vertical",
+              "fr": "Vertical",
+              "it": "Verticale",
+              "de": "Vertikal"
+            }
+          }
+        ]
+      }
+    },
+    "separator_before": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Separador Antes",
+        "en": "Separator Before"
+      },
+      "description": {
+        "pt": "Indica se deve aparecer um separador antes do item.",
+        "en": "Indicates whether a separator appears before the item."
+      }
+    },
+    "shortcut": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Atalho",
+        "en": "Shortcut"
+      },
+      "description": {
+        "pt": "Atalho de teclado associado ao item.",
+        "en": "Keyboard shortcut associated with the item."
+      }
+    },
+    "tooltip": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Dica de Contexto",
+        "en": "Tooltip"
+      },
+      "description": {
+        "pt": "Texto de ajuda apresentado ao passar o cursor.",
+        "en": "Help text shown on hover."
+      }
+    },
+    "required_roles": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Papéis Necessários",
+        "en": "Required Roles"
+      },
+      "description": {
+        "pt": "Papéis RBAC exigidos para ver ou usar o item.",
+        "en": "RBAC roles required to see or use the item."
+      }
+    },
+    "css_class": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Classe CSS",
+        "en": "CSS Class"
+      },
+      "description": {
+        "pt": "Classe CSS personalizada aplicada ao item.",
+        "en": "Custom CSS class applied to the item."
+      }
+    }
   },
   options: {
     text: { pt: 'Texto', en: 'Text', es: 'Texto', fr: 'Texte', it: 'Testo', de: 'Text' },
@@ -1076,15 +3136,118 @@ export const ROLES_JSON = {
   pot: 'relation',
   guid: 'rbac-roles-001',
   name: 'roles',
-  columns: {
-    ID: 'id',
-    role_name: { attribute_kind: ['object'], description: 'Role name (i18n)', mandatory: true },
-    description: { attribute_kind: ['object'], description: 'Role description (i18n)' },
-    parent: 'string',
-    priority: 'int',
-    active: 'boolean',
-    mutually_exclusive_with: 'string',
-    max_members: 'int'
+  "title": {"pt":"Papéis","en":"Roles"},
+  "_i18n_desc": {"pt":"Definição hierárquica de papéis RBAC, prioridades e regras de exclusividade.","en":"Hierarchical definition of RBAC roles, priorities, and exclusivity rules."},
+  "columns": {
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "role_name": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Nome do Papel",
+        "en": "Role Name"
+      },
+      "description": {
+        "pt": "Nome localizado do papel RBAC.",
+        "en": "Localized name of the RBAC role."
+      },
+      "mandatory": true
+    },
+    "description": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Descrição",
+        "en": "Description"
+      },
+      "description": {
+        "pt": "Descrição localizada das responsabilidades do papel.",
+        "en": "Localized description of role responsibilities."
+      }
+    },
+    "parent": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Registo pai na hierarquia.",
+        "en": "Parent record in the hierarchy."
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      }
+    },
+    "priority": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Prioridade",
+        "en": "Priority"
+      },
+      "description": {
+        "pt": "Nível numérico de prioridade do papel.",
+        "en": "Numeric priority level of the role."
+      }
+    },
+    "active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    },
+    "mutually_exclusive_with": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Mutuamente Exclusivo com",
+        "en": "Mutually Exclusive With"
+      },
+      "description": {
+        "pt": "Papéis incompatíveis que não podem coexistir.",
+        "en": "Incompatible roles that cannot coexist."
+      }
+    },
+    "max_members": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Máximo de Membros",
+        "en": "Max Members"
+      },
+      "description": {
+        "pt": "Número máximo de membros permitidos no papel.",
+        "en": "Maximum number of members allowed in the role."
+      }
+    }
   },
   options: {
     role_name: { pt: 'Nome do Papel', en: 'Role Name', es: 'Nombre del Rol', fr: 'Nom du Rôle', it: 'Nome Ruolo', de: 'Rollenname' },
@@ -1116,15 +3279,114 @@ export const ACTORS_JSON = {
   pot: 'relation',
   guid: 'rbac-actors-001',
   name: 'actors',
-  columns: {
-    ID: 'id',
-    name: { attribute_kind: ['object'], description: 'Actor name (i18n)', mandatory: true },
-    description: { attribute_kind: ['object'] },
-    usernames: 'string',
-    actor_role: 'string',
-    active: 'boolean',
-    email: 'email',
-    avatar: 'url'
+  "title": {"pt":"Atores","en":"Actors"},
+  "_i18n_desc": {"pt":"Atores RBAC (utilizadores ou grupos) que assumem papéis no sistema.","en":"RBAC actors (users or groups) that hold roles in the system."},
+  "columns": {
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome localizado do ator.",
+        "en": "Localized actor name."
+      },
+      "mandatory": true
+    },
+    "description": {
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Descrição",
+        "en": "Description"
+      },
+      "description": {
+        "pt": "Descrição localizada do ator.",
+        "en": "Localized actor description."
+      }
+    },
+    "usernames": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Utilizadores",
+        "en": "Usernames"
+      },
+      "description": {
+        "pt": "Nomes de utilizador associados ao ator.",
+        "en": "Usernames associated with the actor."
+      }
+    },
+    "actor_role": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Papel do Ator",
+        "en": "Actor Role"
+      },
+      "description": {
+        "pt": "Papel RBAC atribuído ao ator.",
+        "en": "RBAC role assigned to the actor."
+      }
+    },
+    "active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    },
+    "email": {
+      "attribute_kind": [
+        "email"
+      ],
+      "name": {
+        "pt": "Email",
+        "en": "Email"
+      },
+      "description": {
+        "pt": "Endereço de email de contacto do ator.",
+        "en": "Contact email address of the actor."
+      }
+    },
+    "avatar": {
+      "attribute_kind": [
+        "url"
+      ],
+      "name": {
+        "pt": "Avatar",
+        "en": "Avatar"
+      },
+      "description": {
+        "pt": "URL da imagem de avatar do ator.",
+        "en": "URL of the actor avatar image."
+      }
+    }
   },
   options: {
     name: { pt: 'Nome', en: 'Name', es: 'Nombre', fr: 'Nom', it: 'Nome', de: 'Name' },
@@ -1154,14 +3416,262 @@ export const PERMISSIONS_JSON = {
   pot: 'relation',
   guid: 'rbac-permissions-001',
   name: 'permissions',
-  columns: {
-    ID: 'id',
-    role: 'string',
-    resource_type: { attribute_kind: ['select'], options: { relation: [{relation:{pt:'Relação',en:'Relation',es:'Relación',fr:'Relation',it:'Relazione',de:'Relation'}}], column: [{column:{pt:'Coluna',en:'Column',es:'Columna',fr:'Colonne',it:'Colonna',de:'Spalte'}}], view: [{view:{pt:'Vista',en:'View',es:'Vista',fr:'Vue',it:'Vista',de:'Ansicht'}}], menu: [{menu:{pt:'Menu',en:'Menu',es:'Menú',fr:'Menu',it:'Menu',de:'Menü'}}], action: [{action:{pt:'Ação',en:'Action',es:'Acción',fr:'Action',it:'Azione',de:'Aktion'}}] } },
-    resource_id: 'string',
-    action: { attribute_kind: ['select'], options: { create: [{create:{pt:'Criar',en:'Create',es:'Crear',fr:'Créer',it:'Creare',de:'Erstellen'}}], read: [{read:{pt:'Ler',en:'Read',es:'Leer',fr:'Lire',it:'Leggere',de:'Lesen'}}], update: [{update:{pt:'Atualizar',en:'Update',es:'Actualizar',fr:'Mettre à jour',it:'Aggiornare',de:'Aktualisieren'}}], delete_action: [{delete_action:{pt:'Eliminar',en:'Delete',es:'Eliminar',fr:'Supprimer',it:'Eliminare',de:'Löschen'}}], execute: [{execute:{pt:'Executar',en:'Execute',es:'Ejecutar',fr:'Exécuter',it:'Eseguire',de:'Ausführen'}}], admin: [{admin:{pt:'Administrar',en:'Admin',es:'Administrar',fr:'Administrer',it:'Amministrare',de:'Verwalten'}}] } },
-    effect: { attribute_kind: ['select'], options: { allow: [{allow:{pt:'Permitir',en:'Allow',es:'Permitir',fr:'Autoriser',it:'Consentire',de:'Erlauben'}}], deny: [{deny:{pt:'Negar',en:'Deny',es:'Denegar',fr:'Refuser',it:'Negare',de:'Verweigern'}}] } },
-    description: 'string'
+  "title": {"pt":"Permissões","en":"Permissions"},
+  "_i18n_desc": {"pt":"Regras de permissão RBAC que definem ações permitidas ou negadas por papel e recurso.","en":"RBAC permission rules defining allowed or denied actions by role and resource."},
+  "columns": {
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "role": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Papel",
+        "en": "Role"
+      },
+      "description": {
+        "pt": "Papel RBAC ao qual a regra se aplica.",
+        "en": "RBAC role to which the rule applies."
+      }
+    },
+    "resource_type": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Tipo de Recurso",
+        "en": "Resource Type"
+      },
+      "description": {
+        "pt": "Tipo de recurso protegido pela permissão.",
+        "en": "Type of resource protected by the permission."
+      },
+      "options": {
+        "relation": [
+          {
+            "relation": {
+              "pt": "Relação",
+              "en": "Relation",
+              "es": "Relación",
+              "fr": "Relation",
+              "it": "Relazione",
+              "de": "Relation"
+            }
+          }
+        ],
+        "column": [
+          {
+            "column": {
+              "pt": "Coluna",
+              "en": "Column",
+              "es": "Columna",
+              "fr": "Colonne",
+              "it": "Colonna",
+              "de": "Spalte"
+            }
+          }
+        ],
+        "view": [
+          {
+            "view": {
+              "pt": "Vista",
+              "en": "View",
+              "es": "Vista",
+              "fr": "Vue",
+              "it": "Vista",
+              "de": "Ansicht"
+            }
+          }
+        ],
+        "menu": [
+          {
+            "menu": {
+              "pt": "Menu",
+              "en": "Menu",
+              "es": "Menú",
+              "fr": "Menu",
+              "it": "Menu",
+              "de": "Menü"
+            }
+          }
+        ],
+        "action": [
+          {
+            "action": {
+              "pt": "Ação",
+              "en": "Action",
+              "es": "Acción",
+              "fr": "Action",
+              "it": "Azione",
+              "de": "Aktion"
+            }
+          }
+        ]
+      }
+    },
+    "resource_id": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Recurso",
+        "en": "Resource ID"
+      },
+      "description": {
+        "pt": "Identificador ou padrão do recurso protegido.",
+        "en": "Identifier or pattern of the protected resource."
+      }
+    },
+    "action": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Ação",
+        "en": "Action"
+      },
+      "description": {
+        "pt": "Ação regulada pela permissão.",
+        "en": "Action governed by the permission."
+      },
+      "options": {
+        "create": [
+          {
+            "create": {
+              "pt": "Criar",
+              "en": "Create",
+              "es": "Crear",
+              "fr": "Créer",
+              "it": "Creare",
+              "de": "Erstellen"
+            }
+          }
+        ],
+        "read": [
+          {
+            "read": {
+              "pt": "Ler",
+              "en": "Read",
+              "es": "Leer",
+              "fr": "Lire",
+              "it": "Leggere",
+              "de": "Lesen"
+            }
+          }
+        ],
+        "update": [
+          {
+            "update": {
+              "pt": "Atualizar",
+              "en": "Update",
+              "es": "Actualizar",
+              "fr": "Mettre à jour",
+              "it": "Aggiornare",
+              "de": "Aktualisieren"
+            }
+          }
+        ],
+        "delete_action": [
+          {
+            "delete_action": {
+              "pt": "Eliminar",
+              "en": "Delete",
+              "es": "Eliminar",
+              "fr": "Supprimer",
+              "it": "Eliminare",
+              "de": "Löschen"
+            }
+          }
+        ],
+        "execute": [
+          {
+            "execute": {
+              "pt": "Executar",
+              "en": "Execute",
+              "es": "Ejecutar",
+              "fr": "Exécuter",
+              "it": "Eseguire",
+              "de": "Ausführen"
+            }
+          }
+        ],
+        "admin": [
+          {
+            "admin": {
+              "pt": "Administrar",
+              "en": "Admin",
+              "es": "Administrar",
+              "fr": "Administrer",
+              "it": "Amministrare",
+              "de": "Verwalten"
+            }
+          }
+        ]
+      }
+    },
+    "effect": {
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Efeito",
+        "en": "Effect"
+      },
+      "description": {
+        "pt": "Define se a ação é permitida ou negada.",
+        "en": "Defines whether the action is allowed or denied."
+      },
+      "options": {
+        "allow": [
+          {
+            "allow": {
+              "pt": "Permitir",
+              "en": "Allow",
+              "es": "Permitir",
+              "fr": "Autoriser",
+              "it": "Consentire",
+              "de": "Erlauben"
+            }
+          }
+        ],
+        "deny": [
+          {
+            "deny": {
+              "pt": "Negar",
+              "en": "Deny",
+              "es": "Denegar",
+              "fr": "Refuser",
+              "it": "Negare",
+              "de": "Verweigern"
+            }
+          }
+        ]
+      }
+    },
+    "description": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Descrição",
+        "en": "Description"
+      },
+      "description": {
+        "pt": "Descrição detalhada do registo.",
+        "en": "Detailed description of the record."
+      }
+    }
   },
   options: {
     role: { pt: 'Papel', en: 'Role', es: 'Rol', fr: 'Rôle', it: 'Ruolo', de: 'Rolle' },
@@ -1196,9 +3706,35 @@ export const STOCK_IMPORTS_STATES_DETAILS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_imports_states_details",
+  "title": {"pt":"Detalhes de Estados de Importação de Stock","en":"Stock Import State Details"},
+  "_i18n_desc": {"pt":"Estados detalhados por linha no processamento de importações de stock.","en":"Line-level states during stock import processing."},
   "columns": {
-    "ID": "id",
-    "Name": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1227,9 +3763,35 @@ export const STOCK_IMPORTS_STATES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_imports_states",
+  "title": {"pt":"Estados de Importação de Stock","en":"Stock Import States"},
+  "_i18n_desc": {"pt":"Estados globais do ciclo de vida das importações de stock.","en":"Global lifecycle states of stock imports."},
   "columns": {
-    "ID": "id",
-    "Name": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1258,13 +3820,87 @@ export const STOCK_IMPORTS_TYPES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_imports_types",
+  "title": {"pt":"Tipos de Importação de Stock","en":"Stock Import Types"},
+  "_i18n_desc": {"pt":"Configuração dos tipos de importação de stock, papéis, fornecedores de serviço e modelos.","en":"Configuration of stock import types, roles, service providers, and templates."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
-    "RoleID": "int",
-    "ServiceProvider": "int",
-    "Active": "boolean",
-    "Template": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "RoleID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Papel",
+        "en": "Role ID"
+      },
+      "description": {
+        "pt": "Identificador do papel autorizado para este tipo de importação.",
+        "en": "Identifier of the role authorized for this import type."
+      }
+    },
+    "ServiceProvider": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Fornecedor de Serviço",
+        "en": "Service Provider"
+      },
+      "description": {
+        "pt": "Código do fornecedor de serviço de importação.",
+        "en": "Code of the import service provider."
+      }
+    },
+    "Active": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Active"
+      },
+      "description": {
+        "pt": "Indica se o registo está ativo.",
+        "en": "Indicates whether the record is active."
+      }
+    },
+    "Template": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Modelo",
+        "en": "Template"
+      },
+      "description": {
+        "pt": "Modelo de ficheiro esperado para importação.",
+        "en": "Expected file template for import."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1293,12 +3929,74 @@ export const STOCK_IMPORTS_DETAILS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_imports_details",
+  "title": {"pt":"Detalhes de Importação de Stock","en":"Stock Import Details"},
+  "_i18n_desc": {"pt":"Registo linha a linha dos resultados e estados de cada importação de stock.","en":"Line-by-line log of results and states for each stock import."},
   "columns": {
-    "ID": "id",
-    "ImportationID": "int",
-    "LineNumber": "int",
-    "StateID": "int",
-    "MessageResult": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "ImportationID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Importação",
+        "en": "Import ID"
+      },
+      "description": {
+        "pt": "Identificador da importação de stock pai.",
+        "en": "Identifier of the parent stock import."
+      }
+    },
+    "LineNumber": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número da Linha",
+        "en": "Line Number"
+      },
+      "description": {
+        "pt": "Número sequencial da linha no ficheiro ou relatório.",
+        "en": "Sequential line number in the file or report."
+      }
+    },
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    },
+    "MessageResult": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Mensagem de Resultado",
+        "en": "Result Message"
+      },
+      "description": {
+        "pt": "Mensagem de resultado ou diagnóstico do processamento.",
+        "en": "Processing result or diagnostic message."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1330,12 +4028,38 @@ export const STOCK_IMPORT_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_import",
+  "title": {"pt":"Importação de Stock","en":"Stock Import"},
+  "_i18n_desc": {"pt":"Ficheiros de importação de stock, datas de processamento, estado e resultados.","en":"Stock import files, processing timestamps, status, and results."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1348,20 +4072,188 @@ export const STOCK_IMPORT_JSON = {
         ]
       }
     },
-    "TypeID": "int",
-    "StateID": "int",
-    "OriginalFileName": "string",
-    "ServerFilePath": "string",
-    "CreationDate": "datetime",
-    "CreationUserID": "int",
-    "ProcessedDate": "string",
-    "MessageResult": "textarea",
-    "ProfileID": "int",
-    "CompanyID": "int",
-    "StartDate": "datetime",
-    "EndDate": "datetime",
-    "ComplexFileDetailID": "int",
-    "ResultServerFilePath": "textarea"
+    "TypeID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Tipo",
+        "en": "Type ID"
+      },
+      "description": {
+        "pt": "Identificador do tipo de importação.",
+        "en": "Identifier of the import type."
+      }
+    },
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    },
+    "OriginalFileName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome Original do Ficheiro",
+        "en": "Original File Name"
+      },
+      "description": {
+        "pt": "Nome original do ficheiro submetido.",
+        "en": "Original name of the submitted file."
+      }
+    },
+    "ServerFilePath": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Caminho do Ficheiro no Servidor",
+        "en": "Server File Path"
+      },
+      "description": {
+        "pt": "Caminho onde o ficheiro foi armazenado no servidor.",
+        "en": "Path where the file was stored on the server."
+      }
+    },
+    "CreationDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Criação",
+        "en": "Creation Date"
+      },
+      "description": {
+        "pt": "Data e hora de criação do registo de importação.",
+        "en": "Date and time the import record was created."
+      }
+    },
+    "CreationUserID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Utilizador Criador",
+        "en": "Creation User ID"
+      },
+      "description": {
+        "pt": "Identificador do utilizador que iniciou a importação.",
+        "en": "Identifier of the user who initiated the import."
+      }
+    },
+    "ProcessedDate": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Data de Processamento",
+        "en": "Processed Date"
+      },
+      "description": {
+        "pt": "Data em que a importação foi processada.",
+        "en": "Date when the import was processed."
+      }
+    },
+    "MessageResult": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Mensagem de Resultado",
+        "en": "Result Message"
+      },
+      "description": {
+        "pt": "Mensagem de resultado ou diagnóstico do processamento.",
+        "en": "Processing result or diagnostic message."
+      }
+    },
+    "ProfileID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Perfil",
+        "en": "Profile ID"
+      },
+      "description": {
+        "pt": "Identificador do perfil de importação utilizado.",
+        "en": "Identifier of the import profile used."
+      }
+    },
+    "CompanyID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Empresa",
+        "en": "Company ID"
+      },
+      "description": {
+        "pt": "Identificador da empresa associada.",
+        "en": "Identifier of the associated company."
+      }
+    },
+    "StartDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date"
+      },
+      "description": {
+        "pt": "Data e hora de início.",
+        "en": "Start date and time."
+      }
+    },
+    "EndDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data e hora de fim.",
+        "en": "End date and time."
+      }
+    },
+    "ComplexFileDetailID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID de Detalhe de Ficheiro Complexo",
+        "en": "Complex File Detail ID"
+      },
+      "description": {
+        "pt": "Identificador de detalhe para ficheiros complexos.",
+        "en": "Detail identifier for complex files."
+      }
+    },
+    "ResultServerFilePath": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Caminho do Ficheiro de Resultado",
+        "en": "Result Server File Path"
+      },
+      "description": {
+        "pt": "Caminho do ficheiro de resultado gerado no servidor.",
+        "en": "Path of the result file generated on the server."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -1392,15 +4284,113 @@ export const STOCK_WAREHOUSE_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_warehouse",
+  "title": {"pt":"Armazém de Stock","en":"Stock Warehouse"},
+  "_i18n_desc": {"pt":"Armazéns identificados por código GLN, código postal e morada completa.","en":"Warehouses identified by GLN code, postal code, and full address."},
   "columns": {
-    "ID": "id",
-    "IdentifierGLNCode": "string",
-    "IdentifierPostalCode": "string",
-    "Name": "string",
-    "AddressCity": "string",
-    "AddressCountryCode": "string",
-    "AddressPostalCode": "string",
-    "AddressStreet": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "IdentifierGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN Identificador",
+        "en": "Identifier GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN identificador do armazém.",
+        "en": "Identifying GLN code of the warehouse."
+      }
+    },
+    "IdentifierPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal Identificador",
+        "en": "Identifier Postal Code"
+      },
+      "description": {
+        "pt": "Código postal identificador do armazém.",
+        "en": "Identifying postal code of the warehouse."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "AddressCity": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade da Morada",
+        "en": "Address City"
+      },
+      "description": {
+        "pt": "Cidade da morada do armazém.",
+        "en": "City of the warehouse address."
+      }
+    },
+    "AddressCountryCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de País da Morada",
+        "en": "Address Country Code"
+      },
+      "description": {
+        "pt": "Código de país da morada do armazém.",
+        "en": "Country code of the warehouse address."
+      }
+    },
+    "AddressPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal da Morada",
+        "en": "Address Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada do armazém.",
+        "en": "Postal code of the warehouse address."
+      }
+    },
+    "AddressStreet": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua da Morada",
+        "en": "Address Street"
+      },
+      "description": {
+        "pt": "Rua da morada do armazém.",
+        "en": "Street of the warehouse address."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1430,32 +4420,334 @@ export const STOCK_HISTORIC_INVENTORY_DETAIL_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_historic_inventory_detail",
+  "title": {"pt":"Detalhe de Inventário Histórico de Stock","en":"Historic Stock Inventory Detail"},
+  "_i18n_desc": {"pt":"Linhas detalhadas de relatórios históricos de inventário com quantidades, lotes, preços e armazém.","en":"Detailed lines of historic inventory reports with quantities, batches, prices, and warehouse."},
   "columns": {
-    "ID": "id",
-    "InventoryReportID": "int",
-    "LineNumber": "int",
-    "StandardProductCode": "string",
-    "BuyersProductCode": "string",
-    "SuppliersProductCode": "string",
-    "ProductDescription": "string",
-    "AvailableQuantityValue": "float",
-    "AvailableQuantityUOMCoded": "string",
-    "BlockedQuantityValue": "float",
-    "BlockedQuantityUOMCoded": "string",
-    "BatchNumber": "string",
-    "BatchExpiryDate": "date",
-    "ProductID": "int",
-    "TotalQuantityValue": "float",
-    "BatchLatestExpiryDate": "date",
-    "CalculatedTotalValue": "float",
-    "NetUnitPrice": "float",
-    "WareHouseIdentifierGLNCode": "string",
-    "WareHouseIdentifierPostalCode": "string",
-    "WareHouseName": "string",
-    "WareHouseAddressCity": "string",
-    "WareHouseAddressCountryCode": "string",
-    "WareHouseAddressPostalCode": "string",
-    "WareHouseAddressStreet": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "InventoryReportID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Relatório de Inventário",
+        "en": "Inventory Report ID"
+      },
+      "description": {
+        "pt": "Identificador do relatório de inventário histórico.",
+        "en": "Identifier of the historic inventory report."
+      }
+    },
+    "LineNumber": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número da Linha",
+        "en": "Line Number"
+      },
+      "description": {
+        "pt": "Número sequencial da linha no ficheiro ou relatório.",
+        "en": "Sequential line number in the file or report."
+      }
+    },
+    "StandardProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Padrão do Produto",
+        "en": "Standard Product Code"
+      },
+      "description": {
+        "pt": "Código normalizado do produto (ex.: EAN/GTIN).",
+        "en": "Standardized product code (e.g., EAN/GTIN)."
+      }
+    },
+    "BuyersProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Produto do Comprador",
+        "en": "Buyer Product Code"
+      },
+      "description": {
+        "pt": "Código atribuído ao produto pelo comprador.",
+        "en": "Product code assigned by the buyer."
+      }
+    },
+    "SuppliersProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Produto do Fornecedor",
+        "en": "Supplier Product Code"
+      },
+      "description": {
+        "pt": "Código atribuído ao produto pelo fornecedor.",
+        "en": "Product code assigned by the supplier."
+      }
+    },
+    "ProductDescription": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Descrição do Produto",
+        "en": "Product Description"
+      },
+      "description": {
+        "pt": "Descrição textual do produto.",
+        "en": "Textual description of the product."
+      }
+    },
+    "AvailableQuantityValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Disponível",
+        "en": "Available Quantity"
+      },
+      "description": {
+        "pt": "Valor da quantidade disponível em stock.",
+        "en": "Available stock quantity value."
+      }
+    },
+    "AvailableQuantityUOMCoded": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Unidade de Medida Disponível",
+        "en": "Available Quantity UOM"
+      },
+      "description": {
+        "pt": "Código da unidade de medida da quantidade disponível.",
+        "en": "Unit of measure code for available quantity."
+      }
+    },
+    "BlockedQuantityValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Bloqueada",
+        "en": "Blocked Quantity"
+      },
+      "description": {
+        "pt": "Valor da quantidade bloqueada em stock.",
+        "en": "Blocked stock quantity value."
+      }
+    },
+    "BlockedQuantityUOMCoded": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Unidade de Medida Bloqueada",
+        "en": "Blocked Quantity UOM"
+      },
+      "description": {
+        "pt": "Código da unidade de medida da quantidade bloqueada.",
+        "en": "Unit of measure code for blocked quantity."
+      }
+    },
+    "BatchNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número do Lote",
+        "en": "Batch Number"
+      },
+      "description": {
+        "pt": "Número identificador do lote.",
+        "en": "Identifying batch number."
+      }
+    },
+    "BatchExpiryDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Validade do Lote",
+        "en": "Batch Expiry Date"
+      },
+      "description": {
+        "pt": "Data de validade do lote.",
+        "en": "Batch expiration date."
+      }
+    },
+    "ProductID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Produto",
+        "en": "Product ID"
+      },
+      "description": {
+        "pt": "Identificador do produto associado.",
+        "en": "Identifier of the associated product."
+      }
+    },
+    "TotalQuantityValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Total",
+        "en": "Total Quantity"
+      },
+      "description": {
+        "pt": "Quantidade total em inventário.",
+        "en": "Total quantity in inventory."
+      }
+    },
+    "BatchLatestExpiryDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Última Data de Validade do Lote",
+        "en": "Batch Latest Expiry Date"
+      },
+      "description": {
+        "pt": "Data de validade mais tardia entre os lotes.",
+        "en": "Latest expiration date across batches."
+      }
+    },
+    "CalculatedTotalValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Valor Total Calculado",
+        "en": "Calculated Total Value"
+      },
+      "description": {
+        "pt": "Valor monetário total calculado para a linha.",
+        "en": "Calculated total monetary value for the line."
+      }
+    },
+    "NetUnitPrice": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Preço Unitário Líquido",
+        "en": "Net Unit Price"
+      },
+      "description": {
+        "pt": "Preço unitário líquido sem impostos.",
+        "en": "Net unit price excluding taxes."
+      }
+    },
+    "WareHouseIdentifierGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Armazém",
+        "en": "Warehouse GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN identificador do armazém.",
+        "en": "Identifying GLN code of the warehouse."
+      }
+    },
+    "WareHouseIdentifierPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal Identificador do Armazém",
+        "en": "Warehouse Identifier Postal Code"
+      },
+      "description": {
+        "pt": "Código postal identificador do armazém.",
+        "en": "Identifying postal code of the warehouse."
+      }
+    },
+    "WareHouseName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Armazém",
+        "en": "Warehouse Name"
+      },
+      "description": {
+        "pt": "Nome do armazém.",
+        "en": "Warehouse name."
+      }
+    },
+    "WareHouseAddressCity": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade do Armazém",
+        "en": "Warehouse City"
+      },
+      "description": {
+        "pt": "Cidade da morada do armazém.",
+        "en": "City of the warehouse address."
+      }
+    },
+    "WareHouseAddressCountryCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de País do Armazém",
+        "en": "Warehouse Country Code"
+      },
+      "description": {
+        "pt": "Código de país da morada do armazém.",
+        "en": "Country code of the warehouse address."
+      }
+    },
+    "WareHouseAddressPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Armazém",
+        "en": "Warehouse Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada do armazém.",
+        "en": "Postal code of the warehouse address."
+      }
+    },
+    "WareHouseAddressStreet": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua do Armazém",
+        "en": "Warehouse Street"
+      },
+      "description": {
+        "pt": "Morada de rua do armazém.",
+        "en": "Street address of the warehouse."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1485,29 +4777,295 @@ export const STOCK_HISTORIC_INVENTORY_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_historic_inventory",
+  "title": {"pt":"Inventário Histórico de Stock","en":"Historic Stock Inventory"},
+  "_i18n_desc": {"pt":"Cabeçalhos de relatórios históricos de inventário de stock por agente e fornecedor.","en":"Headers of historic stock inventory reports by agent and supplier."},
   "columns": {
-    "ID": "id",
-    "MessageID": "int",
-    "MessageDate": "datetime",
-    "MessageSender": "string",
-    "MessageReceiver": "string",
-    "InventoryReportNumber": "string",
-    "InventoryReportDate": "date",
-    "AgentGLNCode": "string",
-    "AgentPostalCode": "string",
-    "AgentName": "string",
-    "AgentAddressStreet": "string",
-    "AgentAddressCity": "string",
-    "AgentAddressPostalCode": "string",
-    "AgentAddressCountryCode": "string",
-    "NumberOfLines": "int",
-    "ImportDate": "datetime",
-    "SuplierGLNCode": "string",
-    "SupplierName": "string",
-    "InventoryReportYear": "string",
-    "InventoryReportMonth": "string",
-    "AgentID": "int",
-    "SupplierID": "int"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "MessageID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Mensagem",
+        "en": "Message ID"
+      },
+      "description": {
+        "pt": "Identificador da mensagem de inventário.",
+        "en": "Inventory message identifier."
+      }
+    },
+    "MessageDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data da Mensagem",
+        "en": "Message Date"
+      },
+      "description": {
+        "pt": "Data e hora de emissão da mensagem.",
+        "en": "Date and time the message was sent."
+      }
+    },
+    "MessageSender": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Remetente da Mensagem",
+        "en": "Message Sender"
+      },
+      "description": {
+        "pt": "Entidade remetente da mensagem.",
+        "en": "Sender entity of the message."
+      }
+    },
+    "MessageReceiver": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Destinatário da Mensagem",
+        "en": "Message Receiver"
+      },
+      "description": {
+        "pt": "Entidade destinatária da mensagem.",
+        "en": "Receiver entity of the message."
+      }
+    },
+    "InventoryReportNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número do Relatório de Inventário",
+        "en": "Inventory Report Number"
+      },
+      "description": {
+        "pt": "Número identificador do relatório de inventário.",
+        "en": "Identifying number of the inventory report."
+      }
+    },
+    "InventoryReportDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data do Relatório de Inventário",
+        "en": "Inventory Report Date"
+      },
+      "description": {
+        "pt": "Data de referência do relatório de inventário.",
+        "en": "Reference date of the inventory report."
+      }
+    },
+    "AgentGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Agente",
+        "en": "Agent GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN do agente ou distribuidor.",
+        "en": "GLN code of the agent or distributor."
+      }
+    },
+    "AgentPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Agente",
+        "en": "Agent Postal Code"
+      },
+      "description": {
+        "pt": "Código postal de identificação do agente.",
+        "en": "Identifying postal code of the agent."
+      }
+    },
+    "AgentName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Agente",
+        "en": "Agent Name"
+      },
+      "description": {
+        "pt": "Nome do agente ou distribuidor.",
+        "en": "Name of the agent or distributor."
+      }
+    },
+    "AgentAddressStreet": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua do Agente",
+        "en": "Agent Street"
+      },
+      "description": {
+        "pt": "Morada de rua do agente.",
+        "en": "Street address of the agent."
+      }
+    },
+    "AgentAddressCity": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade do Agente",
+        "en": "Agent City"
+      },
+      "description": {
+        "pt": "Cidade da morada do agente.",
+        "en": "City of the agent address."
+      }
+    },
+    "AgentAddressPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal da Morada do Agente",
+        "en": "Agent Address Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada do agente.",
+        "en": "Postal code of the agent address."
+      }
+    },
+    "AgentAddressCountryCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de País do Agente",
+        "en": "Agent Country Code"
+      },
+      "description": {
+        "pt": "Código de país da morada do agente.",
+        "en": "Country code of the agent address."
+      }
+    },
+    "NumberOfLines": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número de Linhas",
+        "en": "Number of Lines"
+      },
+      "description": {
+        "pt": "Número total de linhas processadas ou contidas no ficheiro.",
+        "en": "Total number of lines processed or contained in the file."
+      }
+    },
+    "ImportDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Importação",
+        "en": "Import Date"
+      },
+      "description": {
+        "pt": "Data e hora em que o relatório foi importado.",
+        "en": "Date and time the report was imported."
+      }
+    },
+    "SuplierGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Fornecedor",
+        "en": "Supplier GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN do fornecedor.",
+        "en": "GLN code of the supplier."
+      }
+    },
+    "SupplierName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Fornecedor",
+        "en": "Supplier Name"
+      },
+      "description": {
+        "pt": "Nome do fornecedor.",
+        "en": "Name of the supplier."
+      }
+    },
+    "InventoryReportYear": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Ano do Relatório de Inventário",
+        "en": "Inventory Report Year"
+      },
+      "description": {
+        "pt": "Ano de referência do relatório de inventário.",
+        "en": "Reference year of the inventory report."
+      }
+    },
+    "InventoryReportMonth": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Mês do Relatório de Inventário",
+        "en": "Inventory Report Month"
+      },
+      "description": {
+        "pt": "Mês de referência do relatório de inventário.",
+        "en": "Reference month of the inventory report."
+      }
+    },
+    "AgentID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Agente",
+        "en": "Agent ID"
+      },
+      "description": {
+        "pt": "Identificador do agente ou distribuidor.",
+        "en": "Identifier of the agent or distributor."
+      }
+    },
+    "SupplierID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Fornecedor",
+        "en": "Supplier ID"
+      },
+      "description": {
+        "pt": "Identificador do fornecedor.",
+        "en": "Identifier of the supplier."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1536,31 +5094,321 @@ export const STOCK_INVENTORY_DETAIL_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_inventory_detail",
+  "title": {"pt":"Detalhe de Inventário de Stock","en":"Stock Inventory Detail"},
+  "_i18n_desc": {"pt":"Linhas detalhadas de relatórios de inventário de stock em processamento, incluindo erros e armazém.","en":"Detailed lines of in-flight stock inventory reports, including errors and warehouse."},
   "columns": {
-    "ID": "id",
-    "RAWInventoryReportID": "int",
-    "LineNumber": "int",
-    "StandardProductCode": "string",
-    "BuyersProductCode": "string",
-    "SuppliersProductCode": "string",
-    "ProductDescription": "string",
-    "AvailableQuantityValue": "float",
-    "AvailableQuantityUOMCoded": "string",
-    "BlockedQuantityValue": "float",
-    "BlockedQuantityUOMCoded": "string",
-    "BatchNumber": "string",
-    "BatchExpiryDate": "date",
-    "ErrorDescription": "textarea",
-    "ErrorCode": "int",
-    "StateID": "int",
-    "HistoryID": "int",
-    "WareHouseIdentifierGLNCode": "string",
-    "WareHouseIdentifierPostalCode": "string",
-    "WareHouseName": "string",
-    "WareHouseAddressCity": "string",
-    "WareHouseAddressCountryCode": "string",
-    "WareHouseAddressPostalCode": "string",
-    "WareHouseAddressStreet": "string"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "RAWInventoryReportID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Relatório RAW de Inventário",
+        "en": "RAW Inventory Report ID"
+      },
+      "description": {
+        "pt": "Identificador do relatório de inventário em bruto (RAW).",
+        "en": "Identifier of the raw inventory report."
+      }
+    },
+    "LineNumber": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número da Linha",
+        "en": "Line Number"
+      },
+      "description": {
+        "pt": "Número sequencial da linha no ficheiro ou relatório.",
+        "en": "Sequential line number in the file or report."
+      }
+    },
+    "StandardProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Padrão do Produto",
+        "en": "Standard Product Code"
+      },
+      "description": {
+        "pt": "Código normalizado do produto (ex.: EAN/GTIN).",
+        "en": "Standardized product code (e.g., EAN/GTIN)."
+      }
+    },
+    "BuyersProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Produto do Comprador",
+        "en": "Buyer Product Code"
+      },
+      "description": {
+        "pt": "Código atribuído ao produto pelo comprador.",
+        "en": "Product code assigned by the buyer."
+      }
+    },
+    "SuppliersProductCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Produto do Fornecedor",
+        "en": "Supplier Product Code"
+      },
+      "description": {
+        "pt": "Código atribuído ao produto pelo fornecedor.",
+        "en": "Product code assigned by the supplier."
+      }
+    },
+    "ProductDescription": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Descrição do Produto",
+        "en": "Product Description"
+      },
+      "description": {
+        "pt": "Descrição textual do produto.",
+        "en": "Textual description of the product."
+      }
+    },
+    "AvailableQuantityValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Disponível",
+        "en": "Available Quantity"
+      },
+      "description": {
+        "pt": "Valor da quantidade disponível em stock.",
+        "en": "Available stock quantity value."
+      }
+    },
+    "AvailableQuantityUOMCoded": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Unidade de Medida Disponível",
+        "en": "Available Quantity UOM"
+      },
+      "description": {
+        "pt": "Código da unidade de medida da quantidade disponível.",
+        "en": "Unit of measure code for available quantity."
+      }
+    },
+    "BlockedQuantityValue": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Bloqueada",
+        "en": "Blocked Quantity"
+      },
+      "description": {
+        "pt": "Valor da quantidade bloqueada em stock.",
+        "en": "Blocked stock quantity value."
+      }
+    },
+    "BlockedQuantityUOMCoded": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Unidade de Medida Bloqueada",
+        "en": "Blocked Quantity UOM"
+      },
+      "description": {
+        "pt": "Código da unidade de medida da quantidade bloqueada.",
+        "en": "Unit of measure code for blocked quantity."
+      }
+    },
+    "BatchNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número do Lote",
+        "en": "Batch Number"
+      },
+      "description": {
+        "pt": "Número identificador do lote.",
+        "en": "Identifying batch number."
+      }
+    },
+    "BatchExpiryDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Validade do Lote",
+        "en": "Batch Expiry Date"
+      },
+      "description": {
+        "pt": "Data de validade do lote.",
+        "en": "Batch expiration date."
+      }
+    },
+    "ErrorDescription": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Descrição do Erro",
+        "en": "Error Description"
+      },
+      "description": {
+        "pt": "Descrição detalhada do erro ocorrido no processamento.",
+        "en": "Detailed description of the processing error."
+      }
+    },
+    "ErrorCode": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Código de Erro",
+        "en": "Error Code"
+      },
+      "description": {
+        "pt": "Código numérico do erro ocorrido.",
+        "en": "Numeric code of the error that occurred."
+      }
+    },
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    },
+    "HistoryID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID de Histórico",
+        "en": "History ID"
+      },
+      "description": {
+        "pt": "Identificador do registo de histórico correspondente.",
+        "en": "Identifier of the corresponding history record."
+      }
+    },
+    "WareHouseIdentifierGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Armazém",
+        "en": "Warehouse GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN identificador do armazém.",
+        "en": "Identifying GLN code of the warehouse."
+      }
+    },
+    "WareHouseIdentifierPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal Identificador do Armazém",
+        "en": "Warehouse Identifier Postal Code"
+      },
+      "description": {
+        "pt": "Código postal identificador do armazém.",
+        "en": "Identifying postal code of the warehouse."
+      }
+    },
+    "WareHouseName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Armazém",
+        "en": "Warehouse Name"
+      },
+      "description": {
+        "pt": "Nome do armazém.",
+        "en": "Warehouse name."
+      }
+    },
+    "WareHouseAddressCity": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade do Armazém",
+        "en": "Warehouse City"
+      },
+      "description": {
+        "pt": "Cidade da morada do armazém.",
+        "en": "City of the warehouse address."
+      }
+    },
+    "WareHouseAddressCountryCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de País do Armazém",
+        "en": "Warehouse Country Code"
+      },
+      "description": {
+        "pt": "Código de país da morada do armazém.",
+        "en": "Country code of the warehouse address."
+      }
+    },
+    "WareHouseAddressPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Armazém",
+        "en": "Warehouse Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada do armazém.",
+        "en": "Postal code of the warehouse address."
+      }
+    },
+    "WareHouseAddressStreet": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua do Armazém",
+        "en": "Warehouse Street"
+      },
+      "description": {
+        "pt": "Morada de rua do armazém.",
+        "en": "Street address of the warehouse."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1590,30 +5438,308 @@ export const STOCK_INVENTORY_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "stock_inventory",
+  "title": {"pt":"Inventário de Stock","en":"Stock Inventory"},
+  "_i18n_desc": {"pt":"Cabeçalhos de relatórios de inventário de stock em processamento por agente e fornecedor.","en":"Headers of in-flight stock inventory reports by agent and supplier."},
   "columns": {
-    "ID": "id",
-    "MessageID": "int",
-    "MessageDate": "datetime",
-    "MessageSender": "string",
-    "MessageReceiver": "string",
-    "InventoryReportNumber": "string",
-    "InventoryReportDate": "date",
-    "AgentGLNCode": "string",
-    "AgentPostalCode": "string",
-    "AgentName": "string",
-    "AgentAddressStreet": "string",
-    "AgentAddressCity": "string",
-    "AgentAddressPostalCode": "string",
-    "AgentAddressCountryCode": "string",
-    "NumberOfLines": "int",
-    "ErrorDescription": "textarea",
-    "ErrorCode": "int",
-    "ImportDate": "datetime",
-    "SuplierGLNCode": "string",
-    "SupplierName": "string",
-    "InventoryReportYear": "string",
-    "InventoryReportMonth": "string",
-    "StateID": "int"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "MessageID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Mensagem",
+        "en": "Message ID"
+      },
+      "description": {
+        "pt": "Identificador da mensagem de inventário.",
+        "en": "Inventory message identifier."
+      }
+    },
+    "MessageDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data da Mensagem",
+        "en": "Message Date"
+      },
+      "description": {
+        "pt": "Data e hora de emissão da mensagem.",
+        "en": "Date and time the message was sent."
+      }
+    },
+    "MessageSender": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Remetente da Mensagem",
+        "en": "Message Sender"
+      },
+      "description": {
+        "pt": "Entidade remetente da mensagem.",
+        "en": "Sender entity of the message."
+      }
+    },
+    "MessageReceiver": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Destinatário da Mensagem",
+        "en": "Message Receiver"
+      },
+      "description": {
+        "pt": "Entidade destinatária da mensagem.",
+        "en": "Receiver entity of the message."
+      }
+    },
+    "InventoryReportNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número do Relatório de Inventário",
+        "en": "Inventory Report Number"
+      },
+      "description": {
+        "pt": "Número identificador do relatório de inventário.",
+        "en": "Identifying number of the inventory report."
+      }
+    },
+    "InventoryReportDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data do Relatório de Inventário",
+        "en": "Inventory Report Date"
+      },
+      "description": {
+        "pt": "Data de referência do relatório de inventário.",
+        "en": "Reference date of the inventory report."
+      }
+    },
+    "AgentGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Agente",
+        "en": "Agent GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN do agente ou distribuidor.",
+        "en": "GLN code of the agent or distributor."
+      }
+    },
+    "AgentPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal do Agente",
+        "en": "Agent Postal Code"
+      },
+      "description": {
+        "pt": "Código postal de identificação do agente.",
+        "en": "Identifying postal code of the agent."
+      }
+    },
+    "AgentName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Agente",
+        "en": "Agent Name"
+      },
+      "description": {
+        "pt": "Nome do agente ou distribuidor.",
+        "en": "Name of the agent or distributor."
+      }
+    },
+    "AgentAddressStreet": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua do Agente",
+        "en": "Agent Street"
+      },
+      "description": {
+        "pt": "Morada de rua do agente.",
+        "en": "Street address of the agent."
+      }
+    },
+    "AgentAddressCity": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade do Agente",
+        "en": "Agent City"
+      },
+      "description": {
+        "pt": "Cidade da morada do agente.",
+        "en": "City of the agent address."
+      }
+    },
+    "AgentAddressPostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal da Morada do Agente",
+        "en": "Agent Address Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada do agente.",
+        "en": "Postal code of the agent address."
+      }
+    },
+    "AgentAddressCountryCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de País do Agente",
+        "en": "Agent Country Code"
+      },
+      "description": {
+        "pt": "Código de país da morada do agente.",
+        "en": "Country code of the agent address."
+      }
+    },
+    "NumberOfLines": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Número de Linhas",
+        "en": "Number of Lines"
+      },
+      "description": {
+        "pt": "Número total de linhas processadas ou contidas no ficheiro.",
+        "en": "Total number of lines processed or contained in the file."
+      }
+    },
+    "ErrorDescription": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Descrição do Erro",
+        "en": "Error Description"
+      },
+      "description": {
+        "pt": "Descrição detalhada do erro ocorrido no processamento.",
+        "en": "Detailed description of the processing error."
+      }
+    },
+    "ErrorCode": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Código de Erro",
+        "en": "Error Code"
+      },
+      "description": {
+        "pt": "Código numérico do erro ocorrido.",
+        "en": "Numeric code of the error that occurred."
+      }
+    },
+    "ImportDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Importação",
+        "en": "Import Date"
+      },
+      "description": {
+        "pt": "Data e hora em que o relatório foi importado.",
+        "en": "Date and time the report was imported."
+      }
+    },
+    "SuplierGLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN do Fornecedor",
+        "en": "Supplier GLN Code"
+      },
+      "description": {
+        "pt": "Código GLN do fornecedor.",
+        "en": "GLN code of the supplier."
+      }
+    },
+    "SupplierName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome do Fornecedor",
+        "en": "Supplier Name"
+      },
+      "description": {
+        "pt": "Nome do fornecedor.",
+        "en": "Name of the supplier."
+      }
+    },
+    "InventoryReportYear": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Ano do Relatório de Inventário",
+        "en": "Inventory Report Year"
+      },
+      "description": {
+        "pt": "Ano de referência do relatório de inventário.",
+        "en": "Reference year of the inventory report."
+      }
+    },
+    "InventoryReportMonth": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Mês do Relatório de Inventário",
+        "en": "Inventory Report Month"
+      },
+      "description": {
+        "pt": "Mês de referência do relatório de inventário.",
+        "en": "Reference month of the inventory report."
+      }
+    },
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1643,14 +5769,64 @@ export const CATALOG_PRODUCT_CONVERSIONS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_product_catalog_conversion",
+  "title": {"pt":"Conversão de Catálogo de Produtos","en":"Product Catalog Conversion"},
+  "_i18n_desc": {"pt":"Fatores de conversão entre produtos de catálogo e códigos de produto de parceiros.","en":"Conversion factors between catalog products and partner product codes."},
   "columns": {
-    "ID": "id",
-    "CatalogProductID": "int",
-    "ProductConversion": "float",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "CatalogProductID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Produto de Catálogo",
+        "en": "Catalog Product ID"
+      },
+      "description": {
+        "pt": "Identificador do produto no catálogo.",
+        "en": "Identifier of the product in the catalog."
+      }
+    },
+    "ProductConversion": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Fator de Conversão",
+        "en": "Product Conversion"
+      },
+      "description": {
+        "pt": "Fator numérico de conversão de quantidades.",
+        "en": "Numeric quantity conversion factor."
+      }
+    },
     "PartnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Parceiro",
+        "en": "Partner"
+      },
+      "short_name": {
+        "pt": "Parceiro",
+        "en": "Partner"
+      },
+      "description": {
+        "pt": "Empresa parceira associada.",
+        "en": "Associated partner company."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1663,10 +5839,58 @@ export const CATALOG_PRODUCT_CONVERSIONS_JSON = {
         ]
       }
     },
-    "ClientProductID": "string",
-    "Updated": "boolean",
-    "StartDate": "datetime",
-    "EndDate": "datetime"
+    "ClientProductID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Produto no Cliente",
+        "en": "Client Product ID"
+      },
+      "description": {
+        "pt": "Código do produto no sistema do cliente ou parceiro.",
+        "en": "Product code in the client or partner system."
+      }
+    },
+    "Updated": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Atualizado",
+        "en": "Updated"
+      },
+      "description": {
+        "pt": "Indica se a regra de conversão foi atualizada.",
+        "en": "Indicates whether the conversion rule has been updated."
+      }
+    },
+    "StartDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date"
+      },
+      "description": {
+        "pt": "Data e hora de início.",
+        "en": "Start date and time."
+      }
+    },
+    "EndDate": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data e hora de fim.",
+        "en": "End date and time."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -1696,13 +5920,51 @@ export const PRODUCT_CATALOG_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_product_catalog",
+  "title": {"pt":"Catálogo de Produtos da Empresa","en":"Company Product Catalog"},
+  "_i18n_desc": {"pt":"Catálogos de produtos associados a uma empresa proprietária com período de validade.","en":"Product catalogs belonging to an owner company with validity period."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1715,10 +5977,58 @@ export const PRODUCT_CATALOG_JSON = {
         ]
       }
     },
-    "BeginDate": "date",
-    "EndDate": "date",
-    "IntegrationID": "string",
-    "LastUpdated": "datetime"
+    "BeginDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Begin Date"
+      },
+      "description": {
+        "pt": "Data de início de vigência.",
+        "en": "Effective start date."
+      }
+    },
+    "EndDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data e hora de fim.",
+        "en": "End date and time."
+      }
+    },
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
+    "LastUpdated": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Última Atualização",
+        "en": "Last Updated"
+      },
+      "description": {
+        "pt": "Data e hora da última atualização do registo.",
+        "en": "Date and time when the record was last updated."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -1747,13 +6057,51 @@ export const PRICELIST_PARTNER_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "pricelist_partner",
+  "title": {"pt":"Parceiro de Lista de Preços","en":"Pricelist Partner"},
+  "_i18n_desc": {"pt":"Associação entre listas de preços e parceiros comerciais.","en":"Association between pricelists and business partners."},
   "columns": {
-    "ID": "id",
-    "PriceListID": "int",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "PriceListID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Lista de Preços",
+        "en": "Pricelist ID"
+      },
+      "description": {
+        "pt": "Identificador da lista de preços associada.",
+        "en": "Identifier of the associated pricelist."
+      }
+    },
     "PartnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Parceiro",
+        "en": "Partner"
+      },
+      "short_name": {
+        "pt": "Parceiro",
+        "en": "Partner"
+      },
+      "description": {
+        "pt": "Empresa parceira associada.",
+        "en": "Associated partner company."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1794,13 +6142,87 @@ export const PRICELIST_PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "pricelist_product",
+  "title": {"pt":"Produto de Lista de Preços","en":"Pricelist Product"},
+  "_i18n_desc": {"pt":"Preços unitários líquidos e descontos de produtos numa lista de preços.","en":"Net unit prices and discounts of products in a pricelist."},
   "columns": {
-    "ID": "id",
-    "PriceListID": "int",
-    "ProductID": "int",
-    "NetUnitPrice": "float",
-    "LastUpdated": "datetime",
-    "Discount": "float"
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "PriceListID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Lista de Preços",
+        "en": "Pricelist ID"
+      },
+      "description": {
+        "pt": "Identificador da lista de preços associada.",
+        "en": "Identifier of the associated pricelist."
+      }
+    },
+    "ProductID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Produto",
+        "en": "Product ID"
+      },
+      "description": {
+        "pt": "Identificador do produto associado.",
+        "en": "Identifier of the associated product."
+      }
+    },
+    "NetUnitPrice": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Preço Unitário Líquido",
+        "en": "Net Unit Price"
+      },
+      "description": {
+        "pt": "Preço unitário líquido sem impostos.",
+        "en": "Net unit price excluding taxes."
+      }
+    },
+    "LastUpdated": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Última Atualização",
+        "en": "Last Updated"
+      },
+      "description": {
+        "pt": "Data e hora da última atualização do registo.",
+        "en": "Date and time when the record was last updated."
+      }
+    },
+    "Discount": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Desconto",
+        "en": "Discount"
+      },
+      "description": {
+        "pt": "Percentagem ou valor de desconto aplicado ao produto.",
+        "en": "Discount percentage or amount applied to the product."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": [ "dialog", "right", "bottom" ]
@@ -1830,12 +6252,38 @@ export const ALL_PRICELISTS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "all_pricelist",
+  "title": {"pt":"Todas as Listas de Preços","en":"All Pricelists"},
+  "_i18n_desc": {"pt":"Listas de preços completas por empresa proprietária com datas de vigência e lista predefinida.","en":"Complete pricelists by owner company with effective dates and default flag."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1848,11 +6296,71 @@ export const ALL_PRICELISTS_JSON = {
         ]
       }
     },
-    "Name": "string",
-    "BeginDate": "date",
-    "EndDate": "date",
-    "IntegrationID": "string",
-    "DefaultPriceList": "boolean"
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "BeginDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Begin Date"
+      },
+      "description": {
+        "pt": "Data de início de vigência.",
+        "en": "Effective start date."
+      }
+    },
+    "EndDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Fim",
+        "en": "End Date"
+      },
+      "description": {
+        "pt": "Data e hora de fim.",
+        "en": "End date and time."
+      }
+    },
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
+    "DefaultPriceList": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Lista de Preços Predefinida",
+        "en": "Default Pricelist"
+      },
+      "description": {
+        "pt": "Indica se esta é a lista de preços predefinida.",
+        "en": "Indicates whether this is the default pricelist."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -1887,15 +6395,51 @@ export const PRODUCT_BRANDS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_product_brand",
+  "title": {"pt":"Marca de Produto","en":"Product Brand"},
+  "_i18n_desc": {"pt":"Hierarquia de marcas de produto por empresa proprietária com URL e código de integração.","en":"Hierarchy of product brands by owner company with URL and integration code."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "parent": {
       "attribute_kind": [
         "association"
       ],
-      "name": "Pai",
-      "short_name": "Pai",
+      "name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Registo pai na hierarquia.",
+        "en": "Parent record in the hierarchy."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -1914,9 +6458,19 @@ export const PRODUCT_BRANDS_JSON = {
       "attribute_kind": [
         "association"
       ],
-      "name": "Filhos",
+      "name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "short_name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "description": {
+        "pt": "Registos filhos na hierarquia.",
+        "en": "Child records in the hierarchy."
+      },
       "visible": false,
-      "short_name": "Filhos",
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 0,
@@ -1931,14 +6485,48 @@ export const PRODUCT_BRANDS_JSON = {
         ]
       }
     },
-    "Url": "string",
-    "IntegrationID": "string",
+    "Url": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "URL",
+        "en": "URL"
+      },
+      "description": {
+        "pt": "Endereço URL da página oficial da marca.",
+        "en": "Official website URL of the brand."
+      }
+    },
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
     "OwnerID": {
       "attribute_kind": [
         "association"
       ],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2007,13 +6595,51 @@ export const PRODUCT_SPECIES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_product_specie",
+  "title": {"pt":"Espécie de Produto","en":"Product Species"},
+  "_i18n_desc": {"pt":"Classificação de espécies de produto por empresa proprietária.","en":"Classification of product species by owner company."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2026,7 +6652,19 @@ export const PRODUCT_SPECIES_JSON = {
         ]
       }
     },
-    "IntegrationID": "string"
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -2057,13 +6695,51 @@ export const PRODUCT_FAMILIES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company_product_family",
+  "title": {"pt":"Família de Produto","en":"Product Family"},
+  "_i18n_desc": {"pt":"Hierarquia de famílias de produto por nível e empresa proprietária.","en":"Hierarchy of product families by level and owner company."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "parent": {
-      "attribute_kind": ["association"],
-      "name": "Pai",
-      "short_name": "Pai",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Registo pai na hierarquia.",
+        "en": "Parent record in the hierarchy."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2071,16 +6747,30 @@ export const PRODUCT_FAMILIES_JSON = {
           {
             "counterpart_entity": "company_product_family",
             "counterpart_association_att": "childs",
-            "counterpart_display_atts": ["Name"]
+            "counterpart_display_atts": [
+              "Name"
+            ]
           }
         ]
       }
     },
     "childs": {
-      "attribute_kind": ["association"],
-      "name": "Filhos",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "short_name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "description": {
+        "pt": "Registos filhos na hierarquia.",
+        "en": "Child records in the hierarchy."
+      },
       "visible": false,
-      "short_name": "Filhos",
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 0,
@@ -2088,17 +6778,55 @@ export const PRODUCT_FAMILIES_JSON = {
           {
             "counterpart_entity": "company_product_family",
             "counterpart_association_att": "parent",
-            "counterpart_display_atts": ["Name"]
+            "counterpart_display_atts": [
+              "Name"
+            ]
           }
         ]
       }
     },
-    "Level": "int",
-    "IntegrationID": "string",
+    "Level": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Nível",
+        "en": "Level"
+      },
+      "description": {
+        "pt": "Nível hierárquico da família de produto.",
+        "en": "Hierarchical level of the product family."
+      }
+    },
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2106,7 +6834,9 @@ export const PRODUCT_FAMILIES_JSON = {
           {
             "counterpart_entity": "company",
             "counterpart_association_att": "Ownership",
-            "counterpart_display_atts": ["Name"]
+            "counterpart_display_atts": [
+              "Name"
+            ]
           }
         ]
       }
@@ -2142,50 +6872,108 @@ export const PRODUCT_CATEGORY_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "product_category",
+  "title": {"pt":"Categoria de Produto","en":"Product Category"},
+  "_i18n_desc": {"pt":"Hierarquia de categorias de produto com referência externa e relações pai/filhos.","en":"Product category hierarchy with external reference and parent/children relations."},
   "columns": {
-    "id": "id",
-    "external_ref": "string",
-    "name": "string",
+    "id": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "external_ref": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Referência Externa",
+        "en": "External Reference"
+      },
+      "description": {
+        "pt": "Referência externa do registo noutros sistemas.",
+        "en": "External reference of the record in other systems."
+      }
+    },
+    "name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
     "parent": {
-          "attribute_kind": [
-                "association"
-          ],
-          "name": "Pai",
-          "short_name": "Pai",
-          "association": {
-                "cardinality_min": 0,
-                "cardinality_max": 1,
-                "counterparts": [
-                      {
-                            "counterpart_entity": "product_category",
-                            "counterpart_association_att": "childs",
-                            "counterpart_display_atts": [
-                                  "name"
-                            ]
-                      }
-                ]
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Registo pai na hierarquia.",
+        "en": "Parent record in the hierarchy."
+      },
+      "association": {
+        "cardinality_min": 0,
+        "cardinality_max": 1,
+        "counterparts": [
+          {
+            "counterpart_entity": "product_category",
+            "counterpart_association_att": "childs",
+            "counterpart_display_atts": [
+              "name"
+            ]
           }
+        ]
+      }
     },
     "childs": {
-          "attribute_kind": [
-                "association"
-          ],
-          "name": "Filhos",
-          "visible": false,
-          "short_name": "Filhos",
-          "association": {
-                "cardinality_min": 0,
-                "cardinality_max": 0,
-                "counterparts": [
-                      {
-                            "counterpart_entity": "product_category",
-                            "counterpart_association_att": "parent",
-                            "counterpart_display_atts": [
-                                  "name"
-                            ]
-                      }
-                ]
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "short_name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "description": {
+        "pt": "Registos filhos na hierarquia.",
+        "en": "Child records in the hierarchy."
+      },
+      "visible": false,
+      "association": {
+        "cardinality_min": 0,
+        "cardinality_max": 0,
+        "counterparts": [
+          {
+            "counterpart_entity": "product_category",
+            "counterpart_association_att": "parent",
+            "counterpart_display_atts": [
+              "name"
+            ]
           }
+        ]
+      }
     }
   },
   "options": {"relation.single_item_mode":["dialog","right","bottom"]},
@@ -2227,12 +7015,38 @@ export const ALL_PRODUCTS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "all_product",
+  "title": {"pt":"Todos os Produtos","en":"All Products"},
+  "_i18n_desc": {"pt":"Catálogo completo de produtos com preços, IVA, disponibilidade, stock, marcas e classificações.","en":"Full product catalog with pricing, VAT, availability, stock, brands, and classifications."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "OwnerID": {
-      "attribute_kind": ["association"],
-      "name": "Pertence a",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pertence a",
+        "en": "Belongs to"
+      },
+      "short_name": {
+        "pt": "Proprietário",
+        "en": "Owner"
+      },
+      "description": {
+        "pt": "Empresa proprietária deste registo.",
+        "en": "Owner company of this record."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2245,44 +7059,500 @@ export const ALL_PRODUCTS_JSON = {
         ]
       }
     },
-    "IntegrationID": "string",
-    "StandardCode": "string",
-    "Name": "string",
-    "ProductCategoryID": "int",
-    "NetUnitPrice": "float",
-    "Notes": "textarea",
-    "UOMCode": "string",
-    "VATRate": "float",
-    "MinimumQuantity": "float",
-    "QuantityIncrement": "float",
-    "PackSize": "int",
-    "ShortName": "string",
-    "Presentation": "string",
-    "LastUpdated": "datetime",
-    "IsActive": "boolean",
-    "IsDeprecated": "boolean",
-    "ProductFamilyID": "int",
-    "ProductSpecieID": "int",
-    "ProductBrandID": "int",
-    "GLNCode": "string",
-    "Countries": "string",
-    "IsSeasonItem": "boolean",
-    "IsPromotionItem": "boolean",
-    "PromotionType": "string",
-    "NoPromotionIGTIN": "string",
-    "CurrencyCode": "string",
-    "StartAvailabilityDate": "date",
-    "EndAvailabilityDate": "date",
-    "IsBuy": "boolean",
-    "IsSale": "boolean",
-    "NetUnitBuyPrice": "float",
-    "BuyCurrencyCode": "string",
-    "VatID": "string",
-    "VatExemptReasonID": "string",
-    "MinimumStockQuantity": "float",
-    "MaximumStockQuantity": "float",
-    "InfoHTML": "string",
-    "Doses": "int"
+    "IntegrationID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de Integração",
+        "en": "Integration ID"
+      },
+      "description": {
+        "pt": "Identificador utilizado para integração com sistemas externos.",
+        "en": "Identifier used for integration with external systems."
+      }
+    },
+    "StandardCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Padrão",
+        "en": "Standard Code"
+      },
+      "description": {
+        "pt": "Código padrão internacional do produto (ex.: EAN/GTIN).",
+        "en": "Standard international product code (e.g., EAN/GTIN)."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "ProductCategoryID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Categoria de Produto",
+        "en": "Product Category ID"
+      },
+      "description": {
+        "pt": "Identificador da categoria do produto.",
+        "en": "Identifier of the product category."
+      }
+    },
+    "NetUnitPrice": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Preço Unitário Líquido",
+        "en": "Net Unit Price"
+      },
+      "description": {
+        "pt": "Preço unitário líquido sem impostos.",
+        "en": "Net unit price excluding taxes."
+      }
+    },
+    "Notes": {
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Notas",
+        "en": "Notes"
+      },
+      "description": {
+        "pt": "Observações e notas adicionais.",
+        "en": "Additional notes and remarks."
+      }
+    },
+    "UOMCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código UOM",
+        "en": "UOM Code"
+      },
+      "description": {
+        "pt": "Código da unidade de medida do produto.",
+        "en": "Product unit of measure code."
+      }
+    },
+    "VATRate": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Taxa de IVA",
+        "en": "VAT Rate"
+      },
+      "description": {
+        "pt": "Taxa percentual de IVA aplicável ao produto.",
+        "en": "Applicable VAT percentage rate for the product."
+      }
+    },
+    "MinimumQuantity": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Mínima",
+        "en": "Minimum Quantity"
+      },
+      "description": {
+        "pt": "Quantidade mínima de encomenda.",
+        "en": "Minimum order quantity."
+      }
+    },
+    "QuantityIncrement": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Incremento de Quantidade",
+        "en": "Quantity Increment"
+      },
+      "description": {
+        "pt": "Incremento mínimo entre quantidades encomendadas.",
+        "en": "Minimum increment between ordered quantities."
+      }
+    },
+    "PackSize": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Tamanho da Embalagem",
+        "en": "Pack Size"
+      },
+      "description": {
+        "pt": "Número de unidades por embalagem.",
+        "en": "Number of units per pack."
+      }
+    },
+    "ShortName": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome Curto",
+        "en": "Short Name"
+      },
+      "description": {
+        "pt": "Designação abreviada do produto.",
+        "en": "Abbreviated product name."
+      }
+    },
+    "Presentation": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Apresentação",
+        "en": "Presentation"
+      },
+      "description": {
+        "pt": "Descrição da apresentação ou formato comercial.",
+        "en": "Description of commercial presentation or format."
+      }
+    },
+    "LastUpdated": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Última Atualização",
+        "en": "Last Updated"
+      },
+      "description": {
+        "pt": "Data e hora da última atualização do registo.",
+        "en": "Date and time when the record was last updated."
+      }
+    },
+    "IsActive": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Ativo",
+        "en": "Is Active"
+      },
+      "description": {
+        "pt": "Indica se o produto está ativo no catálogo.",
+        "en": "Indicates whether the product is active in the catalog."
+      }
+    },
+    "IsDeprecated": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Descontinuado",
+        "en": "Is Deprecated"
+      },
+      "description": {
+        "pt": "Indica se o produto foi descontinuado.",
+        "en": "Indicates whether the product is deprecated."
+      }
+    },
+    "ProductFamilyID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Família de Produto",
+        "en": "Product Family ID"
+      },
+      "description": {
+        "pt": "Identificador da família de produto.",
+        "en": "Identifier of the product family."
+      }
+    },
+    "ProductSpecieID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Espécie de Produto",
+        "en": "Product Species ID"
+      },
+      "description": {
+        "pt": "Identificador da espécie de produto.",
+        "en": "Identifier of the product species."
+      }
+    },
+    "ProductBrandID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID da Marca de Produto",
+        "en": "Product Brand ID"
+      },
+      "description": {
+        "pt": "Identificador da marca de produto.",
+        "en": "Identifier of the product brand."
+      }
+    },
+    "GLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN",
+        "en": "GLN Code"
+      },
+      "description": {
+        "pt": "Código Global Location Number (GLN).",
+        "en": "Global Location Number (GLN) code."
+      }
+    },
+    "Countries": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Países",
+        "en": "Countries"
+      },
+      "description": {
+        "pt": "Países onde o produto é comercializado.",
+        "en": "Countries where the product is sold."
+      }
+    },
+    "IsSeasonItem": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Artigo Sazonal",
+        "en": "Is Seasonal Item"
+      },
+      "description": {
+        "pt": "Indica se o produto é sazonal.",
+        "en": "Indicates whether the product is seasonal."
+      }
+    },
+    "IsPromotionItem": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Artigo Promocional",
+        "en": "Is Promotional Item"
+      },
+      "description": {
+        "pt": "Indica se o produto é promocional.",
+        "en": "Indicates whether the product is promotional."
+      }
+    },
+    "PromotionType": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Tipo de Promoção",
+        "en": "Promotion Type"
+      },
+      "description": {
+        "pt": "Tipo de promoção associada ao produto.",
+        "en": "Type of promotion associated with the product."
+      }
+    },
+    "NoPromotionIGTIN": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "IGTIN sem Promoção",
+        "en": "Non-Promotion IGTIN"
+      },
+      "description": {
+        "pt": "Código IGTIN equivalente do produto sem promoção.",
+        "en": "Equivalent non-promotion IGTIN code of the product."
+      }
+    },
+    "CurrencyCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Moeda",
+        "en": "Currency Code"
+      },
+      "description": {
+        "pt": "Código da moeda de venda.",
+        "en": "Sale currency code."
+      }
+    },
+    "StartAvailabilityDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Início de Disponibilidade",
+        "en": "Start Availability Date"
+      },
+      "description": {
+        "pt": "Data a partir da qual o produto está disponível.",
+        "en": "Date from which the product is available."
+      }
+    },
+    "EndAvailabilityDate": {
+      "attribute_kind": [
+        "date"
+      ],
+      "name": {
+        "pt": "Data de Fim de Disponibilidade",
+        "en": "End Availability Date"
+      },
+      "description": {
+        "pt": "Data até à qual o produto está disponível.",
+        "en": "Date until which the product is available."
+      }
+    },
+    "IsBuy": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Comprável",
+        "en": "Is Purchasable"
+      },
+      "description": {
+        "pt": "Indica se o produto pode ser comprado.",
+        "en": "Indicates whether the product can be purchased."
+      }
+    },
+    "IsSale": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Vendável",
+        "en": "Is Sellable"
+      },
+      "description": {
+        "pt": "Indica se o produto pode ser vendido.",
+        "en": "Indicates whether the product can be sold."
+      }
+    },
+    "NetUnitBuyPrice": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Preço Unitário Líquido de Compra",
+        "en": "Net Unit Buy Price"
+      },
+      "description": {
+        "pt": "Preço unitário líquido de compra.",
+        "en": "Net unit purchase price."
+      }
+    },
+    "BuyCurrencyCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Moeda de Compra",
+        "en": "Buy Currency Code"
+      },
+      "description": {
+        "pt": "Código da moeda de compra.",
+        "en": "Purchase currency code."
+      }
+    },
+    "VatID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID de IVA",
+        "en": "VAT ID"
+      },
+      "description": {
+        "pt": "Identificador do escalão de IVA.",
+        "en": "Identifier of the VAT bracket."
+      }
+    },
+    "VatExemptReasonID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID do Motivo de Isenção de IVA",
+        "en": "VAT Exempt Reason ID"
+      },
+      "description": {
+        "pt": "Identificador do motivo de isenção de IVA.",
+        "en": "Identifier of the VAT exemption reason."
+      }
+    },
+    "MinimumStockQuantity": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Mínima de Stock",
+        "en": "Minimum Stock Quantity"
+      },
+      "description": {
+        "pt": "Quantidade mínima de stock pretendida.",
+        "en": "Desired minimum stock quantity."
+      }
+    },
+    "MaximumStockQuantity": {
+      "attribute_kind": [
+        "float"
+      ],
+      "name": {
+        "pt": "Quantidade Máxima de Stock",
+        "en": "Maximum Stock Quantity"
+      },
+      "description": {
+        "pt": "Quantidade máxima de stock pretendida.",
+        "en": "Desired maximum stock quantity."
+      }
+    },
+    "InfoHTML": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Informação HTML",
+        "en": "HTML Info"
+      },
+      "description": {
+        "pt": "Conteúdo informativo do produto em formato HTML.",
+        "en": "Informational product content in HTML format."
+      }
+    },
+    "Doses": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Doses",
+        "en": "Doses"
+      },
+      "description": {
+        "pt": "Número de doses incluídas na embalagem.",
+        "en": "Number of doses included in the pack."
+      }
+    }
   },
   "options": {
     "relation.single_item_mode": ["dialog", "right", "bottom"]
@@ -2316,31 +7586,189 @@ export const ALL_COMPANIES_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "company",
+  "title": {"pt":"Empresa","en":"Company"},
+  "_i18n_desc": {"pt":"Empresas do sistema com morada, dados fiscais, código GLN, tipo de empresa e titularidade.","en":"System companies with address, tax data, GLN code, company type, and ownership."},
   "columns": {
-    "ID": "id",
-    "Name": "string",
-    "InternalID": "string",
-    "Street": "string",
-    "City": "string",
-    "PostalCode": "string",
-    "Country": "string",
-    "TaxNumber": "string",
-    "GLNCode": "string",
-    "Inactive": "boolean",
-    "IntegrationCode": "string",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
+    "Name": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Nome",
+        "en": "Name"
+      },
+      "description": {
+        "pt": "Nome do registo.",
+        "en": "Record name."
+      }
+    },
+    "InternalID": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "ID Interno",
+        "en": "Internal ID"
+      },
+      "description": {
+        "pt": "Identificador interno da entidade.",
+        "en": "Internal entity identifier."
+      }
+    },
+    "Street": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Rua",
+        "en": "Street"
+      },
+      "description": {
+        "pt": "Morada de rua.",
+        "en": "Street address."
+      }
+    },
+    "City": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Cidade",
+        "en": "City"
+      },
+      "description": {
+        "pt": "Cidade da morada.",
+        "en": "Address city."
+      }
+    },
+    "PostalCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código Postal",
+        "en": "Postal Code"
+      },
+      "description": {
+        "pt": "Código postal da morada.",
+        "en": "Address postal code."
+      }
+    },
+    "Country": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "País",
+        "en": "Country"
+      },
+      "description": {
+        "pt": "País da morada.",
+        "en": "Address country."
+      }
+    },
+    "TaxNumber": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Número Fiscal",
+        "en": "Tax Number"
+      },
+      "description": {
+        "pt": "Número de identificação fiscal.",
+        "en": "Tax identification number."
+      }
+    },
+    "GLNCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código GLN",
+        "en": "GLN Code"
+      },
+      "description": {
+        "pt": "Código Global Location Number (GLN).",
+        "en": "Global Location Number (GLN) code."
+      }
+    },
+    "Inactive": {
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Inativo",
+        "en": "Inactive"
+      },
+      "description": {
+        "pt": "Indica se o registo está inativo.",
+        "en": "Indicates whether the record is inactive."
+      }
+    },
+    "IntegrationCode": {
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Código de Integração",
+        "en": "Integration Code"
+      },
+      "description": {
+        "pt": "Código de integração com sistemas externos.",
+        "en": "Integration code with external systems."
+      }
+    },
     "LookupCompanyType": {
-      "attribute_kind": ["lookup"],
-      "name": ">Company Type",
-      "short_name": "CType",
+      "attribute_kind": [
+        "lookup"
+      ],
+      "name": {
+        "pt": "Tipo de Empresa (Consulta)",
+        "en": "Company Type (Lookup)"
+      },
+      "short_name": {
+        "pt": "Tipo de Empresa",
+        "en": "Company Type"
+      },
+      "description": {
+        "pt": "Valor consultado do tipo de empresa associado.",
+        "en": "Looked-up value of the associated company type."
+      },
       "lookup": {
         "path": "CompanyTypeID.Name",
         "editable": true
       }
     },
     "CompanyTypeID": {
-      "attribute_kind": ["association"],
-      "name": "Company Type",
-      "short_name": "Type",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Tipo de Empresa",
+        "en": "Company Type"
+      },
+      "short_name": {
+        "pt": "Tipo",
+        "en": "Type"
+      },
+      "description": {
+        "pt": "Associação ao tipo de empresa.",
+        "en": "Association to the company type."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2353,20 +7781,68 @@ export const ALL_COMPANIES_JSON = {
       }
     },
     "CompanyTypeName": {
-      "attribute_kind": ["lookup"],
-      "name": "Nome do Tipo",
-      "short_name": "Tipo",
+      "attribute_kind": [
+        "lookup"
+      ],
+      "name": {
+        "pt": "Nome do Tipo de Empresa",
+        "en": "Company Type Name"
+      },
+      "short_name": {
+        "pt": "Nome do Tipo",
+        "en": "Type Name"
+      },
+      "description": {
+        "pt": "Nome do tipo de empresa obtido por consulta.",
+        "en": "Company type name resolved by lookup."
+      },
       "lookup": {
         "path": "CompanyTypeID.Name",
         "editable": true
       }
     },
-    "StateID": "int",
-    "LastUpdated": "datetime",
+    "StateID": {
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "ID do Estado",
+        "en": "State ID"
+      },
+      "description": {
+        "pt": "Identificador do estado atual do registo.",
+        "en": "Identifier of the current record state."
+      }
+    },
+    "LastUpdated": {
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Última Atualização",
+        "en": "Last Updated"
+      },
+      "description": {
+        "pt": "Data e hora da última atualização do registo.",
+        "en": "Date and time when the record was last updated."
+      }
+    },
     "Ownership": {
-      "attribute_kind": ["association"],
-      "name": "Dono de",
-      "short_name": "Dono",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Proprietária de",
+        "en": "Owner of"
+      },
+      "short_name": {
+        "pt": "Titularidade",
+        "en": "Ownership"
+      },
+      "description": {
+        "pt": "Entidades e catálogos detidos por esta empresa.",
+        "en": "Entities and catalogs owned by this company."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": null,
@@ -2441,54 +7917,208 @@ export const INTERFACE_CLASS_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "interface_class",
+  "title": {"pt":"Aula de Interface","en":"Interface Class"},
+  "_i18n_desc": {"pt":"Aulas hierárquicas de aprendizagem da interface com tópico, nível, ordem, pontos e resumo.","en":"Hierarchical interface learning classes with topic, level, order, points, and summary."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "Topic": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Tópico", "en": "Topic", "es": "Tema", "fr": "Sujet", "it": "Argomento", "de": "Thema" },
-      "short_name": { "pt": "Tópico", "en": "Topic", "es": "Tema", "fr": "Sujet", "it": "Argomento", "de": "Thema" }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Tópico",
+        "en": "Topic",
+        "es": "Tema",
+        "fr": "Sujet",
+        "it": "Argomento",
+        "de": "Thema"
+      },
+      "short_name": {
+        "pt": "Tópico",
+        "en": "Topic",
+        "es": "Tema",
+        "fr": "Sujet",
+        "it": "Argomento",
+        "de": "Thema"
+      },
+      "description": {
+        "pt": "Tópico principal abordado na aula.",
+        "en": "Main topic covered in the class."
+      }
     },
     "Level": {
-      "attribute_kind": ["select"],
-      "name": { "pt": "Nível", "en": "Level", "es": "Nivel", "fr": "Niveau", "it": "Livello", "de": "Stufe" },
-      "short_name": { "pt": "Nível", "en": "Level", "es": "Nivel", "fr": "Niveau", "it": "Livello", "de": "Stufe" }
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Nível",
+        "en": "Level",
+        "es": "Nivel",
+        "fr": "Niveau",
+        "it": "Livello",
+        "de": "Stufe"
+      },
+      "short_name": {
+        "pt": "Nível",
+        "en": "Level",
+        "es": "Nivel",
+        "fr": "Niveau",
+        "it": "Livello",
+        "de": "Stufe"
+      },
+      "description": {
+        "pt": "Nível de dificuldade da aula.",
+        "en": "Difficulty level of the class."
+      }
     },
     "parent": {
-      "attribute_kind": ["association"],
-      "name": { "pt": "Pai", "en": "Parent", "es": "Padre", "fr": "Parent", "it": "Genitore", "de": "Elternteil" },
-      "short_name": "Parent",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Pai",
+        "en": "Parent",
+        "es": "Padre",
+        "fr": "Parent",
+        "it": "Genitore",
+        "de": "Elternteil"
+      },
+      "short_name": {
+        "pt": "Pai",
+        "en": "Parent"
+      },
+      "description": {
+        "pt": "Aula pai na hierarquia.",
+        "en": "Parent class in the hierarchy."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
-        "counterparts": [{"counterpart_entity": "interface_class", "counterpart_association_att": "childs"}],
-        "counterpart_display_atts": ["Topic"]
+        "counterparts": [
+          {
+            "counterpart_entity": "interface_class",
+            "counterpart_association_att": "childs"
+          }
+        ],
+        "counterpart_display_atts": [
+          "Topic"
+        ]
       }
     },
     "childs": {
-      "attribute_kind": ["association"],
-      "name": "Children",
-      "short_name": "Children",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "short_name": {
+        "pt": "Filhos",
+        "en": "Children"
+      },
+      "description": {
+        "pt": "Subaulas dependentes desta aula.",
+        "en": "Sub-classes depending on this class."
+      },
       "hidden": true,
       "association": {
         "cardinality_min": 0,
         "cardinality_max": null,
-        "counterparts": [{"counterpart_entity": "interface_class", "counterpart_association_att": "parent"}]
+        "counterparts": [
+          {
+            "counterpart_entity": "interface_class",
+            "counterpart_association_att": "parent"
+          }
+        ]
       }
     },
     "Order": {
-      "attribute_kind": ["int"],
-      "name": { "pt": "Ordem", "en": "Order", "es": "Orden", "fr": "Ordre", "it": "Ordine", "de": "Reihenfolge" },
-      "short_name": { "pt": "Ord", "en": "Ord", "es": "Ord", "fr": "Ord", "it": "Ord", "de": "Ord" }
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Ordem",
+        "en": "Order",
+        "es": "Orden",
+        "fr": "Ordre",
+        "it": "Ordine",
+        "de": "Reihenfolge"
+      },
+      "short_name": {
+        "pt": "Ordem",
+        "en": "Order",
+        "es": "Ord",
+        "fr": "Ord",
+        "it": "Ord",
+        "de": "Ord"
+      },
+      "description": {
+        "pt": "Ordem sequencial da aula.",
+        "en": "Sequential order of the class."
+      }
     },
     "Points": {
-      "attribute_kind": ["int"],
-      "name": { "pt": "Pontos", "en": "Points", "es": "Puntos", "fr": "Points", "it": "Punti", "de": "Punkte" },
-      "short_name": { "pt": "Pts", "en": "Pts", "es": "Pts", "fr": "Pts", "it": "Pts", "de": "Pts" }
+      "attribute_kind": [
+        "int"
+      ],
+      "name": {
+        "pt": "Pontos",
+        "en": "Points",
+        "es": "Puntos",
+        "fr": "Points",
+        "it": "Punti",
+        "de": "Punkte"
+      },
+      "short_name": {
+        "pt": "Pontos",
+        "en": "Points",
+        "es": "Pts",
+        "fr": "Pts",
+        "it": "Pts",
+        "de": "Pts"
+      },
+      "description": {
+        "pt": "Pontos atribuídos pela conclusão da aula.",
+        "en": "Points awarded upon completing the class."
+      }
     },
     "Summary": {
-      "attribute_kind": ["object"],
-      "name": { "pt": "Resumo", "en": "Summary", "es": "Resumen", "fr": "Résumé", "it": "Riepilogo", "de": "Zusammenfassung" },
-      "short_name": { "pt": "Resumo", "en": "Summary", "es": "Resumen", "fr": "Résumé", "it": "Riepilogo", "de": "Zusammenfassung" }
+      "attribute_kind": [
+        "object"
+      ],
+      "name": {
+        "pt": "Resumo",
+        "en": "Summary",
+        "es": "Resumen",
+        "fr": "Résumé",
+        "it": "Riepilogo",
+        "de": "Zusammenfassung"
+      },
+      "short_name": {
+        "pt": "Resumo",
+        "en": "Summary",
+        "es": "Resumen",
+        "fr": "Résumé",
+        "it": "Riepilogo",
+        "de": "Zusammenfassung"
+      },
+      "description": {
+        "pt": "Resumo localizado dos objetivos da aula.",
+        "en": "Localized summary of the class objectives."
+      }
     }
   },
   "options": {
@@ -2565,8 +8195,22 @@ export const INTERFACE_CLASS_ACTION_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "interface_class_action",
+  "title": {"pt":"Ação de Aula de Interface","en":"Interface Class Action"},
+  "_i18n_desc": {"pt":"Passos e ações guiadas associadas a cada aula de interface.","en":"Guided steps and actions associated with each interface class."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "Class": {
       "attribute_kind": [
         "association"
@@ -2579,7 +8223,14 @@ export const INTERFACE_CLASS_ACTION_JSON = {
         "it": "Classe",
         "de": "Klasse"
       },
-      "short_name": "Class",
+      "short_name": {
+        "pt": "Aula",
+        "en": "Class"
+      },
+      "description": {
+        "pt": "Aula de interface à qual a ação pertence.",
+        "en": "Interface class to which the action belongs."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
@@ -2607,12 +8258,16 @@ export const INTERFACE_CLASS_ACTION_JSON = {
         "de": "Kontext"
       },
       "short_name": {
-        "pt": "Ctx",
-        "en": "Ctx",
+        "pt": "Contexto",
+        "en": "Context",
         "es": "Ctx",
         "fr": "Ctx",
         "it": "Ctx",
         "de": "Ctx"
+      },
+      "description": {
+        "pt": "Contexto em que a ação deve ser executada.",
+        "en": "Context in which the action should be performed."
       }
     },
     "Guide": {
@@ -2634,6 +8289,10 @@ export const INTERFACE_CLASS_ACTION_JSON = {
         "fr": "Guide",
         "it": "Guida",
         "de": "Leitf."
+      },
+      "description": {
+        "pt": "Instruções guiadas para realizar a ação.",
+        "en": "Guided instructions to perform the action."
       }
     },
     "Order": {
@@ -2648,7 +8307,14 @@ export const INTERFACE_CLASS_ACTION_JSON = {
         "it": "Ordine",
         "de": "Reihenfolge"
       },
-      "short_name": "Ord"
+      "short_name": {
+        "pt": "Ordem",
+        "en": "Order"
+      },
+      "description": {
+        "pt": "Ordem sequencial da ação na aula.",
+        "en": "Sequential order of the action within the class."
+      }
     }
   },
   "options": {},
@@ -2803,37 +8469,136 @@ export const INTERFACE_CLASS_ACTION_USER_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "interface_class_action_user",
+  "title": {"pt":"Progresso de Ação por Utilizador","en":"User Interface Action Progress"},
+  "_i18n_desc": {"pt":"Registo de início e conclusão de ações de aula por utilizador.","en":"Record of start and completion of class actions per user."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "Username": {
-      "attribute_kind": ["string"],
-      "name": { "pt": "Utilizador", "en": "Username", "es": "Usuario", "fr": "Utilisateur", "it": "Utente", "de": "Benutzername" },
-      "short_name": "User"
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Utilizador",
+        "en": "Username",
+        "es": "Usuario",
+        "fr": "Utilisateur",
+        "it": "Utente",
+        "de": "Benutzername"
+      },
+      "short_name": {
+        "pt": "Utilizador",
+        "en": "User"
+      },
+      "description": {
+        "pt": "Nome do utilizador que realizou a ação.",
+        "en": "Username of the user who performed the action."
+      }
     },
     "Action": {
-      "attribute_kind": ["association"],
-      "name": { "pt": "Ação", "en": "Action", "es": "Acción", "fr": "Action", "it": "Azione", "de": "Aktion" },
-      "short_name": "Action",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Ação",
+        "en": "Action",
+        "es": "Acción",
+        "fr": "Action",
+        "it": "Azione",
+        "de": "Aktion"
+      },
+      "short_name": {
+        "pt": "Ação",
+        "en": "Action"
+      },
+      "description": {
+        "pt": "Ação de aula associada.",
+        "en": "Associated class action."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
-        "counterparts": [{"counterpart_entity": "interface_class_action", "counterpart_association_att": "Class"}]
+        "counterparts": [
+          {
+            "counterpart_entity": "interface_class_action",
+            "counterpart_association_att": "Class"
+          }
+        ]
       }
     },
     "StartDate": {
-      "attribute_kind": ["datetime"],
-      "name": { "pt": "Data Início", "en": "Start Date", "es": "Fecha Inicio", "fr": "Date Début", "it": "Data Inizio", "de": "Startdatum" },
-      "short_name": "Start"
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date",
+        "es": "Fecha Inicio",
+        "fr": "Date Début",
+        "it": "Data Inizio",
+        "de": "Startdatum"
+      },
+      "short_name": {
+        "pt": "Início",
+        "en": "Start"
+      },
+      "description": {
+        "pt": "Data e hora de início da ação.",
+        "en": "Start date and time of the action."
+      }
     },
     "Completed": {
-      "attribute_kind": ["boolean"],
-      "name": { "pt": "Concluída", "en": "Completed", "es": "Completada", "fr": "Terminée", "it": "Completata", "de": "Abgeschlossen" },
-      "short_name": "Done"
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Concluída",
+        "en": "Completed",
+        "es": "Completada",
+        "fr": "Terminée",
+        "it": "Completata",
+        "de": "Abgeschlossen"
+      },
+      "short_name": {
+        "pt": "Concluída",
+        "en": "Done"
+      },
+      "description": {
+        "pt": "Indica se a ação foi concluída.",
+        "en": "Indicates whether the action was completed."
+      }
     },
     "CompletedDate": {
-      "attribute_kind": ["datetime"],
-      "name": { "pt": "Data Conclusão", "en": "Completed Date", "es": "Fecha Conclusión", "fr": "Date Fin", "it": "Data Completamento", "de": "Abschlussdatum" },
-      "short_name": "End"
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Conclusão",
+        "en": "Completed Date",
+        "es": "Fecha Conclusión",
+        "fr": "Date Fin",
+        "it": "Data Completamento",
+        "de": "Abschlussdatum"
+      },
+      "short_name": {
+        "pt": "Conclusão",
+        "en": "End"
+      },
+      "description": {
+        "pt": "Data e hora de conclusão da ação.",
+        "en": "Completion date and time of the action."
+      }
     }
   },
   "options": {},
@@ -2856,38 +8621,139 @@ export const INTERFACE_CLASS_USER_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "interface_class_user",
+  "title": {"pt":"Progresso de Aula por Utilizador","en":"User Interface Class Progress"},
+  "_i18n_desc": {"pt":"Registo de início e conclusão de aulas de interface por utilizador.","en":"Record of start and completion of interface classes per user."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "Username": {
-      "attribute_kind": ["string"],
-      "name": { "pt": "Utilizador", "en": "Username", "es": "Usuario", "fr": "Utilisateur", "it": "Utente", "de": "Benutzername" },
-      "short_name": "User"
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Utilizador",
+        "en": "Username",
+        "es": "Usuario",
+        "fr": "Utilisateur",
+        "it": "Utente",
+        "de": "Benutzername"
+      },
+      "short_name": {
+        "pt": "Utilizador",
+        "en": "User"
+      },
+      "description": {
+        "pt": "Nome do utilizador que realizou a aula.",
+        "en": "Username of the user who took the class."
+      }
     },
     "Class": {
-      "attribute_kind": ["association"],
-      "name": { "pt": "Aula", "en": "Class", "es": "Clase", "fr": "Cours", "it": "Classe", "de": "Klasse" },
-      "short_name": "Class",
+      "attribute_kind": [
+        "association"
+      ],
+      "name": {
+        "pt": "Aula",
+        "en": "Class",
+        "es": "Clase",
+        "fr": "Cours",
+        "it": "Classe",
+        "de": "Klasse"
+      },
+      "short_name": {
+        "pt": "Aula",
+        "en": "Class"
+      },
+      "description": {
+        "pt": "Aula de interface associada.",
+        "en": "Associated interface class."
+      },
       "association": {
         "cardinality_min": 0,
         "cardinality_max": 1,
-        "counterparts": [{"counterpart_entity": "interface_class", "counterpart_association_att": "childs"}],
-        "counterpart_display_atts": ["Topic"]
+        "counterparts": [
+          {
+            "counterpart_entity": "interface_class",
+            "counterpart_association_att": "childs"
+          }
+        ],
+        "counterpart_display_atts": [
+          "Topic"
+        ]
       }
     },
     "StartDate": {
-      "attribute_kind": ["datetime"],
-      "name": { "pt": "Data Início", "en": "Start Date", "es": "Fecha Inicio", "fr": "Date Début", "it": "Data Inizio", "de": "Startdatum" },
-      "short_name": "Start"
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Início",
+        "en": "Start Date",
+        "es": "Fecha Inicio",
+        "fr": "Date Début",
+        "it": "Data Inizio",
+        "de": "Startdatum"
+      },
+      "short_name": {
+        "pt": "Início",
+        "en": "Start"
+      },
+      "description": {
+        "pt": "Data e hora de início da aula.",
+        "en": "Start date and time of the class."
+      }
     },
     "Completed": {
-      "attribute_kind": ["boolean"],
-      "name": { "pt": "Concluída", "en": "Completed", "es": "Completada", "fr": "Terminée", "it": "Completata", "de": "Abgeschlossen" },
-      "short_name": "Done"
+      "attribute_kind": [
+        "boolean"
+      ],
+      "name": {
+        "pt": "Concluída",
+        "en": "Completed",
+        "es": "Completada",
+        "fr": "Terminée",
+        "it": "Completata",
+        "de": "Abgeschlossen"
+      },
+      "short_name": {
+        "pt": "Concluída",
+        "en": "Done"
+      },
+      "description": {
+        "pt": "Indica se a aula foi concluída.",
+        "en": "Indicates whether the class was completed."
+      }
     },
     "CompletedDate": {
-      "attribute_kind": ["datetime"],
-      "name": { "pt": "Data Conclusão", "en": "Completed Date", "es": "Fecha Conclusión", "fr": "Date Fin", "it": "Data Completamento", "de": "Abschlussdatum" },
-      "short_name": "End"
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data de Conclusão",
+        "en": "Completed Date",
+        "es": "Fecha Conclusión",
+        "fr": "Date Fin",
+        "it": "Data Completamento",
+        "de": "Abschlussdatum"
+      },
+      "short_name": {
+        "pt": "Conclusão",
+        "en": "End"
+      },
+      "description": {
+        "pt": "Data e hora de conclusão da aula.",
+        "en": "Completion date and time of the class."
+      }
     }
   },
   "options": {},
@@ -2910,37 +8776,159 @@ export const FEEDBACK_JSON = {
   "pot": "relation",
   "guid": "",
   "name": "feedback",
+  "title": {"pt":"Feedback","en":"Feedback"},
+  "_i18n_desc": {"pt":"Mensagens de feedback submetidas pelos utilizadores com tipo, contexto e estado.","en":"Feedback messages submitted by users with type, context, and status."},
   "columns": {
-    "ID": "id",
+    "ID": {
+      "attribute_kind": [
+        "id"
+      ],
+      "name": {
+        "pt": "ID",
+        "en": "ID"
+      },
+      "description": {
+        "pt": "Identificador único do registo.",
+        "en": "Unique record identifier."
+      }
+    },
     "Username": {
-      "attribute_kind": ["string"],
-      "name": { "pt": "Utilizador", "en": "Username", "es": "Usuario", "fr": "Utilisateur", "it": "Utente", "de": "Benutzername" },
-      "short_name": "User"
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Utilizador",
+        "en": "Username",
+        "es": "Usuario",
+        "fr": "Utilisateur",
+        "it": "Utente",
+        "de": "Benutzername"
+      },
+      "short_name": {
+        "pt": "Utilizador",
+        "en": "User"
+      },
+      "description": {
+        "pt": "Utilizador que submeteu o feedback.",
+        "en": "User who submitted the feedback."
+      }
     },
     "DateTime": {
-      "attribute_kind": ["datetime"],
-      "name": { "pt": "Data/Hora", "en": "Date/Time", "es": "Fecha/Hora", "fr": "Date/Heure", "it": "Data/Ora", "de": "Datum/Uhrzeit" },
-      "short_name": "Date"
+      "attribute_kind": [
+        "datetime"
+      ],
+      "name": {
+        "pt": "Data/Hora",
+        "en": "Date/Time",
+        "es": "Fecha/Hora",
+        "fr": "Date/Heure",
+        "it": "Data/Ora",
+        "de": "Datum/Uhrzeit"
+      },
+      "short_name": {
+        "pt": "Data/Hora",
+        "en": "Date/Time"
+      },
+      "description": {
+        "pt": "Data e hora de submissão do feedback.",
+        "en": "Date and time the feedback was submitted."
+      }
     },
     "Content": {
-      "attribute_kind": ["textarea"],
-      "name": { "pt": "Conteúdo", "en": "Content", "es": "Contenido", "fr": "Contenu", "it": "Contenuto", "de": "Inhalt" },
-      "short_name": { "pt": "Conteúdo", "en": "Content", "es": "Contenido", "fr": "Contenu", "it": "Contenuto", "de": "Inhalt" }
+      "attribute_kind": [
+        "textarea"
+      ],
+      "name": {
+        "pt": "Conteúdo",
+        "en": "Content",
+        "es": "Contenido",
+        "fr": "Contenu",
+        "it": "Contenuto",
+        "de": "Inhalt"
+      },
+      "short_name": {
+        "pt": "Conteúdo",
+        "en": "Content",
+        "es": "Contenido",
+        "fr": "Contenu",
+        "it": "Contenuto",
+        "de": "Inhalt"
+      },
+      "description": {
+        "pt": "Texto detalhado do feedback submetido.",
+        "en": "Detailed text of the submitted feedback."
+      }
     },
     "Type": {
-      "attribute_kind": ["select"],
-      "name": { "pt": "Tipo", "en": "Type", "es": "Tipo", "fr": "Type", "it": "Tipo", "de": "Typ" },
-      "short_name": { "pt": "Tipo", "en": "Type", "es": "Tipo", "fr": "Type", "it": "Tipo", "de": "Typ" }
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Tipo",
+        "en": "Type",
+        "es": "Tipo",
+        "fr": "Type",
+        "it": "Tipo",
+        "de": "Typ"
+      },
+      "short_name": {
+        "pt": "Tipo",
+        "en": "Type",
+        "es": "Tipo",
+        "fr": "Type",
+        "it": "Tipo",
+        "de": "Typ"
+      },
+      "description": {
+        "pt": "Categoria do feedback (erro, sugestão, questão, etc.).",
+        "en": "Feedback category (bug, suggestion, question, etc.)."
+      }
     },
     "Context": {
-      "attribute_kind": ["string"],
-      "name": { "pt": "Contexto", "en": "Context", "es": "Contexto", "fr": "Contexte", "it": "Contesto", "de": "Kontext" },
-      "short_name": "Ctx"
+      "attribute_kind": [
+        "string"
+      ],
+      "name": {
+        "pt": "Contexto",
+        "en": "Context",
+        "es": "Contexto",
+        "fr": "Contexte",
+        "it": "Contesto",
+        "de": "Kontext"
+      },
+      "short_name": {
+        "pt": "Contexto",
+        "en": "Context"
+      },
+      "description": {
+        "pt": "Página ou funcionalidade de origem do feedback.",
+        "en": "Originating page or feature of the feedback."
+      }
     },
     "State": {
-      "attribute_kind": ["select"],
-      "name": { "pt": "Estado", "en": "State", "es": "Estado", "fr": "État", "it": "Stato", "de": "Status" },
-      "short_name": { "pt": "Estado", "en": "State", "es": "Estado", "fr": "État", "it": "Stato", "de": "Status" }
+      "attribute_kind": [
+        "select"
+      ],
+      "name": {
+        "pt": "Estado",
+        "en": "State",
+        "es": "Estado",
+        "fr": "État",
+        "it": "Stato",
+        "de": "Status"
+      },
+      "short_name": {
+        "pt": "Estado",
+        "en": "State",
+        "es": "Estado",
+        "fr": "État",
+        "it": "Stato",
+        "de": "Status"
+      },
+      "description": {
+        "pt": "Estado atual de tratamento do feedback.",
+        "en": "Current processing state of the feedback."
+      }
     }
   },
   "options": {
