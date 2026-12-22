@@ -174,7 +174,7 @@ export function recomputeRelation(st) {
   const relName = getRelationKey(st);
   const store = readStore();
   const entry = getEntry(store, relName);
-  const items = st.relation.items || [];
+  const items = st.relation._baseItems || st.relation.items || [];
 
   // First observation: install baseline = current items, so pre-existing
   // untouched data is NOT flagged as created.
@@ -398,7 +398,7 @@ function remapAssociationCellFk(cell, entityName, remapByOld) {
 function remapReciprocalForeignKeys(entityName, remapByOld) {
   for (const targetSt of relationsRegistry) {
     if (!targetSt || !targetSt.relation || !Array.isArray(targetSt.relation.items)) continue;
-    for (const row of targetSt.relation.items) {
+    for (const row of (targetSt.relation._baseItems || targetSt.relation.items)) {
       if (!Array.isArray(row)) continue;
       for (const cell of row) {
         remapAssociationCellFk(cell, entityName, remapByOld);
@@ -435,7 +435,7 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
     // either way the queued op should be removed so retries can converge.
     ackedCreateLocalIds.add(String(a.localId));
     if (a.status !== 'duplicate' && idColIdx >= 0 && a.serverId != null && a.serverId !== a.localId) {
-      for (const row of (st.relation.items || [])) {
+      for (const row of (st.relation._baseItems || st.relation.items || [])) {
         if (String(row[idColIdx]) === String(a.localId)) {
           row[idColIdx] = a.serverId;
           break;
@@ -491,7 +491,7 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
   });
 
   // Advance baseline to current state (using remapped ids).
-  entry.baseline.items = (st.relation.items || [])
+  entry.baseline.items = (st.relation._baseItems || st.relation.items || [])
     .map(row => rowToRecord(st, row))
     .filter(r => !isLocalId(r.id));
   entry.baseline.established = true;

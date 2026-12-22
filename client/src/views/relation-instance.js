@@ -29,7 +29,7 @@
     getSortCriteria, getUiState, initializeUiState, registerRelation, relationInstances,
     setCurrentHierarchyValue, setCurrentView, setFilteredIndices, setSortedIndices, state
   } from '../core/state.js';
-  import { restoreTemplatesForRelation } from '../core/templates.js';
+  import { refreshTemplateCommands, renderTemplateTopBar, restoreTemplatesForRelation } from '../core/templates.js';
   import { resolveGroupDynamicItems, resolveSingleItemMode } from '../core/utils.js';
   import { resolveRelOptionsNamedReferences } from '../data/schema.js';
   import { initFidSequenceFromRelation } from '../kinds/fid.js';
@@ -837,6 +837,7 @@ function initInstanceEventListeners(st) {
     if (avTrigger && avMenu) {
       avTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
+        refreshTemplateCommands(st);
         const isOpen = avMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
@@ -874,6 +875,7 @@ function initInstanceEventListeners(st) {
     if (saTrigger && saMenu) {
       saTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
+        refreshTemplateCommands(st);
         const isOpen = saMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
@@ -968,6 +970,7 @@ export function switchViewForInstance(st, view) {
     unmountSpreadsheet(st);
   }
   setCurrentView(st, view);
+  renderTemplateTopBar(st);
   const container = st.container;
   const mainPanel = container.querySelector(':scope > .relation-flex-wrapper > .relation-main-panel');
   const scope = mainPanel || container;

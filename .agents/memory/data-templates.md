@@ -5,9 +5,11 @@ description: How the per-relation data-template feature is wired — engine sema
 
 # Data templates
 
-Templates live on each relation as `rel.template_items[name]` (array of row arrays). Multiple
-named templates per relation are supported natively by that map. Entering "template mode"
-reference-swaps `rel.items` to point at `template_items[name]`; exiting swaps back.
+Keep example edits local to the owning instance, even when two mounted views share a relation name. Treat the global template name as a compatibility signal, not proof that a given view is editing examples.
+
+**Why:** The main state is a shallow mirror of a registered instance, and a separate nested view may share the same data. Swapping the registry's real rows can send examples to offline storage or sync.
+
+**How to apply:** Route row editors through the instance, but keep cross-relation writes, sync and offline storage on real records. Test with a second mounted instance and the active Cards view. See [visibility gating](template-visibility-gating.md) for menu rules.
 
 ## applyTemplate semantics (core/templates.js)
 When a template is applied into real `items`, each template row must be:
@@ -26,14 +28,6 @@ configured in the Structure view); an action only appears if its label is in tha
 action requires: (1) entry in `getOperationsMap()` in `ui/advanced-search.js`, (2) a handler branch
 there, (3) adding the label to `allAlwaysVisible` in `views/structure.js` so users can enable it.
 
-**show_templates is now wired (no longer a no-op):** `getEffectiveAlwaysVisibleOptions(relOptions)`
-in `relation-builder.js` appends the four template ops (`Template Manage/Enter/Exit/Apply`, listed in
-`TEMPLATE_ALWAYS_VISIBLE_OPS`) onto the configured list whenever `rel_options.show_templates` is true.
-Both actions-menu render paths call it. It is purely additive (never removes ops the user explicitly
-checked), so toggling "Ativar Templates" in Structure surfaces the full template toolset without
-editing the checklist. The Structure toggle applies via `reinitRelationFromStructure`, so the menu
-rebuilds immediately.
-
 ## Persistence (localStorage)
 Relations themselves are NOT persisted (in-memory only, rebuilt from demo/CDM/schema JSON on
 load), so templates need their own store. `template_items` is persisted to localStorage key
@@ -43,10 +37,6 @@ load), so templates need their own store. `template_items` is persisted to local
   zero templates drops out of the store.
 - `restoreTemplatesForRelation(rel)` is called in `initRelationInstance` (relation-builder.js,
   right after `template_items` is ensured) keyed by `rel.name`.
-- Persist hooks: enter/exit/delete/rename template fns + a guarded `if (isTemplateMode()) persistTemplates()`
-  in `renderTable` (captures inline row edits, since `items` is reference-swapped to the template
-  array in template mode) + a `beforeunload` safety net.
-
 ## RBAC
 Template management is a modeling concern, gated behind the relation's `update` permission via
 `checkPermission('relation', entityName, 'update', username)` (rbac.js is a pure leaf module, safe to

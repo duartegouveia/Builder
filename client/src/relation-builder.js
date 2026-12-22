@@ -862,6 +862,18 @@ setInheritanceDeps({
 });
 
 setTemplateDeps({
+  state, relationInstances,
+  resetRows(st) {
+    clearDetailPanel(st);
+    getSelectedRows(st).clear();
+    setHighlightedRow(st, null);
+    setCurrentPage(st, 1);
+    setCardsCurrentPage(st, 1);
+    clearDerivedCache(st);
+  },
+  saveRealRelation(rel) {
+    if (rel.name && all_entities[rel.name] === rel) scheduleSaveRelation(rel.name, rel);
+  },
   all_entities: all_entities,
   getNextNegativeId: getNextNegativeId,
   generateGuid: generateGuid,
@@ -869,7 +881,11 @@ setTemplateDeps({
   generateFid: generateFid,
   resolveColumnKind: resolveColumnKind,
   showToast: showToast,
-  renderTable: renderTable
+  renderTable(st) {
+    clearDerivedCache(st);
+    if (getCurrentView(st) === 'structure') renderStructure(st);
+    else renderActiveGrid(st);
+  }
 });
 
 // Safety net: flush template row edits to localStorage on unload, in case the user
@@ -1248,6 +1264,7 @@ function getNavigationBreadcrumbs(st) {
  * @param {object} [st=state] - Relation state
  */
 function updateJsonOutput(st = state) {
+  if (isTemplateMode(st)) return persistTemplates(st);
   updateTextarea(st);
   const name = st.relation && st.relation.name;
   if (name && all_entities[name]) {
@@ -1730,6 +1747,7 @@ setClusteringDeps({
 });
 
 setAdvancedSearchDeps({
+  renderActiveGrid,
   all_entities: all_entities,
   t: function(k) { return (window.t || function(x) { return x; })(k); },
   tf: function(k, p) { return (window.tf || function(x) { return x; })(k, p); },

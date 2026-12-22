@@ -20,6 +20,7 @@ import {
   getPageSize,
   setCurrentPage
 } from '../core/state.js';
+import { isTemplateMode, persistTemplates } from '../core/templates.js';
 import { getHierarchyParentId } from '../core/hierarchy.js';
 import {
   findRowIndexById,
@@ -75,6 +76,7 @@ import { initConditionalRules, applyConditionalVisibility } from '../core/condit
  * @returns {Array} Output of `collectDatapotAttributes`.
  */
 function injectDatapotUi(container, st) {
+  if (isTemplateMode(st)) return [];
   if (!container) return [];
   if (container.querySelector('.datapot-shared-panel')) {
     return collectDatapotAttributes(st);
@@ -1228,6 +1230,7 @@ function updateJsonOutput(st) {
 
 /** @function outputRelationState @description Outputs the full relation state (triggers persistence/event). */
 function outputRelationState(st) {
+  if (isTemplateMode(st)) return persistTemplates(st);
   if (_deps.outputRelationState) _deps.outputRelationState(st);
 }
 
@@ -1419,7 +1422,7 @@ export function handleRowOperation(st, rowIdx, action) {
         // Accumulate each cascade's restore payload so "Undo" can bring the parents back.
         let cascadeDeleted = 0;
         const cascadeRestoreData = [];
-        if (isaInstanceIds.length && _deps.cascadeDelete) {
+        if (!isTemplateMode(st) && isaInstanceIds.length && _deps.cascadeDelete) {
           isaInstanceIds.forEach(iid => {
             const res = _deps.cascadeDelete(st, iid, st.relation.name, 'delete');
             if (res && res.deleted > 0) cascadeDeleted += res.deleted;
@@ -1715,7 +1718,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
     const resolved = resolveLookupPath(st, rowIdx >= 0 ? rowIdx : 0, lookupCfg.path);
     const resolvedType = resolved.targetType || 'string';
     const resolvedValue = resolved.value;
-    const lookupEditable = lookupCfg.editable === true;
+    const lookupEditable = !isTemplateMode(st) && lookupCfg.editable === true;
     const lookupEffectiveMode = (!lookupEditable || effectiveMode === 'view') ? 'view' : effectiveMode;
 
     if (resolvedType === 'relation') {
@@ -4685,7 +4688,7 @@ export function showRowDeleteDialog(st, rowIdx) {
 function getIsADeleteInfo(st, row) {
   if (!st || !st.rel_options || !st.rel_options.show_is_a) return null;
   const countLinked = _deps.countLinkedTypeRows || _deps.countLinkedAncestorRows;
-  if (!countLinked || !_deps.cascadeDelete) return null;
+  if (isTemplateMode(st) || !countLinked || !_deps.cascadeDelete) return null;
   const cols = st.relation && st.relation.columns;
   if (!cols) return null;
   const iiIdx = Object.keys(cols).indexOf('_instance_id');
@@ -5198,11 +5201,12 @@ export function startAnchoredInsert(st, opts = {}) {
  * @param {Object|null} [anchorOptions=null] - Optional anchored insert descriptor `{ anchorId, anchorRow, side, anchorLabel, sortChoice }`
  */
 export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null) {
+  const editingRelation = st.relation;
   closeAllMenus();
 
   const activeAnchor = anchorOptions ? { ...anchorOptions, fallbackPosition: null } : null;
 
-  if (st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
+  if (!isTemplateMode(st) && st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
     const _isaChain = _deps.getIsAChain(st.relation.name);
     if (_isaChain && _isaChain.length > 0) {
       _deps.ensureInstanceColumns(st, st.relation.name);
@@ -5428,6 +5432,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
     
     /** @function saveRecord @description Collects form data, validates, re-resolves anchor if anchored (preserving draft on missing anchor), cleans multi-kind values, stamps audit fields, appends the new row, places it in manual order, clears derived cache, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
     const saveRecord = (onMissingAnchorResolved = null) => {
+      if (editingRelation !== st.relation) return false;
       const tamperedDerived = st.columnNames.some((_, colIdx) => {
         if (!isDerivedField(st, colIdx)) return false;
         const inp = container.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
@@ -5538,7 +5543,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
       const orderSnapshot = activeAnchor ? captureManualOrderSnapshot(st) : null;
       const prevSortCriteria = activeAnchor ? JSON.parse(JSON.stringify(getSortCriteria(st) || [])) : null;
 
-      if (st.rel_options && st.rel_options.show_is_a && _deps.cascadeUpCreate && _deps.getIsAChain) {
+      if (!isTemplateMode(st) && st.rel_options && st.rel_options.show_is_a && _deps.cascadeUpCreate && _deps.getIsAChain) {
         const _isaChain = _deps.getIsAChain(st.relation.name);
         if (_isaChain && _isaChain.length > 0) {
           const _res = _deps.cascadeUpCreate(st, newRow, st.relation.name);
@@ -5593,7 +5598,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
                 const myRowId = String(newRow[0]);
                 assocData.items.forEach(assocItem => {
                   const counterpartId = assocItem[2];
-                  syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'add', counterpartAttName);
+                  if (!isTemplateMode(st)) syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'add', counterpartAttName);
                 });
               }
             }
@@ -6906,9 +6911,10 @@ export function showRowPrintDialog(st, rowIdx) {
  * @param {number} rowIdx - Index of the row to edit
  */
 export function showRowEditDialog(st, rowIdx) {
+  const editingRelation = st.relation;
   closeAllMenus();
 
-  if (st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
+  if (!isTemplateMode(st) && st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
     const _isaChain = _deps.getIsAChain(st.relation.name);
     if (_isaChain && _isaChain.length > 0) {
       _deps.ensureInstanceColumns(st, st.relation.name);
@@ -6933,7 +6939,7 @@ export function showRowEditDialog(st, rowIdx) {
     });
 
     let _isaPanel = null;
-    if (st.rel_options && st.rel_options.show_is_a && _deps.buildIsAEditPanel) {
+    if (!isTemplateMode(st) && st.rel_options && st.rel_options.show_is_a && _deps.buildIsAEditPanel) {
       _isaPanel = _deps.buildIsAEditPanel(st, rowIdx);
       if (_isaPanel) container.appendChild(_isaPanel);
     }
@@ -6945,6 +6951,7 @@ export function showRowEditDialog(st, rowIdx) {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
       if (footer) {
         footer.querySelector('.save-record')?.addEventListener('click', () => {
+          if (editingRelation !== st.relation) return;
           let targetRowIdx = rowIdx;
           if (rowId !== null) {
             targetRowIdx = st.relation.items.findIndex(r => r[idColIdx] === rowId);
@@ -6979,7 +6986,7 @@ export function showRowEditDialog(st, rowIdx) {
             if (isMultiBehavior(type, colAtt)) return;
             if (type === 'lookup' && isLookupAtt(colAtt)) {
               const lookupCfg = getLookupConfig(colAtt);
-              if (!lookupCfg.editable) return;
+              if (isTemplateMode(st) || !lookupCfg.editable) return;
               const input = container.querySelector(`[data-col="${colIdx}"]`);
               if (!input) return;
               const resolved = resolveLookupPath(st, targetRowIdx, lookupCfg.path);

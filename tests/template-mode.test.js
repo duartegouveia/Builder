@@ -320,3 +320,19 @@ test('setActiveItems: writes real items in normal mode, template array in templa
   assert.equal(rel.template_items.T, newTpl, 'template mode → wrote the template array');
   assert.equal(rel.items, newReal, 'real items untouched while writing template array');
 });
+
+test('RBTEST_modelo isolates compound values and never captures another relation during refresh', () => {
+  const original = [[{ nested: [{ value: 'real' }] }]];
+  const a = { name: 'A', items: original, template_items: { RBTEST_modelo: [original[0]] } };
+  const b = { name: 'B', items: [['other']] };
+  reset({ A: a, B: b });
+  const st = { relation: a };
+  enterTemplateMode(st, 'RBTEST_modelo');
+  syncItemsForMode({ relation: b });
+  assert.deepEqual(b, { name: 'B', items: [['other']] });
+  assert.equal(isTemplateMode({ relation: b }), false);
+  a.items[0][0].nested[0].value = 'example';
+  exitTemplateMode(st);
+  assert.equal(a.items[0][0].nested[0].value, 'real');
+  assert.equal(a.template_items.RBTEST_modelo[0][0].nested[0].value, 'example');
+});

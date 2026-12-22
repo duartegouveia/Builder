@@ -1,3 +1,4 @@
+import { isTemplateMode } from '../core/templates.js';
 import { CALENDAR_DEFINITIONS, gregorianToJDN, jdnToGregorian, weekdayFromJDN, calendarToJDN, jdnToCalendar, getCalendarUnitRange } from '../calendar-engine.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, getNextAssociationId, getAssociationForeignKey, getAssociationEntity } from '../core/associations.js';
 import { getPointerConfig } from '../core/pointers.js';
@@ -1488,7 +1489,7 @@ export function addAssociationBidirectional(rowIdx, colIdx, counterpartName, cou
 
   const isUnsavedRow = !st.relation.items.includes(row);
   if (!isUnsavedRow) {
-    syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'add', counterpartAttName);
+    if (!isTemplateMode(st)) syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'add', counterpartAttName);
     logOperation(st, {
       op: 'association_add',
       id: myRowId,
@@ -1540,7 +1541,7 @@ export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st, rowRef
 
   assocRelation.items.splice(assocItemIdx, 1);
 
-  syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'remove', counterpartAttName);
+  if (!isTemplateMode(st)) syncCounterpartAssociation(counterpartName, counterpartId, myEntityName, myRowId, 'remove', counterpartAttName);
 
   logOperation(st, {
     op: 'association_remove',
@@ -1560,6 +1561,7 @@ export function removeAssociationRecord(rowIdx, colIdx, assocItemIdx, st, rowRef
  * spreadsheet transaction and owns the single operation-log entry.
  */
 export function syncAssociationDraftChanges(st, rowIdx, colIdx, oldValue, newValue) {
+  if (isTemplateMode(st)) return;
   const att = getAtt(st, colIdx);
   const config = getAssociationConfig(att);
   const counterpartFor = (entity) => {
@@ -1960,7 +1962,7 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
   // Unsaved rows (new-record creation) have no real id yet, so their
   // counterparts can't be synced and ops can't be logged against a server id.
   // Mirror addAssociationBidirectional: skip those side effects until save.
-  const isUnsavedRow = !parentSt.relation.items.includes(parentRow);
+  const isUnsavedRow = isTemplateMode(parentSt) || !parentSt.relation.items.includes(parentRow);
 
   const newSet = new Set(newSelectedIds.map(String));
   const oldItems = assocRelation.items.filter(row => getAssociationEntity(row, assocRelation) === counterpartName);

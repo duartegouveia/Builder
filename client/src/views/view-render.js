@@ -15,6 +15,7 @@
  * injection block keeps working untouched.
  */
 
+import { refreshTemplateCommands, renderTemplateTopBar } from '../core/templates.js';
 import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/constants.js';
 import { state, relationInstances, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
@@ -182,7 +183,8 @@ export function renderViewTabs() {
     if (avTrigger && avMenu) {
       avTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isOpen = avMenu.classList.contains('open');
+        refreshTemplateCommands(state);
+          const isOpen = avMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
           const rect = avTrigger.getBoundingClientRect();
@@ -226,7 +228,8 @@ export function renderViewTabs() {
     if (saTrigger && saMenu) {
       saTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isOpen = saMenu.classList.contains('open');
+        refreshTemplateCommands(state);
+          const isOpen = saMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
           const rect = saTrigger.getBoundingClientRect();
@@ -317,6 +320,7 @@ export function switchView(viewName) {
     unmountSpreadsheet(active);
   }
   setCurrentView(state, viewName);
+  renderTemplateTopBar(state);
   
   // Update tab states (scoped to main panel, skipping nested relations)
   elAllMain('.view-tab').forEach(tab => {

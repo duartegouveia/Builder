@@ -10,7 +10,7 @@ import {
   isFieldRefResolvable
 } from './field-tree-selector.js';
 import { createDistributionRowsEditor } from './distribution-rows.js';
-import { exitTemplateMode as canonicalExitTemplateMode } from '../core/templates.js';
+import { exitTemplateMode as canonicalExitTemplateMode, templateActionDisabled, getTemplateNamesAcrossAllEntities } from '../core/templates.js';
 import { setCardsCurrentPage } from '../core/state.js';
 
 let _deps = {};
@@ -163,8 +163,12 @@ function openNestedRelationDialog(relationData) { if (_deps.openNestedRelationDi
 function showTemplateEnterDialog(st) { if (_deps.showTemplateEnterDialog) _deps.showTemplateEnterDialog(st); }
 /** Opens the template-apply dialog for `st`. */
 function showTemplateApplyDialog(st) { if (_deps.showTemplateApplyDialog) _deps.showTemplateApplyDialog(st); }
-/** @returns {boolean} Whether template mode is currently active. */
-function isTemplateModeActive() { return _deps.isTemplateMode ? _deps.isTemplateMode() : false; }
+/** Apply the same availability checks when rendering and dispatching commands. */
+function templateBlocked(st, action) {
+  if (!action?.startsWith('template-')) return false;
+  if (action !== 'template-exit' && _deps.canManageTemplates && !_deps.canManageTemplates(st)) return true;
+  return templateActionDisabled(st, action);
+}
 /** @returns {Array} Active items array (template items or relation items) for `st`. */
 function getActiveItemsForSt(st) { return _deps.getActiveItems ? _deps.getActiveItems(st) : (st.relation ? st.relation.items : []); }
 /** @returns {Array<Array>} Array of generated demo data rows for `st`. */
@@ -2821,8 +2825,10 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
     .filter(opt => opsMap[opt])
     .map(opt => {
       const op = opsMap[opt];
-      const disabled = maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
-      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-av-${op.value}"${disabled}>${op.icon} ${op.label}</button>`;
+      const label = op.value === 'template-enter' && !getTemplateNamesAcrossAllEntities(st).length
+        ? t('relation.template.create_new') : op.label;
+      const disabled = templateBlocked(st, op.value) || maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
+      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-av-${op.value}"${disabled}>${op.icon} ${label}</button>`;
     })
     .join('\n      ');
   
@@ -2843,8 +2849,10 @@ export function buildSuperadminOptionsHtml(options, st) {
     .filter(opt => opsMap[opt])
     .map(opt => {
       const op = opsMap[opt];
-      const disabled = maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
-      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-sa-${op.value}"${disabled}>${op.icon} ${op.label}</button>`;
+      const label = op.value === 'template-enter' && !getTemplateNamesAcrossAllEntities(st).length
+        ? t('relation.template.create_new') : op.label;
+      const disabled = templateBlocked(st, op.value) || maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
+      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-sa-${op.value}"${disabled}>${op.icon} ${label}</button>`;
     })
     .join('\n      ');
   
@@ -2880,6 +2888,12 @@ export function buildSuperadminOptionsHtml(options, st) {
  *   which is an O(n²) operation on large datasets. A Set-based approach would be faster.
  */
 export function handleAlwaysVisibleAction(st, action) {
+  if (templateBlocked(st, action)) return;
+  if (action?.startsWith('template-') && Array.isArray(st.rel_options?.general_always_visible_options)) {
+    const configured = [...st.rel_options.general_always_visible_options, ...(st.rel_options.general_superadmin_options || [])];
+    const operations = getOperationsMap();
+    if (!configured.some(label => operations[label]?.value === action)) return;
+  }
   const highlightedRow = getHighlightedRow(st);
   const rowIdx = highlightedRow !== null ? highlightedRow : 0;
   
@@ -3046,7 +3060,7 @@ export function handleAlwaysVisibleAction(st, action) {
   if (action === 'template-exit') {
     const doExit = _deps.exitTemplateMode || canonicalExitTemplateMode;
     doExit(st);
-    renderTable(st);
+    (_deps.renderActiveGrid || renderTable)(st);
     showToast(t('relation.template.exit_mode'), 'info');
     return;
   }

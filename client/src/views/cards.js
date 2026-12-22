@@ -31,6 +31,7 @@
  *   are not explicitly skipped here (handled upstream by table logic)
  */
 
+import { isTemplateMode, persistTemplates, renderTemplateTopBar } from '../core/templates.js';
 import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSortedIndices,
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
@@ -298,6 +299,10 @@ export function resolveCardTitleColumn(st) {
 }
 
 export function renderCardsView(st = state) {
+  if (isTemplateMode(st)) {
+    persistTemplates(st);
+    renderTemplateTopBar(st);
+  }
   if (!st.relation) return;
   
   const wrapper = st.container ? st.container.querySelector('.cards-view-wrapper') : el('.cards-view-wrapper');

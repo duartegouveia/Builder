@@ -102,7 +102,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   // Persist template row edits: in template mode `st.relation.items` is reference-
   // swapped to point at the active template's row array, so any add/edit/delete that
   // triggers a re-render is captured here and survives a reload.
-  if (isTemplateMode()) persistTemplates();
+  if (isTemplateMode(st)) persistTemplates();
 
   // Update group-by panel
   renderGroupByPanel(st);
@@ -122,7 +122,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   if (!container) return;
   container.innerHTML = '';
 
-  if (isTemplateMode()) {
+  if (isTemplateMode(st)) {
     renderTemplateTopBar(st);
   }
   
