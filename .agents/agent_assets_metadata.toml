@@ -6,69 +6,81 @@ id = "IopGWepHfxlTBL-D1pQTF"
 uri = "file://.local/lesson-proposal.md"
 type = "text"
 title = "Proposta de Reestruturação das Aulas (pontos atualizados)"
+logical_id = "d234ad8c-7451-4506-9873-c4f23903716c"
 
 [[outputs]]
 id = "FrZXc3H0N0YccwyzGz1Ca"
 uri = "file://qa-output/text/report.md"
 type = "text"
 title = "Relatório QA — tipo text"
+logical_id = "1fd752db-7413-4307-865a-638609dc6d4f"
 
 [[outputs]]
 id = "u0OkS9VOER3tJfjxeJxZH"
 uri = "file://qa-output/text/screenshots/001-table-view-initial.jpg"
 type = "image"
 title = "01 — Vista Tabela"
+logical_id = "919d59bb-7b85-4714-b823-6a46fe9a403f"
 
 [[outputs]]
 id = "Bfm1ezdZKqjjRzhisvMvf"
 uri = "file://qa-output/text/screenshots/002-cards-view.jpg"
 type = "image"
 title = "02 — Vista Cartões"
+logical_id = "4bdaad9c-8be5-4f67-ab94-a81aab5c3bb8"
 
 [[outputs]]
 id = "A_4kJJt1dGENJNFFG1ran"
 uri = "file://qa-output/text/screenshots/003-agenda-view.jpg"
 type = "image"
 title = "03 — Vista Agenda"
+logical_id = "563c4614-a85b-49fd-99dd-74665a14b6e9"
 
 [[outputs]]
 id = "z80M-0Vbh61UVMjRYImQe"
 uri = "file://qa-output/text/screenshots/004-pivot-view.jpg"
 type = "image"
 title = "04 — Vista Pivot"
+logical_id = "9ff5dfcd-ddb9-4b59-9a03-7f05579d36fd"
 
 [[outputs]]
 id = "qVpxBdjW21i2yUYaArfDT"
 uri = "file://qa-output/text/screenshots/005-analysis-view.jpg"
 type = "image"
 title = "05 — Vista Análise"
+logical_id = "51f592ea-8dcb-44a4-8935-c5092c2de2b0"
 
 [[outputs]]
 id = "zmCzmL2nxLW_KUNaZHok5"
 uri = "file://qa-output/text/screenshots/006-ai-view.jpg"
 type = "image"
 title = "06 — Vista IA"
+logical_id = "23609ffe-f344-4b8f-a865-082d6cb6ff5b"
 
 [[outputs]]
 id = "6VYt3rIWCshdFRmY2HSYs"
 uri = "file://qa-output/text/screenshots/007-saved-view.jpg"
 type = "image"
 title = "07 — Vista Guardadas"
+logical_id = "a6351368-781c-4b2d-b561-3f143e7f1dec"
 
 [[outputs]]
 id = "iElU7SrrD9YrnoZCSo_Vq"
 uri = "file://qa-output/text/screenshots/008-structure-view.jpg"
 type = "image"
 title = "08 — Vista Estrutura"
+logical_id = "3cd1d842-4f15-43db-a069-9df9dad53a46"
 
 [[outputs]]
 id = "frLiGYBEZ4JXMXLiWdjqi"
 uri = "file://qa-output/text/screenshots/098-estrutura-tab-empty.jpeg"
 type = "image"
 title = "Bug — Estrutura inicialmente vazia"
+logical_id = "0a367364-a5fe-412a-a01b-cdf95be76f7f"
 
 [[outputs]]
 id = "7YCYgIksJN25SwWse3mzi"
 uri = "file://qa-output/text/screenshots/099-runtime-error-demo-data.jpeg"
 type = "image"
 title = "Bug — Crash em Generate Demo Data"
+logical_id = "765c5e87-9265-4854-ae45-86b92ead8c38"
