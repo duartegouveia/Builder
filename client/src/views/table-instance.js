@@ -475,6 +475,8 @@ function showRowMenuForInstance(st, rowIdx, x, y) {
     'Edit': { action: 'edit-row', icon: '✏️', label: t('relation.lineops.edit') },
     'Copy': { action: 'copy-row', icon: '📋', label: t('relation.lineops.copy') },
     'New': { action: 'new-row', icon: '➕', label: t('relation.lineops.new') },
+    'Insert Above': { action: 'insert-above', icon: '⬆️', label: t('relation.lineops.insert_above') },
+    'Insert Below': { action: 'insert-below', icon: '⬇️', label: t('relation.lineops.insert_below') },
     'New Fast': { action: 'new-fast-row', icon: '⚡', label: t('relation.lineops.new_fast') },
     'Delete': { action: 'delete-row', icon: '🗑️', label: t('relation.lineops.delete') },
     'Paper Form': { action: 'paper-form-row', icon: '📄', label: t('relation.lineops.paper_form') },
@@ -482,8 +484,16 @@ function showRowMenuForInstance(st, rowIdx, x, y) {
   };
   
   const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+  const effectiveLineOptions = [];
+  for (const opt of lineOptions) {
+    effectiveLineOptions.push(opt);
+    if (opt === 'New') {
+      if (!lineOptions.includes('Insert Above')) effectiveLineOptions.push('Insert Above');
+      if (!lineOptions.includes('Insert Below')) effectiveLineOptions.push('Insert Below');
+    }
+  }
   
-  const lineButtonsHtml = lineOptions
+  const lineButtonsHtml = effectiveLineOptions
     .filter(opt => lineOperationsMap[opt])
     .map(opt => {
       const op = lineOperationsMap[opt];

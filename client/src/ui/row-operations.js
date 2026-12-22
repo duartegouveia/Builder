@@ -1,4 +1,34 @@
-import { state, relationInstances, unregisterRelation, getSelectedRows, setFilteredIndices, setSortedIndices, getFilteredIndices } from '../core/state.js';
+import {
+  state,
+  relationInstances,
+  unregisterRelation,
+  getSelectedRows,
+  setFilteredIndices,
+  setSortedIndices,
+  getFilteredIndices,
+  getSortedIndices,
+  getSortCriteria,
+  setSortCriteria,
+  getFilters,
+  setFilters,
+  getQuickSearchText,
+  setQuickSearchText,
+  getGroupBySelectedValues,
+  setGroupBySelectedValues,
+  getCurrentHierarchyValue,
+  setHighlightedRow,
+  getPageSize,
+  setCurrentPage
+} from '../core/state.js';
+import { getHierarchyParentId } from '../core/hierarchy.js';
+import {
+  findRowIndexById,
+  placeRowInManualOrder,
+  captureManualOrderSnapshot,
+  restoreManualOrderSnapshot,
+  describeAnchorRow,
+  sortIndicesByManualOrder
+} from '../core/manual-order.js';
 import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE, isAttributeRecommended } from '../core/constants.js';
 import { isContainerKind } from '../core/kind-registry.js';
 import { getActiveKind } from '../core/column-introspection.js';
@@ -248,9 +278,9 @@ function renderTable(st) {
   if (_deps.renderTable) _deps.renderTable(st);
 }
 
-/** @function showToast @description Displays a toast notification with message and type (success/error/warning). */
-function showToast(msg, type) {
-  if (_deps.showToast) _deps.showToast(msg, type);
+/** @function showToast @description Displays a toast notification with message, type, optional duration and action options. */
+function showToast(msg, type, duration, options) {
+  if (_deps.showToast) _deps.showToast(msg, type, duration, options);
 }
 
 /**
@@ -1261,6 +1291,8 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
     'Edit': { action: 'edit-row', icon: '✏️', label: t('relation.lineops.edit') },
     'Copy': { action: 'copy-row', icon: '📋', label: t('relation.lineops.copy') },
     'New': { action: 'new-row', icon: '➕', label: t('relation.lineops.new') },
+    'Insert Above': { action: 'insert-above', icon: '⬆️', label: t('relation.lineops.insert_above') },
+    'Insert Below': { action: 'insert-below', icon: '⬇️', label: t('relation.lineops.insert_below') },
     'New Fast': { action: 'new-fast-row', icon: '⚡', label: t('relation.lineops.new_fast') },
     'Delete': { action: 'delete-row', icon: '🗑️', label: t('relation.lineops.delete') },
     'Paper Form': { action: 'paper-form-row', icon: '📄', label: t('relation.lineops.paper_form') },
@@ -1268,8 +1300,16 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
   };
   
   const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+  const effectiveLineOptions = [];
+  for (const opt of lineOptions) {
+    effectiveLineOptions.push(opt);
+    if (opt === 'New') {
+      if (!lineOptions.includes('Insert Above')) effectiveLineOptions.push('Insert Above');
+      if (!lineOptions.includes('Insert Below')) effectiveLineOptions.push('Insert Below');
+    }
+  }
   
-  const lineButtonsHtml = lineOptions
+  const lineButtonsHtml = effectiveLineOptions
     .filter(opt => lineOperationsMap[opt])
     .map(opt => {
       const op = lineOperationsMap[opt];
@@ -1345,6 +1385,18 @@ export function handleRowOperation(st, rowIdx, action) {
     case 'new-row':
       showRowNewDialog(st, -1, 'new');
       break;
+    case 'insert-above':
+    case 'insert-below': {
+      const anchorRow = st.relation && Array.isArray(st.relation.items) ? st.relation.items[rowIdx] : null;
+      const anchorId = anchorRow ? getRowId(st, anchorRow) : null;
+      startAnchoredInsert(st, {
+        anchorId,
+        anchorRow,
+        side: action === 'insert-above' ? 'above' : 'below',
+        mode: 'new'
+      });
+      break;
+    }
     case 'delete-row':
       showRowDeleteDialog(st, rowIdx);
       break;
@@ -4920,21 +4972,235 @@ function buildVirtualSegmentChoicePanel(st, container) {
 }
 
 /**
+ * @function showAnchoredSortChoiceDialog
+ * @description Shown when the user triggers Insert Above / Insert Below while
+ * value sorting is active. Never clears sorting silently — offers an explicit
+ * choice to switch to manual order on save, create while keeping the active
+ * value sort, or cancel.
+ */
+function showAnchoredSortChoiceDialog(st, opts) {
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  overlay.style.zIndex = '100002';
+  overlay.dataset.testid = 'anchor-sort-choice-dialog';
+
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+  dialog.style.maxWidth = '480px';
+  dialog.innerHTML = `
+    <h3 style="margin:0 0 8px 0;">${escapeHtml(t('relation.rowops.sort_active_title'))}</h3>
+    <p class="confirm-dialog-message" style="margin:0 0 14px 0;">${escapeHtml(t('relation.rowops.sort_active_msg'))}</p>
+    <div class="confirm-dialog-buttons" style="display:flex;flex-direction:column;gap:8px;align-items:stretch;">
+      <button type="button" class="btn btn-primary" data-choice="switch-manual" data-testid="button-anchor-switch-manual">${escapeHtml(t('relation.rowops.switch_to_manual_order'))}</button>
+      <button type="button" class="btn btn-outline" data-choice="keep-sort" data-testid="button-anchor-keep-sort">${escapeHtml(t('relation.rowops.keep_active_sort'))}</button>
+      <button type="button" class="btn btn-outline" data-choice="cancel" data-testid="button-anchor-sort-cancel">${escapeHtml(t('relation.common.cancel'))}</button>
+    </div>
+  `;
+
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  dialog.querySelector('[data-choice="cancel"]').addEventListener('click', close);
+  dialog.querySelector('[data-choice="switch-manual"]').addEventListener('click', () => {
+    close();
+    showRowNewDialog(st, -1, opts.mode || 'new', {
+      anchorId: opts.anchorId,
+      anchorRow: opts.anchorRow,
+      side: opts.side,
+      anchorLabel: opts.anchorLabel,
+      sortChoice: 'switch-manual'
+    });
+  });
+  dialog.querySelector('[data-choice="keep-sort"]').addEventListener('click', () => {
+    close();
+    showRowNewDialog(st, -1, opts.mode || 'new', {
+      anchorId: opts.anchorId,
+      anchorRow: opts.anchorRow,
+      side: opts.side,
+      anchorLabel: opts.anchorLabel,
+      sortChoice: 'keep-sort'
+    });
+  });
+}
+
+/**
+ * @function showAnchorMissingDialog
+ * @description Shown at save time if the anchor row disappeared while the user
+ * was filling out the New form. Keeps the New dialog and user draft intact and
+ * asks the user to choose a new position (start, end, another existing row) or
+ * go back to the draft.
+ */
+function showAnchorMissingDialog(st, activeAnchor, onPick) {
+  const existing = document.querySelector('[data-testid="anchor-missing-prompt"]');
+  if (existing) existing.remove();
+
+  const items = (st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
+  const orderedIndices = items.map((_, i) => i);
+  sortIndicesByManualOrder(st, orderedIndices);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  overlay.style.zIndex = '100003';
+  overlay.dataset.testid = 'anchor-missing-prompt';
+
+  const rowOptionsHtml = orderedIndices.map((idx) => {
+    const row = items[idx];
+    const id = getRowId(st, row);
+    const label = describeAnchorRow(st, row) || ('#' + (idx + 1));
+    const val = id !== null && id !== undefined ? String(id) : String(idx);
+    return `<option value="${escapeHtml(val)}" data-row-idx="${idx}">${escapeHtml(label)}</option>`;
+  }).join('');
+
+  const pickAnotherHtml = orderedIndices.length > 0 ? `
+    <div style="margin:10px 0;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:6px;display:flex;flex-direction:column;gap:6px;">
+      <label style="font-size:12px;font-weight:600;">${escapeHtml(t('relation.rowops.place_near_row'))}</label>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select class="anchor-replacement-side" data-testid="select-anchor-replacement-side" style="flex:0 0 auto;">
+          <option value="above" ${activeAnchor && activeAnchor.side === 'above' ? 'selected' : ''}>${escapeHtml(t('relation.lineops.insert_above'))}</option>
+          <option value="below" ${!activeAnchor || activeAnchor.side !== 'above' ? 'selected' : ''}>${escapeHtml(t('relation.lineops.insert_below'))}</option>
+        </select>
+        <select class="anchor-replacement-row" data-testid="select-anchor-replacement" style="flex:1 1 auto;">
+          ${rowOptionsHtml}
+        </select>
+        <button type="button" class="btn btn-primary" data-action="apply-replacement" data-testid="button-anchor-pos-apply">${escapeHtml(t('relation.common.save'))}</button>
+      </div>
+    </div>
+  ` : '';
+
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+  dialog.style.maxWidth = '500px';
+  dialog.innerHTML = `
+    <h3 style="margin:0 0 8px 0;">${escapeHtml(t('relation.rowops.anchor_missing_title'))}</h3>
+    <p class="confirm-dialog-message" style="margin:0 0 12px 0;">${escapeHtml(t('relation.rowops.anchor_missing_msg'))}</p>
+    ${pickAnotherHtml}
+    <div class="confirm-dialog-buttons" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline" data-action="cancel" data-testid="button-anchor-pos-cancel">${escapeHtml(t('relation.rowops.back_to_draft'))}</button>
+      <button type="button" class="btn btn-outline" data-action="start" data-testid="button-anchor-pos-start">${escapeHtml(t('relation.rowops.place_at_start'))}</button>
+      <button type="button" class="btn btn-primary" data-action="end" data-testid="button-anchor-pos-end">${escapeHtml(t('relation.rowops.place_at_end'))}</button>
+    </div>
+  `;
+
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  dialog.querySelector('[data-action="cancel"]').addEventListener('click', close);
+  dialog.querySelector('[data-action="start"]').addEventListener('click', () => {
+    close();
+    onPick({ fallbackPosition: 'start' });
+  });
+  dialog.querySelector('[data-action="end"]').addEventListener('click', () => {
+    close();
+    onPick({ fallbackPosition: 'end' });
+  });
+  const applyBtn = dialog.querySelector('[data-action="apply-replacement"]');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const selRow = dialog.querySelector('.anchor-replacement-row');
+      const selSide = dialog.querySelector('.anchor-replacement-side');
+      const opt = selRow && selRow.selectedOptions && selRow.selectedOptions[0];
+      const idx = opt ? parseInt(opt.dataset.rowIdx, 10) : -1;
+      const pickedRow = idx >= 0 ? items[idx] : null;
+      const pickedId = pickedRow ? getRowId(st, pickedRow) : null;
+      close();
+      onPick({
+        fallbackPosition: null,
+        anchorId: pickedId,
+        anchorRow: pickedRow,
+        side: selSide ? selSide.value : 'below',
+        anchorLabel: pickedRow ? describeAnchorRow(st, pickedRow) : ''
+      });
+    });
+  }
+}
+
+/**
+ * @function revealHiddenRowById
+ * @description Explicitly clears active filters / quick search / group-by filter
+ * (only when the user clicks "Show row"), re-renders, navigates to the page
+ * containing the target row, and highlights it.
+ */
+function revealHiddenRowById(st, recordId, recordRow) {
+  setFilters(st, {});
+  setQuickSearchText(st, '');
+  setGroupBySelectedValues(st, {});
+  renderTable(st);
+  const idx = findRowIndexById(st, recordId, recordRow);
+  if (idx === -1) return;
+  const sorted = getSortedIndices(st) || [];
+  const pos = sorted.indexOf(idx);
+  const pageSize = getPageSize(st);
+  if (pos >= 0 && pageSize !== 'all' && Number.isFinite(pageSize) && pageSize > 0) {
+    const targetPage = Math.floor(pos / pageSize) + 1;
+    setCurrentPage(st, targetPage);
+  }
+  setHighlightedRow(st, idx);
+  renderTable(st);
+}
+
+/**
+ * @function startAnchoredInsert
+ * @description Entry point for Insert Above / Insert Below from both the row
+ * context menu (Table & Spreadsheet) and the Spreadsheet toolbar/row header.
+ * Resolves anchor identity by ID, checks cardinality, and asks explicitly how
+ * to handle active value sorting when present.
+ *
+ * @param {Object} st - Relation state.
+ * @param {Object} opts
+ * @param {*}      opts.anchorId - Canonical ID of the anchor row.
+ * @param {Array}  [opts.anchorRow] - Fallback row ref for ID-less relations.
+ * @param {'above'|'below'} [opts.side='below'] - Placement relative to anchor.
+ * @param {'new'|'new-fast'} [opts.mode='new'] - New dialog mode.
+ */
+export function startAnchoredInsert(st, opts = {}) {
+  if (isCardinalityMaxReached(st)) {
+    showToast(tf('relation.toast.max_records', { max: st.rel_options.cardinality_max }), 'warning');
+    return;
+  }
+  const side = opts.side === 'above' ? 'above' : 'below';
+  const mode = opts.mode || 'new';
+  let anchorRow = opts.anchorRow || null;
+  let anchorId = opts.anchorId !== undefined ? opts.anchorId : (anchorRow ? getRowId(st, anchorRow) : null);
+  if (!anchorRow && anchorId !== null && anchorId !== undefined) {
+    const idx = findRowIndexById(st, anchorId, null);
+    if (idx >= 0) anchorRow = st.relation.items[idx];
+  }
+  const anchorLabel = anchorRow ? describeAnchorRow(st, anchorRow) : (anchorId !== null && anchorId !== undefined ? '#' + String(anchorId) : '');
+  const activeSort = getSortCriteria(st);
+  if (Array.isArray(activeSort) && activeSort.length > 0) {
+    showAnchoredSortChoiceDialog(st, { anchorId, anchorRow, side, anchorLabel, mode });
+    return;
+  }
+  showRowNewDialog(st, -1, mode, {
+    anchorId,
+    anchorRow,
+    side,
+    anchorLabel,
+    sortChoice: 'manual'
+  });
+}
+
+/**
  * @function showRowNewDialog
  * @description Opens a new record creation dialog (or new-fast variant). Builds a default row with
  * type-appropriate initial values (negative ID, false for booleans, generated guid/ulid/fid, empty
  * objects for i18n/object, etc.). Pre-fills association counterpart references when creating from
- * within a parent association context. Provides Clear Form, Save, and Save & New buttons.
- * Contains `collectFormData` (reads all input values by type) and `saveRecord` (appends row,
- * stamps audit, syncs associations, updates table).
- * Pattern: Complex form lifecycle — build defaults → render → collect → validate → save.
- * Issue: `collectFormData` duplicates type-switching logic from edit save handler — refactoring opportunity.
+ * within a parent association context, and pre-fills the hierarchy parent from context when
+ * hierarchy is enabled. When `anchorOptions` is supplied, inserts the new record into manual order
+ * above/below the anchor (re-resolved by ID at save time) with full Undo support.
  * @param {Object} st - Relation state object
  * @param {number} rowIdx - Row index (unused, typically -1 for new)
  * @param {string} [mode='new'] - 'new' for full form, 'new-fast' for mandatory-only form
+ * @param {Object|null} [anchorOptions=null] - Optional anchored insert descriptor `{ anchorId, anchorRow, side, anchorLabel, sortChoice }`
  */
-export function showRowNewDialog(st, rowIdx, mode = 'new') {
+export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null) {
   closeAllMenus();
+
+  const activeAnchor = anchorOptions ? { ...anchorOptions, fallbackPosition: null } : null;
 
   if (st.rel_options && st.rel_options.show_is_a && _deps.getIsAChain && _deps.ensureInstanceColumns) {
     const _isaChain = _deps.getIsAChain(st.relation.name);
@@ -4962,6 +5228,47 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     if (type === 'int' || type === 'float') return null;
     return null;
   });
+
+  // In hierarchy mode, pre-fill the parent column from the anchor's parent (or active hierarchy level).
+  if (st.rel_options && st.rel_options.show_hierarchy && st.rel_options.hierarchy_column) {
+    const hColIdx = st.columnNames.indexOf(st.rel_options.hierarchy_column);
+    if (hColIdx >= 0) {
+      let contextParent = '';
+      if (activeAnchor) {
+        const aIdx = findRowIndexById(st, activeAnchor.anchorId, activeAnchor.anchorRow);
+        if (aIdx >= 0 && st.relation.items[aIdx]) {
+          contextParent = getHierarchyParentId(st, st.relation.items[aIdx]);
+        } else {
+          const curH = getCurrentHierarchyValue(st);
+          contextParent = curH === null || curH === undefined ? (st.rel_options.hierarchy_root_value ?? '') : String(curH);
+        }
+      } else {
+        const curH = getCurrentHierarchyValue(st);
+        contextParent = curH === null || curH === undefined ? (st.rel_options.hierarchy_root_value ?? '') : String(curH);
+      }
+      const hAtt = getAtt(st, hColIdx);
+      const hType = st.columnTypes[hColIdx];
+      if (isAssociationAtt(hAtt)) {
+        if (contextParent !== '') {
+          defaultRow[hColIdx] = {
+            pot: 'relation',
+            columns: { id: 'id', entity: 'string', foreign_key: 'string' },
+            rel_options: {},
+            options: {},
+            items: [[1, st.relation.name || '', String(contextParent)]]
+          };
+        } else {
+          defaultRow[hColIdx] = createEmptyAssociationRelation();
+        }
+      } else if (contextParent !== '') {
+        defaultRow[hColIdx] = hType === 'int' && /^-?\d+$/.test(String(contextParent))
+          ? parseInt(contextParent, 10)
+          : contextParent;
+      } else {
+        defaultRow[hColIdx] = st.rel_options.hierarchy_root_value ?? '';
+      }
+    }
+  }
   
   if (st._parentAssociation) {
     const pa = st._parentAssociation;
@@ -5011,6 +5318,19 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       if (isVirtualRelation(st.relation)) {
         _virtualChoicePanel = buildVirtualSegmentChoicePanel(st, container);
         if (_virtualChoicePanel) container.insertBefore(_virtualChoicePanel, container.firstChild);
+      }
+      if (activeAnchor) {
+        const banner = document.createElement('div');
+        banner.className = 'anchor-insert-banner';
+        banner.dataset.testid = 'anchor-insert-banner';
+        banner.style.cssText = 'margin:0 0 10px 0;padding:8px 10px;border-radius:6px;background:var(--surface-2,#f3f4f6);border:1px solid var(--border-color,#d1d5db);font-size:12px;display:flex;flex-direction:column;gap:2px;';
+        const key = activeAnchor.side === 'above' ? 'relation.rowops.inserting_above' : 'relation.rowops.inserting_below';
+        const anchorText = tf(key, { anchor: activeAnchor.anchorLabel || ('#' + String(activeAnchor.anchorId ?? '')) });
+        let subText = '';
+        if (activeAnchor.sortChoice === 'switch-manual') subText = t('relation.rowops.will_switch_manual');
+        else if (activeAnchor.sortChoice === 'keep-sort') subText = t('relation.rowops.keeping_active_sort');
+        banner.innerHTML = `<strong>${escapeHtml(anchorText)}</strong>${subText ? `<span>${escapeHtml(subText)}</span>` : ''}`;
+        container.insertBefore(banner, container.firstChild);
       }
     };
     renderNewForm();
@@ -5106,8 +5426,8 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       return newRow;
     };
     
-    /** @function saveRecord @description Collects form data, cleans multi-kind values, stamps audit fields, appends the new row to items, resets filter/sort indices, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
-    const saveRecord = () => {
+    /** @function saveRecord @description Collects form data, validates, re-resolves anchor if anchored (preserving draft on missing anchor), cleans multi-kind values, stamps audit fields, appends the new row, places it in manual order, clears derived cache, logs the operation, syncs bidirectional association counterparts, updates select supplementary data, and re-renders the table. */
+    const saveRecord = (onMissingAnchorResolved = null) => {
       const tamperedDerived = st.columnNames.some((_, colIdx) => {
         if (!isDerivedField(st, colIdx)) return false;
         const inp = container.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
@@ -5141,6 +5461,30 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
       }
 
+      // Re-resolve anchor by ID at save time; if the anchor disappeared, keep the
+      // draft form open and ask the user for a new position.
+      if (activeAnchor && !activeAnchor.fallbackPosition) {
+        const resolvedAnchorIdx = findRowIndexById(st, activeAnchor.anchorId, activeAnchor.anchorRow);
+        if (resolvedAnchorIdx === -1) {
+          showAnchorMissingDialog(st, activeAnchor, (picked) => {
+            if (!picked) return;
+            if (picked.fallbackPosition) {
+              activeAnchor.fallbackPosition = picked.fallbackPosition;
+            } else {
+              activeAnchor.fallbackPosition = null;
+              activeAnchor.anchorId = picked.anchorId;
+              activeAnchor.anchorRow = picked.anchorRow;
+              activeAnchor.side = picked.side || activeAnchor.side;
+              activeAnchor.anchorLabel = picked.anchorLabel || activeAnchor.anchorLabel;
+            }
+            if (typeof onMissingAnchorResolved === 'function') {
+              onMissingAnchorResolved();
+            }
+          });
+          return false;
+        }
+      }
+
       // Virtual (editable join) relation: create records in each source segment,
       // or link to an existing record per the user's per-segment choices.
       if (isVirtualRelation(st.relation)) {
@@ -5164,6 +5508,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
         setSortedIndices(st, [...getFilteredIndices(st)]);
+        if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
         renderTable(st);
         updateJsonOutput(st);
         const linked = res.existingCount || 0;
@@ -5172,7 +5517,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         } else {
           showToast(tf('relation.virtual.created', { count: res.newCount != null ? res.newCount : (res.created || []).length }), 'success');
         }
-        return;
+        return { ok: true, createdRow: newRow, virtual: true };
       }
 
       let _datapotState = null;
@@ -5189,6 +5534,10 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
         }
       });
       stampAuditFields(st, newRow, true);
+
+      const orderSnapshot = activeAnchor ? captureManualOrderSnapshot(st) : null;
+      const prevSortCriteria = activeAnchor ? JSON.parse(JSON.stringify(getSortCriteria(st) || [])) : null;
+
       if (st.rel_options && st.rel_options.show_is_a && _deps.cascadeUpCreate && _deps.getIsAChain) {
         const _isaChain = _deps.getIsAChain(st.relation.name);
         if (_isaChain && _isaChain.length > 0) {
@@ -5198,12 +5547,37 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
           }
         }
       }
+
       st.relation.items.push(newRow);
       clearDerivedCache(st);
       const newRowIdx = st.relation.items.length - 1;
+      const createdId = getRowId(st, newRow);
+
+      if (activeAnchor) {
+        placeRowInManualOrder(st, newRowIdx, {
+          anchorId: activeAnchor.anchorId,
+          anchorRow: activeAnchor.anchorRow,
+          side: activeAnchor.side,
+          position: activeAnchor.fallbackPosition
+        });
+        if (activeAnchor.sortChoice === 'switch-manual') {
+          setSortCriteria(st, []);
+        }
+      }
+
       setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
       setSortedIndices(st, [...getFilteredIndices(st)]);
-      logOperation(st, { op: 'add_row', record: buildRowRecord(st, newRow) });
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      logOperation(st, {
+        op: 'add_row',
+        record: buildRowRecord(st, newRow),
+        ...(activeAnchor ? {
+          anchored: true,
+          anchor_id: activeAnchor.anchorId,
+          side: activeAnchor.side,
+          fallback_position: activeAnchor.fallbackPosition || null
+        } : {})
+      });
       st.columnTypes.forEach((type, colIdx) => {
         if (type === 'relation') {
           const att = getAtt(st, colIdx);
@@ -5236,7 +5610,92 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       }
       renderTable(st);
       updateJsonOutput(st);
-      return true;
+
+      let undoEntry = null;
+      if (activeAnchor) {
+        const switchedToManual = activeAnchor.sortChoice === 'switch-manual';
+        undoEntry = {
+          undone: false,
+          undo: () => {
+            if (undoEntry.undone) return false;
+            undoEntry.undone = true;
+            const currentIdx = findRowIndexById(st, createdId, newRow);
+            if (currentIdx !== -1) {
+              st.relation.items.splice(currentIdx, 1);
+            }
+            restoreManualOrderSnapshot(st, orderSnapshot);
+            if (switchedToManual && prevSortCriteria) {
+              setSortCriteria(st, prevSortCriteria);
+            }
+            if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+            setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
+            setSortedIndices(st, [...getFilteredIndices(st)]);
+            renderTable(st);
+            outputRelationState(st);
+            logOperation(st, { op: 'undo_anchored_insert', id: createdId });
+            showToast(t('relation.rowops.insert_undone'), 'info');
+            return true;
+          }
+        };
+        if (!Array.isArray(st._ssUndoStack)) st._ssUndoStack = [];
+        st._ssUndoStack.push(undoEntry);
+      }
+
+      const finalIdx = findRowIndexById(st, createdId, newRow);
+      const visibleNow = finalIdx !== -1 && (getSortedIndices(st) || []).includes(finalIdx);
+      const hasActiveFilters =
+        Object.keys(getFilters(st) || {}).length > 0 ||
+        (getQuickSearchText(st) || '').trim() !== '' ||
+        Object.keys(getGroupBySelectedValues(st) || {}).length > 0;
+      const hiddenByFilter = !visibleNow && hasActiveFilters;
+
+      return {
+        ok: true,
+        createdRow: newRow,
+        createdId,
+        undoEntry,
+        hiddenByFilter
+      };
+    };
+
+    const finishSaveFlow = (isSaveAndNew, footer) => {
+      const result = saveRecord(() => finishSaveFlow(isSaveAndNew, footer));
+      if (!result || result === false) return;
+      if (st._onNewRecordSaved) st._onNewRecordSaved(result.createdRow || st.relation.items[st.relation.items.length - 1]);
+      outputRelationState(st);
+
+      const toastMsg = isSaveAndNew ? t('relation.toast.record_created_form') : t('relation.toast.record_created');
+      if (!result.virtual) {
+        if (result.undoEntry) {
+          showToast(toastMsg, 'success', 8000, {
+            actionLabel: t('relation.toast.undo'),
+            onAction: () => result.undoEntry.undo()
+          });
+        } else {
+          showToast(toastMsg, 'success');
+        }
+      }
+
+      if (result.hiddenByFilter) {
+        showToast(t('relation.rowops.hidden_by_filter'), 'warning', 10000, {
+          actionLabel: t('relation.rowops.show_hidden_row'),
+          onAction: () => revealHiddenRowById(st, result.createdId, result.createdRow)
+        });
+      }
+
+      if (isSaveAndNew) {
+        if (activeAnchor && activeAnchor.side === 'below' && result.createdRow) {
+          activeAnchor.anchorId = result.createdId;
+          activeAnchor.anchorRow = result.createdRow;
+          activeAnchor.anchorLabel = describeAnchorRow(st, result.createdRow) || activeAnchor.anchorLabel;
+          activeAnchor.fallbackPosition = null;
+        }
+        clearForm();
+        const toggle = footer && footer.querySelector('.toggle-new-fast-fields');
+        if (toggle) toggle.textContent = t('relation.dialog.show_all_fields');
+      } else {
+        closeRowOperationPanel(st);
+      }
     };
     
     setTimeout(() => {
@@ -5249,20 +5708,10 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
           event.currentTarget.textContent = t(expanded ? 'relation.dialog.show_all_fields' : 'relation.dialog.show_fewer_fields');
         });
         footer.querySelector('.save-record')?.addEventListener('click', () => {
-          if (saveRecord() === false) return;
-          if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
-          outputRelationState(st);
-          closeRowOperationPanel(st);
-          showToast(t('relation.toast.record_created'), 'success');
+          finishSaveFlow(false, footer);
         });
         footer.querySelector('.save-and-new')?.addEventListener('click', () => {
-          if (saveRecord() === false) return;
-          if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
-          outputRelationState(st);
-          showToast(t('relation.toast.record_created_form'), 'success');
-          clearForm();
-          const toggle = footer.querySelector('.toggle-new-fast-fields');
-          if (toggle) toggle.textContent = t('relation.dialog.show_all_fields');
+          finishSaveFlow(true, footer);
         });
       }
     }, 0);

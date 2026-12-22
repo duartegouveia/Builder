@@ -20,6 +20,7 @@
 
 import { state, getSortCriteria, setSortCriteria, getFilteredIndices, setSortedIndices } from './state.js';
 import { logOperation } from './utils.js';
+import { sortIndicesByManualOrder, buildManualOrderComparator } from './manual-order.js';
 
 let _deps = {};
 
@@ -94,10 +95,12 @@ export function applySorting(st = state) {
   sortedIndices = filterByQuickSearch(st, sortedIndices);
 
   if (getSortCriteria(st).length === 0) {
+    sortIndicesByManualOrder(st, sortedIndices);
     setSortedIndices(st, sortedIndices);
     return;
   }
 
+  const manualTieBreak = buildManualOrderComparator(st);
   sortedIndices.sort((a, b) => {
     for (const criterion of getSortCriteria(st)) {
       const cellA = resolveSortCell(st, a, criterion.column);
@@ -108,7 +111,7 @@ export function applySorting(st = state) {
 
       if (cmp !== 0) return cmp;
     }
-    return 0;
+    return manualTieBreak(a, b);
   });
   setSortedIndices(st, sortedIndices);
 }

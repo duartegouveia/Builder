@@ -388,6 +388,13 @@ function decorateGrid(st, root) {
         idxTd.textContent = R;
         // Clicking a row header selects the whole row (shift extends).
         idxTd.addEventListener('click', (e) => selectRow(st, R, e.shiftKey));
+        idxTd.addEventListener('contextmenu', (e) => {
+          if (!_deps.showRowMenuForInstance) return;
+          e.preventDefault();
+          e.stopPropagation();
+          selectRow(st, R, false);
+          _deps.showRowMenuForInstance(st, rowIdx, e.clientX, e.clientY);
+        });
         // Row-resize handle (heights persist per relation row in view state).
         const handle = document.createElement('div');
         handle.className = 'ss-row-resize';
@@ -742,6 +749,8 @@ function renderToolbar(st, root, deferSelectionSync = false) {
       title="${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}">${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}</button>
     <span class="ss-formula-scope-warning ss-hidden" data-testid="text-ss-formula-scope">${t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna')}</span>
     <button class="ss-add-formula-col" data-testid="button-ss-add-formula" title="${t('relation.spreadsheet.add_formula_column', 'Add formula column')}">ƒ +</button>
+    <button class="ss-insert-row-btn" data-side="above" data-testid="button-ss-insert-above" title="${t('relation.lineops.insert_above', 'Insert above')}">+↑</button>
+    <button class="ss-insert-row-btn" data-side="below" data-testid="button-ss-insert-below" title="${t('relation.lineops.insert_below', 'Insert below')}">+↓</button>
     <span class="ss-format-group">
       <button class="ss-fmt-btn" data-fmt="bold" data-testid="button-ss-bold" title="${t('relation.spreadsheet.format_bold', 'Bold')}"><b>B</b></button>
       <button class="ss-fmt-btn" data-fmt="italic" data-testid="button-ss-italic" title="${t('relation.spreadsheet.format_italic', 'Italic')}"><i>I</i></button>
@@ -771,6 +780,23 @@ function renderToolbar(st, root, deferSelectionSync = false) {
   const addBtn = toolbar.querySelector('.ss-add-formula-col');
   addBtn.addEventListener('click', () => {
     openNewCalculatedFieldDialog(st);
+  });
+
+  toolbar.querySelectorAll('.ss-insert-row-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!_deps.startAnchoredInsert) return;
+      const act = st._ssActive;
+      if (!act || !Number.isInteger(act.rowIdx)) return;
+      const anchorRow = st.relation && Array.isArray(st.relation.items) ? st.relation.items[act.rowIdx] : null;
+      if (!anchorRow) return;
+      const anchorId = getRowId(st, anchorRow);
+      _deps.startAnchoredInsert(st, {
+        anchorId,
+        anchorRow,
+        side: btn.dataset.side === 'above' ? 'above' : 'below',
+        mode: 'new'
+      });
+    });
   });
 
   toolbar.querySelectorAll('.ss-fmt-btn').forEach((btn) => {
@@ -935,11 +961,19 @@ function selectRow(st, R, extend) {
   if (td) td.focus({ preventScroll: true });
 }
 
-/** @private Shows the cell-format controls only when a cell/range is selected. */
+/** @private Shows the cell-format controls only when a cell/range is selected,
+ *  and enables the Insert Above/Below buttons only when an active row exists. */
 function updateFormatGroupVisibility(st, root) {
   const grp = root && root.querySelector('.ss-format-group');
-  if (!grp) return;
-  grp.classList.toggle('ss-hidden', !(st._ssSel || st._ssActive));
+  if (grp) {
+    grp.classList.toggle('ss-hidden', !(st._ssSel || st._ssActive));
+  }
+  if (!root) return;
+  const hasActiveRow = !!(st._ssActive && Number.isInteger(st._ssActive.rowIdx) && st.relation && st.relation.items && st.relation.items[st._ssActive.rowIdx]);
+  const maxReached = _deps.isCardinalityMaxReached ? _deps.isCardinalityMaxReached(st) : false;
+  root.querySelectorAll('.ss-insert-row-btn').forEach((btn) => {
+    btn.disabled = !hasActiveRow || maxReached;
+  });
 }
 
 /** @private Name of the column the active cell sits in, or null. */

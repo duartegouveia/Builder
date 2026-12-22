@@ -51,6 +51,7 @@
  */
 
 import { relationsRegistry } from '../core/state.js';
+import { remapManualOrderIds } from '../core/manual-order.js';
 import { getRowId } from '../core/utils.js';
 import { getDatapotRegistry } from '../ui/datapot-panel.js';
 import { getRelationLog } from './datapot.js';
@@ -455,6 +456,7 @@ export function applyAcks(relName, st, recordAcks, datapotAcks, sentDpOpIds) {
   if (createIdRemap.size > 0) {
     const entityName = (st.relation && st.relation.name) || relName;
     remapReciprocalForeignKeys(entityName, createIdRemap);
+    remapManualOrderIds(st, createIdRemap);
   }
 
   const ackedUpdateIds = new Set();

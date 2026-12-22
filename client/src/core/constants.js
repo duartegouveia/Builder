@@ -69,6 +69,7 @@ export const ALL_FILES_JS = [
   'core/demo.js',
   'core/filtering.js',
   'core/sorting.js',
+  'core/manual-order.js',
   'core/conditional.js',
   'ui/color-wheel.js',
   'ui/charts.js',
@@ -1237,6 +1238,7 @@ export const DEFAULT_REL_OPTIONS = {
   formatting: {},
   groupByColumns: [],
   unique_candidate_keys: [],
+  manual_order: [],
   order: {
     DragDrop_Order: true,
     Coluna_Order: 'order'
@@ -1409,7 +1411,7 @@ export const CARDINALITY_BLOCKED_ALWAYS_VISIBLE = new Set(['new-row', 'new-fast-
  * its cardinality_max. Prevents row copy and new row creation at the line level.
  * Consumed by: relation-builder.js (row context menu rendering).
  */
-export const CARDINALITY_BLOCKED_LINE = new Set(['copy-row', 'new-row', 'new-fast-row']);
+export const CARDINALITY_BLOCKED_LINE = new Set(['copy-row', 'new-row', 'new-fast-row', 'insert-above', 'insert-below']);
 
 /**
  * @constant {Set<string>} CARDINALITY_BLOCKED_MULTI
