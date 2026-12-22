@@ -1,5 +1,6 @@
 import { getFilters, getGroupBySelectedValues, setFilteredIndices, getQuickSearchText, setQuickSearchText, getCurrentHierarchyValue, getShowAllDescendants } from './state.js';
 import { getAllDescendantValues, getHierarchyParentId } from './hierarchy.js';
+import { executeAdvancedSearchPreview, pipelineFromPortable } from '../ui/advanced-search.js';
 
 let _deps = {};
 
@@ -26,6 +27,8 @@ export function setFilteringDeps(deps) {
  * @returns {{ value:*, type:string }}
  */
 function resolveFilterCell(st, rowIdx, colIdx) {
+  const virtual = st._advancedSearchVirtualRows && st._advancedSearchVirtualRows.get(rowIdx);
+  if (virtual) return { value: virtual.row[colIdx], type: st.columnTypes[colIdx] };
   if (_deps.resolveDerivedCell) {
     const r = _deps.resolveDerivedCell(st, rowIdx, colIdx);
     if (r) return { value: r.error ? null : r.value, type: r.type || st.columnTypes[colIdx] };
@@ -65,13 +68,29 @@ export function applyFilters(st) {
   const defaultSt = st || _deps.state;
   const items = defaultSt.relation.items;
   const filteredIndices = [];
+  const uiState = defaultSt.rel_options && defaultSt.rel_options.uiState;
+  const applied = uiState && uiState.advancedSearchApplied;
+  const advancedPreview = applied
+    ? executeAdvancedSearchPreview(defaultSt, pipelineFromPortable(applied.pipeline || [], defaultSt), applied.mode)
+    : null;
+  const virtualRows = new Map();
+  if (advancedPreview) {
+    for (const [idx, origin] of advancedPreview.virtualRowOrigins) {
+      virtualRows.set(idx, { row: advancedPreview.items[idx], ...origin });
+    }
+  }
+  defaultSt._advancedSearchVirtualRows = virtualRows;
+  const candidateIndices = advancedPreview ? advancedPreview.indices : items.map((_, i) => i);
+  if (applied) applied.matchCount = candidateIndices.length;
   
   const hierarchyEnabled = defaultSt.rel_options.show_hierarchy && _deps.shouldShowHierarchy(defaultSt);
   const currentHierarchyVal = hierarchyEnabled ? getCurrentHierarchyValue(defaultSt) : null;
   defaultSt._descendantCache = null;
   
-  for (let i = 0; i < items.length; i++) {
+  for (const i of candidateIndices) {
     let passes = true;
+    const row = virtualRows.has(i) ? virtualRows.get(i).row : items[i];
+    if (!row) continue;
     
     if (hierarchyEnabled) {
       const showAll = getShowAllDescendants(defaultSt);
@@ -79,12 +98,12 @@ export function applyFilters(st) {
         if (!defaultSt._descendantCache) {
           defaultSt._descendantCache = getAllDescendantValues(defaultSt, currentHierarchyVal);
         }
-        const itemParentVal = getHierarchyParentId(defaultSt, items[i]);
+        const itemParentVal = getHierarchyParentId(defaultSt, row);
         if (!defaultSt._descendantCache.has(itemParentVal)) {
           passes = false;
         }
       } else {
-        const itemParentVal = getHierarchyParentId(defaultSt, items[i]);
+        const itemParentVal = getHierarchyParentId(defaultSt, row);
         const targetVal = currentHierarchyVal === null || currentHierarchyVal === undefined ? '' : String(currentHierarchyVal);
         if (itemParentVal !== targetVal) {
           passes = false;
@@ -395,7 +414,9 @@ export function filterByQuickSearch(st, indices) {
   });
   
   const matchingIndices = indices.filter(rowIdx => {
-    const row = items[rowIdx];
+    const virtual = st._advancedSearchVirtualRows && st._advancedSearchVirtualRows.get(rowIdx);
+    const row = virtual ? virtual.row : items[rowIdx];
+    if (!row) return false;
     return visibleColIndices.some(colIdx => {
       const value = row[colIdx];
       if (value === null || value === undefined) return false;

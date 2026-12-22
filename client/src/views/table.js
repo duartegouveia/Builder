@@ -515,9 +515,16 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   st._hierarchyChildrenCountMap = childrenCountMap;
 
   pageIndices.forEach((rowIdx) => {
-    const row = st.relation.items[rowIdx];
+    const virtualRow = st._advancedSearchVirtualRows && st._advancedSearchVirtualRows.get(rowIdx);
+    const row = virtualRow ? virtualRow.row : st.relation.items[rowIdx];
+    if (!row) return;
     const tr = document.createElement('tr');
     tr.dataset.rowIdx = rowIdx;
+    if (virtualRow) {
+      tr.classList.add('advanced-search-virtual-row');
+      tr.dataset.virtualSource = virtualRow.relation || '';
+      tr.title = tf('relation.advsearch.virtual_source', { relation: virtualRow.relation || '' });
+    }
 
     if (hierarchyActive) {
       if (isHierarchyLeaf(st, row, childrenCountMap)) {
@@ -542,6 +549,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     selectCheckbox.checked = getSelectedRows(st).has(rowIdx);
     selectCheckbox.dataset.rowIdx = rowIdx;
     selectCheckbox.className = 'row-select-checkbox';
+    if (virtualRow) selectCheckbox.disabled = true;
     selectTd.appendChild(selectCheckbox);
     tr.appendChild(selectTd);
     
@@ -551,7 +559,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const orderColName = orderCfg.Coluna_Order || 'order';
     const orderColIdx = st.columnNames.indexOf(orderColName);
     const hasSortOrFilter = getSortCriteria(st).length > 0 || Object.keys(getFilters(st)).length > 0;
-    const canDragDrop = dragDropEnabled && orderColIdx >= 0 && !hasSortOrFilter;
+    const canDragDrop = !virtualRow && dragDropEnabled && orderColIdx >= 0 && !hasSortOrFilter;
     if (canDragDrop) {
       tr.classList.add('drag-drop-enabled');
       tr.addEventListener('dragover', (e) => {
@@ -586,7 +594,7 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const opsTd = document.createElement('td');
     opsTd.className = 'relation-td-ops';
     const lineOpts = st.rel_options.general_line_options || [];
-    if (lineOpts.length > 0) {
+    if (lineOpts.length > 0 && !virtualRow) {
       const opsContent = [];
       if (canDragDrop) {
         const handle = document.createElement('span');
@@ -632,6 +640,13 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
       });
       opsTd.appendChild(handle);
     }
+    if (virtualRow) {
+      const source = document.createElement('span');
+      source.className = 'advanced-search-virtual-source';
+      source.textContent = tf('relation.advsearch.virtual_source_label', { relation: virtualRow.relation || '' });
+      source.title = tr.title;
+      opsTd.appendChild(source);
+    }
     tr.appendChild(opsTd);
     
     // Index
@@ -662,11 +677,11 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
         td.style.textOverflow = 'ellipsis';
       }
 
-      if (appendDerivedCellInput(td, st, rowIdx, colIdx, true)) {
+      if (!virtualRow && appendDerivedCellInput(td, st, rowIdx, colIdx, true)) {
         // unified derived cell (lookup or generic derived): read-only, errors shown inline
       } else {
         const value = row[colIdx];
-        let cellEditable = colAtt && colAtt.readonly ? false : st.rel_options.editable;
+        let cellEditable = !virtualRow && (colAtt && colAtt.readonly ? false : st.rel_options.editable);
         if (st.relation._virtual) {
           const vcp = st.relation._virtual.colProv && st.relation._virtual.colProv[colIdx];
           const vprov = vcp && st.relation._virtual.rowProv[rowIdx] && st.relation._virtual.rowProv[rowIdx][vcp.segmentId];

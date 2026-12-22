@@ -1366,7 +1366,8 @@ export const DEFAULT_UI_STATE = {
   showAllDescendants: false,    // When true, show all descendants not just direct children
   columns_visible: null,
   analysisResult: null,
-  advancedSearch: null
+  advancedSearch: null,
+  advancedSearchApplied: null
 };
 
 /**

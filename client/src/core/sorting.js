@@ -68,6 +68,8 @@ function showToast(msg, type, duration) { if (_deps.showToast) _deps.showToast(m
  * @returns {{ value:*, type:string }}
  */
 function resolveSortCell(st, rowIdx, colIdx) {
+  const virtual = st._advancedSearchVirtualRows && st._advancedSearchVirtualRows.get(rowIdx);
+  if (virtual) return { value: virtual.row[colIdx], type: st.columnTypes[colIdx] };
   if (_deps.resolveDerivedCell) {
     const r = _deps.resolveDerivedCell(st, rowIdx, colIdx);
     if (r) return { value: r.error ? null : r.value, type: r.type || st.columnTypes[colIdx] };

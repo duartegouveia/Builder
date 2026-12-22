@@ -14,6 +14,7 @@
 
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
 
 import {
   setAdvancedSearchDeps,
@@ -21,7 +22,19 @@ import {
   pipelineFromPortable,
   validatePipeline,
   executeSetOp,
+  executeAdvancedSearchPreview,
+  applyAdvancedSearchToState,
+  clearAppliedAdvancedSearch,
+  showAdvancedSearchPanel,
 } from '../client/src/ui/advanced-search.js';
+import { applyFilters, setFilteringDeps } from '../client/src/core/filtering.js';
+import {
+  createRelationState,
+  getUiState,
+  setCurrentPage,
+  serializeUiState,
+  deserializeUiState,
+} from '../client/src/core/state.js';
 
 /** Builds a minimal relation state object. */
 function makeSt({ names, types }) {
@@ -599,5 +612,215 @@ test('executeSetOp difference keeps only rows absent from the other relation', (
     assert.equal(st.relation.items.length, 3, 'difference must not mutate items');
   } finally {
     restoreSetOpDeps();
+  }
+});
+
+test('advanced-search preview unions virtual rows repeatedly without mutating source rows', () => {
+  const { st } = makeSetOpFixture();
+  const originalItems = JSON.parse(JSON.stringify(st.relation.items));
+  const pipeline = [{ type: 'set', setOp: 'union', withRelation: 'Other' }];
+
+  const first = executeAdvancedSearchPreview(st, pipeline, 'subtractive');
+  const second = executeAdvancedSearchPreview(st, pipeline, 'subtractive');
+
+  assert.deepEqual(first.indices, [0, 1, 2, 3, 4]);
+  assert.deepEqual(second.indices, first.indices);
+  assert.deepEqual(st.relation.items, originalItems, 'preview must leave the source relation unchanged');
+  assert.deepEqual(first.items[3], [4, 'Dan', undefined]);
+  assert.deepEqual(first.items[4], [5, 'Eve', undefined]);
+  assert.deepEqual(first.virtualRowOrigins.get(3), { relation: 'Other', virtual: true });
+  assert.deepEqual(first.virtualRowOrigins.get(4), { relation: 'Other', virtual: true });
+});
+
+function makeAdvancedSearchFilterFixture() {
+  const st = createRelationState();
+  st.columnNames = ['id', 'name', 'price'];
+  st.columnTypes = ['int', 'string', 'number'];
+  st.relation = {
+    columns: { id: {}, name: {}, price: {} },
+    items: [
+      [1, 'A', 10],
+      [2, 'B', 20],
+      [3, 'C', 30],
+      [4, 'D', 40],
+      [5, 'E', 50],
+      [6, 'F', 60],
+    ],
+  };
+  st.rel_options.show_hierarchy = false;
+  getUiState(st).filters = {
+    2: { type: 'criteria', criteria: { comparison: 'gte', value: 20 } },
+  };
+  setFilteringDeps({
+    state: st,
+    shouldShowHierarchy: () => false,
+    getVisibleColumnIndices: () => [0, 1, 2],
+  });
+  setAdvancedSearchDeps({
+    all_entities: {},
+    resolveAttColumns: (cols) => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+    setCurrentPage,
+    setFilteredIndices: (state, indices) => {
+      getUiState(state).filteredIndices = indices;
+    },
+    getUiState,
+    applyFilters,
+    applySorting: () => {},
+  });
+  return st;
+}
+
+test('advanced search apply filters prices >= 40 and survives redraw and state restoration', () => {
+  const st = makeAdvancedSearchFilterFixture();
+  const pipeline = [{
+    type: 'filter',
+    logic: 'and',
+    criteria: [{ col: 2, op: 'gte', value: '40', not: false }],
+  }];
+  const result = applyAdvancedSearchToState(st, pipeline, 'subtractive');
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(getUiState(st).filteredIndices, [3, 4, 5], 'expected D, E, and F');
+  assert.equal(getUiState(st).currentPage, 1);
+  assert.deepEqual(st.relation.items.map(row => row[1]), ['A', 'B', 'C', 'D', 'E', 'F']);
+  assert.deepEqual(getUiState(st).filters, {
+    2: { type: 'criteria', criteria: { comparison: 'gte', value: 20 } },
+  });
+
+  const draft = { mode: 'subtractive', pipeline: pipelineToPortable(pipeline, st) };
+  getUiState(st).advancedSearch = draft;
+  st.rel_options.uiState = deserializeUiState(serializeUiState(getUiState(st)));
+  const restored = getUiState(st);
+  assert.deepEqual(pipelineFromPortable(restored.advancedSearchApplied.pipeline, st), [{
+    type: 'filter',
+    logic: 'and',
+    criteria: [{ col: 2, op: 'gte', value: '40', value2: undefined, not: false }],
+  }]);
+  assert.equal(restored.advancedSearchApplied.mode, 'subtractive');
+
+  // A table redraw calls the same filtering path and must retain the applied pipeline.
+  applyFilters(st);
+  assert.deepEqual(getUiState(st).filteredIndices, [3, 4, 5]);
+
+  const previousApplied = restored.advancedSearchApplied;
+  const invalid = [{
+    type: 'filter',
+    logic: 'and',
+    criteria: [{ col: 2, op: 'regex', value: '[invalid', not: false }],
+  }];
+  const rejected = applyAdvancedSearchToState(st, invalid, 'additive');
+  assert.equal(rejected.ok, false);
+  assert.deepEqual(getUiState(st).advancedSearchApplied, previousApplied, 'invalid criteria must not replace the last valid view');
+  assert.deepEqual(getUiState(st).filteredIndices, [3, 4, 5]);
+
+  clearAppliedAdvancedSearch(st);
+  assert.equal(getUiState(st).advancedSearchApplied, null);
+  assert.deepEqual(getUiState(st).filteredIndices, [1, 2, 3, 4, 5], 'regular price filter remains active');
+  assert.deepEqual(getUiState(st).filters, {
+    2: { type: 'criteria', criteria: { comparison: 'gte', value: 20 } },
+  });
+});
+
+test('advanced search panel preview, invalid apply, reopen status, and clear use the instance state', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const previousWindow = globalThis.window;
+  const previousDocument = globalThis.document;
+  const st = makeAdvancedSearchFilterFixture();
+  const pipeline = [{
+    type: 'filter',
+    logic: 'and',
+    criteria: [{ col: 2, op: 'gte', value: '40', value2: undefined, not: false }],
+  }];
+  const originalItems = JSON.stringify(st.relation.items);
+  const toastKeys = [];
+  let closeCount = 0;
+  let renderCount = 0;
+
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  setAdvancedSearchDeps({
+    all_entities: {},
+    t: key => key,
+    tf: (key, params) => `${key}:${JSON.stringify(params || {})}`,
+    el: () => null,
+    getUiState,
+    getAttDisplayName: (state, idx) => state.columnNames[idx],
+    resolveAttColumns: cols => {
+      const names = Object.keys(cols || {});
+      return { names, types: names.map(() => 'string'), atts: [] };
+    },
+    showToast: key => toastKeys.push(key),
+    showContentBasedOnMode: (state, build) => {
+      const body = document.createElement('div');
+      document.body.appendChild(body);
+      build(body);
+      return () => {
+        closeCount++;
+        body.remove();
+      };
+    },
+    closeAllMenus: () => {},
+    applyFilters,
+    applySorting: () => {},
+    setFilteredIndices: (state, indices) => {
+      getUiState(state).filteredIndices = indices;
+    },
+    setCurrentPage,
+    renderTable: () => {
+      renderCount++;
+      applyFilters(st);
+    },
+    updateJsonOutput: () => {},
+    getDetailPanel: () => null,
+  });
+
+  try {
+    getUiState(st).advancedSearch = {
+      mode: 'subtractive',
+      pipeline: pipelineToPortable(pipeline, st),
+    };
+    showAdvancedSearchPanel(st);
+    document.querySelector('[data-testid="adv-execute"]').click();
+    assert.equal(document.querySelectorAll('.adv-search-results tbody tr').length, 3);
+    assert.equal(JSON.stringify(st.relation.items), originalItems, 'preview must not add rows');
+
+    document.querySelector('[data-testid="adv-apply"]').click();
+    assert.deepEqual(getUiState(st).filteredIndices, [3, 4, 5]);
+    assert.equal(closeCount, 1, 'valid application closes the panel');
+    assert.equal(renderCount, 1);
+    assert.equal(JSON.stringify(st.relation.items), originalItems, 'application must not add rows');
+
+    const validApplied = getUiState(st).advancedSearchApplied;
+    const invalidPipeline = [{
+      type: 'filter',
+      logic: 'and',
+      criteria: [{ col: 1, op: 'regex', value: '[invalid', value2: undefined, not: false }],
+    }];
+    getUiState(st).advancedSearch = {
+      mode: 'additive',
+      pipeline: pipelineToPortable(invalidPipeline, st),
+    };
+    showAdvancedSearchPanel(st);
+    document.querySelector('[data-testid="adv-execute"]').click();
+    document.querySelector('[data-testid="adv-apply"]').click();
+    assert.ok(document.querySelector('.adv-search-criterion-invalid'), 'invalid criteria are highlighted');
+    assert.equal(closeCount, 1, 'invalid application leaves the panel open');
+    assert.equal(getUiState(st).advancedSearchApplied, validApplied, 'invalid criteria preserve the prior applied search');
+    assert.equal(toastKeys.filter(key => key.startsWith('relation.toast.search_applied:')).length, 1);
+
+    assert.match(document.querySelector('[data-testid="adv-applied-status"]').textContent, /3/);
+    document.querySelector('[data-testid="adv-clear-applied"]').click();
+    assert.equal(getUiState(st).advancedSearchApplied, null);
+    assert.deepEqual(getUiState(st).filteredIndices, [1, 2, 3, 4, 5], 'clearing preserves the regular price filter');
+    assert.equal(closeCount, 2, 'clearing the applied search closes the reopened panel');
+  } finally {
+    dom.window.close();
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
   }
 });

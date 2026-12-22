@@ -1757,6 +1757,7 @@ setAdvancedSearchDeps({
   parseTimeToMs: parseTimeToMs,
   setFilteredIndices: setFilteredIndices,
   setSortedIndices: setSortedIndices,
+  setCurrentPage: setCurrentPage,
   getFilteredIndices: getFilteredIndices,
   getUiState: getUiState,
   clearDetailPanel: clearDetailPanel,

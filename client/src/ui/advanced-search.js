@@ -136,6 +136,8 @@ function getRelationContainer(st) { return _deps.getRelationContainer ? _deps.ge
 function parseTimeToMs(s) { return _deps.parseTimeToMs ? _deps.parseTimeToMs(s) : 0; }
 /** Sets the filtered row indices array on `st`. */
 function setFilteredIndices(st, arr) { if (_deps.setFilteredIndices) _deps.setFilteredIndices(st, arr); }
+/** Resets the current page after changing an applied search. */
+function setCurrentPage(st, page) { if (_deps.setCurrentPage) _deps.setCurrentPage(st, page); }
 /** Sets the sorted row indices array on `st`. */
 function setSortedIndices(st, arr) { if (_deps.setSortedIndices) _deps.setSortedIndices(st, arr); }
 /** @returns {number[]} Current filtered row indices for `st`. */
@@ -481,8 +483,11 @@ export function evaluateCriterion(row, criterion, st) {
     if (value === null || value === undefined) { result = false; }
     else {
       let numVal = value, compVal = criterion.value, compVal2 = criterion.value2;
-      if (colType === 'int' || colType === 'float' || colType === 'range') {
-        numVal = Number(value); compVal = Number(compVal);
+      if (colType === 'int' || colType === 'float' || colType === 'range' || colType === 'number') {
+        numVal = colType === 'number' && value && typeof value === 'object' && 'value' in value
+          ? Number(value.value)
+          : Number(value);
+        compVal = Number(compVal);
         if (compVal2 !== undefined && compVal2 !== '') compVal2 = Number(compVal2);
       } else if (colType === 'date' || colType === 'datetime') {
         numVal = new Date(value).getTime(); compVal = new Date(compVal).getTime();
@@ -542,11 +547,11 @@ export function evaluateGroup(row, group, st) {
  * @param {number[]} currentIndices - Row indices to operate on.
  * @returns {number[]} Filtered/transformed row indices.
  */
-export function executePipelineOp(st, op, currentIndices) {
+export function executePipelineOp(st, op, currentIndices, executionContext) {
   if (!op.type || op.type === 'filter') {
     return currentIndices.filter(i => evaluateGroup(st.relation.items[i], op, st));
   }
-  if (op.type === 'set') return executeSetOp(st, op, currentIndices);
+  if (op.type === 'set') return executeSetOp(st, op, currentIndices, executionContext);
   if (op.type === 'join') return executeJoinOp(st, op, currentIndices);
   if (op.type === 'groupby') return executeGroupByOp(st, op, currentIndices);
   return currentIndices;
@@ -613,7 +618,7 @@ export function rowMatchesOnColumns(leftRow, rightRow, sharedCols) {
  * @param {number[]} currentIndices - Current row indices.
  * @returns {number[]} Resulting row indices after the set operation.
  */
-export function executeSetOp(st, op, currentIndices) {
+export function executeSetOp(st, op, currentIndices, executionContext) {
   const otherRelation = getAllEntities()[op.withRelation];
   if (!otherRelation || !otherRelation.items) return currentIndices;
   const { shared } = findSharedColumns(st, otherRelation);
@@ -640,12 +645,22 @@ export function executeSetOp(st, op, currentIndices) {
       // Materialize the foreign row in the current relation's column layout,
       // copying across only the shared columns; non-shared columns stay empty.
       const newRow = new Array(colCount).fill(undefined);
-      for (const sc of shared) newRow[sc.leftIdx] = oRow[sc.rightIdx];
+      for (const sc of shared) {
+        newRow[sc.leftIdx] = executionContext
+          ? clonePlainData(oRow[sc.rightIdx])
+          : oRow[sc.rightIdx];
+      }
       const newIdx = items.length;
       items.push(newRow);
       existingRows.push(newRow);
       resultIndices.push(newIdx);
       inResult.add(newIdx);
+      if (executionContext && executionContext.virtualRowOrigins) {
+        executionContext.virtualRowOrigins.set(newIdx, {
+          relation: op.withRelation,
+          virtual: true
+        });
+      }
     }
     return resultIndices.sort((a, b) => a - b);
   }
@@ -819,28 +834,86 @@ export function executeGroupByOp(st, op, currentIndices) {
  * @param {string} mode - 'subtractive' (AND chain) or 'additive' (OR union).
  * @returns {number[]} Sorted array of matching row indices.
  */
-export function executeAdvancedSearch(st, pipeline, mode) {
-  const items = st.relation.items;
-  const totalIndices = items.map((_, i) => i);
+function clonePlainData(value) {
+  if (Array.isArray(value)) return value.map(clonePlainData);
+  if (!value || typeof value !== 'object') return value;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy = Object.create(prototype);
+  for (const [key, child] of Object.entries(value)) copy[key] = clonePlainData(child);
+  return copy;
+}
 
+/**
+ * Executes the preview against isolated row data. Any rows created by a union
+ * exist only in this working copy and carry the relation they came from.
+ */
+export function executeAdvancedSearchPreview(st, pipeline, mode) {
+  const workingSt = {
+    ...st,
+    relation: {
+      ...st.relation,
+      items: (st.relation.items || []).map(row => clonePlainData(row))
+    }
+  };
+  const virtualRowOrigins = new Map();
+  const executionContext = { virtualRowOrigins };
+  const items = workingSt.relation.items;
+  const totalIndices = items.map((_, i) => i);
   if (!pipeline || pipeline.length === 0) {
-    return totalIndices;
+    return { indices: totalIndices, items, virtualRowOrigins };
   }
 
   if (mode === 'additive') {
     const resultSet = new Set();
     for (const op of pipeline) {
-      const matches = executePipelineOp(st, op, totalIndices);
+      const matches = executePipelineOp(workingSt, op, totalIndices, executionContext);
       matches.forEach(i => resultSet.add(i));
     }
-    return Array.from(resultSet).sort((a, b) => a - b);
+    return { indices: Array.from(resultSet).sort((a, b) => a - b), items, virtualRowOrigins };
   } else {
     let currentIndices = [...totalIndices];
     for (const op of pipeline) {
-      currentIndices = executePipelineOp(st, op, currentIndices);
+      currentIndices = executePipelineOp(workingSt, op, currentIndices, executionContext);
     }
-    return currentIndices;
+    return { indices: currentIndices, items, virtualRowOrigins };
   }
+}
+
+/**
+ * Executes a full advanced-search pipeline without mutating the source relation.
+ * Returns indices into a private working copy, preserving the historical API.
+ */
+export function executeAdvancedSearch(st, pipeline, mode) {
+  return executeAdvancedSearchPreview(st, pipeline, mode).indices;
+}
+
+/** Validates and commits an advanced search without replacing a prior valid one on error. */
+export function applyAdvancedSearchToState(st, pipeline, mode) {
+  const issues = validatePipeline(st, pipeline);
+  const valid = reportPipelineIssues(st, pipeline);
+  if (!valid) return { ok: false, issues };
+
+  const preview = executeAdvancedSearchPreview(st, pipeline, mode);
+  getUiState(st).advancedSearchApplied = {
+    mode,
+    pipeline: pipelineToPortable(pipeline, st),
+    matchCount: preview.indices.length
+  };
+  setCurrentPage(st, 1);
+  setFilteredIndices(st, preview.indices);
+  applyFilters(st);
+  applySorting(st);
+  return { ok: true, preview };
+}
+
+/** Removes only the applied advanced-search layer and recalculates the view. */
+export function clearAppliedAdvancedSearch(st) {
+  getUiState(st).advancedSearchApplied = null;
+  st._advancedSearchVirtualRows = new Map();
+  setCurrentPage(st, 1);
+  applyFilters(st);
+  applySorting(st);
 }
 
 /**
@@ -2195,7 +2268,47 @@ export function showAdvancedSearchPanel(st) {
     });
 
     rebuildSavedSection(body);
+    renderAppliedSearchStatus(body);
     persistState();
+  }
+
+  function renderAppliedSearchStatus(body) {
+    const section = body.querySelector('.adv-search-applied-status');
+    if (!section) return;
+    section.innerHTML = '';
+    const applied = getUiState(st).advancedSearchApplied;
+    if (!applied) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = 'flex';
+    const count = document.createElement('span');
+    count.textContent = tf('relation.advsearch.applied_count', {
+      matched: applied.matchCount ?? 0,
+      total: st.relation.items.length
+    });
+    const clearAppliedBtn = document.createElement('button');
+    clearAppliedBtn.className = 'adv-btn';
+    clearAppliedBtn.textContent = t('relation.advsearch.clear_applied');
+    clearAppliedBtn.setAttribute('data-testid', 'adv-clear-applied');
+    clearAppliedBtn.addEventListener('click', () => {
+      clearAppliedAdvancedSearch(st);
+      renderTable(st);
+      if (tableWrapper) tableWrapper.style.display = '';
+      updateJsonOutput(st);
+      if (closeHandler) closeHandler();
+      showToast(t('relation.toast.search_cleared'), 'info');
+    });
+    section.appendChild(count);
+    section.appendChild(clearAppliedBtn);
+  }
+
+  function markInvalidCriteria(body, invalid) {
+    body.querySelectorAll('.adv-search-criterion').forEach(row => {
+      row.classList.toggle('adv-search-criterion-invalid', invalid);
+      if (invalid) row.setAttribute('aria-invalid', 'true');
+      else row.removeAttribute('aria-invalid');
+    });
   }
 
   /**
@@ -2212,9 +2325,10 @@ export function showAdvancedSearchPanel(st) {
    * @param {HTMLElement} body - Panel body containing `.adv-search-results`.
    * @param {number[]} resultIndices - Result row indices into st.relation.items.
    */
-  function renderResultsPreview(body, resultIndices) {
+  function renderResultsPreview(body, preview) {
     const section = body.querySelector('.adv-search-results');
     if (!section) return;
+    const resultIndices = preview.indices;
     section.innerHTML = '';
     section.style.display = 'block';
 
@@ -2253,15 +2367,27 @@ export function showAdvancedSearchPanel(st) {
       th.textContent = getAttDisplayName(st, i) || name;
       headRow.appendChild(th);
     });
+    if (preview.virtualRowOrigins.size > 0) {
+      const sourceHead = document.createElement('th');
+      sourceHead.style.cssText = 'text-align:left;padding:4px 6px;border-bottom:1px solid var(--border,#ddd);background:var(--muted,#f5f5f5);position:sticky;top:0;';
+      sourceHead.textContent = t('relation.advsearch.virtual_source_heading');
+      headRow.appendChild(sourceHead);
+    }
     thead.appendChild(headRow);
     table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
     const shown = resultIndices.slice(0, PREVIEW_MAX);
     shown.forEach(rIdx => {
-      const row = st.relation.items[rIdx];
+      const row = preview.items[rIdx];
       if (!row) return;
       const tr = document.createElement('tr');
+      const origin = preview.virtualRowOrigins.get(rIdx);
+      if (origin) {
+        tr.className = 'advanced-search-virtual-row';
+        tr.dataset.virtualSource = origin.relation || '';
+        tr.title = tf('relation.advsearch.virtual_source', { relation: origin.relation || '' });
+      }
       st.columnNames.forEach((_, cIdx) => {
         const td = document.createElement('td');
         td.style.cssText = 'padding:4px 6px;border-bottom:1px solid var(--border,#eee);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
@@ -2269,6 +2395,12 @@ export function showAdvancedSearchPanel(st) {
         td.textContent = v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
         tr.appendChild(td);
       });
+      if (origin) {
+        const source = document.createElement('td');
+        source.textContent = tf('relation.advsearch.virtual_source_label', { relation: origin.relation || '' });
+        source.title = tr.title;
+        tr.appendChild(source);
+      }
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
@@ -2407,6 +2539,11 @@ export function showAdvancedSearchPanel(st) {
     modeToggle.appendChild(addBtn);
     panel.appendChild(modeToggle);
 
+    const appliedStatus = document.createElement('div');
+    appliedStatus.className = 'adv-search-applied-status';
+    appliedStatus.setAttribute('data-testid', 'adv-applied-status');
+    panel.appendChild(appliedStatus);
+
     const pipelineContainer = document.createElement('div');
     pipelineContainer.className = 'adv-search-pipeline';
     panel.appendChild(pipelineContainer);
@@ -2478,11 +2615,13 @@ export function showAdvancedSearchPanel(st) {
     executeBtn.setAttribute('data-testid', 'adv-execute');
     executeBtn.addEventListener('click', () => {
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
-      reportPipelineIssues(st, validPipeline);
-      const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
-      renderResultsPreview(body, resultIndices);
+      const valid = reportPipelineIssues(st, validPipeline);
+      markInvalidCriteria(body, !valid);
+      if (!valid) return;
+      const preview = executeAdvancedSearchPreview(st, validPipeline, mode);
+      renderResultsPreview(body, preview);
       updateJsonOutput(st);
-      showToast(tf('relation.toast.search_results', {matched: resultIndices.length, total: st.relation.items.length}), 'info');
+      showToast(tf('relation.toast.search_results', {matched: preview.indices.length, total: st.relation.items.length}), 'info');
     });
 
     const clearBtn = document.createElement('button');
@@ -2491,14 +2630,7 @@ export function showAdvancedSearchPanel(st) {
     clearBtn.setAttribute('data-testid', 'adv-clear');
     clearBtn.addEventListener('click', () => {
       pipeline = [];
-      getUiState(st).advancedSearch = null;
       rebuildPipeline(body);
-      applyFilters(st);
-      applySorting(st);
-      if (tableWrapper) tableWrapper.style.display = '';
-      renderTable(st);
-      updateJsonOutput(st);
-      showToast(t('relation.toast.search_cleared'), 'info');
     });
 
     const saveBtn = document.createElement('button');
@@ -2533,16 +2665,17 @@ export function showAdvancedSearchPanel(st) {
     applyBtn.addEventListener('click', () => {
       persistState();
       const validPipeline = pipeline.filter(g => (g.type && g.type !== 'filter') || (g.criteria && g.criteria.length > 0));
-      reportPipelineIssues(st, validPipeline);
-      const resultIndices = executeAdvancedSearch(st, validPipeline, mode);
-      renderResultsPreview(body, resultIndices);
-      setFilteredIndices(st, resultIndices);
-      applySorting(st);
-      if (tableWrapper) tableWrapper.style.display = '';
+      const applied = applyAdvancedSearchToState(st, validPipeline, mode);
+      markInvalidCriteria(body, !applied.ok);
+      if (!applied.ok) return;
+      const preview = applied.preview;
+      renderResultsPreview(body, preview);
+      renderAppliedSearchStatus(body);
       renderTable(st);
+      if (tableWrapper) tableWrapper.style.display = '';
       updateJsonOutput(st);
-      clearDetailPanel(st);
-      showToast(tf('relation.toast.search_applied', {matched: resultIndices.length, total: st.relation.items.length}), 'info');
+      if (closeHandler) closeHandler();
+      showToast(tf('relation.toast.search_applied', {matched: preview.indices.length, total: st.relation.items.length}), 'info');
     });
 
     const virtualBtn = document.createElement('button');
