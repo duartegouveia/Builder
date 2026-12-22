@@ -1,8 +1,14 @@
-import express from "express";
+import express, { type Request, type Response, type NextFunction } from "express";
 import { registerRoutes } from "./routes.js";
 import { serveStatic } from "./static.js";
 import { createServer } from "http";
 import { flushSyncWrites } from "./sync/storage.js";
+
+declare module "http" {
+  interface IncomingMessage {
+    rawBody?: unknown;
+  }
+}
 
 const app = express();
 const httpServer = createServer(app);
@@ -18,7 +24,7 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
-export function log(message, source = "express") {
+export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -32,7 +38,7 @@ export function log(message, source = "express") {
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse = undefined;
+  let capturedJsonResponse: unknown = undefined;
 
   const originalResJson = res.json;
   res.json = function (bodyJson, ...args) {
@@ -58,7 +64,7 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
-  app.use((err, _req, res, _next) => {
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
@@ -86,7 +92,7 @@ app.use((req, res, next) => {
   );
 
   let shuttingDown = false;
-  const shutdown = async (signal) => {
+  const shutdown = async (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     log(`received ${signal}, draining connections then flushing pending sync writes`);
@@ -95,7 +101,7 @@ app.use((req, res, next) => {
     try {
       // Stop accepting new connections and wait for in-flight requests to
       // finish, so no new sync writes get enqueued after we flush.
-      await new Promise((resolve) => httpServer.close(() => resolve()));
+      await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       // Now that no more writes can be enqueued, await all buffered persistence.
       await flushSyncWrites();
     } catch (err) {

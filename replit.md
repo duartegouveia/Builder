@@ -61,6 +61,15 @@ The Relation Builder is an installable Progressive Web App with offline support.
 - **Manual-only sync**: there is no auto-sync. Server sync stays exactly as before — user-initiated via the Sincronizar panel. The IndexedDB copy is local persistence only and never triggers a network call. (The sync pending-diff baseline remains in `localStorage` under `relbuilder_sync_v1`.)
 - **First-paint code-splitting**: the ~1.5MB CDM i18n table (`client/src/cdm/cdm-i18n.js`) is dynamic-imported only when a CDM entity is opened (`client/src/ui/cdm-menu.js`), keeping it out of the first-paint entry chunk (entry dropped from ~3.7MB to ~2.5MB). Schema.org entities and Virtual Keyboard dictionaries were already lazy-loaded.
 
+## Verification, Tests & Database Schema
+- **Static check & build**: `npm run check` runs `tsc --noEmit` using the root `tsconfig.json` (covering active TS entry points `server/index.ts`, `script/build.ts`, plus `script/run-tests.js`, `drizzle.config.js`, and imported modules; unused example templates under `*/replit_integrations/` and `shared/models/` are excluded). `npm run build` runs `tsx script/build.ts` to bundle the Vite client and esbuild server (`dist/index.cjs`). Both `typescript` and `tsx` (plus `@types/node` and `@types/express`) are declared in `devDependencies`.
+- **Separated test suites** (`script/run-tests.js`):
+  - `npm run test:unit` — pure JS / jsdom tests (requires neither PostgreSQL nor Chromium).
+  - `npm run test:browser` — headless Chromium print verification (`tests/paper-form-print-browser.test.js`).
+  - `npm run test:db` — PostgreSQL tests (every test that transitively imports `server/db.js`).
+  - `npm test` — full `node --test tests/` suite.
+- **PostgreSQL schema & isolated DB tests**: The Drizzle schema lives in `shared/schema.js` (`users`, `decks`, `deck_favorites`, `deck_favorite_seen`, `progress`, `feedback`, `sync_relations`), configured via `drizzle.config.js` and `server/db.js`. Never run DB tests against production. Point `TEST_DATABASE_URL` at an isolated test database, push the schema (`DATABASE_URL="$TEST_DATABASE_URL" npm run db:push`), and run `npm run test:db`. The runner maps `TEST_DATABASE_URL` to `DATABASE_URL` for child processes and refuses to run when `NODE_ENV=production`, `REPLIT_DEPLOYMENT=1`, or when the target matches `PRODUCTION_DATABASE_URL`.
+
 ## External Dependencies
 -   **mathjs**: For mathematical expression parsing, evaluation, and symbolic differentiation.
 -   **Vite**: Frontend build tool and development server.

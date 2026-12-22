@@ -15,8 +15,9 @@ localStorage** no cliente.
 
 Restrições de projeto (ver `replit.md`):
 
-- **Sem TypeScript** no código de aplicação — JavaScript simples. (Alguns pontos
-  de integração e o `shared/schema.ts` usam TS; o servidor corre via `tsx`.)
+- **Sem TypeScript** no código de aplicação — JavaScript simples. (Apenas os
+  pontos de entrada `server/index.ts` e `script/build.ts` usam TS e são
+  verificados por `npm run check`; o servidor corre via `tsx`.)
 - **Sem React nem frameworks de frontend** — DOM puro.
 - **Sem Tailwind** — CSS normal, com *design tokens* centralizados.
 
@@ -79,31 +80,37 @@ server/
   vite.js / static.js    # dev (Vite middleware) e produção (estáticos)
 
 shared/
-  schema.ts              # tabelas Drizzle + zod (users, decks, favorites,
-                         # progress, feedback, sync_relations)
-  models/                # modelos partilhados
+  schema.js              # tabelas Drizzle + zod (users, decks, deck_favorites,
+                         # deck_favorite_seen, progress, feedback, sync_relations)
+  models/                # modelos partilhados de exemplo (fora da compilação)
 
 docs/                    # documentação, exemplos JSON, .docx servidos por /api/docs
-tests/                   # testes node --test
-scripts/                 # post-merge.sh (db:push), build, ...
+tests/                   # testes node --test (unitários, browser e PostgreSQL)
+script/                  # build.ts (Vite + esbuild), run-tests.js (runner por categoria)
+scripts/                 # post-merge.sh (install + db:push)
 ```
 
 ---
 
 ## 4. Modelo de dados (PostgreSQL / Drizzle)
 
-Definido em `shared/schema.ts`. As tabelas usam colunas fixas para identidade e
-relações, e **`jsonb`** para blobs normalizados (evolução de esquema simples).
+Definido em `shared/schema.js` e configurado em `drizzle.config.js` (ligação
+partilhada em `server/db.js` via `@neondatabase/serverless` + `drizzle-orm`).
+As tabelas usam colunas fixas para identidade e relações, e **`jsonb`** para
+blobs normalizados (evolução de esquema simples).
 
-| Tabela | Chave | Conteúdo principal |
+| Tabela | Chave primária | Colunas e conteúdo principal |
 |---|---|---|
-| `users` | `id` (uuid) | `username` (único), `password`, `displayName` |
-| `decks` | `id` (text) | `owner`, `data` (jsonb com o deck completo), `updatedAt` |
-| `deck_favorites` | (`deckId`,`username`) | estrela de um deck partilhado; contagem = nº de linhas |
-| `deck_favorite_seen` | (`deckId`,`username`) | `seenAt`: quando o dono viu quem marcou como favorito |
-| `progress` | `username` (`""`=anónimo) | `data` (jsonb: version/score/completedActions/completedLessons), `updatedAt` |
-| `feedback` | `id` (serial) | `type`, `content`, `context`, `dateTime`, `state`, `receivedAt`, `updatedAt` |
-| `sync_relations` | `relation` | `data` (jsonb: registos + op-log + dedupe + lastSyncAt), `updatedAt` |
+| `users` | `id` (`varchar`, default `gen_random_uuid()`) | `username` (`text`, único, not null), `password` (`text`, not null), `display_name` (`text`, opcional) |
+| `decks` | `id` (`text`) | `owner` (`text`, default `""`), `data` (`jsonb`, deck normalizado), `updated_at` (`bigint` ms) |
+| `deck_favorites` | (`deck_id`, `username`) | `created_at` (`bigint` ms); estrela de um deck partilhado (contagem = nº de linhas) |
+| `deck_favorite_seen` | (`deck_id`, `username`) | `seen_at` (`bigint` ms); instante em que o dono viu a lista de favoritos |
+| `progress` | `username` (`text`, `""` = anónimo) | `data` (`jsonb`: `version`, `score`, `completedActions`, `completedLessons`), `updated_at` (`bigint` ms) |
+| `feedback` | `id` (`integer`, `generatedAlwaysAsIdentity`) | `username`, `type`, `content`, `context`, `date_time`, `state` (default `"new"`), `received_at`, `updated_at` |
+| `sync_relations` | `relation` (`text`) | `data` (`jsonb`: registos, op-log, dedupe e `lastSyncAt`), `updated_at` (`bigint` ms) |
+
+Para aplicar o esquema a uma base de dados PostgreSQL, usa-se `npm run db:push`
+(`drizzle-kit push`, que lê `DATABASE_URL`).
 
 ### Entidades de aplicação ("Relations")
 
@@ -198,7 +205,7 @@ Além das tabelas, o projeto tem duas camadas só-em-memória documentadas em
 ## 9. Validação, autenticação, permissões e segurança
 
 - **Validação de entrada:** endpoints de IA e sync validam campos obrigatórios; o
-  `shared/schema.ts` gera *insert schemas* com `drizzle-zod`.
+  `shared/schema.js` gera *insert schemas* com `drizzle-zod`.
 - **Validação de modelo:** motor de integridade reutilizado via HTTP
   (`/api/validate`).
 - **Autenticação:** existe a tabela `users` e um `MemStorage` para users; o modelo
@@ -217,7 +224,7 @@ Além das tabelas, o projeto tem duas camadas só-em-memória documentadas em
 
 ---
 
-## 10. Persistência de dados
+## 10. Persistência de dados, verificação e testes
 
 - **Servidor durável:** Postgres/Drizzle para `users`, `decks`,
   `deck_favorites`, `deck_favorite_seen`, `progress`, `feedback`,
@@ -228,6 +235,47 @@ Além das tabelas, o projeto tem duas camadas só-em-memória documentadas em
 - **Cliente:** IndexedDB (`offline-store.js`, object store `relations`) para os
   dados das relations offline; localStorage para preferências e para o *baseline*
   do diff de sincronização (`relbuilder_sync_v1`).
+
+### Comandos de verificação e testes
+
+Os passos de controlo estático, compilação e testes estão separados em scripts
+independentes no `package.json`:
+
+| Comando | Finalidade | Dependências externas |
+|---|---|---|
+| `npm run check` | Verificação estática TypeScript (`tsc --noEmit` com `tsconfig.json`) sobre `server/index.ts`, `script/build.ts`, `script/run-tests.js`, `drizzle.config.js` e módulos importados | Nenhuma |
+| `npm run build` | Compilação completa (`tsx script/build.ts`: cliente Vite + servidor esbuild `dist/index.cjs`) | Nenhuma |
+| `npm run test:unit` | Testes unitários e `jsdom` (exclui automaticamente testes de BD e de navegador) | Nenhuma |
+| `npm run test:browser` | Testes de impressão em navegador real (`tests/paper-form-print-browser.test.js`) | Chromium + `puppeteer-core` + `pdfjs-dist` (faz *skip* se ausentes) |
+| `npm run test:db` | Testes que importam transitivamente `server/db.js` (sync, decks, progresso) | PostgreSQL isolado |
+| `npm test` | Suíte completa (`node --test tests/`) | PostgreSQL (e Chromium se instalado) |
+
+### Executar os testes de PostgreSQL numa base isolada
+
+Os testes de `npm run test:db` executam operações destrutivas sobre as tabelas
+(`_reset`, remoção de registos de teste). **Nunca** devem apontar para a base de
+dados de produção.
+
+1. Criar ou aprovisionar uma base PostgreSQL dedicada para testes e definir
+   `TEST_DATABASE_URL`:
+   ```bash
+   export TEST_DATABASE_URL="postgresql://user:pass@host:5432/relation_builder_test"
+   ```
+2. Aplicar o esquema Drizzle (`shared/schema.js`) nessa base isolada:
+   ```bash
+   DATABASE_URL="$TEST_DATABASE_URL" npm run db:push
+   ```
+3. Correr apenas os testes de PostgreSQL:
+   ```bash
+   npm run test:db
+   ```
+
+O runner (`script/run-tests.js`) dá prioridade a `TEST_DATABASE_URL` (passando-o
+como `DATABASE_URL` aos processos filhos de teste sem alterar o ambiente atual),
+**recusa executar** quando `NODE_ENV=production` ou `REPLIT_DEPLOYMENT=1`, e
+recusa também se o URL de destino coincidir com `PRODUCTION_DATABASE_URL` (caso
+definido). Todos os testes que acedem à BD fecham o pool no `after()` —
+garantido pelo guarda estático `tests/db-pool-cleanup-guard.test.js`.
 
 ---
 
