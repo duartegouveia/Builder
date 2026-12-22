@@ -317,6 +317,14 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
   const { isEdit = false, isMerge = false, mergeState = null } = options;
   const panelsDiv = container.querySelector('.multi-panels-grid');
   if (!panelsDiv) return;
+  if (isMerge && mergeState) {
+    container._mergeState = mergeState;
+    const targetRowIdx = checkedIndices[panelPositions[0]];
+    if (Number.isInteger(targetRowIdx)) {
+      getMergeRadioSelections(mergeState, targetRowIdx);
+      getMergeInputErrors(mergeState, targetRowIdx);
+    }
+  }
   panelsDiv.innerHTML = '';
   panelsDiv.className = 'multi-panels-grid multi-panels-' + numPanels;
   for (let p = 0; p < numPanels; p++) {
@@ -350,6 +358,7 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
         initMergeEditorsInContainer(panelDiv, st, row);
       }
       markMergeEditors(panelDiv);
+      recordMergeEditorSnapshots(panelDiv, st);
       injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx, mergeState);
     }
     if (isEdit) markMergeEditors(panelDiv);
@@ -404,23 +413,26 @@ export function setupMergeRadioEvents(container, st, checkedIndices, panelPositi
       const srcRowIdx = Number.parseInt(radio.dataset.rowIdx, 10);
       const mergeState = container._mergeState;
       if (!mergeState || !Number.isInteger(colIdx) || !Number.isInteger(srcRowIdx)) return;
-      mergeState.radioSelections[colIdx] = srcRowIdx;
-      // Keep simple editors visually in sync. Complex editors are read from the
-      // isolated candidate/source value at confirmation time.
       const editPanel = container.querySelector('.multi-panel[data-panel="0"]');
-      const input = resolveMergeEditor(editPanel, colIdx);
-      if (!input || srcRowIdx === Number(editPanel?.dataset.rowIdx)) return;
+      const targetRowIdx = Number(editPanel?.dataset.rowIdx);
+      const radioSelections = Number.isInteger(targetRowIdx)
+        ? getMergeRadioSelections(mergeState, targetRowIdx)
+        : (mergeState.radioSelections || (mergeState.radioSelections = {}));
+      radioSelections[colIdx] = srcRowIdx;
       const value = st.relation.items[srcRowIdx]?.[colIdx];
-      const control = input.matches?.('input,select,textarea') ? input :
-        input.querySelector?.('input:not([type="radio"]),select,textarea');
-      if (!control) return;
-      if (st.columnTypes[colIdx] === 'boolean') control.checked = !!value;
-      else if (control.tagName === 'SELECT') control.value = value == null ? '' : String(value);
-      else if (control.type !== 'checkbox') {
-        control.value = st.columnTypes[colIdx] === 'number' && value && typeof value === 'object'
-          ? (value.input ?? value.value ?? '')
-          : (value == null ? '' : String(value));
+      if (Number.isInteger(targetRowIdx)) {
+        const candidate = getMergeCandidateRow(st, targetRowIdx, mergeState);
+        if (candidate) candidate[colIdx] = cloneMergeValue(value);
+        getMergeInputErrors(mergeState, targetRowIdx).delete(colIdx);
+      } else if (mergeState.inputErrors) {
+        mergeState.inputErrors.delete(colIdx);
       }
+      if (editPanel) clearMergeFieldError(editPanel, colIdx);
+      // Keep simple editors visually in sync with the original source row value.
+      // Complex editors are read from the isolated candidate/source value at confirmation time.
+      const input = resolveMergeEditor(editPanel, colIdx);
+      if (!input) return;
+      syncMergeEditorControl(editPanel, input, st.columnTypes[colIdx], value, colIdx);
     });
   });
 }
@@ -1029,33 +1041,46 @@ export function showMergeDialog(st) {
   if (checkedIndices.length < 2) { showToast(t('relation.toast.select_2_merge'), 'warning'); return; }
   let numPanels = Math.min(2, checkedIndices.length);
   let panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
-  const mergeState = { radioSelections: {}, candidates: new Map() };
-
-  const getCandidate = (rowIdx) => {
-    if (!mergeState.candidates.has(rowIdx)) {
-      mergeState.candidates.set(rowIdx, cloneMergeValue(st.relation.items[rowIdx]));
-    }
-    return mergeState.candidates.get(rowIdx);
+  const mergeState = {
+    radioSelections: {},
+    radioSelectionsByTarget: new Map(),
+    candidates: new Map(),
+    inputErrorsByTarget: new Map(),
   };
+
+  const getCandidate = (rowIdx) => getMergeCandidateRow(st, rowIdx, mergeState);
   const collectCurrentTarget = () => {
     if (!bodyRef) return;
     const editPanel = bodyRef.querySelector('.multi-panel[data-panel="0"]');
     const rowIdx = Number(editPanel?.dataset.rowIdx);
+    if (!editPanel || !Number.isInteger(rowIdx)) return;
     const row = getCandidate(rowIdx);
-    if (!editPanel || !row) return;
+    if (!row) return;
+    const inputErrors = getMergeInputErrors(mergeState, rowIdx);
+    const radioSelections = getMergeRadioSelections(mergeState, rowIdx);
     st.columnNames.forEach((_, colIdx) => {
       if (isProtectedMergeColumn(st, colIdx, getAtt)) return;
+      const editor = resolveMergeEditor(editPanel, colIdx);
+      const snapshot = getMergeControlSnapshot(editor, st.columnTypes[colIdx]);
+      if (snapshot !== undefined && !inputErrors.has(colIdx) &&
+          editor && Object.is(snapshot, editor._mergeSyncedSnapshot)) {
+        return;
+      }
       const result = readMergeFieldValue
         ? readMergeFieldValue(editPanel, st, row, colIdx)
         : readMergeEditorValueFromDom(editPanel, st, row, colIdx);
       if (!result) return;
       if (result.error) {
-        mergeState.inputErrors = mergeState.inputErrors || new Map();
-        mergeState.inputErrors.set(colIdx, result.error);
+        inputErrors.set(colIdx, result.error);
+        delete radioSelections[colIdx];
       } else {
         if (result.value === undefined) return;
         row[colIdx] = cloneMergeValue(result.value);
-        if (mergeState.inputErrors) mergeState.inputErrors.delete(colIdx);
+        inputErrors.delete(colIdx);
+        if (snapshot !== undefined && editor) {
+          editor._mergeSyncedSnapshot = snapshot;
+          delete radioSelections[colIdx];
+        }
       }
     });
   };
@@ -1077,12 +1102,13 @@ export function showMergeDialog(st) {
     </div>
   `;
 
+  const mergeRenderOptions = { isMerge: true, mergeState, beforeNavigate: collectCurrentTarget };
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
     container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
-    renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view', { isMerge: true, mergeState });
     container._mergeState = mergeState;
+    renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view', mergeRenderOptions);
   }, `🔗 ${tf('relation.multiops.merge', {count: checkedIndices.length})}`, footerHtml);
 
   setTimeout(() => {
@@ -1097,8 +1123,7 @@ export function showMergeDialog(st) {
       collectCurrentTarget();
       numPanels = parseInt(e.target.value);
       panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
-      if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'view', { isMerge: true, mergeState });
-      if (bodyRef) bodyRef._mergeState = mergeState;
+      if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'view', mergeRenderOptions);
     });
     wrapper.querySelector('.merge-execute')?.addEventListener('click', () => {
       if (!bodyRef) return;
@@ -1112,12 +1137,13 @@ export function showMergeDialog(st) {
       const targetRowIdx = Number(editPanel.dataset.rowIdx);
       const originalTarget = st.relation.items[targetRowIdx];
       const candidate = cloneMergeValue(getCandidate(targetRowIdx));
-      const errorsByColumn = new Map(mergeState.inputErrors || []);
+      const radioSelections = getMergeRadioSelections(mergeState, targetRowIdx);
+      const errorsByColumn = new Map(getMergeInputErrors(mergeState, targetRowIdx));
 
       st.columnNames.forEach((_, colIdx) => {
         if (isProtectedMergeColumn(st, colIdx, getAtt)) return;
-        const sourceRowIdx = mergeState.radioSelections[colIdx];
-        if (Number.isInteger(sourceRowIdx) && sourceRowIdx !== targetRowIdx) {
+        const sourceRowIdx = radioSelections[colIdx];
+        if (Number.isInteger(sourceRowIdx)) {
           candidate[colIdx] = cloneMergeValue(st.relation.items[sourceRowIdx]?.[colIdx]);
         }
         if (containsNonFiniteNumber(candidate[colIdx])) {
@@ -1368,6 +1394,116 @@ function getMergeCandidateRow(st, rowIdx, mergeState) {
     mergeState.candidates.set(rowIdx, cloneMergeValue(st.relation.items[rowIdx]));
   }
   return mergeState.candidates.get(rowIdx);
+}
+
+function getMergeRadioSelections(mergeState, targetRowIdx) {
+  if (!mergeState) return {};
+  if (!mergeState.radioSelectionsByTarget) mergeState.radioSelectionsByTarget = new Map();
+  if (!mergeState.radioSelectionsByTarget.has(targetRowIdx)) {
+    mergeState.radioSelectionsByTarget.set(targetRowIdx, {});
+  }
+  const selections = mergeState.radioSelectionsByTarget.get(targetRowIdx);
+  mergeState.radioSelections = selections;
+  return selections;
+}
+
+function getMergeInputErrors(mergeState, targetRowIdx) {
+  if (!mergeState) return new Map();
+  if (!mergeState.inputErrorsByTarget) mergeState.inputErrorsByTarget = new Map();
+  if (!mergeState.inputErrorsByTarget.has(targetRowIdx)) {
+    mergeState.inputErrorsByTarget.set(targetRowIdx, new Map());
+  }
+  const errors = mergeState.inputErrorsByTarget.get(targetRowIdx);
+  mergeState.inputErrors = errors;
+  return errors;
+}
+
+function getMergeEditorControl(editor, colType) {
+  if (!editor) return null;
+  if (colType === 'boolean') {
+    if (editor.matches?.('input[type="checkbox"]')) return editor;
+    return editor.querySelector?.('input[type="checkbox"]:not(.merge-field-radio)') || null;
+  }
+  if (colType === 'range') {
+    return editor.querySelector?.('.range-number') ||
+      (editor.matches?.('input:not([type="radio"])') ? editor : editor.querySelector?.('input:not([type="radio"])')) || null;
+  }
+  if (colType === 'radio') return editor;
+  if (editor.matches?.('input:not([type="radio"]),select,textarea')) return editor;
+  return editor.querySelector?.('input:not([type="radio"]),select,textarea') || null;
+}
+
+function getMergeControlSnapshot(editor, colType) {
+  if (!editor) return undefined;
+  if (['relation', 'pointer', 'file', 'i18n', 'object', 'bundle', 'set', 'bag', 'tuple',
+    'credit_card', 'bank_account', 'regular_expression', 'code', 'guid', 'ulid', 'fid',
+    'date', 'datetime', 'time'].includes(colType)) {
+    return undefined;
+  }
+  if (colType === 'radio') {
+    const checked = editor.querySelector?.('input[type="radio"]:not(.merge-field-radio):checked');
+    return checked ? checked.value : null;
+  }
+  const control = getMergeEditorControl(editor, colType);
+  if (!control) return undefined;
+  if (colType === 'boolean') return !!control.checked;
+  return control.value;
+}
+
+function recordMergeEditorSnapshots(panelDiv, st) {
+  st.columnNames.forEach((_, colIdx) => {
+    if (isProtectedMergeColumn(st, colIdx, deps.getAtt)) return;
+    const editor = resolveMergeEditor(panelDiv, colIdx);
+    if (!editor) return;
+    const snapshot = getMergeControlSnapshot(editor, st.columnTypes[colIdx]);
+    if (snapshot !== undefined) editor._mergeSyncedSnapshot = snapshot;
+  });
+}
+
+function syncMergeEditorControl(editPanel, input, colType, value, colIdx) {
+  if (!input) return;
+  if (colType === 'boolean') {
+    const control = getMergeEditorControl(input, colType);
+    if (!control) return;
+    control.checked = !!value;
+  } else if (colType === 'radio') {
+    const targetVal = value == null ? null : String(value);
+    input.querySelectorAll?.('input[type="radio"]:not(.merge-field-radio)').forEach((r) => {
+      r.checked = targetVal !== null && r.value === targetVal;
+    });
+  } else if (colType === 'range') {
+    const textVal = value == null ? '' : String(value);
+    const slider = editPanel?.querySelector(`.range-slider[data-merge-editor="true"][data-col="${colIdx}"]`) ||
+      input.querySelector?.('.range-slider');
+    const numberInput = editPanel?.querySelector(`.range-number[data-merge-editor="true"][data-col="${colIdx}"]`) ||
+      input.querySelector?.('.range-number');
+    if (slider) slider.value = textVal;
+    if (numberInput) numberInput.value = textVal;
+    if (!slider && !numberInput) {
+      const control = getMergeEditorControl(input, colType);
+      if (control) control.value = textVal;
+    }
+  } else {
+    const control = getMergeEditorControl(input, colType);
+    if (!control) return;
+    if (control.tagName === 'SELECT') {
+      control.value = value == null ? '' : String(value);
+    } else if (control.type !== 'checkbox' && control.type !== 'radio') {
+      const displayVal = colType === 'number' && value && typeof value === 'object'
+        ? (value.input ?? value.value ?? '')
+        : (value == null ? '' : value);
+      control.value = displayVal === null || displayVal === undefined ? '' : String(displayVal);
+    }
+  }
+  const snapshot = getMergeControlSnapshot(input, colType);
+  if (snapshot !== undefined) input._mergeSyncedSnapshot = snapshot;
+}
+
+function clearMergeFieldError(panel, colIdx) {
+  const field = panel?.querySelector(`[data-field-col="${colIdx}"]`);
+  if (!field) return;
+  field.classList.remove('merge-field-invalid');
+  field.querySelectorAll('.merge-field-validation').forEach((el) => el.remove());
 }
 
 function cloneMergeValue(value, seen = new WeakMap()) {

@@ -384,3 +384,206 @@ test('merge rejects an invalid number without storing NaN and disables the actio
     restore();
   }
 });
+
+test('merge source radio sequences A, B, B->A, B->A->B, B->A->B->A keep editor, confirmation, cancel, and undo consistent', async () => {
+  const sequences = [
+    { name: 'A', steps: ['A'], expectedInput: '12.50', expectedValue: 12.5, expectsPriceChange: false },
+    { name: 'B', steps: ['B'], expectedInput: '20', expectedValue: 20, expectsPriceChange: true },
+    { name: 'B->A', steps: ['B', 'A'], expectedInput: '12.50', expectedValue: 12.5, expectsPriceChange: false },
+    { name: 'B->A->B', steps: ['B', 'A', 'B'], expectedInput: '20', expectedValue: 20, expectsPriceChange: true },
+    { name: 'B->A->B->A', steps: ['B', 'A', 'B', 'A'], expectedInput: '12.50', expectedValue: 12.5, expectsPriceChange: false },
+  ];
+
+  for (const seq of sequences) {
+    const restore = installDom();
+    try {
+      const rowA = [-1, 'Registo A', { input: '12.50', value: 12.5, error: null }, 6, false, null, null];
+      const rowB = [-2, 'Registo B', { input: '20', value: 20, error: null }, 23, true, 'nota B', null];
+      const st = makeState([rowA, rowB]);
+      const calls = installMergeHarness(st);
+      const { body, execute } = await openMerge(st);
+
+      const priceEditor = body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]');
+      const ivaEditor = body.querySelector('[data-merge-editor="true"][data-col="3"]');
+      const radioA = body.querySelector('.multi-panel[data-panel="0"] .merge-field-radio[data-col="2"]');
+      const radioB = body.querySelector('.multi-panel[data-panel="1"] .merge-field-radio[data-col="2"]');
+
+      for (const step of seq.steps) {
+        const radio = step === 'A' ? radioA : radioB;
+        radio.checked = true;
+        change(radio);
+        assert.equal(priceEditor.value, step === 'A' ? '12.50' : '20', `${seq.name}: editor updates immediately on ${step}`);
+      }
+      assert.equal(priceEditor.value, seq.expectedInput, `${seq.name}: final editor value`);
+      assert.equal(ivaEditor.value, '6', `${seq.name}: independent IVA field stays intact`);
+
+      // First click: cancel confirmation -> both records remain intact
+      execute.click();
+      assert.equal(calls.confirms.length, 1, `${seq.name}: opens confirmation`);
+      const confirmMsg = calls.confirms[0].message;
+      if (seq.expectsPriceChange) {
+        assert.match(confirmMsg, /price:.*12\.50.*→.*20/, `${seq.name}: confirmation reports price change`);
+      } else {
+        assert.doesNotMatch(confirmMsg, /• price:/, `${seq.name}: confirmation does not report price change`);
+        assert.match(confirmMsg, /merge_no_field_changes|Sem alterações de campos/, `${seq.name}: confirmation reports no field changes`);
+      }
+      assert.doesNotMatch(confirmMsg, /• iva:/, `${seq.name}: IVA is never listed as changed`);
+      assert.equal(st.relation.items.length, 2, `${seq.name}: cancel keeps both rows`);
+      assert.strictEqual(st.relation.items[0], rowA);
+      assert.strictEqual(st.relation.items[1], rowB);
+
+      // Confirm and verify final merged record
+      calls.confirms[0].onConfirm();
+      assert.equal(st.relation.items.length, 1, `${seq.name}: merged into one record`);
+      assert.deepEqual(st.relation.items[0][2], {
+        input: seq.expectedInput,
+        value: seq.expectedValue,
+        error: null,
+      }, `${seq.name}: persisted price matches last chosen source`);
+      assert.equal(st.relation.items[0][3], 6, `${seq.name}: persisted IVA stays 6`);
+      assert.equal(st.relation.items[0][5], null, `${seq.name}: untouched null field stays null`);
+
+      // Undo restores both original rows
+      const undo = calls.toasts.at(-1).options;
+      assert.equal(undo.actionLabel, 'Anular');
+      undo.onAction();
+      assert.equal(st.relation.items.length, 2, `${seq.name}: undo restores both rows`);
+      assert.strictEqual(st.relation.items[0], rowA);
+      assert.strictEqual(st.relation.items[1], rowB);
+    } finally {
+      restore();
+    }
+  }
+});
+
+test('merge returning to A restores text, boolean, 0, null, and number objects and clears prior field errors', async () => {
+  const restore = installDom();
+  try {
+    const rowA = [-1, 'Texto A', { input: '0', value: 0, error: null }, 0, false, null, null];
+    const rowB = [-2, 'Texto B', { input: '20.00', value: 20, error: null }, 23, true, 'Nota B', null];
+    const st = makeState([rowA, rowB]);
+    const calls = installMergeHarness(st);
+    const { body, execute } = await openMerge(st);
+
+    const pick = (panel, colIdx) => {
+      const radio = body.querySelector(`.multi-panel[data-panel="${panel}"] .merge-field-radio[data-col="${colIdx}"]`);
+      assert.ok(radio, `radio exists for panel ${panel} col ${colIdx}`);
+      radio.checked = true;
+      change(radio);
+    };
+
+    const nameEditor = body.querySelector('[data-merge-editor="true"][data-col="1"]');
+    const priceEditor = body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]');
+    const ivaEditor = body.querySelector('[data-merge-editor="true"][data-col="3"]');
+    const activeEditor = body.querySelector('[data-merge-editor="true"][data-col="4"]');
+    const nullableEditor = body.querySelector('[data-merge-editor="true"][data-col="5"]');
+
+    // Introduce an invalid numeric input error first, then switch source to B and back to A
+    priceEditor.value = 'invalid-number';
+    execute.click();
+    assert.equal(calls.confirms.length, 0);
+    assert.ok(body.querySelector('[data-field-col="2"] .merge-field-validation'));
+
+    // Switch all scalar fields to B
+    for (const colIdx of [1, 2, 3, 4, 5]) pick(1, colIdx);
+    assert.equal(body.querySelector('[data-field-col="2"] .merge-field-validation'), null, 'switching source clears prior validation error');
+    assert.equal(nameEditor.value, 'Texto B');
+    assert.equal(priceEditor.value, '20.00');
+    assert.equal(ivaEditor.value, '23');
+    assert.equal(activeEditor.checked, true);
+    assert.equal(nullableEditor.value, 'Nota B');
+
+    // Return all scalar fields to A
+    for (const colIdx of [1, 2, 3, 4, 5]) pick(0, colIdx);
+    assert.equal(nameEditor.value, 'Texto A');
+    assert.equal(priceEditor.value, '0');
+    assert.equal(ivaEditor.value, '0');
+    assert.equal(activeEditor.checked, false);
+    assert.equal(nullableEditor.value, '');
+
+    execute.click();
+    assert.equal(calls.confirms.length, 1, 'merge succeeds after clearing error via radio selection');
+    assert.match(calls.confirms[0].message, /merge_no_field_changes|Sem alterações de campos/);
+    calls.confirms[0].onConfirm();
+
+    const merged = st.relation.items[0];
+    assert.equal(merged[1], 'Texto A');
+    assert.deepEqual(merged[2], { input: '0', value: 0, error: null });
+    assert.strictEqual(merged[3], 0);
+    assert.strictEqual(merged[4], false);
+    assert.strictEqual(merged[5], null);
+  } finally {
+    restore();
+  }
+});
+
+test('merge source selection stays consistent after navigating panels and changing panel count', async () => {
+  const restore = installDom();
+  try {
+    const rowA = [-1, 'Registo A', { input: '12.50', value: 12.5, error: null }, 6, false, null, null];
+    const rowB = [-2, 'Registo B', { input: '20', value: 20, error: null }, 23, true, 'nota B', null];
+    const rowC = [-3, 'Registo C', { input: '30', value: 30, error: null }, 13, false, 'nota C', null];
+    const st = makeState([rowA, rowB, rowC]);
+    const calls = installMergeHarness(st, [0, 1, 2]);
+    const { body, wrapper, execute } = await openMerge(st);
+
+    // Pick B's price on panel 1, then navigate panel 1 to C
+    let radioB = body.querySelector('.multi-panel[data-panel="1"] .merge-field-radio[data-col="2"]');
+    radioB.checked = true;
+    change(radioB);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '20');
+
+    body.querySelector('.multi-panel[data-panel="1"] .mp-next').click();
+    assert.equal(Number(body.querySelector('.multi-panel[data-panel="1"]').dataset.rowIdx), 2);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '20',
+      'draft value persists when source panel navigates to C');
+
+    // Pick C's price, then return to A on panel 0
+    const radioC = body.querySelector('.multi-panel[data-panel="1"] .merge-field-radio[data-col="2"]');
+    radioC.checked = true;
+    change(radioC);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '30');
+
+    const radioA = body.querySelector('.multi-panel[data-panel="0"] .merge-field-radio[data-col="2"]');
+    radioA.checked = true;
+    change(radioA);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '12.50');
+
+    // Change panel count from 2 to 3, pick C on panel 2, then navigate panel 0 to B
+    const panelCount = wrapper.querySelector('.mp-panel-count');
+    panelCount.value = '3';
+    change(panelCount);
+    assert.equal(body.querySelectorAll('.multi-panel').length, 3);
+    const radioC3 = body.querySelector('.multi-panel[data-panel="2"] .merge-field-radio[data-col="2"]');
+    radioC3.checked = true;
+    change(radioC3);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '30');
+
+    // Navigate panel 0 from A to B: B becomes the new destination with its own clean draft
+    body.querySelector('.multi-panel[data-panel="0"] .mp-next').click();
+    assert.equal(Number(body.querySelector('.multi-panel[data-panel="0"]').dataset.rowIdx), 1);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '20');
+
+    // On destination B, pick C's price (30) and return to B's price (20)
+    const radioCForB = body.querySelector('.multi-panel[data-panel="2"] .merge-field-radio[data-col="2"]');
+    radioCForB.checked = true;
+    change(radioCForB);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '30');
+
+    const radioBTarget = body.querySelector('.multi-panel[data-panel="0"] .merge-field-radio[data-col="2"]');
+    radioBTarget.checked = true;
+    change(radioBTarget);
+    assert.equal(body.querySelector('.number-input[data-merge-editor="true"][data-col="2"]').value, '20');
+
+    execute.click();
+    assert.equal(calls.confirms.length, 1);
+    assert.match(calls.confirms[0].message, /merge_no_field_changes|Sem alterações de campos/);
+    calls.confirms[0].onConfirm();
+    assert.equal(st.relation.items.length, 1);
+    assert.equal(st.relation.items[0][0], -2, 'B is the merged destination');
+    assert.deepEqual(st.relation.items[0][2], { input: '20', value: 20, error: null });
+    assert.equal(st.relation.items[0][3], 23);
+  } finally {
+    restore();
+  }
+});
