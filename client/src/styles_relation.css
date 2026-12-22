@@ -7018,9 +7018,10 @@ button.btn.btn-primary.btn-sm.btn-new-quick {
 .hierarchy-info-badge {
   margin-left: 4px;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  font-size: 0.6rem;
+  width: 22px;
+  height: 22px;
+  font-size: var(--text-base);
+  line-height: 1;
 }
 
 .hierarchy-help-overlay {

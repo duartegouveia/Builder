@@ -16,6 +16,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { registerGlobalsTeardown } from './helpers/test-isolation.js';
 
@@ -289,4 +290,85 @@ test('renderTable: hierarchy indicator renders the decorative pyramid SVG instea
   assert.equal(svg.getAttribute('aria-hidden'), 'true');
   assert.equal(svg.getAttribute('stroke'), 'currentColor');
   assert.ok(svg.querySelectorAll('path').length >= 2, 'pyramid SVG draws outline and front edge');
+});
+
+test('renderTable: hierarchy info badge opens help dialog on click and keyboard activation', () => {
+  setTableDeps({
+    appendDerivedCellInput: () => false,
+    applyConditionalFormatting: noop,
+    attachTableEventListeners: noop,
+    el: (sel) => document.querySelector(sel),
+    getColumnWidth: () => 0,
+    getCurrentPageIndices: (st) => st.relation.items.map((_, i) => i),
+    getSortIndicator: () => '',
+    getVisibleColumnIndices: (st) => st.columnNames.map((_, i) => i),
+    renderGroupByPanel: noop,
+    renderPagination: noop,
+    reorderRowByDragDrop: noop,
+    setupResizeHandle: noop,
+    shouldShowHierarchy: () => true,
+    syncFooterColumnWidths: noop,
+    updateHeaderCheckbox: noop,
+  });
+
+  const { st, container } = makeState({
+    show_hierarchy: true,
+    hierarchy_column: 'parent',
+    hierarchy_root_value: '',
+  });
+  st.columnNames = ['id', 'name', 'parent'];
+  st.columnTypes = ['id', 'string', 'string'];
+  st.columnAtts = [att('id'), att('string'), att('string')];
+  st.relation = {
+    name: 'Categories',
+    columns: { id: att('id'), name: att('string'), parent: att('string') },
+    items: [['1', 'Root', ''], ['2', 'Child', '1']],
+  };
+
+  renderTable(st);
+
+  const badge = container.querySelector('[data-testid="hierarchy-info-badge"]');
+  assert.ok(badge, 'hierarchy info badge is rendered');
+  assert.ok(badge.classList.contains('info-badge'), 'inherits .info-badge base styling');
+  assert.ok(badge.classList.contains('hierarchy-info-badge'), 'has .hierarchy-info-badge modifier');
+  assert.equal(badge.getAttribute('role'), 'button');
+  assert.equal(badge.getAttribute('tabindex'), '0');
+
+  badge.click();
+  let overlay = document.querySelector('.hierarchy-help-overlay');
+  assert.ok(overlay, 'clicking hierarchy info badge opens help dialog');
+  overlay.querySelector('[data-testid="hierarchy-help-close"]').click();
+  assert.equal(document.querySelector('.hierarchy-help-overlay'), null, 'close button dismisses help dialog');
+
+  badge.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  overlay = document.querySelector('.hierarchy-help-overlay');
+  assert.ok(overlay, 'pressing Enter on hierarchy info badge opens help dialog');
+  overlay.remove();
+
+  badge.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  overlay = document.querySelector('.hierarchy-help-overlay');
+  assert.ok(overlay, 'pressing Space on hierarchy info badge opens help dialog');
+  overlay.remove();
+});
+
+test('CSS: .hierarchy-info-badge uses legible >=22px dimensions and centered typography in both stylesheets', () => {
+  const cssFiles = [
+    new URL('../client/src/css/relation-help.css', import.meta.url),
+    new URL('../client/src/styles_relation.css', import.meta.url),
+  ];
+
+  for (const fileUrl of cssFiles) {
+    const css = readFileSync(fileUrl, 'utf8');
+    const match = css.match(/\.hierarchy-info-badge\s*\{([^}]*)\}/);
+    assert.ok(match, `.hierarchy-info-badge rule exists in ${fileUrl.pathname}`);
+    const body = match[1];
+
+    const widthMatch = body.match(/width:\s*(\d+)px/);
+    const heightMatch = body.match(/height:\s*(\d+)px/);
+    assert.ok(widthMatch && Number(widthMatch[1]) >= 22, `width >= 22px in ${fileUrl.pathname}`);
+    assert.ok(heightMatch && Number(heightMatch[1]) >= 22, `height >= 22px in ${fileUrl.pathname}`);
+    assert.doesNotMatch(body, /font-size:\s*0\.6rem/, `font-size is no longer shrunk to 0.6rem in ${fileUrl.pathname}`);
+    assert.match(body, /font-size:\s*var\(--text-base\)/, `font-size uses var(--text-base) in ${fileUrl.pathname}`);
+    assert.match(body, /line-height:\s*1\b/, `line-height: 1 keeps glyph centered in ${fileUrl.pathname}`);
+  }
 });
