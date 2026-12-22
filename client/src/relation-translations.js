@@ -458,7 +458,7 @@ window.RELATION_TRANSLATIONS = {
   "relation.pagination.selected_hidden": { pt: "{count} registo(s) selecionado(s) oculto(s) pelos resultados", en: "{count} selected record(s) hidden by current results", es: "{count} registro(s) seleccionado(s) oculto(s) por los resultados", fr: "{count} enregistrement(s) sélectionné(s) masqué(s) par les résultats", it: "{count} record selezionato/i nascosto/i dai risultati", de: "{count} ausgewählte Datensätze durch aktuelle Ergebnisse ausgeblendet" },
   "relation.pagination.rows": { pt: "linhas", en: "rows", es: "filas", fr: "lignes", it: "righe", de: "Zeilen" },
   "relation.pagination.page": { pt: "Página", en: "Page", es: "Página", fr: "Page", it: "Pagina", de: "Seite" },
-  "relation.pagination.per_card": { pt: "por card", en: "per card", es: "por tarjeta", fr: "par carte", it: "per scheda", de: "pro Karte" },
+  "relation.pagination.per_card": { pt: "cartões por página", en: "cards per page", es: "tarjetas por página", fr: "cartes par page", it: "schede per pagina", de: "Karten pro Seite" },
   "relation.pagination.checked_actions": { pt: "Ações de Marcados...", en: "Checked Actions...", es: "Acciones de Marcados...", fr: "Actions Cochés...", it: "Azioni Selezionati...", de: "Markierte Aktionen..." },
 
   // ─── HIERARCHY ────────────────────────────────────────────
@@ -1843,6 +1843,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.cards.open_in_maps": { pt: "Abrir no Mapa", en: "Open in Maps", es: "Abrir en Mapas", fr: "Ouvrir dans Maps", it: "Apri nelle Mappe", de: "In Karten öffnen" },
   "relation.cards.html_content": { pt: "Conteúdo HTML", en: "HTML Content", es: "Contenido HTML", fr: "Contenu HTML", it: "Contenuto HTML", de: "HTML-Inhalt" },
   "relation.cards.actions": { pt: "Ações", en: "Actions", es: "Acciones", fr: "Actions", it: "Azioni", de: "Aktionen" },
+  "relation.cards.showing_of_total": { pt: "{visible} de {total}", en: "{visible} of {total}", es: "{visible} de {total}", fr: "{visible} sur {total}", it: "{visible} di {total}", de: "{visible} von {total}" },
+  "relation.cards.open_record": { pt: "Abrir registo", en: "Open record", es: "Abrir registro", fr: "Ouvrir l'enregistrement", it: "Apri record", de: "Datensatz öffnen" },
+  "relation.cards.select_record": { pt: "Marcar registo", en: "Select record", es: "Seleccionar registro", fr: "Sélectionner l'enregistrement", it: "Seleziona record", de: "Datensatz auswählen" },
+  "relation.cards.clear_filters": { pt: "Limpar", en: "Clear", es: "Limpiar", fr: "Effacer", it: "Cancella", de: "Zurücksetzen" },
   "relation.analysis.item_count": { pt: "Contagem de itens", en: "Item count", es: "Recuento de ítems", fr: "Nombre d'éléments", it: "Conteggio elementi", de: "Elementanzahl" },
   "relation.analysis.file_count": { pt: "Contagem de ficheiros", en: "File count", es: "Recuento de archivos", fr: "Nombre de fichiers", it: "Conteggio file", de: "Dateianzahl" },
   "relation.analysis.file_size": { pt: "Tamanho dos ficheiros", en: "File size", es: "Tamaño de archivos", fr: "Taille des fichiers", it: "Dimensione file", de: "Dateigröße" },

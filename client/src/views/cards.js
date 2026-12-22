@@ -34,7 +34,7 @@
 import { state, getSortedIndices, getFilteredIndices, setFilteredIndices, setSortedIndices,
   getCurrentView, getCardsPageSize, setCardsPageSize, getCardsCurrentPage, setCardsCurrentPage,
   getSelectedRows, getHighlightedRow, setHighlightedRow, setCurrentHierarchyValue, setCurrentPage,
-  getShowAllDescendants, setShowAllDescendants, getFilters, getQuickSearchText } from '../core/state.js';
+  getShowAllDescendants, setShowAllDescendants, getFilters, setFilters, getQuickSearchText } from '../core/state.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { buildHierarchyPath, countDirectChildren, countAllDescendants, navigateHierarchyDown } from '../core/hierarchy.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay } from '../core/audit.js';
@@ -151,7 +151,7 @@ function getColumnOptions(st, colName) { return _deps.getColumnOptions ? _deps.g
  * @param {number} filteredCount — Number of filtered (visible) rows.
  * @returns {string} HTML string for the menu.
  */
-function buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices) { return _deps.buildMultiOptionsMenuHtml ? _deps.buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices) : ''; }
+function buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices, pageIndices) { return _deps.buildMultiOptionsMenuHtml ? _deps.buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, matchingIndices, pageIndices) : ''; }
 
 /**
  * Dispatches a multi-row action (e.g. delete, export) on the selected rows.
@@ -255,6 +255,48 @@ function handleRowOperation(st, rowIdx, action) { return _deps.handleRowOperatio
  *
  * @param {Object} [st=state] — Relation state object (defaults to global state).
  */
+/**
+ * Resolves which column index supplies the card's primary title.
+ * Prefers the relation's configured display column (`card_title_column`,
+ * `display_column`, or `hierarchy_show_column`), then a visible `name`/`title`
+ * column, and finally the first visible non-id/non-audit/non-group column.
+ *
+ * @param {Object} st — Relation state.
+ * @returns {number} Column index, or -1 if none found.
+ */
+export function resolveCardTitleColumn(st) {
+  const names = st.columnNames || [];
+  const types = st.columnTypes || [];
+  const ro = st.rel_options || {};
+
+  const isEligible = (idx) => {
+    if (idx < 0 || idx >= names.length) return false;
+    const colAtt = getAtt(st, idx);
+    if (isAuditAtt(colAtt)) return false;
+    if (colAtt && colAtt.visible === false) return false;
+    if (colAtt && Array.isArray(colAtt.attribute_kind)) {
+      const activeKind = getActiveKind(colAtt);
+      if (activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') return false;
+    }
+    return true;
+  };
+
+  for (const key of ['card_title_column', 'display_column', 'hierarchy_show_column']) {
+    const colName = ro[key];
+    if (typeof colName === 'string' && colName) {
+      const idx = names.indexOf(colName);
+      if (isEligible(idx)) return idx;
+    }
+  }
+
+  for (const preferred of ['name', 'title']) {
+    const idx = names.findIndex((n, i) => String(n).toLowerCase() === preferred && isEligible(i));
+    if (idx >= 0) return idx;
+  }
+
+  return names.findIndex((_, i) => types[i] !== 'id' && isEligible(i));
+}
+
 export function renderCardsView(st = state) {
   if (!st.relation) return;
   
@@ -265,7 +307,7 @@ export function renderCardsView(st = state) {
   if (!wrapper || !cardsContent || !cardsNavigation) return;
   
   if (!st.relation.items || st.relation.items.length === 0) {
-    cardsContent.innerHTML = '<p class="text-muted-foreground text-center py-8">' + t('relation.cards.no_data') + '</p>';
+    cardsContent.innerHTML = '<div class="empty-relation-state" data-testid="cards-empty-relation"><p class="text-muted-foreground text-center py-8">' + escapeHtml(t('relation.cards.no_data')) + '</p></div>';
     cardsNavigation.innerHTML = '';
     return;
   }
@@ -276,9 +318,9 @@ export function renderCardsView(st = state) {
   if (_deps.applySorting) {
     _deps.applySorting(st);
   }
-  const hasActiveFilter = Object.keys(getFilters(st) || {}).length > 0 ||
-    Boolean(getQuickSearchText(st)) ||
-    shouldShowHierarchy(st);
+  const hasColumnFilter = Object.keys(getFilters(st) || {}).length > 0;
+  const hasQuickSearch = Boolean(getQuickSearchText(st));
+  const hasActiveFilter = hasColumnFilter || hasQuickSearch || shouldShowHierarchy(st);
   if (!hasActiveFilter && getSortedIndices(st).length === 0 && getFilteredIndices(st).length === 0) {
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
     setSortedIndices(st, [...getFilteredIndices(st)]);
@@ -286,7 +328,7 @@ export function renderCardsView(st = state) {
   
   const indices = getSortedIndices(st);
   
-  if (!st.container && !cardsResizeObserver) {
+  if (!st.container && !cardsResizeObserver && typeof ResizeObserver !== 'undefined') {
     cardsResizeObserver = new ResizeObserver(() => {
       if (getCurrentView(st) === 'cards') {
         renderCardsView(st);
@@ -299,8 +341,15 @@ export function renderCardsView(st = state) {
   const cardMinWidth = 320;
   const cardsPerRow = Math.max(1, Math.floor(containerWidth / cardMinWidth));
   
-  const pageSizeOptions = [3, 6, 9, 12].map(rows => rows * cardsPerRow);
-  setCardsPageSize(st, pageSizeOptions.find(s => s >= getCardsPageSize(st)) || pageSizeOptions[0]);
+  const currentPageSize = Number(getCardsPageSize(st));
+  const baseSizes = [6, 9, 12, 18, 24];
+  const pageSizeSet = new Set(baseSizes);
+  if (Number.isInteger(currentPageSize) && currentPageSize > 0) {
+    pageSizeSet.add(currentPageSize);
+  } else {
+    setCardsPageSize(st, 9);
+  }
+  const pageSizeOptions = [...pageSizeSet].sort((a, b) => a - b);
   
   const totalItems = indices.length;
   const page = paginateIndices(indices, getCardsPageSize(st), getCardsCurrentPage(st));
@@ -355,26 +404,26 @@ export function renderCardsView(st = state) {
     if (existingBc) existingBc.remove();
   }
 
-  const hasQuickSearch = Boolean(getQuickSearchText(st));
   let cardsHtml = '';
   if (totalItems === 0) {
     cardsHtml = '<div class="no-results-state" data-testid="cards-no-results"><p>' +
       escapeHtml(t('relation.pagination.no_results')) +
-      '</p>' + (hasQuickSearch
-        ? '<button type="button" class="no-results-clear-search" data-testid="cards-clear-search">' + escapeHtml(t('relation.common.clear_search')) + '</button>'
+      '</p>' + (hasActiveFilter
+        ? '<button type="button" class="no-results-clear-search" data-testid="cards-clear-search">' + escapeHtml(t('relation.cards.clear_filters')) + '</button>'
         : '') + '</div>';
   } else {
-    cardsHtml = '<div class="cards-grid" style="display: grid; grid-template-columns: repeat(' + cardsPerRow + ', 1fr); gap: 16px;">';
+    cardsHtml = '<div class="cards-grid" style="--cards-per-row: ' + cardsPerRow + ';">';
   }
   
-  const numCols = st.columnNames.length;
-  const gridCols = Math.min(numCols, 4);
-  
+  const titleColIdx = resolveCardTitleColumn(st);
   const idColIdx = st.columnNames.indexOf('ID') >= 0 ? st.columnNames.indexOf('ID') : st.columnNames.indexOf('id');
-  pageIndices.forEach((rowIdx, i) => {
+  const showId = Boolean(st.rel_options && st.rel_options.show_id);
+
+  pageIndices.forEach((rowIdx) => {
     const row = st.relation.items[rowIdx];
     const isSelected = getSelectedRows(st).has(rowIdx);
     const isHighlighted = getHighlightedRow(st) === rowIdx;
+    const recordId = (idColIdx >= 0 && row && row[idColIdx] !== null && row[idColIdx] !== undefined) ? row[idColIdx] : null;
     let isLeaf = false;
     if (showHierarchy && idColIdx >= 0 && row) {
       const itemId = row[idColIdx];
@@ -382,21 +431,44 @@ export function renderCardsView(st = state) {
         isLeaf = true;
       }
     }
+
+    let cardTitleText = recordId !== null ? ('#' + recordId) : ('#' + (rowIdx + 1));
+    if (titleColIdx >= 0 && row) {
+      const rawTitleVal = row[titleColIdx];
+      const titleType = st.columnTypes[titleColIdx];
+      const titleColName = st.columnNames[titleColIdx];
+      const derivedTitle = resolveDerivedCell(st, rowIdx, titleColIdx);
+      const effectiveVal = derivedTitle ? (derivedTitle.error ? '' : derivedTitle.value) : rawTitleVal;
+      if (effectiveVal !== null && effectiveVal !== undefined && String(effectiveVal).trim() !== '') {
+        if (titleType === 'select') {
+          const opts = getColumnOptions(st, titleColName);
+          cardTitleText = (opts && opts[effectiveVal] !== undefined) ? String(opts[effectiveVal]) : String(effectiveVal);
+        } else {
+          cardTitleText = String(effectiveVal);
+        }
+      }
+    }
+    const idBadgeText = recordId !== null ? ('#' + recordId) : ('#' + (rowIdx + 1));
+    const rowIdAttr = recordId !== null ? (' data-row-id="' + escapeHtml(String(recordId)) + '"') : '';
     
-    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + (isLeaf ? ' leaf-node' : '') + '" data-row-idx="' + rowIdx + '"' + (isLeaf ? ' data-leaf="true"' : '') + ' style="--card-grid-cols: ' + gridCols + ';">';
+    cardsHtml += '<div class="data-card' + (isSelected ? ' selected' : '') + (isHighlighted ? ' highlighted' : '') + (isLeaf ? ' leaf-node' : '') + '" role="article" tabindex="0" aria-label="' + escapeHtml(cardTitleText) + '" data-row-idx="' + rowIdx + '"' + rowIdAttr + (isLeaf ? ' data-leaf="true"' : '') + '>';
     cardsHtml += '<div class="data-card-header">';
-    cardsHtml += '<input type="checkbox" class="data-card-checkbox" ' + (isSelected ? 'checked' : '') + ' data-row-idx="' + rowIdx + '">';
-    cardsHtml += '<span class="data-card-id">#' + (rowIdx + 1) + '</span>';
+    cardsHtml += '<input type="checkbox" class="data-card-checkbox" ' + (isSelected ? 'checked' : '') + ' data-row-idx="' + rowIdx + '"' + rowIdAttr + ' aria-label="' + escapeHtml(t('relation.cards.select_record') + ' ' + cardTitleText) + '">';
+    cardsHtml += '<button type="button" class="data-card-title" data-testid="card-title" data-row-idx="' + rowIdx + '"' + rowIdAttr + ' title="' + escapeHtml(t('relation.cards.open_record')) + '">' + escapeHtml(cardTitleText) + '</button>';
+    cardsHtml += '<span class="data-card-id" data-testid="card-id-badge">' + escapeHtml(idBadgeText) + '</span>';
     cardsHtml += '</div>';
     cardsHtml += '<div class="data-card-body">';
     
     st.columnNames.forEach((colName, colIdx) => {
+      if (colIdx === titleColIdx) return;
       const colAtt = getAtt(st, colIdx);
       if (isAuditAtt(colAtt)) return;
+      if (colAtt && colAtt.visible === false) return;
       if (colAtt && Array.isArray(colAtt.attribute_kind)) {
         const activeKind = getActiveKind(colAtt);
         if (activeKind === 'group' || activeKind === 'tabsheet' || activeKind === 'accordion') return;
       }
+      if (st.columnTypes[colIdx] === 'id' && !showId) return;
       let value = row[colIdx];
       let type = st.columnTypes[colIdx];
       let derivedError = null;
@@ -488,7 +560,8 @@ export function renderCardsView(st = state) {
       const dataAttrs = type === 'relation' ? ' data-row-idx="' + rowIdx + '" data-col-idx="' + colIdx + '" data-type="relation"' : '';
       
       const displayColName = getAttDisplayName(st, colIdx);
-      cardsHtml += '<div class="' + fieldClass + '" title="' + escapeHtml(displayColName) + ': ' + escapeHtml(tooltipValue) + '"' + dataAttrs + '>';
+      cardsHtml += '<div class="' + fieldClass + '" data-col-name="' + escapeHtml(colName) + '" title="' + escapeHtml(displayColName) + ': ' + escapeHtml(tooltipValue) + '"' + dataAttrs + '>';
+      cardsHtml += '<span class="data-card-label">' + escapeHtml(displayColName) + ':</span>';
       cardsHtml += '<span class="data-card-value">' + displayValue + '</span>';
       cardsHtml += '</div>';
     });
@@ -512,6 +585,11 @@ export function renderCardsView(st = state) {
 
   cardsContent.querySelector('.no-results-clear-search')?.addEventListener('click', () => {
     applyQuickSearch(st, '');
+    if (Object.keys(getFilters(st) || {}).length > 0) {
+      setFilters(st, {});
+    }
+    setCurrentPage(st, 1);
+    setCardsCurrentPage(st, 1);
     const searchInput = st.container
       ? st.container.querySelector('.quick-search-input')
       : document.querySelector('.quick-search-input');
@@ -615,8 +693,8 @@ export function renderCardsView(st = state) {
   });
   
   const totalRecords = st.relation.items.length;
-  const filteredRecords = getFilteredIndices(st).length;
-  const hasFilter = filteredRecords !== totalRecords;
+  const visibleRecords = indices.length;
+  const hasFilter = visibleRecords !== totalRecords;
   
   const scopes = resolveSelectionScopes(st.relation.items, indices, pageIndices, getSelectedRows(st));
   const selectedRecords = scopes.selected.length;
@@ -626,11 +704,12 @@ export function renderCardsView(st = state) {
 
   let navHtml = '<div class="cards-left">';
   navHtml += '<div class="cards-info">';
-  navHtml += '<span class="cards-info-total" data-i18n="relation.pagination.total">' + totalRecords + ' ' + t('relation.pagination.total') + '</span>';
+  navHtml += '<span class="cards-info-visible" data-testid="cards-info-visible">' + escapeHtml(tf('relation.cards.showing_of_total', { visible: visibleRecords, total: totalRecords })) + '</span>';
+  navHtml += '<span class="cards-info-total" data-testid="cards-info-total" data-i18n="relation.pagination.total">' + totalRecords + ' ' + t('relation.pagination.total') + '</span>';
   if (hasFilter) {
-    navHtml += '<span class="cards-info-filtered" data-i18n="relation.pagination.filtered">' + filteredRecords + ' ' + t('relation.pagination.filtered') + '</span>';
+    navHtml += '<span class="cards-info-filtered" data-testid="cards-info-filtered" data-i18n="relation.pagination.filtered">' + visibleRecords + ' ' + t('relation.pagination.filtered') + '</span>';
   }
-  navHtml += '<span class="cards-info-selected' + (showMulticheck ? '' : ' hidden') + '" data-i18n="relation.pagination.checked">' + selectedRecords + ' ' + t('relation.pagination.checked') + '</span>';
+  navHtml += '<span class="cards-info-selected' + (showMulticheck ? '' : ' hidden') + '" data-testid="cards-info-selected" data-i18n="relation.pagination.checked">' + selectedRecords + ' ' + t('relation.pagination.checked') + '</span>';
   const hiddenSelected = countHiddenSelections(
     [...getSelectedRows(st)].filter(index => Number.isInteger(index) && index >= 0 && index < st.relation.items.length),
     indices
@@ -665,16 +744,50 @@ export function renderCardsView(st = state) {
   
   cardsNavigation.innerHTML = navHtml;
   
+  const toggleCardSelection = (idx, focusSelector) => {
+    if (getSelectedRows(st).has(idx)) {
+      getSelectedRows(st).delete(idx);
+    } else {
+      getSelectedRows(st).add(idx);
+    }
+    renderCardsView(st);
+    if (focusSelector) {
+      const target = cardsContent.querySelector(focusSelector);
+      if (target && typeof target.focus === 'function') target.focus();
+    }
+  };
+
+  const openCardRecord = (rowIdx) => {
+    setHighlightedRow(st, rowIdx);
+    if (_deps.handleRowOperation) {
+      const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
+      _deps.handleRowOperation(st, rowIdx, dblAction);
+      return true;
+    }
+    return false;
+  };
+
   cardsContent.querySelectorAll('.data-card-checkbox').forEach(cb => {
+    cb.addEventListener('click', (e) => e.stopPropagation());
     cb.addEventListener('change', (e) => {
       const idx = parseInt(e.target.dataset.rowIdx);
+      if (isNaN(idx)) return;
       if (e.target.checked) {
         getSelectedRows(st).add(idx);
       } else {
         getSelectedRows(st).delete(idx);
       }
-      e.target.closest('.data-card').classList.toggle('selected', e.target.checked);
       renderCardsView(st);
+      const nextCb = cardsContent.querySelector('.data-card-checkbox[data-row-idx="' + idx + '"]');
+      if (nextCb && typeof nextCb.focus === 'function') nextCb.focus();
+    });
+  });
+
+  cardsContent.querySelectorAll('.data-card-title').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const rowIdx = parseInt(btn.dataset.rowIdx);
+      if (!isNaN(rowIdx)) openCardRecord(rowIdx);
     });
   });
   
@@ -689,15 +802,23 @@ export function renderCardsView(st = state) {
         if (card.dataset.leaf) return false;
         navigateHierarchyDown(rowIdx, st);
         return true;
-      } else if (_deps.handleRowOperation) {
-        const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
-        _deps.handleRowOperation(st, rowIdx, dblAction);
-        return true;
       }
-      return false;
+      return openCardRecord(rowIdx);
     };
+    card.addEventListener('keydown', (e) => {
+      if (e.target !== card) return;
+      const rowIdx = parseInt(card.dataset.rowIdx);
+      if (isNaN(rowIdx)) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        openCardRecord(rowIdx);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        toggleCardSelection(rowIdx, '.data-card[data-row-idx="' + rowIdx + '"]');
+      }
+    });
     card.addEventListener('click', (e) => {
-      if (e.target.closest('input, [data-type="relation"]')) return;
+      if (e.target.closest('input, button, [data-type="relation"]')) return;
 
       if (e.detail >= 2) {
         if (handleDoubleActivation(e)) return;

@@ -16,7 +16,7 @@
  */
 
 import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/constants.js';
-import { state, getCurrentView, setCurrentView } from '../core/state.js';
+import { state, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
 import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
@@ -327,7 +327,14 @@ export function switchView(viewName) {
     helpBadge.style.display = viewName === 'table' ? '' : 'none';
   }
   const searchWrapper = elMain('.quick-search-wrapper');
-  if (searchWrapper) searchWrapper.style.display = isTableOrCards ? '' : 'none';
+  if (searchWrapper) {
+    searchWrapper.style.display = isTableOrCards ? '' : 'none';
+    const searchInput = searchWrapper.querySelector('.quick-search-input');
+    const clearBtn = searchWrapper.querySelector('.quick-search-clear');
+    const activeSearch = getQuickSearchText(state) || '';
+    if (searchInput && searchInput.value !== activeSearch) searchInput.value = activeSearch;
+    if (clearBtn) clearBtn.style.display = activeSearch ? 'block' : 'none';
+  }
   const newQuickBtn = elMain('.btn-new-quick');
   if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? '' : 'none';
   const actionsWrapper = elMain('.always-visible-wrapper');
@@ -345,7 +352,9 @@ export function switchView(viewName) {
   if (viewEl) viewEl.style.display = 'block';
   
   // Render specific view content
-  if (viewName === 'cards') {
+  if (viewName === 'table') {
+    renderTable(state);
+  } else if (viewName === 'cards') {
     renderCardsView();
   } else if (viewName === 'spreadsheet') {
     renderSpreadsheet(state);

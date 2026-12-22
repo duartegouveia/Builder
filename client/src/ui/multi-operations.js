@@ -118,12 +118,15 @@ export function getMultiOperationsList(st, selectedCount = null, filteredCount =
 }
 
 function getFallbackPageIndices(st, matchingIndices) {
-  const { getPageSize, getCurrentPage } = deps;
-  if (!getPageSize || !getCurrentPage) return matchingIndices;
-  const pageSize = getPageSize(st);
+  const { getPageSize, getCurrentPage, getCurrentView, getCardsPageSize, getCardsCurrentPage } = deps;
+  const isCards = getCurrentView && getCurrentView(st) === 'cards';
+  const sizeFn = isCards && getCardsPageSize ? getCardsPageSize : getPageSize;
+  const pageFn = isCards && getCardsCurrentPage ? getCardsCurrentPage : getCurrentPage;
+  if (!sizeFn || !pageFn) return matchingIndices;
+  const pageSize = sizeFn(st);
   if (pageSize === 'all') return matchingIndices;
   const size = Math.max(1, Number(pageSize) || 1);
-  const start = (Math.max(1, Number(getCurrentPage(st)) || 1) - 1) * size;
+  const start = (Math.max(1, Number(pageFn(st)) || 1) - 1) * size;
   return matchingIndices.slice(start, start + size);
 }
 
