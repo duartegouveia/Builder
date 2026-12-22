@@ -270,3 +270,105 @@ test('empty-state buttons preserve the configured create, import, and clear-filt
   assert.equal(importCount, 1);
   assert.deepEqual(Object.keys(getFilters(st)), []);
 });
+
+const view = await import('../client/src/core/state.js');
+const { applyBinning, showBinIntervalsPopup } = await import('../client/src/ui/column-menu.js');
+
+function prices(values) {
+  const { st } = makeHarness();
+  st.columnNames = ['id', 'price', 'currency'];
+  st.columnTypes = ['id', 'float', 'string'];
+  st.relation = {
+    columns: { id: 'id', price: 'float', currency: { kind: 'string', width: 80 } },
+    items: values.map((v, i) => [101 + i, v, i % 2 ? 'EUR' : 'USD']),
+  };
+  st.rel_options.show_binning = true;
+  view.setSortCriteria(st, [{ column: 2, direction: 'desc' }]);
+  setFilters(st, { 2: { type: 'not-null' } });
+  setFormatting(st, { 2: { color: 'red' } });
+  view.setGroupByColumns(st, [2]);
+  view.setGroupBySelectedValues(st, { 2: ['EUR'] });
+  view.setSelectedColumns(st, new Set([2]));
+  view.setBinningConfig(st, 2, { sourceColumn: 'other' });
+  return st;
+}
+
+for (const method of ['scott', 'sturges', 'equal_width', 'equal_freq']) {
+  test(`${method}: menu and intervals agree after insertion and two reapplications`, () => {
+    for (const values of [Array(6).fill(5), [5], [10,20,30,40,50,60], [10,null,20,null,30],
+      [null,5,NaN,Infinity,-Infinity,undefined,'5'], [0,0.0001,0.0002], [null,null], [NaN,Infinity,-Infinity]]) {
+      const st = prices(values);
+      const original = structuredClone(st.relation);
+      const rows = [...st.relation.items];
+      const finite = values.filter(Number.isFinite);
+      for (let pass = 0; pass < 3; pass++) {
+        showColumnMenu(1, 10, 10, st);
+        document.querySelector('[data-section="binning"] .accordion-header').click();
+        document.querySelector('.binning-method-select').value = method;
+        document.querySelector('.binning-count-input').value = '3';
+        document.querySelector('[data-action="apply-binning"]').click();
+        if (!finite.length) {
+          assert.deepEqual(st.relation, original);
+          assert.equal(view.getBinningConfig(st, 2).sourceColumn, 'other');
+          continue;
+        }
+        const config = view.getBinningConfig(st, 2);
+        const { edges, bins } = config;
+        assert.equal(config.method, method);
+        assert.equal(bins, Math.min(...finite) === Math.max(...finite) ? 1 :
+          method === 'scott' ? 2 : method === 'sturges' ? Math.ceil(Math.log2(finite.length)+1) : 3);
+        assert.equal(edges.length, bins + 1);
+        assert.ok(edges.every(Number.isFinite));
+        assert.equal(edges[0], Math.min(...finite));
+        assert.equal(edges.at(-1), Math.max(...finite));
+        showBinIntervalsPopup(2, 0, 0, st);
+        assert.equal(document.querySelector('.bin-popup-info div:last-child strong').textContent, String(bins));
+        assert.deepEqual([...document.querySelectorAll('.bin-interval-item')].map(el => el.textContent),
+          edges.slice(1).map((end,i) => `Bin ${i+1}: [${edges[i]}, ${end}${i+1 === bins ? ']' : ')'}`));
+        document.querySelector('.btn-close-popup').click();
+        assert.deepEqual(st.columnNames, ['id','price','price_bin','currency']);
+        assert.deepEqual(st.columnTypes, ['id','float','int','string']);
+        assert.deepEqual(st.relation.columns, { ...original.columns, price_bin: 'int' });
+        st.relation.items.forEach((row,i) => {
+          const [id, v, currency] = original.items[i];
+          const bin = Number.isFinite(v) ? edges.slice(1,-1).filter(edge => v >= edge).length + 1 : null;
+          assert.equal(row, rows[i]);
+          assert.deepEqual(row, [id,v,bin,currency]);
+        });
+        assert.deepEqual(view.getSortCriteria(st), [{ column: 3, direction: 'desc' }]);
+        assert.deepEqual(getFilters(st), { 3: { type: 'not-null' } });
+        assert.deepEqual(getFormatting(st), { 3: { color: 'red' } });
+        assert.deepEqual(view.getGroupByColumns(st), [3]);
+        assert.deepEqual(view.getGroupBySelectedValues(st), { 3: ['EUR'] });
+        assert.deepEqual(view.getSelectedColumns(st), new Set([3]));
+        assert.equal(view.getBinningConfig(st, 3).sourceColumn, 'other');
+      }
+    }
+  });
+}
+
+test('invalid counts, overflowing widths and Scott underflow leave existing bins untouched', () => {
+  const st = prices([10,20,30]);
+  applyBinning(1, 2, 'equal_width', st);
+  for (const [method, count, max] of [['equal_width', NaN, 30], ['equal_freq', 2.5, 30],
+    ['equal_width', 3, Number.MAX_VALUE], ['scott', 3, Number.MIN_VALUE]]) {
+    st.relation.items.forEach((r,i) => { r[1] = [-max,0,max][i]; });
+    const before = structuredClone([st.relation, view.getBinning(st)]);
+    applyBinning(1, count, method, st);
+    assert.deepEqual([st.relation, view.getBinning(st)], before);
+  }
+});
+
+test('changing method and sample replaces the configuration in place', () => {
+  const st = prices([10,20,30,40,50,60]);
+  applyBinning(1, 3, 'equal_freq', st);
+  assert.deepEqual(view.getBinningConfig(st, 2).edges, [10,30,50,60]);
+  view.setColumnsVisible(st, { id: 40, price: 90, price_bin: 65, currency: 80 });
+  st.relation.items.forEach(row => { row[1] = 5; });
+  applyBinning(1, 3, 'scott', st);
+  assert.deepEqual(view.getBinningConfig(st, 2), {
+    bins: 1, edges: [5,5], labels: ['Bin 1: [5, 5]'], method: 'scott', sourceColumn: 'price',
+  });
+  assert.ok(st.relation.items.every(row => row[2] === 1));
+  assert.deepEqual(view.getColumnsVisible(st), { id: 40, price: 90, price_bin: 65, currency: 80 });
+});

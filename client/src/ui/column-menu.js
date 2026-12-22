@@ -493,10 +493,9 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
     }
     if (action === 'apply-binning') {
       const section = menu.querySelector('[data-section="binning"]');
-      const bins = parseInt(section.querySelector('.binning-count-input').value) || 5;
+      const bins = section.querySelector('.binning-count-input').valueAsNumber;
       const method = section.querySelector('.binning-method-select').value;
-      if (bins >= 2) {
-        applyBinning(colIdx, bins, method, st);
+      if (applyBinning(colIdx, bins, method, st)) {
         closeColumnMenu();
         renderTable(st);
         showToast(t('relation.toast.binning_applied'), 'success');
@@ -1390,184 +1389,88 @@ export function applyOutliersFilter(colIdx, method, multiplier, mode, st = state
  * @param {Object} [st=state] - Relation state object.
  */
 export function applyBinning(colIdx, numBins, method, st = state) {
-  const values = st.relation.items
-    .map(row => row[colIdx])
-    .filter(v => v !== null && v !== undefined && typeof v === 'number');
-  
-  if (values.length === 0) return;
-  
-  const sortedValues = [...values].sort((a, b) => a - b);
-  const min = sortedValues[0];
-  const max = sortedValues[sortedValues.length - 1];
-  const range = max - min;
-  
-  let bins = numBins;
-  
-  // Calculate optimal bins for auto methods
-  if (method === 'sturges') {
-    bins = Math.ceil(Math.log2(values.length) + 1);
-  } else if (method === 'scott') {
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const variance = values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / values.length;
-    const stdDev = Math.sqrt(variance);
-    const binWidth = 3.5 * stdDev / Math.pow(values.length, 1/3);
-    bins = Math.max(2, Math.ceil(range / binWidth));
-  }
-  
-  let edges = [];
-  
-  if (method === 'equal_freq') {
-    // Equal frequency binning
-    const binSize = Math.ceil(sortedValues.length / bins);
-    edges = [min];
-    for (let i = 1; i < bins; i++) {
-      const idx = Math.min(i * binSize, sortedValues.length - 1);
-      edges.push(sortedValues[idx]);
+  const values = st.relation.items.map(row => row[colIdx]).filter(Number.isFinite);
+  if (!values.length) return false;
+
+  values.sort((a, b) => a - b);
+  const min = values[0];
+  const max = values[values.length - 1];
+  const edges = [min];
+  // A constant sample has one closed interval, even when Scott's width is zero.
+  if (min !== max) {
+    const range = max - min;
+    let bins = numBins;
+    if (method === 'sturges') {
+      bins = Math.ceil(Math.log2(values.length) + 1);
+    } else if (method === 'scott') {
+      const mean = values.reduce((a, b) => a + b, 0) / values.length;
+      const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
+      const width = 3.5 * Math.sqrt(variance) / Math.cbrt(values.length);
+      if (!Number.isFinite(width) || width <= 0) return false;
+      bins = Math.max(2, Math.ceil(range / width));
+    } else if (bins > 50) {
+      return false; // Manual count limit in the menu.
     }
-    edges.push(max + 0.001); // Ensure max is included
-  } else {
-    // Equal width binning (default for equal_width, sturges, scott)
-    const binWidth = range / bins;
-    for (let i = 0; i <= bins; i++) {
-      edges.push(min + i * binWidth);
-    }
-  }
-  
-  /**
-   * Determines which bin (1-indexed) a numeric value falls into based on the computed edges.
-   * Returns null for non-numeric or null values. Handles the max-value edge case by
-   * assigning it to the last bin.
-   * @param {*} value - The value to classify.
-   * @returns {number|null} Bin number (1-indexed) or null if value is not numeric.
-   */
-  function getBinNumber(value) {
-    if (value === null || value === undefined || typeof value !== 'number') return null;
-    for (let i = 0; i < edges.length - 1; i++) {
-      if (value >= edges[i] && value < edges[i + 1]) {
-        return i + 1; // 1-indexed bins
+    if (!Number.isSafeInteger(bins) || bins < 2) return false;
+
+    if (method === 'equal_freq') {
+      const size = Math.ceil(values.length / bins);
+      for (let i = 1; i < bins; i++) {
+        edges.push(values[Math.min(i * size, values.length - 1)]);
       }
+    } else {
+      const width = range / bins;
+      if (!Number.isFinite(width) || width <= 0) return false;
+      for (let i = 1; i < bins; i++) edges.push(min + i * width);
     }
-    // Handle edge case for max value
-    if (value >= edges[edges.length - 2]) {
-      return edges.length - 1; // Last bin
+  }
+  edges.push(max);
+  if (edges.some((edge, i) => !Number.isFinite(edge) || edge < edges[i - 1])) return false;
+
+  const bins = edges.length - 1;
+  const labels = edges.slice(1).map((end, i) =>
+    `Bin ${i + 1}: [${edges[i]}, ${end}${i + 1 === bins ? ']' : ')'}`);
+  function getBinNumber(value) {
+    if (!Number.isFinite(value)) return null;
+    for (let i = 1; i < bins; i++) {
+      if (value < edges[i]) return i;
     }
-    return null;
+    return bins; // Includes the exact maximum.
   }
-  
-  // Create new column name
-  const originalColName = st.columnNames[colIdx];
-  const newColName = originalColName + '_bin';
-  const insertIdx = colIdx + 1;
-  
-  // Build bin labels for the popup
-  const binLabels = [];
-  for (let i = 0; i < edges.length - 1; i++) {
-    const left = edges[i];
-    const right = edges[i + 1];
-    binLabels.push(`Bin ${i + 1}: [${left.toFixed(2)}, ${right.toFixed(2)})`);
+
+  const sourceColumn = st.columnNames[colIdx];
+  const name = sourceColumn + '_bin';
+  const existing = st.columnNames.indexOf(name);
+  const target = existing === -1 ? colIdx + 1 : existing;
+  for (const row of st.relation.items) {
+    const bin = getBinNumber(row[colIdx]);
+    if (existing === -1) row.splice(target, 0, bin);
+    else row[target] = bin;
   }
-  
-  // Check if column already exists
-  if (st.columnNames.includes(newColName)) {
-    // Update existing bin column values instead of creating new one
-    const existingBinIdx = st.columnNames.indexOf(newColName);
-    st.relation.items.forEach(row => {
-      const value = row[colIdx];
-      row[existingBinIdx] = getBinNumber(value);
-    });
-    // Store bin config for the existing _bin column
-    setBinningConfig(st, existingBinIdx, {
-      bins: edges.length - 1,
-      method: method,
-      edges: edges,
-      labels: binLabels,
-      sourceColumn: originalColName
-    });
-    return;
+
+  if (existing === -1) {
+    const columns = Object.entries(st.relation.columns);
+    columns.splice(target, 0, [name, 'int']);
+    st.relation.columns = Object.fromEntries(columns);
+    st.columnNames.splice(target, 0, name);
+    st.columnTypes.splice(target, 0, 'int');
+
+    const shift = i => i >= target ? i + 1 : i;
+    const shiftKeys = obj => Object.fromEntries(Object.entries(obj).map(([key, value]) =>
+      [shift(Number(key)), value]));
+    setSortCriteria(st, getSortCriteria(st).map(c => ({ ...c, column: shift(c.column) })));
+    setFilters(st, shiftKeys(getFilters(st)));
+    setFormatting(st, shiftKeys(getFormatting(st)));
+    setGroupByColumns(st, getGroupByColumns(st).map(shift));
+    setGroupBySelectedValues(st, shiftKeys(getGroupBySelectedValues(st)));
+    setSelectedColumns(st, new Set([...getSelectedColumns(st)].map(shift)));
+    setBinning(st, shiftKeys(getBinning(st)));
+    insertColumnAfterInVisible(st, sourceColumn, name);
   }
-  
-  // Insert new column into columns object
-  const newColumnsObj = {};
-  let idx = 0;
-  for (const [name, type] of Object.entries(st.relation.columns)) {
-    newColumnsObj[name] = type;
-    if (idx === colIdx) {
-      newColumnsObj[newColName] = 'int';
-    }
-    idx++;
-  }
-  
-  // Insert bin value into each row
-  st.relation.items.forEach(row => {
-    const value = row[colIdx];
-    const binNum = getBinNumber(value);
-    row.splice(insertIdx, 0, binNum);
-  });
-  
-  // Update relation and state
-  st.relation.columns = newColumnsObj;
-  st.columnNames = Object.keys(newColumnsObj);
-  st.columnTypes = Object.values(newColumnsObj);
-  
-  // Shift all index-based state that comes after insertIdx
-  // Sort criteria
-  setSortCriteria(st, getSortCriteria(st).map(c => ({
-    ...c,
-    column: c.column >= insertIdx ? c.column + 1 : c.column
-  })));
-  
-  // Filters
-  const newFilters = {};
-  for (const [i, filter] of Object.entries(getFilters(st))) {
-    const oldIdx = parseInt(i);
-    newFilters[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = filter;
-  }
-  setFilters(st, newFilters);
-  
-  // Formatting
-  const newFormatting = {};
-  for (const [i, fmt] of Object.entries(getFormatting(st))) {
-    const oldIdx = parseInt(i);
-    newFormatting[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = fmt;
-  }
-  setFormatting(st, newFormatting);
-  
-  // Group by columns
-  setGroupByColumns(st, getGroupByColumns(st).map(c => c >= insertIdx ? c + 1 : c));
-  
-  // Group by selected values (shift keys)
-  const oldGroupByVals = getGroupBySelectedValues(st);
-  const newGroupByVals = {};
-  for (const [i, vals] of Object.entries(oldGroupByVals)) {
-    const oldIdx = parseInt(i);
-    newGroupByVals[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = vals;
-  }
-  setGroupBySelectedValues(st, newGroupByVals);
-  
-  // Selected columns
-  const oldSelected = getSelectedColumns(st);
-  const newSelected = new Set();
-  for (const c of oldSelected) {
-    newSelected.add(c >= insertIdx ? c + 1 : c);
-  }
-  setSelectedColumns(st, newSelected);
-  
-  // Store bin config for the new _bin column
-  setBinningConfig(st, insertIdx, {
-    bins: edges.length - 1,
-    method: method,
-    edges: edges,
-    labels: binLabels,
-    sourceColumn: originalColName
-  });
-  
-  insertColumnAfterInVisible(st, originalColName, newColName);
-  
-  // Update JSON textarea
+  setBinningConfig(st, target, { bins, method, edges, labels, sourceColumn });
   const jsonTextarea = document.querySelector('.relation-json');
-  if (jsonTextarea) {
-    jsonTextarea.value = JSON.stringify(st.relation, null, 2);
-  }
+  if (jsonTextarea) jsonTextarea.value = JSON.stringify(st.relation, null, 2);
+  return true;
 }
 
 /**
