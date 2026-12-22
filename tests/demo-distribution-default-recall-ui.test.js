@@ -8,7 +8,7 @@
  *   1. PRE-FILL — when a numeric column already has a saved mix
  *      (att.demo_data_distributions), reopening the dialog seeds one distribution
  *      row per saved entry, with its type, weight, and params restored.
- *   2. WRITE-BACK — ticking "remember as column default" and clicking Generate
+ *   2. WRITE-BACK — ticking "remember as column default" and confirming local insertion
  *      persists the current rows back onto att.demo_data_distributions; an empty
  *      mix clears the saved default (stores null).
  *   3. RBAC GATE — the write-back only happens when
@@ -63,7 +63,7 @@ demo.setDemoDeps({
 let permissionGranted = true;
 
 // Real demo helpers wired into the advanced-search dialog. The side-effecting
-// generate/render/toast helpers are stubbed so clicking Generate is harmless.
+// generate/render/toast helpers are stubbed so confirming local insertion is harmless.
 adv.setAdvancedSearchDeps({
   t: window.t,
   tf: window.tf,
@@ -72,7 +72,7 @@ adv.setAdvancedSearchDeps({
   getDistributionParams: demo.getDistributionParams,
   getDistributionRangeWarning: demo.getDistributionRangeWarning,
   getAtt: intro.getAtt,
-  generateDemoDataForEntity: () => [],
+  generateDemoDataForEntity: demo.generateDemoDataForEntity,
   getActiveItems: (st) => (st.relation ? st.relation.items : []),
   renderTable: () => {},
   showToast: () => {},
@@ -99,8 +99,9 @@ beforeEach(() => {
     getDistributionNames: demo.getDistributionNames,
     getDistributionParams: demo.getDistributionParams,
     getDistributionRangeWarning: demo.getDistributionRangeWarning,
+    suggestWidenedBounds: demo.suggestWidenedBounds,
     getAtt: intro.getAtt,
-    generateDemoDataForEntity: () => [],
+    generateDemoDataForEntity: demo.generateDemoDataForEntity,
     getActiveItems: (st) => (st.relation ? st.relation.items : []),
     renderTable: () => {},
     showToast: () => {},
@@ -207,7 +208,7 @@ test('a column with no saved mix opens a single empty distribution row', () => {
   assert.equal(rows[0].select.value, '', 'the lone row starts on the empty/default option');
 });
 
-test('ticking "remember" and clicking Generate writes the current mix back onto the attribute', () => {
+test('ticking "remember" and confirming local insertion writes the current mix back onto the attribute', () => {
   document.body.innerHTML = '';
   permissionGranted = true;
   const st = makeState();
@@ -225,7 +226,12 @@ test('ticking "remember" and clicking Generate writes the current mix back onto 
   fire(after.paramInputs.stddev, 'input');
 
   rememberBox().checked = true;
+  const before = structuredClone(st.relation);
   generateButton().click();
+  assert.deepEqual(st.relation, before);
+  assert.ok(document.querySelector('.demo-confirm').disabled);
+  document.querySelector('.demo-local').click();
+  document.querySelector('.demo-confirm').click();
 
   const saved = st._att.demo_data_distributions;
   assert.ok(Array.isArray(saved), 'mix persisted as an array');
@@ -249,7 +255,12 @@ test('remembering an empty mix clears the saved default (stores null)', () => {
   fire(row.select, 'change');
 
   rememberBox().checked = true;
+  const before = structuredClone(st.relation);
   generateButton().click();
+  assert.deepEqual(st.relation, before);
+  assert.ok(document.querySelector('.demo-confirm').disabled);
+  document.querySelector('.demo-local').click();
+  document.querySelector('.demo-confirm').click();
 
   assert.equal(st._att.demo_data_distributions, null,
     'an empty remembered mix clears the attribute default to null');
@@ -266,7 +277,12 @@ test('leaving "remember" unchecked does not touch the saved default', () => {
   const [row] = readRows();
   row.weightInput.value = '9';
 
+  const before = structuredClone(st.relation);
   generateButton().click();
+  assert.deepEqual(st.relation, before);
+  assert.ok(document.querySelector('.demo-confirm').disabled);
+  document.querySelector('.demo-local').click();
+  document.querySelector('.demo-confirm').click();
 
   assert.equal(st._att.demo_data_distributions, original,
     'the saved mix is left untouched when remember is unchecked');
@@ -284,10 +300,59 @@ test('write-back is skipped when structure-edit permission is denied', () => {
   row.select.value = 'normal';
   fire(row.select, 'change');
   rememberBox().checked = true;
+  const before = structuredClone(st.relation);
   generateButton().click();
+  assert.deepEqual(st.relation, before);
+  assert.ok(document.querySelector('.demo-confirm').disabled);
+  document.querySelector('.demo-local').click();
+  document.querySelector('.demo-confirm').click();
 
   assert.equal(st._att.demo_data_distributions, original,
     'denied structure edit leaves the saved default unchanged');
 
   permissionGranted = true; // restore for any later tests
+});
+
+test('widen and remember are temporary until insertion, including when the preview is discarded', () => {
+  document.body.innerHTML = '';
+  const st = makeState([{type:'uniform',params:{min:-10,max:140},weight:1}]);
+  st.columnAtts = structuredClone(st.columnAtts);
+  const before = structuredClone(st);
+  for (const insert of [false,true]) {
+    adv.showDemoDataDialog(st);
+    document.querySelector('.distribution-widen-range').click();
+    rememberBox().checked = true;
+    generateButton().click();
+    assert.deepEqual(st,before);
+    assert.equal(document.querySelectorAll('table tr').length,11);
+    if (!insert) {
+      document.querySelector('.demo-local').dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+      assert.equal(document.querySelector('.demo-confirm'),null);
+      assert.deepEqual(st,before);
+    } else {
+      document.querySelector('.demo-local').click();
+      document.querySelector('.demo-confirm').click();
+      assert.equal(st.relation.items.length,10);
+      const suggested = demo.suggestWidenedBounds('uniform',{min:-10,max:140},0,100);
+      assert.equal(st.relation.columns.score.number.max,suggested.max);
+      assert.equal(st.columnAtts[0].number.min,suggested.min);
+    }
+  }
+});
+
+test('shorthand numeric columns still preview and insert if remember is checked', () => {
+  for (const kind of ['int','float']) {
+    document.body.innerHTML = '';
+    const st = {relation:{name:'R',columns:{score:kind},items:[]},columnAtts:[kind]};
+    adv.showDemoDataDialog(st);
+    assert.ok(rememberBox().disabled);
+    rememberBox().checked = true; // Simulate a stale UI selection.
+    generateButton().click();
+    assert.equal(st.relation.items.length,0);
+    assert.equal(document.querySelectorAll('table tr').length,11);
+    document.querySelector('.demo-local').click();
+    document.querySelector('.demo-confirm').click();
+    assert.equal(st.relation.items.length,10);
+    assert.equal(st.relation.columns.score,kind);
+  }
 });

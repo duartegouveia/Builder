@@ -509,7 +509,7 @@ export function getNextAssociationId(assocRelation) {
  * @param {Object} entityJson - The entity JSON definition (with `.columns`).
  * @returns {number} The id column index, or `-1` when absent.
  */
-function findEntityIdColIdx(entityJson) {
+export function findEntityIdColIdx(entityJson) {
   if (!entityJson || !entityJson.columns) return -1;
   const colNames = Object.keys(entityJson.columns);
   return colNames.findIndex(n => {

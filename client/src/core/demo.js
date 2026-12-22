@@ -1502,7 +1502,7 @@ function resolveReferenceKind(kind, att) {
  * @param {string} [myAttName] - Name of the originating association attribute (for reciprocal disambiguation).
  * @returns {Object|null} A nested relation cell value, or `null` if unresolvable.
  */
-function generateReferenceCellValue(kind, att, myEntityName, myRowId, myAttName) {
+function generateReferenceCellValue(kind, att, myEntityName, myRowId, myAttName, reciprocalTargets) {
   const collected = collectReferenceCandidates(kind, att);
   if (!collected || collected.candidates.length === 0) return null;
   const count = pickReferenceCount(collected.cardMin, collected.cardMax, collected.candidates.length);
@@ -1536,7 +1536,7 @@ function generateReferenceCellValue(kind, att, myEntityName, myRowId, myAttName)
 
   if (myEntityName != null && myRowId != null && myRowId !== '') {
     for (const p of picks) {
-      mirrorReciprocalAssociation(p, myEntityName, String(myRowId), myAttName);
+      mirrorReciprocalAssociation(p, myEntityName, String(myRowId), myAttName, reciprocalTargets);
     }
   }
 
@@ -1560,9 +1560,8 @@ function generateReferenceCellValue(kind, att, myEntityName, myRowId, myAttName)
  * @param {string} myRowId - Id of the generated row.
  * @param {string} [myAttName] - Originating association attribute name (reciprocal disambiguation).
  */
-function mirrorReciprocalAssociation(p, myEntityName, myRowId, myAttName) {
-  const all_entities = _deps.all_entities || {};
-  const counterpartJson = all_entities[p.entity];
+function mirrorReciprocalAssociation(p, myEntityName, myRowId, myAttName, reciprocalTargets) {
+  const counterpartJson = reciprocalTargets[p.entity];
   if (!counterpartJson || !counterpartJson.columns) return;
 
   const counterpartCols = Object.keys(counterpartJson.columns);
@@ -1687,14 +1686,14 @@ function bundleMemberSubMembers(m) {
  * @param {string} [myRowId] - Id of the generated row (for reciprocal links).
  * @returns {Object} Object keyed by member name.
  */
-function generateBundleValue(members, idCounter, myEntityName, myRowId) {
+function generateBundleValue(members, idCounter, myEntityName, myRowId, reciprocalTargets) {
   const obj = {};
   for (const m of members) {
     const name = bundleMemberName(m);
     if (!name) continue;
     const sub = bundleMemberSubMembers(m);
     if (sub.length > 0) {
-      obj[name] = generateBundleValue(sub, idCounter, myEntityName, myRowId);
+      obj[name] = generateBundleValue(sub, idCounter, myEntityName, myRowId, reciprocalTargets);
       continue;
     }
     const memberKind = bundleMemberKind(m);
@@ -1705,7 +1704,7 @@ function generateBundleValue(members, idCounter, myEntityName, myRowId) {
     // (when the owning row identity is known) so nested demo links are two-way.
     if (memberKind === 'pointer' || memberKind === 'association') {
       obj[name] = referenceHasResolvableTargets(memberKind, memberAtt)
-        ? generateReferenceCellValue(memberKind, memberAtt, myEntityName, myRowId, name)
+        ? generateReferenceCellValue(memberKind, memberAtt, myEntityName, myRowId, name, reciprocalTargets)
         : null;
       continue;
     }
@@ -1895,8 +1894,7 @@ export function getColumnGenerationInfo(st) {
  * Respects per-column skip flags, SKIP_KINDS, audit attributes, custom generator
  * functions (`demo_data_fn`), select/radio option pools, and distribution configs.
  *
- * ID uniqueness: Scans existing items to find the max ID and starts the counter
- * from max+1, ensuring no ID collisions with pre-existing rows.
+ * Top-level IDs are negative local numbers below all existing IDs.
  *
  * Special handling:
  * - Audit atts (created_by, etc.) get realistic user/date values.
@@ -1913,9 +1911,10 @@ export function getColumnGenerationInfo(st) {
  * @param {Object} st - The relation state object with `relation.columns` and `relation.items`.
  * @param {number} count - Number of rows to generate.
  * @param {Object<string, {skip?:boolean, fn?:string, distribution?:string, params?:Object}>} [columnConfig] - Optional per-column overrides.
+ * @param {Object} [reciprocalTargets] Isolated target copies for staging reciprocal links. Never defaults to live entities.
  * @returns {Array<Array>} Array of generated rows (each row is an array of cell values).
  */
-export function generateDemoDataForEntity(st, count, columnConfig) {
+export function generateDemoDataForEntity(st, count, columnConfig, reciprocalTargets = {}) {
   const resolveColumnKind = _deps.resolveColumnKind;
   const isAttObject = _deps.isAttObject;
   const getAtt = _deps.getAtt;
@@ -1992,7 +1991,7 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
       // into the target record, so pass the owning row identity down.
       if (isBundleAttDef(kind, att)) {
         const myRowId = (myIdIdx >= 0 && row[myIdIdx] != null) ? String(row[myIdIdx]) : null;
-        row[i] = generateBundleValue(getBundleMembersDef(att), idCounter, myEntityName, myRowId);
+        row[i] = generateBundleValue(getBundleMembersDef(att), idCounter, myEntityName, myRowId, reciprocalTargets);
         continue;
       }
 
@@ -2003,7 +2002,7 @@ export function generateDemoDataForEntity(st, count, columnConfig) {
       const refKind = resolveReferenceKind(kind, att);
       if (refKind) {
         const myRowId = (myIdIdx >= 0 && row[myIdIdx] != null) ? String(row[myIdIdx]) : null;
-        row[i] = generateReferenceCellValue(refKind, att, myEntityName, myRowId, colName);
+        row[i] = generateReferenceCellValue(refKind, att, myEntityName, myRowId, colName, reciprocalTargets);
         continue;
       }
 

@@ -30,6 +30,7 @@
  * the mirrored reciprocal link as a pending UPDATE. Both sides are asserted here.
  */
 
+import { createDemoDraft, prepareDemo } from '../client/src/core/demo-preview.js';
 import test, { after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../server/db.js';
@@ -198,8 +199,12 @@ test('mirrored reciprocal demo link surfaces as a pending UPDATE on the target',
     'no pending ops before demo generation');
 
   // Generate one Person row linking to the existing Project #1.
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The reciprocal link was mirrored onto the live Project #1 row in place.
@@ -264,8 +269,12 @@ test('syncing the source relation pushes the generated row as a CREATE', async (
   recomputeRelation(personState);
   recomputeRelation(projectState);
 
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The source relation shows the generated row as a pending create.
@@ -322,8 +331,12 @@ test('syncing both sides persists the reciprocal link on the server module', asy
     datapot: { all: [] },
   });
 
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The target relation shows the mirrored reciprocal link as a pending update.
@@ -383,8 +396,12 @@ test('create ack remaps the reciprocal back-link FK so the two-way link survives
   // Generate one Person row linking the existing Project #1; the reciprocal
   // back-link is mirrored onto Project #1 carrying the Person row's NEGATIVE
   // local id as its foreign key.
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
   assert.ok(Number(personRowId) < 0, 'generated source row has a negative local id');
 

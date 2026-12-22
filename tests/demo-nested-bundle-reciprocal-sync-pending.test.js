@@ -1,3 +1,4 @@
+import { createDemoDraft, prepareDemo } from '../client/src/core/demo-preview.js';
 /**
  * End-to-end test: two-way (reciprocal) demo association links must survive when
  * the association is buried TWO levels deep — inside a sub-member (a bundle whose
@@ -234,8 +235,12 @@ test('deeply-nested (sub-member) reciprocal demo link surfaces as a pending UPDA
     'no pending ops before demo generation');
 
   // Generate one Person row whose sub-bundle member links to existing Project #1.
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The forward link lives TWO levels deep on the generated source row, proving
@@ -297,8 +302,12 @@ test('syncing the deeply-nested reciprocal link persists it on the server module
     datapot: { all: [] },
   });
 
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The target relation shows the mirrored reciprocal link as a pending update.

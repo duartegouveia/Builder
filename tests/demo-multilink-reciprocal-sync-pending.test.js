@@ -1,3 +1,4 @@
+import { createDemoDraft, prepareDemo } from '../client/src/core/demo-preview.js';
 /**
  * End-to-end test: the HIGHER-CARDINALITY (one-to-many) reciprocal demo path.
  *
@@ -190,8 +191,12 @@ test('one generated row links to several targets; EACH target surfaces its own r
     'no pending ops before demo generation');
 
   // Generate ONE Person row linking to ALL existing Projects.
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // Forward side: the single generated row carries a link to EVERY target.
@@ -273,8 +278,12 @@ test('the server module persists every target reciprocal update consistently and
     datapot: { all: [] },
   });
 
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The target relation shows the mirrored reciprocal links as pending updates.

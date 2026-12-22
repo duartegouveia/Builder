@@ -1,3 +1,4 @@
+import { removeRowsAt, restoreRowsAt } from '../core/row-batch.js';
 import {
   state,
   relationInstances,
@@ -1410,14 +1411,9 @@ export function handleRowOperation(st, rowIdx, action) {
         const indices = [...getSelectedRows(st)].sort((a, b) => b - a);
         const deletedIds = indices.map(i => getRowId(st, st.relation.items[i]));
         const deletedRecords = indices.map(i => buildRowRecord(st, st.relation.items[i]));
-        // Capture removed rows with their original index (ascending) so an
-        // "Undo" can splice each one back into its original position.
-        const removedRows = [...indices]
-          .sort((a, b) => a - b)
-          .map(i => ({ idx: i, row: st.relation.items[i] }));
         // Collect IS-A instance ids before splicing so ancestor rows can be cleaned up.
         const isaInstanceIds = collectIsAInstanceIds(st, indices);
-        indices.forEach(i => st.relation.items.splice(i, 1));
+        const removedRows = removeRowsAt(st.relation.items, indices);
         getSelectedRows(st).clear();
         // Keep parents in sync: remove ancestor rows linked to the deleted records.
         // Accumulate each cascade's restore payload so "Undo" can bring the parents back.
@@ -1476,10 +1472,7 @@ function restoreDeletedRows(st, removedRows, cascadeRestoreData) {
   const hasCascade = Array.isArray(cascadeRestoreData) && cascadeRestoreData.length > 0;
   if ((!removedRows || removedRows.length === 0) && !hasCascade) return;
   if (removedRows) {
-    removedRows.forEach(({ idx, row }) => {
-      const pos = Math.min(idx, st.relation.items.length);
-      st.relation.items.splice(pos, 0, row);
-    });
+    restoreRowsAt(st.relation.items, removedRows);
   }
   // Reverse any IS-A cascade/detach so the linked ancestor/mixin rows come back too.
   if (hasCascade && _deps.cascadeRestore) {

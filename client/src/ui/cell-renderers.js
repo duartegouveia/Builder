@@ -2,8 +2,7 @@ import { isTemplateMode } from '../core/templates.js';
 import { CALENDAR_DEFINITIONS, gregorianToJDN, jdnToGregorian, weekdayFromJDN, calendarToJDN, jdnToCalendar, getCalendarUnitRange } from '../calendar-engine.js';
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, getNextAssociationId, getAssociationForeignKey, getAssociationEntity } from '../core/associations.js';
 import { getPointerConfig } from '../core/pointers.js';
-import { relationInstances, unregisterRelation, getSelectedRows } from '../core/state.js';
-import { escapeHtml } from '../core/utils.js';
+import { relationInstances } from '../core/state.js';
 
 let _deps = {};
 
@@ -194,64 +193,6 @@ export function guardAssocIsACycle(st, colIdx, counterpartName) {
   if (!wouldCreateIsACycle(childName, counterpartName)) return true;
   showToast(tf('relation.structure.is_a_cycle_parent', { parent: counterpartName, child: childName }), 'error');
   return false;
-}
-
-/**
- * @description Initializes a new relation instance inside a container element.
- * Delegates to `_deps.initRelationInstance`.
- * @param {HTMLElement} container - DOM container for the relation.
- * @param {Object} rel - Relation JSON data.
- * @param {Object} opts - Initialization options (showJsonEditor, isNested, etc.).
- * @returns {Object|null} The created relation instance state, or null.
- */
-function initRelationInstance(container, rel, opts) {
-  if (_deps.initRelationInstance) return _deps.initRelationInstance(container, rel, opts);
-  return null;
-}
-
-/**
- * @description Clones a relation state for use inside selection dialogs, optionally clearing
- * items and overriding rel_options. Delegates to `_deps.cloneRelationForSelection`.
- * @param {Object} st - Source relation instance state.
- * @param {boolean} clearItems - Whether to clear items in the clone.
- * @param {Object} overrideOptions - rel_options overrides for the cloned relation.
- * @returns {Object|null} Cloned relation JSON data, or null.
- */
-function cloneRelationForSelection(st, clearItems, overrideOptions) {
-  if (_deps.cloneRelationForSelection) return _deps.cloneRelationForSelection(st, clearItems, overrideOptions);
-  return null;
-}
-
-/**
- * @description Wires up search/filter functionality inside a selection dialog.
- * Delegates to `_deps.setupSelectionSearch`.
- * @param {HTMLElement} dialog - The dialog DOM element.
- * @param {Object} instanceSt - The relation instance state inside the dialog.
- */
-function setupSelectionSearch(dialog, instanceSt) {
-  if (_deps.setupSelectionSearch) _deps.setupSelectionSearch(dialog, instanceSt);
-}
-
-/**
- * @description Returns the HTML string for the selection search bar UI.
- * Delegates to `_deps.selectionSearchHtml`.
- * @returns {string} HTML markup for the search bar.
- */
-function selectionSearchHtml() {
-  if (_deps.selectionSearchHtml) return _deps.selectionSearchHtml();
-  return '';
-}
-
-/**
- * @description Retrieves the row ID (typically the first column value) for a row in a selection context.
- * Delegates to `_deps.getSelectionRowId`.
- * @param {Object} st - Relation instance state.
- * @param {number} rowIdx - Row index.
- * @returns {*} Row ID value, or null.
- */
-function getSelectionRowId(st, rowIdx) {
-  if (_deps.getSelectionRowId) return _deps.getSelectionRowId(st, rowIdx);
-  return null;
 }
 
 /**
@@ -1310,6 +1251,7 @@ export function openPointerSelect(rowIdx, colIdx, st, rowRef, onCellRebuild) {
 
   openSelectOneDialog(st, {
     relationData: targetJson,
+    destination: [st.relation.name, st.columnNames[colIdx]].filter(Boolean).join('.'),
     title: tf('relation.assoc.select_from', {name: targetName, count: (targetJson.items || []).length}),
     filters: config.filters,
     allow_new: config.allow_new,
@@ -1438,6 +1380,7 @@ export function openAssociationSelect(rowIdx, colIdx, st, rowRef, onCellRebuild)
   const hierarchyRow = rowRef || st.relation.items[rowIdx];
   openSelectOneDialog(st, {
     relationData: counterpartJson,
+    destination: [st.relation.name, st.columnNames[colIdx]].filter(Boolean).join('.'),
     title: tf('relation.dialog.select_from', {name: counterpartDisplayName, count: (counterpartJson.items || []).length}),
     filters: config.filters,
     allow_new: config.allow_new,
@@ -1887,6 +1830,7 @@ export function performAssocAdd(nestedSt, pa, counterpartDef, mode) {
     }
     openSelectOneDialog(nestedSt, {
       relationData: filteredJson,
+      destination: [parentSt.relation.name, parentSt.columnNames[parentColIdx]].filter(Boolean).join('.'),
       title: tf('relation.dialog.associate_from', {name: counterpartName, count: filteredJson.items.length}),
       excludeIds: getHierarchyParentExcludeIds(parentSt, parentColIdx, parentRow),
       onSelect: (selectedId) => {
@@ -2036,82 +1980,16 @@ export function rebuildAssociations(nestedSt, pa, counterpartName, counterpartAt
  * relation with multicheck enabled, pre-selects already-associated rows, and presents a
  * dialog with search, confirm, and close buttons. On confirm, collects all selected row IDs
  * and passes them to `onDone`. Properly cleans up the relation instance on close.
- * Note: Dialog strings are currently hardcoded in Portuguese — potential i18n issue.
  * @param {Object} counterpartJson - Counterpart entity JSON data.
  * @param {string} counterpartName - Counterpart entity name (used in dialog title).
  * @param {Set<string>} alreadyAssociated - Set of IDs already associated (pre-selected).
  * @param {Function} onDone - Callback invoked with array of selected IDs on confirm.
  */
 export function openAssocSelectManyDialog(counterpartJson, counterpartName, alreadyAssociated, onDone) {
-  const relCopy = cloneRelationForSelection({ relation: counterpartJson }, false, { show_multicheck: true });
-  const dialogId = `assoc-select-many-${Date.now()}`;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'nested-relation-overlay';
-  overlay.id = `${dialogId}-overlay`;
-
-  const dialog = document.createElement('div');
-  dialog.className = 'nested-relation-dialog selection-dialog';
-  dialog.id = dialogId;
-
-  dialog.innerHTML = `
-    <div class="filter-dialog-header">
-      <span>Associar Vários de ${escapeHtml(counterpartName)} (${relCopy.items.length} registos)</span>
-      <button class="btn-close-dialog">✕</button>
-    </div>
-    ${selectionSearchHtml()}
-    <div class="popup-content-body">
-      <div class="selection-relation-container" id="${dialogId}-builder"></div>
-    </div>
-    <div class="filter-dialog-footer">
-      <button class="btn btn-primary confirm-assoc-selection">Confirmar</button>
-      <button class="btn btn-outline close-selection">Fechar</button>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-  document.body.appendChild(dialog);
-
-  const builderContainer = document.getElementById(`${dialogId}-builder`);
-  const instanceSt = initRelationInstance(builderContainer, relCopy, { showJsonEditor: false, isNested: true });
-  setupSelectionSearch(dialog, instanceSt);
-
-  if (alreadyAssociated && alreadyAssociated.size > 0) {
-    const idColIdx = _deps.getIdColumnIndex ? _deps.getIdColumnIndex(instanceSt) : -1;
-    if (idColIdx >= 0) {
-      instanceSt.relation.items.forEach((row, rowIdx) => {
-        if (alreadyAssociated.has(String(row[idColIdx]))) {
-          getSelectedRows(instanceSt).add(rowIdx);
-        }
-      });
-      renderTable(instanceSt);
-    }
-  }
-
-  const cleanup = () => {
-    if (instanceSt) {
-      relationInstances.delete(instanceSt.uid);
-      unregisterRelation(instanceSt.uid);
-    }
-    overlay.remove();
-    dialog.remove();
-  };
-
-  const confirmAndClose = () => {
-    const selected = getSelectedRows(instanceSt);
-    const ids = [];
-    if (selected && selected.size > 0) {
-      selected.forEach(rowIdx => {
-        const id = getSelectionRowId(instanceSt, rowIdx);
-        if (id !== null && id !== undefined) ids.push(id);
-      });
-    }
-    cleanup();
-    onDone(ids);
-  };
-
-  dialog.querySelector('.confirm-assoc-selection').addEventListener('click', confirmAndClose);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) { cleanup(); } });
-  dialog.querySelector('.btn-close-dialog').addEventListener('click', () => { cleanup(); });
-  dialog.querySelector('.close-selection').addEventListener('click', () => { cleanup(); });
+  _deps.openSelectManyDialog({ relation: counterpartJson }, {
+    title: counterpartName,
+    destination: counterpartName,
+    initialIds: alreadyAssociated,
+    onSelect: onDone
+  });
 }

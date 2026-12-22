@@ -146,7 +146,7 @@ test('reciprocal link is mirrored onto the target record', () => {
   registry = { Project: project };
 
   const st = makePersonState(personAtt);
-  const rows = generateDemoDataForEntity(st, 1);
+  const rows = generateDemoDataForEntity(st, 1, {}, registry);
 
   // Forward link created on the generated Person row.
   const personRowId = rows[0][0];
@@ -175,7 +175,7 @@ test('reciprocal link is not duplicated when it already exists', () => {
 
   const st = makePersonState(personAtt);
   // Generate twice; both Person rows target the single Project candidate (#1).
-  const rows = generateDemoDataForEntity(st, 2);
+  const rows = generateDemoDataForEntity(st, 2, {}, registry);
 
   const back = project.items[0][1];
   const backIdx = getAssociationColumnIndices(back);
@@ -218,7 +218,7 @@ test('counterpart_attribute disambiguation is honored on the reciprocal side', (
   registry = { Project: project };
 
   const st = makePersonState(personAtt);
-  const rows = generateDemoDataForEntity(st, 1);
+  const rows = generateDemoDataForEntity(st, 1, {}, registry);
   const personRowId = String(rows[0][0]);
 
   const back = project.items[0][1]; // leads column (index 1)
@@ -240,7 +240,7 @@ test('falls back gracefully when the target record does not exist', () => {
   registry = { Project: project };
 
   const st = makePersonState(personAtt);
-  const rows = generateDemoDataForEntity(st, 1);
+  const rows = generateDemoDataForEntity(st, 1, {}, registry);
 
   // No candidates → forward cell empty, no reciprocal, no throw.
   assert.equal(rows[0][1], null, 'no forward link when no candidates');
@@ -254,7 +254,7 @@ test('falls back gracefully when the counterpart column is absent', () => {
   registry = { Project: project };
 
   const st = makePersonState(personAtt);
-  const rows = generateDemoDataForEntity(st, 1);
+  const rows = generateDemoDataForEntity(st, 1, {}, registry);
 
   // Forward link still created; reciprocal silently skipped (target row unchanged).
   const fwd = rows[0][1];
@@ -414,5 +414,33 @@ test('generateDemoDataForEntity respects cardinality_min for a multi-counterpart
     }
     assert.equal(new Set(fks).size, fks.length,
       'no duplicate references within a single association cell');
+  }
+});
+
+test('default generation never mutates a loaded reciprocal target', () => {
+  const project = makeProjectEntity(assocAtt('Person','projects'), [1]);
+  registry = {Project:project};
+  const st = makePersonState(assocAtt('Project','members'));
+  const rows = generateDemoDataForEntity(st, 1);
+  assert.equal(rows[0][1].items.length, 1);
+  assert.equal(project.items[0][1], null);
+});
+
+test('staged insertion refuses denied, stale or over-limit changes without partial writes', async () => {
+  const {createDemoDraft,prepareDemo} = await import('../client/src/core/demo-preview.js');
+  for (const reason of ['create','update','limit','stale','target-limit','read-only']) {
+    const project = makeProjectEntity(assocAtt('Person','projects'),[1]);
+    registry = {Project:project};
+    const st = makePersonState(assocAtt('Project','members'));
+    const deps = {all_entities:registry,generateDemoDataForEntity,checkPermission:(_,name,action)=>reason!==action};
+    const preview=prepareDemo(st,createDemoDraft(st),reason==='target-limit'?2:1,{},deps);
+    assert.equal(project.items[0][1],null);
+    assert.equal(preview.edits.length,1);
+    if (reason==='stale') project.items[0][0]='2';
+    if (reason==='limit') st.rel_options={cardinality_max:0};
+    if (reason==='read-only') st.rel_options={editable:false};
+    const before=structuredClone({st,project});
+    assert.throws(preview.commit);
+    assert.deepEqual({st,project},before);
   }
 });

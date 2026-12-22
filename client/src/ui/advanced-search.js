@@ -1,3 +1,5 @@
+import { reviewDuplicates } from './duplicate-review.js';
+import { createDemoDraft, demoDependencies, prepareDemo } from '../core/demo-preview.js';
 import { CARDINALITY_BLOCKED_ALWAYS_VISIBLE } from '../core/constants.js';
 import {
   createFieldTreeSelector,
@@ -132,10 +134,6 @@ function showImportDialog(st) { if (_deps.showImportDialog) _deps.showImportDial
 function showExportDialog(st) { if (_deps.showExportDialog) _deps.showExportDialog(st); }
 /** Runs the integrity check and displays results for `st`. */
 function performIntegrityCheck(st) { if (_deps.performIntegrityCheck) _deps.performIntegrityCheck(st); }
-/** Logs an operation `op` to the audit trail for `st`. */
-function logOperation(st, op) { if (_deps.logOperation) _deps.logOperation(st, op); }
-/** @returns {*} Unique row identifier for `row` within `st`. */
-function getRowId(st, row) { return _deps.getRowId ? _deps.getRowId(st, row) : null; }
 /** @returns {number} Time string `s` (e.g. "12:30") converted to milliseconds. */
 function parseTimeToMs(s) { return _deps.parseTimeToMs ? _deps.parseTimeToMs(s) : 0; }
 /** Sets the filtered row indices array on `st`. */
@@ -172,10 +170,6 @@ function templateBlocked(st, action) {
   if (action !== 'template-exit' && _deps.canManageTemplates && !_deps.canManageTemplates(st)) return true;
   return templateActionDisabled(st, action);
 }
-/** @returns {Array} Active items array (template items or relation items) for `st`. */
-function getActiveItemsForSt(st) { return _deps.getActiveItems ? _deps.getActiveItems(st) : (st.relation ? st.relation.items : []); }
-/** @returns {Array<Array>} Array of generated demo data rows for `st`. */
-function generateDemoDataForEntity(st, count, columnConfig) { return _deps.generateDemoDataForEntity ? _deps.generateDemoDataForEntity(st, count, columnConfig) : []; }
 /** @returns {{generate:Array, skip:Array}} Column generation info for demo data. */
 function getColumnGenerationInfo(st) { return _deps.getColumnGenerationInfo ? _deps.getColumnGenerationInfo(st) : { generate: [], skip: [] }; }
 /** @returns {string[]} Names of available named demo generators. */
@@ -2901,8 +2895,7 @@ export function buildSuperadminOptionsHtml(options, st) {
  * Special handling includes:
  * - Cardinality enforcement: blocks actions in CARDINALITY_BLOCKED_ALWAYS_VISIBLE
  *   when max is reached
- * - Remove Duplicates: deduplicates rows based on visible column values, logs the
- *   operation, and re-renders
+ * - Remove Duplicates: reviews content matches before any deletion
  * - Relation JSON toggle: shows/hides the JSON output section with scroll-to behavior
  * - Template operations: enter/exit/apply template mode
  * - Generate Demo Data: opens the demo data generation dialog
@@ -2910,8 +2903,6 @@ export function buildSuperadminOptionsHtml(options, st) {
  * @param {Object} st - Relation state.
  * @param {string} action - Action identifier (e.g. 'new-row', 'edit-row', 'advanced-search').
  *
- * @issue Remove Duplicates uses `Array.includes()` for filtering removed rows,
- *   which is an O(n²) operation on large datasets. A Set-based approach would be faster.
  */
 export function handleAlwaysVisibleAction(st, action) {
   if (templateBlocked(st, action)) return;
@@ -2920,6 +2911,7 @@ export function handleAlwaysVisibleAction(st, action) {
     const operations = getOperationsMap();
     if (!configured.some(label => operations[label]?.value === action)) return;
   }
+  if (action === 'remove-duplicates') return reviewDuplicates(st, {..._deps, t, tf, showToast});
   const highlightedRow = getHighlightedRow(st);
   const rowIdx = highlightedRow !== null ? highlightedRow : 0;
   
@@ -3013,34 +3005,6 @@ export function handleAlwaysVisibleAction(st, action) {
     return;
   }
 
-  // Remove Duplicates
-  if (action === 'remove-duplicates') {
-    const visibleColIndices = st.columnNames.map((_, idx) => idx).filter(idx => {
-      const type = st.columnTypes[idx];
-      if (type === 'id' && !st.rel_options.show_id) return false;
-      if (type === 'relation') return false;
-      return true;
-    });
-    const seen = new Set();
-    const uniqueItems = [];
-    st.relation.items.forEach(row => {
-      const key = visibleColIndices.map(i => JSON.stringify(row[i])).join('|');
-      if (!seen.has(key)) {
-        seen.add(key);
-        uniqueItems.push(row);
-      }
-    });
-    const removedCount = st.relation.items.length - uniqueItems.length;
-    const removedDupIds = st.relation.items.filter(row => !uniqueItems.includes(row)).map(row => getRowId(st, row));
-    st.relation.items = uniqueItems;
-    setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
-    setSortedIndices(st, [...getFilteredIndices(st)]);
-    logOperation(st, { op: 'remove_duplicates', removed: removedCount, removed_ids: removedDupIds });
-    renderTable(st);
-    showToast(tf('relation.toast.duplicates_removed', {removed: removedCount, remaining: uniqueItems.length}), removedCount > 0 ? 'success' : 'info');
-    return;
-  }
-
   // Integrity Check
   if (action === 'integrity-check') {
     performIntegrityCheck(st);
@@ -3102,46 +3066,7 @@ export function handleAlwaysVisibleAction(st, action) {
   }
 }
 
-/**
- * Displays a modal dialog for generating demo/test data for the current relation.
- *
- * Shows a count input (1-1000), lists which columns will be generated (with their
- * kind and custom function if any), which will be skipped (with reason: flag or
- * unsupported type), and provides Generate/Cancel buttons.
- *
- * On generate: creates the specified number of rows via `generateDemoDataForEntity`,
- * appends them to the active items array, re-renders the table, and shows a success toast.
- *
- * @param {Object} st - Relation state. Used to get column generation info and active items.
- *
- * @note The dialog disables the Generate button when no columns can be generated.
- * @note Rows are pushed directly into the active items array (mutation), which may
- *   be the template items or the relation items depending on template mode.
- */
-/**
- * One-click "Widen column range" quick-fix for the demo dialog's inline range
- * advisory. Pushes the column's `att.number.min/max` out far enough that the
- * clicked distribution no longer clamps (a structure edit), refreshes the
- * editor's advisory, and surfaces an Undo toast that restores the prior bounds
- * — making the fix safe to try by accident.
- *
- * @param {Object} st - Relation state.
- * @param {Object} col - The generation-info entry for the column (carries colIndex/name/bounds).
- * @param {Object} distEditor - The distribution-rows editor (for setBounds()).
- * @param {{dist:string, params:Object, colMin:(number|null), colMax:(number|null)}} ctx
- *   The clicked row's distribution, entered params, and current bounds.
- */
 function applyWidenRange(st, col, distEditor, ctx) {
-  const entityName = (st.relation && st.relation.name) || null;
-  const username = (typeof window !== 'undefined' ? window.currentUser : '') || '';
-
-  // Widening permanently changes the column's bounds, so it is gated by the same
-  // structure-edit permission as the "remember as default" persistence.
-  if (!checkPermission('relation', entityName, 'update', username)) {
-    showToast(t('relation.demo.widen_no_permission'), 'warning');
-    return;
-  }
-
   const att = getAtt(st, col.colIndex);
   if (!att) return;
 
@@ -3166,8 +3091,7 @@ function applyWidenRange(st, col, distEditor, ctx) {
   writeBounds(att, suggestion.min, suggestion.max);
   col.numberMin = suggestion.min;
   col.numberMax = suggestion.max;
-  updateJsonOutput(st);
-  logOperation(st, { op: 'demo_widen_range', entity: entityName, column: col.name });
+
   distEditor.setBounds(suggestion.min, suggestion.max);
 
   const fmt = (v) => (v == null ? '∞' : String(v));
@@ -3183,8 +3107,7 @@ function applyWidenRange(st, col, distEditor, ctx) {
         writeBounds(a, prevMin, prevMax);
         col.numberMin = prevMin;
         col.numberMax = prevMax;
-        updateJsonOutput(st);
-        logOperation(st, { op: 'demo_widen_range_undo', entity: entityName, column: col.name });
+
         distEditor.setBounds(prevMin, prevMax);
         showToast(t('relation.demo.range_restored'), 'success');
       }
@@ -3193,19 +3116,27 @@ function applyWidenRange(st, col, distEditor, ctx) {
 }
 
 export function showDemoDataDialog(st) {
-  const info = getColumnGenerationInfo(st);
+  const draft = createDemoDraft(st);
+  const info = getColumnGenerationInfo(draft);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
 
   const dialog = document.createElement('div');
-  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;min-width:420px;max-width:600px;max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
+  dialog.style.cssText = 'background:var(--surface-raised,#fff);border-radius:8px;padding:20px;width:min(600px,94vw);box-sizing:border-box;max-height:80vh;overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,0.2);';
 
   const title = document.createElement('h3');
   title.style.cssText = 'margin:0 0 16px 0;';
   title.textContent = t('relation.demo.title');
   dialog.appendChild(title);
+  const scope = document.createElement('p');
+  const dependencies = demoDependencies(draft.relation.columns);
+  scope.textContent = `${t('relation.preview.temporary')} · ${t('relation.preview.destination')}: ${st.relation.name || st.uid} · ${t('relation.preview.dependencies')}: ${dependencies.join(', ') || '—'}`;
+  dialog.append(scope);
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-label', title.textContent);
+  overlay.onkeydown = e => { if (e.key === 'Escape') overlay.remove(); };
 
   const countRow = document.createElement('div');
   countRow.style.cssText = 'margin-bottom:16px;';
@@ -3215,6 +3146,7 @@ export function showDemoDataDialog(st) {
   countRow.appendChild(countLabel);
   const countInput = document.createElement('input');
   countInput.type = 'number';
+  countInput.required = true;
   countInput.min = '1';
   countInput.max = '1000';
   countInput.value = '10';
@@ -3286,7 +3218,7 @@ export function showDemoDataDialog(st) {
           getDistributionRangeWarning,
           t,
           tf,
-          onWidenRange: (ctx) => applyWidenRange(st, col, distEditor, ctx)
+          onWidenRange: (ctx) => applyWidenRange(draft, col, distEditor, ctx)
         });
         const distContainer = distEditor.element;
 
@@ -3302,11 +3234,15 @@ export function showDemoDataDialog(st) {
         const rememberText = document.createElement('span');
         rememberText.textContent = t('relation.demo.remember_default');
         rememberLabel.appendChild(rememberText);
+        // Shorthand numeric types can use a distribution for this run, but
+        // have no attribute object on which to store a default.
+        const canRemember = !!getAtt(draft, col.colIndex);
+        rememberBox.disabled = !canRemember;
         distContainer.appendChild(rememberLabel);
 
         skipBox.addEventListener('change', () => {
           const disabled = skipBox.checked;
-          rememberBox.disabled = disabled;
+          rememberBox.disabled = disabled || !canRemember;
           if (disabled) rememberBox.checked = false;
           distEditor.setDisabled(disabled);
         });
@@ -3411,47 +3347,66 @@ export function showDemoDataDialog(st) {
   generateBtn.textContent = t('relation.demo.generate');
   generateBtn.disabled = info.generate.length === 0;
   generateBtn.addEventListener('click', () => {
-    const count = Math.max(1, Math.min(1000, parseInt(countInput.value) || 10));
+    if (!countInput.reportValidity()) return;
+    const count = countInput.valueAsNumber;
     const columnConfig = {};
     for (const name in colControls) {
       const cfg = colControls[name]();
       if (cfg) columnConfig[name] = cfg;
     }
-    const rows = generateDemoDataForEntity(st, count, columnConfig);
-
-    const items = getActiveItemsForSt(st);
-    for (const row of rows) {
-      items.push(row);
-    }
-
-    // Persist any "remember as default" choices back onto the column attributes
-    // so the mix carries across future runs. Gated by structure-edit RBAC.
-    const entityName = (st.relation && st.relation.name) || null;
-    const username = (typeof window !== 'undefined' ? window.currentUser : '') || '';
-    const canEditStructure = checkPermission('relation', entityName, 'update', username);
-    let persistedAny = false;
-    if (canEditStructure) {
-      for (const name in persistControls) {
-        const result = persistControls[name]();
-        if (!result) continue;
-        const att = getAtt(st, result.colIndex);
-        if (!att) continue;
-        // Empty array means "clear the saved default"; store null to match the
-        // attribute's documented default so it round-trips cleanly.
-        att.demo_data_distributions = (result.distributions && result.distributions.length > 0)
-          ? result.distributions
-          : null;
-        persistedAny = true;
-      }
-      if (persistedAny) {
-        updateJsonOutput(st);
-        logOperation(st, { op: 'demo_data_distributions_default', entity: entityName });
+    for (const read of Object.values(persistControls)) {
+      const result = read();
+      if (!result) continue;
+      const att = getAtt(draft, result.colIndex);
+      if (att && typeof att === 'object') {
+        att.demo_data_distributions = result.distributions.length ? result.distributions : null;
       }
     }
-
-    overlay.remove();
-    renderTable(st);
-    showToast(tf('relation.demo.success', { count: rows.length }), 'success');
+    let preview;
+    try { preview = prepareDemo(st, draft, count, columnConfig, _deps); }
+    catch { showToast(t('relation.preview.blocked'), 'warning'); return; }
+    const names = Object.keys(draft.relation.columns);
+    const results = document.createElement('div');
+    results.style.cssText = 'max-height:45vh;overflow:auto;margin:12px 0';
+    const table = document.createElement('table');
+    table.style.cssText = 'border-collapse:collapse;text-align:left;font-size:13px';
+    for (const row of [names, ...preview.rows]) {
+      const tr = table.insertRow();
+      for (const value of row) {
+        const cell = document.createElement(row === names ? 'th' : 'td');
+        cell.style.cssText = 'border-bottom:1px solid var(--border-subtle,#ddd);padding:6px;min-width:5em;max-width:24em;overflow-wrap:anywhere';
+        cell.textContent = typeof value === 'object' ? JSON.stringify(value?.items ?? value) : String(value);
+        tr.append(cell);
+      }
+    }
+    results.append(table);
+    const impact = document.createElement('div');
+    const changes = new Set([
+      ...preview.edits.map(e => e.label),
+      ...preview.settings.map(s => `${names[s.i]}: ${s.prop === 'number' ? t('relation.demo.widen_range') : t('relation.demo.remember_default')}`)
+    ]);
+    impact.textContent = `${t('relation.demo.count_label')} ${preview.rows.length} · ${t('relation.preview.changes')}: ${[...changes].join(', ') || '—'}`;
+    const label = document.createElement('label');
+    const local = document.createElement('input');
+    local.type = 'checkbox';
+    local.className = 'demo-local';
+    label.append(local, ` ${t('relation.preview.insert')} (${st.relation.name || st.uid})`);
+    const confirm = document.createElement('button');
+    confirm.className = 'btn btn-primary demo-confirm';
+    confirm.textContent = t('relation.common.confirm');
+    confirm.disabled = true;
+    local.onchange = () => { confirm.disabled = !local.checked; };
+    confirm.onclick = () => {
+      if (!local.checked || !overlay.isConnected) return;
+      try { preview.commit(); }
+      catch { showToast(t('relation.preview.blocked'), 'warning'); return; }
+      overlay.remove();
+      showToast(tf('relation.demo.success', {count:preview.rows.length}), 'success');
+    };
+    btnRow.replaceChildren(cancelBtn, confirm);
+    dialog.replaceChildren(title, scope, impact, results, label, btnRow);
+    dialog.scrollTop = 0;
+    cancelBtn.focus();
   });
 
   btnRow.appendChild(cancelBtn);
@@ -3461,4 +3416,5 @@ export function showDemoDataDialog(st) {
   overlay.appendChild(dialog);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  countInput.focus();
 }

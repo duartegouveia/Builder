@@ -51,7 +51,7 @@ import { setAdvancedSearchDeps, getOperatorsForType, buildCriterionRow, evaluate
 import { setPivotDeps, initPivotConfig, renderPivotValuesConfig, computePivotData, generatePivotTable, renderPivotChart, downloadPivotChart, getAggLabels, getAggShortLabels, CHART_COLORS } from './views/pivot.js';
 import { setMultiOpsDeps, getMultiOperationsList, buildMultiOptionsHtml, buildMultiOptionsMenuHtml, handleMultiAction, buildMultiPanelNavigationHtml, alignMultiPanelFieldHeights, renderMultiPanelContent, setupMultiPanelSyncScroll, setupMergeRadioEvents, setupMultiPanelNavEvents, findNextAvailablePos, showMultiEditDialog, showGroupEditDialog, showMergeDialog, showMultiCopyDialog, showMultiDeleteDialog } from './ui/multi-operations.js';
 import { setColumnMenuDeps, showColumnMenu, handleColumnMenuAction, showColumnsVisibilityDialog, applyPositionFilter, applyOutliersFilter, applyBinning, applyColorBinning, showBinIntervalsPopup, applyColorScale, showIconSetDialog, openFilterDialogForColumn, showFilterValuesDialog, showFilterComparisonDialog, showFilterTextCriteriaDialog, showStatisticsPanel, closeAllMenus, closeChildDialogs, hasActiveFilter, removeColumn, removeSelectedColumns, showDataBarColorDialog, showActiveFilterColorDialog, applyActiveFilterColor, toggleGroupBy, groupByAllColumns, expandRelationColumn, expandRelationColumnThis, showGroupColumnsDialog, groupColumnsIntoRelation, adjustMenuPosition, countSyllables, getColumnUniqueColors, showBinningHelpDialog, ICON_SETS } from './ui/column-menu.js';
-import { setSelectionDeps, cloneRelationForSelection, sortItemsForSelection, getIdColumnIndex, getSelectionRowId, setupSelectionSearch, selectionSearchHtml, openSelectOneDialog, openSelectManyDialog, openChooseManyDialog } from './ui/selection-dialogs.js';
+import { setSelectionDeps, openSelectOneDialog, openSelectManyDialog, openChooseManyDialog } from './ui/selection-dialogs.js';
 import { setCellRendererDeps, buildAssociationCell, createEmptyPointerRelation, getNextPointerId, getColumnDateConfig, isAttDateColumn, getAttDateNumeric, numericToGregorianDisplay, componentsToNumeric, buildCalendarPanel, buildCalendarDateInput, buildMultiInput, buildPointerCell, openPointerSelect, addPointerRecord, removePointerRecord, openAssociationSelect, addAssociationBidirectional, removeAssociationRecord, syncCounterpartAssociation, syncAssociationDraftChanges, handleAssocAddFromToolbar, showCounterpartPicker, getAssociatedForeignKeys, findIdColIdx, getCounterpartOccupiedIds, performAssocAdd, rebuildAssociations, openAssocSelectManyDialog, resolveAssociationFkLabel, buildAssociationCompanionDropdown, openRelationInNewTab } from './ui/cell-renderers.js';
 import { setStructureDeps, getAllKindTypes, getAttKindFromType, buildStructureColumnRows, convertValueForKindChange, canConvertKind, buildKindSelect, buildRelOptionsPanel, buildRelationInfoPanel, renderStructure, renderColumnEditor, applySingleStructureChange, applyAllStructureChanges, initDiagramView } from './views/structure.js';
 import { setSchemaDeps, filterRelOptionsDefaults, expandRelOptionsWithDefaults, cleanRelationOutputFull, cleanRelationOutput, filterAttDefaults, expandAttToFull, cleanColumnsCompact, cleanColumnsFull, resolveRelOptionsNamedReferences, unresolveRelOptionsNamedReferences, prepareRelationForOutput, outputRelationState, outputRelationStateFull, outputToConsoleAndElements } from './data/schema.js';
@@ -1123,12 +1123,7 @@ setCellRendererDeps({
   renderTable: renderTable,
   updateJsonOutput: updateJsonOutput,
   openSelectOneDialog: openSelectOneDialog,
-  initRelationInstance: initRelationInstance,
-  cloneRelationForSelection: cloneRelationForSelection,
-  setupSelectionSearch: setupSelectionSearch,
-  selectionSearchHtml: selectionSearchHtml,
-  getSelectionRowId: getSelectionRowId,
-  getIdColumnIndex: getIdColumnIndex,
+  openSelectManyDialog,
   getAssociationSupplementaryOptions: getAssociationSupplementaryOptions,
   updateRecentlyUsed: updateRecentlyUsed,
   recalcMostUsed: recalcMostUsed,
@@ -1700,6 +1695,7 @@ setClusteringDeps({
 });
 
 setAdvancedSearchDeps({
+  checkRelationIntegrity,
   renderActiveGrid,
   all_entities: all_entities,
   t: function(k) { return (window.t || function(x) { return x; })(k); },
@@ -1713,7 +1709,7 @@ setAdvancedSearchDeps({
   getPointerConfig: getPointerConfig,
   resolveAttColumns: resolveAttColumns,
   showToast: showToast,
-  renderTable: renderTable,
+  renderTable: renderActiveGrid,
   saveCurrentViewAsDefault: saveCurrentViewAsDefault,
   applyFilters: applyFilters,
   applySorting: applySorting,

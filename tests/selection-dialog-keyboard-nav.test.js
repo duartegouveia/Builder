@@ -174,3 +174,75 @@ test('navigation keys are no-ops with an empty row list', () => {
   assert.equal(getHighlightedRow(ctx.instanceSt), null);
   assert.deepEqual(ctx.picked, []);
 });
+
+const selectors = await import('../client/src/ui/selection-dialogs.js');
+function render(st) {
+  st.container.innerHTML = '<table><tbody>' + st.relation.items.map(([id, name], idx) =>
+    `<tr data-row-idx="${idx}"><td>${id}</td><td>${name}</td></tr>`).join('') + '</tbody></table>';
+}
+function openPicker(open, callback) {
+  selectors.setSelectionDeps({
+    initRelationInstance(container,relation) {
+      const st = {container,relation,columnNames:['code','label'],columnTypes:['id','string']};
+      render(st);
+      return st;
+    },
+    applyFilters(){},applySorting(){},renderTable:render
+  });
+  document.body.innerHTML = '<textarea class="output_textarea_json">untouched</textarea>';
+  open({relation:{name:'Test',columns:{code:'id',label:'string'},items:[[0,'A'],['007','B']]}}, {title:'Custom',onSelect:callback});
+  return document.querySelector('.selection-dialog');
+}
+for (const [mode, open, expected] of [
+  ['select_one',selectors.openSelectOneDialog,'007'],
+  ['select_many',selectors.openSelectManyDialog,['007']],
+  ['choose_many',selectors.openChooseManyDialog,['007']]
+]) {
+  test(`${mode}: keyboard stages IDs, only explicit confirmation delivers them`, () => {
+    const results=[];
+    for (const action of ['Esc','cancel','close','outside','confirm']) {
+      const dialog=openPicker(open,ids=>results.push(ids));
+      assert.ok(dialog.textContent.includes(mode) && dialog.textContent.includes('Custom'));
+      const status=dialog.querySelector('[aria-live]');
+      assert.match(status.textContent,/Test.*0$/);
+      const input=dialog.querySelector('.selection-search-input');
+      keydown(input,'ArrowUp');keydown(input,'Enter');
+      assert.match(status.textContent,/1$/);assert.deepEqual(results,[]);
+      if (action==='Esc') keydown(dialog.querySelector('.confirm-selection'),'Escape');
+      if (action==='cancel') dialog.querySelector('.close-selection').click();
+      if (action==='close') dialog.querySelector('.btn-close-dialog').click();
+      if (action==='outside') document.querySelector('.nested-relation-overlay').click();
+      if (action==='confirm') dialog.querySelector('.confirm-selection').click();
+      assert.equal(dialog.isConnected,false);
+      assert.deepEqual(results,action==='confirm'?[expected]:[]);
+      assert.equal(document.querySelector('textarea').value,'untouched');
+    }
+  });
+  test(`${mode}: double-click only stages, JSON output preserves numeric zero`,()=>{
+    const dialog=openPicker(open);
+    dialog.querySelector('tr').dispatchEvent(new window.MouseEvent('dblclick',{bubbles:true}));
+    assert.equal(document.querySelector('textarea').value,'untouched');
+    if (mode==='choose_many') {
+      const target=dialog.querySelectorAll('.selection-search-input')[1];
+      keydown(target,'ArrowDown');keydown(target,'Enter');
+      assert.equal(dialog.querySelector('.cm-target-count').textContent,'0');
+      keydown(dialog.querySelector('.selection-search-input'),'ArrowDown');
+      keydown(dialog.querySelector('.selection-search-input'),'Enter');
+    }
+    dialog.querySelector('.confirm-selection').click();
+    assert.equal(document.querySelector('textarea').value,mode==='select_one'?'0':'[0]');
+  });
+}
+
+test('association multi-picker returns the preselected and newly checked typed IDs only on confirm',async()=>{
+  const cells = await import('../client/src/ui/cell-renderers.js');
+  cells.setCellRendererDeps({openSelectManyDialog:selectors.openSelectManyDialog});
+  openPicker(selectors.openSelectManyDialog).querySelector('.close-selection').click();
+  const received=[];
+  cells.openAssocSelectManyDialog({name:'Test',columns:{code:'id',label:'string'},items:[[0,'A'],['007','B']]},'Test',new Set(['007']),ids=>received.push(ids));
+  const input=document.querySelector('.selection-search-input');
+  keydown(input,'ArrowDown');keydown(input,'Enter');
+  assert.deepEqual(received,[]);
+  document.querySelector('.confirm-assoc-selection').click();
+  assert.deepEqual(received,[['007',0]]);
+});

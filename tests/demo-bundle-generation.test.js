@@ -407,7 +407,7 @@ test('association member inside a bundle mirrors the reciprocal link onto the ta
     reciprocalRegistry = { Project: project };
 
     const st = makePersonBundleState(ownerAtt);
-    const rows = generateDemoDataForEntity(st, 1);
+    const rows = generateDemoDataForEntity(st, 1, {}, reciprocalRegistry);
 
     // Forward link lives inside the bundle cell's `owner` member.
     const personRowId = String(rows[0][0]);
@@ -452,7 +452,7 @@ test('nested-bundle association member also mirrors the reciprocal link', () => 
       relation: { name: 'Person', columns: { id: 'id', profile: att }, items: [] },
       columnAtts: [null, att]
     };
-    const rows = generateDemoDataForEntity(st, 1);
+    const rows = generateDemoDataForEntity(st, 1, {}, reciprocalRegistry);
     const personRowId = String(rows[0][0]);
 
     const fwd = rows[0][1].details.owner;
@@ -481,7 +481,7 @@ test('bundle association member falls back gracefully when no counterpart column
     reciprocalRegistry = { Project: project };
 
     const st = makePersonBundleState(ownerAtt);
-    const rows = generateDemoDataForEntity(st, 1);
+    const rows = generateDemoDataForEntity(st, 1, {}, reciprocalRegistry);
 
     // Forward link still created inside the bundle; reciprocal silently skipped.
     const fwd = rows[0][1].owner;

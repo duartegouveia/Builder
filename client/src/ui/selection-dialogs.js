@@ -1,4 +1,4 @@
-import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, setHighlightedRow, getFilters, setFilters } from '../core/state.js';
+import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, setHighlightedRow, setFilters } from '../core/state.js';
 import { escapeHtml } from '../core/utils.js';
 import { outputToConsoleAndElements } from '../data/schema.js';
 
@@ -25,18 +25,9 @@ export function setSelectionDeps(deps) {
 function t(key) { return window.t ? window.t(key) : key; }
 
 /**
- * Shorthand translation helper with variable interpolation.
- * Delegates to `window.tf` if available, otherwise returns the raw key.
- * @param {string} key - Translation key.
- * @param {Object} vars - Key/value pairs to interpolate into the translated string.
- * @returns {string} Translated and interpolated string, or the key itself.
- */
-function tf(key, vars) { return window.tf ? window.tf(key, vars) : key; }
-
-/**
  * Default relation options applied to every selection dialog's cloned relation.
  * Disables editing, multicheck (unless overridden), and most view options,
- * while enabling ID display, stats, and hierarchy. Double-click triggers "view".
+ * while enabling ID display and stats. Double-click triggers "view".
  */
 const SELECTION_REL_OPTIONS = {
   editable: false,
@@ -45,7 +36,7 @@ const SELECTION_REL_OPTIONS = {
   show_id: true,
   show_column_kind: false,
   show_stats: true,
-  show_hierarchy: true,
+  show_hierarchy: false,
   hierarchy_column: 'parent',
   single_item_mode: 'bottom',
   label_field_top_down: true,
@@ -150,6 +141,7 @@ export function setupSelectionSearch(dialog, instanceSt) {
     clearBtn.style.display = e.target.value ? 'block' : 'none';
   });
   clearBtn.addEventListener('click', () => {
+    setHighlightedRow(instanceSt, null);
     searchInput.value = '';
     clearBtn.style.display = 'none';
     _deps.applyQuickSearch(instanceSt, '');
@@ -165,7 +157,7 @@ export function setupSelectionSearch(dialog, instanceSt) {
  *
  * - ArrowDown / ArrowUp move a highlight through the currently visible table
  *   rows (wrapping at the ends), updating both the `row-highlighted` class and
- *   the instance's highlighted-row state so a later close still resolves it.
+ *   the instance's highlighted-row state for explicit confirmation.
  * - Enter picks the highlighted row; with no highlight it falls back to an
  *   exact (case-insensitive) match of the typed text against a visible row's
  *   cell text, then to the sole visible row — so typing a label resolves a
@@ -179,7 +171,7 @@ export function setupSelectionSearch(dialog, instanceSt) {
  * @param {HTMLElement} dialog - The dialog element (holds the search input).
  * @param {HTMLElement} builderContainer - The container rendering the table.
  * @param {Object} instanceSt - The dialog's relation instance state.
- * @param {Function} onPick - Called with a visible row index to resolve+close.
+ * @param {Function} onPick - Called with a visible row index to stage a choice.
  * @param {Function} onClose - Called to dismiss the dialog without a pick.
  */
 export function setupSelectionKeyboardNav(dialog, builderContainer, instanceSt, onPick, onClose) {
@@ -187,7 +179,7 @@ export function setupSelectionKeyboardNav(dialog, builderContainer, instanceSt, 
   if (!searchInput || !builderContainer) return;
 
   const visibleRows = () => Array.from(builderContainer.querySelectorAll('tbody tr[data-row-idx]'))
-    .filter(tr => !isNaN(parseInt(tr.dataset.rowIdx)));
+    .filter(tr => !isNaN(parseInt(tr.dataset.rowIdx)) && !tr.closest('.nested-relation-table-dynamic'));
 
   const activeIndex = (rows) => rows.findIndex(tr => tr.classList.contains('row-highlighted'));
 
@@ -359,32 +351,64 @@ function setupNewButtons(dialog, instanceSt, sourceRelation, filters, onRecordCr
   }
 }
 
-/**
- * Opens a "Select One" dialog — the user picks a single record via double-click
- * or by closing the dialog with a highlighted row.
- *
- * Lifecycle:
- * 1. Clones the source relation (deep copy with selection-specific options).
- * 2. Creates overlay + dialog DOM elements and appends them to `document.body`.
- * 3. Instantiates a nested relation inside the dialog via `_deps.initRelationInstance`.
- * 4. Applies structural filters (from association/pointer config) if provided.
- * 5. Optionally renders New/New Fast buttons.
- * 6. On double-click of a table row or dialog close with a highlighted row,
- *    calls `onSelect(id)` or outputs the ID to console/elements.
- * 7. Cleanup: unregisters the dialog's relation instance and removes DOM nodes.
- *
- * @param {Object} st - Source relation state (used for cloning).
- * @param {Object} [options={}] - Configuration object.
- * @param {Function} [options.onSelect] - Callback receiving the selected ID (or null).
- * @param {Object} [options.relationData] - Alternative raw relation data to use instead of st.relation.
- * @param {string} [options.title] - Custom dialog title (default: "Select one (N)").
- * @param {Object} [options.filters] - Structural filters keyed by column name.
- * @param {boolean} [options.allow_new] - Show "New" button.
- * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
- * @param {Set<string>} [options.excludeIds] - IDs to remove from the selectable list (e.g. invalid hierarchy parents).
- */
+// Only this button delivers a result. Escape, backdrop, X and Cancel never
+// invoke the caller (including the console/JSON output fallback).
+function wireConfirmation(dialog, overlay, options, source, read, cleanup, single = false) {
+  const footer = dialog.querySelector('.filter-dialog-footer');
+  const status = document.createElement('span');
+  status.setAttribute('aria-live', 'polite');
+  status.style.marginRight = 'auto';
+  const confirm = document.createElement('button');
+  confirm.className = 'btn btn-primary confirm-selection';
+  if (options.initialIds) confirm.classList.add('confirm-assoc-selection');
+  confirm.textContent = t('relation.common.confirm');
+  footer.prepend(status);
+  footer.append(confirm);
+  const update = () => {
+    const ids = read();
+    const destination = options.destination || (options.onSelect ? source?.name : `${source?.name || ''} → JSON`);
+    status.textContent = `${t('relation.preview.destination')}: ${destination || 'ID'} · ${t('relation.dialog.chosen')}: ${ids.length}`;
+    confirm.disabled = single && !ids.length;
+  };
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-label', dialog.querySelector('.filter-dialog-header span').textContent);
+  for (const event of ['click', 'input', 'change', 'keydown', 'dblclick']) dialog.addEventListener(event, update);
+  dialog.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cleanup(); }
+  }, true);
+  overlay.addEventListener('click', cleanup);
+  dialog.querySelector('.btn-close-dialog').addEventListener('click', cleanup);
+  dialog.querySelector('.close-selection').addEventListener('click', cleanup);
+  confirm.addEventListener('click', () => {
+    if (!dialog.isConnected) return;
+    const ids = read();
+    if (single && !ids.length) return;
+    const result = single ? ids[0] : ids;
+    cleanup();
+    if (options.onSelect) options.onSelect(result);
+    else outputToConsoleAndElements(JSON.stringify(result));
+  });
+  update();
+  dialog.querySelector('.selection-search-input').focus();
+  return update;
+}
+
+function modeTitle(mode, title) {
+  return title ? `${mode} — ${title}` : mode;
+}
+
+function wireRowAction(container, action) {
+  container.addEventListener('dblclick', e => {
+    const row = e.target.closest('tbody tr[data-row-idx]');
+    if (!row || row.closest('.selection-relation-container') !== container) return;
+    e.stopPropagation();
+    action(Number(row.dataset.rowIdx));
+  }, true);
+}
+
 export function openSelectOneDialog(st, options = {}) {
-  const { onSelect, relationData, title, filters, allow_new, allow_new_fast, excludeIds } = options;
+  const { relationData, title, filters, allow_new, allow_new_fast, excludeIds } = options;
   const sourceRelation = relationData || (st && st.relation);
   const relCopy = relationData
     ? cloneRelationForSelection({ relation: relationData })
@@ -393,7 +417,7 @@ export function openSelectOneDialog(st, options = {}) {
     const colNames = Object.keys(relCopy.columns);
     let idCol = colNames.indexOf('id');
     if (idCol < 0) idCol = colNames.indexOf('ID');
-    if (idCol < 0) idCol = colNames.findIndex(n => relCopy.columns[n] && relCopy.columns[n].type === 'id');
+    if (idCol < 0) idCol = Object.values(relCopy.columns).findIndex(c => c === 'id' || c?.type === 'id' || c?.attribute_kind?.includes('id'));
     if (idCol >= 0) {
       relCopy.items = relCopy.items.filter(item => {
         const itemId = item[idCol] !== null && item[idCol] !== undefined ? String(item[idCol]) : '';
@@ -402,7 +426,7 @@ export function openSelectOneDialog(st, options = {}) {
     }
   }
   const dialogId = `select-one-${Date.now()}`;
-  const dialogTitle = title || tf('relation.dialog.select_one', {count: relCopy.items.length});
+  const dialogTitle = modeTitle(t('relation.dialog.select_one'), title);
   const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);
 
   const overlay = document.createElement('div');
@@ -424,7 +448,7 @@ export function openSelectOneDialog(st, options = {}) {
     </div>
     <div class="filter-dialog-footer">
       ${newBtnsHtml}
-      <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
+      <button class="btn btn-outline close-selection">${t('relation.common.cancel')}</button>
     </div>
   `;
 
@@ -450,72 +474,20 @@ export function openSelectOneDialog(st, options = {}) {
     dialog.remove();
   };
 
-  const outputAndClose = (id) => {
-    try {
-      if (onSelect) {
-        onSelect(id);
-      } else {
-        if (id !== null && id !== undefined) {
-          outputToConsoleAndElements(JSON.stringify(id));
-        } else {
-          outputToConsoleAndElements('');
-        }
-      }
-    } finally {
-      cleanup();
-    }
+  const update = wireConfirmation(dialog, overlay, options, sourceRelation, () => {
+    const id = getSelectionRowId(instanceSt, getHighlightedRow(instanceSt));
+    return id == null ? [] : [id];
+  }, cleanup, true);
+  const pick = idx => {
+    setHighlightedRow(instanceSt, idx);
+    builderContainer.querySelectorAll('tbody tr[data-row-idx]').forEach(row =>
+      row.classList.toggle('row-highlighted', Number(row.dataset.rowIdx) === idx));
+    update();
   };
-
-  builderContainer.addEventListener('dblclick', (e) => {
-    const tr = e.target.closest('tbody tr[data-row-idx]');
-    if (!tr) return;
-    e.stopPropagation();
-    const rowIdx = parseInt(tr.dataset.rowIdx);
-    if (isNaN(rowIdx)) return;
-    const id = getSelectionRowId(instanceSt, rowIdx);
-    outputAndClose(id);
-  }, true);
-
-  const closeHandler = () => {
-    const highlighted = getHighlightedRow(instanceSt);
-    if (highlighted !== null && highlighted !== undefined) {
-      const id = getSelectionRowId(instanceSt, highlighted);
-      outputAndClose(id);
-    } else {
-      outputAndClose(null);
-    }
-  };
-
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeHandler(); });
-  dialog.querySelector('.btn-close-dialog').addEventListener('click', closeHandler);
-  dialog.querySelector('.close-selection').addEventListener('click', closeHandler);
-
-  setupSelectionKeyboardNav(
-    dialog,
-    builderContainer,
-    instanceSt,
-    (rowIdx) => outputAndClose(getSelectionRowId(instanceSt, rowIdx)),
-    () => outputAndClose(null)
-  );
+  wireRowAction(builderContainer, pick);
+  setupSelectionKeyboardNav(dialog, builderContainer, instanceSt, pick, cleanup);
 }
 
-/**
- * Opens a "Select Many" dialog — the user selects multiple records via checkboxes
- * and confirms by closing the dialog.
- *
- * Lifecycle:
- * 1. Clones the relation with `show_multicheck: true` to enable row checkboxes.
- * 2. Creates overlay + dialog, instantiates a nested relation.
- * 3. Applies structural filters if provided.
- * 4. On close, collects IDs from all checked rows and outputs them as a JSON array.
- * 5. Cleanup: unregisters instance and removes DOM.
- *
- * @param {Object} st - Source relation state.
- * @param {Object} [options={}] - Configuration object.
- * @param {Object} [options.filters] - Structural filters keyed by column name.
- * @param {boolean} [options.allow_new] - Show "New" button.
- * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
- */
 export function openSelectManyDialog(st, options = {}) {
   const { filters, allow_new, allow_new_fast } = options;
   const relCopy = cloneRelationForSelection(st, false, { show_multicheck: true });
@@ -532,7 +504,7 @@ export function openSelectManyDialog(st, options = {}) {
 
   dialog.innerHTML = `
     <div class="filter-dialog-header">
-      <span>${tf('relation.dialog.select_many', {count: relCopy.items.length})}</span>
+      <span>${escapeHtml(modeTitle(t('relation.dialog.select_many'), options.title))}</span>
       <button class="btn-close-dialog">✕</button>
     </div>
     ${selectionSearchHtml()}
@@ -541,7 +513,7 @@ export function openSelectManyDialog(st, options = {}) {
     </div>
     <div class="filter-dialog-footer">
       ${newBtnsHtml}
-      <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
+      <button class="btn btn-outline close-selection">${t('relation.common.cancel')}</button>
     </div>
   `;
 
@@ -567,48 +539,25 @@ export function openSelectManyDialog(st, options = {}) {
     dialog.remove();
   };
 
-  const outputAndClose = () => {
+  if (options.initialIds?.size) {
+    instanceSt.relation.items.forEach((_, idx) => {
+      const id = getSelectionRowId(instanceSt, idx);
+      if (id != null && options.initialIds.has(String(id))) getSelectedRows(instanceSt).add(idx);
+    });
+    _deps.renderTable(instanceSt);
+  }
+  const update = wireConfirmation(dialog, overlay, options, st.relation, () =>
+    [...getSelectedRows(instanceSt)].map(idx => getSelectionRowId(instanceSt, idx)).filter(id => id != null), cleanup);
+  const toggle = idx => {
     const selected = getSelectedRows(instanceSt);
-    const ids = [];
-    if (selected && selected.size > 0) {
-      selected.forEach(rowIdx => {
-        const id = getSelectionRowId(instanceSt, rowIdx);
-        if (id !== null && id !== undefined) ids.push(id);
-      });
-    }
-    outputToConsoleAndElements(JSON.stringify(ids));
-    cleanup();
+    if (selected.has(idx)) selected.delete(idx); else selected.add(idx);
+    _deps.renderTable(instanceSt);
+    update();
   };
-
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) outputAndClose(); });
-  dialog.querySelector('.btn-close-dialog').addEventListener('click', outputAndClose);
-  dialog.querySelector('.close-selection').addEventListener('click', outputAndClose);
+  setupSelectionKeyboardNav(dialog, builderContainer, instanceSt, toggle, cleanup);
+  wireRowAction(builderContainer, toggle);
 }
 
-/**
- * Opens a "Choose Many" dialog — a two-pane interface where the user moves records
- * from an "Available" source list to a "Chosen" target list via double-click.
- *
- * Lifecycle:
- * 1. Clones the relation twice: source (with items) and target (empty).
- * 2. Creates overlay + dialog with two collapsible accordion sections.
- * 3. Instantiates two nested relation instances (source and target).
- * 4. Applies structural filters to the source pane.
- * 5. Double-click on a source row copies it to the target (with duplicate detection by ID).
- * 6. Double-click on a target row removes it from the chosen list.
- * 7. Accordion headers toggle section visibility; counters update dynamically.
- * 8. On close, collects IDs from the target pane and outputs as a JSON array.
- * 9. Cleanup: unregisters both instances and removes DOM.
- *
- * Pattern: The "already exists" feedback is shown via a temporary text element
- * that auto-hides after 2 seconds, using a timer reference on the DOM element.
- *
- * @param {Object} st - Source relation state.
- * @param {Object} [options={}] - Configuration object.
- * @param {Object} [options.filters] - Structural filters keyed by column name.
- * @param {boolean} [options.allow_new] - Show "New" button.
- * @param {boolean} [options.allow_new_fast] - Show "New Fast" button.
- */
 export function openChooseManyDialog(st, options = {}) {
   const { filters, allow_new, allow_new_fast } = options;
   const relSource = cloneRelationForSelection(st);
@@ -625,7 +574,7 @@ export function openChooseManyDialog(st, options = {}) {
 
   dialog.innerHTML = `
     <div class="filter-dialog-header">
-      <span>${t('relation.dialog.choose_many')}</span>
+      <span>${escapeHtml(modeTitle(t('relation.dialog.choose_many'), options.title))}</span>
       <button class="btn-close-dialog">✕</button>
     </div>
     <div class="popup-content-body choose-many-body">
@@ -647,13 +596,14 @@ export function openChooseManyDialog(st, options = {}) {
           <span class="cm-feedback hidden"></span>
         </div>
         <div class="choose-many-accordion-body" data-accordion="target">
+          ${selectionSearchHtml()}
           <div class="selection-relation-container choose-target-container" id="${dialogId}-target"></div>
         </div>
       </div>
     </div>
     <div class="filter-dialog-footer">
       ${buildNewButtonsHtml(allow_new, allow_new_fast)}
-      <button class="btn btn-outline close-selection">${t('relation.common.close')}</button>
+      <button class="btn btn-outline close-selection">${t('relation.common.cancel')}</button>
     </div>
   `;
 
@@ -665,6 +615,7 @@ export function openChooseManyDialog(st, options = {}) {
 
   const sourceSt = _deps.initRelationInstance(sourceContainer, relSource, { showJsonEditor: false, isNested: true });
   const targetSt = _deps.initRelationInstance(targetContainer, relTarget, { showJsonEditor: false, isNested: true });
+  const originalOrder = new Map(relSource.items.map((row,i) => [row,i]));
   const sourceSection = dialog.querySelector('.choose-many-section');
   setupSelectionSearch(sourceSection, sourceSt);
   applyStructuralFilters(sourceSt, filters);
@@ -676,9 +627,14 @@ export function openChooseManyDialog(st, options = {}) {
   }
 
   dialog.querySelectorAll('.choose-many-accordion-header').forEach(header => {
+    header.tabIndex = 0;
+    header.setAttribute('role', 'button');
+    header.setAttribute('aria-expanded', 'true');
+    header.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); header.click(); } });
     header.addEventListener('click', () => {
       const expanded = header.dataset.expanded === 'true';
       header.dataset.expanded = expanded ? 'false' : 'true';
+      header.setAttribute('aria-expanded', header.dataset.expanded);
       const arrow = header.querySelector('.choose-many-accordion-arrow');
       if (arrow) arrow.textContent = expanded ? '▶' : '▼';
       const acc = header.dataset.accordion;
@@ -715,59 +671,53 @@ export function openChooseManyDialog(st, options = {}) {
     dialog.remove();
   };
 
-  sourceContainer.addEventListener('dblclick', (e) => {
-    const tr = e.target.closest('tbody tr[data-row-idx]');
-    if (!tr) return;
-    e.stopPropagation();
-    const rowIdx = parseInt(tr.dataset.rowIdx);
-    if (isNaN(rowIdx) || rowIdx >= sourceSt.relation.items.length) return;
-    const item = JSON.parse(JSON.stringify(sourceSt.relation.items[rowIdx]));
+  const update = wireConfirmation(dialog, overlay, options, st.relation, () =>
+    targetSt.relation.items.map((_, idx) => getSelectionRowId(targetSt, idx)).filter(id => id != null), cleanup);
+  function add(rowIdx) {
+    if (getSelectionRowId(sourceSt, rowIdx) == null) return;
+    const item = sourceSt.relation.items[rowIdx];
     const idCol = getIdColumnIndex(sourceSt);
     if (idCol >= 0) {
       const itemId = item[idCol];
       const alreadyExists = targetSt.relation.items.some(r => r[idCol] === itemId);
       if (alreadyExists) { showAlreadyExistsFeedback(); return; }
     }
+    sourceSt.relation.items.splice(rowIdx, 1);
     targetSt.relation.items.push(item);
-    const targetCount = targetSt.relation.items.length;
-    setFilteredIndices(targetSt, [...Array(targetCount).keys()]);
-    setSortedIndices(targetSt, [...Array(targetCount).keys()]);
-    _deps.applyFilters(targetSt);
-    _deps.applySorting(targetSt);
-    _deps.renderTable(targetSt);
-    updateLabels();
-  }, true);
-
-  targetContainer.addEventListener('dblclick', (e) => {
-    const tr = e.target.closest('tbody tr[data-row-idx]');
-    if (!tr) return;
-    e.stopPropagation();
-    const rowIdx = parseInt(tr.dataset.rowIdx);
-    if (isNaN(rowIdx) || rowIdx >= targetSt.relation.items.length) return;
-    targetSt.relation.items.splice(rowIdx, 1);
-    const targetCount = targetSt.relation.items.length;
-    setFilteredIndices(targetSt, [...Array(targetCount).keys()]);
-    setSortedIndices(targetSt, [...Array(targetCount).keys()]);
-    setSelectedRows(targetSt, new Set());
-    _deps.applyFilters(targetSt);
-    _deps.applySorting(targetSt);
-    _deps.renderTable(targetSt);
-    updateLabels();
-  }, true);
-
-  const outputAndClose = () => {
-    const ids = [];
-    const idCol = getIdColumnIndex(targetSt);
-    if (idCol >= 0) {
-      targetSt.relation.items.forEach(item => {
-        if (item[idCol] !== null && item[idCol] !== undefined) ids.push(item[idCol]);
-      });
+    refresh();
+  }
+  function remove(rowIdx) {
+    if (!targetSt.relation.items[rowIdx]) return;
+    const [item] = targetSt.relation.items.splice(rowIdx, 1);
+    sourceSt.relation.items.push(item);
+    sourceSt.relation.items.sort((a,b) => (originalOrder.get(a) ?? Infinity) - (originalOrder.get(b) ?? Infinity));
+    refresh();
+  }
+  function refresh() {
+    for (const pane of [sourceSt,targetSt]) {
+      setHighlightedRow(pane, null);
+      const indices = pane.relation.items.map((_,i) => i);
+      setFilteredIndices(pane, indices);
+      setSortedIndices(pane, [...indices]);
+      setSelectedRows(pane, new Set());
+      _deps.applyFilters(pane);
+      _deps.applySorting(pane);
+      _deps.renderTable(pane);
     }
-    outputToConsoleAndElements(JSON.stringify(ids));
-    cleanup();
-  };
-
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) outputAndClose(); });
-  dialog.querySelector('.btn-close-dialog').addEventListener('click', outputAndClose);
-  dialog.querySelector('.close-selection').addEventListener('click', outputAndClose);
+    updateLabels();
+    update();
+  }
+  const targetSection = dialog.querySelectorAll('.choose-many-section')[1];
+  setupSelectionSearch(targetSection, targetSt);
+  for (const [section, container, instance, act] of [
+    [sourceSection, sourceContainer, sourceSt, add], [targetSection, targetContainer, targetSt, remove]
+  ]) {
+    wireRowAction(container, act);
+    setupSelectionKeyboardNav(section, container, instance, act, cleanup);
+    const button = document.createElement('button');
+    button.className = 'btn btn-outline';
+    button.textContent = act === add ? t('relation.preview.move') : t('relation.common.remove');
+    button.onclick = () => act(getHighlightedRow(instance));
+    section.querySelector('.selection-search-bar').append(button);
+  }
 }

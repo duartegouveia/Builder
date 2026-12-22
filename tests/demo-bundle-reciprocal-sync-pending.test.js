@@ -1,3 +1,4 @@
+import { createDemoDraft, prepareDemo } from '../client/src/core/demo-preview.js';
 /**
  * End-to-end test: two-way (reciprocal) demo association links must also surface
  * in the Sincronizar (sync) pending-ops diff AND persist on the server when the
@@ -217,8 +218,12 @@ test('bundle-nested reciprocal demo link surfaces as a pending UPDATE on the tar
     'no pending ops before demo generation');
 
   // Generate one Person row whose bundle member links to the existing Project #1.
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The forward link lives INSIDE the bundle on the generated source row, proving
@@ -276,8 +281,12 @@ test('syncing the bundle-nested reciprocal link persists it on the server module
     datapot: { all: [] },
   });
 
-  const rows = generateDemoDataForEntity(personState, 1);
-  personState.relation.items = rows;
+  const preview = prepareDemo(personState, createDemoDraft(personState), 1, {}, {all_entities:entities, generateDemoDataForEntity});
+  assert.equal(recomputeRelation(personState).total, 0);
+  assert.equal(recomputeRelation(projectState).total, 0);
+  assert.equal(projectState.relation.items[0][1], null);
+  preview.commit();
+  const rows = preview.rows;
   const personRowId = String(rows[0][0]);
 
   // The target relation shows the mirrored reciprocal link as a pending update.
