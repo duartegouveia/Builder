@@ -29,6 +29,7 @@
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
 import { renderTable } from './table.js';
 import { columnNumberToLetter, cellToA1, cellToLC, getCellValue, pageRowOffset } from '../core/spreadsheet-engine.js';
+import { getRowId } from '../core/utils.js';
 
 /** @type {Object} Injected dependency container populated by setSpreadsheetDeps. */
 let _deps = {};
@@ -101,10 +102,155 @@ export function renderSpreadsheet(st = state) {
   }
 
   decorateGrid(st, root);
-  renderToolbar(st, root);
-  applySelectionStyles(st, root);
+  renderToolbar(st, root, true);
+  reconcileSelectionAfterRender(st, root);
   wireClipboard(st);
   wireKeyboardNav(st);
+}
+
+/** @private Session-only identity for rows without a persistent ID. */
+const sessionRowIds = new WeakMap();
+let nextSessionRowId = 1;
+
+/**
+ * @private Returns an identity token for a relation row. Persistent IDs survive
+ * row replacement; ID-less rows use their stable array reference for this session.
+ */
+function getStableRowIdentity(st, rowIdx) {
+  const row = st.relation && st.relation.items && st.relation.items[rowIdx];
+  if (!row) return null;
+  const id = getRowId(st, row);
+  if (id !== null && id !== undefined) {
+    return 'id:' + typeof id + ':' + String(id);
+  }
+  if ((typeof row !== 'object' && typeof row !== 'function') || row === null) return null;
+  let sessionId = sessionRowIds.get(row);
+  if (!sessionId) {
+    sessionId = 'session:' + nextSessionRowId++;
+    sessionRowIds.set(row, sessionId);
+  }
+  return sessionId;
+}
+
+/** @private Records row/column identities for the live selection coordinates. */
+function captureSelectionIdentity(st) {
+  const sel = st._ssSel;
+  if (!sel || !st._ssActive) {
+    st._ssSelIdentity = null;
+    return;
+  }
+  const endpoint = (r, c) => {
+    const td = cellNodeAt(st, r, c);
+    if (!td) return null;
+    const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
+    const colIdx = parseInt(td.dataset.col, 10);
+    return {
+      rowKey: getStableRowIdentity(st, rowIdx),
+      colKey: st.columnNames[colIdx]
+    };
+  };
+  st._ssSelIdentity = {
+    start: endpoint(sel.r1, sel.c1),
+    end: endpoint(sel.r2, sel.c2)
+  };
+}
+
+/** @private Converts a visible DOM cell to the stable identity used for writes. */
+function identityForCell(st, td) {
+  if (!td) return null;
+  const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
+  const colIdx = parseInt(td.dataset.col, 10);
+  return {
+    rowKey: getStableRowIdentity(st, rowIdx),
+    colKey: st.columnNames[colIdx]
+  };
+}
+
+/**
+ * @private Reattaches selection to the same row and column after a table redraw.
+ * Current row/column coordinates are recalculated from the newly rendered page;
+ * missing active targets clear the selection and formula bar.
+ */
+function reconcileSelectionAfterRender(st, root) {
+  const act = st._ssActive;
+  if (!act) {
+    st._ssSel = null;
+    st._ssSelIdentity = null;
+    applySelectionStyles(st, root);
+    refreshFormulaBar(st, root);
+    return;
+  }
+
+  // Upgrade selections created before stable identities were recorded.
+  if (!act.rowKey && Number.isInteger(act.rowIdx)) {
+    act.rowKey = getStableRowIdentity(st, act.rowIdx);
+  }
+  if (!act.colKey && Number.isInteger(act.colIdx)) {
+    act.colKey = st.columnNames[act.colIdx];
+  }
+
+  const table = root && root.querySelector('.spreadsheet-table-container .spreadsheet-table');
+  const visibleHeader = table && Array.from(table.querySelectorAll('thead .relation-th-sortable'))
+    .find((th) => st.columnNames[parseInt(th.dataset.col, 10)] === act.colKey && !th.classList.contains('hidden'));
+  const activeRow = table && Array.from(table.querySelectorAll('tbody tr[data-row-idx]'))
+    .find((tr) => getStableRowIdentity(st, parseInt(tr.dataset.rowIdx, 10)) === act.rowKey);
+  const activeCell = activeRow && visibleHeader
+    ? Array.from(activeRow.querySelectorAll('td.ss-cell'))
+      .find((td) => st.columnNames[parseInt(td.dataset.col, 10)] === act.colKey)
+    : null;
+
+  if (!activeCell) {
+    st._ssActive = null;
+    st._ssSel = null;
+    st._ssSelIdentity = null;
+    applySelectionStyles(st, root);
+    refreshFormulaBar(st, root);
+    return;
+  }
+
+  const setCoords = (identity) => {
+    if (!identity || !identity.rowKey || !identity.colKey) return null;
+    const colIdx = st.columnNames.indexOf(identity.colKey);
+    const header = colIdx >= 0 && table.querySelector(`thead .relation-th-sortable[data-col="${colIdx}"]`);
+    if (!header || header.classList.contains('hidden')) return null;
+    const row = Array.from(table.querySelectorAll('tbody tr[data-row-idx]'))
+      .find((tr) => getStableRowIdentity(st, parseInt(tr.dataset.rowIdx, 10)) === identity.rowKey);
+    if (!row) return null;
+    const cell = Array.from(row.querySelectorAll('td.ss-cell'))
+      .find((td) => st.columnNames[parseInt(td.dataset.col, 10)] === identity.colKey);
+    if (!cell) return null;
+    return {
+      r: parseInt(cell.dataset.ssRow, 10),
+      c: parseInt(cell.dataset.ssCol, 10),
+      rowIdx: parseInt(row.dataset.rowIdx, 10),
+      colIdx: parseInt(cell.dataset.col, 10)
+    };
+  };
+
+  const activeCoords = {
+    r: parseInt(activeCell.dataset.ssRow, 10),
+    c: parseInt(activeCell.dataset.ssCol, 10),
+    rowIdx: parseInt(activeRow.dataset.rowIdx, 10),
+    colIdx: parseInt(activeCell.dataset.col, 10)
+  };
+  st._ssActive = { ...activeCoords, rowKey: act.rowKey, colKey: act.colKey };
+
+  const selected = st._ssSelIdentity;
+  const start = selected && setCoords(selected.start);
+  const end = selected && setCoords(selected.end);
+  if (start && end) {
+    st._ssSel = { r1: start.r, c1: start.c, r2: end.r, c2: end.c };
+  } else {
+    st._ssSel = { r1: activeCoords.r, c1: activeCoords.c, r2: activeCoords.r, c2: activeCoords.c };
+    st._ssSelIdentity = {
+      start: { rowKey: act.rowKey, colKey: act.colKey },
+      end: { rowKey: act.rowKey, colKey: act.colKey }
+    };
+  }
+
+  applySelectionStyles(st, root);
+  refreshFormulaBar(st, root);
+  activeCell.focus({ preventScroll: true });
 }
 
 /**
@@ -179,6 +325,7 @@ function decorateGrid(st, root) {
         td.dataset.a1 = cellToA1(R, C);
         td.dataset.lc = cellToLC(R, C);
         td.classList.add('ss-cell');
+        td.tabIndex = -1;
         td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
         applyCellFormat(st, td, formats[rowIdx + ':' + colIdx]);
       });
@@ -209,7 +356,8 @@ function wireGridInteractions(st, table) {
     } else {
       st._ssSel = { r1: r, c1: c, r2: r, c2: c };
     }
-    st._ssActive = { r, c, rowIdx: parseInt(td.closest('tr').dataset.rowIdx, 10), colIdx: parseInt(td.dataset.col, 10) };
+    setActiveFromCell(st, r, c);
+    captureSelectionIdentity(st);
     dragging = true;
     applySelectionStyles(st, getScope(st));
     refreshFormulaBar(st, getScope(st));
@@ -221,6 +369,7 @@ function wireGridInteractions(st, table) {
     if (!td) return;
     st._ssSel.r2 = parseInt(td.dataset.ssRow, 10);
     st._ssSel.c2 = parseInt(td.dataset.ssCol, 10);
+    captureSelectionIdentity(st);
     applySelectionStyles(st, getScope(st));
   });
 
@@ -428,7 +577,7 @@ function applySelectionStyles(st, root) {
  * @private (Re)builds the toolbar: cell reference, notation toggle, formula bar and
  * the add-formula-column action.
  */
-function renderToolbar(st, root) {
+function renderToolbar(st, root, deferSelectionSync = false) {
   const toolbar = root.querySelector('.spreadsheet-toolbar');
   if (!toolbar) return;
   const notationLabel = st._ssNotation === 'lc'
@@ -524,8 +673,10 @@ function renderToolbar(st, root) {
     }
   });
 
-  refreshFormulaBar(st, root);
-  updateFormatGroupVisibility(st, root);
+  if (!deferSelectionSync) {
+    refreshFormulaBar(st, root);
+    updateFormatGroupVisibility(st, root);
+  }
 }
 
 /** @private Updates the cell-ref label, per-cell titles and the column-header
@@ -574,11 +725,13 @@ function gridBounds(st) {
 function setActiveFromCell(st, R, C) {
   const td = cellNodeAt(st, R, C);
   if (!td) return;
-  st._ssActive = {
+  const active = {
     r: R, c: C,
     rowIdx: parseInt(td.closest('tr').dataset.rowIdx, 10),
     colIdx: parseInt(td.dataset.col, 10)
   };
+  const identity = identityForCell(st, td);
+  st._ssActive = { ...active, rowKey: identity && identity.rowKey, colKey: identity && identity.colKey };
 }
 
 /** @private Selects an entire column (all on-page rows). Shift extends the column
@@ -594,6 +747,7 @@ function selectColumn(st, c, extend) {
     st._ssSel = { r1: rowMin, c1: c, r2: rowMax, c2: c };
   }
   setActiveFromCell(st, rowMin, c);
+  captureSelectionIdentity(st);
   applySelectionStyles(st, getScope(st));
   refreshFormulaBar(st, getScope(st));
 }
@@ -610,6 +764,7 @@ function selectRow(st, R, extend) {
     st._ssSel = { r1: R, c1: 1, r2: R, c2: cols };
   }
   setActiveFromCell(st, R, 1);
+  captureSelectionIdentity(st);
   applySelectionStyles(st, getScope(st));
   refreshFormulaBar(st, getScope(st));
 }
@@ -678,12 +833,14 @@ function refreshFormulaBar(st, root) {
 function commitFormulaBar(st, root, raw) {
   const act = st._ssActive;
   if (!act) return;
+  const target = resolveIdentityTarget(st, act.rowKey, act.colKey);
+  if (!target) return;
   const input = root.querySelector('.ss-formula-input');
   const mode = input ? input.dataset.mode : '';
   if (mode === 'readonly') return;
 
   if (mode === 'formula') {
-    const att = _deps.getAtt ? _deps.getAtt(st, act.colIdx) : null;
+    const att = _deps.getAtt ? _deps.getAtt(st, target.colIdx) : null;
     const cfg = getSpreadsheetCfg(att);
     if (cfg) {
       cfg.formula = String(raw || '').trim();
@@ -694,7 +851,7 @@ function commitFormulaBar(st, root, raw) {
   }
 
   // Plain cell value write.
-  setCellValue(st, act.rowIdx, act.colIdx, raw);
+  setCellValue(st, target.rowIdx, target.colIdx, raw, { rowKey: act.rowKey, colKey: act.colKey });
   if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
   renderSpreadsheet(st);
 }
@@ -706,6 +863,7 @@ function commitFormulaBar(st, root, raw) {
 function beginCellEdit(st, td) {
   const rowIdx = parseInt(td.closest('tr').dataset.rowIdx, 10);
   const colIdx = parseInt(td.dataset.col, 10);
+  const identity = identityForCell(st, td);
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
 
   if (getSpreadsheetCfg(att) || (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx))) {
@@ -733,8 +891,10 @@ function beginCellEdit(st, td) {
     if (done) return;
     done = true;
     if (save) {
-      setCellValue(st, rowIdx, colIdx, input.value);
-      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      const target = resolveIdentityTarget(st, identity && identity.rowKey, identity && identity.colKey);
+      if (target && setCellValue(st, target.rowIdx, target.colIdx, input.value, identity)) {
+        if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      }
     }
     renderSpreadsheet(st);
   };
@@ -750,10 +910,11 @@ function beginCellEdit(st, td) {
  * formulas compute correctly. Derived/computed cells are never written.
  * @returns {boolean} true if written, false if skipped (read-only).
  */
-function setCellValue(st, rowIdx, colIdx, raw) {
+function setCellValue(st, rowIdx, colIdx, raw, expectedIdentity = null) {
   if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) return false;
   const row = st.relation.items[rowIdx];
   if (!row) return false;
+  if (expectedIdentity && getStableRowIdentity(st, rowIdx) !== expectedIdentity.rowKey) return false;
   let v = raw;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
@@ -763,6 +924,18 @@ function setCellValue(st, rowIdx, colIdx, raw) {
   }
   row[colIdx] = v;
   return true;
+}
+
+/**
+ * @private Resolves a pending edit's stable row/column identity against current data.
+ * Returns null rather than redirecting a stale edit to a different row or column.
+ */
+function resolveIdentityTarget(st, rowKey, colKey) {
+  if (!rowKey || !colKey || !st.relation || !Array.isArray(st.relation.items)) return null;
+  const rowIdx = st.relation.items.findIndex((_, i) => getStableRowIdentity(st, i) === rowKey);
+  const colIdx = Array.isArray(st.columnNames) ? st.columnNames.indexOf(colKey) : -1;
+  if (rowIdx < 0 || colIdx < 0) return null;
+  return { rowIdx, colIdx };
 }
 
 /**
@@ -811,6 +984,7 @@ function wireKeyboardNav(st) {
       st._ssSel = { r1: nr, c1: nc, r2: nr, c2: nc };
     }
     setActiveFromCell(st, nr, nc);
+    captureSelectionIdentity(st);
     applySelectionStyles(st, getScope(st));
     refreshFormulaBar(st, getScope(st));
   });

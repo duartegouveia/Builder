@@ -935,7 +935,7 @@ setSortingDeps({
   getAttDisplayName: getAttDisplayName,
   translateKind: translateKind,
   closeAllMenus: closeAllMenus,
-  renderTable: renderTable,
+  renderTable: renderActiveGrid,
   showToast: showToast,
   resolveDerivedCell: resolveDerivedCell
 });
@@ -1413,13 +1413,23 @@ setTableDeps({
   getColumnWidth, getCurrentPageIndices, getSortIndicator, getVisibleColumnIndices,
   renderGroupByPanel, renderPagination, reorderRowByDragDrop, setupResizeHandle,
   shouldShowHierarchy, syncFooterColumnWidths, updateHeaderCheckbox,
-  renderGridAfterSearchClear: (st) => getCurrentView(st) === 'spreadsheet'
-    ? renderSpreadsheet(st)
-    : renderTable(st)
+  renderGridAfterSearchClear: (st) => renderActiveGrid(st)
 });
 
 import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
 setSpreadsheetDeps({ getVisibleColumnIndices, getAtt, resolveDerivedCell, isDerivedColumn, clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn });
+
+/**
+ * Renders the shared data grid in the currently active list view. Spreadsheet
+ * rendering owns its table call, so callers must dispatch here rather than ask
+ * renderTable to call back into the complete spreadsheet renderer.
+ */
+function renderActiveGrid(st = state) {
+  const view = getCurrentView(st);
+  if (view === 'spreadsheet') return renderSpreadsheet(st);
+  if (view === 'cards') return renderCardsView(st);
+  return renderTable(st);
+}
 
 import { setTableEventsDeps, renderPagination, syncFooterColumnWidths, isLongPressJustTriggered, attachTableEventListeners } from './views/table-events.js';
 setTableEventsDeps({ el, getTotalPages, isCardinalityMinUnmet, isCardinalityMaxReached, updateHeaderCheckbox, handleSort, toggleSelectAll, guardHierarchyCycle, showRowMenuForInstance, shouldShowHierarchy });
@@ -1494,14 +1504,14 @@ function handleSort(colIdx, addToExisting, st = state) {
     getSortCriteria(st).push({ column: colIdx, direction: 'asc' });
   }
   
-  renderTable(st);
+  renderActiveGrid(st);
 }
 
 setColumnMenuDeps({
   t: function(k) { return t(k); },
   tf: function(k, v) { return tf(k, v); },
   el: function(s, st) { return el(s, st); },
-  renderTable: function(st) { return renderTable(st); },
+  renderTable: function(st) { return renderActiveGrid(st); },
   showToast: function(m, type) { return showToast(m, type); },
   calculateStatistics: function(colIdx, st) { return calculateStatistics(colIdx, st); },
   applyFilters: function(st) { return applyFilters(st); },
