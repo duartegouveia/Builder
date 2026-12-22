@@ -304,18 +304,20 @@ test('Structure kind selectors never leak relation.kind. (with or without inject
         assert.ok(values.has(expectedVal), `expected serialized option value "${expectedVal}"`);
       }
 
-      // Verify media option preserves serialized value ('file') while displaying media label distinct from file
+      // Verify media option preserves its original identifier ('media') with internalType 'file'
+      // while displaying the distinct media label, alongside the separate 'file' option.
       const attGroup = select.querySelectorAll('optgroup')[1];
       const attLabels = Array.from(attGroup.querySelectorAll('option')).map((o) => ({
         value: o.value,
+        internalType: o.dataset.internalType,
         text: o.textContent,
       }));
       assert.ok(
-        attLabels.some((o) => o.value === 'file' && o.text === translateKind('media')),
-        `lang=${lang}: att optgroup should display distinct media label while keeping value="file"`,
+        attLabels.some((o) => o.value === 'media' && o.internalType === 'file' && o.text === translateKind('media')),
+        `lang=${lang}: att optgroup should display distinct media label with value="media" and internalType="file"`,
       );
       assert.ok(
-        attLabels.some((o) => o.value === 'file' && o.text === translateKind('file')),
+        attLabels.some((o) => o.value === 'file' && o.internalType === 'file' && o.text === translateKind('file')),
         `lang=${lang}: att optgroup should also display file label with value="file"`,
       );
     }

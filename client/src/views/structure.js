@@ -2,8 +2,8 @@ import { getOperationsMap } from '../ui/advanced-search.js';
 import { commandGroups } from '../ui/superadmin.js';
 import { removalPlan } from '../core/column-removal.js';
 import { ownedElement } from './view-scope.js';
-import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
-import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
+import { COLUMN_TYPES, AUDIT_ATTRIBUTE_KINDS, DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
+import { getAllKinds, getKindCapabilities, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
 import { getI18nText, translateKind as defaultTranslateKind } from '../core/attribute-display.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { calculatedInfo, columnImpact } from '../core/column-impact.js';
@@ -1053,19 +1053,84 @@ export function buildLookupEligibilityEditor(parent, curVal, stRef, getPath, per
  * (guid, ulid, isbn, fid, credit_card, bank_account, regular_expression, code).
  * @returns {string[]} Array of all kind type string identifiers.
  */
-export function getAllKindTypes() {
-  return [
-    'id', 'string', 'textarea', 'int', 'float', 'boolean',
-    'date', 'datetime', 'time', 'select', 'radio', 'color',
-    'password', 'email', 'tel', 'url', 'search', 'file',
-    'relation', 'range', 'association', 'pointer', 'lookup',
-    'button', 'gps', 'html', 'multi_text', 'multi_string',
-    'multi_int', 'multi_float', 'multi_boolean', 'multi_date',
-    'multi_datetime', 'multi_time', 'multi_select', 'multi_textarea',
-    'multi_email', 'multi_tel', 'multi_url', 'multi_color',
-    'multi_search', 'qr_code', 'tabsheet', 'accordion', 'object', 'i18n', 'group', 'bundle',
-    'guid', 'ulid', 'credit_card', 'bank_account', 'isbn', 'regular_expression', 'fid', 'code'
-  ];
+const STRUCTURE_BASE_COLUMN_TYPES = [...COLUMN_TYPES, 'radio'];
+const STRUCTURE_BASE_COLUMN_TYPE_SET = new Set(STRUCTURE_BASE_COLUMN_TYPES);
+const AUDIT_KIND_SET = new Set(AUDIT_ATTRIBUTE_KINDS);
+
+/**
+ * Single canonical source of Structure kind/type option descriptors, derived from
+ * the canonical kind registry (`getAllKinds` + `getKindCapabilities`) and base
+ * column types (`COLUMN_TYPES` + `'radio'`).
+ *
+ * Keeps original identifier (`id`), resolved internal type (`internalType`), and
+ * translated display text (`label`) strictly distinct, filtering by context
+ * capabilities (`'row'`, `'detail'`, `'variants'`).
+ *
+ * @param {'row'|'detail'|'variants'} [context='detail']
+ * @returns {Array<{id: string, internalType: string, label: string, group: 'simple'|'kind', isBaseColumnType: boolean, capabilities: Object}>}
+ */
+export function getStructureKindOptions(context = 'detail') {
+  const seen = new Set();
+  const options = [];
+
+  const pushOption = (id, group, isBaseColumnType) => {
+    if (!id || seen.has(id)) return;
+    const capabilities = getKindCapabilities(id);
+    if (context === 'variants') {
+      if (id === 'id') return;
+      if (!isBaseColumnType && !capabilities.edit) return;
+    } else {
+      if (!isBaseColumnType) {
+        if (!capabilities.known) return;
+        if (AUDIT_KIND_SET.has(id)) return;
+        const allowedInStructure = capabilities.edit || capabilities.calculate || isContainerKind(id) || id === 'button';
+        if (!allowedInStructure) return;
+      }
+    }
+    seen.add(id);
+    options.push({
+      id,
+      internalType: resolveKindType(id),
+      label: translateKind(id),
+      group,
+      isBaseColumnType,
+      capabilities,
+    });
+  };
+
+  for (const baseType of STRUCTURE_BASE_COLUMN_TYPES) {
+    pushOption(baseType, 'simple', true);
+  }
+  for (const kindId of getAllKinds()) {
+    pushOption(kindId, 'kind', STRUCTURE_BASE_COLUMN_TYPE_SET.has(kindId));
+  }
+  return options;
+}
+
+/**
+ * Returns a translated explanation when a kind identifier has no compatible
+ * editable option in the given Structure context, or null when it is editable.
+ *
+ * @param {string} kindId - Original kind identifier.
+ * @param {'row'|'detail'|'variants'} [context='detail']
+ * @returns {string|null}
+ */
+export function getProtectedKindReason(kindId, context = 'detail') {
+  if (!kindId) return null;
+  const opts = getStructureKindOptions(context);
+  if (opts.some(o => o.id === kindId)) return null;
+  if (AUDIT_KIND_SET.has(kindId)) {
+    return tf('relation.structure.kind_protected_audit', { kind: translateKind(kindId) });
+  }
+  const caps = getKindCapabilities(kindId);
+  if (!caps.known && !STRUCTURE_BASE_COLUMN_TYPE_SET.has(kindId)) {
+    return tf('relation.structure.kind_protected_unknown', { kind: kindId });
+  }
+  return tf('relation.structure.kind_protected_readonly', { kind: translateKind(kindId) });
+}
+
+export function getAllKindTypes(context = 'detail') {
+  return getStructureKindOptions(context).map(o => o.id);
 }
 
 /**
@@ -1582,19 +1647,26 @@ export function buildStructureColumnRows(st) {
     const type = st.columnTypes[i];
     const att = getAtt(st, i);
     const isAtt = isAttObject(rawCol);
+    const rawKind = isAtt
+      ? (getActiveKind(rawCol) || getActiveKind(att) || type)
+      : (typeof rawCol === 'string' ? rawCol : type);
+    const internalType = resolveKindType(rawKind || type);
     const displayName = isAtt ? getAttDisplayName(st, i) : name;
     const shortName = isAtt ? getI18nText(att.short_name) : '';
     rows.push({
       order: i,
       name: name,
-      kind: type,
+      kind: rawKind,
+      internalType: internalType,
+      kindLabel: translateKind(rawKind),
       isAtt: isAtt,
       displayName: displayName,
       shortName: shortName,
       att: isAtt ? { ...att } : null,
       calculation: calculatedInfo(st, i),
       provenance: st.relation._virtual?.colProv?.[i],
-      originalKind: type,
+      originalKind: rawKind,
+      originalInternalType: internalType,
       rawCol: rawCol
     });
   }
@@ -1613,8 +1685,12 @@ export function buildStructureColumnRows(st) {
  * @param {string} toType - The target column kind.
  * @returns {*} The converted value, or null if conversion is not possible.
  */
-export function convertValueForKindChange(value, fromType, toType) {
+export function convertValueForKindChange(value, fromKind, toKind) {
   if (value === null || value === undefined) return null;
+  if (fromKind === toKind) return value;
+
+  const fromType = resolveKindType(fromKind);
+  const toType = resolveKindType(toKind);
 
   const numericTypes = ['int', 'float', 'range'];
   const stringTypes = ['string', 'textarea', 'password', 'email', 'tel', 'url', 'search', 'html'];
@@ -1707,10 +1783,13 @@ export function convertValueForKindChange(value, fromType, toType) {
  * @param {string} toType - The target column kind.
  * @returns {{possible: boolean, lossless: boolean}} Conversion feasibility descriptor.
  */
-export function canConvertKind(fromType, toType) {
+export function canConvertKind(fromKind, toKind) {
+  if (fromKind === toKind) return { possible: true, lossless: true };
+  const fromType = resolveKindType(fromKind);
+  const toType = resolveKindType(toKind);
   if (fromType === toType) return { possible: true, lossless: true };
   const complexTypes = ['relation', 'file', 'pointer', 'association'];
-  if (complexTypes.includes(fromType) || complexTypes.includes(toType)) {
+  if (complexTypes.includes(fromKind) || complexTypes.includes(toKind) || complexTypes.includes(fromType) || complexTypes.includes(toType)) {
     return { possible: false, lossless: false };
   }
   const numericTypes = ['int', 'float', 'range'];
@@ -1725,59 +1804,82 @@ export function canConvertKind(fromType, toType) {
 }
 
 /**
- * Builds a <select> element populated with all available column kinds, organized
- * into three optgroups: simple types (id, string, int, etc.), ATT_KIND_MAP-derived
- * kinds (excluding multi_ prefixed and already-listed simple kinds), and extended
- * types (password, email, pointer, group, etc.). The currently selected kind is
- * pre-selected. Fires onChange callback with the new kind value on change.
- * @param {string} currentKind - The currently active kind to pre-select.
- * @param {function(string):void} onChange - Callback invoked with the newly selected kind.
- * @returns {HTMLSelectElement} The constructed select element.
+ * Builds the Structure kind selector control from the single canonical options
+ * source (`getStructureKindOptions(context)`).
+ *
+ * - Keeps original identifier (`opt.value = desc.id`), internal type
+ *   (`opt.dataset.internalType = desc.internalType`), and translated label
+ *   (`opt.textContent = desc.label`) strictly distinct.
+ * - When `currentKind` has no compatible editable option in `context` (e.g.,
+ *   unknown kind, audit kind, or non-editable in that context), renders a
+ *   protected disabled `<select>` preserving `currentKind` as its sole selected
+ *   option alongside a clear translated explanation — never falling back to the
+ *   first option in the list.
+ *
+ * @param {string} currentKind - The current original kind identifier.
+ * @param {function(string):void} onChange - Callback invoked with the newly selected kind id.
+ * @param {{context?: 'row'|'detail'|'variants'}} [config] - Context options.
+ * @returns {HTMLElement} The constructed select element or protected-mode wrapper.
  */
-export function buildKindSelect(currentKind, onChange) {
-  const select = document.createElement('select');
+export function buildKindSelect(currentKind, onChange, config = {}) {
+  const context = config.context || 'row';
+  const options = getStructureKindOptions(context);
+  const protectedReason = currentKind ? getProtectedKindReason(currentKind, context) : null;
 
-  const simpleKinds = ['id', 'string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'select', 'radio', 'color', 'relation'];
-  const attKinds = getAllKinds();
+  if (protectedReason) {
+    const wrap = document.createElement('div');
+    wrap.className = 'structure-kind-protected';
+    wrap.setAttribute('data-protected-kind', 'true');
+    wrap.setAttribute('data-original-kind', currentKind);
+
+    const select = document.createElement('select');
+    select.className = 'structure-kind-protected-select';
+    select.disabled = true;
+    select.title = protectedReason;
+    select.setAttribute('data-protected-kind', 'true');
+    select.setAttribute('data-original-kind', currentKind);
+    select.setAttribute('aria-label', protectedReason);
+
+    const opt = document.createElement('option');
+    opt.value = currentKind;
+    opt.textContent = translateKind(currentKind);
+    opt.dataset.internalType = resolveKindType(currentKind);
+    opt.selected = true;
+    select.appendChild(opt);
+    wrap.appendChild(select);
+
+    const note = document.createElement('div');
+    note.className = 'structure-kind-protected-note';
+    note.setAttribute('role', 'note');
+    note.textContent = protectedReason;
+    wrap.appendChild(note);
+
+    return wrap;
+  }
+
+  const select = document.createElement('select');
+  select.setAttribute('data-kind-context', context);
 
   const grpSimple = document.createElement('optgroup');
   grpSimple.label = t('relation.structure.simple_types');
-  simpleKinds.forEach(k => {
-    const opt = document.createElement('option');
-    opt.value = k;
-    opt.textContent = translateKind(k);
-    if (k === currentKind) opt.selected = true;
-    grpSimple.appendChild(opt);
-  });
-  select.appendChild(grpSimple);
-
   const grpAtt = document.createElement('optgroup');
   grpAtt.label = t('relation.structure.att_kinds');
-  attKinds.forEach(k => {
-    if (k.startsWith('multi_')) return;
-    const resolved = resolveKindType(k);
-    if (simpleKinds.includes(resolved) && k !== 'association') return;
-    const opt = document.createElement('option');
-    opt.value = resolved;
-    opt.textContent = translateKind(k);
-    if (resolved === currentKind && !simpleKinds.includes(currentKind)) opt.selected = true;
-    grpAtt.appendChild(opt);
-  });
-  select.appendChild(grpAtt);
 
-  const grpExtra = document.createElement('optgroup');
-  grpExtra.label = t('relation.structure.extended_types');
-  const extraKinds = ['password', 'email', 'tel', 'url', 'search', 'file', 'range', 'pointer', 'association', 'lookup', 'button', 'gps', 'html', 'qr_code', 'tabsheet', 'accordion', 'object', 'group'];
-  extraKinds.forEach(k => {
-    if (simpleKinds.includes(k)) return;
-    if (k.startsWith('multi_')) return;
+  options.forEach(desc => {
     const opt = document.createElement('option');
-    opt.value = k;
-    opt.textContent = translateKind(k);
-    if (k === currentKind) opt.selected = true;
-    grpExtra.appendChild(opt);
+    opt.value = desc.id;
+    opt.textContent = desc.label;
+    opt.dataset.internalType = desc.internalType;
+    if (desc.id === currentKind) opt.selected = true;
+    if (desc.group === 'simple') {
+      grpSimple.appendChild(opt);
+    } else {
+      grpAtt.appendChild(opt);
+    }
   });
-  select.appendChild(grpExtra);
+
+  if (grpSimple.children.length > 0) select.appendChild(grpSimple);
+  if (grpAtt.children.length > 0) select.appendChild(grpAtt);
 
   select.addEventListener('change', () => onChange(select.value));
   return select;
@@ -2828,10 +2930,13 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
       const row = structureRows[idx];
       if (!row || !change) continue;
       const activeKind = getActiveKind(change.att);
-      const kind = change.kind || (activeKind && resolveKindType(activeKind)) || row.originalKind;
+      const kind = change.kind || activeKind || row.originalKind;
       const result = change.att?.derived?.type;
+      const origAttKinds = isAttObject(row.rawCol)
+        ? row.rawCol.attribute_kind
+        : (row.att?.attribute_kind || [row.originalKind]);
       const kindsChanged = change.att?.attribute_kind &&
-        JSON.stringify(change.att.attribute_kind) !== JSON.stringify(row.att?.attribute_kind || [getAttKindFromType(row.originalKind)]);
+        JSON.stringify(change.att.attribute_kind) !== JSON.stringify(origAttKinds);
       if (kind !== row.originalKind || kindsChanged || (result && result !== row.calculation?.type)) {
         sources.push(row.name);
         const from = row.calculation ? `derived:${row.calculation.type}` : row.originalKind;
@@ -2849,6 +2954,18 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
   // Set true right after a touch drag ends so the synthesized click that follows
   // touchend does not select/open the row that was just dragged.
   let suppressRowClick = false;
+
+  /** Captures a lossless snapshot of the live column definition + staged changes for `idx`. */
+  function captureDetailSnapshot(idx) {
+    const snapRow = structureRows[idx];
+    const rawCol = snapRow ? st.relation.columns[snapRow.name] : null;
+    return {
+      att: isAttObject(rawCol) ? JSON.parse(JSON.stringify(rawCol)) : null,
+      pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
+      pendingKind: pendingChanges[idx]?.kind || null,
+      pendingConvert: pendingChanges[idx]?.convertToAtt || false
+    };
+  }
 
   /**
    * Validates the derived (calculated) config inside a pending change set before it
@@ -2881,7 +2998,10 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
   function hasPendingChanges() {
     return Object.keys(pendingChanges).some(k => {
       const c = pendingChanges[k];
-      return c && (c.kind || c.att || c.convertToAtt || c.newName || c.newOrder !== undefined || c.newDisplayName !== undefined || c.newShortName !== undefined || c.newMultiple !== undefined);
+      if (!c) return false;
+      const row = structureRows[k];
+      const kindDiff = !!(c.kind && c.kind !== row?.originalKind);
+      return kindDiff || c.att || c.convertToAtt || c.newName || c.newOrder !== undefined || c.newDisplayName !== undefined || c.newShortName !== undefined || c.newMultiple !== undefined;
     });
   }
 
@@ -3492,10 +3612,17 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
         tdKind.className = 'struct-col-kind';
         const currentKind = changes.kind || row.kind;
         const kindSel = buildKindSelect(currentKind, (val) => {
-          if (!pendingChanges[idx]) pendingChanges[idx] = {};
-          pendingChanges[idx].kind = val;
+          if (val === row.originalKind) {
+            if (pendingChanges[idx]) {
+              delete pendingChanges[idx].kind;
+              if (Object.keys(pendingChanges[idx]).length === 0) delete pendingChanges[idx];
+            }
+          } else {
+            if (!pendingChanges[idx]) pendingChanges[idx] = {};
+            pendingChanges[idx].kind = val;
+          }
           render();
-        });
+        }, { context: 'row' });
         tdKind.appendChild(kindSel);
         tr.appendChild(tdKind);
 
@@ -3532,13 +3659,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
             detailSnapshot = null;
           } else {
             detailIdx = idx;
-            const snapRow = structureRows[idx];
-            detailSnapshot = {
-              att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
-              pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
-              pendingKind: pendingChanges[idx]?.kind || null,
-              pendingConvert: pendingChanges[idx]?.convertToAtt || false
-            };
+            detailSnapshot = captureDetailSnapshot(idx);
           }
           render();
           if (detailIdx !== null) {
@@ -3603,13 +3724,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
 
         if (detailIdx !== idx) {
           detailIdx = idx;
-          const snapRow = structureRows[idx];
-          detailSnapshot = {
-            att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
-            pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
-            pendingKind: pendingChanges[idx]?.kind || null,
-            pendingConvert: pendingChanges[idx]?.convertToAtt || false
-          };
+          detailSnapshot = captureDetailSnapshot(idx);
         }
       } else {
         const tdOrder2 = document.createElement('td');
@@ -3706,13 +3821,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
             detailSnapshot = null;
           } else {
             detailIdx = idx;
-            const snapRow = structureRows[idx];
-            detailSnapshot = {
-              att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
-              pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
-              pendingKind: pendingChanges[idx]?.kind || null,
-              pendingConvert: pendingChanges[idx]?.convertToAtt || false
-            };
+            detailSnapshot = captureDetailSnapshot(idx);
           }
           render();
           if (detailIdx !== null) {
@@ -3785,13 +3894,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
         selectedIdx = idx;
         editingIdx = idx;
         detailIdx = idx;
-        const snapRow = structureRows[idx];
-        detailSnapshot = {
-          att: snapRow.att ? JSON.parse(JSON.stringify(snapRow.att)) : null,
-          pendingAtt: pendingChanges[idx]?.att ? JSON.parse(JSON.stringify(pendingChanges[idx].att)) : null,
-          pendingKind: pendingChanges[idx]?.kind || null,
-          pendingConvert: pendingChanges[idx]?.convertToAtt || false
-        };
+        detailSnapshot = captureDetailSnapshot(idx);
         render();
         requestAnimationFrame(() => {
           const editor = structurePanel.querySelector('.structure-att-editor');
@@ -3817,8 +3920,9 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
       const onPanelSave = () => {
         const derivedErrors = getDerivedSaveErrors(pendingChanges[detailIdx], detailIdx);
         if (derivedErrors.length) { showToast(derivedErrors[0], 'error', 6000); return; }
+        const kindDiff = !!(pendingChanges[detailIdx]?.kind && pendingChanges[detailIdx].kind !== structureRows[detailIdx]?.originalKind);
         const hasAnyChanges = pendingChanges[detailIdx] && (
-          pendingChanges[detailIdx].kind || pendingChanges[detailIdx].att ||
+          kindDiff || pendingChanges[detailIdx].att ||
           pendingChanges[detailIdx].convertToAtt
         );
         if (hasAnyChanges) {
@@ -5039,6 +5143,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
 
   const changes = pendingChanges[idx] || {};
   const currentKind = changes.kind || row.kind;
+  const currentInternalType = resolveKindType(currentKind);
   const currentAtt = row.att ? { ...row.att, ...(changes.att || {}) } : null;
   const isAtt = row.isAtt || !!changes.convertToAtt;
 
@@ -5244,7 +5349,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
    */
   const buildMultiKindSection = (parentEditor, att, attIdx, pending, ensure, rerender) => {
     if (!att) return;
-    const allKinds = getAllKindTypes();
+    const variantOptions = getStructureKindOptions('variants');
     parentEditor.appendChild(makeSection(t('relation.structure.sec_multikind'), true, (body) => {
       let kinds = Array.isArray(att.attribute_kind) ? att.attribute_kind.slice() : [];
 
@@ -5260,7 +5365,8 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         body.appendChild(badge);
         const active = document.createElement('div');
         active.className = 'structure-section-hint';
-        active.textContent = t('relation.structure.mk_active') + ': ' + (getActiveKind(att) || '');
+        const activeKind = getActiveKind(att) || '';
+        active.textContent = t('relation.structure.mk_active') + ': ' + (activeKind ? translateKind(activeKind) : '');
         body.appendChild(active);
       }
 
@@ -5278,6 +5384,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         kinds.forEach((k, ki) => {
           const chip = document.createElement('span');
           chip.className = 'structure-mk-chip';
+          chip.dataset.kind = k;
           chip.textContent = translateKind(k);
           const del = document.createElement('button');
           del.type = 'button';
@@ -5295,9 +5402,12 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
       const addRow = document.createElement('div');
       addRow.className = 'structure-field';
       const addSel = document.createElement('select');
-      allKinds.forEach(k => {
+      addSel.setAttribute('data-kind-context', 'variants');
+      variantOptions.forEach(opt => {
         const o = document.createElement('option');
-        o.value = k; o.textContent = translateKind(k);
+        o.value = opt.id;
+        o.textContent = opt.label;
+        o.dataset.internalType = opt.internalType;
         addSel.appendChild(o);
       });
       addRow.appendChild(addSel);
@@ -5382,15 +5492,28 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
     makeField(body, t('relation.structure.fld_name_readonly'), 'text', row.name, () => {});
     body.querySelector('.structure-field:last-child input').disabled = true;
 
-    const allKinds = getAllKindTypes();
-    makeField(body, t('relation.structure.fld_kind'), 'select', [currentKind, allKinds], (val) => {
-      if (!pendingChanges[idx]) pendingChanges[idx] = {};
-      pendingChanges[idx].kind = val;
+    const kindField = document.createElement('div');
+    kindField.className = 'structure-field structure-field-kind';
+    const kindLbl = document.createElement('label');
+    kindLbl.textContent = t('relation.structure.fld_kind');
+    kindField.appendChild(kindLbl);
+    const detailKindControl = buildKindSelect(currentKind, (val) => {
+      if (val === row.originalKind) {
+        if (pendingChanges[idx]) {
+          delete pendingChanges[idx].kind;
+          if (Object.keys(pendingChanges[idx]).length === 0) delete pendingChanges[idx];
+        }
+      } else {
+        if (!pendingChanges[idx]) pendingChanges[idx] = {};
+        pendingChanges[idx].kind = val;
+      }
       reRender();
-    });
+    }, { context: 'detail' });
+    kindField.appendChild(detailKindControl);
+    body.appendChild(kindField);
 
     if (isAtt) {
-      const kindKey = (currentAtt?.attribute_kind?.[0]) || '';
+      const kindKey = changes.kind || getActiveKind(currentAtt) || currentKind || '';
       makeField(body, t('relation.structure.fld_display_name'), 'i18n', currentAtt?.name || {}, (val) => {
         ensureChanges();
         pendingChanges[idx].att.name = val;
@@ -5485,7 +5608,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
   }));
 
   if (isAtt) {
-    const kindKey = (currentAtt?.attribute_kind?.[0]) || '';
+    const kindKey = changes.kind || getActiveKind(currentAtt) || currentKind || '';
     const kindSubObj = currentAtt?.[kindKey];
     const KIND_FIELD_DEFS = {
       number: [
@@ -5642,7 +5765,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
       }));
     }
 
-    if (DEMO_DISTRIBUTION_KINDS.has(currentKind)) {
+    if (DEMO_DISTRIBUTION_KINDS.has(currentInternalType)) {
       editor.appendChild(makeSection(t('relation.structure.sec_demo_dist'), true, (body) => {
         const hint = document.createElement('div');
         hint.className = 'structure-section-hint';
@@ -5845,13 +5968,13 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
     buildSetValueSectionImpl(editor, currentAtt, idx, pendingChanges, ensureChanges, { allColumnNames, getValueOptionsForColumn, makeSection });
 
     const kindSpecificKinds = ['select', 'radio', 'range', 'pointer', 'association'];
-    if (kindSpecificKinds.includes(currentKind)) {
-      editor.appendChild(makeSection('Kind-specific (' + currentKind + ')', false, (body) => {
+    if (currentKind === 'association' || kindSpecificKinds.includes(currentInternalType)) {
+      editor.appendChild(makeSection('Kind-specific (' + translateKind(currentKind) + ')', false, (body) => {
         body.style.display = 'flex';
         body.style.flexDirection = 'column';
         body.style.gap = '8px';
 
-        if (currentKind === 'select' || currentKind === 'radio') {
+        if (currentInternalType === 'select' || currentInternalType === 'radio') {
           const currentSrc = currentAtt?.options_source || null;
           const srcToggleDiv = document.createElement('div');
           srcToggleDiv.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:6px;';
@@ -6310,17 +6433,24 @@ export function applySingleStructureChange(idx, row, st, changes) {
   if (changes.kind && changes.kind !== row.originalKind) {
     const newKind = changes.kind;
     const oldKind = row.originalKind;
+    const oldInternalType = resolveKindType(oldKind);
+    const newInternalType = resolveKindType(newKind);
 
-    st.relation.items.forEach(item => {
-      const key = Array.isArray(item) ? idx : colName;
-      if (item[key] !== undefined) {
-        item[key] = convertValueForKindChange(item[key], oldKind, newKind);
-      }
-    });
+    if (oldInternalType !== newInternalType) {
+      st.relation.items.forEach(item => {
+        const key = Array.isArray(item) ? idx : colName;
+        if (item[key] !== undefined) {
+          item[key] = convertValueForKindChange(item[key], oldInternalType, newInternalType);
+        }
+      });
+    }
 
     if (st.relation.columns[colName]) {
       if (isAttObject(st.relation.columns[colName])) {
-        st.relation.columns[colName].attribute_kind = [getAttKindFromType(newKind)];
+        st.relation.columns[colName].attribute_kind = [newKind];
+        if (st.relation.columns[colName]._active_kind !== undefined) {
+          st.relation.columns[colName]._active_kind = newKind;
+        }
       } else {
         st.relation.columns[colName] = newKind;
       }
