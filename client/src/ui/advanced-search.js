@@ -2922,7 +2922,7 @@ export function handleAlwaysVisibleAction(st, action) {
     const superadminNav = document.querySelector('.superadmin-nav-menu');
     if (superadminNav) {
       const isHidden = superadminNav.style.display === 'none';
-      superadminNav.style.display = isHidden ? 'flex' : 'none';
+      superadminNav.style.display = isHidden ? '' : 'none';
     }
     return;
   }

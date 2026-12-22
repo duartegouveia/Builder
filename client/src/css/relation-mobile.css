@@ -1,9 +1,7 @@
 /* ===== Relation Builder Mobile Responsive ===== */
 @media (max-width: 768px) {
-  .main-nav-menu {
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: var(--space-1);
+  .relation {
+    --top-nav-col-min: 145px;
   }
 
   .nav-btn {
