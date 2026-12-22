@@ -7,40 +7,40 @@
  * @returns {Array<{name: string, headers: string[], rows: string[][]}>} Single-element array with parsed table
  *
  * Pattern: Returns array for consistency with multi-table parsers (HTML, ExcelXML).
- * Edge cases:
- *  - Empty/whitespace-only input returns [].
- *  - Lines that are only whitespace are filtered out before parsing — could silently drop
- *    intentional blank rows in the middle of data.
- *  - No BOM handling; a BOM character will appear in the first header cell.
  */
 export function parseCSV(text, forceSep) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  if (lines.length === 0) return [];
-
-  const sep = forceSep || detectCSVSeparator(lines[0]);
-  const headers = parseCSVLine(lines[0], sep);
-  const rows = [];
-  for (let i = 1; i < lines.length; i++) {
-    const parsed = parseCSVLine(lines[i], sep);
-    if (parsed.length > 0) rows.push(parsed);
+  text = text.replace(/^\uFEFF/, '').replace(/^(?:[ \t]*\r?\n)+/, '');
+  const sep = forceSep || detectCSVSeparator(text);
+  const records = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') i++;
+      else quoted = !quoted;
+    } else if (!quoted && (ch === '\r' || ch === '\n' || i === text.length)) {
+      const record = text.slice(start, i);
+      if (record.trim()) records.push(parseCSVLine(record, sep));
+      start = i + 1;
+    }
   }
+  if (quoted) throw new Error('CSV: "…"');
+  if (!records.length) return [];
+  const [headers, ...rows] = records;
   return [{ name: 'CSV', headers, rows }];
 }
 
-/**
- * @function detectCSVSeparator
- * @description Heuristically detects the CSV separator by counting occurrences of common
- * delimiters (`;`, `,`, `\t`, `|`) in the first line and returning the most frequent one.
- * @param {string} line - The header line of a CSV file
- * @returns {string} The detected separator character (defaults to `,` if none found)
- *
- * Limitation: Only inspects the first line. A file with no separators in the header
- * but separators in data rows will default to `,`. Does not account for separators
- * inside quoted fields, which could skew the count.
- */
+/** Count delimiters only in the unquoted part of the first logical record. */
 export function detectCSVSeparator(line) {
   const counts = { ';': 0, ',': 0, '\t': 0, '|': 0 };
-  for (const ch of line) { if (counts[ch] !== undefined) counts[ch]++; }
+  let quoted = false;
+  for (const ch of line) {
+    if (ch === '"') quoted = !quoted;
+    if (quoted) continue;
+    if (ch === '\r' || ch === '\n') break;
+    if (counts[ch] !== undefined) counts[ch]++;
+  }
   let best = ',', bestCount = 0;
   for (const [sep, count] of Object.entries(counts)) {
     if (count > bestCount) { best = sep; bestCount = count; }
@@ -59,7 +59,7 @@ export function detectCSVSeparator(line) {
  * Edge cases:
  *  - Unclosed quotes: if a field starts with `"` but never closes, the rest of the line
  *    is consumed as a single field value — no error is raised.
- *  - Multi-line quoted fields are NOT supported since this function operates on single lines.
+ *  - The caller supplies a complete logical record, including embedded newlines.
  *  - A quote character appearing mid-field (not at start) is treated as literal text.
  */
 export function parseCSVLine(line, sep) {

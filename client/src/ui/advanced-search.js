@@ -2957,9 +2957,9 @@ export function handleAlwaysVisibleAction(st, action) {
 
   if (toggleBar(action, _deps, t, showToast)) return;
 
-  // Paper Form action (always-visible level) — opens blank form regardless of records
+  // Paper Form action (always-visible level) — never invent an active record
   if (action === 'paper-form-row') {
-    handleRowOperation(st, rowIdx, 'paper-form-row');
+    handleRowOperation(st, highlightedRow, 'paper-form-row');
     return;
   }
 

@@ -26,3 +26,37 @@ export function resolveSelectionScopes(items, matchingIndices, pageIndices, sele
     selectedOutsideResults,
   };
 }
+
+/** Capture grid indices before pagination, keeping marks outside the filter. */
+export function resolveOutputScopes(st, origin, api = globalThis.window?._rb || {}) {
+  const { items } = st.relation;
+  const ui = st.rel_options?.uiState;
+  const matching = api.getSortedIndices?.(st) ?? ui?.sortedIndices ?? [];
+  const marks = api.getSelectedRows?.(st) ?? ui?.selectedRows ?? [];
+  const active = origin === undefined ? (api.getHighlightedRow?.(st) ?? ui?.highlightedRow) : origin;
+  const scopes = resolveSelectionScopes(items, matching, [], marks);
+  return {
+    all: items.map((_, i) => i),
+    results: scopes.matching,
+    checked: scopes.selected.sort((a, b) => a - b),
+    selected: Number.isInteger(active) && active >= 0 && active < items.length ? [active] : [],
+  };
+}
+
+// Keep the reviewed indices stable even if the grid selection subsequently changes.
+// Reject replaced/reordered records rather than exporting a new occupant of a slot.
+export function captureOutput(st, origin) {
+  const relation = st.relation;
+  const scopes = resolveOutputScopes(st, origin);
+  const rows = relation.items.slice();
+  const id = st.columnTypes?.indexOf('id') ?? -1;
+  const ids = rows.map(row => row[id]);
+  return { scopes, ids, valid(indices) {
+    return st.relation === relation && indices.every(i => rows[i] === relation.items[i] && ids[i] === rows[i][id]);
+  } };
+}
+
+export function outputLabels(t) {
+  return { all: t('relation.export.scope_all'), results: t('relation.export.scope_results'),
+    checked: t('relation.export.scope_checked'), selected: t('relation.export.scope_selected_row') };
+}

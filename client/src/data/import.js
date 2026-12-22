@@ -2,7 +2,8 @@
 import { parseCSV, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './parsers.js';
 import { exportToCSV, downloadFile } from './export.js';
 import { evaluateRow } from '../core/field-validation.js';
-import { getAtt } from '../core/column-introspection.js';
+import { parseSpreadsheetCellValue } from '../ui/row-operations.js';
+import { getAtt, resolveColumnKind } from '../core/column-introspection.js';
 import { getAttDisplayName } from '../core/attribute-display.js';
 import { getValueOptionsForColumn, getAssociationRecordOptions } from '../core/options.js';
 import { isLookupAtt } from '../core/lookups.js';
@@ -94,6 +95,78 @@ export function syncImportedAssociations(st, row, assocMeta, syncCounterpartAsso
   });
 }
 
+// Validation applies corrections in place. Keep both its candidate and its
+// comparison set private until the destination has been confirmed.
+function importDraft(st) {
+  const columns = Object.values(st.relation.columns);
+  return { ...st, columnNames: Object.keys(st.relation.columns),
+    columnTypes: columns.map(resolveColumnKind), columnAtts: st.columnAtts || columns,
+    relation: { ...st.relation, items: (st.relation.items || []).slice() } };
+}
+
+function prepareImportRow(draft, srcRow, fields, convertValue, join = false) {
+  const payload = new Array(draft.columnNames.length).fill(join ? null : '');
+  let failed;
+  for (const { srcIdx, destIdx, destCol, kind } of fields) {
+    let raw = srcRow[srcIdx] ?? '';
+    const type = resolveColumnKind(kind);
+    try {
+      if (convertValue) payload[destIdx] = convertValue(raw, type);
+      // Associations validate the raw key. Only commit builds links and syncs them.
+      else if (type === 'relation' || type === 'id') payload[destIdx] = String(raw);
+      else {
+        // CSV exports JS decimals with a dot even in comma-decimal locales.
+        if (['float', 'range'].includes(type) && globalThis.window?.decimalSeparator === ',') {
+          raw = String(raw).trim().replace(/^([+-]?\d+)\.(\d+)([eE][+-]?\d+)?$/, '$1,$2$3');
+        }
+        const parsed = parseSpreadsheetCellValue(draft, destIdx, raw);
+        if (parsed.error) throw new Error(parsed.error);
+        payload[destIdx] = parsed.value;
+      }
+    } catch {
+      failed ||= destCol;
+    }
+  }
+  if (failed) return { ok:false, payload, reason:'conversion_error', detail:failed, column:failed };
+  const vr = validateImportedRow(draft, payload);
+  if (vr.hasErrors) return { ok:false, payload, reason:'validation_error', detail:vr.errors[0]?.message || '', column:firstErrorColumn(vr.errors), errors:vr.errors };
+  return { ok:true, payload, corrected:vr.corrected, warned:vr.warned, warnings:vr.warnings };
+}
+
+function regularFields(st, mapping) {
+  const names = Object.keys(st.relation.columns);
+  const destKinds = Object.values(st.relation.columns);
+  const idColIdx = destKinds.findIndex(k => resolveColumnKind(k) === 'id');
+  const fields = [];
+  for (const {srcIdx, destSelect} of mapping) {
+    const destCol = destSelect.value;
+    const destIdx = names.indexOf(destCol);
+    if (!destCol || destIdx < 0 || (destIdx === idColIdx && st.relation.items.length)) continue;
+    fields.push({srcIdx, destCol, destIdx, kind:destKinds[destIdx]});
+  }
+  return { fields, idColIdx };
+}
+
+// An empty copy can retain explicitly mapped IDs. Appending to an existing
+// relation still allocates fresh contiguous IDs, as before.
+function assignImportIds(st, idColIdx, rows) {
+  if (idColIdx < 0) return;
+  const used = new Set(st.relation.items.map(row => String(row[idColIdx])));
+  let next = st.relation.items.reduce((max, row) => {
+    const id = Number(row[idColIdx]);
+    return Number.isSafeInteger(id) && id < Number.MAX_SAFE_INTEGER ? Math.max(max, id) : max;
+  }, 0) + 1;
+  for (const row of rows) {
+    const id = row[idColIdx];
+    if (id === '' || id == null || used.has(String(id))) {
+      while (used.has(String(next))) next = next >= Number.MAX_SAFE_INTEGER ? 1 : next + 1;
+      row[idColIdx] = String(next);
+      next = next >= Number.MAX_SAFE_INTEGER ? 1 : next + 1;
+    }
+    used.add(String(row[idColIdx]));
+  }
+}
+
 /**
  * Imports parsed rows into a regular (non-virtual) relation.
  *
@@ -114,18 +187,9 @@ export function syncImportedAssociations(st, row, assocMeta, syncCounterpartAsso
 export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const convertValue = deps && deps.convertValue;
   const syncCounterpartAssociation = deps && deps.syncCounterpartAssociation;
-  const destCols = Object.keys(st.relation.columns);
-  const destKinds = Object.values(st.relation.columns);
-  const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
-
-  const maxId = st.relation.items.reduce((max, row) => {
-    if (idColIdx >= 0) {
-      const val = parseInt(row[idColIdx]);
-      return isNaN(val) ? max : Math.max(max, val);
-    }
-    return max;
-  }, 0);
-  let nextId = maxId + 1;
+  const { fields, idColIdx } = regularFields(st, columnMapping);
+  const draft = importDraft(st);
+  const accepted = [];
   let imported = 0;
   let corrected = 0;
   let warned = 0;
@@ -134,36 +198,23 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
   const sampleWarnings = [];
 
   table.rows.forEach(srcRow => {
-    const newRow = new Array(destCols.length).fill('');
-
-    columnMapping.forEach(({ srcIdx, destSelect }) => {
-      const destCol = destSelect.value;
-      if (!destCol) return;
-      const destIdx = destCols.indexOf(destCol);
-      if (destIdx < 0 || destKinds[destIdx] === 'id') return;
-
-      let val = srcIdx < srcRow.length ? srcRow[srcIdx] : '';
-      if (convertValue) val = convertValue(val, destKinds[destIdx]);
-      newRow[destIdx] = val;
-    });
-
-    // Run the same severity-based validation as the manual save flows.
-    // Corrections are applied in place; rows with errors are skipped.
-    const vres = validateImportedRow(st, newRow);
-    if (vres.hasErrors) {
+    const vres = prepareImportRow(draft, srcRow, fields, convertValue);
+    if (!vres.ok) {
       rejected++;
-      if (sampleErrors.length < 5) sampleErrors.push(...vres.errors);
+      if (sampleErrors.length < 5) sampleErrors.push(...(vres.errors || [{field:vres.column, message:vres.detail}]));
       return;
     }
+    accepted.push(vres.payload);
+    draft.relation.items.push(vres.payload);
     if (vres.corrected) corrected++;
     if (vres.warned) {
       warned++;
       if (sampleWarnings.length < 5) sampleWarnings.push(...vres.warnings);
     }
 
-    // Assign the id only after validation passes so ids stay contiguous.
-    if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
-
+  });
+  assignImportIds(st, idColIdx, accepted);
+  accepted.forEach(newRow => {
     // Turn picked/typed counterpart ids on association columns into proper
     // association relation objects, then sync the counterpart side bidirectionally.
     const assocMeta = resolveImportAssociationCells(st, newRow);
@@ -192,32 +243,9 @@ export function importRowsIntoRelation(st, table, columnMapping, deps) {
 export function processJoinRow(st, srcRow, joinFields, matchConfig, deps) {
   const convertValue = deps && deps.convertValue;
   const createVirtualRecord = deps && deps.createVirtualRecord;
-  const destColCount = Object.keys(st.relation.columns).length;
-  const newRow = new Array(destColCount).fill(null);
-  let conversionError = null;
-
-  joinFields.forEach(f => {
-    let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
-    if (convertValue) {
-      try {
-        val = convertValue(val, f.kind);
-      } catch (e) {
-        if (!conversionError) conversionError = f.destCol;
-        return;
-      }
-    }
-    newRow[f.destIdx] = val;
-  });
-
-  if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
-
-  // Validate (and auto-correct) before routing the row to its source relations.
-  const vres = validateImportedRow(st, newRow);
-  if (vres.hasErrors) {
-    const first = (vres.errors[0] && vres.errors[0].message) || '';
-    return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
-  }
-
+  const vres = prepareImportRow(importDraft(st), srcRow, joinFields, convertValue, true);
+  if (!vres.ok) return vres;
+  const newRow = vres.payload;
   const res = createVirtualRecord(st.relation, newRow, matchConfig);
   if (res && res.ok) {
     return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, matched: Array.isArray(res.created) && res.created.some(c => c && c.matched), updated: res.updatedCount > 0 };
@@ -567,7 +595,8 @@ export function buildRetryInputHtml(st, field, raw, rowIndex, opts = {}) {
   // Type-specific inputs for kinds without an option set. `field.kind` is the
   // raw kind for regular imports and the resolved type token for joins, so
   // normalize both through resolveKindType.
-  const editorType = resolveKindType(field.kind);
+  const editorType = resolveKindType(resolveColumnKind(field.kind));
+  if (/[\r\n]/.test(rawStr)) return `<textarea ${idAttrs}>\n${escapeAttr(rawStr)}</textarea>`;
   if (editorType === 'date') {
     const iso = toISODate(rawStr);
     if (rawStr === '' || iso) return `<input type="date" ${idAttrs} value="${escapeAttr(iso)}">`;
@@ -709,13 +738,8 @@ export function wireRetryAssocPickers(root) {
  * are closures sharing the dialog's local state (parsedTables, currentTable, columnMapping).
  *
  * Issues / Observations:
- * - The `_rb('convertValue')` call in the confirm handler has no null check; if convertValue
- *   is not registered, import will throw at runtime.
- * - ID column detection uses `destKinds[i] === 'id'` but the findIndex callback ignores `_`
- *   (first param), which works but is semantically misleading (it checks kind, not column name).
  * - The text-edit toggle reuses `t('relation.assoc.edit_text')` and `t('relation.assoc.update_from_edit')`
  *   which are association-related translation keys — should have dedicated import-specific keys.
- * - Preview row count (10) and "... e mais N registos" are hardcoded in Portuguese.
  * - No validation that mapped destination columns are unique (two source columns could map to the
  *   same destination, causing silent data overwrites within a row).
  * - No undo mechanism after import confirmation.
@@ -748,7 +772,7 @@ export function showImportDialog(st) {
         <select class="import-table-select"></select>
       </div>
       <div class="import-step import-step-preview" style="display:none">
-        <label class="import-label">${t('relation.import.preview_label')}</label>
+        <label class="import-label">${t('relation.import.preview_label')} · ${t('relation.import.comparison')}</label>
         <div class="import-preview-table-wrap"></div>
       </div>
       <div class="import-step import-step-mapping" style="display:none">
@@ -789,6 +813,16 @@ export function showImportDialog(st) {
   const editTextBtn = dialog.querySelector('.import-edit-text');
   const confirmBtn = dialog.querySelector('.import-confirm');
 
+  const destination = st.relation;
+  const destinationName = destination.name || st.uid || '—';
+  const schema = Object.entries(destination.columns);
+  const destinationValid = () => overlay.isConnected && st.relation === destination &&
+    (destination.name || st.uid || '—') === destinationName && schema.length === Object.keys(destination.columns).length &&
+    Object.entries(destination.columns).every(([name, kind], i) => name === schema[i][0] && kind === schema[i][1]);
+  let reviewedRows = [];
+  let reviewedMapping = [];
+  let reviewedItems;
+  const mappingValues = () => columnMapping.map(m => m.destSelect.value);
   let parsedTables = [];
   let currentTable = null;
   let columnMapping = [];
@@ -881,40 +915,52 @@ export function showImportDialog(st) {
     currentTable = parsedTables[idx];
     if (!currentTable) return;
 
-    showPreview(currentTable);
     buildMapping(currentTable);
+    showPreview(currentTable);
     editTextBtn.style.display = '';
     confirmBtn.style.display = '';
   }
 
-  /**
-   * Renders an HTML preview table showing up to 10 rows of the parsed data.
-   * If the table has more than 10 rows, appends a summary row indicating
-   * the remaining count.
-   *
-   * @param {Object} table - Parsed table object with `headers` (string[]) and `rows` (string[][]).
-   *
-   * Note: The "... e mais N registos" message is hardcoded in Portuguese rather than
-   * using the translation system.
-   * Note: Header and cell values are HTML-escaped via `escapeAttr` before insertion
-   * so that markup/script in an untrusted imported file is shown as raw text, never executed.
-   */
+  // Preview only converts and validates. No sync, write-back, log or render hooks.
   function showPreview(table) {
     stepPreview.style.display = '';
-    let html = '<table class="import-preview-table"><thead><tr>';
-    table.headers.forEach(h => { html += `<th>${escapeAttr(h)}</th>`; });
+    const join = !!_rb('isVirtualRelation')?.(st.relation);
+    const { fields, idColIdx } = join ? computeJoinFields() : computeRegularFields();
+    const draft = importDraft(st);
+    const converted = table.rows.map(row => {
+      const result = prepareImportRow(draft, row, fields, _rb('convertValue'), join);
+      if (result.ok && !join) draft.relation.items.push(result.payload);
+      return result;
+    });
+    if (!join) assignImportIds(st, idColIdx, converted.filter(r => r.ok).map(r => r.payload));
+    reviewedRows = converted;
+    reviewedMapping = mappingValues();
+    reviewedItems = destination.items.slice();
+    const invalid = converted.filter(r => !r.ok).length;
+    const unknown = table.headers.filter(h => !draft.columnNames.some(n => n.toLowerCase() === h.toLowerCase()));
+    const mapped = new Map(fields.map(f => [f.srcIdx, f]));
+    const display = v => escapeAttr(JSON.stringify(v) ?? '');
+    let html = `<div>${t('relation.output.records')}: ${converted.length} · ${t('relation.import.unknown_headers')}: ${escapeAttr(unknown.join(', ') || '—')} · ${t('relation.import.invalid_rows')}: ${invalid}</div>
+      <table class="import-preview-table"><thead><tr><th>#</th>`;
+    table.headers.forEach((h,i) => {
+      const f = mapped.get(i);
+      html += `<th>${escapeAttr(h)} → ${f ? escapeAttr(f.destCol + ' (' + resolveColumnKind(f.kind) + ')') : t('relation.import.ignore_column')}</th>`;
+    });
     html += '</tr></thead><tbody>';
-    const previewRows = table.rows.slice(0, 10);
-    previewRows.forEach(row => {
-      html += '<tr>';
-      row.forEach(cell => { html += `<td>${escapeAttr(cell)}</td>`; });
+    converted.forEach((r,i) => {
+      if (i >= 10 && r.ok) return;
+      const reason = r.ok ? '' : (join ? joinReasonText(r) : regularReasonText(r));
+      html += `<tr><td>${i+1} ${escapeAttr(reason)}</td>`;
+      table.headers.forEach((_,j) => {
+        const f = mapped.get(j);
+        const after = !f ? '—' : (r.reason === 'conversion_error' && r.column === f.destCol ? '×' : display(r.payload[f.destIdx]));
+        html += `<td>${display(table.rows[i][j])} → ${after}</td>`;
+      });
       html += '</tr>';
     });
-    if (table.rows.length > 10) {
-      html += `<tr><td colspan="${escapeAttr(table.headers.length)}" style="text-align:center;font-style:italic">... e mais ${escapeAttr(table.rows.length - 10)} registos</td></tr>`;
-    }
-    html += '</tbody></table>';
-    previewWrap.innerHTML = html;
+    previewWrap.innerHTML = html + '</tbody></table>';
+    confirmBtn.disabled = !fields.length || !converted.length || stepText.style.display !== 'none';
+    confirmBtn.textContent = `${t('relation.common.confirm')}: ${t('relation.import.confirm_btn')} → ${destinationName}`;
   }
 
   /**
@@ -939,7 +985,7 @@ export function showImportDialog(st) {
     const destKinds = Object.values(st.relation.columns);
     const isVirtual = !!(_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation));
     const colProv = (isVirtual && st.relation._virtual) ? st.relation._virtual.colProv : null;
-    const resolveKind = _rb('resolveColumnKind') || (k => (typeof k === 'string' ? k : 'string'));
+    const resolveKind = _rb('resolveColumnKind') || resolveColumnKind;
     columnMapping = [];
 
     // Resolve a human-readable kind label and (for joins) the source entity per
@@ -960,7 +1006,7 @@ export function showImportDialog(st) {
       }
       return { name: dc, kind, editable, importable, entity };
     });
-    const selectableCols = (isVirtual ? destInfo.filter(d => d.importable) : destInfo).map(d => d.name);
+    const selectableCols = destInfo.filter(d => d.importable && (d.kind !== 'id' || (!isVirtual && !st.relation.items.length))).map(d => d.name);
     const labelFor = (info) => {
       let label = `${info.name} (${info.kind})`;
       if (isVirtual && info.entity) label += ` — ${info.entity}`;
@@ -1066,7 +1112,8 @@ export function showImportDialog(st) {
     }
 
     table.headers.forEach((srcCol, srcIdx) => {
-      const bestMatch = findBestColumnMatch(srcCol, selectableCols);
+      const bestMatch = findBestColumnMatch(srcCol, selectableCols.filter(name =>
+        resolveKind(st.relation.columns[name]) !== 'id' || name.toLowerCase() === srcCol.toLowerCase()));
       const mapRow = document.createElement('div');
       mapRow.className = 'import-mapping-row';
 
@@ -1085,7 +1132,7 @@ export function showImportDialog(st) {
       ignoreOpt.textContent = t('relation.import.ignore_column');
       destSelect.appendChild(ignoreOpt);
       destInfo.forEach((info) => {
-        if (isVirtual && !info.importable) return;
+        if (!selectableCols.includes(info.name)) return;
         const opt = document.createElement('option');
         opt.value = info.name;
         opt.textContent = labelFor(info);
@@ -1101,6 +1148,7 @@ export function showImportDialog(st) {
       }
 
       destSelect.addEventListener('change', () => {
+        showPreview(table);
         const selectedDest = destSelect.value;
         if (selectedDest) {
           const info = destInfo[destCols.indexOf(selectedDest)];
@@ -1153,19 +1201,21 @@ export function showImportDialog(st) {
     if (stepText.style.display === 'none') {
       stepText.style.display = '';
       if (currentTable) {
-        const lines = [currentTable.headers.join('\t')];
-        currentTable.rows.forEach(row => lines.push(row.map(c => c == null ? '' : c).join('\t')));
-        textArea.value = lines.join('\n');
+        textArea.value = exportToCSV(currentTable.rows, currentTable.headers);
+        confirmBtn.disabled = true;
       }
       editTextBtn.textContent = t('relation.assoc.update_from_edit');
     } else {
-      const lines = textArea.value.split('\n').filter(l => l.trim());
-      if (lines.length > 0) {
-        const headers = lines[0].split('\t');
-        const rows = lines.slice(1).map(l => l.split('\t'));
-        currentTable = { name: currentTable?.name || 'Editado', headers, rows };
-        showPreview(currentTable);
+      try {
+        const [edited] = parseCSV(textArea.value);
+        if (!edited) return;
+        stepText.style.display = 'none';
+        currentTable = edited;
         buildMapping(currentTable);
+        showPreview(currentTable);
+      } catch (err) {
+        _rb('showToast')(tf('relation.toast.file_error', {msg:err.message}), 'error');
+        return;
       }
       stepText.style.display = 'none';
       editTextBtn.textContent = t('relation.assoc.edit_text');
@@ -1188,7 +1238,7 @@ export function showImportDialog(st) {
   function computeJoinFields() {
     const destCols = Object.keys(st.relation.columns);
     const destKinds = Object.values(st.relation.columns);
-    const resolveKind = _rb('resolveColumnKind') || (k => (typeof k === 'string' ? k : 'string'));
+    const resolveKind = _rb('resolveColumnKind') || resolveColumnKind;
     const colProv = st.relation._virtual ? st.relation._virtual.colProv : null;
     const fields = [];
     columnMapping.forEach(({ srcIdx, destSelect }) => {
@@ -1238,7 +1288,6 @@ export function showImportDialog(st) {
     // Whether any segment is set to "Link and update fields" (the upsert mode that
     // can overwrite existing records). Drives the pre-commit overwrite warning.
     const hasUpdateSegment = Object.values(matchConfig).some(c => c && c.mode === 'match' && c.update);
-    const destColCount = Object.keys(st.relation.columns).length;
     const convertValue = _rb('convertValue');
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
@@ -1283,28 +1332,8 @@ export function showImportDialog(st) {
        * Dry-run a source row: convert + validate (auto-correcting in place) without
        * routing it anywhere. Returns the prepared destination row on success.
        */
-      prepareRow(srcRow) {
-        const newRow = new Array(destColCount).fill(null);
-        let conversionError = null;
-        fields.forEach(f => {
-          let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
-          if (convertValue) {
-            try {
-              val = convertValue(val, f.kind);
-            } catch (e) {
-              if (!conversionError) conversionError = f.destCol;
-              return;
-            }
-          }
-          newRow[f.destIdx] = val;
-        });
-        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
-        const vres = validateImportedRow(st, newRow);
-        if (vres.hasErrors) {
-          const first = (vres.errors[0] && vres.errors[0].message) || '';
-          return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
-        }
-        return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, payload: newRow };
+      prepareRow(srcRow, draft = importDraft(st)) {
+        return prepareImportRow(draft, srcRow, fields, convertValue, true);
       },
       /**
        * Commit prepared rows by creating the underlying virtual records. Rows whose
@@ -1398,7 +1427,7 @@ export function showImportDialog(st) {
     const prepared = [];
     const failures = [];
     currentTable.rows.forEach((srcRow, rowIdx) => {
-      const res = flow.prepareRow(srcRow);
+      const res = reviewedRows[rowIdx];
       if (res.ok) {
         prepared.push({ index: rowIdx + 1, srcRow: srcRow.slice(), payload: res.payload, corrected: res.corrected, warned: res.warned, warnings: res.warnings });
       } else {
@@ -1449,6 +1478,7 @@ export function showImportDialog(st) {
    * @param {number} droppedCount - Rows the user chose to leave unfixed.
    */
   function commitImport(flow, prepared, droppedCount, overwriteAllow) {
+    if (!destinationValid()) return _rb('showToast')(t('relation.output.changed'), 'warning');
     const result = flow.commit(prepared, overwriteAllow);
     const rejected = droppedCount + result.commitFailures.length;
     flow.logImport(result, rejected);
@@ -1700,7 +1730,7 @@ export function showImportDialog(st) {
             const idx = parseInt(inp.getAttribute('data-field-idx'), 10);
             if (isNaN(idx)) return;
             while (f.srcRow.length <= idx) f.srcRow.push('');
-            f.srcRow[idx] = inp.value;
+            if (inp.tagName !== 'TEXTAREA' || inp.value !== inp.defaultValue) f.srcRow[idx] = inp.value;
           });
         });
       }
@@ -1715,7 +1745,7 @@ export function showImportDialog(st) {
           const idx = parseInt(inp.getAttribute('data-field-idx'), 10);
           if (isNaN(idx)) return;
           while (r.srcRow.length <= idx) r.srcRow.push('');
-          r.srcRow[idx] = inp.value;
+          if (inp.tagName !== 'TEXTAREA' || inp.value !== inp.defaultValue) r.srcRow[idx] = inp.value;
         });
       });
     }
@@ -1922,7 +1952,7 @@ export function showImportDialog(st) {
           footer.innerHTML = `
             <button class="btn btn-outline import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>
             ${hasFlaggedWarned ? `<button class="btn btn-secondary import-revalidate-btn" data-testid="button-import-revalidate">${t('relation.import.revalidate_btn')}</button>` : ''}
-            <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${t('relation.import.confirm_btn')}</button>
+            <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${escapeAttr(confirmBtn.textContent)}</button>
           `;
           const closeResultsBtn = footer.querySelector('.import-results-close');
           if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
@@ -2016,7 +2046,7 @@ export function showImportDialog(st) {
           <button class="btn btn-outline import-results-close" data-testid="button-import-results-close">${t('relation.import.results_close_btn')}</button>
           <button class="btn btn-secondary import-results-download" data-testid="button-import-results-download">${t('relation.import.download_failures_btn')}</button>
           <button class="btn btn-secondary import-revalidate-btn" data-testid="button-import-revalidate">${t('relation.import.revalidate_btn')}</button>
-          <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${t('relation.import.confirm_btn')}</button>
+          <button class="btn btn-primary import-confirm-btn" data-testid="button-import-review-confirm">${escapeAttr(confirmBtn.textContent)}</button>
         `;
         const closeResultsBtn = footer.querySelector('.import-results-close');
         if (closeResultsBtn) closeResultsBtn.addEventListener('click', closeDialog);
@@ -2102,25 +2132,14 @@ export function showImportDialog(st) {
   }
 
   /**
-   * Computes the mapped, non-id destination fields for a regular import. Each
+   * Computes the mapped destination fields for a regular import. Each
    * field carries the source column index, destination column name/index and the
    * raw destination kind, so a single source row can be converted consistently by
    * both the initial import and the per-row retry flow.
-   * @returns {{destCols:string[], destKinds:Array, idColIdx:number, fields:Array<{srcIdx:number, destCol:string, destIdx:number, kind:*}>}}
+   * @returns {{idColIdx:number, fields:Array<{srcIdx:number, destCol:string, destIdx:number, kind:*}>}}
    */
   function computeRegularFields() {
-    const destCols = Object.keys(st.relation.columns);
-    const destKinds = Object.values(st.relation.columns);
-    const idColIdx = destCols.findIndex((_, i) => destKinds[i] === 'id');
-    const fields = [];
-    columnMapping.forEach(({ srcIdx, destSelect }) => {
-      const destCol = destSelect.value;
-      if (!destCol) return;
-      const destIdx = destCols.indexOf(destCol);
-      if (destIdx < 0 || destKinds[destIdx] === 'id') return;
-      fields.push({ srcIdx, destCol, destIdx, kind: destKinds[destIdx] });
-    });
-    return { destCols, destKinds, idColIdx, fields };
+    return regularFields(st, columnMapping);
   }
 
   /**
@@ -2131,8 +2150,7 @@ export function showImportDialog(st) {
    * @returns {Object}
    */
   function buildRegularFlow() {
-    const { destKinds, idColIdx, fields } = computeRegularFields();
-    const destColCount = Object.keys(st.relation.columns).length;
+    const { idColIdx, fields } = computeRegularFields();
     const convertValue = _rb('convertValue');
     const importedMapping = {};
     columnMapping.forEach(({ srcIdx, destSelect }) => {
@@ -2146,45 +2164,20 @@ export function showImportDialog(st) {
        * Dry-run a source row: convert + validate (auto-correcting in place) without
        * touching `st.relation.items`. Returns the prepared row on success.
        */
-      prepareRow(srcRow) {
-        const newRow = new Array(destColCount).fill('');
-        let conversionError = null;
-        fields.forEach(f => {
-          let val = f.srcIdx < srcRow.length ? srcRow[f.srcIdx] : '';
-          if (convertValue) {
-            try {
-              val = convertValue(val, destKinds[f.destIdx]);
-            } catch (e) {
-              if (!conversionError) conversionError = f.destCol;
-              return;
-            }
-          }
-          newRow[f.destIdx] = val;
-        });
-        if (conversionError) return { ok: false, reason: 'conversion_error', detail: conversionError, column: conversionError };
-        const vres = validateImportedRow(st, newRow);
-        if (vres.hasErrors) {
-          const first = (vres.errors[0] && vres.errors[0].message) || '';
-          return { ok: false, reason: 'validation_error', detail: first, column: firstErrorColumn(vres.errors), errors: vres.errors };
-        }
-        return { ok: true, corrected: vres.corrected, warned: vres.warned, warnings: vres.warnings, payload: newRow };
+      prepareRow(srcRow, draft = importDraft(st)) {
+        return prepareImportRow(draft, srcRow, fields, convertValue);
       },
       /** Commit prepared rows: assign contiguous ids and append them. */
       commit(prepared) {
         const buildRowRecord = _rb('buildRowRecord');
         const syncCounterpartAssociation = _rb('syncCounterpartAssociation');
-        let nextId = st.relation.items.reduce((max, row) => {
-          if (idColIdx < 0) return max;
-          const val = parseInt(row[idColIdx]);
-          return isNaN(val) ? max : Math.max(max, val);
-        }, 0) + 1;
+        assignImportIds(st, idColIdx, prepared.map(p => p.payload));
         let corrected = 0;
         let warned = 0;
         const records = [];
         const sampleWarnings = [];
         prepared.forEach(p => {
           const newRow = p.payload;
-          if (idColIdx >= 0) newRow[idColIdx] = String(nextId++);
           // Turn picked/typed counterpart ids on association columns into proper
           // association relation objects, then sync the counterpart side.
           const assocMeta = resolveImportAssociationCells(st, newRow);
@@ -2213,8 +2206,13 @@ export function showImportDialog(st) {
   }
 
   confirmBtn.addEventListener('click', () => {
-    if (!currentTable) return;
-
+    if (!currentTable || confirmBtn.disabled) return;
+    if (!destinationValid()) return _rb('showToast')(t('relation.output.changed'), 'warning');
+    if (mappingValues().some((v,i) => v !== reviewedMapping[i]) ||
+        reviewedItems.length !== destination.items.length || reviewedItems.some((row,i) => row !== destination.items[i])) {
+      showPreview(currentTable);
+      return _rb('showToast')(t('relation.output.changed'), 'warning');
+    }
     const flow = (_rb('isVirtualRelation') && _rb('isVirtualRelation')(st.relation))
       ? buildJoinFlow()
       : buildRegularFlow();

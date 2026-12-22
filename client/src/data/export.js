@@ -1,3 +1,4 @@
+import { resolveOutputScopes, captureOutput, outputLabels } from '../views/selection-scope.js';
 // ─── Export to File ─────────────────────────────────────────────────────
 
 import { resolveDerivedCell, isDerivedColumn } from '../core/derived.js';
@@ -34,35 +35,11 @@ function getUserLocale() {
 }
 
 
-/**
- * Retrieves the items (rows) to export based on the specified scope.
- * Supports three scopes: 'all' (every row), 'checked' (user-selected rows via checkboxes),
- * and 'selected' (the single currently highlighted row).
- *
- * Also extracts column names and column kinds (attribute types) from the relation definition.
- *
- * @param {Object} st - The relation state object containing `relation.columns` and `relation.items`.
- * @param {string} scope - One of 'all', 'checked', or 'selected'.
- * @returns {{ items: Array<Array>, columnNames: string[], columnKinds: Array }} The filtered rows, column names, and column kinds.
- *
- * @issue `columnKinds` uses `Object.values(st.relation.columns)` which returns the full column
- *        config objects, not just the kind strings. Downstream consumers (e.g., `exportToSQL`)
- *        compare these with `=== 'int'`, which works only if columns are stored as plain kind strings.
- *        If columns are objects with a `.kind` property, this would silently produce wrong type mappings.
- */
-export function getExportItems(st, scope) {
+export function getExportItems(st, scope, scopes = resolveOutputScopes(st)) {
   const columnNames = Object.keys(st.relation.columns);
   const columnValues = Object.values(st.relation.columns);
   const columnKinds = columnValues.map((colValue, ci) => resolveExportColumnKind(st, ci, colValue));
-  let indices = [];
-  if (scope === 'all') {
-    indices = st.relation.items.map((_, i) => i);
-  } else if (scope === 'checked') {
-    indices = [..._rb('getSelectedRows')(st)].sort((a, b) => a - b);
-  } else if (scope === 'selected') {
-    const idx = _rb('getHighlightedRow')(st);
-    if (idx >= 0 && idx < st.relation.items.length) indices = [idx];
-  }
+  const indices = scopes[scope] ?? [];
   const items = indices.map(i => materializeRow(st, i, columnNames.length));
   return { items, columnNames, columnKinds };
 }
@@ -145,7 +122,7 @@ function materializeRow(st, srcIdx, columnCount) {
 export function exportToCSV(items, columnNames) {
   const escape = v => {
     const s = v == null ? '' : String(v);
-    if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes(';')) {
+    if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r') || s.includes(';')) {
       return '"' + s.replace(/"/g, '""') + '"';
     }
     return s;
@@ -153,6 +130,7 @@ export function exportToCSV(items, columnNames) {
   const header = columnNames.map(escape).join(';');
   const rows = items.map(row => row.map((cell, i) => {
     if (cell && typeof cell === 'object' && cell.pot === 'relation') return escape('[Relation]');
+    if (cell && typeof cell === 'object' && 'value' in cell) return escape(cell.input || cell.value);
     return escape(cell);
   }).join(';'));
   return header + '\n' + rows.join('\n');
@@ -600,7 +578,7 @@ export function openInNewTab(content, mimeType) {
 
 /**
  * Renders and displays the full export dialog UI.
- * Provides scope selection (all/checked/selected), format selection (CSV, TSV, Excel, XML, HTML,
+ * Provides scope selection (all/results/checked/selected), format selection (CSV, TSV, Excel, XML, HTML,
  * PDF, SQL, Cassandra CQL, Firebase JSON, InfluxDB, DBUnit), template support (fetched from
  * server via `/api/export/templates`), and action selection (download or open in new tab).
  *
@@ -624,9 +602,8 @@ export function openInNewTab(content, mimeType) {
  * @issue No keyboard accessibility — Escape key does not close the dialog, no focus trapping.
  */
 export function showExportDialog(st) {
-  const hasChecked = _rb('getSelectedRows')(st).size > 0;
-  const hasHighlighted = _rb('getHighlightedRow')(st) !== null && _rb('getHighlightedRow')(st) >= 0;
-  const totalItems = st.relation.items.length;
+  const snapshot = captureOutput(st);
+  const labels = outputLabels(t);
   const relationName = st.relation.name || 'relation';
 
   const overlay = document.createElement('div');
@@ -645,9 +622,8 @@ export function showExportDialog(st) {
       <div class="export-section">
         <label class="export-label">${t('relation.export.scope')}</label>
         <div class="export-radios">
-          <label><input type="radio" name="export-scope" value="all" checked> ${t('relation.export.scope_all')} (${totalItems})</label>
-          ${hasChecked ? `<label><input type="radio" name="export-scope" value="checked"> ${t('relation.export.scope_checked')} (${_rb('getSelectedRows')(st).size})</label>` : ''}
-          ${hasHighlighted ? `<label><input type="radio" name="export-scope" value="selected"> ${t('relation.export.scope_selected_row')}</label>` : ''}
+          ${Object.entries(snapshot.scopes).map(([key, indices]) => `
+            <label><input type="radio" name="export-scope" value="${key}" ${key === 'all' ? 'checked' : ''} ${indices.length ? '' : 'disabled'}> ${labels[key]} (${indices.length})</label>`).join('')}
         </div>
       </div>
       <div class="export-section">
@@ -722,13 +698,18 @@ export function showExportDialog(st) {
   formatRadios.forEach(r => r.addEventListener('change', () => loadTemplates(r.value)));
   loadTemplates('csv');
 
+  dialog.querySelector('.export-confirm').disabled = !snapshot.scopes.all.length;
   dialog.querySelector('.export-confirm').addEventListener('click', async () => {
     const scope = dialog.querySelector('input[name="export-scope"]:checked').value;
     const format = dialog.querySelector('input[name="export-format"]:checked').value;
     const actionType = dialog.querySelector('input[name="export-action"]:checked').value;
     const templatePath = templateSelect.value;
 
-    const { items, columnNames, columnKinds } = getExportItems(st, scope);
+    if (!snapshot.valid(snapshot.scopes[scope])) {
+      _rb('showToast')(t('relation.output.changed'), 'warning');
+      return;
+    }
+    const { items, columnNames, columnKinds } = getExportItems(st, scope, snapshot.scopes);
 
     if (items.length === 0) {
       _rb('showToast')(t('relation.toast.no_records_export'), 'warning');

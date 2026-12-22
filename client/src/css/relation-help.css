@@ -1075,8 +1075,8 @@
 }
 
 .import-preview-table th {
-  background: var(--bg-primary, var(--background));
-  color: var(--text-secondary, var(--text-muted));
+  background: var(--surface-raised, var(--background));
+  color: var(--foreground);
   padding: 5px 8px;
   text-align: left;
   border-bottom: 1px solid var(--border);
@@ -1087,7 +1087,7 @@
 .import-preview-table td {
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border-color, var(--slate-800));
-  color: var(--text-primary, var(--text-primary));
+  color: var(--foreground);
 }
 
 .import-mapping-row {
@@ -1100,12 +1100,12 @@
 
 .import-mapping-src {
   min-width: 120px;
-  color: var(--text-primary, var(--text-primary));
+  color: var(--foreground);
   font-weight: 500;
 }
 
 .import-mapping-arrow {
-  color: var(--text-secondary, var(--text-muted));
+  color: var(--foreground);
 }
 
 .import-mapping-dest {
@@ -1113,14 +1113,14 @@
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
-  background: var(--bg-primary, var(--background));
-  color: var(--text-primary, var(--text-primary));
+  background: var(--surface-raised, var(--background));
+  color: var(--foreground);
   font-size: var(--text-sm);
 }
 
 .import-mapping-convert {
   font-size: var(--text-xs);
-  color: var(--primary-400);
+  color: var(--text-secondary);
   min-width: 60px;
 }
 
@@ -1130,8 +1130,8 @@
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg-primary, var(--background));
-  color: var(--text-primary, var(--text-primary));
+  background: var(--surface-raised, var(--background));
+  color: var(--foreground);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   resize: vertical;

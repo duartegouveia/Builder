@@ -37,7 +37,7 @@ import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRow
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isDerivedAtt, resolveDerivedCell, clearDerivedCache } from '../core/derived.js';
 import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from '../core/audit.js';
-import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, getNextAssociationId } from '../core/associations.js';
+import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, getNextAssociationId, getAssociationEntity, getAssociationForeignKey } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices, describeVirtualJoinKeyEdit } from '../core/virtual-relations.js';
 import { getNumberConfig, normalizeNumberStr, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn, validateUniqueInRelation, validateCandidateKeys } from '../core/validation.js';
@@ -61,7 +61,8 @@ import {
   initDatapotViewPanels
 } from './datapot-panel.js';
 import { mountDatapotTimeline, hasTimelineData } from './datapot-timeline.js';
-import { initConditionalRules, applyConditionalVisibility } from '../core/conditional.js';
+import { captureOutput, outputLabels } from '../views/selection-scope.js';
+import { initConditionalRules, applyConditionalVisibility, isFieldHidden } from '../core/conditional.js';
 
 /**
  * Injects the shared DataPot panel + per-attribute carets into a freshly
@@ -5725,20 +5726,15 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
 
 /**
  * @function showRowPaperFormDialog
- * @description Opens a paper form dialog — a printable A4-formatted blank form with field labels and
- * empty input placeholders. Supports radio/select options as radio groups, boolean as checkbox,
- * textarea as large boxes, and other types as line placeholders. Print button opens a new window
- * with print-optimized CSS.
- * Issue: Does not use `generateRowFormattedContent` — renders its own simplified layout. Does not
- * respect visibility flags or group attributes.
+ * @description Previews configured record sheets or a blank form before printing.
  * @param {Object} st - Relation state object
- * @param {number} rowIdx - Row index (used for context but form is blank)
+ * @param {number|null} rowIdx - Originating row, or null when no record is active.
  */
 export function showRowPaperFormDialog(st, rowIdx) {
   closeAllMenus();
 
   const title = t('relation.dialog.paper_form');
-  const footerButtons = `<button class="btn btn-primary print-form">${t('relation.dialog.print')}</button>`;
+  const footerButtons = `<button class="btn btn-primary print-form" disabled>${t('relation.dialog.print')}</button>`;
 
   const rel = st.relation || {};
   const lang = window.currentLang || 'pt';
@@ -5751,12 +5747,35 @@ export function showRowPaperFormDialog(st, rowIdx) {
 
   showContentBasedOnMode(st, (container) => {
     container.innerHTML =
+      `<label>${t('relation.export.scope')} <select class="paper-scope"></select></label>
+       <output class="paper-count" style="margin-inline:12px"></output>` +
       '<div class="paper-form-config" data-testid="paper-form-config"></div>' +
       '<div class="paper-form-pages" data-testid="paper-form-pages"></div>';
 
     const configEl = container.querySelector('.paper-form-config');
     const pagesEl = container.querySelector('.paper-form-pages');
 
+    const snapshot = captureOutput(st, rowIdx);
+    const scope = container.querySelector('.paper-scope');
+    const labels = outputLabels(t);
+    for (const [key, indices] of Object.entries(snapshot.scopes)) {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = `${labels[key]} (${indices.length})`;
+      option.disabled = !indices.length;
+      scope.appendChild(option);
+    }
+    const blank = document.createElement('option');
+    blank.value = 'blank';
+    blank.textContent = t('relation.output.blank');
+    scope.appendChild(blank);
+    scope.value = snapshot.scopes.selected.length ? 'selected' : 'blank';
+    const print = container.parentElement.querySelector('.print-form');
+    pagesEl.paper = { scope, snapshot, print, count: container.querySelector('.paper-count') };
+    scope.addEventListener('change', () => {
+      renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
+      renderPaperFormPages(st, pagesEl, relationTitle);
+    });
     renderPaperFormConfig(st, configEl, pagesEl, relationTitle);
     renderPaperFormPages(st, pagesEl, relationTitle);
 
@@ -5765,7 +5784,7 @@ export function showRowPaperFormDialog(st, rowIdx) {
       if (footer) {
         footer.querySelector('.print-form')?.addEventListener('click', () => {
           const printContent = container.querySelector('.paper-form-pages');
-          if (!printContent) return;
+          if (!printContent || print.disabled) return;
           const printWindow = window.open('', '_blank');
           printWindow.document.write(`
             <html>
@@ -5876,11 +5895,11 @@ function isPaperFormContainerMember(st, colIdx) {
  * @param {Object} st - Relation state object
  * @returns {number[]} Column indices
  */
-export function getPaperFormCandidates(st) {
+export function getPaperFormCandidates(st, mode = 'new') {
   const out = [];
   st.columnNames.forEach((name, colIdx) => {
     if (st.columnTypes[colIdx] === 'id') return;
-    if (!isAttVisibleInOperation(st, colIdx, 'new')) return;
+    if (!isAttVisibleInOperation(st, colIdx, mode)) return;
     if (isPaperFormContainerMember(st, colIdx)) return;
     out.push(colIdx);
   });
@@ -5897,8 +5916,8 @@ export function getPaperFormCandidates(st) {
  * @param {Object} st - Relation state object
  * @returns {number[]} Ordered, included column indices
  */
-export function getPaperFormFieldOrder(st) {
-  const candidates = getPaperFormCandidates(st);
+export function getPaperFormFieldOrder(st, mode = 'new') {
+  const candidates = getPaperFormCandidates(st, mode);
   const cfg = st.rel_options && st.rel_options.paper_form;
   if (cfg && Array.isArray(cfg.fields)) {
     const byName = {};
@@ -5926,8 +5945,9 @@ export function getPaperFormFieldOrder(st) {
  * @param {string} relationTitle - Title shown at the top of the form
  */
 export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
-  const candidates = getPaperFormCandidates(st);
-  const includedOrder = getPaperFormFieldOrder(st);
+  const mode = pagesEl?.paper && pagesEl.paper.scope.value !== 'blank' ? 'view' : 'new';
+  const candidates = getPaperFormCandidates(st, mode);
+  const includedOrder = getPaperFormFieldOrder(st, mode);
   const includedSet = new Set(includedOrder);
   const ordered = includedOrder.slice();
   candidates.forEach(ci => { if (!includedSet.has(ci)) ordered.push(ci); });
@@ -5956,7 +5976,7 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     html += `<button type="button" class="pf-down" data-col="${ci}" data-testid="button-paper-down-${ci}" ${(!included || isLast) ? 'disabled' : ''} title="${escapeHtml(t('relation.paper_form.move_down'))}">▼</button>`;
     html += `</span></div>`;
     if (containerKind) {
-      const nested = collectPaperFormNestedFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]));
+      const nested = collectPaperFormNestedFields(st, ci, containerKind, 1, new Set([st.columnNames[ci]]), false, mode);
       nested.forEach(n => {
         const nLabel = getAttFullName(st, n.idx) || st.columnNames[n.idx];
         const nName = st.columnNames[n.idx];
@@ -5984,7 +6004,7 @@ export function renderPaperFormConfig(st, configEl, pagesEl, relationTitle) {
     });
   }
 
-  const currentFieldNames = () => getPaperFormFieldOrder(st).map(i => st.columnNames[i]);
+  const currentFieldNames = () => getPaperFormFieldOrder(st, mode).map(i => st.columnNames[i]);
   const persist = (fields) => {
     if (!st.rel_options.paper_form) st.rel_options.paper_form = {};
     st.rel_options.paper_form.fields = fields;
@@ -6207,7 +6227,7 @@ export function collectPaperFormNestedSubTableFields(st, colIdx, kind, depth, vi
  * @param {boolean} [ancestorExcluded] - Whether an enclosing nested container is excluded from printing
  * @returns {Array<{idx: number, meta: Object|null, depth: number, isContainer: boolean, kind: string|null, ancestorExcluded: boolean}>} Nested nodes
  */
-export function collectPaperFormNestedFields(st, colIdx, kind, depth, visited, ancestorExcluded) {
+export function collectPaperFormNestedFields(st, colIdx, kind, depth, visited, ancestorExcluded, mode = 'new') {
   visited = visited || new Set();
   const out = [];
   const memberNames = getPaperFormContainerMemberNames(st, colIdx, kind);
@@ -6215,14 +6235,14 @@ export function collectPaperFormNestedFields(st, colIdx, kind, depth, visited, a
     const mIdx = st.columnNames.indexOf(mName);
     if (mIdx === -1) return;
     if (st.columnTypes[mIdx] === 'id') return;
-    if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    if (!isAttVisibleInOperation(st, mIdx, mode)) return;
     const mKind = getPaperFormContainerKind(st, mIdx);
     if (mKind) {
       if (visited.has(mName)) return;
       visited.add(mName);
       out.push({ idx: mIdx, meta: null, depth, isContainer: true, kind: mKind, ancestorExcluded: !!ancestorExcluded });
       const mExcluded = isPaperFormFieldExcluded(st, mName);
-      out.push(...collectPaperFormNestedFields(st, mIdx, mKind, depth + 1, visited, !!ancestorExcluded || mExcluded));
+      out.push(...collectPaperFormNestedFields(st, mIdx, mKind, depth + 1, visited, !!ancestorExcluded || mExcluded, mode));
     } else {
       out.push({ idx: mIdx, meta: getPaperFormSubTableMeta(st, mIdx), depth, isContainer: false, kind: null, ancestorExcluded: !!ancestorExcluded });
     }
@@ -6239,12 +6259,30 @@ export function collectPaperFormNestedFields(st, colIdx, kind, depth, visited, a
  * @param {Set} [visited] - Cycle-detection set of visited container column names
  * @returns {string} Block HTML (may be empty)
  */
-function buildPaperFormBlockHtml(st, colIdx, visited) {
+function buildPaperFormBlockHtml(st, colIdx, visited, index) {
+  const row = st.relation?.items?.[index];
+  if (row && (!isAttVisibleInOperation(st, colIdx, 'view') ||
+      isFieldHidden(st, colIdx, ci => row[ci]))) return '';
   if (st.columnTypes[colIdx] === 'id') return '';
   const kind = getPaperFormContainerKind(st, colIdx);
-  if (kind) return buildPaperFormSectionHtml(st, colIdx, kind, visited);
+  if (kind) return buildPaperFormSectionHtml(st, colIdx, kind, visited, index);
   const type = st.columnTypes[colIdx];
   const labelText = (typeof getAttFullName === 'function') ? getAttFullName(st, colIdx) : st.columnNames[colIdx];
+  if (row) {
+    const resolved = isDerivedField(st, colIdx) || type === 'lookup' ? resolveDerivedCell(st, index, colIdx) : null;
+    const value = resolved ? resolved.value : row[colIdx];
+    const kind = resolved?.type || type;
+    let display;
+    if (Array.isArray(value?.items)) {
+      const refs = value.items.map(item => [getAssociationEntity(item, value), getAssociationForeignKey(item, value)].filter(v => v != null).join(' / '));
+      display = escapeHtml(refs.join('\n'));
+    } else if (['boolean','select','radio','number','password','date','i18n'].includes(kind)) {
+      display = formatValueForViewDisplay(value, kind, st, colIdx);
+    } else {
+      display = escapeHtml(String(value ?? ''));
+    }
+    return `<div class="paper-form-field"><label class="paper-form-label">${escapeHtml(labelText)}</label><div style="white-space:pre-wrap;overflow-wrap:anywhere">${display}</div></div>`;
+  }
   return buildPaperFormFieldHtml(st, colIdx, type, labelText);
 }
 
@@ -6260,7 +6298,7 @@ function buildPaperFormBlockHtml(st, colIdx, visited) {
  * @param {Set} [visited] - Cycle-detection set of visited container column names
  * @returns {string} Section HTML
  */
-export function buildPaperFormSectionHtml(st, colIdx, kind, visited) {
+export function buildPaperFormSectionHtml(st, colIdx, kind, visited, index) {
   visited = visited || new Set();
   const colName = st.columnNames[colIdx];
   if (visited.has(colName)) return '';
@@ -6273,9 +6311,9 @@ export function buildPaperFormSectionHtml(st, colIdx, kind, visited) {
     const mIdx = st.columnNames.indexOf(mName);
     if (mIdx === -1) return;
     if (st.columnTypes[mIdx] === 'id') return;
-    if (!isAttVisibleInOperation(st, mIdx, 'new')) return;
+    if (!isAttVisibleInOperation(st, mIdx, index === undefined ? 'new' : 'view')) return;
     if (isPaperFormFieldExcluded(st, mName)) return;
-    const memberHtml = buildPaperFormBlockHtml(st, mIdx, visited);
+    const memberHtml = buildPaperFormBlockHtml(st, mIdx, visited, index);
     if (memberHtml) innerBlocks.push(memberHtml);
   });
 
@@ -6300,23 +6338,41 @@ export function buildPaperFormSectionHtml(st, colIdx, kind, visited) {
  * @param {string} relationTitle - Title shown at the top of the form
  */
 function renderPaperFormPages(st, pagesEl, relationTitle) {
-  const blocks = [];
-  if (relationTitle && relationTitle.trim()) {
-    blocks.push(`<h1 class="paper-form-title">${escapeHtml(relationTitle)}</h1>`);
+  const paper = pagesEl.paper;
+  const indices = paper?.snapshot.scopes[paper.scope.value] ?? [undefined];
+  const version = pagesEl.version = (pagesEl.version || 0) + 1;
+  const records = paper?.scope.value === 'blank' ? 0 : indices.length;
+  if (paper) {
+    paper.print.disabled = true;
+    paper.count.textContent = '…';
+    if (!indices.length || (records && !paper.snapshot.valid(indices))) {
+      pagesEl.replaceChildren();
+      paper.count.textContent = t('relation.output.changed');
+      return;
+    }
   }
-  const order = getPaperFormFieldOrder(st);
-  order.forEach(colIdx => {
-    const blockHtml = buildPaperFormBlockHtml(st, colIdx);
-    if (blockHtml) blocks.push(blockHtml);
+  const order = getPaperFormFieldOrder(st, paper && records ? 'view' : 'new');
+  const idCol = st.columnTypes.indexOf('id');
+  pagesEl.innerHTML = indices.map(index => {
+    const id = paper?.snapshot.ids[index];
+    const showId = id != null && isAttVisibleInOperation(st, idCol, 'view') &&
+      !isFieldHidden(st, idCol, ci => st.relation.items[index][ci]);
+    const title = relationTitle + (showId ? ` · ID ${id}` : '');
+    const blocks = order.map(ci => buildPaperFormBlockHtml(st, ci, undefined, index)).join('');
+    return `<div class="paper-form-content">${title ? `<h1 class="paper-form-title">${escapeHtml(title)}</h1>` : ''}${blocks || `<div class="paper-form-empty">${escapeHtml(t('relation.paper_form.no_fields'))}</div>`}</div>`;
+  }).join('');
+  requestAnimationFrame(() => {
+    if (pagesEl.version !== version) return;
+    pagesEl.querySelectorAll('.paper-form-content').forEach(paginatePaperForm);
+    if (paper) {
+      const pages = Array.from(pagesEl.querySelectorAll('.paper-form-page')).reduce((count, page) => {
+        // Oversize sections flow onto continuation sheets without a new page wrapper.
+        return count + Math.max(1, Math.ceil((page.scrollHeight - 1) / (297 * 3.7795275591)));
+      }, 0);
+      paper.count.textContent = `${t('relation.output.records')}: ${records} · ${t('relation.output.pages')}: ${pages}`;
+      paper.print.disabled = !pages;
+    }
   });
-
-  if (blocks.length === 0) {
-    pagesEl.innerHTML = `<div class="paper-form-page"><div class="paper-form-empty">${escapeHtml(t('relation.paper_form.no_fields'))}</div></div>`;
-    return;
-  }
-
-  pagesEl.innerHTML = `<div class="paper-form-content">${blocks.join('')}</div>`;
-  requestAnimationFrame(() => paginatePaperForm(pagesEl));
 }
 
 /**
@@ -6326,10 +6382,9 @@ function renderPaperFormPages(st, pagesEl, relationTitle) {
  * to overflow its page (the browser breaks it across physical sheets when printing); the next block
  * then continues on the same page right after the overflow instead of being forced onto a brand-new
  * sheet, so the partially-filled final sheet of a tall section is not left mostly blank.
- * @param {HTMLElement} pagesEl - Container holding a single `.paper-form-content` block flow
+ * @param {HTMLElement} content - Single `.paper-form-content` block flow
  */
-function paginatePaperForm(pagesEl) {
-  const content = pagesEl.querySelector('.paper-form-content');
+function paginatePaperForm(content) {
   if (!content) return;
   const blocks = Array.from(content.children);
   if (blocks.length === 0) return;
@@ -6371,8 +6426,7 @@ function paginatePaperForm(pagesEl) {
     page.appendChild(block);
   });
 
-  pagesEl.innerHTML = '';
-  pagesEl.appendChild(frag);
+  content.replaceWith(frag);
 }
 
 /**

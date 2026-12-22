@@ -3,26 +3,8 @@ name: Import has two parallel code paths
 description: Why import behavior changes must be made in two places — pure functions and the dialog flow.
 ---
 
-# Import has two parallel validation/aggregation paths
+Import preparation must stay shared between the direct API, the mapping preview and the editable review. Keep tests for both direct and dialog commits.
 
-`client/src/data/import.js` validates and aggregates imported rows in **two
-independent places** that do not call each other:
+**Why:** validation applies corrections in place; preparing from raw data twice can change what was reviewed. Aggregation, user notices, and committing are still separate in the two paths.
 
-1. **Pure, dependency-injected functions** — `importRowsIntoRelation`,
-   `processJoinRow`, `importRowsIntoJoin`. These are exercised by
-   `tests/import-validation.test.js` (no DOM).
-2. **The interactive dialog flow** — `buildRegularFlow()` / `buildJoinFlow()`
-   each define their own `prepareRow` + `commit`, driven by `runImportFlow` /
-   `finalizeImport` / `showImportReview` (pre-commit review UI). This is the path
-   the real UI actually uses; the pure functions above are essentially a
-   parallel, test-covered implementation.
-
-**Why it matters:** any change to import counting/reporting (corrections,
-warnings, rejections) must be applied to *both* paths or the tests pass while the
-real UI diverges. `validateImportedRow` is the one shared building block both
-paths call, so add new severity buckets there first, then thread the new field
-through both the pure aggregators and the flow `prepareRow`/`commit`/`reportSummary`.
-
-**How to apply:** when editing import severity reporting, grep for the field name
-across the whole file and confirm it appears in both `importRowsInto*` and the
-`build*Flow` closures.
+**How to apply:** exercise real CSV uploads in dialog tests as well as direct helpers. Use a private candidate for validation and never run association sync or virtual write-back in preview.

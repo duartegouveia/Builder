@@ -1195,39 +1195,6 @@ setRowOpsDeps({
   saveIsAEditPanel: saveIsAEditPanel
 });
 
-/**
- * Converts a raw string value to the appropriate JavaScript type for a given column kind.
- * Handles int, float, range, number (via parseNumberInput), and boolean conversions.
- * Boolean parsing accepts multilingual affirmatives (true/1/sim/yes) and negatives.
- * @param {*} val - The raw value to convert
- * @param {string} targetKind - Target column kind ('int', 'float', 'boolean', etc.)
- * @returns {number|boolean|string|object} The converted value
- */
-function convertValue(val, targetKind) {
-  if (val == null || val === '') return '';
-  const str = String(val).trim();
-  if (targetKind === 'int') {
-    const n = parseInt(str.replace(/[^\d\-]/g, ''));
-    return isNaN(n) ? str : n;
-  }
-  if (targetKind === 'float' || targetKind === 'range') {
-    const cleaned = str.replace(/,/g, '.');
-    const n = parseFloat(cleaned);
-    return isNaN(n) ? str : n;
-  }
-  if (targetKind === 'number') {
-    return parseNumberInput(str, DEFAULT_NUMBER_CONFIG);
-  }
-  if (targetKind === 'boolean') {
-    const lower = str.toLowerCase();
-    if (['true', '1', 'sim', 'yes', 'v'].includes(lower)) return true;
-    if (['false', '0', 'não', 'nao', 'no', 'f'].includes(lower)) return false;
-    return str;
-  }
-  return str;
-}
-
-
 window.showToast = showToast;
 
 /**
@@ -2148,9 +2115,9 @@ window._rb = {
   getAttProp,
   getSelectedRows,
   getHighlightedRow,
+  getSortedIndices,
   showToast,
   buildRowRecord,
-  convertValue,
   logOperation,
   renderTable,
   checkCalendarConsistency,
