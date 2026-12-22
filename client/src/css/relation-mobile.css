@@ -16,7 +16,8 @@
     position: absolute;
     left: 0;
     top: 100%;
-    min-width: auto;
+    min-width: 180px;
+    width: max-content;
     max-width: calc(100vw - 16px);
     margin-top: 0;
   }
