@@ -838,6 +838,322 @@ export function scrollFirstErrorIntoView(container) {
   }
 }
 
+/**
+ * Deeply clones an editable row or cell value, preserving browser-native immutable
+ * payloads (Blob, File, DOM Nodes) by reference and handling circular references.
+ */
+export function cloneEditValue(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (value instanceof Date) return new Date(value.getTime());
+  if (value instanceof Map) {
+    const copy = new Map();
+    seen.set(value, copy);
+    value.forEach((v, k) => copy.set(cloneEditValue(k, seen), cloneEditValue(v, seen)));
+    return copy;
+  }
+  if (value instanceof Set) {
+    const copy = new Set();
+    seen.set(value, copy);
+    value.forEach((v) => copy.add(cloneEditValue(v, seen)));
+    return copy;
+  }
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+  if (typeof Blob !== 'undefined' && value instanceof Blob) return value;
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return value.slice ? value.slice() : value;
+  if (typeof Node !== 'undefined' && value instanceof Node) return value;
+  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
+  seen.set(value, copy);
+  Object.keys(value).forEach((key) => { copy[key] = cloneEditValue(value[key], seen); });
+  return copy;
+}
+
+function isRelationObjectLike(v) {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v) && v.columns && Array.isArray(v.items));
+}
+
+/**
+ * Deep structural equality for dirty-checking editable rows and sub-relations.
+ * For sub-relation objects, compares user-visible data (name, columns, items, options)
+ * while ignoring ephemeral runtime metadata added on mount (uiState, empty log/template_items).
+ */
+export function editValuesEqual(a, b, seen = new WeakMap()) {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (a instanceof Date || b instanceof Date) return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const paired = seen.get(a);
+  if (paired === b) return true;
+  if (paired) return false;
+  seen.set(a, b);
+  if (isRelationObjectLike(a) && isRelationObjectLike(b)) {
+    return editValuesEqual(a.name ?? null, b.name ?? null, seen) &&
+      editValuesEqual(a.columns, b.columns, seen) &&
+      editValuesEqual(a.items, b.items, seen) &&
+      editValuesEqual(a.options || {}, b.options || {}, seen);
+  }
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return aKeys.length === bKeys.length &&
+    aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && editValuesEqual(a[key], b[key], seen));
+}
+
+/**
+ * Unregisters and cleans up all nested relation instances mounted inside `rootContainer`.
+ * Prevents memory/registry leaks when re-rendering panels, paginating, discarding, or closing dialogs.
+ */
+export function cleanupNestedRelationInstances(rootContainer) {
+  if (!rootContainer) return;
+  const uids = new Set();
+  if (rootContainer.dataset?.relationUid) uids.add(rootContainer.dataset.relationUid);
+  if (rootContainer._relationInstance?.uid) uids.add(rootContainer._relationInstance.uid);
+  if (typeof rootContainer.querySelectorAll === 'function') {
+    rootContainer.querySelectorAll('[data-relation-uid], .relation-instance, .row-field-relation-container').forEach((node) => {
+      if (node.dataset?.relationUid) uids.add(node.dataset.relationUid);
+      if (node._relationInstance?.uid) uids.add(node._relationInstance.uid);
+      if (node._relationEditorEntry?.instanceState?.uid) uids.add(node._relationEditorEntry.instanceState.uid);
+      delete node._relationInstance;
+      delete node._relationEditorEntry;
+    });
+  }
+  if (relationInstances && typeof relationInstances.forEach === 'function') {
+    relationInstances.forEach((inst, uid) => {
+      if (inst?.container && (inst.container === rootContainer || rootContainer.contains?.(inst.container))) {
+        uids.add(uid);
+      }
+    });
+  }
+  uids.forEach((uid) => {
+    relationInstances.delete(uid);
+    unregisterRelation(uid);
+  });
+}
+
+function parseNestedInlineCellInput(inst, input, colIdx) {
+  const type = inst.columnTypes?.[colIdx] || 'string';
+  const att = inst.columnAtts?.[colIdx] || null;
+  if (type === 'boolean') {
+    if (input.indeterminate) return { value: null };
+    return { value: !!input.checked };
+  }
+  if (type === 'int') {
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') return { value: null };
+    const normalized = normalizeNumberStr(raw);
+    const num = normalized === null ? NaN : Number(normalized);
+    if (!Number.isFinite(num)) return { error: formatValidationError('value_parse_error', getNumberConfig(att)), rawValue: raw };
+    if (!Number.isInteger(num)) return { error: formatValidationError('value_not_integer', getNumberConfig(att)), rawValue: raw };
+    return { value: num };
+  }
+  if (type === 'float' || type === 'range') {
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') return { value: null };
+    const normalized = normalizeNumberStr(raw);
+    const num = normalized === null ? NaN : Number(normalized);
+    if (!Number.isFinite(num)) return { error: formatValidationError('value_parse_error', getNumberConfig(att)), rawValue: raw };
+    return { value: num };
+  }
+  if (type === 'number') {
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') return { value: null };
+    const cfg = getNumberConfig(att);
+    const parsed = parseNumberInput(raw, cfg);
+    if (!parsed || parsed.value === null) {
+      return { error: formatValidationError('value_parse_error', cfg), rawValue: raw };
+    }
+    return { value: parsed };
+  }
+  if (type === 'datetime') {
+    return { value: String(input.value ?? '').replace('T', ' ') };
+  }
+  if (type === 'select' || type === 'radio') {
+    return { value: input.value || null };
+  }
+  return { value: input.value };
+}
+
+/**
+ * Finalizes any active in-focus editor inside `rootContainer` and flushes all inline table inputs
+ * of mounted nested relation editors into their `instanceState.relation.items`.
+ * Returns a Map keyed by `${parentRowKey ?? ''}::${colName}` (or `colName`) containing arrays of
+ * inline parse error descriptors `{ subRowIdx, subColIdx, message, input }`.
+ */
+export function flushActiveEditors(rootContainer, relationEditors = null) {
+  const parseErrorsByEditor = new Map();
+  if (!rootContainer) return parseErrorsByEditor;
+
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  if (activeEl && activeEl !== document.body && rootContainer.contains?.(activeEl)) {
+    if (activeEl.matches?.('input, textarea, select')) {
+      try {
+        activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (_) {}
+      try {
+        if (typeof activeEl.blur === 'function') activeEl.blur();
+      } catch (_) {}
+    }
+  }
+
+  const editors = [];
+  if (relationEditors && typeof relationEditors.forEach === 'function') {
+    relationEditors.forEach((entry, key) => {
+      if (entry) editors.push({ key, entry });
+    });
+  } else if (typeof rootContainer.querySelectorAll === 'function') {
+    rootContainer.querySelectorAll('.row-field-relation-container').forEach((relEl) => {
+      const entry = relEl._relationEditorEntry || (relEl._relationInstance ? {
+        colIdx: Number.parseInt(relEl.dataset.col, 10),
+        colName: relEl.dataset.colName || '',
+        parentRowKey: relEl.dataset.parentRowKey || null,
+        container: relEl,
+        instanceState: relEl._relationInstance,
+      } : null);
+      if (entry) {
+        const key = entry.parentRowKey != null ? `${entry.parentRowKey}::${entry.colName}` : entry.colName;
+        editors.push({ key, entry });
+      }
+    });
+  }
+
+  editors.forEach(({ key, entry }) => {
+    const inst = entry.instanceState || entry.container?._relationInstance;
+    if (!inst || !inst.relation || !Array.isArray(inst.relation.items)) return;
+    const host = entry.container || inst.container;
+    if (!host || typeof host.querySelectorAll !== 'function') return;
+    const editorErrors = [];
+    host.querySelectorAll('.relation-input, .relation-textarea, .relation-select').forEach((input) => {
+      const rIdx = Number.parseInt(input.dataset.row, 10);
+      const cIdx = Number.parseInt(input.dataset.col, 10);
+      if (!Number.isInteger(rIdx) || !Number.isInteger(cIdx)) return;
+      if (!inst.relation.items[rIdx]) return;
+      const parsed = parseNestedInlineCellInput(inst, input, cIdx);
+      if (parsed.error) {
+        editorErrors.push({ subRowIdx: rIdx, subColIdx: cIdx, message: parsed.error, input });
+      } else {
+        inst.relation.items[rIdx][cIdx] = parsed.value;
+      }
+    });
+    if (editorErrors.length > 0) {
+      parseErrorsByEditor.set(key, editorErrors);
+    }
+  });
+
+  return parseErrorsByEditor;
+}
+
+function resolveSubRelationColumns(columns) {
+  if (_deps.resolveAttColumns) return _deps.resolveAttColumns(columns || {});
+  const names = Object.keys(columns || {});
+  const types = names.map((name) => {
+    const col = columns[name];
+    if (typeof col === 'string') return col;
+    if (col && Array.isArray(col.attribute_kind)) return col.attribute_kind[0] || 'string';
+    return (col && (col.attribute_kind || col.type)) || 'string';
+  });
+  const atts = names.map((name) => (typeof columns[name] === 'object' ? columns[name] : null));
+  return { names, types, atts };
+}
+
+/**
+ * Validates every row of a nested sub-relation (and merges any inline parse errors).
+ * Returns an array of `{ subRowIdx, subColIdx, message }` error descriptors.
+ */
+export function validateSubRelationData(subRel, { parseErrors = [] } = {}) {
+  const results = [];
+  const seen = new Set();
+  parseErrors.forEach((err) => {
+    const k = `${err.subRowIdx}:${err.subColIdx}:${err.message}`;
+    seen.add(k);
+    results.push({ subRowIdx: err.subRowIdx, subColIdx: err.subColIdx, message: err.message });
+  });
+  if (!subRel || !subRel.columns || !Array.isArray(subRel.items)) return results;
+  const resolved = resolveSubRelationColumns(subRel.columns);
+  const subState = {
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    options: subRel.options || {},
+    rel_options: subRel.rel_options || {},
+    relation: subRel,
+  };
+  for (let rIdx = 0; rIdx < subRel.items.length; rIdx++) {
+    const row = subRel.items[rIdx];
+    const vr = evaluateRow(subState, row, {
+      excludeRowIdx: rIdx,
+      getAtt: (s, c) => s.columnAtts?.[c] || null,
+      getLabel: (s, c) => s.columnNames?.[c] || String(c),
+    });
+    vr.errors.forEach((error) => {
+      const subColIdx = Number.isInteger(error.colIdx) ? error.colIdx : -1;
+      const k = `${rIdx}:${subColIdx}:${error.message}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        results.push({ subRowIdx: rIdx, subColIdx, message: error.message });
+      }
+    });
+  }
+  return results;
+}
+
+/**
+ * Shows a 3-button modal dialog when closing an editor with unsaved changes:
+ * "Guardar" (Save), "Descartar" (Discard), or "Continuar" (Continue editing).
+ */
+export function showUnsavedChangesDialog({ onSave, onDiscard, onContinue } = {}) {
+  document.querySelectorAll('[data-testid="unsaved-changes-overlay"]').forEach((el) => el.remove());
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  overlay.setAttribute('data-testid', 'unsaved-changes-overlay');
+
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+
+  const msg = document.createElement('p');
+  msg.className = 'confirm-dialog-message';
+  msg.textContent = t('relation.dialog.unsaved_changes_msg');
+  dialog.appendChild(msg);
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'confirm-dialog-buttons';
+  btnRow.style.flexWrap = 'wrap';
+
+  const dismiss = () => {
+    document.removeEventListener('keydown', onKeyDown);
+    overlay.remove();
+  };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      dismiss();
+      if (onContinue) onContinue();
+    }
+  };
+
+  const mkBtn = (cls, label, testid, handler) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-testid', testid);
+    b.addEventListener('click', () => {
+      dismiss();
+      if (handler) handler();
+    });
+    return b;
+  };
+
+  const continueBtn = mkBtn('btn btn-outline', t('relation.dialog.unsaved_continue'), 'button-unsaved-continue', onContinue);
+  const discardBtn = mkBtn('btn btn-danger', t('relation.dialog.unsaved_discard'), 'button-unsaved-discard', onDiscard);
+  const saveBtn = mkBtn('btn btn-primary', t('relation.dialog.unsaved_save'), 'button-unsaved-save', onSave);
+
+  btnRow.append(continueBtn, discardBtn, saveBtn);
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', onKeyDown);
+  try { saveBtn.focus(); } catch (_) {}
+  return overlay;
+}
+
 /** @function showConfirmDialog @description Shows a modal confirmation dialog with message and callback. */
 function showConfirmDialog(message, onConfirm, options) {
   if (_deps.showConfirmDialog) _deps.showConfirmDialog(message, onConfirm, options);
@@ -2527,10 +2843,38 @@ export function formatValueForViewDisplay(value, type, st, colIdx) {
  * @param {Array} row - Row data array (mutated by editors via callbacks)
  * @param {string} mode - Operation mode
  */
-export function initRelationFieldsInContainer(container, st, row, mode) {
+export function initRelationFieldsInContainer(container, st, row, mode, options = {}) {
   const relationContainers = container.querySelectorAll('.row-field-relation-container');
-  const rowIdx = st.relation.items.indexOf(row);
+  const explicitRowIdx = Number.isInteger(options.rowIdx) ? options.rowIdx : -1;
+  const rowIdx = explicitRowIdx >= 0 ? explicitRowIdx : st.relation.items.indexOf(row);
+  const parentRowKey = options.parentRowKey !== undefined ? options.parentRowKey : null;
+  const onRelationEditorMounted = typeof options.onRelationEditorMounted === 'function' ? options.onRelationEditorMounted : null;
+  const registerMountedEditor = (relContainer, colIdx, inst) => {
+    const colName = st.columnNames?.[colIdx] || '';
+    relContainer.dataset.colName = colName;
+    if (parentRowKey !== null) relContainer.dataset.parentRowKey = String(parentRowKey);
+    const resolvedInst = inst || relContainer._relationInstance || null;
+    if (resolvedInst) {
+      relContainer._relationInstance = resolvedInst;
+      if (resolvedInst.uid) relContainer.dataset.relationUid = resolvedInst.uid;
+    }
+    const entry = {
+      parentRowKey,
+      rowIdx,
+      colIdx,
+      colName,
+      container: relContainer,
+      instanceState: resolvedInst,
+      getRelation: () => {
+        const currentInst = resolvedInst || relContainer._relationInstance;
+        return currentInst && currentInst.relation ? currentInst.relation : undefined;
+      },
+    };
+    relContainer._relationEditorEntry = entry;
+    if (onRelationEditorMounted) onRelationEditorMounted(entry);
+  };
   relationContainers.forEach(relContainer => {
+    cleanupNestedRelationInstances(relContainer);
     const colIdx = parseInt(relContainer.dataset.col);
     const att = getAtt(st, colIdx);
     const relValue = row[colIdx];
@@ -2564,11 +2908,13 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
         att: att,
         config: config
       };
-      initRelationInstance(relContainer, assocVal, assocOptions);
+      const assocInst = initRelationInstance(relContainer, assocVal, assocOptions);
+      registerMountedEditor(relContainer, colIdx, assocInst);
       return;
     }
     if (relValue && relValue.columns) {
-      initRelationInstance(relContainer, relValue, { showJsonEditor: false, isNested: true });
+      const nestedInst = initRelationInstance(relContainer, relValue, { showJsonEditor: false, isNested: true });
+      registerMountedEditor(relContainer, colIdx, nestedInst);
     } else {
       relContainer.innerHTML = '';
     }
@@ -2576,6 +2922,7 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
 
   const pointerContainers = container.querySelectorAll('.row-field-pointer-container');
   pointerContainers.forEach(ptrContainer => {
+    cleanupNestedRelationInstances(ptrContainer);
     const colIdx = parseInt(ptrContainer.dataset.col);
     const att = getAtt(st, colIdx);
     const config = getPointerConfig(att);
@@ -2598,12 +2945,13 @@ export function initRelationFieldsInContainer(container, st, row, mode) {
 
   const lookupRelContainers = container.querySelectorAll('.row-field-lookup-relation-container');
   lookupRelContainers.forEach(lrc => {
+    cleanupNestedRelationInstances(lrc);
     const colIdx = parseInt(lrc.dataset.col);
     const att = getAtt(st, colIdx);
     if (!isLookupAtt(att)) return;
     const lookupCfg = getLookupConfig(att);
-    const rowIdx = st.relation.items.indexOf(row);
-    const resolved = resolveLookupPath(st, rowIdx >= 0 ? rowIdx : 0, lookupCfg.path);
+    const lookupRowIdx = explicitRowIdx >= 0 ? explicitRowIdx : st.relation.items.indexOf(row);
+    const resolved = resolveLookupPath(st, lookupRowIdx >= 0 ? lookupRowIdx : 0, lookupCfg.path);
     if (resolved.value && resolved.value.columns) {
       initRelationInstance(lrc, resolved.value, { showJsonEditor: false, isNested: true });
     } else if (resolved.value && resolved.value.items) {
@@ -4501,16 +4849,20 @@ export function renderFileGallery(container, fileRel, insertBefore) {
 export function closeRowOperationPanel(st) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   if (singleItemMode === 'dialog') {
-    document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
+    document.querySelectorAll('[id^="content-dialog-"]').forEach(el => {
+      cleanupNestedRelationInstances(el);
+      el.remove();
+    });
     document.querySelectorAll('.nested-relation-overlay').forEach(el => el.remove());
   } else {
-    const detailPanel = st.container.querySelector('.relation-detail-panel');
+    const detailPanel = st.container?.querySelector?.('.relation-detail-panel');
     if (detailPanel) {
+      cleanupNestedRelationInstances(detailPanel);
       detailPanel.innerHTML = '';
       const wrapper = st.container.querySelector('.relation-flex-wrapper');
       if (wrapper) wrapper.classList.remove('has-detail');
     }
-    if (singleItemMode === 'bottom') {
+    if (singleItemMode === 'bottom' && typeof st.container?.scrollIntoView === 'function') {
       st.container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
@@ -7078,283 +7430,434 @@ export function showRowEditDialog(st, rowIdx) {
     }
   }
 
-  const row = st.relation.items[rowIdx];
+  const originalSourceRow = st.relation.items[rowIdx];
+  const workingRow = cloneEditValue(originalSourceRow);
+  const idColIdx = st.columnTypes.findIndex(t => t === 'id');
+  const rowId = idColIdx !== -1 ? workingRow[idColIdx] : null;
+  const parentRowKey = rowId !== null && rowId !== undefined && rowId !== '' ? `id:${String(rowId)}` : `idx:${rowIdx}`;
+  const mountedRelationEditors = new Map();
+
   const title = t('relation.dialog.edit_record');
   const footerButtons = `<button class="btn btn-primary save-record">${t('relation.common.save')}</button>`;
-  
-  showContentBasedOnMode(st, (container) => {
-    container.innerHTML = generateRowFormattedContent(st, row, 'edit');
-    initRelationFieldsInContainer(container, st, row, 'edit');
-    initFileFieldsInContainer(container, st, row, 'edit');
-    initLookupDependencyListeners(container, st, row);
-    initConditionalRules(container, st, row);
-    const _datapotAttrs = injectDatapotUi(container, st);
+
+  let containerRef = null;
+  let baselineSnapshot = null;
+  let _isaPanel = null;
+  let _datapotAttrs = null;
+  let closeHandlerRef = null;
+
+  const findTargetRowIdx = () => {
+    if (rowId !== null && rowId !== undefined) {
+      return st.relation.items.findIndex(r => r[idColIdx] === rowId);
+    }
+    return rowIdx;
+  };
+
+  const readFieldControl = (container, colIdx) => {
+    const fieldHost = container.querySelector(`[data-field-col="${colIdx}"]`);
+    if (fieldHost) {
+      const inner = fieldHost.querySelector(`[data-col="${colIdx}"]`);
+      if (inner) return inner;
+    }
+    const candidates = [...container.querySelectorAll(`[data-col="${colIdx}"]`)];
+    return candidates.find((el) => !el.closest('.row-field-relation-container')) || candidates[0] || null;
+  };
+
+  const collectCandidate = (container, { applyLookups = false, targetRowIdx = rowIdx } = {}) => {
+    const subParseErrors = flushActiveEditors(container, mountedRelationEditors);
+    const candidate = cloneEditValue(workingRow);
+    const lookupChanges = [];
+    const lookupRestores = [];
+    const inputErrors = [];
+
+    st.columnNames.forEach((name, colIdx) => {
+      const type = st.columnTypes[colIdx];
+      if (type === 'id') return;
+      if (isDerivedField(st, colIdx)) return;
+
+      if (type === 'relation') {
+        const key = `${parentRowKey}::${name}`;
+        const editor = mountedRelationEditors.get(key) ||
+          container.querySelector(`.row-field-relation-container[data-col="${colIdx}"]`)?._relationEditorEntry;
+        if (editor && typeof editor.getRelation === 'function') {
+          const relVal = editor.getRelation();
+          if (relVal !== undefined) candidate[colIdx] = cloneEditValue(relVal);
+        }
+        return;
+      }
+      if (type === 'file' || type === 'i18n' || type === 'object') return;
+
+      const colAtt = getAtt(st, colIdx);
+      if (isMultiBehavior(type, colAtt)) return;
+      if (type === 'lookup' && isLookupAtt(colAtt)) {
+        if (!applyLookups) return;
+        const lookupCfg = getLookupConfig(colAtt);
+        if (isTemplateMode(st) || !lookupCfg.editable) return;
+        const input = readFieldControl(container, colIdx);
+        if (!input) return;
+        const resolved = resolveLookupPath(st, targetRowIdx, lookupCfg.path);
+        if (!resolved.targetRow || resolved.targetColIdx < 0) return;
+        const resolvedType = resolved.targetType || 'string';
+        let newValue;
+        if (resolvedType === 'boolean') {
+          newValue = input.checked;
+        } else if (resolvedType === 'int') {
+          newValue = input.value === '' ? null : parseInt(input.value);
+        } else if (resolvedType === 'float' || resolvedType === 'range') {
+          newValue = input.value === '' ? null : parseFloat(input.value);
+        } else if (resolvedType === 'radio') {
+          const checked = input.querySelector('input[type="radio"]:checked');
+          newValue = checked ? checked.value : null;
+        } else {
+          newValue = input.value;
+        }
+        const oldValue = resolved.targetRow[resolved.targetColIdx];
+        if (oldValue !== newValue) {
+          resolved.targetRow[resolved.targetColIdx] = newValue;
+          lookupChanges.push({ path: lookupCfg.path, old: oldValue, new: newValue });
+          lookupRestores.push(() => { resolved.targetRow[resolved.targetColIdx] = oldValue; });
+        }
+        return;
+      }
+
+      const input = readFieldControl(container, colIdx);
+      if (input) {
+        let value;
+        if (type === 'boolean') {
+          value = input.checked;
+        } else if (type === 'int') {
+          const raw = String(input.value ?? '').trim();
+          if (raw === '') value = null;
+          else {
+            const num = Number(normalizeNumberStr(raw));
+            if (!Number.isInteger(num)) {
+              inputErrors.push({ colIdx, message: formatValidationError('value_not_integer', getNumberConfig(colAtt)) });
+              value = raw;
+            } else {
+              value = num;
+            }
+          }
+        } else if (type === 'float') {
+          const raw = String(input.value ?? '').trim();
+          if (raw === '') value = null;
+          else {
+            const num = Number(normalizeNumberStr(raw));
+            if (!Number.isFinite(num)) {
+              inputErrors.push({ colIdx, message: formatValidationError('value_parse_error', getNumberConfig(colAtt)) });
+              value = raw;
+            } else {
+              value = num;
+            }
+          }
+        } else if (type === 'range') {
+          const rangeNum = container.querySelector(`.range-number[data-col="${colIdx}"]`);
+          value = rangeNum && rangeNum.value !== '' ? parseFloat(rangeNum.value) : null;
+        } else if (type === 'radio') {
+          const checked = input.querySelector('input[type="radio"]:checked');
+          value = checked ? checked.value : null;
+        } else if (type === 'credit_card') {
+          const ccForm = input.closest ? input : container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
+          value = ccForm && ccForm._getCreditCardValue ? ccForm._getCreditCardValue() : candidate[colIdx];
+        } else if (type === 'bank_account') {
+          const baForm = input.closest ? input : container.querySelector(`.bank-account-form[data-col="${colIdx}"]`);
+          value = baForm && baForm._getBankAccountValue ? baForm._getBankAccountValue() : candidate[colIdx];
+        } else if (type === 'regular_expression') {
+          const reForm = input.closest ? input : container.querySelector(`.regex-form[data-col="${colIdx}"]`);
+          value = reForm && reForm._getRegexValue ? reForm._getRegexValue() : candidate[colIdx];
+        } else if (type === 'code') {
+          const codeForm = input.closest ? input : container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
+          value = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : candidate[colIdx];
+        } else if (type === 'isbn') {
+          const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
+          value = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : candidate[colIdx];
+        } else if (type === 'guid') {
+          const guidInput = container.querySelector(`.guid-input-wrapper input[data-col="${colIdx}"]`);
+          value = guidInput ? guidInput.value : candidate[colIdx];
+        } else if (type === 'ulid') {
+          const ulidInput = container.querySelector(`.ulid-input-wrapper input[data-col="${colIdx}"]`);
+          value = ulidInput ? ulidInput.value : candidate[colIdx];
+        } else if (type === 'fid') {
+          const fidInput = container.querySelector(`.fid-input-wrapper input[data-col="${colIdx}"]`);
+          value = fidInput ? fidInput.value : candidate[colIdx];
+        } else if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+          const numInput = input.matches && input.matches('input')
+            ? input
+            : (container.querySelector(`input.number-input[data-col="${colIdx}"], input[data-col="${colIdx}"]`) || input);
+          if ((colAtt && colAtt.number && typeof colAtt.number === 'object') || input.closest?.('.number-input-wrapper')) {
+            const raw = String(numInput?.value ?? '').trim();
+            if (raw === '') {
+              value = null;
+            } else {
+              const cfg = getNumberConfig(colAtt);
+              const parsed = parseNumberInput(raw, cfg);
+              if (!parsed || parsed.value === null) {
+                inputErrors.push({ colIdx, message: formatValidationError('value_parse_error', cfg) });
+                value = raw;
+              } else {
+                value = parsed;
+              }
+            }
+          } else {
+            value = numInput ? numInput.value : '';
+          }
+        } else {
+          value = input.value;
+        }
+        candidate[colIdx] = value;
+      }
+    });
+
+    return { candidate, subParseErrors, lookupChanges, lookupRestores, inputErrors };
+  };
+
+  const hasUnsavedChanges = () => {
+    if (!containerRef || !baselineSnapshot) return false;
+    const { candidate, subParseErrors, inputErrors } = collectCandidate(containerRef, { applyLookups: false });
+    if (subParseErrors.size > 0 || inputErrors.length > 0) return true;
+    return !editValuesEqual(baselineSnapshot, candidate);
+  };
+
+  const performSave = (forceClose) => {
+    if (!containerRef || editingRelation !== st.relation) return false;
+    const targetRowIdx = findTargetRowIdx();
+    if (targetRowIdx === -1) {
+      showToast(t('relation.toast.record_not_found'), 'error');
+      return false;
+    }
+
+    const tamperedDerived = st.columnNames.some((_, colIdx) => {
+      if (!isDerivedField(st, colIdx)) return false;
+      const inp = containerRef.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
+      return !!(inp && String(inp.value ?? '').trim() !== '');
+    });
+    if (tamperedDerived) {
+      showToast(t('relation.spreadsheet.readonly_derived'), 'error');
+      return false;
+    }
+
+    const originalRow = cloneEditValue(st.relation.items[targetRowIdx]);
+    const { candidate, subParseErrors, lookupChanges, lookupRestores, inputErrors } = collectCandidate(containerRef, {
+      applyLookups: true,
+      targetRowIdx,
+    });
+
+    const vr = evaluateRow(st, candidate, {
+      excludeRowIdx: targetRowIdx,
+      getAtt: (s, c) => getAtt(s, c),
+      getLabel: (s, c) => getAttDisplayName(s, c),
+    });
+
+    const subErrors = [];
+    st.columnNames.forEach((name, colIdx) => {
+      if (st.columnTypes[colIdx] !== 'relation') return;
+      const key = `${parentRowKey}::${name}`;
+      const errs = validateSubRelationData(candidate[colIdx], { parseErrors: subParseErrors.get(key) || [] });
+      errs.forEach((e) => subErrors.push({ colIdx, colName: name, ...e }));
+    });
+
+    const allErrorMessages = [
+      ...inputErrors.map((e) => e.message),
+      ...vr.errors.map((r) => r.message),
+      ...subErrors.map((e) => e.message),
+    ].filter(Boolean);
+
+    renderInlineValidations(containerRef, vr);
+    containerRef.querySelectorAll('.sub-cell-invalid').forEach((el) => el.classList.remove('sub-cell-invalid'));
+
+    if (inputErrors.length > 0 || vr.hasErrors || subErrors.length > 0) {
+      lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
+      showToast(allErrorMessages.join('\n'), 'error');
+      if (subErrors.length > 0 && !vr.hasErrors && inputErrors.length === 0) {
+        const firstSub = subErrors[0];
+        const relHost = containerRef.querySelector(`.row-field-relation-container[data-col="${firstSub.colIdx}"]`);
+        const badInput = relHost?.querySelector(`[data-row="${firstSub.subRowIdx}"][data-col="${firstSub.subColIdx}"]`);
+        if (badInput) {
+          badInput.classList.add('sub-cell-invalid', 'row-field-validation-error');
+          try { if (typeof badInput.scrollIntoView === 'function') badInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+          try { if (typeof badInput.focus === 'function') badInput.focus(); } catch (_) {}
+        }
+      } else {
+        scrollFirstErrorIntoView(containerRef);
+      }
+      return false;
+    }
+
+    if (vr.corrections.length > 0) {
+      showToast(vr.corrections.map(r => r.message).join('\n'), 'success');
+    }
+    if (vr.warnings.length > 0) {
+      showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
+    }
+
+    const changes = {};
+    st.columnNames.forEach((name, colIdx) => {
+      if (st.columnTypes[colIdx] === 'id' || isDerivedField(st, colIdx)) return;
+      const oldValue = originalRow[colIdx];
+      const newValue = candidate[colIdx];
+      if (!editValuesEqual(oldValue, newValue)) {
+        changes[name] = { old: oldValue, new: newValue };
+      }
+      st.relation.items[targetRowIdx][colIdx] = cloneEditValue(newValue);
+    });
+
+    st.columnNames.forEach((cName, ci) => {
+      const cAtt = getAtt(st, ci);
+      if (cAtt && isMultiKind(cAtt)) {
+        const activeKind = getActiveKind(cAtt);
+        const cellVal = st.relation.items[targetRowIdx][ci];
+        if (cellVal && typeof cellVal === 'object') {
+          st.relation.items[targetRowIdx][ci] = cleanMultiKindForSave(cellVal, activeKind);
+        }
+      }
+    });
+
+    const finishSave = () => {
+      if (_isaPanel && _deps.saveIsAEditPanel) {
+        _deps.saveIsAEditPanel(containerRef, st, targetRowIdx);
+      }
+      updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
+      if (_datapotAttrs && _datapotAttrs.length > 0) {
+        try {
+          const dpState = collectDatapotState(containerRef, _datapotAttrs);
+          const recId = idColIdx !== -1 ? st.relation.items[targetRowIdx][idColIdx] : targetRowIdx;
+          recordDatapotSets(st, recId, st.relation.items[targetRowIdx], _datapotAttrs, dpState, (err) => {
+            showToast('DataPot: ' + err.message, 'warning');
+          });
+        } catch (_) { /* swallow — record save already succeeded */ }
+      }
+      notifyRelationMutated(st);
+      if (typeof forceClose === 'function') forceClose();
+      else if (typeof closeHandlerRef === 'function') closeHandlerRef(true);
+      else closeRowOperationPanel(st);
+      showToast(t('relation.toast.record_saved'), 'success');
+    };
+
+    if (isVirtualRelation(st.relation)) {
+      const applyVirtualWrites = (cascade) => {
+        let maxImpact = 0;
+        const touchedRelations = new Set();
+        const cascadeRelations = new Set();
+        let cascadeCount = 0;
+        let joinKeyBroke = false;
+        const breakRelations = new Set();
+        Object.keys(changes).forEach(cName => {
+          const ci = st.columnNames.indexOf(cName);
+          if (ci < 0) return;
+          const impact = countVirtualSharedImpact(st.relation, targetRowIdx, ci);
+          const res = writeBackVirtualCell(st.relation, targetRowIdx, ci, changes[cName].new, { cascadeJoinKeys: cascade });
+          if (res.ok && res.relationName) {
+            touchedRelations.add(res.relationName);
+            if (impact > maxImpact) maxImpact = impact;
+            if (res.joinKey) {
+              cascadeCount += (res.joinKeyCascaded || 0);
+              (res.joinKeyRelations || []).forEach(r => cascadeRelations.add(r));
+              if (res.joinKeyBroke) { joinKeyBroke = true; (res.joinKeyRelations || []).forEach(r => breakRelations.add(r)); breakRelations.add(res.relationName); }
+            }
+          }
+        });
+        if (maxImpact > 1) {
+          showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
+        }
+        if (cascadeCount > 0) {
+          showToast(tf('relation.virtual.joinkey_cascade', { count: cascadeCount, relation: Array.from(cascadeRelations).join(', ') }), 'info');
+        }
+        if (joinKeyBroke) {
+          showToast(tf('relation.virtual.joinkey_break', { relation: Array.from(breakRelations).join(', ') }), 'warning');
+        }
+      };
+
+      const jkInfos = Object.keys(changes).map(cName => {
+        const ci = st.columnNames.indexOf(cName);
+        return ci < 0 ? null : describeVirtualJoinKeyEdit(st.relation, targetRowIdx, ci);
+      }).filter(info => info && info.isJoinKey);
+
+      if (jkInfos.length > 0) {
+        const combined = combineJoinKeyInfos(jkInfos);
+        showJoinKeyEditChoiceDialog(combined, {
+          onCascade: () => { applyVirtualWrites(true); finishSave(); },
+          onBreak: () => { applyVirtualWrites(false); finishSave(); },
+          onCancel: () => {
+            const tgt = st.relation.items[targetRowIdx];
+            for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
+            lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
+            renderTable(st);
+          },
+        });
+        return true;
+      }
+      applyVirtualWrites(true);
+    } else if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
+      stampAuditFields(st, st.relation.items[targetRowIdx], false);
+      const logEntry = { op: 'edit_row', id: rowId, changes };
+      if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
+      logOperation(st, logEntry);
+    }
+    finishSave();
+    return true;
+  };
+
+  closeHandlerRef = showContentBasedOnMode(st, (container) => {
+    containerRef = container;
+    container.innerHTML = generateRowFormattedContent(st, workingRow, 'edit');
+    initRelationFieldsInContainer(container, st, workingRow, 'edit', {
+      rowIdx,
+      parentRowKey,
+      onRelationEditorMounted: (entry) => {
+        mountedRelationEditors.set(`${parentRowKey}::${entry.colName}`, entry);
+      },
+    });
+    initFileFieldsInContainer(container, st, workingRow, 'edit');
+    initLookupDependencyListeners(container, st, workingRow);
+    initConditionalRules(container, st, workingRow);
+    _datapotAttrs = injectDatapotUi(container, st);
+    baselineSnapshot = cloneEditValue(workingRow);
+
+    container.addEventListener('assoc-changed', (e) => {
+      const ci = e.detail?.colIdx;
+      if (Number.isInteger(ci) && e.detail?.parentRow !== workingRow && st.relation.items[rowIdx]) {
+        workingRow[ci] = cloneEditValue(st.relation.items[rowIdx][ci]);
+      }
+    }, true);
+
     attachLiveFieldValidation(container, {
       st,
       excludeRowIdx: rowIdx,
-      getBaseRow: () => (st.relation.items[rowIdx] || []),
+      getBaseRow: () => workingRow,
     });
 
-    let _isaPanel = null;
     if (!isTemplateMode(st) && st.rel_options && st.rel_options.show_is_a && _deps.buildIsAEditPanel) {
       _isaPanel = _deps.buildIsAEditPanel(st, rowIdx);
       if (_isaPanel) container.appendChild(_isaPanel);
     }
 
-    const idColIdx = st.columnTypes.findIndex(t => t === 'id');
-    const rowId = idColIdx !== -1 ? row[idColIdx] : null;
-    
     setTimeout(() => {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
       if (footer) {
         footer.querySelector('.save-record')?.addEventListener('click', () => {
-          if (editingRelation !== st.relation) return;
-          let targetRowIdx = rowIdx;
-          if (rowId !== null) {
-            targetRowIdx = st.relation.items.findIndex(r => r[idColIdx] === rowId);
-          }
-          
-          if (targetRowIdx === -1) {
-            showToast(t('relation.toast.record_not_found'), 'error');
-            return;
-          }
-          
-          const originalRow = st.relation.items[targetRowIdx].slice();
-          const tamperedDerived = st.columnNames.some((_, colIdx) => {
-            if (!isDerivedField(st, colIdx)) return false;
-            const inp = container.querySelector(`input[data-col="${colIdx}"], select[data-col="${colIdx}"], textarea[data-col="${colIdx}"]`);
-            return !!(inp && String(inp.value ?? '').trim() !== '');
-          });
-          if (tamperedDerived) {
-            showToast(t('relation.spreadsheet.readonly_derived'), 'error');
-            return;
-          }
-          const changes = {};
-          const lookupChanges = [];
-          const lookupRestores = [];
-          st.columnNames.forEach((name, colIdx) => {
-            const type = st.columnTypes[colIdx];
-            if (type === 'id') return;
-            if (isDerivedField(st, colIdx)) return;
-            if (type === 'relation' || type === 'file') return;
-            if (type === 'i18n' || type === 'object') return;
-
-            const colAtt = getAtt(st, colIdx);
-            if (isMultiBehavior(type, colAtt)) return;
-            if (type === 'lookup' && isLookupAtt(colAtt)) {
-              const lookupCfg = getLookupConfig(colAtt);
-              if (isTemplateMode(st) || !lookupCfg.editable) return;
-              const input = container.querySelector(`[data-col="${colIdx}"]`);
-              if (!input) return;
-              const resolved = resolveLookupPath(st, targetRowIdx, lookupCfg.path);
-              if (!resolved.targetRow || resolved.targetColIdx < 0) return;
-              const resolvedType = resolved.targetType || 'string';
-              let newValue;
-              if (resolvedType === 'boolean') {
-                newValue = input.checked;
-              } else if (resolvedType === 'int') {
-                newValue = input.value === '' ? null : parseInt(input.value);
-              } else if (resolvedType === 'float' || resolvedType === 'range') {
-                newValue = input.value === '' ? null : parseFloat(input.value);
-              } else if (resolvedType === 'radio') {
-                const checked = input.querySelector('input[type="radio"]:checked');
-                newValue = checked ? checked.value : null;
-              } else {
-                newValue = input.value;
-              }
-              const oldValue = resolved.targetRow[resolved.targetColIdx];
-              if (oldValue !== newValue) {
-                resolved.targetRow[resolved.targetColIdx] = newValue;
-                lookupChanges.push({ path: lookupCfg.path, old: oldValue, new: newValue });
-                lookupRestores.push(() => { resolved.targetRow[resolved.targetColIdx] = oldValue; });
-              }
-              return;
-            }
-            
-            const input = container.querySelector(`[data-col="${colIdx}"]`);
-            if (input) {
-              let value;
-              if (type === 'boolean') {
-                value = input.checked;
-              } else if (type === 'number' || isNumberAttColumn(colIdx, st)) {
-                const numInput = input.matches && input.matches('input')
-                  ? input
-                  : (container.querySelector(`input.number-input[data-col="${colIdx}"], input[data-col="${colIdx}"]`) || input);
-                const numAtt = getAtt(st, colIdx);
-                if (numAtt && numAtt.number && typeof numAtt.number === 'object') {
-                  value = (!numInput || numInput.value === '') ? null : parseNumberInput(numInput.value, getNumberConfig(numAtt));
-                } else {
-                  value = numInput ? numInput.value : '';
-                }
-              } else if (type === 'int') {
-                value = input.value === '' ? null : parseInt(input.value);
-              } else if (type === 'float') {
-                value = input.value === '' ? null : parseFloat(input.value);
-              } else if (type === 'range') {
-                const rangeNum = container.querySelector(`.range-number[data-col="${colIdx}"]`);
-                value = rangeNum && rangeNum.value !== '' ? parseFloat(rangeNum.value) : null;
-              } else if (type === 'radio') {
-                const checked = input.querySelector('input[type="radio"]:checked');
-                value = checked ? checked.value : null;
-              } else if (type === 'credit_card') {
-                const ccForm = input.closest ? input : container.querySelector(`.credit-card-form[data-col="${colIdx}"]`);
-                value = ccForm && ccForm._getCreditCardValue ? ccForm._getCreditCardValue() : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'bank_account') {
-                const baForm = input.closest ? input : container.querySelector(`.bank-account-form[data-col="${colIdx}"]`);
-                value = baForm && baForm._getBankAccountValue ? baForm._getBankAccountValue() : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'regular_expression') {
-                const reForm = input.closest ? input : container.querySelector(`.regex-form[data-col="${colIdx}"]`);
-                value = reForm && reForm._getRegexValue ? reForm._getRegexValue() : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'code') {
-                const codeForm = input.closest ? input : container.querySelector(`.code-editor-form[data-col="${colIdx}"]`);
-                value = codeForm && codeForm._getCodeValue ? codeForm._getCodeValue() : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'isbn') {
-                const isbnInput = container.querySelector(`.isbn-input-wrapper input[data-col="${colIdx}"]`);
-                value = isbnInput ? (isbnInput.value.replace(/[-\s]/g, '') || null) : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'guid') {
-                const guidInput = container.querySelector(`.guid-input-wrapper input[data-col="${colIdx}"]`);
-                value = guidInput ? guidInput.value : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'ulid') {
-                const ulidInput = container.querySelector(`.ulid-input-wrapper input[data-col="${colIdx}"]`);
-                value = ulidInput ? ulidInput.value : st.relation.items[targetRowIdx][colIdx];
-              } else if (type === 'fid') {
-                const fidInput = container.querySelector(`.fid-input-wrapper input[data-col="${colIdx}"]`);
-                value = fidInput ? fidInput.value : st.relation.items[targetRowIdx][colIdx];
-              } else {
-                value = input.value;
-              }
-              const oldValue = st.relation.items[targetRowIdx][colIdx];
-              if (oldValue !== value) {
-                changes[name] = { old: oldValue, new: value };
-              }
-              st.relation.items[targetRowIdx][colIdx] = value;
-            }
-          });
-
-          const vr = evaluateRow(st, st.relation.items[targetRowIdx], {
-            excludeRowIdx: targetRowIdx,
-            getAtt: (s, c) => getAtt(s, c),
-            getLabel: (s, c) => getAttDisplayName(s, c),
-          });
-          renderInlineValidations(container, vr);
-          if (vr.hasErrors) {
-            const tgt = st.relation.items[targetRowIdx];
-            for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
-            lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
-            showToast(vr.errors.map(r => r.message).join('\n'), 'error');
-            scrollFirstErrorIntoView(container);
-            return;
-          }
-          if (vr.corrections.length > 0) {
-            showToast(vr.corrections.map(r => r.message).join('\n'), 'success');
-          }
-          if (vr.warnings.length > 0) {
-            showToast(vr.warnings.map(r => r.message).join('\n'), 'warning');
-          }
-          
-          st.columnNames.forEach((cName, ci) => {
-            const cAtt = getAtt(st, ci);
-            if (cAtt && isMultiKind(cAtt)) {
-              const activeKind = getActiveKind(cAtt);
-              const cellVal = st.relation.items[targetRowIdx][ci];
-              if (cellVal && typeof cellVal === 'object') {
-                st.relation.items[targetRowIdx][ci] = cleanMultiKindForSave(cellVal, activeKind);
-              }
-            }
-          });
-          // The steps that run AFTER the row's values are committed (is-a panel,
-          // datapot, render, close). Shared by the virtual and non-virtual paths
-          // and deferred behind the join-key confirmation dialog when needed.
-          const finishSave = () => {
-            if (_isaPanel && _deps.saveIsAEditPanel) {
-              _deps.saveIsAEditPanel(container, st, targetRowIdx);
-            }
-            updateSelectSupplementaryOnSave(st, st.relation.items[targetRowIdx]);
-            if (_datapotAttrs && _datapotAttrs.length > 0) {
-              try {
-                const dpState = collectDatapotState(container, _datapotAttrs);
-                const recId = idColIdx !== -1 ? st.relation.items[targetRowIdx][idColIdx] : targetRowIdx;
-                recordDatapotSets(st, recId, st.relation.items[targetRowIdx], _datapotAttrs, dpState, (err) => {
-                  showToast('DataPot: ' + err.message, 'warning');
-                });
-              } catch (_) { /* swallow — record save already succeeded */ }
-            }
-            notifyRelationMutated(st);
-            closeRowOperationPanel(st);
-            showToast(t('relation.toast.record_saved'), 'success');
-          };
-
-          if (isVirtualRelation(st.relation)) {
-            // Route each changed cell back to its source record; warn on shared
-            // impact and on join-key changes (cascaded or broken). `cascade`
-            // controls whether join-key edits propagate into the linked records.
-            const applyVirtualWrites = (cascade) => {
-              let maxImpact = 0;
-              const touchedRelations = new Set();
-              const cascadeRelations = new Set();
-              let cascadeCount = 0;
-              let joinKeyBroke = false;
-              const breakRelations = new Set();
-              Object.keys(changes).forEach(cName => {
-                const ci = st.columnNames.indexOf(cName);
-                if (ci < 0) return;
-                const impact = countVirtualSharedImpact(st.relation, targetRowIdx, ci);
-                const res = writeBackVirtualCell(st.relation, targetRowIdx, ci, changes[cName].new, { cascadeJoinKeys: cascade });
-                if (res.ok && res.relationName) {
-                  touchedRelations.add(res.relationName);
-                  if (impact > maxImpact) maxImpact = impact;
-                  if (res.joinKey) {
-                    cascadeCount += (res.joinKeyCascaded || 0);
-                    (res.joinKeyRelations || []).forEach(r => cascadeRelations.add(r));
-                    if (res.joinKeyBroke) { joinKeyBroke = true; (res.joinKeyRelations || []).forEach(r => breakRelations.add(r)); breakRelations.add(res.relationName); }
-                  }
-                }
-              });
-              if (maxImpact > 1) {
-                showToast(tf('relation.virtual.shared_edit_warn', { count: maxImpact, relation: Array.from(touchedRelations).join(', ') }), 'info');
-              }
-              if (cascadeCount > 0) {
-                showToast(tf('relation.virtual.joinkey_cascade', { count: cascadeCount, relation: Array.from(cascadeRelations).join(', ') }), 'info');
-              }
-              if (joinKeyBroke) {
-                showToast(tf('relation.virtual.joinkey_break', { relation: Array.from(breakRelations).join(', ') }), 'warning');
-              }
-            };
-
-            // Detect join-key edits among the changed cells and, if any, confirm
-            // before writing so the user can cascade, break, or cancel.
-            const jkInfos = Object.keys(changes).map(cName => {
-              const ci = st.columnNames.indexOf(cName);
-              return ci < 0 ? null : describeVirtualJoinKeyEdit(st.relation, targetRowIdx, ci);
-            }).filter(info => info && info.isJoinKey);
-
-            if (jkInfos.length > 0) {
-              const combined = combineJoinKeyInfos(jkInfos);
-              showJoinKeyEditChoiceDialog(combined, {
-                onCascade: () => { applyVirtualWrites(true); finishSave(); },
-                onBreak: () => { applyVirtualWrites(false); finishSave(); },
-                onCancel: () => {
-                  // Abort the save: restore the row + lookups and re-render.
-                  const tgt = st.relation.items[targetRowIdx];
-                  for (let i = 0; i < originalRow.length; i++) tgt[i] = originalRow[i];
-                  lookupRestores.forEach(fn => { try { fn(); } catch (_) {} });
-                  renderTable(st);
-                },
-              });
-              return;
-            }
-            applyVirtualWrites(true);
-          } else if (Object.keys(changes).length > 0 || lookupChanges.length > 0) {
-            stampAuditFields(st, st.relation.items[targetRowIdx], false);
-            const logEntry = { op: 'edit_row', id: rowId, changes };
-            if (lookupChanges.length > 0) logEntry.lookup_changes = lookupChanges;
-            logOperation(st, logEntry);
-          }
-          finishSave();
+          performSave(closeHandlerRef);
         });
       }
     }, 0);
-  }, title, footerButtons);
+  }, title, footerButtons, {
+    onBeforeClose: (forceClose) => {
+      if (!hasUnsavedChanges()) {
+        cleanupNestedRelationInstances(containerRef);
+        forceClose();
+        return false;
+      }
+      showUnsavedChangesDialog({
+        onSave: () => {
+          performSave(forceClose);
+        },
+        onDiscard: () => {
+          cleanupNestedRelationInstances(containerRef);
+          forceClose();
+        },
+        onContinue: () => {},
+      });
+      return false;
+    },
+  });
 }
 
 /**
@@ -7571,6 +8074,7 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
     return showContentInPopup(contentBuilder, title, footerButtonsHtml, options);
   }
   
+  cleanupNestedRelationInstances(detailPanel);
   detailPanel.innerHTML = '';
   
   const wrapper = document.createElement('div');
@@ -7584,7 +8088,7 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
     <div class="detail-panel-body"></div>
     <div class="detail-panel-footer">
       ${footerButtonsHtml}
-      <button class="btn btn-outline close-panel">Fechar</button>
+      <button class="btn btn-outline close-panel">${t('relation.common.close')}</button>
     </div>
   `;
   
@@ -7597,26 +8101,42 @@ export function showContentInDetailPanel(st, contentBuilder, title = '', footerB
   
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   setTimeout(() => {
+    if (!wrapper.isConnected) return;
     detailPanel.scrollTop = 0;
     body.scrollTop = 0;
-    if (singleItemMode === 'bottom') {
-      detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (singleItemMode === 'right') {
-      detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (typeof detailPanel.scrollIntoView === 'function') {
+      if (singleItemMode === 'bottom') {
+        detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (singleItemMode === 'right') {
+        detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
     if (!options.skipFocus) {
       focusFirstElement(body);
     }
   }, 50);
   
-  const closeHandler = () => {
+  const forceClose = () => {
+    cleanupNestedRelationInstances(wrapper);
     clearDetailPanel(st);
   };
+  const requestClose = () => {
+    if (typeof options.onBeforeClose === 'function') {
+      const shouldProceed = options.onBeforeClose(forceClose);
+      if (shouldProceed === false) return;
+      if (shouldProceed === true) forceClose();
+      return;
+    }
+    forceClose();
+  };
   
-  wrapper.querySelector('.btn-close-detail-panel').addEventListener('click', closeHandler);
-  wrapper.querySelector('.close-panel').addEventListener('click', closeHandler);
+  wrapper.querySelector('.btn-close-detail-panel').addEventListener('click', requestClose);
+  wrapper.querySelector('.close-panel').addEventListener('click', requestClose);
   
-  return closeHandler;
+  return (force = true) => {
+    if (force === false) requestClose();
+    else forceClose();
+  };
 }
 
 const searchPopups = new WeakMap();
@@ -7627,17 +8147,19 @@ let searchPopupId = 0;
  * @description Renders content in a modal popup dialog with overlay. Creates header (title + close),
  * body, and footer (action buttons + close). Closes on overlay click, close button, or footer close.
  * Removes any existing content dialogs before opening a new one (single-dialog policy).
- * Issue: Hardcoded Portuguese "Fechar" button text — should use `t()`.
  * @param {Function} contentBuilder - Callback to populate the dialog body
  * @param {string} [title=''] - Dialog header title
  * @param {string} [footerButtonsHtml=''] - Footer buttons HTML
- * @param {Object} [options={}] - Options ({skipFocus})
+ * @param {Object} [options={}] - Options ({skipFocus, onBeforeClose})
  * @returns {Function} Close handler function
  */
 export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml = '', options = {}) {
   const owner = options.searchOwner;
   if (owner) searchPopups.get(owner)?.();
-  else document.querySelectorAll('[id^="content-dialog-"]').forEach(el => el.remove());
+  else document.querySelectorAll('[id^="content-dialog-"]').forEach(el => {
+    cleanupNestedRelationInstances(el);
+    el.remove();
+  });
   const dialogId = owner ? `search-dialog-${++searchPopupId}` : `content-dialog-${Date.now()}`;
 
   const overlay = document.createElement('div');
@@ -7656,7 +8178,7 @@ export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml
     <div class="popup-content-body"></div>
     <div class="filter-dialog-footer">
       ${footerButtonsHtml}
-      <button class="btn btn-outline close-popup">Fechar</button>
+      <button class="btn btn-outline close-popup">${t('relation.common.close')}</button>
     </div>
   `;
   
@@ -7666,20 +8188,33 @@ export function showContentInPopup(contentBuilder, title = '', footerButtonsHtml
   const body = dialog.querySelector('.popup-content-body');
   contentBuilder(body);
   
-  setTimeout(() => { if (!options.skipFocus) focusFirstElement(body); }, 50);
+  setTimeout(() => { if (dialog.isConnected && !options.skipFocus) focusFirstElement(body); }, 50);
 
-  const closeDialog = () => {
+  const forceClose = () => {
     if (owner) searchPopups.delete(owner);
+    cleanupNestedRelationInstances(dialog);
     overlay.remove();
     dialog.remove();
   };
-  if (owner) searchPopups.set(owner, closeDialog);
+  const requestClose = () => {
+    if (typeof options.onBeforeClose === 'function') {
+      const shouldProceed = options.onBeforeClose(forceClose);
+      if (shouldProceed === false) return;
+      if (shouldProceed === true) forceClose();
+      return;
+    }
+    forceClose();
+  };
+  if (owner) searchPopups.set(owner, forceClose);
 
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDialog(); });
-  dialog.querySelector('.btn-close-dialog').addEventListener('click', closeDialog);
-  dialog.querySelector('.close-popup').addEventListener('click', closeDialog);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) requestClose(); });
+  dialog.querySelector('.btn-close-dialog').addEventListener('click', requestClose);
+  dialog.querySelector('.close-popup').addEventListener('click', requestClose);
   
-  return closeDialog;
+  return (force = true) => {
+    if (force === false) requestClose();
+    else forceClose();
+  };
 }
 
 /**
@@ -7692,10 +8227,11 @@ export function clearDetailPanel(st) {
   const singleItemMode = resolveSingleItemMode(st.rel_options.single_item_mode);
   const detailPanel = getDetailPanel(st);
   if (detailPanel) {
+    cleanupNestedRelationInstances(detailPanel);
     detailPanel.innerHTML = '';
     updateDetailPanelState(st);
   }
-  if (singleItemMode === 'bottom') {
+  if (singleItemMode === 'bottom' && typeof st.container?.scrollIntoView === 'function') {
     st.container.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -7737,9 +8273,23 @@ export function updateRelationFromInput(input, stArg) {
   if (type === 'boolean') {
     value = input.checked;
   } else if (type === 'int') {
-    value = parseInt(input.value) || 0;
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') {
+      value = null;
+    } else {
+      const normalized = normalizeNumberStr(raw);
+      const parsed = normalized === null ? NaN : Number(normalized);
+      value = Number.isInteger(parsed) ? parsed : raw;
+    }
   } else if (type === 'float' || type === 'range') {
-    value = parseFloat(input.value) || 0;
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') {
+      value = null;
+    } else {
+      const normalized = normalizeNumberStr(raw);
+      const parsed = normalized === null ? NaN : Number(normalized);
+      value = Number.isFinite(parsed) ? parsed : raw;
+    }
   } else if (type === 'number') {
     const att = getAtt(st, colIdx);
     const cfg = getNumberConfig(att);

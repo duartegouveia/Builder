@@ -1528,6 +1528,10 @@ window.RELATION_TRANSLATIONS = {
   "relation.dialog.panel": { pt: "{n} painel", en: "{n} panel", es: "{n} panel", fr: "{n} panneau", it: "{n} pannello", de: "{n} Panel" },
   "relation.dialog.panels": { pt: "{n} painéis", en: "{n} panels", es: "{n} paneles", fr: "{n} panneaux", it: "{n} pannelli", de: "{n} Panels" },
   "relation.dialog.name_record": { pt: "{name} - Registo {index}", en: "{name} - Record {index}", es: "{name} - Registro {index}", fr: "{name} - Enregistrement {index}", it: "{name} - Record {index}", de: "{name} - Datensatz {index}" },
+  "relation.dialog.unsaved_changes_msg": { pt: "Existem alterações por guardar. O que pretende fazer?", en: "You have unsaved changes. What would you like to do?", es: "Hay cambios sin guardar. ¿Qué desea hacer?", fr: "Vous avez des modifications non enregistrées. Que souhaitez-vous faire ?", it: "Ci sono modifiche non salvate. Cosa vuoi fare?", de: "Es gibt ungespeicherte Änderungen. Was möchten Sie tun?" },
+  "relation.dialog.unsaved_save": { pt: "Guardar", en: "Save", es: "Guardar", fr: "Enregistrer", it: "Salva", de: "Speichern" },
+  "relation.dialog.unsaved_discard": { pt: "Descartar", en: "Discard", es: "Descartar", fr: "Abandonner", it: "Scarta", de: "Verwerfen" },
+  "relation.dialog.unsaved_continue": { pt: "Continuar", en: "Continue", es: "Continuar", fr: "Continuer", it: "Continua", de: "Weiterbearbeiten" },
 
   // ─── PIVOT — AGGREGATION LABELS ────────────────────────────
   "relation.pivot.agg_count": { pt: "Contagem", en: "Count", es: "Conteo", fr: "Comptage", it: "Conteggio", de: "Anzahl" },

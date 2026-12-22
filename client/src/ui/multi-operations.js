@@ -41,6 +41,7 @@ import { resolveUnselectedTargets } from '../views/row-selection.js';
 import { resolveSelectionScopes } from '../views/selection-scope.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { isAuditAtt } from '../core/audit.js';
+import { relationInstances, unregisterRelation } from '../core/state.js';
 
 let deps = {};
 
@@ -328,6 +329,10 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
       getMergeInputErrors(mergeState, targetRowIdx);
     }
   }
+  cleanupMultiPanelNestedInstances(panelsDiv);
+  if (options.relationEditors && typeof options.relationEditors.clear === 'function') {
+    options.relationEditors.clear();
+  }
   panelsDiv.innerHTML = '';
   panelsDiv.className = 'multi-panels-grid multi-panels-' + numPanels;
   for (let p = 0; p < numPanels; p++) {
@@ -337,10 +342,14 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
     const row = isMerge && p === 0
       ? getMergeCandidateRow(st, rowIdx, mergeState)
       : (isEdit && typeof options.getEditRow === 'function' ? options.getEditRow(rowIdx) : sourceRow);
+    const rowKey = typeof options.getRowKey === 'function'
+      ? options.getRowKey(rowIdx)
+      : getStableParentRowKey(st, sourceRow, rowIdx);
     const panelDiv = document.createElement('div');
     panelDiv.className = 'multi-panel';
     panelDiv.dataset.panel = p;
     panelDiv.dataset.rowIdx = rowIdx;
+    panelDiv.dataset.rowKey = rowKey;
     let panelMode = mode;
     if (isMerge) {
       panelMode = p === 0 ? 'edit' : 'view';
@@ -354,7 +363,35 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
     }
     panelDiv.innerHTML = navHtml + '<div class="multi-panel-body">' + contentHtml + '</div>';
     panelsDiv.appendChild(panelDiv);
-    initRelationFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit');
+    initRelationFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit', {
+      rowIdx,
+      parentRowKey: rowKey,
+      onRelationEditorMounted: (entry) => {
+        if (options.relationEditors && entry?.colName) {
+          options.relationEditors.set(`${rowKey}::${entry.colName}`, entry);
+        }
+      },
+    });
+    if (isEdit && options.relationEditors) {
+      panelDiv.querySelectorAll('.row-field-relation-container').forEach((relEl) => {
+        const colIdx = Number.parseInt(relEl.dataset.col, 10);
+        const colName = relEl.dataset.colName || (Number.isInteger(colIdx) ? st.columnNames?.[colIdx] : '');
+        if (!colName) return;
+        const mapKey = `${rowKey}::${colName}`;
+        if (!options.relationEditors.has(mapKey) && (relEl._relationEditorEntry || relEl._relationInstance)) {
+          const inst = relEl._relationEditorEntry?.instanceState || relEl._relationInstance;
+          options.relationEditors.set(mapKey, relEl._relationEditorEntry || {
+            parentRowKey: rowKey,
+            rowIdx,
+            colIdx,
+            colName,
+            container: relEl,
+            instanceState: inst,
+            getRelation: () => (inst && inst.relation ? inst.relation : undefined),
+          });
+        }
+      });
+    }
     initFileFieldsInContainer(panelDiv, st, row, isMerge ? 'view' : 'edit');
     if (isMerge && p === 0) {
       if (typeof initMergeEditorsInContainer === 'function') {
@@ -542,25 +579,288 @@ function getInitialPanelPositions(numPanels, totalChecked) {
   return positions;
 }
 
-function isProtectedBatchColumn(st, colIdx) {
+function isProtectedBatchColumn(st, colIdx, { allowRelation = false } = {}) {
   const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
-  return st.columnTypes[colIdx] === 'id' || st.columnTypes[colIdx] === 'relation' ||
+  const isBlockedRelation = !allowRelation && st.columnTypes[colIdx] === 'relation';
+  return st.columnTypes[colIdx] === 'id' || isBlockedRelation ||
     st.columnTypes[colIdx] === 'lookup' || st.columnTypes[colIdx] === 'derived' ||
     isAuditAtt(att) || !!(att && (att.readonly || att.derived || att.formula || att.expression ||
       (Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived'))));
 }
 
-function collectMultiEditDrafts(container, st, checkedIndices, drafts, inputErrors) {
+function getStableParentRowKey(st, row, rowIdx) {
+  const idColIdx = Array.isArray(st?.columnTypes) ? st.columnTypes.indexOf('id') : -1;
+  if (idColIdx >= 0 && row && row[idColIdx] !== null && row[idColIdx] !== undefined && row[idColIdx] !== '') {
+    return `id:${String(row[idColIdx])}`;
+  }
+  if (typeof deps.getRowId === 'function' && row) {
+    const rid = deps.getRowId(st, row);
+    if (rid !== null && rid !== undefined && rid !== '') return `id:${String(rid)}`;
+  }
+  return `idx:${rowIdx}`;
+}
+
+function cleanupMultiPanelNestedInstances(rootContainer) {
+  if (!rootContainer) return;
+  if (typeof deps.cleanupNestedRelationInstances === 'function') {
+    deps.cleanupNestedRelationInstances(rootContainer);
+    return;
+  }
+  const uids = new Set();
+  if (rootContainer.dataset?.relationUid) uids.add(rootContainer.dataset.relationUid);
+  if (rootContainer._relationInstance?.uid) uids.add(rootContainer._relationInstance.uid);
+  rootContainer.querySelectorAll?.('[data-relation-uid], .relation-instance, .row-field-relation-container').forEach((node) => {
+    if (node.dataset?.relationUid) uids.add(node.dataset.relationUid);
+    if (node._relationInstance?.uid) uids.add(node._relationInstance.uid);
+    if (node._relationEditorEntry?.instanceState?.uid) uids.add(node._relationEditorEntry.instanceState.uid);
+    delete node._relationInstance;
+    delete node._relationEditorEntry;
+  });
+  relationInstances.forEach((inst, uid) => {
+    if (inst?.container && (inst.container === rootContainer || rootContainer.contains?.(inst.container))) {
+      uids.add(uid);
+    }
+  });
+  uids.forEach((uid) => {
+    relationInstances.delete(uid);
+    unregisterRelation(uid);
+  });
+}
+
+function flushMultiEditEditors(container, relationEditors) {
+  if (!container) return new Map();
+  if (typeof deps.flushActiveEditors === 'function') {
+    return deps.flushActiveEditors(container, relationEditors);
+  }
+  const parseErrorsByEditor = new Map();
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  if (activeEl && activeEl !== document.body && container.contains?.(activeEl)) {
+    if (activeEl.matches?.('input, textarea, select')) {
+      try { activeEl.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
+      try { if (typeof activeEl.blur === 'function') activeEl.blur(); } catch (_) {}
+    }
+  }
+  if (relationEditors && typeof relationEditors.forEach === 'function') {
+    relationEditors.forEach((entry, mapKey) => {
+      const inst = entry?.instanceState || entry?.container?._relationInstance;
+      const host = entry?.container || inst?.container;
+      if (!inst || !inst.relation || !Array.isArray(inst.relation.items) || !host) return;
+      const errs = [];
+      host.querySelectorAll('.relation-input, .relation-textarea, .relation-select').forEach((input) => {
+        const rIdx = Number.parseInt(input.dataset.row, 10);
+        const cIdx = Number.parseInt(input.dataset.col, 10);
+        if (!Number.isInteger(rIdx) || !Number.isInteger(cIdx) || !inst.relation.items[rIdx]) return;
+        const type = inst.columnTypes?.[cIdx] || 'string';
+        if (type === 'boolean') {
+          inst.relation.items[rIdx][cIdx] = input.indeterminate ? null : !!input.checked;
+        } else if (type === 'int') {
+          const raw = String(input.value ?? '').trim();
+          if (raw === '') inst.relation.items[rIdx][cIdx] = null;
+          else {
+            const num = Number(raw);
+            if (!Number.isInteger(num)) errs.push({ subRowIdx: rIdx, subColIdx: cIdx, message: tMergeNumberError() });
+            else inst.relation.items[rIdx][cIdx] = num;
+          }
+        } else if (type === 'float' || type === 'range') {
+          const raw = String(input.value ?? '').trim();
+          if (raw === '') inst.relation.items[rIdx][cIdx] = null;
+          else {
+            const num = Number(raw);
+            if (!Number.isFinite(num)) errs.push({ subRowIdx: rIdx, subColIdx: cIdx, message: tMergeNumberError() });
+            else inst.relation.items[rIdx][cIdx] = num;
+          }
+        } else if (type === 'number') {
+          const raw = String(input.value ?? '').trim();
+          if (raw === '') inst.relation.items[rIdx][cIdx] = null;
+          else {
+            const parse = deps.parseNumberInput;
+            const val = parse ? parse(raw, deps.getNumberConfig?.(inst.columnAtts?.[cIdx]) || {}) : Number(raw);
+            if (val && typeof val === 'object') {
+              if (val.value === null) errs.push({ subRowIdx: rIdx, subColIdx: cIdx, message: val.errorMessage || tMergeNumberError() });
+              else inst.relation.items[rIdx][cIdx] = val;
+            } else if (!Number.isFinite(val)) {
+              errs.push({ subRowIdx: rIdx, subColIdx: cIdx, message: tMergeNumberError() });
+            } else {
+              inst.relation.items[rIdx][cIdx] = { input: raw, value: val, error: null };
+            }
+          }
+        } else if (type === 'datetime') {
+          inst.relation.items[rIdx][cIdx] = String(input.value ?? '').replace('T', ' ');
+        } else if (type === 'select' || type === 'radio') {
+          inst.relation.items[rIdx][cIdx] = input.value || null;
+        } else {
+          inst.relation.items[rIdx][cIdx] = input.value;
+        }
+      });
+      if (errs.length > 0) parseErrorsByEditor.set(mapKey, errs);
+    });
+  }
+  return parseErrorsByEditor;
+}
+
+function resolveBatchSubColumns(columns) {
+  if (typeof deps.resolveAttColumns === 'function') return deps.resolveAttColumns(columns || {});
+  const names = Object.keys(columns || {});
+  const types = names.map((name) => {
+    const col = columns[name];
+    if (typeof col === 'string') return col;
+    if (col && Array.isArray(col.attribute_kind)) return col.attribute_kind[0] || 'string';
+    return (col && (col.attribute_kind || col.type)) || 'string';
+  });
+  const atts = names.map((name) => (typeof columns[name] === 'object' ? columns[name] : null));
+  return { names, types, atts };
+}
+
+function validateBatchSubRelation(subRel, parseErrors = []) {
+  if (typeof deps.validateSubRelationData === 'function') {
+    return deps.validateSubRelationData(subRel, { parseErrors });
+  }
+  const results = [];
+  const seen = new Set();
+  parseErrors.forEach((err) => {
+    const k = `${err.subRowIdx}:${err.subColIdx}:${err.message}`;
+    seen.add(k);
+    results.push({ subRowIdx: err.subRowIdx, subColIdx: err.subColIdx, message: err.message });
+  });
+  if (!subRel || !subRel.columns || !Array.isArray(subRel.items)) return results;
+  const resolved = resolveBatchSubColumns(subRel.columns);
+  const subState = {
+    columnNames: resolved.names,
+    columnTypes: resolved.types,
+    columnAtts: resolved.atts,
+    options: subRel.options || {},
+    rel_options: subRel.rel_options || {},
+    relation: subRel,
+  };
+  for (let rIdx = 0; rIdx < subRel.items.length; rIdx++) {
+    const vr = evaluateRow(subState, subRel.items[rIdx], {
+      excludeRowIdx: rIdx,
+      getAtt: (s, c) => s.columnAtts?.[c] || null,
+      getLabel: (s, c) => s.columnNames?.[c] || String(c),
+    });
+    vr.errors.forEach((error) => {
+      const subColIdx = Number.isInteger(error.colIdx) ? error.colIdx : -1;
+      const k = `${rIdx}:${subColIdx}:${error.message}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        results.push({ subRowIdx: rIdx, subColIdx, message: error.message });
+      }
+    });
+  }
+  return results;
+}
+
+function isRelationObjectLike(v) {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v) && v.columns && Array.isArray(v.items));
+}
+
+function multiEditValuesEqual(a, b, seen = new WeakMap()) {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (a instanceof Date || b instanceof Date) return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const paired = seen.get(a);
+  if (paired === b) return true;
+  if (paired) return false;
+  seen.set(a, b);
+  if (isRelationObjectLike(a) && isRelationObjectLike(b)) {
+    return multiEditValuesEqual(a.name ?? null, b.name ?? null, seen) &&
+      multiEditValuesEqual(a.columns, b.columns, seen) &&
+      multiEditValuesEqual(a.items, b.items, seen) &&
+      multiEditValuesEqual(a.options || {}, b.options || {}, seen);
+  }
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return aKeys.length === bKeys.length &&
+    aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && multiEditValuesEqual(a[key], b[key], seen));
+}
+
+function openUnsavedChangesPrompt({ onSave, onDiscard, onContinue }) {
+  if (typeof deps.showUnsavedChangesDialog === 'function') {
+    return deps.showUnsavedChangesDialog({ onSave, onDiscard, onContinue });
+  }
+  const { t } = deps;
+  const tt = (k) => (typeof t === 'function' ? t(k) : k);
+  document.querySelectorAll('[data-testid="unsaved-changes-overlay"]').forEach((el) => el.remove());
+  const overlay = document.createElement('div');
+  overlay.className = 'confirm-dialog-overlay';
+  overlay.setAttribute('data-testid', 'unsaved-changes-overlay');
+  const dialog = document.createElement('div');
+  dialog.className = 'confirm-dialog';
+  const msg = document.createElement('p');
+  msg.className = 'confirm-dialog-message';
+  msg.textContent = tt('relation.dialog.unsaved_changes_msg');
+  dialog.appendChild(msg);
+  const btnRow = document.createElement('div');
+  btnRow.className = 'confirm-dialog-buttons';
+  btnRow.style.flexWrap = 'wrap';
+  const dismiss = () => {
+    document.removeEventListener('keydown', onKeyDown);
+    overlay.remove();
+  };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      dismiss();
+      if (onContinue) onContinue();
+    }
+  };
+  const mkBtn = (cls, label, testid, handler) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-testid', testid);
+    b.addEventListener('click', () => { dismiss(); if (handler) handler(); });
+    return b;
+  };
+  btnRow.append(
+    mkBtn('btn btn-outline', tt('relation.dialog.unsaved_continue'), 'button-unsaved-continue', onContinue),
+    mkBtn('btn btn-danger', tt('relation.dialog.unsaved_discard'), 'button-unsaved-discard', onDiscard),
+    mkBtn('btn btn-primary', tt('relation.dialog.unsaved_save'), 'button-unsaved-save', onSave),
+  );
+  dialog.appendChild(btnRow);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', onKeyDown);
+  return overlay;
+}
+
+function collectMultiEditDrafts(container, st, draftsByKey, inputErrors, relationEditors, subInputErrors) {
+  if (!container) return;
+  const flushedSubErrors = flushMultiEditEditors(container, relationEditors);
+
+  // Sync sub-relation parse errors for currently mounted editors
+  if (relationEditors && subInputErrors) {
+    relationEditors.forEach((_, mapKey) => {
+      if (flushedSubErrors.has(mapKey)) subInputErrors.set(mapKey, flushedSubErrors.get(mapKey));
+      else subInputErrors.delete(mapKey);
+    });
+  }
+
   container.querySelectorAll('.multi-panel').forEach((panel) => {
     const rowIdx = Number(panel.dataset.rowIdx);
-    const row = drafts.get(rowIdx);
+    const rowKey = panel.dataset.rowKey || getStableParentRowKey(st, st.relation.items[rowIdx], rowIdx);
+    const draftEntry = draftsByKey.get(rowKey);
+    const row = draftEntry?.draftRow;
     if (!row) return;
-    st.columnNames.forEach((_, colIdx) => {
-      if (isProtectedBatchColumn(st, colIdx)) return;
+    st.columnNames.forEach((colName, colIdx) => {
+      if (isProtectedBatchColumn(st, colIdx, { allowRelation: true })) return;
+      const type = st.columnTypes[colIdx];
+      if (type === 'relation') {
+        const mapKey = `${rowKey}::${colName}`;
+        const editor = relationEditors?.get(mapKey);
+        if (editor && typeof editor.getRelation === 'function') {
+          const relVal = editor.getRelation();
+          if (relVal !== undefined) {
+            row[colIdx] = cloneMergeValue(relVal);
+          }
+        }
+        return;
+      }
       const result = readMultiOperationFieldValue(panel, st, row, colIdx);
-      const key = `${rowIdx}:${colIdx}`;
+      const key = `${rowKey}:${colIdx}`;
       if (result?.error) {
-        inputErrors.set(key, result.error);
+        inputErrors.set(key, { rowIdx: draftEntry.initialRowIdx, rowKey, colIdx, message: result.error });
         const editor = panel.querySelector(`[data-merge-editor="true"][data-col="${colIdx}"]`);
         const control = editor?.matches('input,select,textarea')
           ? editor
@@ -618,8 +918,10 @@ function readBatchFieldValue(container, st, row, colIdx) {
   return { value: control.value };
 }
 
-function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = new Map()) {
+function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = new Map(), options = {}) {
+  const { allowRelation = false, subInputErrors = new Map(), rowKeyByIdx = null } = options;
   const errors = new Map();
+  const subErrors = [];
   const stagedItems = st.relation.items.map((row, index) =>
     candidateRows.has(index) ? cloneMergeValue(candidateRows.get(index)) : cloneMergeValue(row));
   const candidateState = {
@@ -628,15 +930,22 @@ function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = ne
     _derivedCache: new Map(),
   };
 
-  for (const [key, message] of inputErrors) {
-    const [rowIdx, colIdx] = key.split(':').map(Number);
-    if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
-    errors.get(rowIdx).set(colIdx, [message]);
+  for (const [key, entry] of inputErrors) {
+    if (entry && typeof entry === 'object') {
+      const { rowIdx, colIdx, message } = entry;
+      if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
+      errors.get(rowIdx).set(colIdx, [message]);
+    } else {
+      const [rowIdx, colIdx] = String(key).split(':').map(Number);
+      if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
+      errors.get(rowIdx).set(colIdx, [entry]);
+    }
   }
 
   for (const rowIdx of rowIndices) {
     const candidate = stagedItems[rowIdx];
     const validationCandidate = cloneMergeValue(candidate);
+    const rowKey = rowKeyByIdx?.get(rowIdx) || getStableParentRowKey(st, candidate, rowIdx);
     if (typeof deps.resolveDerivedCell === 'function') {
       st.columnNames.forEach((_, colIdx) => {
         const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
@@ -657,7 +966,7 @@ function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = ne
         (deps.getAttDisplayName ? deps.getAttDisplayName(state, colIdx) : null) || st.columnNames[colIdx],
     });
     validation.corrections.forEach((correction) => {
-      if (Number.isInteger(correction.colIdx) && !isProtectedBatchColumn(st, correction.colIdx)) {
+      if (Number.isInteger(correction.colIdx) && !isProtectedBatchColumn(st, correction.colIdx, { allowRelation })) {
         candidate[correction.colIdx] = cloneMergeValue(validationCandidate[correction.colIdx]);
       }
     });
@@ -667,31 +976,86 @@ function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = ne
       const current = errors.get(rowIdx).get(colIdx) || [];
       errors.get(rowIdx).set(colIdx, [...current, error.message]);
     });
+
+    if (allowRelation) {
+      st.columnNames.forEach((colName, colIdx) => {
+        if (st.columnTypes[colIdx] !== 'relation') return;
+        const mapKey = `${rowKey}::${colName}`;
+        const parseErrs = subInputErrors.get(mapKey) || [];
+        const relErrs = validateBatchSubRelation(candidate[colIdx], parseErrs);
+        relErrs.forEach((err) => {
+          subErrors.push({ rowIdx, rowKey, colIdx, colName, ...err });
+          if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
+          const current = errors.get(rowIdx).get(colIdx) || [];
+          errors.get(rowIdx).set(colIdx, [...current, err.message]);
+        });
+      });
+    }
   }
-  return { errors, stagedItems };
+  return { errors, subErrors, stagedItems };
 }
 
-function renderBatchValidationErrors(container, rowIdx, errorsByRow) {
+function renderBatchValidationErrors(container, rowIdx, errorsByRow, subErrors = []) {
   container.querySelectorAll('.batch-field-validation').forEach((element) => element.remove());
   container.querySelectorAll('.batch-field-invalid').forEach((field) => field.classList.remove('batch-field-invalid'));
+  container.querySelectorAll('.sub-cell-invalid').forEach((cell) => cell.classList.remove('sub-cell-invalid'));
   const errors = errorsByRow.get(rowIdx);
-  if (!errors) return;
-  errors.forEach((messages, colIdx) => {
-    const field = colIdx >= 0
-      ? container.querySelector(`[data-field-col="${colIdx}"], .ge-field[data-col="${colIdx}"]`)
-      : container.querySelector('.multi-panel-body');
-    if (!field) return;
-    const block = document.createElement('div');
-    block.className = 'row-field-validation batch-field-validation';
-    messages.filter(Boolean).forEach((message) => {
-      const item = document.createElement('div');
-      item.className = 'row-field-validation-item row-field-validation-item-error';
-      item.textContent = message;
-      block.appendChild(item);
+  if (errors) {
+    errors.forEach((messages, colIdx) => {
+      const field = colIdx >= 0
+        ? container.querySelector(`[data-field-col="${colIdx}"], .ge-field[data-col="${colIdx}"]`)
+        : container.querySelector('.multi-panel-body');
+      if (!field) return;
+      const block = document.createElement('div');
+      block.className = 'row-field-validation batch-field-validation';
+      messages.filter(Boolean).forEach((message) => {
+        const item = document.createElement('div');
+        item.className = 'row-field-validation-item row-field-validation-item-error';
+        item.textContent = message;
+        block.appendChild(item);
+      });
+      field.classList.add('batch-field-invalid');
+      field.appendChild(block);
     });
-    field.classList.add('batch-field-invalid');
-    field.appendChild(block);
+  }
+  subErrors.filter((e) => e.rowIdx === rowIdx).forEach((err) => {
+    const relHost = container.querySelector(`.row-field-relation-container[data-col="${err.colIdx}"]`);
+    const badInput = relHost?.querySelector(`[data-row="${err.subRowIdx}"][data-col="${err.subColIdx}"]`);
+    if (badInput) {
+      badInput.classList.add('sub-cell-invalid', 'batch-field-invalid');
+    }
   });
+}
+
+function focusFirstBatchInvalidCell(wrapper, errorsByRow, subErrors = []) {
+  if (!wrapper) return false;
+  if (subErrors.length > 0) {
+    for (const err of subErrors) {
+      const panel = wrapper.querySelector(`.multi-panel[data-row-idx="${err.rowIdx}"]`);
+      if (!panel) continue;
+      const relHost = panel.querySelector(`.row-field-relation-container[data-col="${err.colIdx}"]`);
+      const badInput = relHost?.querySelector(`[data-row="${err.subRowIdx}"][data-col="${err.subColIdx}"]`);
+      if (badInput) {
+        try { if (typeof badInput.scrollIntoView === 'function') badInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+        try { if (typeof badInput.focus === 'function') badInput.focus(); } catch (_) {}
+        return true;
+      }
+    }
+  }
+  for (const [rowIdx, byCol] of errorsByRow) {
+    const panel = wrapper.querySelector(`.multi-panel[data-row-idx="${rowIdx}"]`);
+    if (!panel) continue;
+    for (const colIdx of byCol.keys()) {
+      const field = colIdx >= 0 ? panel.querySelector(`[data-field-col="${colIdx}"]`) : panel;
+      const focusable = field?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+      if (focusable) {
+        try { if (typeof focusable.scrollIntoView === 'function') focusable.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+        try { if (typeof focusable.focus === 'function') focusable.focus(); } catch (_) {}
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function getBatchValidationMessages(errors) {
@@ -770,14 +1134,116 @@ export function showMultiEditDialog(st) {
   const { t, tf, getSelectedRows, showToast, showContentBasedOnMode, renderTable, outputRelationState } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
   if (checkedIndices.length < 2) { showToast(t('relation.toast.select_2_records'), 'warning'); return; }
-  const drafts = new Map(checkedIndices.map((idx) => [idx, cloneMergeValue(st.relation.items[idx])]));
+  const idColIdx = Array.isArray(st.columnTypes) ? st.columnTypes.indexOf('id') : -1;
+  const draftsByKey = new Map();
+  const rowKeyByIdx = new Map();
+  checkedIndices.forEach((idx) => {
+    const src = st.relation.items[idx];
+    const rowKey = getStableParentRowKey(st, src, idx);
+    const rowId = idColIdx >= 0 && src ? src[idColIdx] : (typeof deps.getRowId === 'function' ? deps.getRowId(st, src) : null);
+    rowKeyByIdx.set(idx, rowKey);
+    draftsByKey.set(rowKey, {
+      rowKey,
+      initialRowIdx: idx,
+      rowId,
+      draftRow: cloneMergeValue(src),
+      baselineSnapshot: cloneMergeValue(src),
+    });
+  });
   const inputErrors = new Map();
+  const subInputErrors = new Map();
+  const relationEditors = new Map();
   let numPanels = Math.min(2, checkedIndices.length);
   let panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
+  let bodyRef = null;
+
   const editOptions = {
     isEdit: true,
-    getEditRow: (rowIdx) => drafts.get(rowIdx),
-    collectDrafts: () => collectMultiEditDrafts(bodyRef, st, checkedIndices, drafts, inputErrors),
+    relationEditors,
+    getRowKey: (rowIdx) => rowKeyByIdx.get(rowIdx) || getStableParentRowKey(st, st.relation.items[rowIdx], rowIdx),
+    getEditRow: (rowIdx) => draftsByKey.get(rowKeyByIdx.get(rowIdx))?.draftRow,
+    collectDrafts: () => collectMultiEditDrafts(bodyRef, st, draftsByKey, inputErrors, relationEditors, subInputErrors),
+  };
+
+  const hasUnsavedChanges = () => {
+    editOptions.collectDrafts();
+    if (inputErrors.size > 0 || subInputErrors.size > 0) return true;
+    for (const entry of draftsByKey.values()) {
+      if (!multiEditValuesEqual(entry.baselineSnapshot, entry.draftRow)) return true;
+    }
+    return false;
+  };
+
+  const resolveCurrentRowIdx = (entry) => {
+    if (idColIdx >= 0 && entry.rowId !== null && entry.rowId !== undefined) {
+      const found = st.relation.items.findIndex((r) => r && r[idColIdx] === entry.rowId);
+      if (found >= 0) return found;
+    }
+    return entry.initialRowIdx;
+  };
+
+  const performSave = (forceCloseFn) => {
+    const wrapper = bodyRef?.closest('.detail-panel-content, .nested-relation-dialog');
+    editOptions.collectDrafts();
+    const draftsByIdx = new Map();
+    draftsByKey.forEach((entry) => {
+      draftsByIdx.set(entry.initialRowIdx, entry.draftRow);
+    });
+    const validation = validateBatchCandidates(st, checkedIndices, draftsByIdx, inputErrors, {
+      allowRelation: true,
+      subInputErrors,
+      rowKeyByIdx,
+    });
+    if (wrapper) {
+      wrapper.querySelectorAll('.multi-panel').forEach((panel) => {
+        renderBatchValidationErrors(panel, Number(panel.dataset.rowIdx), validation.errors, validation.subErrors);
+      });
+    }
+    if (validation.errors.size > 0) {
+      if (wrapper && !focusFirstBatchInvalidCell(wrapper, validation.errors, validation.subErrors)) {
+        const firstErrRowIdx = validation.subErrors[0]?.rowIdx ?? [...validation.errors.keys()][0];
+        const pos = checkedIndices.indexOf(firstErrRowIdx);
+        if (pos >= 0 && bodyRef) {
+          panelPositions[0] = pos;
+          renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'edit', editOptions);
+          wrapper.querySelectorAll('.multi-panel').forEach((panel) => {
+            renderBatchValidationErrors(panel, Number(panel.dataset.rowIdx), validation.errors, validation.subErrors);
+          });
+          focusFirstBatchInvalidCell(wrapper, validation.errors, validation.subErrors);
+        }
+      }
+      showToast(getBatchValidationMessages(validation.errors).join('\n') || t('relation.toast.merge_validation_failed'), 'error');
+      return false;
+    }
+
+    // Atomic commit after full validation passes
+    checkedIndices.forEach((initialIdx) => {
+      const rowKey = rowKeyByIdx.get(initialIdx);
+      const entry = draftsByKey.get(rowKey);
+      const targetIdx = entry ? resolveCurrentRowIdx(entry) : initialIdx;
+      const original = st.relation.items[targetIdx];
+      const candidate = validation.stagedItems[initialIdx];
+      if (!original || !candidate) return;
+      candidate.forEach((value, colIdx) => {
+        if (isProtectedBatchColumn(st, colIdx, { allowRelation: true })) return;
+        original[colIdx] = cloneMergeValue(value);
+      });
+    });
+
+    if (typeof deps.clearDerivedCache === 'function') deps.clearDerivedCache(st);
+    if (st._ssParserCache) st._ssParserCache = null;
+    renderTable(st);
+    if (typeof deps.updateJsonOutput === 'function') {
+      deps.updateJsonOutput(st);
+    } else if (typeof outputRelationState === 'function') {
+      outputRelationState(st);
+    }
+    cleanupMultiPanelNestedInstances(bodyRef);
+    relationEditors.clear();
+    if (typeof forceCloseFn === 'function') forceCloseFn();
+    else if (typeof closeHandler === 'function') closeHandler(true);
+    showToast(tf('relation.toast.records_saved', {count: checkedIndices.length}), 'success');
+    return true;
   };
 
   const footerHtml = `
@@ -790,12 +1256,32 @@ export function showMultiEditDialog(st) {
       <button class="btn btn-primary mp-save-all">${t('relation.multiops.save_all')}</button>
   `;
 
-  let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
     container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'edit', editOptions);
-  }, `✏️ ${tf('relation.multiops.multi_edit', {count: checkedIndices.length})}`, footerHtml);
+  }, `✏️ ${tf('relation.multiops.multi_edit', {count: checkedIndices.length})}`, footerHtml, {
+    onBeforeClose: (forceClose) => {
+      if (!hasUnsavedChanges()) {
+        cleanupMultiPanelNestedInstances(bodyRef);
+        relationEditors.clear();
+        forceClose();
+        return false;
+      }
+      openUnsavedChangesPrompt({
+        onSave: () => {
+          performSave(forceClose);
+        },
+        onDiscard: () => {
+          cleanupMultiPanelNestedInstances(bodyRef);
+          relationEditors.clear();
+          forceClose();
+        },
+        onContinue: () => {},
+      });
+      return false;
+    },
+  });
 
   setTimeout(() => {
     const wrapper = bodyRef?.closest('.detail-panel-content, .nested-relation-dialog');
@@ -807,29 +1293,7 @@ export function showMultiEditDialog(st) {
       if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'edit', editOptions);
     });
     wrapper.querySelector('.mp-save-all')?.addEventListener('click', () => {
-      editOptions.collectDrafts();
-      const validation = validateBatchCandidates(st, checkedIndices, drafts, inputErrors);
-      wrapper.querySelectorAll('.multi-panel').forEach((panel) => {
-        renderBatchValidationErrors(panel, Number(panel.dataset.rowIdx), validation.errors);
-      });
-      if (validation.errors.size > 0) {
-        showToast(getBatchValidationMessages(validation.errors).join('\n') || t('relation.toast.merge_validation_failed'), 'error');
-        return;
-      }
-      checkedIndices.forEach((rowIdx) => {
-        const original = st.relation.items[rowIdx];
-        const candidate = validation.stagedItems[rowIdx];
-        candidate.forEach((value, colIdx) => {
-          if (isProtectedBatchColumn(st, colIdx)) return;
-          original[colIdx] = cloneMergeValue(value);
-        });
-      });
-      if (typeof deps.clearDerivedCache === 'function') deps.clearDerivedCache(st);
-      if (st._ssParserCache) st._ssParserCache = null;
-      renderTable(st);
-      outputRelationState(st);
-      showToast(tf('relation.toast.records_saved', {count: checkedIndices.length}), 'success');
-      if (closeHandler) closeHandler();
+      performSave(closeHandler);
     });
   }, 0);
 }

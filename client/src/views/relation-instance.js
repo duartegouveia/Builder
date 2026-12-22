@@ -208,6 +208,8 @@ export function initRelationInstance(container, relationData, options = {}) {
   // Store instance in both legacy map and new registry
   relationInstances.set(instanceState.uid, instanceState);
   registerRelation(instanceState);
+  container._relationInstance = instanceState;
+  container.dataset.relationUid = instanceState.uid;
   
   // Add class to container
   container.classList.add('relation_' + instanceState.uid);

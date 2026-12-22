@@ -391,9 +391,25 @@ function updateRelationFromInputWithState(st, input) {
     if (input.indeterminate) value = null;
     else value = input.checked;
   } else if (type === 'int') {
-    value = input.value === '' ? null : parseInt(input.value);
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') {
+      value = null;
+    } else {
+      const parsed = Number(raw);
+      value = Number.isInteger(parsed) ? parsed : raw;
+    }
   } else if (type === 'float' || type === 'range') {
-    value = input.value === '' ? null : parseFloat(input.value);
+    const raw = String(input.value ?? '').trim();
+    if (raw === '') {
+      value = null;
+    } else {
+      const parsed = Number(raw);
+      value = Number.isFinite(parsed) ? parsed : raw;
+    }
+  } else if (type === 'datetime') {
+    value = input.value.replace('T', ' ');
+  } else if (type === 'select' || type === 'radio') {
+    value = input.value || null;
   } else {
     value = input.value;
   }
