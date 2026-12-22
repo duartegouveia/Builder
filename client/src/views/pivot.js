@@ -56,10 +56,10 @@ function isDerivedColumn(st, idx) { return _deps.isDerivedColumn ? _deps.isDeriv
  * @param {number} colIdx - Column index.
  * @returns {*} The resolved value (null when a derived evaluation errors).
  */
-function pivotCellValue(st, rowIndex, colIdx) {
+function pivotCellValue(st, rowIndex, colIdx, errorValue = null) {
   if (_deps.resolveDerivedCell) {
     const r = _deps.resolveDerivedCell(st, rowIndex, colIdx);
-    if (r) return r.error ? null : r.value;
+    if (r) return r.error ? errorValue : r.value;
   }
   return st.relation.items[rowIndex][colIdx];
 }
@@ -112,11 +112,7 @@ export function getCategoricalOrNumericColumns(st = _deps.state) {
     } else if (attKinds.includes('number') || attKinds.includes('range')) {
       cols.push({ idx, name, type: 'number', derivedType: 'numeric' });
     } else if (type === 'relation') {
-      if (isAssociationAtt(att)) {
-        cols.push({ idx, name, type: 'relation', derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
-      } else {
-        cols.push({ idx, name, type: 'relation', derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
-      }
+      cols.push({ idx, name, type, derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
     } else if (type === 'file') {
       cols.push({ idx, name, type: 'file', derivedType: 'count', label: name + ' (' + t('relation.analysis.file_count') + ')' });
     } else if (['email', 'tel', 'url', 'search', 'textarea', 'password', 'radio', 'color'].includes(type)) {
@@ -396,6 +392,77 @@ function resolveAggNumeric(data, aggType) {
   return typeof data === 'number' ? data : 0;
 }
 
+const INVALID = Symbol('invalid');
+const UNKNOWN = Symbol('unknown');
+
+// Map by typed value first. Keep ordinary string keys compatible with existing
+// consumers, escaping only collisions when projecting into the result dictionaries.
+function pivotAxis(st, idx) {
+  const groups = new Map();
+  const name = st.columnNames[idx];
+  const att = idx === null ? null : getAtt(st, idx);
+  const type = st.columnTypes[idx];
+  const association = isAssociationAtt(att);
+  const parent = association && (name === 'parent' || name === st.rel_options?.hierarchy_column);
+  const count = association || type === 'relation' || type === 'file' || type?.startsWith('multi_');
+  const rate = /^(vat|tax)_?rate$/i.test(name);
+  const options = idx === null || count ? null : getColumnOptions(st, name);
+
+  function resolve(value) {
+    if (value === null && parent && !(att.association?.cardinality_min > 0)) return 0;
+    if (value == null) return UNKNOWN;
+    if (count) {
+      if (Array.isArray(value)) return value.length;
+      return Array.isArray(value.items) ? value.items.length : INVALID;
+    }
+    if (typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return value;
+    return INVALID;
+  }
+
+  function add(value) {
+    if (groups.has(value)) return groups.get(value);
+    const special = value === UNKNOWN || value === INVALID;
+    const key = special ? (value === UNKNOWN ? ':unknown' : ':invalid') : String(value);
+    const option = options && Object.hasOwn(options, key) ? options[key] : undefined;
+    const label = idx === null ? t('relation.pivot.total') :
+      value === UNKNOWN ? t('relation.pivot.unknown') : value === INVALID ? t('relation.pivot.invalid') :
+      typeof option === 'string' ? option : rate && key && !key.endsWith('%') ? key + '%' : key;
+    const number = key.trim() ? Number(key.replace(/%$/, '').replace(',', '.')) : NaN;
+    const group = { key, label, number, special, type: typeof value };
+    groups.set(value, group);
+    return group;
+  }
+  if (idx === null) add('Total');
+
+  function finish() {
+    const sorted = [...groups.values()].sort((a, b) =>
+      a.special - b.special || Number.isFinite(b.number) - Number.isFinite(a.number) ||
+      a.number - b.number || a.label.localeCompare(b.label) || a.type.localeCompare(b.type));
+    const labels = Object.create(null);
+    const used = new Set();
+    for (const group of sorted) {
+      while (Object.hasOwn(labels, group.key)) group.key = ':' + group.key;
+      let label = group.label;
+      for (let n = 2; used.has(label); n++) label = `${group.label} (${n})`;
+      used.add(label);
+      labels[group.key] = label;
+    }
+    return { keys: sorted.map(g => g.key), labels };
+  }
+  return { read: i => idx === null ? groups.get('Total') : add(resolve(pivotCellValue(st, i, idx, INVALID))), finish };
+}
+
+// Match purchase prices only with purchase currency, not the sale currency.
+function currencyAxis(st, agg, rowIdx, colIdx) {
+  if (agg.aggregation !== 'sum') return null;
+  const normal = idx => st.columnNames[idx]?.replaceAll('_', '').toLowerCase();
+  const measure = normal(agg.column);
+  if (!/(price|amount|cost)$/.test(measure)) return null;
+  const prefix = /buy|purchase/.test(measure) ? 'buy' : '';
+  const matches = idx => idx !== null && [prefix + 'currencycode', prefix + 'currency'].includes(normal(idx));
+  return matches(rowIdx) ? 'row' : matches(colIdx) ? 'col' : null;
+}
+
 /**
  * Computes the full pivot table data structure from the current relation state.
  * Reads row and column dimension selections from the DOM, iterates all visible rows
@@ -435,36 +502,44 @@ export function computePivotData(st = _deps.state) {
     aggregations.push({ column: idColumnIdx, aggregation: 'count' });
   }
 
-  const rowValues = new Set();
-  const colValues = new Set();
-
-  getSortedIndices(st).forEach(i => {
-    const rowVal = hasRows ? pivotCellValue(st, i, rowIdx) : null;
-    const colVal = hasCols ? pivotCellValue(st, i, colIdx) : null;
-    if (hasRows && rowVal !== null) rowValues.add(String(rowVal));
-    if (hasCols && colVal !== null) colValues.add(String(colVal));
+  const rows = pivotAxis(st, rowIdx);
+  const cols = colIdx === rowIdx ? rows : pivotAxis(st, colIdx);
+  const records = getSortedIndices(st).map(i => {
+    const row = rows.read(i);
+    return { i, row, col: rows === cols ? row : cols.read(i) };
   });
+  const { keys: rowValuesArr, labels: rowLabels } = rows.finish();
+  const { keys: colValuesArr, labels: colLabels } = cols.finish();
+  const currencyAxes = aggregations.map(agg => currencyAxis(st, agg, rowIdx, colIdx));
 
-  const rowValuesArr = hasRows ? Array.from(rowValues).sort() : ['Total'];
-  const colValuesArr = hasCols ? Array.from(colValues).sort() : ['Total'];
+  // Each numeric sample belongs to one cell and three total buckets. Track the
+  // unit of each bucket by array identity; null means incompatible currencies.
+  const units = new Map();
+  function recordUnit(bucket, key) {
+    if (!units.has(bucket)) units.set(bucket, key);
+    else if (units.get(bucket) !== key) units.set(bucket, null);
+  }
+  function total(bucket, aggregation) {
+    return units.get(bucket) === null ? null : resolveAggNumeric(bucket, aggregation);
+  }
 
-  const rawData = {};
+  const rawData = Object.create(null);
   let grandTotal = 0;
-  const countRowTotals = {};
-  const countColTotals = {};
-  const rowValuesData = {};
-  const colValuesData = {};
-  const grandValuesData = {};
+  const countRowTotals = Object.create(null);
+  const countColTotals = Object.create(null);
+  const rowValuesData = Object.create(null);
+  const colValuesData = Object.create(null);
+  const grandValuesData = Object.create(null);
 
   const numericAggs = ['sum', 'average', 'median', 'stddev'];
 
   aggregations.forEach((agg, aggIdx) => {
-    rawData[aggIdx] = {};
-    rowValuesData[aggIdx] = {};
-    colValuesData[aggIdx] = {};
+    rawData[aggIdx] = Object.create(null);
+    rowValuesData[aggIdx] = Object.create(null);
+    colValuesData[aggIdx] = Object.create(null);
     grandValuesData[aggIdx] = [];
     rowValuesArr.forEach(rv => {
-      rawData[aggIdx][rv] = {};
+      rawData[aggIdx][rv] = Object.create(null);
       rowValuesData[aggIdx][rv] = [];
       colValuesArr.forEach(cv => {
         rawData[aggIdx][rv][cv] = numericAggs.includes(agg.aggregation) ? [] : 0;
@@ -478,51 +553,46 @@ export function computePivotData(st = _deps.state) {
   rowValuesArr.forEach(rv => { countRowTotals[rv] = 0; });
   colValuesArr.forEach(cv => { countColTotals[cv] = 0; });
 
-  getSortedIndices(st).forEach(i => {
-    const rvRaw = hasRows ? pivotCellValue(st, i, rowIdx) : null;
-    const cvRaw = hasCols ? pivotCellValue(st, i, colIdx) : null;
-    const rv = hasRows ? (rvRaw !== null ? String(rvRaw) : null) : 'Total';
-    const cv = hasCols ? (cvRaw !== null ? String(cvRaw) : null) : 'Total';
-    const rvValid = hasRows ? rv !== null : true;
-    const cvValid = hasCols ? cv !== null : true;
-
-    if (rvValid && cvValid) {
-      aggregations.forEach((agg, aggIdx) => {
-        if (numericAggs.includes(agg.aggregation)) {
-          if (agg.column !== null) {
-            const val = parseFloat(pivotCellValue(st, i, agg.column));
-            if (!isNaN(val)) {
-              rawData[aggIdx][rv][cv].push(val);
-              rowValuesData[aggIdx][rv].push(val);
-              colValuesData[aggIdx][cv].push(val);
-              grandValuesData[aggIdx].push(val);
+  records.forEach(({ i, row, col }) => {
+    const rv = row.key, cv = col.key;
+    aggregations.forEach((agg, aggIdx) => {
+      if (numericAggs.includes(agg.aggregation)) {
+        if (agg.column !== null) {
+          const raw = pivotCellValue(st, i, agg.column);
+          const val = typeof raw === 'string' ? parseFloat(raw) : raw;
+          if (Number.isFinite(val)) {
+            rawData[aggIdx][rv][cv].push(val);
+            const axis = currencyAxes[aggIdx];
+            for (const bucket of [rowValuesData[aggIdx][rv], colValuesData[aggIdx][cv], grandValuesData[aggIdx]]) {
+              bucket.push(val);
+              if (axis) recordUnit(bucket, axis === 'row' ? rv : cv);
             }
           }
-        } else {
-          rawData[aggIdx][rv][cv]++;
         }
-      });
-      countRowTotals[rv]++;
-      countColTotals[cv]++;
-      grandTotal++;
-    }
+      } else {
+        rawData[aggIdx][rv][cv]++;
+      }
+    });
+    countRowTotals[rv]++;
+    countColTotals[cv]++;
+    grandTotal++;
   });
 
-  const pivotData = {};
-  const stdDevData = {};
-  const rowTotals = {};
-  const colTotals = {};
+  const pivotData = Object.create(null);
+  const stdDevData = Object.create(null);
+  const rowTotals = Object.create(null);
+  const colTotals = Object.create(null);
   const grandTotals = [];
 
   aggregations.forEach((agg, aggIdx) => {
-    pivotData[aggIdx] = {};
-    stdDevData[aggIdx] = {};
-    rowTotals[aggIdx] = {};
-    colTotals[aggIdx] = {};
+    pivotData[aggIdx] = Object.create(null);
+    stdDevData[aggIdx] = Object.create(null);
+    rowTotals[aggIdx] = Object.create(null);
+    colTotals[aggIdx] = Object.create(null);
 
     rowValuesArr.forEach(rv => {
-      pivotData[aggIdx][rv] = {};
-      stdDevData[aggIdx][rv] = {};
+      pivotData[aggIdx][rv] = Object.create(null);
+      stdDevData[aggIdx][rv] = Object.create(null);
       colValuesArr.forEach(cv => {
         const cellRaw = rawData[aggIdx][rv][cv];
         if (numericAggs.includes(agg.aggregation)) {
@@ -547,7 +617,7 @@ export function computePivotData(st = _deps.state) {
       });
 
       if (numericAggs.includes(agg.aggregation)) {
-        rowTotals[aggIdx][rv] = resolveAggNumeric(rowValuesData[aggIdx][rv], agg.aggregation);
+        rowTotals[aggIdx][rv] = total(rowValuesData[aggIdx][rv], agg.aggregation);
       } else if (agg.aggregation === 'count') {
         rowTotals[aggIdx][rv] = countRowTotals[rv];
       } else if (agg.aggregation === 'pctTotal') {
@@ -561,7 +631,7 @@ export function computePivotData(st = _deps.state) {
 
     colValuesArr.forEach(cv => {
       if (numericAggs.includes(agg.aggregation)) {
-        colTotals[aggIdx][cv] = resolveAggNumeric(colValuesData[aggIdx][cv], agg.aggregation);
+        colTotals[aggIdx][cv] = total(colValuesData[aggIdx][cv], agg.aggregation);
       } else if (agg.aggregation === 'count') {
         colTotals[aggIdx][cv] = countColTotals[cv];
       } else if (agg.aggregation === 'pctTotal') {
@@ -574,7 +644,7 @@ export function computePivotData(st = _deps.state) {
     });
 
     if (numericAggs.includes(agg.aggregation)) {
-      grandTotals.push(resolveAggNumeric(grandValuesData[aggIdx], agg.aggregation));
+      grandTotals.push(total(grandValuesData[aggIdx], agg.aggregation));
     } else if (agg.aggregation === 'count') {
       grandTotals.push(grandTotal);
     } else {
@@ -588,8 +658,16 @@ export function computePivotData(st = _deps.state) {
   return {
     rowValuesArr, colValuesArr, aggregations, pivotData, rowTotals, colTotals, grandTotals,
     rowLabel, colLabel, hasRows, hasCols, numericAggs, grandTotal, stdDevData,
-    rowIdx, colIdx, rawData, countRowTotals, countColTotals, rowValuesData, colValuesData, grandValuesData
+    rowLabels, colLabels, units, currencyAxes, rowIdx, colIdx, rawData, countRowTotals, countColTotals, rowValuesData, colValuesData, grandValuesData
   };
+}
+
+function formatPivotNumber(value, aggregation) {
+  if (aggregation === 'count') return String(value);
+  const percent = aggregation.startsWith('pct');
+  const digits = percent ? 1 : 2;
+  const lang = globalThis.window?.currentLang || 'pt';
+  return value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + (percent ? '%' : '');
 }
 
 /**
@@ -598,11 +676,6 @@ export function computePivotData(st = _deps.state) {
  * multi-level headers (column values × aggregation types), body rows with formatted
  * cell values, row/column totals, and a grand total row. Stores result in `st._lastPivotData`
  * for chart reuse. Initializes chart options on first run and makes the chart panel visible.
- *
- * Inner functions:
- * - `computeAggValue`: formats numeric aggregation results with 2 decimal places
- * - `formatValue`: dispatches formatting by aggregation type (count, pct, numeric)
- * - `formatPivotValue`: resolves select-option labels for row/column dimension values
  *
  * @param {Object} [st=_deps.state] - Relation state object
  */
@@ -619,41 +692,16 @@ export function generatePivotTable(st = _deps.state) {
   }
 
   const { rowValuesArr, colValuesArr, aggregations, pivotData, rowTotals, colTotals, grandTotals,
-    rowLabel, colLabel, hasRows, hasCols, numericAggs, grandTotal, rawData, countRowTotals, countColTotals,
-    rowValuesData, colValuesData, grandValuesData, rowIdx, colIdx } = data;
+    rowLabel, colLabel, hasRows, hasCols, rawData, rowLabels, colLabels,
+    rowValuesData, colValuesData, grandValuesData } = data;
 
-  function computeAggValue(arr, aggType) {
-    if (Array.isArray(arr)) {
-      if (arr.length === 0) return '-';
-      if (aggType === 'sum') return pivotCalcSum(arr).toFixed(2);
-      if (aggType === 'average') return pivotCalcMean(arr).toFixed(2);
-      if (aggType === 'median') return pivotCalcMedian(arr).toFixed(2);
-      if (aggType === 'stddev') return pivotCalcStdDev(arr).toFixed(2);
-    }
-    return arr;
-  }
-
-  function formatValue(cellRaw, aggType, rowVal, colVal) {
-    if (numericAggs.includes(aggType)) {
-      return computeAggValue(cellRaw, aggType);
-    }
-    const count = cellRaw;
-    if (aggType === 'count') return count;
-    if (aggType === 'pctTotal') return grandTotal > 0 ? (count / grandTotal * 100).toFixed(1) + '%' : '0%';
-    if (aggType === 'pctRow') return countRowTotals[rowVal] > 0 ? (count / countRowTotals[rowVal] * 100).toFixed(1) + '%' : '0%';
-    if (aggType === 'pctCol') return countColTotals[colVal] > 0 ? (count / countColTotals[colVal] * 100).toFixed(1) + '%' : '0%';
-    return count;
-  }
-
-  function formatPivotValue(value, colIndex) {
-    if (value === 'Total') return t('relation.pivot.total');
-    if (colIndex === null) return escapeHtml(value);
-    const colName = st.columnNames[colIndex];
-    const colOptions = getColumnOptions(st, colName);
-    if (colOptions && colOptions[value] !== undefined) {
-      return escapeHtml(colOptions[value]);
-    }
-    return escapeHtml(value);
+  function format(value, idx, raw) {
+    if (value === null) return escapeHtml(t('relation.pivot.mixed_currency'));
+    if (data.numericAggs.includes(aggregations[idx].aggregation) && !raw.length) return '-';
+    const number = formatPivotNumber(value, aggregations[idx].aggregation);
+    if (!data.units.has(raw)) return number;
+    const labels = data.currencyAxes[idx] === 'row' ? rowLabels : colLabels;
+    return number + ' ' + escapeHtml(labels[data.units.get(raw)]);
   }
 
   let html = '<table class="pivot-table">';
@@ -664,7 +712,7 @@ export function generatePivotTable(st = _deps.state) {
 
   if (hasCols) {
     colValuesArr.forEach(cv => {
-      html += '<th colspan="' + aggregations.length + '">' + formatPivotValue(cv, colIdx) + '</th>';
+      html += '<th colspan="' + aggregations.length + '">' + escapeHtml(colLabels[cv]) + '</th>';
     });
     html += '<th colspan="' + aggregations.length + '" class="pivot-total">' + t('relation.pivot.total') + '</th>';
   } else {
@@ -688,82 +736,29 @@ export function generatePivotTable(st = _deps.state) {
   html += '</thead>';
 
   html += '<tbody>';
-  rowValuesArr.forEach(rv => {
-    html += '<tr>';
-    html += '<td class="pivot-row-header">' + formatPivotValue(rv, rowIdx) + '</td>';
-    if (hasCols) {
-      colValuesArr.forEach(cv => {
-        aggregations.forEach((agg, aggIdx) => {
-          const cellRaw = rawData[aggIdx][rv][cv];
-          const displayVal = formatValue(cellRaw, agg.aggregation, rv, cv);
-          html += '<td>' + displayVal + '</td>';
-        });
+  if (hasRows) rowValuesArr.forEach(rv => {
+    html += '<tr><td class="pivot-row-header">' + escapeHtml(rowLabels[rv]) + '</td>';
+    colValuesArr.forEach(cv => {
+      aggregations.forEach((agg, i) => {
+        html += '<td>' + format(pivotData[i][rv][cv], i, rawData[i][rv][cv]) + '</td>';
       });
-      aggregations.forEach((agg, aggIdx) => {
-        let displayVal;
-        if (numericAggs.includes(agg.aggregation)) {
-          displayVal = computeAggValue(rowValuesData[aggIdx][rv], agg.aggregation);
-        } else {
-          const count = countRowTotals[rv];
-          displayVal = agg.aggregation === 'count' ? count :
-                       agg.aggregation === 'pctTotal' ? (grandTotal > 0 ? (count / grandTotal * 100).toFixed(1) + '%' : '0%') :
-                       agg.aggregation === 'pctRow' ? '100%' :
-                       (grandTotal > 0 ? (count / grandTotal * 100).toFixed(1) + '%' : '0%');
-        }
-        html += '<td class="pivot-total">' + displayVal + '</td>';
-      });
-    } else {
-      aggregations.forEach((agg, aggIdx) => {
-        const cellRaw = rawData[aggIdx][rv]['Total'];
-        const displayVal = formatValue(cellRaw, agg.aggregation, rv, 'Total');
-        html += '<td>' + displayVal + '</td>';
-      });
-    }
+    });
+    if (hasCols) aggregations.forEach((agg, i) => {
+      html += '<td class="pivot-total">' + format(rowTotals[i][rv], i, rowValuesData[i][rv]) + '</td>';
+    });
     html += '</tr>';
   });
 
-  if (hasCols || !hasRows) {
-    html += '<tr class="pivot-total">';
-    html += '<td class="pivot-row-header pivot-total">' + t('relation.pivot.total') + '</td>';
-    if (hasCols) {
-      colValuesArr.forEach(cv => {
-        aggregations.forEach((agg, aggIdx) => {
-          let displayVal;
-          if (numericAggs.includes(agg.aggregation)) {
-            displayVal = computeAggValue(colValuesData[aggIdx][cv], agg.aggregation);
-          } else {
-            const count = countColTotals[cv];
-            displayVal = agg.aggregation === 'count' ? count :
-                         agg.aggregation === 'pctTotal' ? (grandTotal > 0 ? (count / grandTotal * 100).toFixed(1) + '%' : '0%') :
-                         agg.aggregation === 'pctRow' ? (grandTotal > 0 ? (count / grandTotal * 100).toFixed(1) + '%' : '0%') :
-                         '100%';
-          }
-          html += '<td>' + displayVal + '</td>';
-        });
-      });
-      aggregations.forEach((agg, aggIdx) => {
-        let displayVal;
-        if (numericAggs.includes(agg.aggregation)) {
-          displayVal = computeAggValue(grandValuesData[aggIdx], agg.aggregation);
-        } else {
-          displayVal = agg.aggregation === 'count' ? grandTotal : '100%';
-        }
-        html += '<td>' + displayVal + '</td>';
-      });
-    } else {
-      aggregations.forEach((agg, aggIdx) => {
-        let displayVal;
-        if (numericAggs.includes(agg.aggregation)) {
-          displayVal = computeAggValue(grandValuesData[aggIdx], agg.aggregation);
-        } else {
-          displayVal = agg.aggregation === 'count' ? grandTotal : '100%';
-        }
-        html += '<td>' + displayVal + '</td>';
-      });
-    }
-    html += '</tr>';
-  }
-
+  html += '<tr class="pivot-total"><td class="pivot-row-header pivot-total">' + t('relation.pivot.total') + '</td>';
+  if (hasCols) colValuesArr.forEach(cv => {
+    aggregations.forEach((agg, i) => {
+      html += '<td>' + format(colTotals[i][cv], i, colValuesData[i][cv]) + '</td>';
+    });
+  });
+  aggregations.forEach((agg, i) => {
+    html += '<td>' + format(grandTotals[i], i, grandValuesData[i]) + '</td>';
+  });
+  html += '</tr>';
   html += '</tbody></table>';
 
   const pivotContainer = st.container ? st.container.querySelector('.pivot-table-container') : el('.pivot-table-container');
@@ -772,7 +767,11 @@ export function generatePivotTable(st = _deps.state) {
   st._lastPivotData = data;
 
   if (!st._pivotChartOptions) {
-    st._pivotChartOptions = { ...getDefaultChartOptions() };
+    st._pivotChartOptions = getDefaultChartOptions();
+    if (data.currencyAxes.some(Boolean)) {
+      st._pivotChartOptions.showDataLabels = true;
+      st._pivotChartOptions.trendline = 'none';
+    }
   }
 
   const toolbar = st.container ? st.container.querySelector('.pivot-panels-toolbar') : el('.pivot-panels-toolbar');
@@ -1165,6 +1164,46 @@ function getTrendlineEquation(trend) {
   return '';
 }
 
+// Keep currencies in separate series regardless of which axis was selected.
+// For a single non-monetary dimension use the categories as X labels on either axis.
+export function pivotChartSeries(st, data) {
+  const { aggregations, pivotData, stdDevData, currencyAxes } = data;
+  const transpose = currencyAxes.includes('row') || (!data.hasRows && !currencyAxes.includes('col'));
+  const categories = transpose ? data.colValuesArr : data.rowValuesArr;
+  const columns = transpose ? data.rowValuesArr : data.colValuesArr;
+  const rowLabel = transpose ? data.colLabel : data.rowLabel;
+  const colLabel = transpose ? data.rowLabel : data.colLabel;
+  const labels = transpose ? data.colLabels : data.rowLabels;
+  const legends = transpose ? data.rowLabels : data.colLabels;
+  const series = [];
+  columns.forEach(key => {
+    aggregations.forEach((agg, i) => {
+      const read = grid => categories.map(cat => transpose ? grid[i][key][cat] : grid[i][cat][key]);
+      const measure = agg.column !== null ? st.columnNames[agg.column] : '';
+      const description = getAggLabels()[agg.aggregation] + (measure ? ' ' + t('relation.pivot.of_label') + ' ' + measure : '');
+      const label = !colLabel ? description : (aggregations.length > 1 ? description + ' - ' : '') + legends[key];
+      const values = read(pivotData);
+      const stddevs = read(stdDevData);
+      if (currencyAxes[i]) {
+        const raw = read(data.rawData);
+        raw.forEach((bucket, j) => { if (!bucket.length) values[j] = null; });
+      }
+      // Both sale and purchase currency can be selected with their own measures.
+      // A measure whose unit varies along X needs one series per unit too.
+      if (transpose && currencyAxes[i] === 'col') {
+        values.forEach((v, j) => {
+          if (v === null) return;
+          series.push({ values: values.map((_, k) => j === k ? v : null), stddevs,
+            label: label + ' - ' + labels[categories[j]], aggregation: agg.aggregation, colorIdx: series.length });
+        });
+      } else {
+        series.push({ values, stddevs, label, aggregation: agg.aggregation, colorIdx: series.length });
+      }
+    });
+  });
+  return { series, rowValuesArr: categories.map(key => labels[key]), rowLabel, colLabel };
+}
+
 /**
  * Renders the pivot chart on a canvas element. Reads chart type, bar mode, and options
  * from the DOM and `st._pivotChartOptions`. Builds data series from `st._lastPivotData`,
@@ -1195,34 +1234,17 @@ export function renderPivotChart(st = _deps.state) {
   const chartTypeSelect = st.container ? st.container.querySelector('.pivot-chart-type') : el('.pivot-chart-type');
   const barModeSelect = st.container ? st.container.querySelector('.pivot-chart-bar-mode') : el('.pivot-chart-bar-mode');
   const chartType = chartTypeSelect?.value || 'bar';
-  const barMode = barModeSelect?.value || 'grouped';
-
+  const mixed = data.grandTotals.includes(null);
+  const barMode = mixed ? 'grouped' : barModeSelect?.value || 'grouped';
+  if (barModeSelect) {
+    barModeSelect.disabled = mixed;
+    if (mixed) barModeSelect.value = 'grouped';
+  }
   const barModeRow = st.container ? st.container.querySelector('.pivot-chart-bar-mode-row') : el('.pivot-chart-bar-mode-row');
   if (barModeRow) barModeRow.style.display = (chartType === 'bar' || chartType === 'horizontalBar') ? '' : 'none';
 
-  const { rowValuesArr, colValuesArr, aggregations, pivotData, stdDevData, hasRows, hasCols, rowLabel, colLabel } = data;
-
-  const series = [];
-  if (hasCols && colValuesArr.length > 1 && colValuesArr[0] !== 'Total') {
-    colValuesArr.forEach((cv, ci) => {
-      aggregations.forEach((agg, aggIdx) => {
-        const values = rowValuesArr.map(rv => pivotData[aggIdx][rv][cv]);
-        const stddevs = rowValuesArr.map(rv => stdDevData[aggIdx][rv][cv]);
-        const label = (aggregations.length > 1 ? (getAggLabels()[agg.aggregation] || agg.aggregation) + ' - ' : '') + cv;
-        series.push({ values, stddevs, label, colorIdx: ci * aggregations.length + aggIdx });
-      });
-    });
-  } else {
-    aggregations.forEach((agg, aggIdx) => {
-      const cv = colValuesArr[0] || 'Total';
-      const values = rowValuesArr.map(rv => pivotData[aggIdx][rv][cv]);
-      const stddevs = rowValuesArr.map(rv => stdDevData[aggIdx][rv][cv]);
-      const colName = agg.column !== null ? st.columnNames[agg.column] : '';
-      const label = (getAggLabels()[agg.aggregation] || agg.aggregation) + (colName ? ' ' + t('relation.pivot.of_label') + ' ' + colName : '');
-      series.push({ values, stddevs, label, colorIdx: aggIdx });
-    });
-  }
-
+  const { series, rowValuesArr, rowLabel, colLabel } = pivotChartSeries(st, data);
+  const hasRows = !!rowLabel, hasCols = !!colLabel;
   if (series.length === 0) return;
 
   const autoTitle = opts.title || (() => {
@@ -1248,6 +1270,14 @@ export function renderPivotChart(st = _deps.state) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, displayWidth, displayHeight);
 
+  if (mixed) {
+    ctx.fillStyle = '#92400e';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(t('relation.pivot.mixed_currency'), displayWidth / 2, 44, displayWidth - 12);
+    // A pie needs a common total, which is undefined across currencies.
+    if (chartType === 'pie') return;
+  }
   if (chartType === 'pie') {
     drawPieChart(ctx, displayWidth, displayHeight, series, rowValuesArr, opts, autoTitle);
     return;
@@ -1418,7 +1448,7 @@ export function renderPivotChart(st = _deps.state) {
               ctx.fillStyle = '#1e293b';
               ctx.font = '10px sans-serif';
               ctx.textAlign = 'center';
-              ctx.fillText(v % 1 === 0 ? String(v) : v.toFixed(1), x + barW / 2, barTop - 4);
+              ctx.fillText(formatPivotNumber(v, s.aggregation), x + barW / 2, barTop - 4);
               ctx.fillStyle = seriesColor(s.colorIdx);
             }
 
@@ -1477,7 +1507,7 @@ export function renderPivotChart(st = _deps.state) {
               ctx.fillStyle = '#1e293b';
               ctx.font = '10px sans-serif';
               ctx.textAlign = 'left';
-              ctx.fillText(v % 1 === 0 ? String(v) : v.toFixed(1), barRight + 4, y + barH / 2 + 4);
+              ctx.fillText(formatPivotNumber(v, s.aggregation), barRight + 4, y + barH / 2 + 4);
               ctx.fillStyle = seriesColor(s.colorIdx);
             }
           });
@@ -1536,7 +1566,7 @@ export function renderPivotChart(st = _deps.state) {
           ctx.fillStyle = '#1e293b';
           ctx.font = '10px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(p.val % 1 === 0 ? String(p.val) : p.val.toFixed(1), p.x, p.y - 8);
+          ctx.fillText(formatPivotNumber(p.val, s.aggregation), p.x, p.y - 8);
         }
 
         if (opts.showErrorBars) {

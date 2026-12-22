@@ -18,7 +18,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PRODUCTS_JSON } from '../client/src/entities_as_json.js';
+import { PRODUCTS_JSON, PRODUCT_CATEGORY_JSON, ALL_PRODUCTS_JSON } from '../client/src/entities_as_json.js';
 import { DEFAULT_ATT } from '../client/src/core/constants.js';
 import {
   resolveColumnKind,
@@ -39,6 +39,8 @@ import {
 import {
   getCategoricalOrNumericColumns,
   computePivotData,
+  pivotChartSeries,
+  generatePivotTable,
   setPivotDeps,
 } from '../client/src/views/pivot.js';
 import {
@@ -488,4 +490,86 @@ test('renderGroupByPanel clears its container and renders nothing when no group-
   const { container, indicator } = renderPanel(st);
   assert.equal(indicator, null, 'no indicator is rendered without active grouping');
   assert.equal(container.innerHTML, '', 'the panel container is emptied');
+});
+
+function pivotFixture(relation, config) {
+  const { names, types, atts } = resolveCols(relation.columns);
+  return withPivotConfig({ relation, columnNames: names, columnTypes: types,
+    columnAtts: atts, rel_options: relation.rel_options || {} }, config);
+}
+
+test('parent item counts keep both roots on either axis, including a null parent', () => {
+  const relation = structuredClone(PRODUCT_CATEGORY_JSON);
+  const parent = Object.keys(relation.columns).indexOf('parent');
+  for (const axis of ['rowIdx', 'colIdx']) {
+    const st = pivotFixture(relation, { [axis]: parent });
+    const data = computePivotData(st);
+    assert.equal(data.grandTotals[0], 16);
+    const chart = pivotChartSeries(st, data);
+    assert.deepEqual(chart.rowValuesArr, ['0', '1']);
+    assert.deepEqual(chart.series[0].values, [2, 14]);
+    relation.items[0][parent] = null;
+  }
+});
+
+test('empty links, lists, nested items, unknown and malformed values remain distinct', () => {
+  const links = [[], { items: [] }, [[1]], { items: [[1], [2]] }, null, { items: 'bad' }, '0'];
+  const st = pivotFixture({ columns: { links: PRODUCT_CATEGORY_JSON.columns.childs, nested: 'relation' },
+    items: links.map(v => [v, v]) }, { rowIdx: 0, colIdx: 1 });
+  const d = computePivotData(st);
+  assert.deepEqual(d.rowValuesArr, ['0', '1', '2', ':invalid', ':unknown']);
+  assert.deepEqual(d.colValuesArr, d.rowValuesArr);
+  assert.equal(d.rowLabels[':unknown'], 'relation.pivot.unknown');
+  assert.equal(d.colLabels[':invalid'], 'relation.pivot.invalid');
+  assert.deepEqual(d.rowValuesArr.map(k => d.pivotData[0][k][k]), [2, 1, 1, 2, 1]);
+  assert.equal(d.grandTotal, 7);
+});
+
+test('typed dimensions survive matching labels, sentinel names and prototype keys', () => {
+  const values = [1, '1', true, 'true', null, ':unknown', {}, ':invalid', '__proto__', 'constructor', 'Total', ''];
+  const st = pivotFixture({ columns: { key: 'string' }, items: values.map(v => [v]) }, { rowIdx: 0 });
+  const d = computePivotData(st);
+  assert.equal(new Set(d.rowValuesArr).size, values.length);
+  assert.equal(new Set(Object.values(d.rowLabels)).size, values.length);
+  for (const k of d.rowValuesArr) assert.equal(d.pivotData[0][k].Total, 1);
+});
+
+function prices(reverse = false) {
+  const names = ['CurrencyCode', 'VATRate', 'NetUnitPrice', 'MinimumQuantity', 'NetUnitBuyPrice', 'BuyCurrencyCode'];
+  return pivotFixture({ columns: Object.fromEntries(names.map(n => [n, ALL_PRODUCTS_JSON.columns[n]])),
+    items: [['USD', 23, 40, 1, 10, 'EUR'], ['EUR', 23, 100, 2, 20, 'EUR'], ['USD', 6, 30, 3, 30, 'USD'],
+      ['EUR', 6, 12.5, 4, 40, 'USD'], ['EUR', 23, 30, 5, 50, 'EUR']] },
+  { rowIdx: reverse ? 1 : 0, colIdx: reverse ? 0 : 1, values: [{ column: 2, aggregation: 'sum' }] });
+}
+
+for (const reverse of [false, true]) test(`price subtotals and chart agree by VAT and currency (reverse=${reverse})`, () => {
+  const st = prices(reverse);
+  const table = {};
+  const query = st.container.querySelector;
+  st.container.querySelector = sel => sel === '.pivot-table-container' ? table : query(sel);
+  generatePivotTable(st);
+  const d = st._lastPivotData;
+  assert.equal(d.grandTotals[0], null);
+  assert.deepEqual({ ...(reverse ? d.colTotals : d.rowTotals)[0] }, { EUR: 142.5, USD: 70 });
+  assert.deepEqual({ ...(reverse ? d.rowTotals : d.colTotals)[0] }, { 6: null, 23: null });
+  assert.match(table.innerHTML, /6%.*23%/);
+  assert.match(table.innerHTML, /142\.50 EUR/);
+  assert.match(table.innerHTML, /70\.00 USD/);
+  assert.equal(table.innerHTML.match(/relation.pivot.mixed_currency/g).length, 3);
+  assert.doesNotMatch(table.innerHTML, /212\.50|object Object/);
+  const chart = pivotChartSeries(st, d);
+  assert.deepEqual(chart.rowValuesArr, ['6%', '23%']);
+  assert.deepEqual(chart.series.map(s => [s.label, ...s.values]), [['EUR', 12.5, 130], ['USD', 30, 40]]);
+});
+
+test('filtered single currency and sparse subtotals stay numeric; counts and unrelated sums are independent', () => {
+  const st = prices();
+  st._pivotConfig.values.push({ column: null, aggregation: 'count' }, { column: 3, aggregation: 'sum' }, { column: 4, aggregation: 'sum' });
+  assert.deepEqual(computePivotData(st).grandTotals, [null, 5, 15, 150]);
+  st._sortedIndices = [1, 3, 4];
+  assert.deepEqual(computePivotData(st).grandTotals, [142.5, 3, 11, 110]);
+  st._sortedIndices = [0, 3];
+  assert.deepEqual({ ...computePivotData(st).colTotals[0] }, { 6: 12.5, 23: 40 });
+  st.container.querySelector('.pivot-rows').value = '5';
+  assert.deepEqual(computePivotData(st).grandTotals, [52.5, 2, 5, null]);
 });

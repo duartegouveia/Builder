@@ -1456,6 +1456,9 @@ window.RELATION_TRANSLATIONS = {
   "relation.pivot.opt_trend_exp": { pt: "Exponencial", en: "Exponential", es: "Exponencial", fr: "Exponentielle", it: "Esponenziale", de: "Exponentiell" },
   "relation.pivot.opt_trend_log": { pt: "Logarítmica", en: "Logarithmic", es: "Logarítmica", fr: "Logarithmique", it: "Logaritmica", de: "Logarithmisch" },
   "relation.pivot.opt_show_equation": { pt: "Mostrar Equação", en: "Show Equation", es: "Mostrar Ecuación", fr: "Afficher l'Équation", it: "Mostra Equazione", de: "Gleichung anzeigen" },
+  "relation.pivot.unknown": { pt: "Desconhecido", en: "Unknown", es: "Desconocido", fr: "Inconnu", it: "Sconosciuto", de: "Unbekannt" },
+  "relation.pivot.invalid": { pt: "Inválido", en: "Invalid", es: "No válido", fr: "Invalide", it: "Non valido", de: "Ungültig" },
+  "relation.pivot.mixed_currency": { pt: "Moedas diferentes — sem conversão cambial", en: "Different currencies — no conversion applied", es: "Monedas distintas — sin conversión", fr: "Devises différentes — sans conversion", it: "Valute diverse — nessuna conversione", de: "Verschiedene Währungen — keine Umrechnung" },
   "relation.pivot.total": { pt: "Total", en: "Total", es: "Total", fr: "Total", it: "Totale", de: "Gesamt" },
 
   // ─── CORRELATION / ANALYSIS — HARDCODED STRINGS ────────────
