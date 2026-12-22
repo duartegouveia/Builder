@@ -1,3 +1,4 @@
+import { presentRelationJson } from './ui/json-panel.js';
 import './styles.css';
 import { QA_TEXT_RELATION } from './qa/qa-text-relation.js';
 import { CALENDAR_DEFINITIONS, UTC_OFFSETS, CALENDAR_VALIDATION_MESSAGES, CALENDAR_DESCRIPTIONS, isGregorianLeapYear, gregorianDaysInMonth, gregorianDaysInYear, gregorianToJDN, jdnToGregorian, gregorianWeekday, weekdayFromJDN, isHijriLeapYear, hijriDaysInMonth, hijriToJDN, jdnToHijri, isJulianLeapYear, julianToJDN, jdnToJulian, rumiToJDN, jdnToRumi, isFrenchRepublicanLeapYear, frenchRepublicanToJDN, jdnToFrenchRepublican, chineseApproxToJDN, jdnToChineseApprox, getJapaneseEra, japaneseToJDN, jdnToJapanese, convertBetweenCalendars, calendarToJDN, jdnToCalendar, timeToFraction, fractionToTime, timeToSwatchBeats, swatchBeatsToTime, timeToDecimal, decimalToTime, applyTimezoneOffset, dateToNumericValue, numericValueToDate, validateDateComponents, getCalendarUnitRange, canUseNativeDateInput, checkCalendarConsistency, formatCalendarDate, getCalendarDescription } from './calendar-engine.js';
@@ -1109,6 +1110,7 @@ setStructureDeps({
 });
 
 setSchemaDeps({
+  presentRelationJson,
   getUiState: getUiState,
   serializeFilters: serializeFilters
 });
@@ -1233,9 +1235,7 @@ window.showToast = showToast;
  * @param {object} [st=state] - Relation state
  */
 function updateTextarea(st = state) {
-  const textarea = st.container 
-    ? st.container.querySelector('.relation-json')
-    : el('.relation-json');
+  const textarea = st.container?.querySelector('.json-section .relation-json');
   if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
 }
 
@@ -1265,7 +1265,6 @@ function getNavigationBreadcrumbs(st) {
  */
 function updateJsonOutput(st = state) {
   if (isTemplateMode(st)) return persistTemplates(st);
-  updateTextarea(st);
   const name = st.relation && st.relation.name;
   if (name && all_entities[name]) {
     all_entities[name] = st.relation;
@@ -1275,6 +1274,8 @@ function updateJsonOutput(st = state) {
       invalidateOptionsSourceCache();
     }
   }
+  updateTextarea(st);
+  outputRelationState(st);
 }
 
 /**
@@ -1787,7 +1788,7 @@ setAdvancedSearchDeps({
   getFilteredIndices: getFilteredIndices,
   getUiState: getUiState,
   clearDetailPanel: clearDetailPanel,
-  outputRelationState: outputRelationState,
+  outputRelationState: st => outputRelationState(st, 'compact'),
   outputRelationStateFull: outputRelationStateFull,
   getColumnOptions: getColumnOptions,
   showTemplateEnterDialog: showTemplateEnterDialog,

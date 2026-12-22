@@ -428,48 +428,37 @@ export function prepareRelationForOutput(relation) {
   }
 }
 
-/**
- * Produces the compact JSON output of the current relation state.
- * Pipeline: serialize filters → deep clone → strip default rel_options →
- * unresolve column references to names → strip default att values → output.
- *
- * This is the primary "save/export" function for compact mode.
- *
- * @param {Object} st - The full relation state object.
- */
-export function outputRelationState(st) {
-  prepareRelationForOutput(st.relation);
-  const output = JSON.parse(JSON.stringify(st.relation));
-  cleanRelationOutput(output);
-  applyBundleStorageToOutput(output, resolveBundleStorageMode(st.relation && st.relation.rel_options));
+/** Serialize without mutating the live filters or opening the editor. */
+export function serializeRelation(st, mode = 'compact') {
+  const full = mode === 'full';
+  const source = { ...st.relation };
+  if (source.rel_options) {
+    source.rel_options = { ...source.rel_options };
+    delete source.rel_options.uiState;
+  } else if (full) source.rel_options = {};
+  prepareRelationForOutput(source);
+  const output = JSON.parse(JSON.stringify(source));
+  if (full) cleanRelationOutputFull(output);
+  else cleanRelationOutput(output);
+  applyBundleStorageToOutput(output, resolveBundleStorageMode(st.relation.rel_options));
   if (output.rel_options) unresolveRelOptionsNamedReferences(output.rel_options, st.columnNames);
-  if (output.columns) output.columns = cleanColumnsCompact(output.columns);
-  const jsonString = JSON.stringify(output, null, 2);
-  outputToConsoleAndElements(jsonString);
+  if (output.columns) output.columns = full ? cleanColumnsFull(output.columns) : cleanColumnsCompact(output.columns);
+  return JSON.stringify(output, null, 2);
 }
 
-/**
- * Produces the full (expanded) JSON output of the current relation state.
- * Pipeline: serialize filters → deep clone → expand all rel_options defaults →
- * unresolve column references to names → expand all att defaults → output.
- *
- * This is the "save/export" function for full/verbose mode.
- *
- * @param {Object} st - The full relation state object.
- */
+/** Only explicit commands specify a mode. Edits refresh the current mode silently. */
+export function outputRelationState(st, requestedMode) {
+  const serialize = mode => serializeRelation(st, mode);
+  if (_deps.presentRelationJson) _deps.presentRelationJson(st, requestedMode, serialize);
+  else outputToConsoleAndElements(serialize(requestedMode));
+}
+
 export function outputRelationStateFull(st) {
-  prepareRelationForOutput(st.relation);
-  const output = JSON.parse(JSON.stringify(st.relation));
-  cleanRelationOutputFull(output);
-  applyBundleStorageToOutput(output, resolveBundleStorageMode(st.relation && st.relation.rel_options));
-  if (output.rel_options) unresolveRelOptionsNamedReferences(output.rel_options, st.columnNames);
-  if (output.columns) output.columns = cleanColumnsFull(output.columns);
-  const jsonString = JSON.stringify(output, null, 2);
-  outputToConsoleAndElements(jsonString);
+  outputRelationState(st, 'full');
 }
 
 /**
- * Writes a JSON string to the browser console and to all matching output
+ * Writes a JSON string to matching legacy output
  * elements in the DOM:
  *   - `<textarea class="output_textarea_json">` — value is set
  *   - `<div class="output_div_json">` — textContent is set
@@ -481,9 +470,10 @@ export function outputRelationStateFull(st) {
  */
 export function outputToConsoleAndElements(value) {
   const jsonString = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  console.log(jsonString);
+  if (typeof document === 'undefined') return;
   document.querySelectorAll('textarea.output_textarea_json').forEach(textarea => {
     textarea.value = jsonString;
+    textarea.dispatchEvent(new window.Event('input'));
   });
   document.querySelectorAll('div.output_div_json').forEach(div => {
     div.textContent = jsonString;

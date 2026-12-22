@@ -7628,6 +7628,7 @@ export function updateRelationFromInput(input, stArg) {
     });
   }
   
-  const textarea = el('.relation-json', st);
+  const textarea = el('.json-section .relation-json', st);
   if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
+  outputRelationState(st);
 }

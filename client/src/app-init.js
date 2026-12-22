@@ -1,3 +1,5 @@
+import { initJsonPanel, resetJsonPanel } from './ui/json-panel.js';
+import { initBarControls } from './ui/superadmin.js';
 /**
    * @file app-init.js — Relation Builder page bootstrap
    *
@@ -313,20 +315,9 @@ export function init() {
   const textarea = document.querySelector('.relation-json');
   const btnGenerate = document.querySelector('.btn-generate-demo');
   const btnParse = document.querySelector('.btn-parse-relation');
-  const jsonSection = document.querySelector('.relation-json-section');
-  const jsonToggleHeader = document.querySelector('[data-testid="json-section-toggle"]');
-  const jsonSectionBody = document.querySelector('.json-section-body');
-  const jsonToggleArrow = document.querySelector('.json-toggle-arrow');
-  if (jsonSectionBody) jsonSectionBody.style.display = 'none';
-  if (jsonToggleArrow) jsonToggleArrow.innerHTML = '&#9654;';
-  if (jsonToggleHeader) {
-    jsonToggleHeader.addEventListener('click', () => {
-      const isOpen = jsonSectionBody.style.display !== 'none';
-      jsonSectionBody.style.display = isOpen ? 'none' : 'block';
-      jsonToggleArrow.innerHTML = isOpen ? '&#9654;' : '&#9660;';
-    });
-  }
-  
+
+  initJsonPanel(showToast);
+  initBarControls();
   function loadRelationFromEntity(jsonData) {
     const name = jsonData && jsonData.name;
     const hasLive = !!(name && all_entities[name]);
@@ -340,7 +331,6 @@ export function init() {
         liveData.ai_history.items = [];
       }
     }
-    if (textarea) textarea.value = JSON.stringify(liveData, null, 2);
     if (liveData && liveData.pot === 'relation') {
       if (!createMainRelationInstance(liveData)) return;
       // createSecondRelationInstance(liveData);
@@ -1474,7 +1464,6 @@ export function init() {
       log: []
     };
     if (!createMainRelationInstance(newRel)) return;
-    textarea.value = JSON.stringify(state.relation, null, 2);
   });
 
   // Create or update the main relation instance
@@ -1535,11 +1524,15 @@ export function init() {
     const clonedData = JSON.parse(JSON.stringify(relationData));
     
     const mainState = initRelationInstance(mainContainer, clonedData, { showJsonEditor: false, isNested: false });
-    if (!mainState) return showRelationLoadError(mainContainer);
+    if (!mainState) {
+      resetJsonPanel(null);
+      return showRelationLoadError(mainContainer);
+    }
     
     mainContainer.dataset.relationUid = mainState.uid;
     
     Object.assign(state, mainState);
+    resetJsonPanel(state.relation);
     
     const name = mainState.relation && mainState.relation.name;
     if (name) {

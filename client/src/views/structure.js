@@ -1,3 +1,5 @@
+import { getOperationsMap } from '../ui/advanced-search.js';
+import { commandGroups } from '../ui/superadmin.js';
 import { ownedElement } from './view-scope.js';
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
 import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
@@ -2228,7 +2230,15 @@ export function buildRelOptionsPanel(st, reRender) {
     grid.className = 'rel-options-checklist';
     const current = getEffective(optKey) || [];
 
+    const commands = optKey === 'general_superadmin_options' ? getOperationsMap() : null;
     allItems.forEach(item => {
+      const group = commands && commandGroups.find(([, keys]) => keys[0] === item);
+      if (group) {
+        const heading = document.createElement('strong');
+        heading.style.gridColumn = '1 / -1';
+        heading.textContent = t(group[0]);
+        grid.appendChild(heading);
+      }
       const lbl = document.createElement('label');
       lbl.className = 'rel-options-chk-item';
       const chk = document.createElement('input');
@@ -2252,7 +2262,7 @@ export function buildRelOptionsPanel(st, reRender) {
       triStateConfig._childCheckboxes.push({ checkbox: chk, onChange: onChangeHandler });
       lbl.appendChild(chk);
       const sp = document.createElement('span');
-      sp.textContent = item;
+      sp.textContent = commands ? commands[item].label : item;
       lbl.appendChild(sp);
       const inDefault = dro[optKey].includes(item);
       if (inDefault) {
@@ -2430,7 +2440,7 @@ export function buildRelOptionsPanel(st, reRender) {
   const allAlwaysVisible = ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Template Manage', 'Template Enter', 'Template Exit', 'Template Apply', 'Give Feedback', 'Lessons'];
   body.appendChild(makeChecklistSection('relation.structure.ro_always_visible', 'general_always_visible_options', allAlwaysVisible));
 
-  const allSuperadminOptions = ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'CDM Menu', 'Epistemic Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'];
+  const allSuperadminOptions = commandGroups.flatMap(([, keys]) => keys);
   body.appendChild(makeChecklistSection('relation.structure.ro_superadmin_options', 'general_superadmin_options', allSuperadminOptions));
 
   const allLineActions = ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'];

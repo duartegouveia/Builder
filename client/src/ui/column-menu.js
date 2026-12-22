@@ -1,3 +1,4 @@
+import { outputRelationState } from '../data/schema.js';
 import { columnImpact } from '../core/column-impact.js';
 import { state, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, getColumnsVisible, setColumnsVisible, getBinning, setBinning, getBinningConfig, setBinningConfig, setCurrentPage, setExpandedGroups } from '../core/state.js';
 import { COLOR_PALETTES, DEFAULT_REL_OPTIONS } from '../core/constants.js';
@@ -1468,8 +1469,7 @@ export function applyBinning(colIdx, numBins, method, st = state) {
     insertColumnAfterInVisible(st, sourceColumn, name);
   }
   setBinningConfig(st, target, { bins, method, edges, labels, sourceColumn });
-  const jsonTextarea = document.querySelector('.relation-json');
-  if (jsonTextarea) jsonTextarea.value = JSON.stringify(st.relation, null, 2);
+  outputRelationState(st);
   return true;
 }
 
@@ -1637,10 +1637,7 @@ export function applyColorBinning(colIdx, st = state) {
   insertColumnAfterInVisible(st, colName, newColName);
   
   // Update JSON textarea
-  const jsonTextarea = document.querySelector('.relation-json');
-  if (jsonTextarea) {
-    jsonTextarea.value = JSON.stringify(st.relation, null, 2);
-  }
+  outputRelationState(st);
 }
 
 /**
@@ -3412,7 +3409,7 @@ export function expandRelationColumn(colIdx, st = state) {
   setGroupBySelectedValues(st, {});
   setCurrentPage(st, 1);
   
-  el('.relation-json').value = JSON.stringify(st.relation, null, 2);
+  outputRelationState(st);
   renderTable(st);
 }
 
@@ -3489,7 +3486,7 @@ export function expandRelationColumnThis(colIdx, st = state) {
   setGroupBySelectedValues(st, {});
   setCurrentPage(st, 1);
 
-  el('.relation-json').value = JSON.stringify(st.relation, null, 2);
+  outputRelationState(st);
   renderTable(st);
 }
 
@@ -3597,7 +3594,7 @@ export function groupColumnsIntoRelation(colIndices, newColName, st = state) {
   setGroupBySelectedValues(st, {});
   setCurrentPage(st, 1);
   
-  el('.relation-json').value = JSON.stringify(st.relation, null, 2);
+  outputRelationState(st);
   renderTable(st);
 
 }

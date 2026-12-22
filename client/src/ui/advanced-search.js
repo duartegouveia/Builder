@@ -7,11 +7,16 @@ import {
   fieldRefToPortable,
   fieldRefFromPortable,
   firstLeafRef,
-  isFieldRefResolvable
+  isFieldRefResolvable,
 } from './field-tree-selector.js';
 import { createDistributionRowsEditor } from './distribution-rows.js';
 import { exitTemplateMode as canonicalExitTemplateMode, templateActionDisabled, getTemplateNamesAcrossAllEntities } from '../core/templates.js';
 import { setCardsCurrentPage } from '../core/state.js';
+
+import { commandGroups, stateKey, targetFor, visible, toggleBar } from './superadmin.js';
+import { toggleJsonPanel } from './json-panel.js';
+
+  isFieldRefResolvable
 
 let _deps = {};
 
@@ -131,8 +136,6 @@ function performIntegrityCheck(st) { if (_deps.performIntegrityCheck) _deps.perf
 function logOperation(st, op) { if (_deps.logOperation) _deps.logOperation(st, op); }
 /** @returns {*} Unique row identifier for `row` within `st`. */
 function getRowId(st, row) { return _deps.getRowId ? _deps.getRowId(st, row) : null; }
-/** @returns {HTMLElement|null} Root container element for the relation instance `st`. */
-function getRelationContainer(st) { return _deps.getRelationContainer ? _deps.getRelationContainer(st) : null; }
 /** @returns {number} Time string `s` (e.g. "12:30") converted to milliseconds. */
 function parseTimeToMs(s) { return _deps.parseTimeToMs ? _deps.parseTimeToMs(s) : 0; }
 /** Sets the filtered row indices array on `st`. */
@@ -147,9 +150,9 @@ function getFilteredIndices(st) { return _deps.getFilteredIndices ? _deps.getFil
 function getUiState(st) { return _deps.getUiState ? _deps.getUiState(st) : {}; }
 /** Clears/closes the detail panel for `st`. */
 function clearDetailPanel(st) { if (_deps.clearDetailPanel) _deps.clearDetailPanel(st); }
-/** Outputs compact relation state to console/log for `st`. */
+/** Outputs compact relation state to the JSON panel for `st`. */
 function outputRelationState(st) { if (_deps.outputRelationState) _deps.outputRelationState(st); }
-/** Outputs full relation state (including items) to console/log for `st`. */
+/** Outputs full relation state (including defaults) to the JSON panel for `st`. */
 function outputRelationStateFull(st) { if (_deps.outputRelationStateFull) _deps.outputRelationStateFull(st); }
 /** @returns {Object} Column-specific options for column `name` in `st`. */
 function getColumnOptions(st, name) { return _deps.getColumnOptions ? _deps.getColumnOptions(st, name) : {}; }
@@ -2780,7 +2783,7 @@ export function showAdvancedSearchPanel(st) {
  *
  * @note Operations not found in the internal map are silently filtered out.
  */
-function getOperationsMap() {
+export function getOperationsMap() {
   return {
     'View': { value: 'view-row', icon: '👁', label: t('relation.rowops.view') },
     'Edit': { value: 'edit-row', icon: '✏️', label: t('relation.rowops.edit') },
@@ -2840,21 +2843,44 @@ export function buildAlwaysVisibleOptionsHtml(options, st) {
   </div>`;
 }
 
-export function buildSuperadminOptionsHtml(options, st) {
+function superadminItems(options, st) {
   const opsMap = getOperationsMap();
   
-  const maxReached = st ? isCardinalityMaxReached(st) : false;
+  const itemsHtml = commandGroups.map(([title, keys]) => {
+    const buttons = keys.filter(key => options.includes(key)).map(key => {
+      const op = opsMap[key];
+      const target = targetFor(op.value);
+      const open = target && visible(target);
+      const empty = st?.relation?.items?.length === 0;
+      let reason = '';
+      if (target === null || (['Output State', 'Output State Full'].includes(key) && !targetFor('relation-json-toggle'))) {
+        reason = t('relation.sa.unavailable');
+      }
+      if (key === 'Generate Demo Data' && _deps.getColumnGenerationInfo && !getColumnGenerationInfo(st).generate.length) {
+        reason = t('relation.demo.no_columns');
+      }
+      if (empty && ['Select One', 'Select Many', 'Choose Many', 'Remove Duplicates'].includes(key)) {
+        reason = t('relation.virtual.link_no_records');
+      }
+      const expanded = target ? ` aria-expanded="${open}"` : '';
+      const status = target ? `<small class="sa-state">${t(stateKey(open))}</small>` : '';
+      const blocked = reason ? ' disabled aria-disabled="true"' : '';
+      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-sa-${op.value}"${expanded}${blocked}>
+        <span aria-hidden="true">${op.icon}</span><span>${op.label}${reason ? `<small>${reason}</small>` : ''}</span>${status}</button>`;
+    }).join('');
+    return buttons ? `<div role="group" aria-label="${t(title)}"><div class="sa-heading">${t(title)}</div>${buttons}</div>` : '';
+  }).join('');
+  return itemsHtml;
+}
+
+export function refreshSuperadminMenu(menu, options, st) {
+  menu.innerHTML = superadminItems(options, st);
+}
+
+export function buildSuperadminOptionsHtml(options, st) {
+  const itemsHtml = superadminItems(options, st);
+  if (!itemsHtml) return '';
   
-  const itemsHtml = options
-    .filter(opt => opsMap[opt])
-    .map(opt => {
-      const op = opsMap[opt];
-      const label = op.value === 'template-enter' && !getTemplateNamesAcrossAllEntities(st).length
-        ? t('relation.template.create_new') : op.label;
-      const disabled = templateBlocked(st, op.value) || maxReached && CARDINALITY_BLOCKED_ALWAYS_VISIBLE.has(op.value) ? ' disabled' : '';
-      return `<button class="column-menu-item" data-action="${op.value}" data-testid="button-sa-${op.value}"${disabled}>${op.icon} ${label}</button>`;
-    })
-    .join('\n      ');
   
   return `<div class="superadmin-options-actions" data-testid="button-superadmin-options-actions">
     <button class="superadmin-options-trigger" data-testid="button-sa-trigger">${t('relation.rowops.superadmin_options')} ▾</button>
@@ -2908,32 +2934,18 @@ export function handleAlwaysVisibleAction(st, action) {
   }
   
   // Output State action
-  if (action === 'output-state') {
-    outputRelationState(st);
-    return;
-  }
-
-  if (action === 'output-state-full') {
-    outputRelationStateFull(st);
+  if (action === 'output-state' || action === 'output-state-full') {
+    try {
+      if (action === 'output-state') outputRelationState(st);
+      else outputRelationStateFull(st);
+    } catch {
+      showToast(t('relation.sa.failed'), 'error');
+    }
     return;
   }
 
   if (action === 'relation-json-toggle') {
-    const jsonSec = document.querySelector('.relation-json-section');
-    if (jsonSec) {
-      const isHidden = jsonSec.style.display === 'none';
-      jsonSec.style.display = isHidden ? 'block' : 'none';
-      if (isHidden) {
-        const body = jsonSec.querySelector('.json-section-body');
-        const arrow = jsonSec.querySelector('.json-toggle-arrow');
-        if (body) body.style.display = 'block';
-        if (arrow) arrow.innerHTML = '&#9660;';
-        setTimeout(() => jsonSec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-      } else {
-        const container = getRelationContainer(st);
-        if (container) setTimeout(() => container.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-      }
-    }
+    toggleJsonPanel();
     return;
   }
 
@@ -2943,14 +2955,7 @@ export function handleAlwaysVisibleAction(st, action) {
     return;
   }
 
-  if (action === 'superadmin-menu-toggle') {
-    const superadminNav = document.querySelector('.superadmin-nav-menu');
-    if (superadminNav) {
-      const isHidden = superadminNav.style.display === 'none';
-      superadminNav.style.display = isHidden ? '' : 'none';
-    }
-    return;
-  }
+  if (toggleBar(action, _deps, t, showToast)) return;
 
   // Paper Form action (always-visible level) — opens blank form regardless of records
   if (action === 'paper-form-row') {
@@ -3068,28 +3073,6 @@ export function handleAlwaysVisibleAction(st, action) {
   // Template Apply
   if (action === 'template-apply') {
     showTemplateApplyDialog(st);
-    return;
-  }
-
-  if (action === 'schema-menu-toggle') {
-    var nav = document.querySelector('[data-testid="schema-nav-menu"]');
-    if (nav) {
-      if (nav._lazyInit && !nav._lazyInitDone) {
-        nav.style.display = '';
-        nav._lazyInit();
-      } else {
-        nav.style.display = nav.style.display === 'none' ? '' : 'none';
-      }
-    }
-    return;
-  }
-
-  if (action === 'epistemic-menu-toggle') {
-    if (_deps.toggleEpistemicMenu) _deps.toggleEpistemicMenu();
-    return;
-  }
-  if (action === 'cdm-menu-toggle') {
-    if (_deps.toggleCdmMenu) _deps.toggleCdmMenu();
     return;
   }
 

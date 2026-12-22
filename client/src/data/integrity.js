@@ -128,7 +128,7 @@ export function getKnownRelOptionsKeys() {
  * Used to warn about unknown/unexpected keys at the relation root level.
  * @type {Set<string>}
  */
-export const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title']);
+export const KNOWN_RELATION_KEYS = new Set(['pot', 'name', 'guid', 'columns', 'items', 'options', 'rel_options', 'saved', 'log', 'title', 'template_items']);
 
 /**
  * Detects a circular IS-A inheritance chain starting from the given relation.
@@ -249,6 +249,28 @@ export function checkRelationIntegrity(relation, path = 'root') {
       warnings.push({ path, severity: 'warning', msg: tf('relation.integrity.unknown_relation_key', { key }) });
     }
   });
+
+  // Optional root template_items: { [templateName]: Array<Array<cell>> }.
+  // Empty maps, empty template lists and empty row arrays are all valid.
+  if (Object.hasOwn(relation, 'template_items')) {
+    const templates = relation.template_items;
+    const root = `${path}.template_items`;
+    if (!templates || typeof templates !== 'object' || Array.isArray(templates)) {
+      issues.push({ path: root, severity: 'error', msg: t('relation.integrity.template_map') });
+    } else {
+      for (const [name, rows] of Object.entries(templates)) {
+        const location = `${root}[${JSON.stringify(name)}]`;
+        if (!Array.isArray(rows)) {
+          issues.push({ path: location, severity: 'error', msg: t('relation.integrity.template_list') });
+          continue;
+        }
+        rows.forEach((row, i) => {
+          if (!Array.isArray(row)) issues.push({ path: `${location}[${i}]`, severity: 'error',
+            msg: tf('relation.integrity.row_not_array', { n: i + 1, type: row === null ? 'null' : typeof row }) });
+        });
+      }
+    }
+  }
 
   if (typeof relation.columns !== 'object' || relation.columns === null || Array.isArray(relation.columns)) {
     issues.push({ path, severity: 'error', msg: t('relation.integrity.columns_not_object') });
@@ -962,8 +984,13 @@ export function performIntegrityCheck(st) {
       const row = document.createElement('div');
       row.className = `integrity-entry integrity-${entry.severity}`;
       const icon = entry.severity === 'error' ? '❌' : entry.severity === 'warning' ? '⚠️' : 'ℹ️';
-      const pathSpan = entry.path !== 'root' ? `<span class="integrity-path">${entry.path}</span> ` : '';
-      row.innerHTML = `<span class="integrity-icon">${icon}</span>${pathSpan}<span class="integrity-msg">${entry.msg}</span>`;
+      for (const [cls, text] of [['icon', icon], ['path', entry.path === 'root' ? '' : entry.path], ['msg', entry.msg]]) {
+        if (!text) continue;
+        const span = document.createElement('span');
+        span.className = 'integrity-' + cls;
+        span.textContent = text;
+        row.append(span, ' ');
+      }
       body.appendChild(row);
     });
   }

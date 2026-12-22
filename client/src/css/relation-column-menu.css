@@ -1004,3 +1004,27 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.superadmin-options-menu.open {
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  width: 21rem;
+}
+.superadmin-options-menu [role="group"] + [role="group"] { border-top: 1px solid var(--border); }
+.sa-heading {
+  padding: .55rem .85rem .25rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.superadmin-options-menu .column-menu-item { width: 100%; white-space: normal; }
+.superadmin-options-menu small { display: block; color: var(--muted-foreground); }
+.sa-state { margin-left: auto; }
+[aria-expanded="true"] .sa-state { color: var(--primary); font-weight: 600; }
+.sa-collapse { margin-left: auto; flex-shrink: 0; }
+.json-section-header-row, .json-header-actions { flex-wrap: wrap; gap: .5rem; }
+.json-header-actions { align-items: center; }
+.json-size { font-variant-numeric: tabular-nums; color: var(--muted-foreground); }

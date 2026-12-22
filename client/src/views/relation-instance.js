@@ -33,7 +33,7 @@
   import { resolveGroupDynamicItems, resolveSingleItemMode } from '../core/utils.js';
   import { resolveRelOptionsNamedReferences } from '../data/schema.js';
   import { initFidSequenceFromRelation } from '../kinds/fid.js';
-  import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
+  import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, refreshSuperadminMenu, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
   import { handleAssocAddFromToolbar } from '../ui/cell-renderers.js';
   import { closeAllMenus } from '../ui/column-menu.js';
   import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
@@ -144,8 +144,11 @@ export function initRelationInstance(container, relationData, options = {}) {
     }
   }
 
-  if (!relationData.template_items) relationData.template_items = {};
-  restoreTemplatesForRelation(relationData);
+  // Keep malformed input intact for the integrity report.
+  if (!Object.hasOwn(relationData, 'template_items')) relationData.template_items = {};
+  if (relationData.template_items && typeof relationData.template_items === 'object' && !Array.isArray(relationData.template_items)) {
+    restoreTemplatesForRelation(relationData);
+  }
 
   resolveRelOptionsNamedReferences(instanceState);
 
@@ -879,6 +882,8 @@ function initInstanceEventListeners(st) {
         const isOpen = saMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
+          const options = st.rel_options.general_superadmin_options || DEFAULT_REL_OPTIONS.general_superadmin_options;
+          refreshSuperadminMenu(saMenu, options, st);
           const rect = saTrigger.getBoundingClientRect();
           const vpW = window.innerWidth;
           const vpH = window.innerHeight;

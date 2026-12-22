@@ -79,6 +79,7 @@ Chaves de topo reconhecidas (qualquer outra chave gera **aviso**, não erro):
 | `guid` | Não | Identificador global opcional. |
 | `options` | Não | Reservado. |
 | `saved` | Não | Vistas guardadas. |
+| `template_items` | Não | Objeto que associa cada nome de modelo a uma lista de linhas. Cada linha é um array. Aceita `{}`, listas vazias e, por exemplo, `{"Base": [[1, "Exemplo"]], "Vazio": []}`. |
 | `log` | Não | Registo de operações. |
 
 A lista canónica está no Apêndice F.
@@ -1063,4 +1064,4 @@ Quando um `attribute_kind` é resolvido para o seu tipo de dados concreto, é us
 
 Fonte canónica: `KNOWN_RELATION_KEYS` em `client/src/data/integrity.js`.
 
-`pot`, `name`, `guid`, `columns`, `items`, `options`, `rel_options`, `saved`, `log`, `title`
+`pot`, `name`, `guid`, `columns`, `items`, `options`, `rel_options`, `saved`, `log`, `title`, `template_items`

@@ -20,7 +20,7 @@ import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/consta
 import { state, relationInstances, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
-import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
+import { buildAlwaysVisibleOptionsHtml, buildSuperadminOptionsHtml, refreshSuperadminMenu, handleAlwaysVisibleAction } from '../ui/advanced-search.js';
 import { closeAllMenus } from '../ui/column-menu.js';
 import { showKeyboardHelpTooltip, hideKeyboardHelpTooltip } from '../ui/keyboard-help-tooltip.js';
 import { renderCardsView } from './cards.js';
@@ -232,6 +232,8 @@ export function renderViewTabs() {
           const isOpen = saMenu.classList.contains('open');
         closeAllMenus();
         if (!isOpen) {
+          const options = state.rel_options.general_superadmin_options || DEFAULT_REL_OPTIONS.general_superadmin_options;
+          refreshSuperadminMenu(saMenu, options, state);
           const rect = saTrigger.getBoundingClientRect();
           const vpW = window.innerWidth;
           const vpH = window.innerHeight;

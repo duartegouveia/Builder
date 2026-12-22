@@ -71,3 +71,21 @@ test('checkRelationIntegrity: a clean container chain produces no cycle error', 
   const { issues } = checkRelationIntegrity(rel);
   assert.equal(issues.some(i => /container cycle/i.test(i.msg)), false);
 });
+
+test('template_items validates the map, each named list and each row without masking unknown keys', () => {
+  const rel = relation('Example', { id: 'id' });
+  configureIntegrityGlobals({ Example: rel }, 'en');
+  const check = template_items => checkRelationIntegrity({ ...rel, template_items });
+  for (const valid of [{}, { empty: [] }, { example: [[], [1]] }]) {
+    assert.deepEqual(check(valid).issues, []);
+    assert.ok(!check(valid).warnings.some(w => w.msg.includes('template_items')));
+  }
+  for (const invalid of [null, false, 0, 'text', []]) {
+    assert.equal(check(invalid).issues[0].path, 'root.template_items');
+    assert.match(check(invalid).issues[0].msg, /object/);
+  }
+  const bad = check({ one: {}, two: [[1], null] });
+  assert.deepEqual(bad.issues.map(e => e.path), ['root.template_items["one"]', 'root.template_items["two"][1]']);
+  assert.match(bad.issues[0].msg, /array of rows/);
+  assert.ok(checkRelationIntegrity({...rel, template_items: {}, invented_key: true}).warnings.some(w=>w.msg.includes('invented_key')));
+});
