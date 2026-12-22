@@ -17,6 +17,7 @@
 
 import { refreshTemplateCommands, renderTemplateTopBar } from '../core/templates.js';
 import { DEFAULT_REL_OPTIONS, TEMPLATE_ALWAYS_VISIBLE_OPS } from '../core/constants.js';
+import { hasNewFastEligibleAttributes } from '../core/column-introspection.js';
 import { state, relationInstances, getCurrentView, setCurrentView, getQuickSearchText } from '../core/state.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { shouldShowLessonIcon, showLessonPanel } from '../ui/lesson-panel.js';
@@ -173,7 +174,7 @@ export function renderViewTabs() {
   }
   
   // Add always-visible options select (only for table/cards views)
-  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(state.rel_options);
+  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(state.rel_options, state);
   if (showSearchAndActions && alwaysVisibleOptions.length > 0) {
     const selectWrapper = document.createElement('div');
     selectWrapper.className = 'always-visible-wrapper';
@@ -301,14 +302,18 @@ export function renderViewTabs() {
  * When templates are disabled, every template op is stripped out even if it still
  * lingers in the relation's `general_always_visible_options` checklist.
  * @param {object} relOptions - The relation's rel_options object
+ * @param {object} [stateOrRelation] - Relation state or definition used to gate `'New Fast'`
  * @returns {string[]} The effective always-visible option keys
  */
-export function getEffectiveAlwaysVisibleOptions(relOptions) {
+export function getEffectiveAlwaysVisibleOptions(relOptions, stateOrRelation) {
   const base = (relOptions && relOptions.general_always_visible_options) || DEFAULT_REL_OPTIONS.general_always_visible_options;
-  if (!relOptions || !relOptions.show_templates) {
-    return base.filter(op => !TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op));
+  let options = (!relOptions || !relOptions.show_templates)
+    ? base.filter(op => !TEMPLATE_ALWAYS_VISIBLE_OPS.includes(op))
+    : [...base];
+  if (stateOrRelation !== undefined && !hasNewFastEligibleAttributes(stateOrRelation)) {
+    options = options.filter(op => op !== 'New Fast');
   }
-  return [...base];
+  return options;
 }
 
 /**

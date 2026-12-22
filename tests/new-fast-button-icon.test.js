@@ -46,15 +46,18 @@ const noop = () => {};
 const { getOperationsMap, setAdvancedSearchDeps } = await import('../client/src/ui/advanced-search.js');
 setAdvancedSearchDeps({ t: tFn, tf: tfFn });
 
-const { showRowOperationsMenu, setRowOpsDeps } = await import('../client/src/ui/row-operations.js');
+const { showRowOperationsMenu, handleRowOperation, setRowOpsDeps } = await import('../client/src/ui/row-operations.js');
 const { showRowMenuForInstance, setTableInstanceDeps } = await import('../client/src/views/table-instance.js');
-const { openSelectOneDialog, setSelectionDeps } = await import('../client/src/ui/selection-dialogs.js');
+const { openSelectOneDialog, openSelectManyDialog, openChooseManyDialog, setSelectionDeps } = await import('../client/src/ui/selection-dialogs.js');
 const { setTableDeps, renderTable } = await import('../client/src/views/table.js');
-const { setClusteringDeps } = await import('../client/src/views/clustering.js');
+const { setClusteringDeps, reinitRelationFromStructure } = await import('../client/src/views/clustering.js');
+const { getEffectiveAlwaysVisibleOptions } = await import('../client/src/views/view-render.js');
 const { setRelationInstanceDeps, initRelationInstance, switchViewForInstance } =
   await import('../client/src/views/relation-instance.js');
-const { createRelationState } = await import('../client/src/core/state.js');
+const { createRelationState, relationInstances, unregisterRelation } = await import('../client/src/core/state.js');
+const { hasNewFastEligibleAttributes, isAttObject, resolveColumnKind, getAtt } = await import('../client/src/core/column-introspection.js');
 const { rbacEnforceRelationActions, _setRbacDeps, invalidateRbacCache } = await import('../client/src/core/rbac.js');
+const { applyValidatedRowChanges, applyValidatedAllChanges, setStructureDeps } = await import('../client/src/views/structure.js');
 
 setTableDeps({
   appendDerivedCellInput: () => false,
@@ -95,11 +98,11 @@ function resolveAttColumns(columns) {
   return { names, types, atts };
 }
 
-function mountInstance(alwaysVisibleOptions, extraRelOptions = {}) {
+function mountInstance(alwaysVisibleOptions, extraRelOptions = {}, columns = { name: { attribute_kind: ['string'], mandatory: true } }) {
   document.body.innerHTML = '';
   setRelationInstanceDeps({
     buildColumnDependencies: noop,
-    getEffectiveAlwaysVisibleOptions: (ro) => ro.general_always_visible_options || [],
+    getEffectiveAlwaysVisibleOptions,
     getNavigationBreadcrumbs: () => [],
     hideKeyboardHelpTooltip: noop,
     isInsideNestedRelation: () => false,
@@ -111,15 +114,15 @@ function mountInstance(alwaysVisibleOptions, extraRelOptions = {}) {
     showKeyboardHelpTooltip: noop,
     switchView: noop,
     updateDetailPanelState: noop,
-    VIEW_DISPLAY_NAMES: { table: 'Table', pivot: 'Pivot' },
-    VIEW_TAB_ICONS: { table: '📋', pivot: '📊' },
+    VIEW_DISPLAY_NAMES: { table: 'Table', pivot: 'Pivot', structure: 'Structure' },
+    VIEW_TAB_ICONS: { table: '📋', pivot: '📊', structure: '🏗️' },
     all_entities: {},
   });
   const container = document.createElement('div');
   document.body.appendChild(container);
   const relationData = {
     name: 'People',
-    columns: { name: { attribute_kind: ['string'] } },
+    columns,
     items: [['Alice']],
     rel_options: {
       editable: false,
@@ -144,7 +147,11 @@ test('New Fast icon combines + and ⚡ in always-visible operations map', () => 
 test('New Fast icon combines + and ⚡ in both row context menus', async () => {
   document.body.innerHTML = '';
   const st = createRelationState();
-  st.relation = { items: [['Alice']], columns: { name: 'string' }, rel_options: {} };
+  st.relation = {
+    items: [['Alice']],
+    columns: { name: { attribute_kind: ['string'], mandatory: true } },
+    rel_options: {},
+  };
   st.rel_options.general_line_options = ['New', 'New Fast'];
 
   setRowOpsDeps({ isCardinalityMaxReached: () => false, closeAllMenus: noop });
@@ -167,7 +174,11 @@ test('New Fast icon combines + and ⚡ in both row context menus', async () => {
 test('New Fast button in selection dialogs combines + and ⚡', () => {
   document.body.innerHTML = '';
   const st = createRelationState();
-  st.relation = { name: 'People', columns: { id: 'id', name: 'string' }, items: [] };
+  st.relation = {
+    name: 'People',
+    columns: { id: 'id', name: { attribute_kind: ['string'], recommended: true } },
+    items: [],
+  };
   setSelectionDeps({
     initRelationInstance: () => createRelationState(),
     showRowNewDialog: noop,
@@ -262,7 +273,7 @@ test('toolbar New Fast button toggles on view switch, respects cardinality_max, 
 /* -------------------------- empty-state checks --------------------------- */
 
 test('empty state renders New and New Fast independently and places New Fast to the right of New', () => {
-  function renderEmptyWith(alwaysVisibleOptions) {
+  function renderEmptyWith(alwaysVisibleOptions, nameCol = { attribute_kind: ['string'], mandatory: true }) {
     document.body.innerHTML = '';
     const container = document.createElement('div');
     container.innerHTML = '<div class="relation-table-container"></div>';
@@ -271,7 +282,8 @@ test('empty state renders New and New Fast independently and places New Fast to 
     st.container = container;
     st.columnNames = ['name'];
     st.columnTypes = ['string'];
-    st.relation = { name: 'People', columns: { name: 'string' }, items: [], colored_items: {} };
+    st.columnAtts = [typeof nameCol === 'object' ? nameCol : null];
+    st.relation = { name: 'People', columns: { name: nameCol }, items: [], colored_items: {} };
     st.rel_options.general_always_visible_options = alwaysVisibleOptions;
     renderTable(st);
     return container;
@@ -299,6 +311,267 @@ test('empty state renders New and New Fast independently and places New Fast to 
   // Neither
   const neither = renderEmptyWith(['Import from File']);
   assert.deepEqual([...neither.querySelectorAll('.empty-state-action')].map(b => b.dataset.emptyAction), ['import']);
+});
+
+/* -------- Task #968: restrict New Fast to mandatory/recommended --------- */
+
+test('hasNewFastEligibleAttributes checks mandatory, recommended, legacy recomended, and excludes non-eligible kinds/flags', () => {
+  assert.equal(hasNewFastEligibleAttributes(null), false);
+  assert.equal(hasNewFastEligibleAttributes({ columns: { id: 'id', name: 'string' } }), false);
+  assert.equal(hasNewFastEligibleAttributes({ columns: { name: { attribute_kind: ['string'] } } }), false);
+
+  // Eligible flags
+  assert.equal(hasNewFastEligibleAttributes({ columns: { name: { attribute_kind: ['string'], mandatory: true } } }), true);
+  assert.equal(hasNewFastEligibleAttributes({ columns: { name: { attribute_kind: ['string'], recommended: true } } }), true);
+  assert.equal(hasNewFastEligibleAttributes({ columns: { name: { attribute_kind: ['string'], recomended: true } } }), true);
+
+  // Excluded kinds & flags even when marked mandatory/recommended
+  assert.equal(hasNewFastEligibleAttributes({
+    columns: {
+      id: { attribute_kind: ['id'], mandatory: true },
+      ro: { attribute_kind: ['string'], mandatory: true, readonly: true },
+      hidden: { attribute_kind: ['string'], mandatory: true, visible: false },
+      hiddenNew: { attribute_kind: ['string'], recommended: true, visible_in_new: false },
+      rbacHidden: { attribute_kind: ['string'], mandatory: true, _rbac_hidden: true },
+      audit: { attribute_kind: ['created_by'], mandatory: true },
+      auditWhen: { attribute_kind: ['last_modified_when'], recommended: true },
+      grp: { attribute_kind: ['group'], mandatory: true },
+      tab: { attribute_kind: ['tabsheet'], mandatory: true },
+      acc: { attribute_kind: ['accordion'], mandatory: true },
+      btn: { attribute_kind: ['button'], mandatory: true },
+      calc: { attribute_kind: ['derived'], mandatory: true },
+      lkReadonly: { attribute_kind: ['lookup'], mandatory: true, lookup: { path: 'a.b', editable: false } },
+    },
+  }), false);
+
+  // Editable lookup marked mandatory IS eligible
+  assert.equal(hasNewFastEligibleAttributes({
+    columns: {
+      lkEditable: { attribute_kind: ['lookup'], mandatory: true, lookup: { path: 'a.b', editable: true } },
+    },
+  }), true);
+});
+
+test('toolbar and always-visible menu hide New Fast without mandatory/recommended and show it for mandatory, recommended, or recomended', () => {
+  // No mandatory/recommended: New stays, New Fast disappears from toolbar AND actions dropdown
+  const unmarked = mountInstance(
+    ['New', 'New Fast', 'Import from File'],
+    {},
+    { id: 'id', name: { attribute_kind: ['string'] } },
+  );
+  assert.ok(unmarked.container.querySelector('[data-testid="button-new-quick"]'), 'New toolbar button stays');
+  assert.equal(unmarked.container.querySelector('[data-testid="button-new-fast-quick"]'), null, 'New Fast toolbar button hidden');
+  assert.ok(unmarked.container.querySelector('.always-visible-menu [data-action="new-row"]'), 'New dropdown action stays');
+  assert.equal(unmarked.container.querySelector('.always-visible-menu [data-action="new-fast-row"]'), null, 'New Fast dropdown action hidden');
+
+  // Each eligible flag restores both toolbar button and dropdown item
+  for (const flag of ['mandatory', 'recommended', 'recomended']) {
+    const marked = mountInstance(
+      ['New', 'New Fast', 'Import from File'],
+      {},
+      { id: 'id', name: { attribute_kind: ['string'], [flag]: true } },
+    );
+    assert.ok(marked.container.querySelector('[data-testid="button-new-fast-quick"]'), `toolbar shows New Fast for ${flag}`);
+    assert.ok(marked.container.querySelector('.always-visible-menu [data-action="new-fast-row"]'), `dropdown shows New Fast for ${flag}`);
+  }
+});
+
+test('empty state hides New Fast without mandatory/recommended and shows it for mandatory, recommended, or recomended', () => {
+  function renderEmptyCols(columns) {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    container.innerHTML = '<div class="relation-table-container"></div>';
+    document.body.appendChild(container);
+    const resolved = resolveAttColumns(columns);
+    const st = createRelationState();
+    st.container = container;
+    st.columnNames = resolved.names;
+    st.columnTypes = resolved.types;
+    st.columnAtts = resolved.atts;
+    st.relation = { name: 'People', columns, items: [], colored_items: {} };
+    st.rel_options.general_always_visible_options = ['New', 'New Fast', 'Import from File'];
+    renderTable(st);
+    return [...container.querySelectorAll('.empty-state-action')].map((b) => b.dataset.emptyAction);
+  }
+
+  assert.deepEqual(renderEmptyCols({ id: 'id', name: 'string' }), ['new-row', 'import']);
+  for (const flag of ['mandatory', 'recommended', 'recomended']) {
+    assert.deepEqual(
+      renderEmptyCols({ id: 'id', name: { attribute_kind: ['string'], [flag]: true } }),
+      ['new-row', 'new-fast-row', 'import'],
+      `empty state shows New Fast for ${flag}`,
+    );
+  }
+});
+
+test('both row context menus hide New Fast without mandatory/recommended and show it when marked', async () => {
+  setRowOpsDeps({ isCardinalityMaxReached: () => false, closeAllMenus: noop });
+  setTableInstanceDeps({ isCardinalityMaxReached: () => false, closeAllMenus: noop });
+
+  function checkMenus(columns, expectFast, label) {
+    const resolved = resolveAttColumns(columns);
+    const st = createRelationState();
+    st.columnNames = resolved.names;
+    st.columnTypes = resolved.types;
+    st.columnAtts = resolved.atts;
+    st.relation = { items: [['Alice']], columns, rel_options: {} };
+    st.rel_options.general_line_options = ['New', 'New Fast'];
+
+    document.body.innerHTML = '';
+    showRowOperationsMenu(0, 10, 10, st);
+    assert.ok(document.querySelector('.row-ops-menu [data-action="new-row"]'), `${label}: row-ops keeps New`);
+    assert.equal(Boolean(document.querySelector('.row-ops-menu [data-action="new-fast-row"]')), expectFast, `${label}: row-ops New Fast`);
+
+    document.body.innerHTML = '';
+    showRowMenuForInstance(st, 0, 10, 10);
+    assert.ok(document.querySelector('.row-ops-menu [data-action="new-row"]'), `${label}: table-instance keeps New`);
+    assert.equal(Boolean(document.querySelector('.row-ops-menu [data-action="new-fast-row"]')), expectFast, `${label}: table-instance New Fast`);
+  }
+
+  checkMenus({ name: 'string' }, false, 'unmarked');
+  checkMenus({ name: { attribute_kind: ['string'], mandatory: true } }, true, 'mandatory');
+  checkMenus({ name: { attribute_kind: ['string'], recommended: true } }, true, 'recommended');
+  checkMenus({ name: { attribute_kind: ['string'], recomended: true } }, true, 'recomended');
+
+  await new Promise((r) => setTimeout(r, 15));
+});
+
+test('all three selection dialogs hide New Fast when relation has no mandatory/recommended attributes and show it when marked', () => {
+  const dialogs = [
+    ['Select One', (st) => openSelectOneDialog(st, { relationData: st.relation, title: 'S1', allow_new: true, allow_new_fast: true })],
+    ['Select Many', (st) => openSelectManyDialog(st, { title: 'SM', allow_new: true, allow_new_fast: true })],
+    ['Choose Many', (st) => openChooseManyDialog(st, { title: 'CM', allow_new: true, allow_new_fast: true })],
+  ];
+
+  for (const [label, openFn] of dialogs) {
+    const stubInitInstance = (_, rel) => {
+      const s = createRelationState();
+      s.relation = rel || { columns: {}, items: [] };
+      return s;
+    };
+    // Unmarked: New appears, New Fast does not
+    document.body.innerHTML = '';
+    const stUnmarked = createRelationState();
+    stUnmarked.relation = { name: 'People', columns: { id: 'id', name: 'string' }, items: [] };
+    setSelectionDeps({
+      initRelationInstance: stubInitInstance,
+      showRowNewDialog: noop,
+      getAllEntities: () => ({}),
+      getState: () => stUnmarked,
+      logOperation: noop,
+    });
+    openFn(stUnmarked);
+    assert.ok(document.querySelector('[data-testid="button-selection-new"]'), `${label} unmarked keeps New`);
+    assert.equal(document.querySelector('[data-testid="button-selection-new-fast"]'), null, `${label} unmarked hides New Fast`);
+
+    // Marked (recommended / legacy recomended): both appear
+    for (const flag of ['mandatory', 'recommended', 'recomended']) {
+      document.body.innerHTML = '';
+      const stMarked = createRelationState();
+      stMarked.relation = {
+        name: 'People',
+        columns: { id: 'id', name: { attribute_kind: ['string'], [flag]: true } },
+        items: [],
+      };
+      setSelectionDeps({
+        initRelationInstance: stubInitInstance,
+        showRowNewDialog: noop,
+        getAllEntities: () => ({}),
+        getState: () => stMarked,
+        logOperation: noop,
+      });
+      openFn(stMarked);
+      assert.ok(document.querySelector('[data-testid="button-selection-new-fast"]'), `${label} shows New Fast for ${flag}`);
+    }
+  }
+});
+
+test('direct new-fast-row action falls back to normal new mode when relation has no mandatory/recommended attributes', () => {
+  document.body.innerHTML = '';
+  const columns = { id: 'id', name: { attribute_kind: ['string'] }, notes: { attribute_kind: ['string'] } };
+  const resolved = resolveAttColumns(columns);
+  const st = createRelationState();
+  st.columnNames = resolved.names;
+  st.columnTypes = resolved.types;
+  st.columnAtts = resolved.atts;
+  st.relation = { name: 'People', columns, items: [] };
+  st.rel_options.single_item_mode = 'dialog';
+
+  setRowOpsDeps({
+    isCardinalityMaxReached: () => false,
+    closeAllMenus: noop,
+    showToast: noop,
+    renderTable: noop,
+    updateJsonOutput: noop,
+    getAttDisplayName: (s, i) => s.columnNames[i],
+    getAttFullName: (s, i) => s.columnNames[i],
+    getDefaultValueForType: () => '',
+    getNextId: () => 1,
+    resolveAttColumns,
+  });
+
+  // Unmarked -> opens normal "new" form (no .toggle-new-fast-fields button)
+  handleRowOperation(st, -1, 'new-fast-row');
+  assert.equal(document.querySelector('.toggle-new-fast-fields'), null, 'fallback opens normal New form without New Fast toggle');
+  assert.equal(document.querySelectorAll('.new-fast-field-hidden').length, 0, 'all fields visible in fallback New form');
+  document.body.innerHTML = '';
+
+  // Marked -> opens real "new-fast" form (with .toggle-new-fast-fields button)
+  st.columnAtts[1].mandatory = true;
+  handleRowOperation(st, -1, 'new-fast-row');
+  assert.ok(document.querySelector('.toggle-new-fast-fields'), 'marked relation opens New Fast form with toggle button');
+  document.body.innerHTML = '';
+});
+
+test('toggling mandatory/recommended in Structure and applying immediately updates New Fast availability', () => {
+  setClusteringDeps({
+    resolveColumnKind: (v) => (v && typeof v === 'object' && v.attribute_kind ? v.attribute_kind[0] : (v || 'string')),
+    relationInstances,
+    unregisterRelation,
+    initRelationInstance,
+    switchViewForInstance,
+  });
+  setStructureDeps({
+    resolveAttColumns,
+    isAttObject,
+    resolveColumnKind,
+    getAtt,
+    buildColumnDependencies: noop,
+    getAllEntities: () => ({}),
+    renderTable: noop,
+    updateJsonOutput: noop,
+    showToast: noop,
+  });
+
+  const { st, container } = mountInstance(
+    ['New', 'New Fast', 'Import from File'],
+    { general_view_options: ['Table', 'Structure'] },
+    { id: 'id', name: { attribute_kind: ['string'] } },
+  );
+  assert.equal(container.querySelector('[data-testid="button-new-fast-quick"]'), null, 'initially hidden without mandatory/recommended');
+
+  // Mark `name` as mandatory via Structure single-row apply + reinit
+  const rows = [
+    { name: 'id', originalKind: 'id', att: { attribute_kind: ['id'] } },
+    { name: 'name', originalKind: 'string', att: { attribute_kind: ['string'] } },
+  ];
+  const resOn = applyValidatedRowChanges(st, rows, 1, { att: { attribute_kind: ['string'], mandatory: true } });
+  assert.equal(resOn.applied, true);
+  reinitRelationFromStructure(st);
+  assert.ok(container.querySelector('[data-testid="button-new-fast-quick"]'), 'New Fast appears immediately after marking mandatory');
+  assert.ok(container.querySelector('.always-visible-menu [data-action="new-fast-row"]'), 'dropdown item appears after marking mandatory');
+
+  // Unmark `name` via Structure bulk apply + reinit
+  const liveSt = [...relationInstances.values()].find((s) => s.container === container);
+  const rowsAfter = [
+    { name: 'id', originalKind: 'id', att: { attribute_kind: ['id'] } },
+    { name: 'name', originalKind: 'string', att: { attribute_kind: ['string'], mandatory: true } },
+  ];
+  const resOff = applyValidatedAllChanges(liveSt, rowsAfter, { 1: { att: { attribute_kind: ['string'], mandatory: false, recommended: false } } });
+  assert.equal(resOff.applied, true);
+  reinitRelationFromStructure(liveSt);
+  assert.equal(container.querySelector('[data-testid="button-new-fast-quick"]'), null, 'New Fast disappears immediately after unmarking');
+  assert.equal(container.querySelector('.always-visible-menu [data-action="new-fast-row"]'), null, 'dropdown item disappears after unmarking');
 });
 
 restoreGlobalsAfter(__globalsSnapshot);

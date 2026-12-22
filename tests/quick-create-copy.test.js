@@ -496,7 +496,7 @@ test('T1-shaped schema (string1) opens Novo Rápido from global menu (0 and 2 ro
     const makeT1 = (items) => {
       const st = uiState([
         { name: 'id', type: 'id' },
-        { name: 'string1', type: 'string' },
+        { name: 'string1', type: 'string', att: { attribute_kind: ['string'], mandatory: true } },
       ], items);
       st.relation.name = 'T1';
       st.rel_options.general_line_options = ['New', 'New Fast'];

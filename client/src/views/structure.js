@@ -3204,6 +3204,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
         renderTable(st);
         updateJsonOutput(st);
         showToast(t('relation.toast.column_struct_deleted'), 'success');
+        reinitRelationFromStructure(st);
       });
       toolbar.appendChild(delBtn);
 
@@ -3235,6 +3236,7 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
         renderTable(st);
         updateJsonOutput(st);
         showToast(t('relation.toast.changes_applied'), 'success');
+        reinitRelationFromStructure(st);
       });
       toolbar.appendChild(applyAllBtn);
 

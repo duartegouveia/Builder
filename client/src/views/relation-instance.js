@@ -235,7 +235,7 @@ export function initRelationInstance(container, relationData, options = {}) {
   const badgeDisplay = initialView === 'table' ? '' : 'display: none;';
   
   // Build always-visible options select and search input
-  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(instanceState.rel_options);
+  const alwaysVisibleOptions = getEffectiveAlwaysVisibleOptions(instanceState.rel_options, instanceState);
   const hasCardsView = viewOptions.some(v => v.toLowerCase() === 'cards');
   const hasSpreadsheetView = viewOptions.some(v => v.toLowerCase() === 'spreadsheet');
   const showSearchAndActions = hasTableView || hasCardsView || hasSpreadsheetView;

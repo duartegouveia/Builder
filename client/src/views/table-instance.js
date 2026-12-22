@@ -11,7 +11,7 @@
 
 import { getSortCriteria, setSortCriteria, getSelectedRows, getSelectedColumns, getFilters, getSortedIndices, getPageSize, getCurrentPage, setCurrentPage, setPageSize } from '../core/state.js';
 import { escapeHtml, logOperation, getRowId } from '../core/utils.js';
-import { getAtt } from '../core/column-introspection.js';
+import { getAtt, hasNewFastEligibleAttributes } from '../core/column-introspection.js';
 import { isLookupAtt, getLookupConfig } from '../core/lookups.js';
 import { navigateHierarchyDown, wouldCreateHierarchyCycle } from '../core/hierarchy.js';
 import { stampAuditFields } from '../core/audit.js';
@@ -447,8 +447,10 @@ function showRowMenuForInstance(st, rowIdx, x, y) {
   };
   
   const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+  const allowNewFast = hasNewFastEligibleAttributes(st);
   const effectiveLineOptions = [];
   for (const opt of lineOptions) {
+    if (opt === 'New Fast' && !allowNewFast) continue;
     effectiveLineOptions.push(opt);
     if (opt === 'New') {
       if (!lineOptions.includes('Insert Above')) effectiveLineOptions.push('Insert Above');

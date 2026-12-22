@@ -33,7 +33,7 @@ import {
 } from '../core/manual-order.js';
 import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE, isAttributeRecommended } from '../core/constants.js';
 import { isContainerKind } from '../core/kind-registry.js';
-import { getActiveKind } from '../core/column-introspection.js';
+import { getActiveKind, hasNewFastEligibleAttributes } from '../core/column-introspection.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { isLookupAtt, getLookupConfig, resolveLookupPath } from '../core/lookups.js';
 import { isDerivedAtt, resolveDerivedCell, clearDerivedCache } from '../core/derived.js';
@@ -1333,8 +1333,10 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
   };
   
   const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+  const allowNewFast = hasNewFastEligibleAttributes(st);
   const effectiveLineOptions = [];
   for (const opt of lineOptions) {
+    if (opt === 'New Fast' && !allowNewFast) continue;
     effectiveLineOptions.push(opt);
     if (opt === 'New') {
       if (!lineOptions.includes('Insert Above')) effectiveLineOptions.push('Insert Above');
@@ -1446,7 +1448,7 @@ export function handleRowOperation(st, rowIdx, action) {
       });
       break;
     case 'new-fast-row':
-      showRowNewDialog(st, -1, 'new-fast');
+      showRowNewDialog(st, -1, hasNewFastEligibleAttributes(st) ? 'new-fast' : 'new');
       break;
     case 'paper-form-row':
       showRowPaperFormDialog(st, rowIdx);

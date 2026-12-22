@@ -950,7 +950,7 @@ export function closeDiagramPopupOnOutsideClick(event) {
  */
 export function reinitRelationFromStructure(st) {
   const container = st.container;
-  if (!container) return;
+  if (!container || !_deps.initRelationInstance) return;
   const oldUid = st.uid;
   const initOpts = st._initOptions || {};
   const relationData = st.relation;

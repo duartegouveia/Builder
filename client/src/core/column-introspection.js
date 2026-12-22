@@ -1,4 +1,4 @@
-import { DEFAULT_ATT } from './constants.js';
+import { DEFAULT_ATT, AUDIT_ATTRIBUTE_KINDS, isAttributeRecommended } from './constants.js';
 import { resolveKindType } from './kind-registry.js';
 
 /**
@@ -116,4 +116,65 @@ export function getAttProp(st, colIdx, prop, fallback) {
   const att = getAtt(st, colIdx);
   if (!att) return fallback !== undefined ? fallback : DEFAULT_ATT[prop];
   return att[prop] !== undefined ? att[prop] : (fallback !== undefined ? fallback : DEFAULT_ATT[prop]);
+}
+
+const NEW_FAST_EXCLUDED_KINDS = new Set([
+  'id', 'derived', 'group', 'tabsheet', 'accordion', 'button',
+  ...AUDIT_ATTRIBUTE_KINDS,
+]);
+
+/**
+ * Checks whether a single attribute definition is editable and visible during
+ * record creation, and therefore eligible to appear in "New Fast".
+ * Excludes `id`, read-only, hidden-in-new, audit, container, button, derived,
+ * and non-editable lookup attributes.
+ * @param {object|string|null} att - Attribute definition object (or primitive type string)
+ * @param {string} [resolvedType] - Optional pre-resolved column type token
+ * @returns {boolean} True when the attribute is eligible for "New Fast"
+ */
+export function isAttNewFastEligible(att, resolvedType) {
+  if (!att || typeof att !== 'object') {
+    return resolvedType !== 'id' && !NEW_FAST_EXCLUDED_KINDS.has(resolvedType);
+  }
+  const type = resolvedType || resolveColumnKind(att);
+  const activeKind = getActiveKind(att);
+  if (NEW_FAST_EXCLUDED_KINDS.has(type) || (activeKind && NEW_FAST_EXCLUDED_KINDS.has(activeKind))) {
+    return false;
+  }
+  if (att._rbac_hidden || att.readonly || att.visible === false || att.visible_in_new === false) {
+    return false;
+  }
+  if (Array.isArray(att.attribute_kind)) {
+    if (att.attribute_kind.includes('derived')) return false;
+    if (att.attribute_kind.some(k => AUDIT_ATTRIBUTE_KINDS.includes(k))) return false;
+    if (att.attribute_kind.includes('lookup') && !(att.lookup && att.lookup.editable)) return false;
+  } else if (type === 'lookup' && !(att.lookup && att.lookup.editable)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Determines whether a relation (state or raw definition) has at least one
+ * editable, visible-in-new attribute marked as `mandatory` or `recommended`
+ * (including the legacy `recomended` alias).
+ * @param {object|null|undefined} stateOrRelation - Relation state (`st`) or relation definition (`{ columns }`)
+ * @returns {boolean} True when "New Fast" should be available for this relation
+ */
+export function hasNewFastEligibleAttributes(stateOrRelation) {
+  if (!stateOrRelation || typeof stateOrRelation !== 'object') return false;
+  if (Array.isArray(stateOrRelation.columnAtts) && stateOrRelation.columnAtts.length > 0) {
+    return stateOrRelation.columnAtts.some((att, idx) => {
+      if (!att || typeof att !== 'object') return false;
+      if (!att.mandatory && !isAttributeRecommended(att)) return false;
+      return isAttNewFastEligible(att, stateOrRelation.columnTypes?.[idx]);
+    });
+  }
+  const columns = stateOrRelation.relation?.columns || stateOrRelation.columns;
+  if (!columns || typeof columns !== 'object') return false;
+  return Object.values(columns).some((colDef) => {
+    if (!colDef || typeof colDef !== 'object') return false;
+    if (!colDef.mandatory && !isAttributeRecommended(colDef)) return false;
+    return isAttNewFastEligible(colDef);
+  });
 }

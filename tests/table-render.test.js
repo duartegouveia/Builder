@@ -190,6 +190,8 @@ test('renderTable: a stats footer with one Σ button per column appears only whe
 test('renderTable: an empty relation renders its empty state without a stats footer', () => {
   const { st, container } = makeState({ show_stats: true });
   st.relation.items = [];
+  st.columnAtts[0] = { attribute_kind: ['string'], mandatory: true };
+  st.relation.columns.name = st.columnAtts[0];
   renderTable(st);
   assert.equal(container.querySelectorAll('tbody tr:not(.relation-empty-state)').length, 0);
   assert.ok(container.querySelector('.relation-empty-state'), 'empty state actions are rendered');

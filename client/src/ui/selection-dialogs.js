@@ -1,4 +1,5 @@
 import { relationInstances, unregisterRelation, getSelectedRows, setSelectedRows, setFilteredIndices, setSortedIndices, getHighlightedRow, setHighlightedRow, setFilters } from '../core/state.js';
+import { hasNewFastEligibleAttributes } from '../core/column-introspection.js';
 import { escapeHtml } from '../core/utils.js';
 import { outputToConsoleAndElements } from '../data/schema.js';
 
@@ -427,7 +428,8 @@ export function openSelectOneDialog(st, options = {}) {
   }
   const dialogId = `select-one-${Date.now()}`;
   const dialogTitle = modeTitle(t('relation.dialog.select_one'), title);
-  const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);
+  const canNewFast = !!allow_new_fast && hasNewFastEligibleAttributes(sourceRelation || st);
+  const newBtnsHtml = buildNewButtonsHtml(allow_new, canNewFast);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -460,7 +462,7 @@ export function openSelectOneDialog(st, options = {}) {
   setupSelectionSearch(dialog, instanceSt);
   applyStructuralFilters(instanceSt, filters);
 
-  if (allow_new || allow_new_fast) {
+  if (allow_new || canNewFast) {
     setupNewButtons(dialog, instanceSt, sourceRelation, filters);
   }
 
@@ -492,7 +494,8 @@ export function openSelectManyDialog(st, options = {}) {
   const { filters, allow_new, allow_new_fast } = options;
   const relCopy = cloneRelationForSelection(st, false, { show_multicheck: true });
   const dialogId = `select-many-${Date.now()}`;
-  const newBtnsHtml = buildNewButtonsHtml(allow_new, allow_new_fast);
+  const canNewFast = !!allow_new_fast && hasNewFastEligibleAttributes(st);
+  const newBtnsHtml = buildNewButtonsHtml(allow_new, canNewFast);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -525,7 +528,7 @@ export function openSelectManyDialog(st, options = {}) {
   setupSelectionSearch(dialog, instanceSt);
   applyStructuralFilters(instanceSt, filters);
 
-  if (allow_new || allow_new_fast) {
+  if (allow_new || canNewFast) {
     setupNewButtons(dialog, instanceSt, st && st.relation, filters);
   }
 
@@ -563,6 +566,7 @@ export function openChooseManyDialog(st, options = {}) {
   const relSource = cloneRelationForSelection(st);
   const relTarget = cloneRelationForSelection(st, true);
   const dialogId = `choose-many-${Date.now()}`;
+  const canNewFast = !!allow_new_fast && hasNewFastEligibleAttributes(st);
 
   const overlay = document.createElement('div');
   overlay.className = 'nested-relation-overlay';
@@ -602,7 +606,7 @@ export function openChooseManyDialog(st, options = {}) {
       </div>
     </div>
     <div class="filter-dialog-footer">
-      ${buildNewButtonsHtml(allow_new, allow_new_fast)}
+      ${buildNewButtonsHtml(allow_new, canNewFast)}
       <button class="btn btn-outline close-selection">${t('relation.common.cancel')}</button>
     </div>
   `;
@@ -620,7 +624,7 @@ export function openChooseManyDialog(st, options = {}) {
   setupSelectionSearch(sourceSection, sourceSt);
   applyStructuralFilters(sourceSt, filters);
 
-  if (allow_new || allow_new_fast) {
+  if (allow_new || canNewFast) {
     setupNewButtons(dialog, sourceSt, st && st.relation, filters, function() {
       updateLabels();
     });
