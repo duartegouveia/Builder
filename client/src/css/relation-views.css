@@ -1,3 +1,47 @@
+/* ===== Shared View Typography Baseline (matches Table tab) ===== */
+.view-table,
+.view-cards,
+.view-agenda,
+.view-pivot,
+.view-analysis,
+.view-ai,
+.view-saved,
+.view-structure {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+.view-cards button,
+.view-cards input,
+.view-cards select,
+.view-cards textarea,
+.view-agenda button,
+.view-agenda input,
+.view-agenda select,
+.view-agenda textarea,
+.view-pivot button,
+.view-pivot input,
+.view-pivot select,
+.view-pivot textarea,
+.view-analysis button,
+.view-analysis input,
+.view-analysis select,
+.view-analysis textarea,
+.view-ai button,
+.view-ai input,
+.view-ai select,
+.view-ai textarea,
+.view-saved button,
+.view-saved input,
+.view-saved select,
+.view-saved textarea,
+.view-structure button,
+.view-structure input,
+.view-structure select,
+.view-structure textarea {
+  font-family: inherit;
+}
+
 /* ===== Shared View Panel Styles (Pivot, Analysis, Saved, Structure) ===== */
 .view-pivot,
 .view-analysis,
@@ -16,9 +60,9 @@
 .view-pivot .correlation-section-header,
 .view-analysis .correlation-section-header {
   display: block;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   color: var(--palette-3-shade-2);
   margin-bottom: var(--space-2);
   text-transform: uppercase;
@@ -147,7 +191,7 @@
 .ai-comparison-content table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   margin-top: var(--space-2);
 }
 
@@ -211,7 +255,7 @@
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   min-width: 150px;
 }
 
@@ -249,7 +293,7 @@
 .pivot-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .pivot-table th,
@@ -397,7 +441,7 @@
 .corr-accordion-title {
   flex: 1;
   font-weight: 500;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .corr-accordion-meta {
@@ -530,9 +574,9 @@
 }
 
 .correlation-section-header {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   margin-bottom: var(--space-2);
   color: var(--foreground);
   letter-spacing: 0.02em;
@@ -566,7 +610,7 @@
 
 .normality-header {
   font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   margin-bottom: var(--space-1);
 }
 
@@ -601,7 +645,7 @@
 .normality-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   margin-bottom: var(--space-2);
 }
 
@@ -817,7 +861,7 @@
 }
 
 .correlation-label {
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
   color: var(--muted-foreground);
 }
 
@@ -878,7 +922,7 @@
 }
 
 .tsne-progress {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   color: var(--primary-600);
   font-weight: 500;
   animation: pulse-recording 1s infinite;
@@ -906,7 +950,7 @@
   background: var(--slate-50);
   border-bottom: 1px solid var(--border);
   font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .cluster-badge {
@@ -972,9 +1016,9 @@
 
 .ai-section-label {
   display: block;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: var(--font-semibold);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   color: var(--palette-1-shade-1);
   margin-bottom: var(--space-2);
   text-transform: uppercase;
@@ -1083,15 +1127,16 @@
 .ai-response-content h3,
 .ai-response-content h4 {
   margin: 0.75em 0 0.25em 0;
+  font-family: var(--font-sans);
   font-weight: var(--font-semibold);
 }
 
 .ai-response-content h3 {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .ai-response-content h4 {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 /* Voice button recording state */

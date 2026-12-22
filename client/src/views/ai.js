@@ -135,7 +135,7 @@ export function renderAiPromptsList(st) {
   const prompts = st.relation.ai_prompts;
 
   if (prompts.length === 0) {
-    listContainer.innerHTML = `<p class="text-muted-foreground" style="font-size: 0.8rem; margin: 0;">${t('relation.ai.no_saved_prompts')}</p>`;
+    listContainer.innerHTML = `<p class="text-muted-foreground" style="font-size: var(--text-base); margin: 0;">${t('relation.ai.no_saved_prompts')}</p>`;
     return;
   }
 
@@ -150,7 +150,7 @@ export function renderAiPromptsList(st) {
   }
 
   if (items.length === 0) {
-    listContainer.innerHTML = `<p class="text-muted-foreground" style="font-size: 0.8rem; margin: 0;">${t('relation.ai.no_saved_prompts')}</p>`;
+    listContainer.innerHTML = `<p class="text-muted-foreground" style="font-size: var(--text-base); margin: 0;">${t('relation.ai.no_saved_prompts')}</p>`;
     return;
   }
 

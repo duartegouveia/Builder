@@ -140,7 +140,7 @@
 }
 .qr-card-text {
   display: block;
-  font-size: 0.65rem;
+  font-size: var(--text-2xs);
   color: var(--muted-foreground, var(--slate-400));
   max-width: 64px;
   overflow: hidden;
@@ -156,7 +156,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.4;
 }
 
@@ -164,7 +164,7 @@
   font-weight: var(--font-semibold);
   color: var(--palette-4-shade-1);
   text-transform: uppercase;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   letter-spacing: 0.4px;
   flex-shrink: 0;
 }
@@ -179,7 +179,7 @@
 }
 
 .data-card-value {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--foreground);
   white-space: nowrap;
   overflow: hidden;
@@ -219,7 +219,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .cards-pagination span {

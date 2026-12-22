@@ -680,7 +680,7 @@ export function generatePivotTable(st = _deps.state) {
     for (let c = 0; c <= colValuesArr.length; c++) {
       aggregations.forEach(agg => {
         const label = getAggShortLabels()[agg.aggregation] || agg.aggregation;
-        html += '<th style="font-size: 0.75rem; font-weight: normal;">' + label + '</th>';
+        html += '<th style="font-size: var(--text-sm); font-weight: normal;">' + label + '</th>';
       });
     }
     html += '</tr>';
@@ -847,15 +847,15 @@ function showPivotChartOptionsDialog(st = _deps.state) {
           <label><input type="checkbox" class="opt-show-axis-titles" ${opts.showAxisTitles ? 'checked' : ''}> <span data-i18n="relation.pivot.opt_show_axis_titles">${t('relation.pivot.opt_show_axis_titles')}</span></label>
         </div>
         <div class="chart-options-row">
-          <span style="font-size:13px;min-width:20px;">X:</span>
+          <span style="font-size:var(--text-base);min-width:20px;">X:</span>
           <input type="text" class="opt-x-title" value="${escapeHtml(opts.xAxisTitle)}" placeholder="${t('relation.pivot.opt_auto')}" data-i18n-placeholder="relation.pivot.opt_auto">
         </div>
         <div class="chart-options-row">
-          <span style="font-size:13px;min-width:20px;">Y:</span>
+          <span style="font-size:var(--text-base);min-width:20px;">Y:</span>
           <input type="text" class="opt-y-title" value="${escapeHtml(opts.yAxisTitle)}" placeholder="${t('relation.pivot.opt_auto')}" data-i18n-placeholder="relation.pivot.opt_auto">
         </div>
         <div class="chart-options-row">
-          <span style="font-size:13px;min-width:70px;" data-i18n="relation.pivot.opt_x_rotation">${t('relation.pivot.opt_x_rotation')}</span>
+          <span style="font-size:var(--text-base);min-width:70px;" data-i18n="relation.pivot.opt_x_rotation">${t('relation.pivot.opt_x_rotation')}</span>
           <select class="opt-x-rotation">
             <option value="0" ${opts.xLabelRotation === 0 ? 'selected' : ''}>0°</option>
             <option value="-45" ${opts.xLabelRotation === -45 ? 'selected' : ''}>-45°</option>
@@ -863,9 +863,9 @@ function showPivotChartOptionsDialog(st = _deps.state) {
           </select>
         </div>
         <div class="chart-options-row">
-          <span style="font-size:13px;min-width:50px;" data-i18n="relation.pivot.opt_y_min">${t('relation.pivot.opt_y_min')}</span>
+          <span style="font-size:var(--text-base);min-width:50px;" data-i18n="relation.pivot.opt_y_min">${t('relation.pivot.opt_y_min')}</span>
           <input type="number" class="opt-y-min" value="${opts.yMin}" placeholder="${t('relation.pivot.opt_auto')}" data-i18n-placeholder="relation.pivot.opt_auto" style="width:80px;">
-          <span style="font-size:13px;min-width:50px;margin-left:8px;" data-i18n="relation.pivot.opt_y_max">${t('relation.pivot.opt_y_max')}</span>
+          <span style="font-size:var(--text-base);min-width:50px;margin-left:8px;" data-i18n="relation.pivot.opt_y_max">${t('relation.pivot.opt_y_max')}</span>
           <input type="number" class="opt-y-max" value="${opts.yMax}" placeholder="${t('relation.pivot.opt_auto')}" data-i18n-placeholder="relation.pivot.opt_auto" style="width:80px;">
         </div>
       </div>

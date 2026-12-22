@@ -181,7 +181,7 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
 
     const colSel = document.createElement('select');
     colSel.className = 'conditional-cond-col';
-    colSel.style.cssText = 'font-size:12px;flex:0 0 38%;';
+    colSel.style.cssText = 'font-size:var(--text-base);flex:0 0 38%;';
     const emptyOpt = document.createElement('option');
     emptyOpt.value = '';
     emptyOpt.textContent = '—';
@@ -246,7 +246,7 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
           const selectedSet = new Set(curVal.map(String));
           const remaining = options.filter(o => !selectedSet.has(String(o.value)));
           const sel = document.createElement('select');
-          sel.style.cssText = 'font-size:12px;';
+          sel.style.cssText = 'font-size:var(--text-base);';
           const empty = document.createElement('option');
           empty.value = '';
           empty.textContent = curVal.length
@@ -279,7 +279,7 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
         valInput.type = 'text';
         valInput.className = 'conditional-cond-val';
         valInput.dataset.valMode = 'text';
-        valInput.style.cssText = 'font-size:12px;flex:1;';
+        valInput.style.cssText = 'font-size:var(--text-base);flex:1;';
         valInput.placeholder = t('relation.conditional.values_placeholder') || 'value1, value2';
         valInput.value = curVal.join(', ');
         valInput.addEventListener('input', () => {
@@ -293,7 +293,7 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.textContent = '✕';
-    delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+    delBtn.style.cssText = 'font-size:var(--text-sm);padding:1px 6px;cursor:pointer;';
     delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readAll()); });
 
     colSel.addEventListener('change', () => {
@@ -316,7 +316,7 @@ export function buildConditionListEditorImpl(parent, conditions, onChange, ctx) 
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.textContent = '+ ' + (t('relation.conditional.add_condition') || 'Add condition');
-  addBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
+  addBtn.style.cssText = 'font-size:var(--text-sm);padding:2px 8px;cursor:pointer;margin-top:2px;';
   addBtn.addEventListener('click', () => { addRow(null); onChange(readAll()); });
   parent.appendChild(addBtn);
 }
@@ -369,7 +369,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
 
     const targetSel = document.createElement('select');
     targetSel.className = 'conditional-action-target';
-    targetSel.style.cssText = 'font-size:12px;flex:0 0 36%;';
+    targetSel.style.cssText = 'font-size:var(--text-base);flex:0 0 36%;';
     const emptyOpt = document.createElement('option');
     emptyOpt.value = '';
     emptyOpt.textContent = '—';
@@ -384,7 +384,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
 
     const modeSel = document.createElement('select');
     modeSel.className = 'conditional-action-mode';
-    modeSel.style.cssText = 'font-size:12px;flex:0 0 22%;';
+    modeSel.style.cssText = 'font-size:var(--text-base);flex:0 0 22%;';
     [['set', t('relation.conditional.action_set') || 'set'], ['clear', t('relation.conditional.action_clear') || 'clear']].forEach(([v, lbl]) => {
       const o = document.createElement('option');
       o.value = v;
@@ -412,7 +412,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
       if (options) {
         const sel = document.createElement('select');
         sel.className = 'conditional-action-val';
-        sel.style.cssText = 'font-size:12px;flex:1;';
+        sel.style.cssText = 'font-size:var(--text-base);flex:1;';
         const empty = document.createElement('option');
         empty.value = '';
         empty.textContent = '—';
@@ -442,7 +442,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
         const valInput = document.createElement('input');
         valInput.type = 'text';
         valInput.className = 'conditional-action-val';
-        valInput.style.cssText = 'font-size:12px;flex:1;';
+        valInput.style.cssText = 'font-size:var(--text-base);flex:1;';
         valInput.placeholder = t('relation.conditional.value_placeholder') || 'value';
         valInput.value = curActVal;
         valInput.addEventListener('input', () => {
@@ -457,7 +457,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.textContent = '✕';
-    delBtn.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+    delBtn.style.cssText = 'font-size:var(--text-sm);padding:1px 6px;cursor:pointer;';
     delBtn.addEventListener('click', () => { rowEl.remove(); onChange(readActions()); });
 
     targetSel.addEventListener('change', () => {
@@ -482,7 +482,7 @@ export function buildActionListEditorImpl(parent, actions, onChange, ctx) {
   const addActBtn = document.createElement('button');
   addActBtn.type = 'button';
   addActBtn.textContent = '+ ' + (t('relation.conditional.add_action') || 'Add action');
-  addActBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;margin-top:2px;';
+  addActBtn.style.cssText = 'font-size:var(--text-sm);padding:2px 8px;cursor:pointer;margin-top:2px;';
   addActBtn.addEventListener('click', () => { addActionRow(null); onChange(readActions()); });
   parent.appendChild(addActBtn);
 }
@@ -535,32 +535,32 @@ export function buildSetValueRulesEditorImpl(parent, rules, onChange, ctx) {
       const header = document.createElement('div');
       header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
       const hLabel = document.createElement('span');
-      hLabel.style.cssText = 'font-size:11px;font-weight:600;';
+      hLabel.style.cssText = 'font-size:var(--text-sm);font-weight:600;';
       hLabel.textContent = (t('relation.conditional.rule') || 'Rule') + ' ' + (ri + 1);
       const delRule = document.createElement('button');
       delRule.type = 'button';
       delRule.className = 'conditional-rule-del';
       delRule.textContent = '✕';
-      delRule.style.cssText = 'font-size:11px;padding:1px 6px;cursor:pointer;';
+      delRule.style.cssText = 'font-size:var(--text-sm);padding:1px 6px;cursor:pointer;';
       delRule.addEventListener('click', () => { state.rules.splice(ri, 1); commit(); renderRules(); });
       header.appendChild(hLabel);
       header.appendChild(delRule);
       card.appendChild(header);
 
       const andLabel = document.createElement('div');
-      andLabel.style.cssText = 'font-size:11px;margin:4px 0 2px;';
+      andLabel.style.cssText = 'font-size:var(--text-sm);margin:4px 0 2px;';
       andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND)';
       card.appendChild(andLabel);
       buildConditionListEditor(card, rule.conditions_and, (arr) => { rule.conditions_and = arr; commit(); });
 
       const orLabel = document.createElement('div');
-      orLabel.style.cssText = 'font-size:11px;margin:6px 0 2px;';
+      orLabel.style.cssText = 'font-size:var(--text-sm);margin:6px 0 2px;';
       orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR)';
       card.appendChild(orLabel);
       buildConditionListEditor(card, rule.conditions_or, (arr) => { rule.conditions_or = arr; commit(); });
 
       const actLabel = document.createElement('div');
-      actLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
+      actLabel.style.cssText = 'font-size:var(--text-sm);font-weight:600;margin:8px 0 2px;';
       actLabel.textContent = t('relation.conditional.actions') || 'Actions';
       card.appendChild(actLabel);
 
@@ -575,7 +575,7 @@ export function buildSetValueRulesEditorImpl(parent, rules, onChange, ctx) {
   addRuleBtn.type = 'button';
   addRuleBtn.className = 'conditional-add-rule';
   addRuleBtn.textContent = '+ ' + (t('relation.conditional.add_rule') || 'Add rule');
-  addRuleBtn.style.cssText = 'font-size:11px;padding:2px 8px;cursor:pointer;';
+  addRuleBtn.style.cssText = 'font-size:var(--text-sm);padding:2px 8px;cursor:pointer;';
   addRuleBtn.addEventListener('click', () => {
     state.rules.push({ conditions_and: [], conditions_or: [], actions: [] });
     commit();
@@ -4739,7 +4739,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
   const isAtt = row.isAtt || !!changes.convertToAtt;
 
   const title = document.createElement('div');
-  title.style.cssText = 'font-weight:600;font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;';
+  title.style.cssText = 'font-weight:600;font-size:var(--text-base);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;';
   title.innerHTML = '<span>' + escapeHtml(tf('relation.structure.col_title', { name: row.name })) + '</span>';
 
   if (isMobileEditor) {
@@ -5145,7 +5145,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         diLabel.textContent = t('relation.' + kindKey + '.dynamic_items') || t('relation.group.dynamic_items') || 'Grouped Attributes';
         diField.appendChild(diLabel);
         var diValue = document.createElement('span');
-        diValue.style.cssText = 'font-size:12px;color:var(--text-muted);';
+        diValue.style.cssText = 'font-size:var(--text-base);color:var(--text-muted);';
         diValue.textContent = dynamicItems.length > 0 ? dynamicItems.join(', ') : (t('relation.' + kindKey + '.empty') || t('relation.group.empty') || 'No attributes in this group');
         diField.appendChild(diValue);
         body.appendChild(diField);
@@ -5159,7 +5159,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         bmLabel.textContent = t('relation.structure.bundle_members');
         bmField.appendChild(bmLabel);
         var bmValue = document.createElement('span');
-        bmValue.style.cssText = 'font-size:12px;color:var(--text-muted);';
+        bmValue.style.cssText = 'font-size:var(--text-base);color:var(--text-muted);';
         var bmNames = bundleMembers.map(function(m) {
           if (typeof m === 'string') return m;
           return (m && (m.name || m.key || m.label)) || '?';
@@ -5526,13 +5526,13 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
       });
 
       const andLabel = document.createElement('div');
-      andLabel.style.cssText = 'font-size:11px;font-weight:600;margin:6px 0 2px;';
+      andLabel.style.cssText = 'font-size:var(--text-sm);font-weight:600;margin:6px 0 2px;';
       andLabel.textContent = t('relation.conditional.conditions_and') || 'Conditions (AND — all must match)';
       body.appendChild(andLabel);
       buildConditionListEditor(body, state.conditions_and, (arr) => { state.conditions_and = arr; commit(); });
 
       const orLabel = document.createElement('div');
-      orLabel.style.cssText = 'font-size:11px;font-weight:600;margin:8px 0 2px;';
+      orLabel.style.cssText = 'font-size:var(--text-sm);font-weight:600;margin:8px 0 2px;';
       orLabel.textContent = t('relation.conditional.conditions_or') || 'Conditions (OR — any must match)';
       body.appendChild(orLabel);
       buildConditionListEditor(body, state.conditions_or, (arr) => { state.conditions_or = arr; commit(); });
@@ -5552,7 +5552,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           const srcToggleDiv = document.createElement('div');
           srcToggleDiv.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:6px;';
           const srcLabelInline = document.createElement('label');
-          srcLabelInline.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          srcLabelInline.style.cssText = 'font-size:var(--text-sm);display:flex;align-items:center;gap:4px;cursor:pointer;';
           const srcRadioInline = document.createElement('input');
           srcRadioInline.type = 'radio';
           srcRadioInline.name = 'opts_source_' + idx;
@@ -5560,7 +5560,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           srcLabelInline.appendChild(srcRadioInline);
           srcLabelInline.appendChild(document.createTextNode(t('relation.options_source.inline') || 'Inline options'));
           const srcLabelExt = document.createElement('label');
-          srcLabelExt.style.cssText = 'font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;';
+          srcLabelExt.style.cssText = 'font-size:var(--text-sm);display:flex;align-items:center;gap:4px;cursor:pointer;';
           const srcRadioExt = document.createElement('input');
           srcRadioExt.type = 'radio';
           srcRadioExt.name = 'opts_source_' + idx;
@@ -5574,7 +5574,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           const srcConfigDiv = document.createElement('div');
           srcConfigDiv.style.cssText = 'display:' + (currentSrc ? 'flex' : 'none') + ';flex-direction:column;gap:4px;padding:4px 0;';
           const srcEntitySelect = document.createElement('select');
-          srcEntitySelect.style.cssText = 'font-size:12px;padding:2px 6px;';
+          srcEntitySelect.style.cssText = 'font-size:var(--text-base);padding:2px 6px;';
           ['text_options', 'color_options'].forEach(ent => {
             const o = document.createElement('option');
             o.value = ent;
@@ -5586,13 +5586,13 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           srcNameInput.type = 'text';
           srcNameInput.placeholder = t('relation.options_source.name') || 'Option set name';
           srcNameInput.value = currentSrc?.name || '';
-          srcNameInput.style.cssText = 'font-size:12px;padding:2px 6px;';
+          srcNameInput.style.cssText = 'font-size:var(--text-base);padding:2px 6px;';
           const srcEntityLabel = document.createElement('label');
-          srcEntityLabel.style.cssText = 'font-size:11px;';
+          srcEntityLabel.style.cssText = 'font-size:var(--text-sm);';
           srcEntityLabel.textContent = t('relation.options_source.entity') || 'Source type';
           srcEntityLabel.appendChild(srcEntitySelect);
           const srcNameLabel = document.createElement('label');
-          srcNameLabel.style.cssText = 'font-size:11px;';
+          srcNameLabel.style.cssText = 'font-size:var(--text-sm);';
           srcNameLabel.textContent = t('relation.options_source.name') || 'Option set name';
           srcNameLabel.appendChild(srcNameInput);
           srcConfigDiv.appendChild(srcEntityLabel);
@@ -5621,7 +5621,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
 
           const optLabel = document.createElement('label');
           optLabel.textContent = t('relation.misc.options_key_label');
-          optLabel.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);font-weight:500;';
+          optLabel.style.cssText = 'font-size:var(--text-sm);color:var(--muted-foreground,#888);font-weight:500;';
           inlineWrap.appendChild(optLabel);
 
           const currentOptions = currentAtt?.options || {};
@@ -5705,7 +5705,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
               const addItemBtn = document.createElement('button');
               addItemBtn.type = 'button';
               addItemBtn.className = 'structure-btn-apply';
-              addItemBtn.style.cssText = 'font-size:10px;padding:1px 6px;';
+              addItemBtn.style.cssText = 'font-size:var(--text-xs);padding:1px 6px;';
               addItemBtn.textContent = '+';
               addItemBtn.title = t('relation.structure.options_add_item');
               addItemBtn.addEventListener('click', () => {
@@ -5790,7 +5790,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
             const addEntryBtn = document.createElement('button');
             addEntryBtn.type = 'button';
             addEntryBtn.className = 'structure-btn-apply';
-            addEntryBtn.style.cssText = 'font-size:11px;margin-top:4px;padding:2px 10px;align-self:flex-start;';
+            addEntryBtn.style.cssText = 'font-size:var(--text-sm);margin-top:4px;padding:2px 10px;align-self:flex-start;';
             addEntryBtn.textContent = '+ ' + t('relation.structure.options_add_entry');
             addEntryBtn.addEventListener('click', () => {
               entries.push({ key: '', items: [{ key: '', i18n: {} }] });
@@ -5822,12 +5822,12 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           const externalOpts = st.options?.[colName];
           if (externalOpts && typeof externalOpts === 'object' && Object.keys(externalOpts).length > 0 && (!currentAtt?.options || Object.keys(currentAtt.options).length === 0)) {
             const migrateInfo = document.createElement('div');
-            migrateInfo.style.cssText = 'font-size:11px;color:var(--warning-foreground, #b58900);background:var(--warning-bg, #fff8e1);padding:6px 8px;border-radius:4px;margin-top:4px;';
+            migrateInfo.style.cssText = 'font-size:var(--text-sm);color:var(--warning-foreground, #b58900);background:var(--warning-bg, #fff8e1);padding:6px 8px;border-radius:4px;margin-top:4px;';
             migrateInfo.textContent = tf('relation.misc.options_migrate_warning', { col: colName });
             const migrateBtn = document.createElement('button');
             migrateBtn.textContent = t('relation.misc.options_migrate_btn');
             migrateBtn.className = 'structure-btn-apply';
-            migrateBtn.style.cssText = 'font-size:11px;margin-left:8px;padding:2px 8px;';
+            migrateBtn.style.cssText = 'font-size:var(--text-sm);margin-left:8px;padding:2px 8px;';
             migrateBtn.addEventListener('click', () => {
               ensureChanges();
               pendingChanges[idx].att.options = { ...externalOpts };
@@ -5855,7 +5855,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         if (currentKind === 'pointer') {
           const pc = currentAtt?.pointer || {};
           const targetInfo = document.createElement('div');
-          targetInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
+          targetInfo.style.cssText = 'font-size:var(--text-sm);color:var(--muted-foreground,#888);';
           targetInfo.textContent = t('relation.assoc.targets') + (pc.targets ? pc.targets.map(t => t.target_entity).join(', ') : 'none');
           body.appendChild(targetInfo);
 
@@ -5871,13 +5871,13 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           });
 
           const ptrFiltersInfo = document.createElement('div');
-          ptrFiltersInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);margin-top:4px;';
+          ptrFiltersInfo.style.cssText = 'font-size:var(--text-sm);color:var(--muted-foreground,#888);margin-top:4px;';
           const ptrFilterCount = pc.filters ? Object.keys(pc.filters).length : 0;
           ptrFiltersInfo.textContent = (t('relation.association.filters') || 'Selection Filters') + ': ' + ptrFilterCount;
           body.appendChild(ptrFiltersInfo);
 
           const ptrFiltersTextarea = document.createElement('textarea');
-          ptrFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:11px;font-family:monospace;resize:vertical;';
+          ptrFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:var(--text-sm);font-family:var(--font-mono);resize:vertical;';
           ptrFiltersTextarea.value = ptrFilterCount > 0 ? JSON.stringify(pc.filters, null, 2) : '';
           ptrFiltersTextarea.placeholder = '{"column_name": {"type": "values", "values": [...]}}';
           ptrFiltersTextarea.addEventListener('change', () => {
@@ -5895,7 +5895,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         if (currentKind === 'association') {
           const ac = currentAtt?.association || {};
           const assocInfo = document.createElement('div');
-          assocInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);';
+          assocInfo.style.cssText = 'font-size:var(--text-sm);color:var(--muted-foreground,#888);';
           assocInfo.textContent = t('relation.assoc.counterparts') + (ac.counterparts ? ac.counterparts.join(', ') : 'none');
           body.appendChild(assocInfo);
 
@@ -5911,13 +5911,13 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
           });
 
           const assocFiltersInfo = document.createElement('div');
-          assocFiltersInfo.style.cssText = 'font-size:11px;color:var(--muted-foreground,#888);margin-top:4px;';
+          assocFiltersInfo.style.cssText = 'font-size:var(--text-sm);color:var(--muted-foreground,#888);margin-top:4px;';
           const assocFilterCount = ac.filters ? Object.keys(ac.filters).length : 0;
           assocFiltersInfo.textContent = (t('relation.association.filters') || 'Selection Filters') + ': ' + assocFilterCount;
           body.appendChild(assocFiltersInfo);
 
           const assocFiltersTextarea = document.createElement('textarea');
-          assocFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:11px;font-family:monospace;resize:vertical;';
+          assocFiltersTextarea.style.cssText = 'width:100%;height:60px;font-size:var(--text-sm);font-family:var(--font-mono);resize:vertical;';
           assocFiltersTextarea.value = assocFilterCount > 0 ? JSON.stringify(ac.filters, null, 2) : '';
           assocFiltersTextarea.placeholder = '{"column_name": {"type": "values", "values": [...]}}';
           assocFiltersTextarea.addEventListener('change', () => {
@@ -5940,7 +5940,7 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
   if (kindChanged) {
     const convInfo = canConvertKind(row.originalKind, pendingChanges[idx].kind);
     const infoDiv = document.createElement('div');
-    infoDiv.style.cssText = 'margin-top:8px;padding:6px 10px;border-radius:4px;font-size:12px;';
+    infoDiv.style.cssText = 'margin-top:8px;padding:6px 10px;border-radius:4px;font-size:var(--text-base);';
     if (!convInfo.possible) {
       infoDiv.className = 'structure-conversion-info impossible';
       infoDiv.textContent = tf('relation.misc.conversion_not_possible', {from: row.originalKind, to: pendingChanges[idx].kind});
