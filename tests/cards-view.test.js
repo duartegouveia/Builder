@@ -309,6 +309,7 @@ describe('Cards view — filtering, labels, keyboard & Table continuity', () => 
     refreshedCard.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     assert.equal(openedRows.length, 1);
     assert.equal(openedRows[0].id, '15');
+    assert.ok(openedRows[0].action === 'edit-row' || openedRows[0].action === 'view-row', `Expected edit-row or view-row, got ${openedRows[0].action}`);
     assert.equal(getSelectedRows(st).has(rowIdx), true);
     assert.equal(getHighlightedRow(st), rowIdx);
 

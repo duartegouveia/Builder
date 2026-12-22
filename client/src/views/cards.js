@@ -760,8 +760,17 @@ export function renderCardsView(st = state) {
   const openCardRecord = (rowIdx) => {
     setHighlightedRow(st, rowIdx);
     if (_deps.handleRowOperation) {
-      const dblAction = st.rel_options.OnDoubleClickAction || 'edit';
-      _deps.handleRowOperation(st, rowIdx, dblAction);
+      const lineOptions = st.rel_options.general_line_options || DEFAULT_REL_OPTIONS.general_line_options;
+      const rawAction = String(st.rel_options.OnDoubleClickAction || '').toLowerCase();
+      let action = null;
+      if (rawAction === 'view' || rawAction === 'view-row') {
+        action = 'view-row';
+      } else if (rawAction === 'edit' || rawAction === 'edit-row') {
+        action = 'edit-row';
+      } else {
+        action = lineOptions.includes('Edit') ? 'edit-row' : (lineOptions.includes('View') ? 'view-row' : 'view-row');
+      }
+      _deps.handleRowOperation(st, rowIdx, action);
       return true;
     }
     return false;

@@ -331,7 +331,9 @@ export function resolveAssociationFkLabel(counterpartName, fkId, config) {
       const cpColNames = Object.keys(cpJson.columns);
       const cpIdColIdx = cpColNames.findIndex(n => {
         const colType = cpJson.columns[n];
-        return colType === 'id' || (typeof colType === 'object' && colType.kind === 'id');
+        return colType === 'id' || (typeof colType === 'object' && colType !== null && (
+          colType.kind === 'id' || (Array.isArray(colType.attribute_kind) && colType.attribute_kind.includes('id'))
+        ));
       });
       const targetRow = cpJson.items.find(r => cpIdColIdx >= 0 && String(r[cpIdColIdx]) === String(fkId));
       if (targetRow) {
