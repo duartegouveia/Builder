@@ -444,6 +444,7 @@ export function attachTableEventListeners(st = state, container = null) {
   
   // Cell editing
   tableContainer.addEventListener('change', (e) => {
+    if (e.target?.closest?.('.ss-inline-editor')) return;
     if (e.target.matches('.relation-input, .relation-textarea, .relation-select')) {
       if (!guardHierarchyCycle(st, e.target)) return;
       updateRelationFromInput(e.target, st);

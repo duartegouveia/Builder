@@ -2111,6 +2111,7 @@ window._rb = {
   previewVirtualUpdate,
   overwriteKey,
   all_entities,
+  relationInstances,
   CALENDAR_DEFINITIONS,
   scrollFirstErrorIntoView
 };
