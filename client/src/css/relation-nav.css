@@ -389,6 +389,64 @@
   gap: var(--space-2, 0.5rem);
 }
 
+.json-draft-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
+  padding: 0.6rem 0.85rem;
+  margin-bottom: var(--space-3, 0.75rem);
+  border-radius: var(--radius-md, 0.375rem);
+  border: 1px solid var(--warning-border, #f59e0b);
+  background: var(--warning-bg, rgba(245, 158, 11, 0.12));
+  color: var(--foreground);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.json-draft-notice-actions {
+  display: flex;
+  gap: var(--space-2, 0.5rem);
+  flex-shrink: 0;
+}
+
+.json-draft-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3, 0.75rem);
+  margin-bottom: var(--space-3, 0.75rem);
+}
+
+.json-draft-compare-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.375rem);
+  background: var(--surface-subtle, var(--muted, #f8fafc));
+  overflow: hidden;
+}
+
+.json-draft-compare-heading {
+  padding: 0.4rem 0.75rem;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
+}
+
+.json-draft-compare-pre {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  max-height: 260px;
+  overflow: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* JSON Editor Layout */
 .json-editor-wrapper {
   display: flex;

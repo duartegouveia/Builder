@@ -1241,6 +1241,28 @@ function outputRelationState(st) {
   if (_deps.outputRelationState) _deps.outputRelationState(st);
 }
 
+/**
+ * @function notifyRelationMutated
+ * @description Centralized post-commit notification after a relation mutation.
+ * Delegates to `_deps.notifyRelationMutated` when wired by the host, falling back
+ * to clearing derived caches, re-rendering the active grid, and updating JSON output.
+ */
+function notifyRelationMutated(st, options = {}) {
+  if (_deps.notifyRelationMutated) {
+    return _deps.notifyRelationMutated(st, options);
+  }
+  if (options.clearDerived !== false && _deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  if (options.render !== false) renderTable(st);
+  if (!isTemplateMode(st)) {
+    const textarea = el('.json-section .relation-json', st);
+    if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
+    if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
+    else outputRelationState(st);
+  } else {
+    persistTemplates(st);
+  }
+}
+
 /** @function initLookupDependencyListeners @description Sets up event listeners for lookup fields that depend on other field values. */
 function initLookupDependencyListeners(container, st, row) {
   if (_deps.initLookupDependencyListeners) _deps.initLookupDependencyListeners(container, st, row);
@@ -4707,7 +4729,7 @@ export function showRowCopyDialog(st, rowIdx) {
           setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
           setSortedIndices(st, [...getFilteredIndices(st)]);
           logOperation(st, { op: 'copy_row', source_id: getRowId(st, row), copies: count, source_record: buildRowRecord(st, row) });
-          renderTable(st);
+          notifyRelationMutated(st);
           closeRowOperationPanel(st);
           showToast(tf('relation.toast.copies_generated', {count}), 'success');
         });
@@ -4764,8 +4786,7 @@ export function showRowDeleteDialog(st, rowIdx) {
     setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
     setSortedIndices(st, [...getFilteredIndices(st)]);
     logOperation(st, { op: 'delete_row', id: deleteId, record: deleteRecord });
-    renderTable(st);
-    outputRelationState(st);
+    notifyRelationMutated(st);
     if (_deps.showToast) {
       _deps.showToast(t('relation.toast.record_deleted'), 'success', 8000, {
         actionLabel: t('relation.toast.undo'),
@@ -5644,9 +5665,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
         }
         setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
         setSortedIndices(st, [...getFilteredIndices(st)]);
-        if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
-        renderTable(st);
-        updateJsonOutput(st);
+        notifyRelationMutated(st);
         const linked = res.existingCount || 0;
         if (linked > 0) {
           showToast(tf('relation.virtual.created_linked', { created: res.newCount || 0, linked }), 'success');
@@ -5744,8 +5763,7 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
           showToast('DataPot: ' + err.message, 'warning');
         });
       }
-      renderTable(st);
-      updateJsonOutput(st);
+      notifyRelationMutated(st);
 
       let undoEntry = null;
       if (activeAnchor) {
@@ -5798,7 +5816,6 @@ export function showRowNewDialog(st, rowIdx, mode = 'new', anchorOptions = null)
       const result = saveRecord(() => finishSaveFlow(isSaveAndNew, footer));
       if (!result || result === false) return;
       if (st._onNewRecordSaved) st._onNewRecordSaved(result.createdRow || st.relation.items[st.relation.items.length - 1]);
-      outputRelationState(st);
 
       const toastMsg = isSaveAndNew ? t('relation.toast.record_created_form') : t('relation.toast.record_created');
       if (!result.virtual) {
@@ -7296,9 +7313,7 @@ export function showRowEditDialog(st, rowIdx) {
                 });
               } catch (_) { /* swallow — record save already succeeded */ }
             }
-            clearDerivedCache(st);
-            renderTable(st);
-            outputRelationState(st);
+            notifyRelationMutated(st);
             closeRowOperationPanel(st);
             showToast(t('relation.toast.record_saved'), 'success');
           };
@@ -7813,7 +7828,5 @@ export function updateRelationFromInput(input, stArg) {
     });
   }
   
-  const textarea = el('.json-section .relation-json', st);
-  if (textarea) textarea.value = JSON.stringify(st.relation, null, 2);
-  outputRelationState(st);
+  notifyRelationMutated(st, { render: false });
 }

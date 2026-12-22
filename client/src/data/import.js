@@ -1510,7 +1510,9 @@ export function showImportDialog(st) {
     const rejected = droppedCount + result.commitFailures.length;
     flow.logImport(result, rejected);
     flow.reportSummary(result, rejected);
-    _rb('renderTable')(st);
+    const notify = _rb('notifyRelationMutated');
+    if (typeof notify === 'function') notify(st);
+    else _rb('renderTable')(st);
 
     if (result.commitFailures.length > 0) {
       // Rare: rows that passed validation but failed at write-back time. The valid

@@ -1,4 +1,5 @@
 import { syncToggle, targetFor, visible } from './superadmin.js';
+import { getRelationRevision } from '../data/schema.js';
 
 const action = 'relation-json-toggle';
 const modeKeys = { compact: 'relation.rowops.output_state', full: 'relation.rowops.output_state_full', editor: 'relation.sa.editor' };
@@ -6,12 +7,42 @@ const t = key => window.t?.(key) || key;
 let owner;
 let draft = false;
 let revision = 0;
+let syncedMode = 'editor';
+let pendingSnapshot = null;
+let comparing = false;
 
 function describe(panel, mode) {
   const field = panel.querySelector('.relation-json');
   panel.dataset.mode = mode;
   panel.querySelector('.json-mode').textContent = t(modeKeys[mode]);
   panel.querySelector('.json-size').textContent = new TextEncoder().encode(field.value).length + ' ' + t('relation.sa.bytes');
+}
+
+function syncDraftUi(panel) {
+  const notice = panel.querySelector('.json-draft-notice');
+  const compare = panel.querySelector('.json-draft-compare');
+  const compareBtn = panel.querySelector('.json-draft-compare-btn');
+  const field = panel.querySelector('.relation-json');
+  const hasPending = Boolean(draft && pendingSnapshot);
+  if (notice) {
+    notice.hidden = !hasPending;
+    notice.style.display = hasPending ? 'flex' : 'none';
+  }
+  if (!hasPending) comparing = false;
+  if (compareBtn) {
+    compareBtn.setAttribute('aria-expanded', String(Boolean(hasPending && comparing)));
+  }
+  if (compare) {
+    const showCompare = Boolean(hasPending && comparing);
+    compare.hidden = !showCompare;
+    compare.style.display = showCompare ? 'grid' : 'none';
+    if (showCompare) {
+      const draftPre = compare.querySelector('.json-draft-compare-draft');
+      const currentPre = compare.querySelector('.json-draft-compare-current');
+      if (draftPre) draftPre.textContent = field ? field.value : '';
+      if (currentPre) currentPre.textContent = pendingSnapshot.text;
+    }
+  }
 }
 
 function expand(panel, open) {
@@ -43,21 +74,39 @@ export function resetJsonPanel(relation) {
   revision++;
   owner = relation;
   draft = false;
+  syncedMode = 'editor';
+  pendingSnapshot = null;
+  comparing = false;
+  panel.dataset.relationRevision = String(getRelationRevision(relation));
   panel.querySelector('.relation-json').value = relation ? JSON.stringify(relation, null, 2) : '';
+  syncDraftUi(panel);
   describe(panel, 'editor');
 }
 
-export function presentRelationJson(st, requestedMode, serialize) {
+export function presentRelationJson(st, requestedMode, serialize, relationRevision) {
   const panel = targetFor(action);
   if (!panel) return;
-  // Automatic writes must not overwrite a draft or another instance's output.
-  if (!requestedMode && (draft || owner !== st.relation)) return;
+  const targetRev = relationRevision !== undefined ? relationRevision : getRelationRevision(st && st.relation);
+  // Automatic writes must not overwrite another instance's output.
+  if (!requestedMode && owner !== st.relation) return;
+  if (!requestedMode && draft) {
+    const mode = syncedMode || 'editor';
+    const text = mode === 'editor' ? JSON.stringify(st.relation, null, 2) : serialize(mode);
+    pendingSnapshot = { text, mode, relationRevision: targetRev };
+    syncDraftUi(panel);
+    return;
+  }
   const mode = requestedMode || panel.dataset.mode || 'editor';
   const text = mode === 'editor' ? JSON.stringify(st.relation, null, 2) : serialize(mode);
   panel.querySelector('.relation-json').value = text;
   revision++;
   owner = st.relation;
   draft = false;
+  syncedMode = mode;
+  pendingSnapshot = null;
+  comparing = false;
+  panel.dataset.relationRevision = String(targetRev);
+  syncDraftUi(panel);
   describe(panel, mode);
   if (requestedMode) toggleJsonPanel(true);
 }
@@ -66,7 +115,13 @@ export function initJsonPanel(showToast) {
   const panel = targetFor(action);
   if (!panel) return;
   const field = panel.querySelector('.relation-json');
-  window.applyTranslations?.(panel.querySelector('.json-header-actions'));
+  const translatePanelUi = () => {
+    window.applyTranslations?.(panel.querySelector('.json-header-actions'));
+    window.applyTranslations?.(panel.querySelector('.json-draft-notice'));
+    window.applyTranslations?.(panel.querySelector('.json-draft-compare'));
+  };
+  translatePanelUi();
+  syncDraftUi(panel);
   expand(panel, false);
   panel.querySelector('[data-testid="json-section-toggle"]').onclick = event => {
     expand(panel, event.currentTarget.getAttribute('aria-expanded') !== 'true');
@@ -75,8 +130,33 @@ export function initJsonPanel(showToast) {
   function edited() {
     draft = true;
     describe(panel, 'editor');
+    if (comparing && pendingSnapshot) syncDraftUi(panel);
   }
   field.addEventListener('input', edited);
+  const compareBtn = panel.querySelector('.json-draft-compare-btn');
+  if (compareBtn) {
+    compareBtn.onclick = () => {
+      if (!pendingSnapshot) return;
+      comparing = !comparing;
+      syncDraftUi(panel);
+    };
+  }
+  const reloadBtn = panel.querySelector('.json-draft-reload-btn');
+  if (reloadBtn) {
+    reloadBtn.onclick = () => {
+      if (!pendingSnapshot) return;
+      const snap = pendingSnapshot;
+      field.value = snap.text;
+      revision++;
+      draft = false;
+      syncedMode = snap.mode;
+      pendingSnapshot = null;
+      comparing = false;
+      panel.dataset.relationRevision = String(snap.relationRevision);
+      syncDraftUi(panel);
+      describe(panel, snap.mode);
+    };
+  }
   // The existing sample/conversion buttons assign textarea.value directly.
   panel.querySelector('.json-section-body').addEventListener('click', event => {
     if (!event.target.closest('.card-header button')) return;
@@ -88,7 +168,10 @@ export function initJsonPanel(showToast) {
       if (revision === previousRevision && before !== field.value) edited();
     }, { once: true });
   }, true);
-  window.addEventListener('languageChanged', () => describe(panel, panel.dataset.mode || 'editor'));
+  window.addEventListener('languageChanged', () => {
+    translatePanelUi();
+    describe(panel, panel.dataset.mode || 'editor');
+  });
   panel.querySelector('.json-copy').onclick = async () => {
     try {
       await window.navigator.clipboard.writeText(field.value);

@@ -54,7 +54,7 @@ import { setColumnMenuDeps, showColumnMenu, handleColumnMenuAction, showColumnsV
 import { setSelectionDeps, openSelectOneDialog, openSelectManyDialog, openChooseManyDialog } from './ui/selection-dialogs.js';
 import { setCellRendererDeps, buildAssociationCell, createEmptyPointerRelation, getNextPointerId, getColumnDateConfig, isAttDateColumn, getAttDateNumeric, numericToGregorianDisplay, componentsToNumeric, buildCalendarPanel, buildCalendarDateInput, buildMultiInput, buildPointerCell, openPointerSelect, addPointerRecord, removePointerRecord, openAssociationSelect, addAssociationBidirectional, removeAssociationRecord, syncCounterpartAssociation, syncAssociationDraftChanges, handleAssocAddFromToolbar, showCounterpartPicker, getAssociatedForeignKeys, findIdColIdx, getCounterpartOccupiedIds, performAssocAdd, rebuildAssociations, openAssocSelectManyDialog, resolveAssociationFkLabel, buildAssociationCompanionDropdown, openRelationInNewTab } from './ui/cell-renderers.js';
 import { setStructureDeps, getAllKindTypes, getAttKindFromType, buildStructureColumnRows, convertValueForKindChange, canConvertKind, buildKindSelect, buildRelOptionsPanel, buildRelationInfoPanel, renderStructure, renderColumnEditor, applySingleStructureChange, applyAllStructureChanges, initDiagramView } from './views/structure.js';
-import { setSchemaDeps, filterRelOptionsDefaults, expandRelOptionsWithDefaults, cleanRelationOutputFull, cleanRelationOutput, filterAttDefaults, expandAttToFull, cleanColumnsCompact, cleanColumnsFull, resolveRelOptionsNamedReferences, unresolveRelOptionsNamedReferences, prepareRelationForOutput, outputRelationState, outputRelationStateFull, outputToConsoleAndElements } from './data/schema.js';
+import { setSchemaDeps, filterRelOptionsDefaults, expandRelOptionsWithDefaults, cleanRelationOutputFull, cleanRelationOutput, filterAttDefaults, expandAttToFull, cleanColumnsCompact, cleanColumnsFull, resolveRelOptionsNamedReferences, unresolveRelOptionsNamedReferences, prepareRelationForOutput, bumpRelationRevision, outputRelationState, outputRelationStateFull, outputToConsoleAndElements } from './data/schema.js';
 import { setBundleStorageMode, getBundleStorageMode, initBundleStorageModeFromStorage, applyBundleStorageFromInput, resolveBundleStorageMode, BUNDLE_STORAGE_PREF_KEY } from './data/bundle-storage.js';
 import { setOptionsDeps, loadOptionsFromSource, invalidateOptionsSourceCache, getResolvedOptions, getColumnOptions, resolveOptionsForDisplay, getRawOptions, getFixedOptions, getRecentlyUsedOptions, getMostUsedOptions, getSelectSupplementaryOptions, getAssociationSupplementaryOptions, updateRecentlyUsed, recalcMostUsed, updateSelectSupplementaryOnSave, recalcMostUsedForAllSelectColumns } from './core/options.js';
 import { setStatisticsDeps, calculateStatistics } from './core/statistics.js';
@@ -886,7 +886,8 @@ setTemplateDeps({
     clearDerivedCache(st);
     if (getCurrentView(st) === 'structure') renderStructure(st);
     else renderActiveGrid(st);
-  }
+  },
+  notifyRelationMutated: notifyRelationMutated
 });
 
 // Safety net: flush template row edits to localStorage on unload, in case the user
@@ -1174,6 +1175,7 @@ setRowOpsDeps({
   initLookupDependencyListeners: initLookupDependencyListeners,
   outputRelationState: outputRelationState,
   updateJsonOutput: updateJsonOutput,
+  notifyRelationMutated: notifyRelationMutated,
   updateDetailPanelState: updateDetailPanelState,
   updateSelectSupplementaryOnSave: updateSelectSupplementaryOnSave,
   getDetailPanel: getDetailPanel,
@@ -1242,6 +1244,53 @@ function updateJsonOutput(st = state) {
   } catch (e) {}
   updateTextarea(st);
   outputRelationState(st);
+}
+
+/**
+ * Single post-commit notification point for relation mutations.
+ * Increments the relation revision, invalidates derived caches and schedules
+ * persistence/sync, then refreshes the active view and JSON panel from that
+ * same revision.
+ *
+ * @param {object} [st=state] - Relation state
+ * @param {object} [options]
+ * @param {boolean} [options.render=true] - Re-render the active view
+ * @param {boolean} [options.clearDerived=true] - Invalidate derived calculation cache
+ * @param {boolean} [options.persist=true] - Sync entity registry, offline save, sync-pending recompute
+ * @returns {number} The new relation revision
+ */
+function notifyRelationMutated(st = state, options = {}) {
+  if (!st || !st.relation) return 0;
+  const { render = true, clearDerived = true, persist = true } = options;
+  const rev = bumpRelationRevision(st.relation);
+  st.relationRevision = rev;
+  if (clearDerived) clearDerivedCache(st);
+  if (persist) {
+    if (isTemplateMode(st)) {
+      persistTemplates(st);
+    } else {
+      const name = st.relation.name;
+      if (name && all_entities[name]) {
+        all_entities[name] = st.relation;
+        scheduleSaveRelation(name, st.relation);
+        if (name === 'text_options' || name === 'color_options') {
+          invalidateOptionsSourceCache();
+        }
+      }
+      try {
+        if (!st.relation._virtual) recomputeRelation(st);
+      } catch (e) {}
+    }
+  }
+  if (render) {
+    if (getCurrentView(st) === 'structure') renderStructure(st);
+    else renderActiveGrid(st);
+  }
+  if (!isTemplateMode(st)) {
+    updateTextarea(st);
+    outputRelationState(st, undefined, rev);
+  }
+  return rev;
 }
 
 /**
@@ -2107,6 +2156,7 @@ window._rb = {
   buildRowRecord,
   logOperation,
   renderTable,
+  notifyRelationMutated,
   checkCalendarConsistency,
   resolveColumnKind,
   getActiveKind,

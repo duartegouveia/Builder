@@ -846,7 +846,10 @@ function refreshApplication(st, created) {
   const views = new Set([st, ...(_deps.relationInstances?.values() || [])]);
   for (const view of views) {
     if (view.container?.isConnected === false) continue;
-    if (created.has(view.relation)) renderTable(view);
+    if (created.has(view.relation)) {
+      if (_deps.notifyRelationMutated) _deps.notifyRelationMutated(view);
+      else renderTable(view);
+    }
   }
 }
 

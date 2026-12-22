@@ -446,10 +446,36 @@ export function serializeRelation(st, mode = 'compact') {
   return JSON.stringify(output, null, 2);
 }
 
+const _relationRevisions = new WeakMap();
+
+/**
+ * Returns the current monotonic revision number for a relation object.
+ * Stored in a WeakMap so serialized JSON output is never polluted.
+ * @param {Object|null|undefined} relation
+ * @returns {number}
+ */
+export function getRelationRevision(relation) {
+  if (!relation || typeof relation !== 'object') return 0;
+  return _relationRevisions.get(relation) || 0;
+}
+
+/**
+ * Increments and returns the monotonic revision number for a relation object.
+ * @param {Object|null|undefined} relation
+ * @returns {number}
+ */
+export function bumpRelationRevision(relation) {
+  if (!relation || typeof relation !== 'object') return 0;
+  const next = (_relationRevisions.get(relation) || 0) + 1;
+  _relationRevisions.set(relation, next);
+  return next;
+}
+
 /** Only explicit commands specify a mode. Edits refresh the current mode silently. */
-export function outputRelationState(st, requestedMode) {
+export function outputRelationState(st, requestedMode, relationRevision) {
   const serialize = mode => serializeRelation(st, mode);
-  if (_deps.presentRelationJson) _deps.presentRelationJson(st, requestedMode, serialize);
+  const rev = relationRevision !== undefined ? relationRevision : getRelationRevision(st && st.relation);
+  if (_deps.presentRelationJson) _deps.presentRelationJson(st, requestedMode, serialize, rev);
   else outputToConsoleAndElements(serialize(requestedMode));
 }
 

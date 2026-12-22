@@ -6,8 +6,11 @@ import { JSDOM } from 'jsdom';
 import { DEFAULT_REL_OPTIONS, DEFAULT_ATT } from '../client/src/core/constants.js';
 import { buildSuperadminOptionsHtml, handleAlwaysVisibleAction, setAdvancedSearchDeps } from '../client/src/ui/advanced-search.js';
 import { initBarControls } from '../client/src/ui/superadmin.js';
-import { initJsonPanel, resetJsonPanel, presentRelationJson } from '../client/src/ui/json-panel.js';
-import { setSchemaDeps, outputRelationState, outputRelationStateFull } from '../client/src/data/schema.js';
+import { initJsonPanel, resetJsonPanel, presentRelationJson, toggleJsonPanel } from '../client/src/ui/json-panel.js';
+import { setSchemaDeps, bumpRelationRevision, outputRelationState, outputRelationStateFull } from '../client/src/data/schema.js';
+import { setRowOpsDeps, showRowCopyDialog, updateRelationFromInput } from '../client/src/ui/row-operations.js';
+import { setTemplateDeps, showTemplateApplyDialog } from '../client/src/core/templates.js';
+import { showImportDialog } from '../client/src/data/import.js';
 
 const dom = new JSDOM(readFileSync('client/relation.html', 'utf8'), {url:'https://test.invalid'});
 globalThis.window = dom.window;
@@ -156,4 +159,259 @@ test('panel load and parse keep subsequent edits live, while sample text remains
     outputRelationState(next);
     assert.equal(field.value, 'sample');
   }
+});
+
+test('JSON panel stays synced with table and counts on copy (2→3), template apply/undo (0→2→0), and import (2→3)', async t => {
+  const prevRb = window._rb;
+  const prevNode = globalThis.Node;
+  const prevT = globalThis.t;
+  const prevTf = globalThis.tf;
+  globalThis.Node = window.Node;
+  globalThis.t = window.t;
+  globalThis.tf = window.tf;
+  t.after(() => {
+    window._rb = prevRb;
+    if (prevNode === undefined) delete globalThis.Node;
+    else globalThis.Node = prevNode;
+    if (prevT === undefined) delete globalThis.t;
+    else globalThis.t = prevT;
+    if (prevTf === undefined) delete globalThis.tf;
+    else globalThis.tf = prevTf;
+    document.querySelectorAll('.nested-relation-overlay, .import-dialog-overlay, .confirm-dialog-overlay').forEach(el => el.remove());
+  });
+
+  const panel = q('.relation-json-section');
+  const field = panel.querySelector('.relation-json');
+  const sizeEl = panel.querySelector('.json-size');
+  const mount = document.createElement('div');
+  mount.innerHTML = '<div class="relation-table-container"><table><tbody></tbody></table><span class="record-count"></span></div>';
+  main.replaceChildren(mount);
+
+  const renderGrid = s => {
+    const tbody = mount.querySelector('tbody');
+    tbody.innerHTML = s.relation.items.map(r => `<tr data-id="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    mount.querySelector('.record-count').textContent = String(s.relation.items.length);
+  };
+
+  const notifyRelationMutated = (s, opts = {}) => {
+    const rev = bumpRelationRevision(s.relation);
+    s.relationRevision = rev;
+    if (opts.render !== false) renderGrid(s);
+    outputRelationState(s, undefined, rev);
+    return rev;
+  };
+
+  const makeState = (items, templateItems) => {
+    const relOptions = { single_item_mode: 'dialog', show_id: true, show_templates: true, uiState: { currentView: 'table' } };
+    const relation = {
+      pot: 'relation',
+      name: 'Items',
+      columns: { id: 'id', label: 'string' },
+      rel_options: relOptions,
+      items: items.map(r => [...r]),
+      log: [],
+      ...(templateItems ? { template_items: templateItems } : {})
+    };
+    return {
+      container: mount,
+      relation,
+      rel_options: relOptions,
+      columnNames: ['id', 'label'],
+      columnTypes: ['id', 'string'],
+      columnAtts: [null, null]
+    };
+  };
+
+  const assertSynced = (s, expectedCount) => {
+    assert.equal(mount.querySelectorAll('tbody tr').length, expectedCount);
+    assert.equal(mount.querySelector('.record-count').textContent, String(expectedCount));
+    const parsed = JSON.parse(field.value);
+    assert.equal(parsed.items.length, expectedCount);
+    assert.equal(parseInt(sizeEl.textContent, 10), Buffer.byteLength(field.value));
+    assert.equal(panel.dataset.relationRevision, String(s.relationRevision));
+  };
+
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+  const flushUntil = async (predicate, turns = 40) => {
+    for (let i = 0; i < turns; i++) {
+      if (predicate()) return true;
+      await flush();
+    }
+    return Boolean(predicate());
+  };
+
+  // 1) Copy 2 → 3 with JSON panel open
+  const copySt = makeState([['1', 'Alpha'], ['2', 'Beta']]);
+  setRowOpsDeps({
+    closeAllMenus() {},
+    getAtt: () => null,
+    getAttFullName: (s, i) => s.columnNames[i],
+    getAttDisplayName: (s, i) => s.columnNames[i],
+    showToast,
+    renderTable: renderGrid,
+    outputRelationState,
+    notifyRelationMutated,
+    getColumnOptions: () => ({}),
+    isMultiBehavior: () => false
+  });
+  resetJsonPanel(copySt.relation);
+  toggleJsonPanel(true);
+  renderGrid(copySt);
+  assert.equal(panel.style.display, 'block');
+  assert.equal(JSON.parse(field.value).items.length, 2);
+
+  showRowCopyDialog(copySt, 0);
+  await flush();
+  const copyBtn = document.querySelector('.generate-copies');
+  assert.ok(copyBtn, 'copy dialog button rendered');
+  copyBtn.click();
+  assertSynced(copySt, 3);
+  assert.equal(copySt.relationRevision, 1);
+
+  // 2) Template apply 0 → 2 and undo 2 → 0 with JSON panel open
+  const tplSt = makeState([], { starter: [['t1', 'First'], ['t2', 'Second']] });
+  const undos = [];
+  setTemplateDeps({
+    all_entities: { Items: tplSt.relation },
+    relationInstances: new Map([[1, tplSt]]),
+    resolveColumnKind: kind => kind,
+    getNextNegativeId: s => String(-(s.relation.items.length + 1)),
+    renderTable: renderGrid,
+    notifyRelationMutated,
+    showToast: (msg, type, ms, config) => {
+      showToast(msg, type, ms, config);
+      if (config?.onAction) undos.push(config.onAction);
+    }
+  });
+  resetJsonPanel(tplSt.relation);
+  renderGrid(tplSt);
+  assert.equal(JSON.parse(field.value).items.length, 0);
+
+  showTemplateApplyDialog(tplSt);
+  const confirmTpl = document.querySelector('[data-testid="button-template-apply-confirm"]');
+  assert.ok(confirmTpl, 'template apply confirm button rendered');
+  confirmTpl.click();
+  assertSynced(tplSt, 2);
+  assert.equal(tplSt.relationRevision, 1);
+
+  assert.equal(undos.length, 1, 'undo action registered');
+  undos[0]();
+  assertSynced(tplSt, 0);
+  assert.equal(tplSt.relationRevision, 2);
+
+  // 3) Import 2 → 3 with JSON panel open
+  const importSt = makeState([['1', 'One'], ['2', 'Two']]);
+  window._rb = {
+    showToast,
+    renderTable: renderGrid,
+    notifyRelationMutated,
+    logOperation() {},
+    isVirtualRelation: () => false,
+    all_entities: { Items: importSt.relation }
+  };
+  resetJsonPanel(importSt.relation);
+  renderGrid(importSt);
+  assert.equal(JSON.parse(field.value).items.length, 2);
+
+  showImportDialog(importSt);
+  const fileInput = document.querySelector('.import-file-input');
+  assert.ok(fileInput, 'import file input rendered');
+  const jsonPayload = JSON.stringify([{ label: 'Three' }]);
+  Object.defineProperty(fileInput, 'files', {
+    value: [{ name: 'rows.json', size: jsonPayload.length, text: async () => jsonPayload }],
+    configurable: true
+  });
+  fileInput.dispatchEvent(new window.Event('change'));
+  assert.ok(await flushUntil(() => document.querySelector('.import-confirm')), 'import confirm rendered');
+  document.querySelector('.import-confirm').click();
+  assertSynced(importSt, 3);
+  assert.equal(importSt.relationRevision, 1);
+});
+
+test('manual JSON draft is preserved on mutations and supports Compare and Reload', () => {
+  const panel = q('.relation-json-section');
+  const field = panel.querySelector('.relation-json');
+  const sizeEl = panel.querySelector('.json-size');
+  const notice = q('[data-testid="json-draft-notice"]');
+  const compareBtn = q('[data-testid="button-json-draft-compare"]');
+  const reloadBtn = q('[data-testid="button-json-draft-reload"]');
+  const compareBox = q('[data-testid="json-draft-compare"]');
+  const compareDraft = q('[data-testid="json-draft-compare-draft"]');
+  const compareCurrent = q('[data-testid="json-draft-compare-current"]');
+
+  const draftSt = {
+    relation: {
+      pot: 'relation',
+      name: 'DraftCheck',
+      columns: { id: 'id', label: 'string' },
+      items: [['1', 'Alpha'], ['2', 'Beta']],
+      log: []
+    },
+    columnNames: ['id', 'label'],
+    columnTypes: ['id', 'string'],
+    columnAtts: [null, null]
+  };
+  const notify = (s, opts = {}) => {
+    const rev = bumpRelationRevision(s.relation);
+    s.relationRevision = rev;
+    outputRelationState(s, undefined, rev);
+    return rev;
+  };
+  setRowOpsDeps({
+    getAtt: () => null,
+    showToast,
+    renderTable() {},
+    outputRelationState,
+    notifyRelationMutated: notify
+  });
+
+  resetJsonPanel(draftSt.relation);
+  toggleJsonPanel(true);
+  assert.equal(notice.hidden, true);
+  assert.equal(compareBox.hidden, true);
+
+  // User edits JSON manually
+  const manualDraft = '{"manual":"draft","items":["keep-me"]}';
+  field.value = manualDraft;
+  field.dispatchEvent(new window.Event('input'));
+
+  // Inline edit mutation occurs on the relation
+  const input = document.createElement('input');
+  input.dataset.row = '0';
+  input.dataset.col = '1';
+  input.value = 'Alpha Edited';
+  updateRelationFromInput(input, draftSt);
+
+  // Manual draft is preserved and notice is shown
+  assert.equal(field.value, manualDraft);
+  assert.equal(notice.hidden, false);
+  assert.equal(compareBox.hidden, true);
+
+  // Compare shows manual draft vs latest relation JSON without overwriting editor
+  compareBtn.click();
+  assert.equal(compareBox.hidden, false);
+  assert.equal(compareBtn.getAttribute('aria-expanded'), 'true');
+  assert.equal(compareDraft.textContent, manualDraft);
+  assert.equal(JSON.parse(compareCurrent.textContent).items[0][1], 'Alpha Edited');
+  assert.equal(field.value, manualDraft);
+
+  // Another mutation while Compare is open refreshes the current snapshot side
+  draftSt.relation.items.push(['3', 'Gamma']);
+  notify(draftSt);
+  assert.equal(field.value, manualDraft);
+  assert.equal(JSON.parse(compareCurrent.textContent).items.length, 3);
+
+  // Reload replaces draft with latest snapshot and clears notice + compare
+  reloadBtn.click();
+  assert.equal(notice.hidden, true);
+  assert.equal(compareBox.hidden, true);
+  assert.equal(JSON.parse(field.value).items.length, 3);
+  assert.equal(parseInt(sizeEl.textContent, 10), Buffer.byteLength(field.value));
+  assert.equal(panel.dataset.relationRevision, String(draftSt.relationRevision));
+
+  // Subsequent automatic mutations resume syncing automatically
+  draftSt.relation.items.push(['4', 'Delta']);
+  notify(draftSt);
+  assert.equal(JSON.parse(field.value).items.length, 4);
+  assert.equal(notice.hidden, true);
 });
