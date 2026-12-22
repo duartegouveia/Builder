@@ -16,36 +16,9 @@
  *   - Cosine similarity (vector angle, not mean-centered)
  *   - Jaccard index (set overlap / binary similarity)
  *
- * Each method has two rendering variants:
- *   1. Standalone — renders into the `.correlation-result` element (used by single-pair analysis).
- *   2. "To" variant — renders into an arbitrary container element (used by the all-pairs accordion).
- *
- * Scatter plots and bar charts are rendered as inline SVG.
- * Normality diagnostics (Jarque-Bera, D'Agostino-Pearson, Shapiro-Wilk approximation) accompany
- * parametric methods (Pearson) to validate distributional assumptions.
- *
- * Edge cases handled:
- *   - Zero-variance columns (denominator === 0 → returns 0)
- *   - Insufficient data (< 2 pairs → early return with message)
- *   - Tied values in rank-based methods (average-rank tie-breaking)
- *   - Outlier detection via IQR method with visual highlighting
- *
- * Potential issues / refactoring notes:
- *   - `rank()` helper is duplicated inside several functions (renderSpearmanCorrelation,
- *     renderSpearmanCorrelationTo, analyzeAllPairs). Could be extracted to the top-level
- *     `corrHelperRank` which already exists.
- *   - `toNumeric()` is duplicated inside calculateCorrelation, analyzeAllPairs, and
- *     renderPairContent. Should be a single shared helper.
- *   - Large `calculateCorrelation` function (~1000 lines) with many `else if` branches —
- *     each method could be its own function dispatched via a map.
- *   - Shapiro-Wilk p-value approximation in `testNormality` is very rough (step-function),
- *     not a proper critical-value table lookup.
- *   - Some SVG strings use hardcoded English labels (e.g., "Outliers (IQR method)") instead
- *     of translated strings.
- *
- * @module views/correlation
+ * Single pairs and the all-pairs accordion share one calculation path.
  */
-
+import { analysisColumns, completeCases, constant, sampleText, pearson } from '../core/analysis-columns.js';
 import { escapeHtml } from '../core/utils.js';
 import { getUiState, getSortedIndices } from '../core/state.js';
 
@@ -54,7 +27,7 @@ let _deps = {};
 /**
  * Injects external dependencies required by this module.
  * Called once during application bootstrap from the main relation-builder.
- * @param {Object} deps - Dependency bag containing el, getAtt, getCategoricalOrNumericColumns, state, etc.
+ * @param {Object} deps - Dependency bag containing el, getAtt, state, etc.
  */
 export function setCorrelationDeps(deps) {
   _deps = deps;
@@ -66,11 +39,6 @@ function el(selector, st) { return _deps.el(selector, st); }
 function t(key) { return (window.t || function(x) { return x; })(key); }
 /** @private Shortcut — translates a key with interpolation variables via global `tf()`. */
 function tf(key, vars) { return (window.tf || function(x) { return x; })(key, vars); }
-/** @private Retrieves the attribute config object for a given column index. */
-function getAtt(st, colIdx) { return _deps.getAtt(st, colIdx); }
-/** @private Returns the list of columns eligible for correlation analysis (numeric, categorical, temporal). */
-function getCategoricalOrNumericColumns(st) { return _deps.getCategoricalOrNumericColumns(st); }
-
 /**
  * Initialises the correlation analysis UI panel.
  * Populates the X / Y column dropdowns with eligible columns (numeric, categorical, temporal),
@@ -84,7 +52,7 @@ function getCategoricalOrNumericColumns(st) { return _deps.getCategoricalOrNumer
 export function initCorrelationConfig(st = _deps.state) {
   const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
   if (!corrView) return;
-  
+
   // Check for empty items
   const corrResult = corrView.querySelector('.correlation-result');
   if (!st.relation || !st.relation.items || st.relation.items.length === 0) {
@@ -93,38 +61,46 @@ export function initCorrelationConfig(st = _deps.state) {
     }
     return;
   }
-  
-  const cols = getCategoricalOrNumericColumns(st);
-  
+
+  const cols = analysisColumns(st, _deps);
+
   const xSelect = corrView.querySelector('.corr-col-x');
   const ySelect = corrView.querySelector('.corr-col-y');
-  
+
   if (!xSelect || !ySelect) return;
-  
+
   let options = '<option value="">' + t('relation.analysis.select_column_placeholder') + '</option>';
   cols.forEach(c => {
-    const typeLabel = ['id', 'int', 'float'].includes(c.type) ? t('relation.analysis.numeric') : 
-                      ['boolean', 'string', 'select'].includes(c.type) ? t('relation.analysis.categorical') : t('relation.analysis.temporal');
-    options += '<option value="' + c.idx + '">' + escapeHtml(c.name) + ' (' + typeLabel + ')</option>';
+    const typeLabel = c.effectiveType === 'numeric' ? t('relation.analysis.numeric') :
+      c.effectiveType === 'temporal' ? t('relation.analysis.temporal') : t('relation.analysis.categorical');
+    options += `<option value="${c.idx}">${escapeHtml(c.label)} (${typeLabel})</option>`;
   });
-  
+
   xSelect.innerHTML = options;
   ySelect.innerHTML = options;
-  
+
+  const method = corrView.querySelector('.corr-method');
+  if (method && corrResult) {
+    const hint = corrView.querySelector('.analysis-minimum') || document.createElement('p');
+    hint.className = 'analysis-minimum text-muted-foreground';
+    corrResult.before(hint);
+    method.onchange = () => { hint.textContent = minimumText(method.value); };
+    method.onchange();
+  }
   const calcBtn = corrView.querySelector('.btn-calculate-corr');
   if (calcBtn) {
     const newBtn = calcBtn.cloneNode(true);
     calcBtn.parentNode.replaceChild(newBtn, calcBtn);
     newBtn.addEventListener('click', () => calculateCorrelation(st));
   }
-  
+
   const allBtn = corrView.querySelector('.btn-corr-all');
   if (allBtn) {
     const newBtn = allBtn.cloneNode(true);
     allBtn.parentNode.replaceChild(newBtn, allBtn);
     newBtn.addEventListener('click', () => analyzeAllPairs(st));
   }
-  
+
 }
 
 /**
@@ -283,134 +259,151 @@ function corrRenderBar01(value, width) {
   return svg;
 }
 
-/**
- * Locates the `.correlation-result` DOM element within the analysis pairwise panel.
- *
- * @param {Object} st - Relation state (may contain `container` for scoped queries).
- * @returns {HTMLElement|null} The result container element, or null.
- */
-function corrGetResultEl(st) {
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  return corrView ? corrView.querySelector('.correlation-result') : null;
+const ordinalMethods = ['polyserial', 'polychoric', 'somers_d', 'gamma', 'tau_c'];
+const minPairs = method => ({hoeffding: 5, chatterjee: 3, cosine_sim: 1, jaccard: 1})[method] || 2;
+
+function requirement(method) {
+  if (method === 'auto' || ['cramers','lambda','uncertainty','mutual_info','jaccard'].includes(method)) return 'relation.analysis.any_pair';
+  if (method === 'phi') return 'relation.analysis.two_boolean';
+  if (method === 'tetrachoric') return 'relation.analysis.two_binary';
+  if (['pointbiserial','biserial','rank_biserial'].includes(method)) return 'relation.analysis.binary_numeric';
+  if (method === 'eta') return 'relation.analysis.cat_numeric';
+  if (method === 'polyserial') return 'relation.analysis.ordinal_cont';
+  if (method === 'polychoric') return 'relation.analysis.two_ordinal';
+  if (ordinalMethods.includes(method)) return 'relation.analysis.ordered_pair';
+  return 'relation.analysis.two_numeric';
 }
 
-/**
- * Persists the latest correlation result into the UI state for potential later use
- * (e.g., exporting, display in other views).
- *
- * @param {Object} st - Relation state.
- * @param {string} method - Method name (e.g., 'pearson', 'cramers').
- * @param {number} value - Computed statistic.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- */
-function corrStoreResult(st, method, value, xIdx, yIdx) {
-  getUiState(st).analysisResult = { method: method, value: value, columns: [st.columnNames[xIdx], st.columnNames[yIdx]], timestamp: Date.now() };
+function minimumText(method) {
+  const variation = ['mutual_info','cosine_sim','jaccard'].includes(method) ? '' : ' · ' + t('relation.analysis.variation_required');
+  return `${t(requirement(method))} · n ≥ ${minPairs(method)}${variation}`;
 }
 
-/**
- * Main dispatcher for single-pair correlation analysis.
- *
- * Reads the selected X / Y columns and method from the UI, auto-detects the best method
- * when 'auto' is chosen (based on column types: numeric, temporal, boolean, categorical),
- * computes the statistic, and delegates rendering to the appropriate `render*` function.
- *
- * Supported methods: pearson, spearman, kendall, pointbiserial, phi, cramers, eta,
- * mutual_info, distance_corr, polyserial, polychoric, chatterjee, cosine_sim, jaccard.
- *
- * Potential issue: The function body is ~1000 lines of if/else-if branches. Each branch
- * independently collects data, computes, and renders. Extracting each into its own function
- * and using a dispatch map (methodName → handler) would improve readability.
- *
- * @param {Object} [st=_deps.state] - Relation state.
- */
+function compatible(method, x, y) {
+  const binary = c => c.type === 'boolean';
+  const number = c => c.effectiveType !== 'categorical';
+  const ordinal = c => ['int','select'].includes(c.type);
+  const continuous = c => number(c) && c.type !== 'int';
+  switch (requirement(method)) {
+    case 'relation.analysis.two_boolean': return binary(x) && binary(y);
+    case 'relation.analysis.binary_numeric': return binary(x) && number(y) || binary(y) && number(x);
+    case 'relation.analysis.cat_numeric': return number(x) !== number(y);
+    case 'relation.analysis.ordinal_cont': return ordinal(x) && continuous(y) || ordinal(y) && continuous(x);
+    case 'relation.analysis.two_ordinal': return ordinal(x) && ordinal(y);
+    case 'relation.analysis.ordered_pair': return [x,y].every(c => number(c) || ordinal(c));
+    case 'relation.analysis.two_numeric': return number(x) && number(y);
+    default: return true;
+  }
+}
+
+function autoMethod(x, y, n, all) {
+  if (x.type === 'boolean' && y.type === 'boolean') return 'phi';
+  if (compatible('pointbiserial', x, y)) return 'pointbiserial';
+  if (compatible('pearson', x, y)) return !all && n < 30 ? 'kendall' : 'pearson';
+  return 'cramers';
+}
+
+// Keep the explanatory terms in accordion details alongside the shared result.
+function pairGlossary(method) {
+  const terms = {
+    pearson: [
+      ['relation.analysis.glossary_r', 'relation.analysis.glossary_r_desc'],
+      ['relation.analysis.glossary_r2', 'relation.analysis.glossary_r2_desc'],
+      ['relation.analysis.glossary_n', 'relation.analysis.glossary_n_desc'],
+    ],
+    spearman: [
+      ['relation.analysis.glossary_monotonic', 'relation.analysis.glossary_monotonic_desc'],
+      ['relation.analysis.glossary_robust', 'relation.analysis.glossary_robust_desc'],
+    ],
+    kendall: [
+      ['relation.analysis.glossary_tau', 'relation.analysis.glossary_tau_desc'],
+      ['relation.analysis.glossary_formula', 'relation.analysis.glossary_tau_formula'],
+    ],
+    pointbiserial: [
+      ['relation.analysis.glossary_rpb', 'relation.analysis.glossary_rpb_desc'],
+      ['relation.analysis.glossary_mean', 'relation.analysis.glossary_mean_desc'],
+      ['relation.analysis.glossary_groups', 'relation.analysis.glossary_groups_desc'],
+    ],
+    phi: [
+      ['relation.analysis.glossary_phi', 'relation.analysis.glossary_phi_desc'],
+      ['relation.analysis.glossary_contingency', 'relation.analysis.glossary_contingency_desc'],
+      ['relation.analysis.glossary_formula', 'relation.analysis.glossary_phi_formula'],
+    ],
+    cramers: [
+      ['relation.analysis.glossary_cramers_v', 'relation.analysis.glossary_cramers_v_desc'],
+      ['relation.analysis.glossary_chi2', 'relation.analysis.glossary_chi2_desc'],
+      ['relation.analysis.glossary_categories', 'relation.analysis.glossary_categories_desc'],
+      ['relation.analysis.glossary_formula', 'relation.analysis.glossary_cramers_formula'],
+    ],
+  }[method];
+  if (!terms) return '';
+  return `<div class="stat-explanations"><details><summary>${t('relation.stats.what_do_values_mean')}</summary>
+    <dl class="stat-definitions">${terms.map(([title, body]) => `<dt>${t(title)}</dt><dd>${t(body)}</dd>`).join('')}</dl>
+    </details></div>`;
+}
+
+// Both accordion summaries and full results use this dispatcher. No DOM or
+// UI state writes for summaries, and no second read of raw relation cells.
+function runPair(st, x, y, method, target, all = false) {
+  const {rows, sample} = completeCases(getSortedIndices(st), [x,y], ordinalMethods.includes(method));
+  if (method === 'auto') method = autoMethod(x, y, sample.n, all);
+  const result = { method, columns: [x.name, y.name], ...sample, value: null, timestamp: Date.now() };
+  const values = [0,1].map(i => rows.map(row => row[i]));
+  const categorical = ['cramers','lambda','uncertainty'];
+  result.unique = sample.n >= 2 && [x,y].some((c,i) =>
+    (categorical.includes(method) || c.effectiveType === 'categorical') && new Set(values[i]).size === sample.n);
+  if (!compatible(method,x,y)) result.issue = requirement(method);
+  else if (sample.n < minPairs(method)) result.issue = 'relation.analysis.not_enough_data';
+  else if (!['mutual_info','jaccard','cosine_sim'].includes(method) && values.some(constant)) result.issue = 'relation.analysis.no_variation';
+  else if (method === 'tetrachoric' && values.some(a => new Set(a).size !== 2)) result.issue = requirement(method);
+  else if (method === 'cosine_sim' && values.some(a => a.every(v => v === 0))) result.issue = 'relation.analysis.zero_norm';
+  if (target) target.replaceChildren();
+  if (!result.issue) {
+    const ctx = { all, columnNames: [x.label,y.label], target, result,
+      alternative: next => runPair(st,x,y,next,target,all) };
+    calculatePrepared(ctx, rows, x, y, method);
+    if (!Number.isFinite(result.value)) {
+      result.value = null;
+      result.issue = 'relation.analysis.invalid_value';
+    }
+  }
+  if (target) {
+    if (result.issue) target.textContent = '— ' + t(result.issue);
+    if (result.unique) {
+      const warning = document.createElement('p');
+      warning.className = 'correlation-warning';
+      warning.textContent = t('relation.analysis.unique_categories');
+      target.prepend(warning);
+    }
+    if (result.excluded || result.issue) {
+      const info = document.createElement('p');
+      info.textContent = sampleText(sample,t,!result.issue);
+      target.prepend(info);
+    }
+    if (all && !result.issue) target.insertAdjacentHTML('beforeend', pairGlossary(method));
+    if (!all) getUiState(st).analysisResult = result;
+  }
+  return result;
+}
+
 export function calculateCorrelation(st = _deps.state) {
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  if (!corrView) return;
-  
-  // Check for empty items
-  const corrResult = corrView.querySelector('.correlation-result');
-  if (!st.relation || !st.relation.items || st.relation.items.length === 0) {
-    if (corrResult) {
-      corrResult.innerHTML = '<p class="text-muted-foreground text-center py-8">' + t('relation.analysis.no_data_corr_calc') + '</p>';
-    }
-    return;
-  }
-  
-  const xColIdx = corrView.querySelector('.corr-col-x')?.value;
-  const yColIdx = corrView.querySelector('.corr-col-y')?.value;
-  const method = corrView.querySelector('.corr-method')?.value || 'auto';
-  
-  if (!xColIdx || !yColIdx) {
-    alert(t('relation.analysis.select_both_cols'));
-    return;
-  }
-  
-  const xIdx = parseInt(xColIdx);
-  const yIdx = parseInt(yColIdx);
-  const xType = st.columnTypes[xIdx];
-  const yType = st.columnTypes[yIdx];
-  
-  const isNumericX = ['id', 'int', 'float'].includes(xType);
-  const isNumericY = ['id', 'int', 'float'].includes(yType);
-  const isTemporalX = ['date', 'datetime', 'time'].includes(xType);
-  const isTemporalY = ['date', 'datetime', 'time'].includes(yType);
-  const corrResultEl = corrView.querySelector('.correlation-result');
-  
-  function toNumeric(val, type) {
-    if (val === null) return null;
-    if (['id', 'int', 'float'].includes(type)) return typeof val === 'number' ? val : (val !== null ? parseFloat(val) : null);
-    if (['date', 'datetime'].includes(type)) {
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? null : d.getTime();
-    }
-    if (type === 'time') {
-      const parts = String(val).split(':');
-      if (parts.length >= 2) {
-        return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + (parseInt(parts[2]) || 0);
-      }
-      return null;
-    }
-    return null;
-  }
-  
-  const isBinaryX = xType === 'boolean';
-  const isBinaryY = yType === 'boolean';
-  
-  let effectiveMethod = method;
-  if (method === 'auto') {
-    if (isBinaryX && isBinaryY) {
-      effectiveMethod = 'phi';
-    } else if ((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX))) {
-      effectiveMethod = 'pointbiserial';
-    } else if ((isNumericX || isTemporalX) && (isNumericY || isTemporalY)) {
-      let pairCount = 0;
-      getSortedIndices(st).forEach(i => {
-        const row = st.relation.items[i];
-        const x = toNumeric(row[xIdx], xType);
-        const y = toNumeric(row[yIdx], yType);
-        if (x !== null && y !== null) pairCount++;
-      });
-      effectiveMethod = pairCount < 30 ? 'kendall' : 'pearson';
-    } else {
-      effectiveMethod = 'cramers';
-    }
-  }
-  
+  const view = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
+  if (!view) return;
+  const cols = analysisColumns(st, _deps);
+  const selected = selector => cols.find(c => String(c.idx) === view.querySelector(selector)?.value);
+  const x = selected('.corr-col-x'), y = selected('.corr-col-y');
+  if (!x || !y) return alert(t('relation.analysis.select_both_cols'));
+  return runPair(st,x,y,view.querySelector('.corr-method')?.value || 'auto', view.querySelector('.correlation-result'));
+}
+
+function calculatePrepared(st, rows, xCol, yCol, effectiveMethod) {
+  const xIdx = 0, yIdx = 1;
+  const xType = xCol.type, yType = yCol.type;
+  const isBinaryX = xType === 'boolean', isBinaryY = yType === 'boolean';
+  const corrResultEl = st.target;
   if (['pearson', 'spearman', 'kendall'].includes(effectiveMethod)) {
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for correlation</p>';
-      return;
-    }
-    
+    const pairs = rows.map(([x,y]) => ({x,y}));
+
     if (effectiveMethod === 'spearman') {
       renderSpearmanCorrelation(pairs, xIdx, yIdx, st);
     } else if (effectiveMethod === 'kendall') {
@@ -421,68 +414,42 @@ export function calculateCorrelation(st = _deps.state) {
   } else if (effectiveMethod === 'pointbiserial') {
     const binaryIdx = isBinaryX ? xIdx : yIdx;
     const numericIdx = isBinaryX ? yIdx : xIdx;
-    const numericType = isBinaryX ? yType : xType;
-    
+
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const bVal = row[binaryIdx];
-      const nVal = toNumeric(row[numericIdx], numericType);
+      const nVal = row[numericIdx];
       if (bVal !== null && nVal !== null) pairs.push({ binary: bVal ? 1 : 0, numeric: nVal });
     });
-    
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for correlation</p>';
-      return;
-    }
-    
+
     renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx, st);
   } else if (effectiveMethod === 'phi') {
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const x = row[xIdx];
       const y = row[yIdx];
       if (x !== null && y !== null) pairs.push({ x: x ? 1 : 0, y: y ? 1 : 0 });
     });
-    
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for correlation</p>';
-      return;
-    }
-    
+
     renderPhiCorrelation(pairs, xIdx, yIdx, st);
   } else if (effectiveMethod === 'eta') {
     // Eta Squared (η²): ANOVA-based effect size measuring proportion of variance
     // in numeric variable explained by categorical grouping. Range [0,1].
     // Edge case: ssTotal=0 (zero-variance numeric column) → returns 0.
-    const isCatX = !isNumericX && !isTemporalX;
-    const isCatY = !isNumericY && !isTemporalY;
-    const isNumX = isNumericX || isTemporalX;
-    const isNumY = isNumericY || isTemporalY;
-    if (!((isCatX && isNumY) || (isCatY && isNumX))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Eta Squared requires one categorical and one numeric column</p>';
-      return;
-    }
+    const isCatX = xCol.effectiveType === 'categorical';
     const catIdx = isCatX ? xIdx : yIdx;
     const numIdx = isCatX ? yIdx : xIdx;
-    const numType = isCatX ? yType : xType;
-    const groups = {};
+    const groups = Object.create(null);
     const allVals = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const cat = row[catIdx] !== null ? String(row[catIdx]) : null;
-      const num = toNumeric(row[numIdx], numType);
+      const num = row[numIdx];
       if (cat !== null && num !== null) {
         if (!groups[cat]) groups[cat] = [];
         groups[cat].push(num);
         allVals.push(num);
       }
     });
-    if (allVals.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Eta Squared</p>';
-      return;
-    }
     const grandMean = allVals.reduce((s, v) => s + v, 0) / allVals.length;
     let ssBetween = 0;
     let ssTotal = allVals.reduce((s, v) => s + (v - grandMean) ** 2, 0);
@@ -492,17 +459,17 @@ export function calculateCorrelation(st = _deps.state) {
     });
     const eta2 = ssTotal === 0 ? 0 : ssBetween / ssTotal;
     const strength = corrHelperStrength01(eta2);
-    corrStoreResult(st, 'eta', eta2, xIdx, yIdx);
+    st.result.value = eta2;
+    if (!st.target) return;
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Eta Squared (η²)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_eta') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(eta2) + '">' + eta2.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' effect size</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + allVals.length + ' | Groups: ' + Object.keys(groups).length + '</div>';
-    html += '<div class="correlation-note">Eta Squared measures proportion of variance in the numeric variable explained by the categorical variable (ANOVA effect size).</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_eta') + '</div>';
     html += corrRenderBar01(eta2);
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'mutual_info') {
     // Mutual Information (MI): information-theoretic measure of general dependence.
     // Discretizes continuous variables into bins before computing MI = Σ p(x,y) log(p(x,y)/(p(x)p(y))).
@@ -510,43 +477,39 @@ export function calculateCorrelation(st = _deps.state) {
     // Edge case: zero joint probability cells are skipped (0 * log(0) = 0 by convention).
     const bins = 10;
     function discretize(vals, type) {
-      if (['int', 'float'].includes(type) || ['date', 'datetime', 'time'].includes(type)) {
-        const nums = vals.map(v => toNumeric(v, type)).filter(v => v !== null);
+      if (type !== 'categorical') {
+        const nums = vals;
         if (nums.length === 0) return vals.map(() => null);
         const mn = Math.min(...nums);
         const mx = Math.max(...nums);
         const range = mx - mn || 1;
         return vals.map(v => {
-          const n = toNumeric(v, type);
+          const n = v;
           if (n === null) return null;
           return String(Math.min(bins - 1, Math.floor((n - mn) / range * bins)));
         });
       }
       return vals.map(v => v !== null ? String(v) : null);
     }
-    const rawX = getSortedIndices(st).map(i => st.relation.items[i][xIdx]);
-    const rawY = getSortedIndices(st).map(i => st.relation.items[i][yIdx]);
-    const dX = discretize(rawX, xType);
-    const dY = discretize(rawY, yType);
-    const joint = {};
-    const margX = {};
-    const margY = {};
+    const rawX = rows.map(row => row[xIdx]);
+    const rawY = rows.map(row => row[yIdx]);
+    const dX = discretize(rawX, xCol.effectiveType);
+    const dY = discretize(rawY, yCol.effectiveType);
+    const joint = Object.create(null);
+    const margX = Object.create(null);
+    const margY = Object.create(null);
     let total = 0;
     for (let i = 0; i < dX.length; i++) {
       if (dX[i] === null || dY[i] === null) continue;
-      const key = dX[i] + '|' + dY[i];
+      const key = JSON.stringify([dX[i],dY[i]]);
       joint[key] = (joint[key] || 0) + 1;
       margX[dX[i]] = (margX[dX[i]] || 0) + 1;
       margY[dY[i]] = (margY[dY[i]] || 0) + 1;
       total++;
     }
-    if (total < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Mutual Information</p>';
-      return;
-    }
     let mi = 0;
     for (const key of Object.keys(joint)) {
-      const parts = key.split('|');
+      const parts = JSON.parse(key);
       const pxy = joint[key] / total;
       const px = margX[parts[0]] / total;
       const py = margY[parts[1]] / total;
@@ -554,36 +517,22 @@ export function calculateCorrelation(st = _deps.state) {
         mi += pxy * Math.log(pxy / (px * py));
       }
     }
-    corrStoreResult(st, 'mutual_info', mi, xIdx, yIdx);
+    st.result.value = mi;
+    if (!st.target) return;
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Mutual Information (MI)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_mutual_info') + '</div>';
     html += '<div class="correlation-value correlation-positive">' + mi.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + (mi < 0.01 ? 'Near independent' : mi < 0.1 ? 'Weak dependence' : mi < 0.3 ? 'Moderate dependence' : 'Strong dependence') + '</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + (mi < 0.01 ? t('relation.analysis.no_association') : mi < 0.1 ? t('relation.analysis.weak') : mi < 0.3 ? t('relation.analysis.moderate') : t('relation.analysis.strong')) + '</div>';
     html += '<div class="correlation-label">n = ' + total + '</div>';
-    html += '<div class="correlation-note">Mutual Information measures general dependence between variables. Works for any data type. Value range: 0 to ∞.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_mutual_info') + '</div>';
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'distance_corr') {
     // Distance Correlation (dCor): detects any type of dependence (linear and non-linear).
     // Uses double-centered Euclidean distance matrices. dCor=0 iff variables are independent.
     // Range [0, 1]. O(n²) space and time for the distance matrices.
     // Edge case: dCovXX or dCovYY = 0 (constant column) → returns 0.
-    if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Distance Correlation requires two numeric columns</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Distance Correlation</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     function distMatrix(vals) {
       const d = [];
@@ -625,48 +574,35 @@ export function calculateCorrelation(st = _deps.state) {
     dCovXX /= (n * n);
     dCovYY /= (n * n);
     const dCor = (dCovXX === 0 || dCovYY === 0) ? 0 : Math.sqrt(dCovXY / Math.sqrt(dCovXX * dCovYY));
-    corrStoreResult(st, 'distance_corr', dCor, xIdx, yIdx);
+    st.result.value = dCor;
+    if (!st.target) return;
     const strength = corrHelperStrength01(dCor);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Distance Correlation (dCor)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_distance_corr') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(dCor) + '">' + dCor.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' dependence</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Distance Correlation detects any type of dependence (linear and non-linear). dCor=0 iff variables are independent.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_distance_corr') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#8b5cf6');
     html += corrRenderBar01(dCor);
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'polyserial') {
     // Polyserial Correlation: association between ordinal and continuous variables.
     // Approximated via rank-Pearson — ranks the ordinal variable, then computes
     // Pearson between ranks and continuous values. Range [-1, 1].
     // Edge case: denominator=0 (zero variance in ranks or continuous) → returns 0.
     const isOrdX = ['int', 'select'].includes(xType);
-    const isOrdY = ['int', 'select'].includes(yType);
-    const isContX = xType === 'float' || xType === 'range' || isTemporalX;
-    const isContY = yType === 'float' || yType === 'range' || isTemporalY;
-    if (!((isOrdX && isContY) || (isOrdY && isContX))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Polyserial requires one ordinal (int/select) and one continuous (float/temporal) column</p>';
-      return;
-    }
     const ordIdx = isOrdX ? xIdx : yIdx;
     const contIdx = isOrdX ? yIdx : xIdx;
-    const contType = isOrdX ? yType : xType;
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const ordVal = row[ordIdx];
-      const contVal = toNumeric(row[contIdx], contType);
+      const contVal = row[contIdx];
       if (ordVal !== null && contVal !== null) {
-        pairs.push({ ord: typeof ordVal === 'number' ? ordVal : parseFloat(ordVal) || 0, cont: contVal });
+        pairs.push({ ord: ordVal, cont: contVal });
       }
     });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Polyserial Correlation</p>';
-      return;
-    }
     const ordRanks = corrHelperRank(pairs.map(p => p.ord));
     const n = pairs.length;
     const sumR = ordRanks.reduce((s, v) => s + v, 0);
@@ -677,44 +613,26 @@ export function calculateCorrelation(st = _deps.state) {
     const num = n * sumRC - sumR * sumC;
     const den = Math.sqrt((n * sumR2 - sumR * sumR) * (n * sumC2 - sumC * sumC));
     const rps = den === 0 ? 0 : num / den;
-    corrStoreResult(st, 'polyserial', rps, xIdx, yIdx);
+    st.result.value = rps;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(rps);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Polyserial Correlation (r<sub>ps</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_polyserial') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(rps) + '">' + rps.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (rps > 0 ? 'positive' : rps < 0 ? 'negative' : '') + ' correlation</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Polyserial measures association between an ordinal and a continuous variable (approximated via rank-Pearson).</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_polyserial') + '</div>';
     const scatterPairs = pairs.map((p, i) => ({ x: ordRanks[i], y: p.cont }));
     html += corrRenderScatter(scatterPairs, ordIdx, contIdx, st, '#06b6d4');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'polychoric') {
     // Polychoric Correlation: estimates correlation between two ordinal variables
     // assuming underlying bivariate normal distributions.
     // Approximated by converting ranks to normal quantiles via inverse CDF, then
     // computing Pearson on the transformed values. Range [-1, 1].
     // Edge case: denX or denY = 0 (zero variance after transform) → returns 0.
-    const isOrdX = ['int', 'select'].includes(xType);
-    const isOrdY = ['int', 'select'].includes(yType);
-    if (!isOrdX || !isOrdY) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Polychoric requires both columns to be ordinal (int/select)</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = row[xIdx];
-      const y = row[yIdx];
-      if (x !== null && y !== null) {
-        pairs.push({ x: typeof x === 'number' ? x : parseFloat(x) || 0, y: typeof y === 'number' ? y : parseFloat(y) || 0 });
-      }
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Polychoric Correlation</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     const xRanks = corrHelperRank(pairs.map(p => p.x));
     const yRanks = corrHelperRank(pairs.map(p => p.y));
@@ -726,19 +644,19 @@ export function calculateCorrelation(st = _deps.state) {
     const denX = Math.sqrt(xNorm.reduce((s, v) => s + (v - meanXN) ** 2, 0));
     const denY = Math.sqrt(yNorm.reduce((s, v) => s + (v - meanYN) ** 2, 0));
     const rpc = (denX === 0 || denY === 0) ? 0 : num / (denX * denY);
-    corrStoreResult(st, 'polychoric', rpc, xIdx, yIdx);
+    st.result.value = rpc;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(rpc);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Polychoric Correlation (r<sub>pc</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_polychoric') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(rpc) + '">' + rpc.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (rpc > 0 ? 'positive' : rpc < 0 ? 'negative' : '') + ' correlation</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Polychoric estimates the correlation between two ordinal variables (approximated via rank-normalized Pearson).</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_polyserial') + '</div>';
     const scatterPairs = xNorm.map((v, i) => ({ x: v, y: yNorm[i] }));
     html += corrRenderScatter(scatterPairs, xIdx, yIdx, st, '#ec4899');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'tetrachoric') {
     // Tetrachoric Correlation: estimates correlation between two binary variables
     // assuming underlying bivariate normal distribution.
@@ -747,20 +665,14 @@ export function calculateCorrelation(st = _deps.state) {
     // Requires exactly 2 unique values per column.
     const uniqueX = new Set();
     const uniqueY = new Set();
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       if (row[xIdx] !== null) uniqueX.add(String(row[xIdx]));
       if (row[yIdx] !== null) uniqueY.add(String(row[yIdx]));
     });
-    if (uniqueX.size !== 2 || uniqueY.size !== 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Tetrachoric requires both columns to be binary (exactly 2 unique values)</p>';
-      return;
-    }
     const xVals = [...uniqueX];
     const yVals = [...uniqueY];
     let a = 0, b = 0, c = 0, d = 0;
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const xv = String(row[xIdx]);
       const yv = String(row[yIdx]);
       if (xv === xVals[0] && yv === yVals[0]) a++;
@@ -769,10 +681,6 @@ export function calculateCorrelation(st = _deps.state) {
       else if (xv === xVals[1] && yv === yVals[1]) d++;
     });
     const n = a + b + c + d;
-    if (n < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Tetrachoric Correlation</p>';
-      return;
-    }
     let rt;
     if (a * d === 0 && b * c === 0) rt = 0;
     else if (b * c === 0) rt = 1;
@@ -780,52 +688,38 @@ export function calculateCorrelation(st = _deps.state) {
       const ratio = Math.sqrt((a * d) / (b * c));
       rt = Math.cos(Math.PI / (1 + ratio));
     }
-    corrStoreResult(st, 'tetrachoric', rt, xIdx, yIdx);
+    st.result.value = rt;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(rt);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Tetrachoric Correlation (r<sub>tet</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_tetrachoric') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(rt) + '">' + rt.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (rt > 0 ? 'positive' : rt < 0 ? 'negative' : '') + ' correlation</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Tetrachoric estimates the correlation between two binary variables assuming underlying bivariate normal.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_tetrachoric') + '</div>';
     html += '<table class="phi-table">';
     html += '<tr><th></th><th>' + escapeHtml(yVals[0]) + '</th><th>' + escapeHtml(yVals[1]) + '</th></tr>';
     html += '<tr><th>' + escapeHtml(xVals[0]) + '</th><td>' + a + '</td><td>' + b + '</td></tr>';
     html += '<tr><th>' + escapeHtml(xVals[1]) + '</th><td>' + c + '</td><td>' + d + '</td></tr>';
     html += '</table>';
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'biserial') {
     // Biserial Correlation: estimates correlation assuming the binary variable is a
     // dichotomized normal variable. Uses formula: r_b = ((M1-M0)/σ) × (p0×p1/φ(z)).
     // Can exceed [-1,1] range unlike point-biserial. Requires φ(z) ≠ 0.
     // Edge case: phiZ=0 (degenerate split) → returns 0.
-    if (!((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX)))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Biserial requires one binary and one continuous column</p>';
-      return;
-    }
     const binIdx = isBinaryX ? xIdx : yIdx;
     const contIdx = isBinaryX ? yIdx : xIdx;
-    const contType = isBinaryX ? yType : xType;
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const bv = row[binIdx];
-      const cv = toNumeric(row[contIdx], contType);
+      const cv = row[contIdx];
       if (bv !== null && cv !== null) pairs.push({ b: bv ? 1 : 0, c: cv });
     });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Biserial Correlation</p>';
-      return;
-    }
     const n = pairs.length;
     const g0 = pairs.filter(p => p.b === 0).map(p => p.c);
     const g1 = pairs.filter(p => p.b === 1).map(p => p.c);
-    if (g0.length === 0 || g1.length === 0) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Both groups need at least one observation</p>';
-      return;
-    }
     const m0 = g0.reduce((s, v) => s + v, 0) / g0.length;
     const m1 = g1.reduce((s, v) => s + v, 0) / g1.length;
     const allC = pairs.map(p => p.c);
@@ -836,81 +730,53 @@ export function calculateCorrelation(st = _deps.state) {
     const z = corrHelperNormalInvApprox(p0);
     const phiZ = corrHelperNormalPdf(z);
     const rb = phiZ === 0 ? 0 : ((m1 - m0) / sdC) * (p1 * p0) / phiZ;
-    corrStoreResult(st, 'biserial', rb, xIdx, yIdx);
+    st.result.value = rb;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(rb);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Biserial Correlation (r<sub>b</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_biserial') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(rb) + '">' + rb.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (rb > 0 ? 'positive' : rb < 0 ? 'negative' : '') + ' correlation</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | Group 0: ' + g0.length + ' (mean=' + m0.toFixed(2) + ') | Group 1: ' + g1.length + ' (mean=' + m1.toFixed(2) + ')</div>';
-    html += '<div class="correlation-note">Biserial correlation estimates the correlation assuming the binary variable is a dichotomized normal variable.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_tetrachoric') + '</div>';
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'rank_biserial') {
     // Rank-Biserial Correlation: rank-based effect size between binary and continuous.
     // Formula: r_rb = 2 × (meanRank1 - meanRank0) / n. Range [-1, 1].
     // Non-parametric alternative to biserial; no distributional assumptions.
     // Edge case: one empty group → early exit.
-    if (!((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX)))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Rank-Biserial requires one binary and one continuous column</p>';
-      return;
-    }
     const binIdx = isBinaryX ? xIdx : yIdx;
     const contIdx = isBinaryX ? yIdx : xIdx;
-    const contType = isBinaryX ? yType : xType;
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const bv = row[binIdx];
-      const cv = toNumeric(row[contIdx], contType);
+      const cv = row[contIdx];
       if (bv !== null && cv !== null) pairs.push({ b: bv ? 1 : 0, c: cv });
     });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Rank-Biserial Correlation</p>';
-      return;
-    }
     const n = pairs.length;
     const ranks = corrHelperRank(pairs.map(p => p.c));
     const r0 = [], r1 = [];
     ranks.forEach((r, i) => { if (pairs[i].b === 0) r0.push(r); else r1.push(r); });
-    if (r0.length === 0 || r1.length === 0) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Both groups need at least one observation</p>';
-      return;
-    }
     const meanR0 = r0.reduce((s, v) => s + v, 0) / r0.length;
     const meanR1 = r1.reduce((s, v) => s + v, 0) / r1.length;
     const rrb = 2 * (meanR1 - meanR0) / n;
-    corrStoreResult(st, 'rank_biserial', rrb, xIdx, yIdx);
+    st.result.value = rrb;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(rrb);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Rank-Biserial Correlation (r<sub>rb</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_rank_biserial') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(rrb) + '">' + rrb.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (rrb > 0 ? 'positive' : rrb < 0 ? 'negative' : '') + ' correlation</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | Group 0: ' + r0.length + ' | Group 1: ' + r1.length + '</div>';
-    html += '<div class="correlation-note">Rank-Biserial measures the rank-based effect size between a binary and continuous variable.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_tetrachoric') + '</div>';
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'somers_d') {
     // Somers' D: asymmetric ordinal association measure. D(Y|X) = (C-D)/(C+D+Ty).
     // Accounts for ties on Y but not on X. O(n²) pair comparisons.
     // Range [-1, 1]. Edge case: C+D+Ty=0 (all tied) → returns 0.
-    if (!(isNumericX || isTemporalX || ['int', 'select'].includes(xType)) || !(isNumericY || isTemporalY || ['int', 'select'].includes(yType))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Somers\' D requires both columns to be ordinal or numeric</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType) !== null ? toNumeric(row[xIdx], xType) : (typeof row[xIdx] === 'number' ? row[xIdx] : parseFloat(row[xIdx]));
-      const y = toNumeric(row[yIdx], yType) !== null ? toNumeric(row[yIdx], yType) : (typeof row[yIdx] === 'number' ? row[yIdx] : parseFloat(row[yIdx]));
-      if (x !== null && !isNaN(x) && y !== null && !isNaN(y)) pairs.push({ x, y });
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Somers\' D</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     let C = 0, D = 0, Ty = 0;
     for (let i = 0; i < n - 1; i++) {
@@ -923,38 +789,24 @@ export function calculateCorrelation(st = _deps.state) {
       }
     }
     const sd = (C + D + Ty) === 0 ? 0 : (C - D) / (C + D + Ty);
-    corrStoreResult(st, 'somers_d', sd, xIdx, yIdx);
+    st.result.value = sd;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(sd);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Somers\' D</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_somers_d') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(sd) + '">' + sd.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (sd > 0 ? 'positive' : sd < 0 ? 'negative' : '') + ' association</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | C=' + C + ' D=' + D + ' Ty=' + Ty + '</div>';
-    html += '<div class="correlation-note">Somers\' D is an asymmetric measure of ordinal association. D(Y|X) accounts for ties on Y.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_somers') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#f59e0b');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'gamma') {
     // Goodman-Kruskal Gamma: symmetric ordinal association measure ignoring ties.
     // γ = (C-D)/(C+D). Range [-1, 1]. O(n²) pair comparisons.
     // Tends to overestimate strength when many ties are present.
     // Edge case: C+D=0 (all pairs tied) → returns 0.
-    if (!(isNumericX || isTemporalX || ['int', 'select'].includes(xType)) || !(isNumericY || isTemporalY || ['int', 'select'].includes(yType))) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Gamma requires both columns to be ordinal or numeric</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType) !== null ? toNumeric(row[xIdx], xType) : (typeof row[xIdx] === 'number' ? row[xIdx] : parseFloat(row[xIdx]));
-      const y = toNumeric(row[yIdx], yType) !== null ? toNumeric(row[yIdx], yType) : (typeof row[yIdx] === 'number' ? row[yIdx] : parseFloat(row[yIdx]));
-      if (x !== null && !isNaN(x) && y !== null && !isNaN(y)) pairs.push({ x, y });
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Gamma</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     let C = 0, D = 0;
     for (let i = 0; i < n - 1; i++) {
@@ -965,43 +817,38 @@ export function calculateCorrelation(st = _deps.state) {
       }
     }
     const gamma = (C + D) === 0 ? 0 : (C - D) / (C + D);
-    corrStoreResult(st, 'gamma', gamma, xIdx, yIdx);
+    st.result.value = gamma;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(gamma);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Goodman-Kruskal Gamma (γ)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_gamma') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(gamma) + '">' + gamma.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (gamma > 0 ? 'positive' : gamma < 0 ? 'negative' : '') + ' association</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | C=' + C + ' D=' + D + '</div>';
-    html += '<div class="correlation-note">Goodman-Kruskal Gamma measures ordinal association ignoring ties. γ = (C-D)/(C+D).</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_somers') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#14b8a6');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'lambda') {
     // Goodman-Kruskal Lambda: proportional reduction in error (PRE) predicting Y from X.
     // λ = (E1 - E2) / E1 where E1 = errors without X, E2 = errors with X.
     // Range [0, 1]. Asymmetric — λ(Y|X) ≠ λ(X|Y) in general.
     // Edge case: E1=0 (Y has only one category, no errors possible) → returns 0.
-    const contingency = {};
-    const yCounts = {};
-    const xCounts = {};
+    const contingency = Object.create(null);
+    const yCounts = Object.create(null);
+    const xCounts = Object.create(null);
     let total = 0;
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const xVal = row[xIdx] !== null ? String(row[xIdx]) : null;
       const yVal = row[yIdx] !== null ? String(row[yIdx]) : null;
       if (xVal !== null && yVal !== null) {
-        if (!contingency[xVal]) contingency[xVal] = {};
+        if (!contingency[xVal]) contingency[xVal] = Object.create(null);
         contingency[xVal][yVal] = (contingency[xVal][yVal] || 0) + 1;
         yCounts[yVal] = (yCounts[yVal] || 0) + 1;
         xCounts[xVal] = (xCounts[xVal] || 0) + 1;
         total++;
       }
     });
-    if (total < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Lambda</p>';
-      return;
-    }
     const e1 = total - Math.max(...Object.values(yCounts));
     let sumMaxPerX = 0;
     for (const xVal of Object.keys(contingency)) {
@@ -1009,36 +856,24 @@ export function calculateCorrelation(st = _deps.state) {
     }
     const e2 = total - sumMaxPerX;
     const lambda = e1 === 0 ? 0 : (e1 - e2) / e1;
-    corrStoreResult(st, 'lambda', lambda, xIdx, yIdx);
+    st.result.value = lambda;
+    if (!st.target) return;
     const strength = corrHelperStrength01(lambda);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Goodman-Kruskal Lambda (λ)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_lambda') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(lambda) + '">' + lambda.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' predictive association</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + total + ' | E1=' + e1 + ' E2=' + e2 + '</div>';
-    html += '<div class="correlation-note">Lambda measures proportional reduction in error predicting Y from X. λ=0 means X provides no predictive improvement.</div>';
+
     html += corrRenderBar01(lambda);
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'tau_c') {
     // Kendall's Tau-c (Stuart's Tau-c): ordinal association adjusted for table size.
     // τ_c = 2m(C-D) / (n²(m-1)) where m = min(unique X, unique Y).
     // Suitable for rectangular (non-square) contingency tables. Range [-1, 1].
     // Edge case: m ≤ 1 (only one category) → returns 0.
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = row[xIdx];
-      const y = row[yIdx];
-      if (x !== null && y !== null) {
-        pairs.push({ x: typeof x === 'number' ? x : parseFloat(x) || 0, y: typeof y === 'number' ? y : parseFloat(y) || 0 });
-      }
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Kendall\'s Tau-c</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     const uniqueXSet = new Set(pairs.map(p => p.x));
     const uniqueYSet = new Set(pairs.map(p => p.y));
@@ -1052,42 +887,37 @@ export function calculateCorrelation(st = _deps.state) {
       }
     }
     const tauC = m <= 1 ? 0 : (2 * m * (C - D)) / (n * n * (m - 1));
-    corrStoreResult(st, 'tau_c', tauC, xIdx, yIdx);
+    st.result.value = tauC;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(tauC);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Kendall\'s Tau-c (τ<sub>c</sub>)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_tau_c') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(tauC) + '">' + tauC.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (tauC > 0 ? 'positive' : tauC < 0 ? 'negative' : '') + ' association</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | m=' + m + ' | C=' + C + ' D=' + D + '</div>';
-    html += '<div class="correlation-note">Kendall\'s Tau-c adjusts for table size. Suitable for rectangular ordinal tables.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_somers') + '</div>';
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'uncertainty') {
     // Uncertainty Coefficient (Theil's U): information-theoretic PRE measure.
     // U = MI / H(Y) — proportion of Y's entropy explained by X.
     // Range [0, 1]. Asymmetric. U=0 iff X provides no information about Y.
     // Edge case: H(Y)=0 (Y is constant, entropy=0) → returns 0.
-    const joint = {};
-    const margX = {};
-    const margY = {};
+    const joint = Object.create(null);
+    const margX = Object.create(null);
+    const margY = Object.create(null);
     let total = 0;
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const xVal = row[xIdx] !== null ? String(row[xIdx]) : null;
       const yVal = row[yIdx] !== null ? String(row[yIdx]) : null;
       if (xVal !== null && yVal !== null) {
-        const key = xVal + '|' + yVal;
+        const key = JSON.stringify([xVal,yVal]);
         joint[key] = (joint[key] || 0) + 1;
         margX[xVal] = (margX[xVal] || 0) + 1;
         margY[yVal] = (margY[yVal] || 0) + 1;
         total++;
       }
     });
-    if (total < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Uncertainty Coefficient</p>';
-      return;
-    }
     let hY = 0;
     for (const c of Object.values(margY)) {
       const p = c / total;
@@ -1095,45 +925,31 @@ export function calculateCorrelation(st = _deps.state) {
     }
     let mi = 0;
     for (const key of Object.keys(joint)) {
-      const parts = key.split('|');
+      const parts = JSON.parse(key);
       const pxy = joint[key] / total;
       const px = margX[parts[0]] / total;
       const py = margY[parts[1]] / total;
       if (pxy > 0 && px > 0 && py > 0) mi += pxy * Math.log(pxy / (px * py));
     }
     const u = hY === 0 ? 0 : mi / hY;
-    corrStoreResult(st, 'uncertainty', u, xIdx, yIdx);
+    st.result.value = u;
+    if (!st.target) return;
     const strength = corrHelperStrength01(u);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Uncertainty Coefficient (Theil\'s U)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_uncertainty') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(u) + '">' + u.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' predictive association</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + total + ' | MI=' + mi.toFixed(4) + ' | H(Y)=' + hY.toFixed(4) + '</div>';
-    html += '<div class="correlation-note">Theil\'s U measures proportional reduction in entropy of Y given X. U = MI / H(Y).</div>';
+
     html += corrRenderBar01(u);
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'hoeffding') {
     // Hoeffding's D: non-parametric test for any type of dependence (not just monotonic).
     // Based on bivariate ranks and joint rank counts. Range [-0.5, 1].
     // D ≈ 0 suggests independence. Requires n ≥ 5 for meaningful computation.
     // O(n²) for the inner rank-counting loop.
-    if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Hoeffding\'s D requires two numeric columns</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    if (pairs.length < 5) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Need at least 5 data pairs for Hoeffding\'s D</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     const Rx = corrHelperRank(pairs.map(p => p.x));
     const Ry = corrHelperRank(pairs.map(p => p.y));
@@ -1149,36 +965,22 @@ export function calculateCorrelation(st = _deps.state) {
       D3 += (Rx[i] - 2) * (Ry[i] - 2) * (qi - 1);
     }
     const hoefD = 30 * ((n - 2) * (n - 3) * D1 + D2 - 2 * (n - 2) * D3) / (n * (n - 1) * (n - 2) * (n - 3) * (n - 4));
-    corrStoreResult(st, 'hoeffding', hoefD, xIdx, yIdx);
+    st.result.value = hoefD;
+    if (!st.target) return;
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Hoeffding\'s D</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_hoeffding') + '</div>';
     html += '<div class="correlation-value ' + (hoefD > 0.05 ? 'correlation-positive' : 'correlation-neutral') + '">' + hoefD.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + (hoefD > 0.1 ? 'Strong dependence' : hoefD > 0.05 ? 'Moderate dependence' : hoefD > 0.01 ? 'Weak dependence' : 'Near independence') + '</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + (hoefD > 0.1 ? t('relation.analysis.strong') : hoefD > 0.05 ? t('relation.analysis.moderate') : hoefD > 0.01 ? t('relation.analysis.weak') : t('relation.analysis.no_association')) + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Hoeffding\'s D detects any type of dependence (not just monotonic). Range: -0.5 to 1. Values near 0 suggest independence.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_hoeffding') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#7c3aed');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'blomqvist') {
     // Blomqvist's Beta (medial correlation coefficient): concordance relative to medians.
     // β = 4 × (concordant/n) - 1. Range [-1, 1]. Highly robust to outliers.
     // Uses sample medians as reference point. Simple and interpretable.
-    if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Blomqvist\'s Beta requires two numeric columns</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    if (pairs.length < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for Blomqvist\'s Beta</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     const xs = pairs.map(p => p.x).sort((a, b) => a - b);
     const ys = pairs.map(p => p.y).sort((a, b) => a - b);
@@ -1189,38 +991,24 @@ export function calculateCorrelation(st = _deps.state) {
       if ((p.x >= medX && p.y >= medY) || (p.x < medX && p.y < medY)) concordant++;
     });
     const beta = (concordant / n) * 4 - 1;
-    corrStoreResult(st, 'blomqvist', beta, xIdx, yIdx);
+    st.result.value = beta;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(beta);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Blomqvist\'s Beta (β)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_blomqvist') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(beta) + '">' + beta.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (beta > 0 ? 'positive' : beta < 0 ? 'negative' : '') + ' median concordance</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + ' | Concordant with medians: ' + concordant + '</div>';
-    html += '<div class="correlation-note">Blomqvist\'s Beta measures concordance relative to medians. Robust to outliers. β = 4*(concordant/n) - 1.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_blomqvist') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#0ea5e9');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'chatterjee') {
     // Chatterjee's Xi (ξ): detects any functional relationship (not just linear/monotonic).
     // ξ = 1 - 3Σ|R(i+1)-R(i)| / (n²-1), where R are Y-ranks after sorting by X.
     // Range [0, 1]. ξ≈0 = no functional dependence; ξ≈1 = Y is a function of X.
     // Requires n ≥ 3. Asymmetric — ξ(Y|X) ≠ ξ(X|Y).
-    if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Chatterjee\'s Xi requires two numeric columns</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    if (pairs.length < 3) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Need at least 3 data pairs for Chatterjee\'s Xi</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     pairs.sort((a, b) => a.x - b.x);
     const n = pairs.length;
     const yRanks = corrHelperRank(pairs.map(p => p.y));
@@ -1229,53 +1017,39 @@ export function calculateCorrelation(st = _deps.state) {
       sumDiff += Math.abs(yRanks[i + 1] - yRanks[i]);
     }
     const xi = 1 - (3 * sumDiff) / (n * n - 1);
-    corrStoreResult(st, 'chatterjee', xi, xIdx, yIdx);
+    st.result.value = xi;
+    if (!st.target) return;
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Chatterjee\'s Xi (ξ)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_chatterjee') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(xi) + '">' + xi.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + (xi > 0.5 ? 'Strong' : xi > 0.3 ? 'Moderate' : xi > 0.1 ? 'Weak' : 'No') + ' functional dependence</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + (xi > 0.5 ? t('relation.analysis.strong') : xi > 0.3 ? t('relation.analysis.moderate') : xi > 0.1 ? t('relation.analysis.weak') : t('relation.analysis.no_association')) + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Chatterjee\'s Xi detects any functional relationship (not just linear/monotonic). ξ≈0 means no functional dependence, ξ≈1 means Y is a function of X.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_chatterjee') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#d946ef');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'cosine_sim') {
     // Cosine Similarity: measures the angle between two vectors (columns treated as vector components).
     // cos(θ) = (X·Y) / (|X|×|Y|). Range [-1, 1]. Unlike Pearson, not mean-centered.
     // Sensitive to magnitude differences. Edge case: zero-magnitude vector → returns 0.
-    if (!(isNumericX || isTemporalX) || !(isNumericY || isTemporalY)) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Cosine Similarity requires two numeric columns</p>';
-      return;
-    }
-    const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    if (pairs.length < 1) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data for Cosine Similarity</p>';
-      return;
-    }
+    const pairs = rows.map(([x,y]) => ({x,y}));
     const n = pairs.length;
     const dotP = pairs.reduce((s, p) => s + p.x * p.y, 0);
     const magX = Math.sqrt(pairs.reduce((s, p) => s + p.x * p.x, 0));
     const magY = Math.sqrt(pairs.reduce((s, p) => s + p.y * p.y, 0));
     const cosine = (magX === 0 || magY === 0) ? 0 : dotP / (magX * magY);
-    corrStoreResult(st, 'cosine_sim', cosine, xIdx, yIdx);
+    st.result.value = cosine;
+    if (!st.target) return;
     const strength = corrHelperStrengthSigned(cosine);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Cosine Similarity (cos θ)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_cosine') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass(cosine) + '">' + cosine.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' ' + (cosine > 0 ? 'positive' : cosine < 0 ? 'negative' : '') + ' similarity</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">Cosine Similarity measures the angle between two vectors. Unlike Pearson, it is not mean-centered.</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_cosine') + '</div>';
     html += corrRenderScatter(pairs, xIdx, yIdx, st, '#f97316');
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else if (effectiveMethod === 'jaccard') {
     // Jaccard Index: set overlap / binary similarity measure.
     // Binary mode: J = n11 / (n11 + n10 + n01), ignoring 0-0 co-occurrences.
@@ -1283,16 +1057,11 @@ export function calculateCorrelation(st = _deps.state) {
     // Range [0, 1]. J=0 = disjoint; J=1 = identical.
     // Edge case: empty denominator → returns 0.
     const pairs = [];
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+    rows.forEach(row => {
       const x = row[xIdx];
       const y = row[yIdx];
       if (x !== null && y !== null) pairs.push({ x: xType === 'boolean' ? (x ? 1 : 0) : String(x), y: yType === 'boolean' ? (y ? 1 : 0) : String(y) });
     });
-    if (pairs.length < 1) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data for Jaccard Index</p>';
-      return;
-    }
     const n = pairs.length;
     const isBoolMode = (isBinaryX || xType === 'boolean') && (isBinaryY || yType === 'boolean');
     let jaccardVal;
@@ -1315,35 +1084,34 @@ export function calculateCorrelation(st = _deps.state) {
       const unionSize = setA.size + setB.size - intersection;
       jaccardVal = unionSize === 0 ? 0 : intersection / unionSize;
     }
-    corrStoreResult(st, 'jaccard', jaccardVal, xIdx, yIdx);
+    st.result.value = jaccardVal;
+    if (!st.target) return;
     const strength = corrHelperStrength01(jaccardVal);
     let html = '<div class="correlation-chart">';
-    html += '<div class="correlation-label">Jaccard Index (J)</div>';
+    html += '<div class="correlation-label">' + t('relation.analysis.method_jaccard') + '</div>';
     html += '<div class="correlation-value ' + corrHelperColorClass01(jaccardVal) + '">' + jaccardVal.toFixed(4) + '</div>';
-    html += '<div class="correlation-label">' + strength + ' similarity</div>';
+    if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
     html += '<div class="correlation-label">n = ' + n + '</div>';
-    html += '<div class="correlation-note">' + (isBoolMode ? 'Jaccard Index for binary variables: J = n11 / (n11 + n10 + n01).' : 'Jaccard Index measures set overlap between category values of X and Y.') + '</div>';
+    if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_jaccard') + '</div>';
     html += corrRenderBar01(jaccardVal);
     html += '</div>';
-    const el2 = corrGetResultEl(st);
-    if (el2) el2.innerHTML = html;
+    corrResultEl.innerHTML = html;
   } else {
     // Default fallback: Cramér's V — categorical × categorical association via chi-squared.
     // V = √(χ² / (n × (min(r,c) - 1))). Range [0, 1].
     // Used when no specific method matches or as the catch-all for categorical columns.
     // Edge case: k ≤ 1 (only 1 category in one dimension) → returns 0.
-    const contingency = {};
-    const xCounts = {};
-    const yCounts = {};
+    const contingency = Object.create(null);
+    const xCounts = Object.create(null);
+    const yCounts = Object.create(null);
     let total = 0;
-    
-    getSortedIndices(st).forEach(i => {
-      const row = st.relation.items[i];
+
+    rows.forEach(row => {
       const xVal = row[xIdx] !== null ? String(row[xIdx]) : null;
       const yVal = row[yIdx] !== null ? String(row[yIdx]) : null;
-      
+
       if (xVal !== null && yVal !== null) {
-        if (!contingency[xVal]) contingency[xVal] = {};
+        if (!contingency[xVal]) contingency[xVal] = Object.create(null);
         if (!contingency[xVal][yVal]) contingency[xVal][yVal] = 0;
         contingency[xVal][yVal]++;
         xCounts[xVal] = (xCounts[xVal] || 0) + 1;
@@ -1351,16 +1119,11 @@ export function calculateCorrelation(st = _deps.state) {
         total++;
       }
     });
-    
-    if (total < 2) {
-      if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Not enough data pairs for correlation</p>';
-      return;
-    }
-    
+
     let chiSquared = 0;
     const xKeys = Object.keys(xCounts);
     const yKeys = Object.keys(yCounts);
-    
+
     xKeys.forEach(xVal => {
       yKeys.forEach(yVal => {
         const observed = (contingency[xVal] && contingency[xVal][yVal]) || 0;
@@ -1368,10 +1131,10 @@ export function calculateCorrelation(st = _deps.state) {
         if (expected > 0) chiSquared += Math.pow(observed - expected, 2) / expected;
       });
     });
-    
+
     const k = Math.min(xKeys.length, yKeys.length);
     const cramersV = k > 1 ? Math.sqrt(chiSquared / (total * (k - 1))) : 0;
-    
+
     renderCramersV(cramersV, total, xIdx, yIdx, xKeys.length, yKeys.length, st);
   }
 }
@@ -1421,22 +1184,22 @@ function detectOutliers(values) {
 function testNormality(values) {
   const n = values.length;
   if (n < 3) return null;
-  
+
   const mean = values.reduce((s, v) => s + v, 0) / n;
   const variance = values.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
   const std = Math.sqrt(variance) || 1;
-  
+
   // Calculate skewness and kurtosis
   const m3 = values.reduce((s, v) => s + ((v - mean) / std) ** 3, 0) / n;
   const m4 = values.reduce((s, v) => s + ((v - mean) / std) ** 4, 0) / n;
   const skewness = m3;
   const kurtosis = m4 - 3; // Excess kurtosis (normal = 0)
-  
+
   // Jarque-Bera test statistic
   const jbStat = (n / 6) * (skewness ** 2 + (kurtosis ** 2) / 4);
   // Approximate p-value using chi-square(2) distribution
   const jbPValue = Math.exp(-jbStat / 2);
-  
+
   // D'Agostino-Pearson K² test (simplified)
   // Uses skewness and kurtosis z-scores
   const seSkew = Math.sqrt((6 * n * (n - 1)) / ((n - 2) * (n + 1) * (n + 3)));
@@ -1445,7 +1208,7 @@ function testNormality(values) {
   const zKurt = kurtosis / seKurt;
   const dpK2 = zSkew ** 2 + zKurt ** 2;
   const dpPValue = Math.exp(-dpK2 / 2);
-  
+
   // Shapiro-Wilk approximation for small samples (simplified)
   // Uses correlation between ordered stats and expected normal quantiles
   const sorted = [...values].sort((a, b) => a - b);
@@ -1465,17 +1228,17 @@ function testNormality(values) {
     swW = ssV > 0 && ssEZ > 0 ? (covar ** 2) / (ssV * ssEZ) : 1;
   }
   const swPValue = swW > 0.9 ? 0.5 : swW > 0.8 ? 0.1 : swW > 0.7 ? 0.01 : 0.001;
-  
+
   // Determine overall normality conclusion
   const alpha = 0.05;
   const jbNormal = jbPValue > alpha;
   const dpNormal = dpPValue > alpha;
   const swNormal = swPValue > alpha;
-  
+
   // Consensus
   const normalVotes = (jbNormal ? 1 : 0) + (dpNormal ? 1 : 0) + (swNormal ? 1 : 0);
   const isNormal = normalVotes >= 2;
-  
+
   return {
     n,
     skewness,
@@ -1520,15 +1283,16 @@ function testNormality(values) {
  * @returns {string} HTML markup for the normality panel (empty string if insufficient data).
  */
 function renderNormalityPanel(xValues, yValues, xName, yName) {
+  if (xValues.length < 30) return `<p class="correlation-warning">${t('relation.analysis.normality_small')}</p>`;
   const xNorm = testNormality(xValues);
   const yNorm = testNormality(yValues);
-  
+
   if (!xNorm || !yNorm) return '';
-  
+
   let html = '<div class="normality-panel">';
   html += '<div class="normality-header">Normality Analysis</div>';
   html += '<div class="normality-note">' + t('relation.analysis.normality_assumes') + '</div>';
-  
+
   // X variable
   html += '<div class="normality-var">';
   html += '<div class="normality-var-name">' + escapeHtml(xName) + '</div>';
@@ -1543,7 +1307,7 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
   html += '<div class="normality-conclusion ' + (xNorm.isNormal ? 'norm-pass' : 'norm-fail') + '">';
   html += xNorm.isNormal ? t('relation.analysis.data_normal') : t('relation.analysis.data_not_normal');
   html += '</div></div>';
-  
+
   // Y variable
   html += '<div class="normality-var">';
   html += '<div class="normality-var-name">' + escapeHtml(yName) + '</div>';
@@ -1558,7 +1322,7 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
   html += '<div class="normality-conclusion ' + (yNorm.isNormal ? 'norm-pass' : 'norm-fail') + '">';
   html += yNorm.isNormal ? t('relation.analysis.data_normal') : t('relation.analysis.data_not_normal');
   html += '</div></div>';
-  
+
   // Overall conclusion
   const bothNormal = xNorm.isNormal && yNorm.isNormal;
   html += '<div class="normality-overall ' + (bothNormal ? 'norm-pass' : 'norm-fail') + '">';
@@ -1569,7 +1333,7 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
   }
   html += '</div>';
   html += '</div>';
-  
+
   return html;
 }
 
@@ -1579,7 +1343,7 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
  * normality panel, and alternative-method buttons (Spearman / Kendall).
  *
  * Formula: r = (n·ΣXY - ΣX·ΣY) / √((n·ΣX² - (ΣX)²)(n·ΣY² - (ΣY)²))
- * Handles zero-variance (denominator=0 → r=0).
+ * Constant inputs are rejected before rendering.
  *
  * @param {Array<{x: number, y: number}>} pairs - Valid (non-null) numeric pairs.
  * @param {number} xIdx - X column index.
@@ -1588,43 +1352,28 @@ function renderNormalityPanel(xValues, yValues, xName, yName) {
  */
 function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
-  const sumX = pairs.reduce((s, p) => s + p.x, 0);
-  const sumY = pairs.reduce((s, p) => s + p.y, 0);
-  const sumXY = pairs.reduce((s, p) => s + p.x * p.y, 0);
-  const sumX2 = pairs.reduce((s, p) => s + p.x * p.x, 0);
-  const sumY2 = pairs.reduce((s, p) => s + p.y * p.y, 0);
-  
-  const numerator = n * sumXY - sumX * sumY;
-  const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-  
-  const r = denominator === 0 ? 0 : numerator / denominator;
-  
-  // Detect outliers using IQR method
   const xValues = pairs.map(p => p.x);
   const yValues = pairs.map(p => p.y);
+  const r = pearson(xValues, yValues);
+
+  st.result.value = r;
+  if (r == null || !st.target) return;
+  // Detect outliers using IQR method
   const xOutlierBounds = detectOutliers(xValues);
   const yOutlierBounds = detectOutliers(yValues);
-  
-  const outlierPairs = pairs.filter(p => 
+
+  const outlierPairs = pairs.filter(p =>
     p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound ||
     p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound
   );
   const outlierCount = outlierPairs.length;
-  
-  // Calculate residuals for linearity assessment
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-  const slope = numerator / (n * sumX2 - sumX * sumX || 1);
+
+  const meanX = xValues.reduce((sum,v) => sum + v,0) / n;
+  const meanY = yValues.reduce((sum,v) => sum + v,0) / n;
+  const slope = pairs.reduce((sum,p) => sum + (p.x-meanX)*(p.y-meanY),0) /
+    xValues.reduce((sum,v) => sum + (v-meanX)**2,0);
   const intercept = meanY - slope * meanX;
-  
-  const residuals = pairs.map(p => {
-    const predicted = slope * p.x + intercept;
-    return p.y - predicted;
-  });
-  const ssRes = residuals.reduce((s, r) => s + r * r, 0);
-  const ssTot = pairs.reduce((s, p) => s + (p.y - meanY) ** 2, 0);
-  const rSquared = ssTot === 0 ? 0 : 1 - ssRes / ssTot;
-  
+  const rSquared = r*r;
   const absR = Math.abs(r);
   let strength = t('relation.analysis.no_correlation');
   if (absR >= 0.9) strength = t('relation.analysis.very_strong');
@@ -1632,51 +1381,51 @@ function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   else if (absR >= 0.5) strength = t('relation.analysis.moderate');
   else if (absR >= 0.3) strength = t('relation.analysis.weak');
   else if (absR >= 0.1) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = r > 0.1 ? 'correlation-positive' : r < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
+
   let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Pearson Correlation (r)</div>';
+  html += '<div class="correlation-label">' + t('relation.analysis.pearson') + ' (r)</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + r.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (r > 0 ? 'positive' : r < 0 ? 'negative' : '') + ' correlation</div>';
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
   html += '<div class="correlation-label">n = ' + n + ' ' + t('relation.analysis.pairs') + ' | R² = ' + (rSquared * 100).toFixed(1) + '%</div>';
-  
+
   // Sample size warning
   if (n < 30) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_sample_kendall') + '</div>';
   }
-  
+
   // Outlier warning
   if (outlierCount > 0) {
     const outlierPct = ((outlierCount / n) * 100).toFixed(1);
     html += '<div class="correlation-warning">' + tf('relation.analysis.warn_outliers_spearman', {count: outlierCount, pct: outlierPct}) + '</div>';
   }
-  
+
   // Linearity indicator
   if (rSquared < 0.5 && absR > 0.3) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_low_r2') + '</div>';
   }
-  
+
   html += renderNormalityPanel(xValues, yValues, st.columnNames[xIdx], st.columnNames[yIdx]);
-  
+
   const width = 400;
   const height = 300;
   const padding = 40;
-  
+
   const xMin = Math.min(...pairs.map(p => p.x));
   const xMax = Math.max(...pairs.map(p => p.x));
   const yMin = Math.min(...pairs.map(p => p.y));
   const yMax = Math.max(...pairs.map(p => p.y));
-  
+
   const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
   const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
+
   html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
   html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="12">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
   html += '<text x="15" y="' + (height/2) + '" text-anchor="middle" font-size="12" transform="rotate(-90 15 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
+
   // Draw points with outliers in different color
   pairs.forEach(p => {
     const cx = xScale(p.x);
@@ -1687,37 +1436,37 @@ function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
     const radius = isOutlier ? 6 : 4;
     html += '<circle cx="' + cx + '" cy="' + cy + '" r="' + radius + '" fill="' + color + '" opacity="0.7"/>';
   });
-  
+
   // Trend line (using already calculated slope/intercept)
   const lineX1 = xMin;
   const lineY1 = slope * lineX1 + intercept;
   const lineX2 = xMax;
   const lineY2 = slope * lineX2 + intercept;
-  
+
   html += '<line x1="' + xScale(lineX1) + '" y1="' + yScale(lineY1) + '" x2="' + xScale(lineX2) + '" y2="' + yScale(lineY2) + '" stroke="#10b981" stroke-width="2" stroke-dasharray="5,5"/>';
   html += '</svg>';
   if (outlierCount > 0) {
     html += '<div class="correlation-legend"><span class="legend-dot outlier"></span> Outliers (IQR method) <span class="legend-dot normal"></span> Normal points</div>';
   }
-  html += '<div class="correlation-alternatives">';
-  html += '<span class="correlation-alt-label">Try alternative:</span>';
-  html += '<button class="btn-alt-spearman btn btn-outline btn-sm" data-testid="button-alt-spearman">Spearman</button>';
-  html += '<button class="btn-alt-kendall btn btn-outline btn-sm" data-testid="button-alt-kendall">Kendall</button>';
+  if (!st.all) {
+    html += '<div class="correlation-alternatives">';
+    html += '<span class="correlation-alt-label">' + t('relation.analysis.alternative') + ':</span>';
+    html += '<button class="btn-alt-spearman btn btn-outline btn-sm" data-testid="button-alt-spearman">Spearman</button>';
+    html += '<button class="btn-alt-kendall btn btn-outline btn-sm" data-testid="button-alt-kendall">Kendall</button>';
+    html += '</div>';
+  }
   html += '</div>';
-  html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) {
     corrResultEl.innerHTML = html;
     corrResultEl.querySelector('.btn-alt-spearman')?.addEventListener('click', () => {
-      renderSpearmanCorrelation(pairs, xIdx, yIdx, st);
+      st.alternative('spearman');
     });
     corrResultEl.querySelector('.btn-alt-kendall')?.addEventListener('click', () => {
-      renderKendallCorrelation(pairs, xIdx, yIdx, st);
+      st.alternative('kendall');
     });
   }
-  corrStoreResult(st, 'pearson', r, xIdx, yIdx);
 }
 
 /**
@@ -1734,39 +1483,12 @@ function renderPearsonCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
  */
 function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
-  
-  // Rank the values
-  function rank(arr) {
-    const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
-    const ranks = new Array(arr.length);
-    let i = 0;
-    while (i < sorted.length) {
-      let j = i;
-      while (j < sorted.length && sorted[j].v === sorted[i].v) j++;
-      const avgRank = (i + 1 + j) / 2;
-      for (let k = i; k < j; k++) {
-        ranks[sorted[k].i] = avgRank;
-      }
-      i = j;
-    }
-    return ranks;
-  }
-  
-  const xRanks = rank(pairs.map(p => p.x));
-  const yRanks = rank(pairs.map(p => p.y));
-  
-  // Calculate Spearman correlation on ranks
-  const sumRx = xRanks.reduce((s, r) => s + r, 0);
-  const sumRy = yRanks.reduce((s, r) => s + r, 0);
-  const sumRxRy = xRanks.reduce((s, r, i) => s + r * yRanks[i], 0);
-  const sumRx2 = xRanks.reduce((s, r) => s + r * r, 0);
-  const sumRy2 = yRanks.reduce((s, r) => s + r * r, 0);
-  
-  const numerator = n * sumRxRy - sumRx * sumRy;
-  const denominator = Math.sqrt((n * sumRx2 - sumRx * sumRx) * (n * sumRy2 - sumRy * sumRy));
-  
-  const rho = denominator === 0 ? 0 : numerator / denominator;
-  
+
+  const xRanks = corrHelperRank(pairs.map(p => p.x));
+  const yRanks = corrHelperRank(pairs.map(p => p.y));
+  const rho = pearson(xRanks, yRanks);
+  st.result.value = rho;
+  if (!st.target) return;
   const absRho = Math.abs(rho);
   let strength = t('relation.analysis.no_correlation');
   if (absRho >= 0.9) strength = t('relation.analysis.very_strong');
@@ -1774,53 +1496,53 @@ function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   else if (absRho >= 0.5) strength = t('relation.analysis.moderate');
   else if (absRho >= 0.3) strength = t('relation.analysis.weak');
   else if (absRho >= 0.1) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = rho > 0.1 ? 'correlation-positive' : rho < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
+
   // Detect outliers using IQR method
   const xValues = pairs.map(p => p.x);
   const yValues = pairs.map(p => p.y);
   const xOutlierBounds = detectOutliers(xValues);
   const yOutlierBounds = detectOutliers(yValues);
-  
-  const outlierCount = pairs.filter(p => 
+
+  const outlierCount = pairs.filter(p =>
     p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound ||
     p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound
   ).length;
-  
+
   let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Spearman Correlation (ρ)</div>';
+  html += '<div class="correlation-label">' + t('relation.analysis.spearman') + ' (ρ)</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + rho.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (rho > 0 ? 'positive' : rho < 0 ? 'negative' : '') + ' monotonic correlation</div>';
-  html += '<div class="correlation-label">n = ' + n + ' pairs</div>';
-  html += '<div class="correlation-note">Spearman measures monotonic (rank-based) relationship. More robust to outliers than Pearson.</div>';
-  
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
+  html += '<div class="correlation-label">n = ' + n + ' ' + t('relation.analysis.pairs') + '</div>';
+  if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_spearman') + '</div>';
+
   if (n < 30) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_sample_tau') + '</div>';
   }
   if (outlierCount > 0) {
     html += '<div class="correlation-warning">' + tf('relation.analysis.warn_outliers_info', {count: outlierCount}) + '</div>';
   }
-  
+
   // SVG scatter plot
   const width = 400;
   const height = 300;
   const padding = 40;
-  
+
   const xMin = Math.min(...pairs.map(p => p.x));
   const xMax = Math.max(...pairs.map(p => p.x));
   const yMin = Math.min(...pairs.map(p => p.y));
   const yMax = Math.max(...pairs.map(p => p.y));
-  
+
   const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
   const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
+
   html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
   html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="12">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
   html += '<text x="15" y="' + (height/2) + '" text-anchor="middle" font-size="12" transform="rotate(-90 15 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
+
   pairs.forEach(p => {
     const cx = xScale(p.x);
     const cy = yScale(p.y);
@@ -1830,27 +1552,27 @@ function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
     const radius = isOutlier ? 6 : 4;
     html += '<circle cx="' + cx + '" cy="' + cy + '" r="' + radius + '" fill="' + color + '" opacity="0.7"/>';
   });
-  
+
   html += '</svg>';
-  html += '<div class="correlation-alternatives">';
-  html += '<span class="correlation-alt-label">Try alternative:</span>';
-  html += '<button class="btn-alt-pearson btn btn-outline btn-sm" data-testid="button-alt-pearson">Pearson</button>';
-  html += '<button class="btn-alt-kendall btn btn-outline btn-sm" data-testid="button-alt-kendall">Kendall</button>';
+  if (!st.all) {
+    html += '<div class="correlation-alternatives">';
+    html += '<span class="correlation-alt-label">' + t('relation.analysis.alternative') + ':</span>';
+    html += '<button class="btn-alt-pearson btn btn-outline btn-sm" data-testid="button-alt-pearson">Pearson</button>';
+    html += '<button class="btn-alt-kendall btn btn-outline btn-sm" data-testid="button-alt-kendall">Kendall</button>';
+    html += '</div>';
+  }
   html += '</div>';
-  html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) {
     corrResultEl.innerHTML = html;
     corrResultEl.querySelector('.btn-alt-pearson')?.addEventListener('click', () => {
-      renderPearsonCorrelation(pairs, xIdx, yIdx, st);
+      st.alternative('pearson');
     });
     corrResultEl.querySelector('.btn-alt-kendall')?.addEventListener('click', () => {
-      renderKendallCorrelation(pairs, xIdx, yIdx, st);
+      st.alternative('kendall');
     });
   }
-  corrStoreResult(st, 'spearman', rho, xIdx, yIdx);
 }
 
 /**
@@ -1870,11 +1592,11 @@ function renderSpearmanCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
  */
 function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
-  
+
   // Calculate Kendall's Tau
   let concordant = 0;
   let discordant = 0;
-  
+
   for (let i = 0; i < n - 1; i++) {
     for (let j = i + 1; j < n; j++) {
       const xDiff = pairs[j].x - pairs[i].x;
@@ -1884,10 +1606,12 @@ function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
       else if (product < 0) discordant++;
     }
   }
-  
+
   const totalPairs = (n * (n - 1)) / 2;
   const tau = totalPairs > 0 ? (concordant - discordant) / totalPairs : 0;
-  
+
+  st.result.value = tau;
+  if (!st.target) return;
   const absTau = Math.abs(tau);
   let strength = t('relation.analysis.no_correlation');
   if (absTau >= 0.9) strength = t('relation.analysis.very_strong');
@@ -1895,53 +1619,53 @@ function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   else if (absTau >= 0.5) strength = t('relation.analysis.moderate');
   else if (absTau >= 0.3) strength = t('relation.analysis.weak');
   else if (absTau >= 0.1) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = tau > 0.1 ? 'correlation-positive' : tau < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
+
   // Detect outliers using IQR method
   const xValues = pairs.map(p => p.x);
   const yValues = pairs.map(p => p.y);
   const xOutlierBounds = detectOutliers(xValues);
   const yOutlierBounds = detectOutliers(yValues);
-  
-  const outlierCount = pairs.filter(p => 
+
+  const outlierCount = pairs.filter(p =>
     p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound ||
     p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound
   ).length;
-  
+
   let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Kendall\'s Tau (τ)</div>';
+  html += '<div class="correlation-label">' + t('relation.analysis.kendall') + ' (τ)</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + tau.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (tau > 0 ? 'positive' : tau < 0 ? 'negative' : '') + ' correlation</div>';
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
   html += '<div class="correlation-label">n = ' + n + ' ' + t('relation.analysis.pairs') + ' | ' + t('relation.analysis.concordant') + ': ' + concordant + ' | ' + t('relation.analysis.discordant') + ': ' + discordant + '</div>';
-  html += '<div class="correlation-note">Kendall\'s Tau is recommended for small samples (n&lt;30) and ordinal data. Robust to outliers.</div>';
-  
+  if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_kendall') + '</div>';
+
   if (n >= 30) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_large_sample') + '</div>';
   }
   if (outlierCount > 0) {
     html += '<div class="correlation-warning">' + tf('relation.analysis.warn_outliers_detected', {count: outlierCount}) + '</div>';
   }
-  
+
   // SVG scatter plot
   const width = 400;
   const height = 300;
   const padding = 40;
-  
+
   const xMin = Math.min(...xValues);
   const xMax = Math.max(...xValues);
   const yMin = Math.min(...yValues);
   const yMax = Math.max(...yValues);
-  
+
   const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
   const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
+
   html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
   html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc" stroke-width="1"/>';
   html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="12">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
   html += '<text x="15" y="' + (height/2) + '" text-anchor="middle" font-size="12" transform="rotate(-90 15 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
+
   pairs.forEach(p => {
     const isOutlier = p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound ||
                       p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound;
@@ -1949,23 +1673,23 @@ function renderKendallCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
     const radius = isOutlier ? 6 : 4;
     html += '<circle cx="' + xScale(p.x) + '" cy="' + yScale(p.y) + '" r="' + radius + '" fill="' + color + '" opacity="0.7"/>';
   });
-  
+
   html += '</svg>';
-  html += '<div class="correlation-alternatives">';
-  html += '<span class="correlation-alt-label">Try alternative:</span>';
-  html += '<button class="btn-alt-pearson btn btn-outline btn-sm">Pearson</button>';
-  html += '<button class="btn-alt-spearman btn btn-outline btn-sm">Spearman</button>';
+  if (!st.all) {
+    html += '<div class="correlation-alternatives">';
+    html += '<span class="correlation-alt-label">' + t('relation.analysis.alternative') + ':</span>';
+    html += '<button class="btn-alt-pearson btn btn-outline btn-sm">Pearson</button>';
+    html += '<button class="btn-alt-spearman btn btn-outline btn-sm">Spearman</button>';
+    html += '</div>';
+  }
   html += '</div>';
-  html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) {
     corrResultEl.innerHTML = html;
-    corrResultEl.querySelector('.btn-alt-pearson')?.addEventListener('click', () => renderPearsonCorrelation(pairs, xIdx, yIdx, st));
-    corrResultEl.querySelector('.btn-alt-spearman')?.addEventListener('click', () => renderSpearmanCorrelation(pairs, xIdx, yIdx, st));
+    corrResultEl.querySelector('.btn-alt-pearson')?.addEventListener('click', () => st.alternative('pearson'));
+    corrResultEl.querySelector('.btn-alt-spearman')?.addEventListener('click', () => st.alternative('spearman'));
   }
-  corrStoreResult(st, 'kendall', tau, xIdx, yIdx);
 }
 
 /**
@@ -1986,14 +1710,7 @@ function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx
   const n = pairs.length;
   const group0 = pairs.filter(p => p.binary === 0).map(p => p.numeric);
   const group1 = pairs.filter(p => p.binary === 1).map(p => p.numeric);
-  
-  if (group0.length === 0 || group1.length === 0) {
-    const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-    const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
-    if (corrResultEl) corrResultEl.innerHTML = '<p class="text-muted-foreground">Both binary groups need at least one observation</p>';
-    return;
-  }
-  
+
   const n0 = group0.length;
   const n1 = group1.length;
   const mean0 = group0.reduce((s, v) => s + v, 0) / n0;
@@ -2002,9 +1719,11 @@ function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx
   const meanAll = allValues.reduce((s, v) => s + v, 0) / n;
   const variance = allValues.reduce((s, v) => s + (v - meanAll) ** 2, 0) / n;
   const std = Math.sqrt(variance) || 1;
-  
+
   const rpb = ((mean1 - mean0) / std) * Math.sqrt((n0 * n1) / (n * n));
-  
+
+  st.result.value = rpb;
+  if (!st.target) return;
   const absRpb = Math.abs(rpb);
   let strength = t('relation.analysis.no_correlation');
   if (absRpb >= 0.9) strength = t('relation.analysis.very_strong');
@@ -2012,57 +1731,55 @@ function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx
   else if (absRpb >= 0.5) strength = t('relation.analysis.moderate');
   else if (absRpb >= 0.3) strength = t('relation.analysis.weak');
   else if (absRpb >= 0.1) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = rpb > 0.1 ? 'correlation-positive' : rpb < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
+
   let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Point-Biserial Correlation (r<sub>pb</sub>)</div>';
+  html += '<div class="correlation-label">' + t('relation.analysis.method_pointbiserial') + '</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + rpb.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (rpb > 0 ? 'positive' : rpb < 0 ? 'negative' : '') + ' correlation</div>';
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
   html += '<div class="correlation-label">n = ' + n + ' | Group 0: ' + n0 + ' (mean=' + mean0.toFixed(2) + ') | Group 1: ' + n1 + ' (mean=' + mean1.toFixed(2) + ')</div>';
-  html += '<div class="correlation-note">Point-Biserial measures association between a binary variable and a continuous variable.</div>';
-  
+  if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_pointbiserial') + '</div>';
+
   if (n < 30) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_sample_power') + '</div>';
   }
   if (Math.min(n0, n1) < 5) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_unbalanced') + '</div>';
   }
-  
+
   // Box plot visualization
   const width = 400;
   const height = 200;
   const padding = 50;
-  
+
   const allMin = Math.min(...allValues);
   const allMax = Math.max(...allValues);
   const scale = (v) => padding + ((v - allMin) / (allMax - allMin || 1)) * (width - 2 * padding);
-  
+
   html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
   html += '<line x1="' + padding + '" y1="' + (height - 30) + '" x2="' + (width - padding) + '" y2="' + (height - 30) + '" stroke="#ccc" stroke-width="1"/>';
-  
+
   // Draw group 0 points
   group0.forEach(v => {
     html += '<circle cx="' + scale(v) + '" cy="50" r="4" fill="#f59e0b" opacity="0.6"/>';
   });
   html += '<line x1="' + scale(mean0) + '" y1="40" x2="' + scale(mean0) + '" y2="60" stroke="#f59e0b" stroke-width="3"/>';
   html += '<text x="' + 20 + '" y="55" font-size="11" fill="#666">0</text>';
-  
+
   // Draw group 1 points
   group1.forEach(v => {
     html += '<circle cx="' + scale(v) + '" cy="100" r="4" fill="#06b6d4" opacity="0.6"/>';
   });
   html += '<line x1="' + scale(mean1) + '" y1="90" x2="' + scale(mean1) + '" y2="110" stroke="#06b6d4" stroke-width="3"/>';
   html += '<text x="' + 20 + '" y="105" font-size="11" fill="#666">1</text>';
-  
+
   html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="12">' + escapeHtml(st.columnNames[numericIdx]) + '</text>';
   html += '</svg>';
   html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) corrResultEl.innerHTML = html;
-  corrStoreResult(st, 'pointbiserial', rpb, xIdx, yIdx);
 }
 
 /**
@@ -2080,7 +1797,7 @@ function renderPointBiserialCorrelation(pairs, xIdx, yIdx, binaryIdx, numericIdx
  */
 function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   const n = pairs.length;
-  
+
   // Build 2x2 contingency table
   let a = 0, b = 0, c = 0, d = 0;
   pairs.forEach(p => {
@@ -2089,27 +1806,29 @@ function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
     else if (p.x === 0 && p.y === 1) c++;
     else d++;
   });
-  
+
   const numerator = (a * d) - (b * c);
   const denominator = Math.sqrt((a + b) * (c + d) * (a + c) * (b + d));
   const phi = denominator === 0 ? 0 : numerator / denominator;
-  
+
+  st.result.value = phi;
+  if (!st.target) return;
   const absPhi = Math.abs(phi);
   let strength = t('relation.analysis.no_association');
   if (absPhi >= 0.5) strength = t('relation.analysis.strong');
   else if (absPhi >= 0.3) strength = t('relation.analysis.moderate');
   else if (absPhi >= 0.1) strength = t('relation.analysis.weak');
   else if (absPhi >= 0.05) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = phi > 0.1 ? 'correlation-positive' : phi < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
+
   let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Phi Coefficient (φ)</div>';
+  html += '<div class="correlation-label">' + t('relation.analysis.method_phi') + '</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + phi.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (phi > 0 ? 'positive' : phi < 0 ? 'negative' : '') + ' association</div>';
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
   html += '<div class="correlation-label">n = ' + n + '</div>';
-  html += '<div class="correlation-note">Phi coefficient measures association between two binary variables. Equivalent to Pearson for 2×2 tables.</div>';
-  
+  if (!st.result.unique) html += '<div class="correlation-note">' + t('relation.analysis.help_phi') + '</div>';
+
   if (n < 30) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_sample_power') + '</div>';
   }
@@ -2117,7 +1836,7 @@ function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   if (minCell < 5) {
     html += '<div class="correlation-warning">' + t('relation.analysis.warn_fisher') + '</div>';
   }
-  
+
   html += '<table class="phi-table">';
   html += '<tr><th></th><th>' + escapeHtml(st.columnNames[yIdx]) + '=1</th><th>' + escapeHtml(st.columnNames[yIdx]) + '=0</th><th>' + t('relation.pivot.total') + '</th></tr>';
   html += '<tr><th>' + escapeHtml(st.columnNames[xIdx]) + '=1</th><td>' + a + '</td><td>' + b + '</td><td>' + (a + b) + '</td></tr>';
@@ -2125,11 +1844,9 @@ function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
   html += '<tr><th>' + t('relation.pivot.total') + '</th><td>' + (a + c) + '</td><td>' + (b + d) + '</td><td>' + n + '</td></tr>';
   html += '</table>';
   html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) corrResultEl.innerHTML = html;
-  corrStoreResult(st, 'phi', phi, xIdx, yIdx);
 }
 
 /**
@@ -2148,1016 +1865,93 @@ function renderPhiCorrelation(pairs, xIdx, yIdx, st = _deps.state) {
  * @param {Object} [st=_deps.state] - Relation state.
  */
 function renderCramersV(v, n, xIdx, yIdx, xCategories, yCategories, st = _deps.state) {
+  st.result.value = v;
+  if (!st.target) return;
   let strength = t('relation.analysis.no_association');
   if (v >= 0.5) strength = t('relation.analysis.strong');
   else if (v >= 0.3) strength = t('relation.analysis.moderate');
   else if (v >= 0.1) strength = t('relation.analysis.weak');
   else if (v >= 0.05) strength = t('relation.analysis.very_weak');
-  
+
   const colorClass = v >= 0.3 ? 'correlation-positive' : v >= 0.1 ? 'correlation-neutral' : 'correlation-neutral';
-  
+
   let html = '<div class="correlation-chart">';
   html += '<div class="correlation-label">' + t('relation.analysis.cramers_v_label') + '</div>';
   html += '<div class="correlation-value ' + colorClass + '">' + v.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + t('relation.analysis.association') + '</div>';
+  if (!st.result.unique) html += '<div class="correlation-label">' + strength + '</div>';
   html += '<div class="correlation-label">n = ' + n + ' ' + t('relation.analysis.pairs') + ' | ' + xCategories + ' × ' + yCategories + ' ' + t('relation.analysis.categories') + '</div>';
-  
+
+  html += `<div class="correlation-label">χ² = ${(v*v*n*(Math.min(xCategories,yCategories)-1)).toFixed(2)}</div>`;
   // Visual bar for Cramér's V (0 to 1)
   const width = 300;
   const barHeight = 30;
-  
+
   html += '<svg viewBox="0 0 ' + width + ' ' + (barHeight + 20) + '" style="width: 300px; height: 50px;">';
   html += '<rect x="0" y="0" width="' + width + '" height="' + barHeight + '" fill="#e5e7eb" rx="4"/>';
   html += '<rect x="0" y="0" width="' + (v * width) + '" height="' + barHeight + '" fill="#10b981" rx="4"/>';
   html += '<text x="10" y="' + (barHeight + 15) + '" font-size="11" fill="#666">0</text>';
   html += '<text x="' + (width - 10) + '" y="' + (barHeight + 15) + '" font-size="11" fill="#666" text-anchor="end">1</text>';
   html += '</svg>';
-  
+
   html += '</div>';
-  
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  const corrResultEl = corrView ? corrView.querySelector('.correlation-result') : el('.correlation-result');
+
+  const corrResultEl = st.target;
   if (corrResultEl) corrResultEl.innerHTML = html;
-  corrStoreResult(st, 'cramers', v, xIdx, yIdx);
 }
 
-/**
- * Analyses all valid column pairs and renders an accordion of results sorted by |correlation|.
- *
- * For each pair, auto-selects the appropriate method (Pearson for numeric×numeric, Phi for
- * boolean×boolean, Point-biserial for binary×numeric, Cramér's V for categorical×categorical).
- * Respects the user-chosen method override from the dropdown.
- *
- * Results are displayed in a collapsible accordion; each item lazy-loads detailed analysis
- * (scatter plot, diagnostics) via `renderPairDetail` when expanded.
- *
- * Performance note: For Kendall's Tau, the O(n²) pair comparison runs for each column pair,
- * which can be slow for datasets with many rows and columns.
- *
- * @param {Object} [st=_deps.state] - Relation state.
- */
+/** Evaluate once per pair, rendering charts only when a detail is opened. */
 export function analyzeAllPairs(st = _deps.state) {
-  const corrView = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
-  if (!corrView) return;
-  
-  const corrResultEl = corrView.querySelector('.correlation-result');
-  
-  // Check for empty items
-  if (!st.relation || !st.relation.items || st.relation.items.length === 0 || getSortedIndices(st).length < 2) {
-    if (corrResultEl) {
-      corrResultEl.innerHTML = '<p class="text-muted-foreground text-center py-8">' + t('relation.analysis.no_data_corr') + '</p>';
-    }
-    return;
-  }
-  
-  const method = corrView.querySelector('.corr-method')?.value || 'auto';
+  const view = st.container ? st.container.querySelector('.view-analysis .analysis-pairwise') : el('.view-analysis .analysis-pairwise');
+  const target = view?.querySelector('.correlation-result');
+  if (!target) return;
+  const method = view.querySelector('.corr-method')?.value || 'auto';
+  const cols = analysisColumns(st, _deps);
   const results = [];
-  
-  const validCols = [];
-  st.columnTypes.forEach((type, idx) => {
-    if (['id', 'int', 'float', 'date', 'datetime', 'time', 'boolean', 'string', 'select'].includes(type)) {
-      validCols.push(idx);
+  for (let i = 0; i < cols.length; i++) {
+    for (const y of cols.slice(i + 1)) {
+      const x = cols[i];
+      if (compatible(method,x,y)) results.push({x,y,result: runPair(st,x,y,method,null,true)});
     }
-  });
-  
-  if (validCols.length < 2) {
-    if (corrResultEl) {
-      corrResultEl.innerHTML = '<p class="text-muted-foreground text-center py-8">' + t('relation.analysis.need_2_cols') + '</p>';
-    }
-    return;
   }
-  
-  // Helper to convert values
-  function toNumeric(val, type) {
-    if (val === null) return null;
-    if (['id', 'int', 'float'].includes(type)) return typeof val === 'number' ? val : (val !== null ? parseFloat(val) : null);
-    if (['date', 'datetime'].includes(type)) {
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? null : d.getTime();
-    }
-    if (type === 'time') {
-      const parts = String(val).split(':');
-      if (parts.length >= 2) {
-        return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + (parseInt(parts[2]) || 0);
+  const score = r => r.result.value === null ? -1 : Math.abs(r.result.value);
+  results.sort((a,b) => score(b) - score(a));
+  getUiState(st).analysisResult = { type: 'pairs', results: results.map(r => r.result) };
+  if (!results.length) { target.textContent = minimumText(method); return; }
+  const label = id => view.querySelector(`.corr-method option[value="${id}"]`)?.textContent || id;
+  const accordion = document.createElement('div');
+  accordion.className = 'correlation-accordion';
+  target.replaceChildren(accordion);
+  for (const {x,y,result} of results) {
+    const item = document.createElement('div');
+    item.className = 'corr-accordion-item';
+    const abs = Math.abs(result.value);
+    const strength = abs >= .5 ? 'strong' : abs >= .3 ? 'moderate' : abs >= .1 ? 'weak' : 'none';
+    const value = result.issue ? '— ' + t(result.issue) : result.value.toFixed(4);
+    item.innerHTML = `<div class="corr-accordion-header corr-${strength}">
+      <span class="corr-accordion-title">${escapeHtml(x.label)} × ${escapeHtml(y.label)}</span>
+      <span class="corr-accordion-meta">${escapeHtml(label(result.method))}: ${value} · ${sampleText(result,t)}</span>
+      <span class="corr-accordion-arrow">▶</span></div>
+      ${result.unique ? `<div class="correlation-warning">${t('relation.analysis.unique_categories')}</div>` : ''}
+      <div class="corr-accordion-content" style="display:none"></div>`;
+    accordion.append(item);
+    const content = item.lastElementChild;
+    item.firstElementChild.onclick = () => {
+      const open = content.style.display === 'none';
+      content.style.display = open ? 'block' : 'none';
+      item.querySelector('.corr-accordion-arrow').textContent = open ? '▼' : '▶';
+      if (!open || content.childElementCount) return;
+      const detail = document.createElement('div');
+      detail.className = 'pair-detail-content';
+      content.append(detail);
+      runPair(st,x,y,result.method,detail,true);
+      for (const alt of ['pearson','spearman','kendall','phi','pointbiserial','cramers']) {
+        if (alt === result.method || !compatible(alt,x,y)) continue;
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline btn-sm try-alt-btn';
+        btn.textContent = label(alt);
+        btn.onclick = () => runPair(st,x,y,alt,detail,true);
+        content.append(btn);
       }
-      return null;
-    }
-    return null;
+    };
   }
-  
-  for (let i = 0; i < validCols.length; i++) {
-    for (let j = i + 1; j < validCols.length; j++) {
-      const xIdx = validCols[i];
-      const yIdx = validCols[j];
-      const xType = st.columnTypes[xIdx];
-      const yType = st.columnTypes[yIdx];
-      
-      const isNumericX = ['id', 'int', 'float'].includes(xType);
-      const isNumericY = ['id', 'int', 'float'].includes(yType);
-      const isTemporalX = ['date', 'datetime', 'time'].includes(xType);
-      const isTemporalY = ['date', 'datetime', 'time'].includes(yType);
-      const isBinaryX = xType === 'boolean';
-      const isBinaryY = yType === 'boolean';
-      
-      let effectiveMethod = method;
-      if (method === 'auto') {
-        if (isBinaryX && isBinaryY) {
-          effectiveMethod = 'phi';
-        } else if ((isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX))) {
-          effectiveMethod = 'pointbiserial';
-        } else if ((isNumericX || isTemporalX) && (isNumericY || isTemporalY)) {
-          effectiveMethod = 'pearson';
-        } else {
-          effectiveMethod = 'cramers';
-        }
-      }
-      
-      let correlation = 0;
-      let methodUsed = effectiveMethod;
-      let n = 0;
-      
-      if (['pearson', 'spearman', 'kendall'].includes(effectiveMethod)) {
-        const pairs = [];
-        getSortedIndices(st).forEach(idx => {
-          const row = st.relation.items[idx];
-          const x = toNumeric(row[xIdx], xType);
-          const y = toNumeric(row[yIdx], yType);
-          if (x !== null && y !== null) pairs.push({ x, y });
-        });
-        
-        if (pairs.length >= 2) {
-          n = pairs.length;
-          if (effectiveMethod === 'kendall') {
-            // Kendall's Tau
-            let concordant = 0;
-            let discordant = 0;
-            for (let ii = 0; ii < n - 1; ii++) {
-              for (let jj = ii + 1; jj < n; jj++) {
-                const xDiff = pairs[jj].x - pairs[ii].x;
-                const yDiff = pairs[jj].y - pairs[ii].y;
-                const product = xDiff * yDiff;
-                if (product > 0) concordant++;
-                else if (product < 0) discordant++;
-              }
-            }
-            const totalPairs = (n * (n - 1)) / 2;
-            correlation = totalPairs > 0 ? (concordant - discordant) / totalPairs : 0;
-          } else if (effectiveMethod === 'spearman') {
-            // Rank values
-            function rank(arr) {
-              const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
-              const ranks = new Array(arr.length);
-              let k = 0;
-              while (k < sorted.length) {
-                let l = k;
-                while (l < sorted.length && sorted[l].v === sorted[k].v) l++;
-                const avgRank = (k + 1 + l) / 2;
-                for (let m = k; m < l; m++) ranks[sorted[m].i] = avgRank;
-                k = l;
-              }
-              return ranks;
-            }
-            const xRanks = rank(pairs.map(p => p.x));
-            const yRanks = rank(pairs.map(p => p.y));
-            const sumRx = xRanks.reduce((s, r) => s + r, 0);
-            const sumRy = yRanks.reduce((s, r) => s + r, 0);
-            const sumRxRy = xRanks.reduce((s, r, idx) => s + r * yRanks[idx], 0);
-            const sumRx2 = xRanks.reduce((s, r) => s + r * r, 0);
-            const sumRy2 = yRanks.reduce((s, r) => s + r * r, 0);
-            const num = n * sumRxRy - sumRx * sumRy;
-            const den = Math.sqrt((n * sumRx2 - sumRx * sumRx) * (n * sumRy2 - sumRy * sumRy));
-            correlation = den === 0 ? 0 : num / den;
-          } else {
-            // Pearson
-            const sumX = pairs.reduce((s, p) => s + p.x, 0);
-            const sumY = pairs.reduce((s, p) => s + p.y, 0);
-            const sumXY = pairs.reduce((s, p) => s + p.x * p.y, 0);
-            const sumX2 = pairs.reduce((s, p) => s + p.x * p.x, 0);
-            const sumY2 = pairs.reduce((s, p) => s + p.y * p.y, 0);
-            const num = n * sumXY - sumX * sumY;
-            const den = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-            correlation = den === 0 ? 0 : num / den;
-          }
-        }
-      } else if (effectiveMethod === 'pointbiserial') {
-        const pairs = [];
-        getSortedIndices(st).forEach(idx => {
-          const row = st.relation.items[idx];
-          const bVal = isBinaryX ? row[xIdx] : row[yIdx];
-          const nVal = isBinaryX ? toNumeric(row[yIdx], yType) : toNumeric(row[xIdx], xType);
-          if (bVal !== null && nVal !== null) {
-            pairs.push({ binary: bVal ? 1 : 0, numeric: nVal });
-          }
-        });
-        
-        if (pairs.length >= 2) {
-          n = pairs.length;
-          const group0 = pairs.filter(p => p.binary === 0).map(p => p.numeric);
-          const group1 = pairs.filter(p => p.binary === 1).map(p => p.numeric);
-          if (group0.length > 0 && group1.length > 0) {
-            const n0 = group0.length;
-            const n1 = group1.length;
-            const mean0 = group0.reduce((s, v) => s + v, 0) / n0;
-            const mean1 = group1.reduce((s, v) => s + v, 0) / n1;
-            const allValues = pairs.map(p => p.numeric);
-            const meanAll = allValues.reduce((s, v) => s + v, 0) / n;
-            const variance = allValues.reduce((s, v) => s + (v - meanAll) ** 2, 0) / n;
-            const std = Math.sqrt(variance) || 1;
-            correlation = ((mean1 - mean0) / std) * Math.sqrt((n0 * n1) / (n * n));
-          }
-        }
-      } else if (effectiveMethod === 'phi') {
-        const pairs = [];
-        getSortedIndices(st).forEach(idx => {
-          const row = st.relation.items[idx];
-          const x = row[xIdx];
-          const y = row[yIdx];
-          if (x !== null && y !== null) {
-            pairs.push({ x: x ? 1 : 0, y: y ? 1 : 0 });
-          }
-        });
-        
-        if (pairs.length >= 2) {
-          n = pairs.length;
-          let a = 0, b = 0, c = 0, d = 0;
-          pairs.forEach(p => {
-            if (p.x === 1 && p.y === 1) a++;
-            else if (p.x === 1 && p.y === 0) b++;
-            else if (p.x === 0 && p.y === 1) c++;
-            else d++;
-          });
-          const numerator = (a * d) - (b * c);
-          const denominator = Math.sqrt((a + b) * (c + d) * (a + c) * (b + d));
-          correlation = denominator === 0 ? 0 : numerator / denominator;
-        }
-      } else {
-        const contingency = {};
-        const xCounts = {};
-        const yCounts = {};
-        let total = 0;
-        
-        getSortedIndices(st).forEach(idx => {
-          const row = st.relation.items[idx];
-          const xVal = row[xIdx] !== null ? String(row[xIdx]) : null;
-          const yVal = row[yIdx] !== null ? String(row[yIdx]) : null;
-          if (xVal !== null && yVal !== null) {
-            if (!contingency[xVal]) contingency[xVal] = {};
-            if (!contingency[xVal][yVal]) contingency[xVal][yVal] = 0;
-            contingency[xVal][yVal]++;
-            xCounts[xVal] = (xCounts[xVal] || 0) + 1;
-            yCounts[yVal] = (yCounts[yVal] || 0) + 1;
-            total++;
-          }
-        });
-        
-        if (total >= 2) {
-          n = total;
-          let chiSquared = 0;
-          const xKeys = Object.keys(xCounts);
-          const yKeys = Object.keys(yCounts);
-          xKeys.forEach(xVal => {
-            yKeys.forEach(yVal => {
-              const observed = (contingency[xVal] && contingency[xVal][yVal]) || 0;
-              const expected = (xCounts[xVal] * yCounts[yVal]) / total;
-              if (expected > 0) chiSquared += Math.pow(observed - expected, 2) / expected;
-            });
-          });
-          const k = Math.min(xKeys.length, yKeys.length);
-          correlation = k > 1 ? Math.sqrt(chiSquared / (total * (k - 1))) : 0;
-        }
-      }
-      
-      if (n >= 2) {
-        results.push({
-          xIdx, yIdx,
-          xName: st.columnNames[xIdx],
-          yName: st.columnNames[yIdx],
-          method: methodUsed,
-          correlation: correlation,
-          absCorrelation: Math.abs(correlation),
-          n: n
-        });
-      }
-    }
-  }
-  
-  // Sort by absolute correlation descending
-  results.sort((a, b) => b.absCorrelation - a.absCorrelation);
-  
-  // Render accordion
-  let html = '<div class="correlation-accordion">';
-  results.forEach((r, idx) => {
-    const sign = r.method === 'cramers' ? '' : (r.correlation >= 0 ? '+' : '');
-    const colorClass = r.absCorrelation >= 0.5 ? 'corr-strong' : r.absCorrelation >= 0.3 ? 'corr-moderate' : r.absCorrelation >= 0.1 ? 'corr-weak' : 'corr-none';
-    const methodLabel = r.method === 'pearson' ? 'Pearson' : r.method === 'spearman' ? 'Spearman' : "Cramér's V";
-    
-    html += '<div class="corr-accordion-item">';
-    html += '<div class="corr-accordion-header ' + colorClass + '" data-idx="' + idx + '">';
-    html += '<span class="corr-accordion-title">' + escapeHtml(r.xName) + ' × ' + escapeHtml(r.yName) + '</span>';
-    html += '<span class="corr-accordion-meta">' + methodLabel + ': ' + sign + r.correlation.toFixed(3) + ' (n=' + r.n + ')</span>';
-    html += '<span class="corr-accordion-arrow">▶</span>';
-    html += '</div>';
-    html += '<div class="corr-accordion-content" data-x="' + r.xIdx + '" data-y="' + r.yIdx + '" data-method="' + r.method + '" style="display: none;"></div>';
-    html += '</div>';
-  });
-  html += '</div>';
-  
-  if (results.length === 0) {
-    html = '<p class="text-muted-foreground">No valid column pairs found for correlation analysis.</p>';
-  }
-  
-  if (corrResultEl) {
-    corrResultEl.innerHTML = html;
-    
-    corrResultEl.querySelectorAll('.corr-accordion-header').forEach(header => {
-      header.addEventListener('click', function() {
-        const content = this.nextElementSibling;
-        const arrow = this.querySelector('.corr-accordion-arrow');
-        const isOpen = content.style.display !== 'none';
-        
-        if (isOpen) {
-          content.style.display = 'none';
-          arrow.textContent = '▶';
-        } else {
-          content.style.display = 'block';
-          arrow.textContent = '▼';
-          
-          if (!content.dataset.loaded) {
-            const xIdx = parseInt(content.dataset.x);
-            const yIdx = parseInt(content.dataset.y);
-            const method = content.dataset.method;
-            renderPairDetail(content, xIdx, yIdx, method, st);
-            content.dataset.loaded = 'true';
-          }
-        }
-      });
-    });
-  }
-}
-
-/**
- * Renders detailed analysis for a single column pair inside the all-pairs accordion.
- * Creates a content area and an alternatives toolbar with buttons for switching methods.
- * Delegates actual computation and rendering to `renderPairContent`.
- *
- * @param {HTMLElement} container - The accordion content div to render into.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {string} method - Correlation method to use (e.g., 'pearson', 'spearman').
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderPairDetail(container, xIdx, yIdx, method, st = _deps.state) {
-  const xType = st.columnTypes[xIdx];
-  const yType = st.columnTypes[yIdx];
-  const isNumericX = ['int', 'float'].includes(xType);
-  const isNumericY = ['int', 'float'].includes(yType);
-  const isTemporalX = ['date', 'datetime', 'time'].includes(xType);
-  const isTemporalY = ['date', 'datetime', 'time'].includes(yType);
-  const isBinaryX = xType === 'boolean';
-  const isBinaryY = yType === 'boolean';
-  const bothNumericOrTemporal = (isNumericX || isTemporalX) && (isNumericY || isTemporalY);
-  const bothBinary = isBinaryX && isBinaryY;
-  const oneBinaryOneNumeric = (isBinaryX && (isNumericY || isTemporalY)) || (isBinaryY && (isNumericX || isTemporalX));
-  
-  const contentDiv = document.createElement('div');
-  contentDiv.className = 'pair-detail-content';
-  
-  const altDiv = document.createElement('div');
-  altDiv.className = 'pair-detail-alternatives';
-  
-  let altHtml = '<div class="try-alternatives-row"><span class="try-alt-label">Try alternative:</span>';
-  const alternatives = [];
-  
-  if (bothNumericOrTemporal) {
-    if (method !== 'pearson') alternatives.push({ id: 'pearson', label: 'Pearson' });
-    if (method !== 'spearman') alternatives.push({ id: 'spearman', label: 'Spearman' });
-    if (method !== 'kendall') alternatives.push({ id: 'kendall', label: "Kendall's τ" });
-  }
-  if (bothBinary && method !== 'phi') {
-    alternatives.push({ id: 'phi', label: 'Phi' });
-  }
-  if (oneBinaryOneNumeric && method !== 'pointbiserial') {
-    alternatives.push({ id: 'pointbiserial', label: 'Point-Biserial' });
-  }
-  if (method !== 'cramers') {
-    alternatives.push({ id: 'cramers', label: "Cramér's V" });
-  }
-  
-  alternatives.forEach(alt => {
-    altHtml += '<button class="btn btn-outline btn-sm try-alt-btn" data-method="' + alt.id + '">' + alt.label + '</button>';
-  });
-  altHtml += '</div>';
-  
-  if (alternatives.length > 0) {
-    altDiv.innerHTML = altHtml;
-  }
-  
-  container.innerHTML = '';
-  container.appendChild(contentDiv);
-  container.appendChild(altDiv);
-  
-  renderPairContent(contentDiv, xIdx, yIdx, method, st);
-  
-  altDiv.querySelectorAll('.try-alt-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const newMethod = this.dataset.method;
-      renderPairDetail(container, xIdx, yIdx, newMethod, st);
-    });
-  });
-}
-
-/**
- * Dispatches pair content rendering to the appropriate "*To" method variant.
- * Collects data pairs from the relation items, converts to numeric where needed,
- * and calls renderPearsonCorrelationTo / renderSpearmanCorrelationTo / etc.
- *
- * Contains a local `toNumeric()` helper (duplicated from `calculateCorrelation`).
- *
- * @param {HTMLElement} container - DOM element to render into.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {string} method - Correlation method identifier.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderPairContent(container, xIdx, yIdx, method, st = _deps.state) {
-  const xType = st.columnTypes[xIdx];
-  const yType = st.columnTypes[yIdx];
-  const isBinaryX = xType === 'boolean';
-  const isBinaryY = yType === 'boolean';
-  
-  function toNumeric(val, type) {
-    if (val === null) return null;
-    if (['int', 'float'].includes(type)) return typeof val === 'number' ? val : null;
-    if (['date', 'datetime'].includes(type)) {
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? null : d.getTime();
-    }
-    if (type === 'time') {
-      const parts = String(val).split(':');
-      if (parts.length >= 2) {
-        return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + (parseInt(parts[2]) || 0);
-      }
-      return null;
-    }
-    return null;
-  }
-  
-  if (['pearson', 'spearman', 'kendall'].includes(method)) {
-    const pairs = [];
-    getSortedIndices(st).forEach(idx => {
-      const row = st.relation.items[idx];
-      const x = toNumeric(row[xIdx], xType);
-      const y = toNumeric(row[yIdx], yType);
-      if (x !== null && y !== null) pairs.push({ x, y });
-    });
-    
-    if (pairs.length < 2) {
-      container.innerHTML = '<p class="text-muted-foreground">Not enough data pairs.</p>';
-      return;
-    }
-    
-    if (method === 'pearson') {
-      renderPearsonCorrelationTo(container, pairs, xIdx, yIdx, st);
-    } else if (method === 'spearman') {
-      renderSpearmanCorrelationTo(container, pairs, xIdx, yIdx, st);
-    } else {
-      renderKendallCorrelationTo(container, pairs, xIdx, yIdx, st);
-    }
-  } else if (method === 'pointbiserial') {
-    const pairs = [];
-    const binaryIdx = isBinaryX ? xIdx : yIdx;
-    const numericIdx = isBinaryX ? yIdx : xIdx;
-    const numericType = isBinaryX ? yType : xType;
-    
-    getSortedIndices(st).forEach(idx => {
-      const row = st.relation.items[idx];
-      const bVal = row[binaryIdx];
-      const nVal = toNumeric(row[numericIdx], numericType);
-      if (bVal !== null && nVal !== null) pairs.push({ binary: bVal ? 1 : 0, numeric: nVal });
-    });
-    
-    if (pairs.length < 2) {
-      container.innerHTML = '<p class="text-muted-foreground">Not enough data pairs.</p>';
-      return;
-    }
-    
-    renderPointBiserialCorrelationTo(container, pairs, xIdx, yIdx, binaryIdx, numericIdx, st);
-  } else if (method === 'phi') {
-    const pairs = [];
-    getSortedIndices(st).forEach(idx => {
-      const row = st.relation.items[idx];
-      const x = row[xIdx];
-      const y = row[yIdx];
-      if (x !== null && y !== null) pairs.push({ x: x ? 1 : 0, y: y ? 1 : 0 });
-    });
-    
-    if (pairs.length < 2) {
-      container.innerHTML = '<p class="text-muted-foreground">Not enough data pairs.</p>';
-      return;
-    }
-    
-    renderPhiCorrelationTo(container, pairs, xIdx, yIdx, st);
-  } else {
-    const contingency = {};
-    const xCounts = {};
-    const yCounts = {};
-    let total = 0;
-    
-    getSortedIndices(st).forEach(idx => {
-      const row = st.relation.items[idx];
-      const xVal = row[xIdx] !== null ? String(row[xIdx]) : null;
-      const yVal = row[yIdx] !== null ? String(row[yIdx]) : null;
-      if (xVal !== null && yVal !== null) {
-        if (!contingency[xVal]) contingency[xVal] = {};
-        if (!contingency[xVal][yVal]) contingency[xVal][yVal] = 0;
-        contingency[xVal][yVal]++;
-        xCounts[xVal] = (xCounts[xVal] || 0) + 1;
-        yCounts[yVal] = (yCounts[yVal] || 0) + 1;
-        total++;
-      }
-    });
-    
-    const xKeys = Object.keys(xCounts);
-    const yKeys = Object.keys(yCounts);
-    
-    renderCramersVTo(container, contingency, total, xIdx, yIdx, xKeys.length, yKeys.length, xCounts, yCounts, st);
-  }
-}
-
-/**
- * Computes and renders Pearson correlation into an arbitrary container element
- * (used by the all-pairs accordion). Includes scatter plot with trend line,
- * outlier highlighting, normality panel, and explanatory glossary.
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderPearsonCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
-  const n = pairs.length;
-  const sumX = pairs.reduce((s, p) => s + p.x, 0);
-  const sumY = pairs.reduce((s, p) => s + p.y, 0);
-  const sumXY = pairs.reduce((s, p) => s + p.x * p.y, 0);
-  const sumX2 = pairs.reduce((s, p) => s + p.x * p.x, 0);
-  const sumY2 = pairs.reduce((s, p) => s + p.y * p.y, 0);
-  
-  const numerator = n * sumXY - sumX * sumY;
-  const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-  const r = denominator === 0 ? 0 : numerator / denominator;
-  
-  const xValues = pairs.map(p => p.x);
-  const yValues = pairs.map(p => p.y);
-  const xOutlierBounds = detectOutliers(xValues);
-  const yOutlierBounds = detectOutliers(yValues);
-  
-  const outlierCount = pairs.filter(p => 
-    p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound ||
-    p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound
-  ).length;
-  
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-  const slope = numerator / (n * sumX2 - sumX * sumX || 1);
-  const intercept = meanY - slope * meanX;
-  
-  const residuals = pairs.map(p => p.y - (slope * p.x + intercept));
-  const ssRes = residuals.reduce((s, r) => s + r * r, 0);
-  const ssTot = pairs.reduce((s, p) => s + (p.y - meanY) ** 2, 0);
-  const rSquared = ssTot === 0 ? 0 : 1 - ssRes / ssTot;
-  
-  const absR = Math.abs(r);
-  let strength = t('relation.analysis.no_correlation');
-  if (absR >= 0.9) strength = t('relation.analysis.very_strong');
-  else if (absR >= 0.7) strength = t('relation.analysis.strong');
-  else if (absR >= 0.5) strength = t('relation.analysis.moderate');
-  else if (absR >= 0.3) strength = t('relation.analysis.weak');
-  else if (absR >= 0.1) strength = t('relation.analysis.very_weak');
-  
-  const colorClass = r > 0.1 ? 'correlation-positive' : r < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Pearson Correlation (r)</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + r.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (r > 0 ? 'positive' : r < 0 ? 'negative' : '') + ' correlation</div>';
-  html += '<div class="correlation-label">n = ' + n + ' ' + t('relation.analysis.pairs') + ' | R² = ' + (rSquared * 100).toFixed(1) + '%</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>' + t('relation.analysis.glossary_r') + '</dt><dd>' + t('relation.analysis.glossary_r_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_r2') + '</dt><dd>' + t('relation.analysis.glossary_r2_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_n') + '</dt><dd>' + t('relation.analysis.glossary_n_desc') + '</dd>';
-  html += '</dl></details></div>';
-  
-  if (n < 30) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_kendall') + '</div>';
-  }
-  if (outlierCount > 0) {
-    html += '<div class="correlation-warning">' + tf('relation.analysis.warn_outliers_spearman_short', {count: outlierCount}) + '</div>';
-  }
-  if (rSquared < 0.5 && absR > 0.3) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_low_r2_short') + '</div>';
-  }
-  
-  html += renderNormalityPanel(xValues, yValues, st.columnNames[xIdx], st.columnNames[yIdx]);
-  
-  const width = 350, height = 250, padding = 35;
-  const xMin = Math.min(...xValues), xMax = Math.max(...xValues);
-  const yMin = Math.min(...yValues), yMax = Math.max(...yValues);
-  const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
-  const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
-  html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
-  html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="10">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
-  html += '<text x="12" y="' + (height/2) + '" text-anchor="middle" font-size="10" transform="rotate(-90 12 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
-  pairs.forEach(p => {
-    const isOutlier = p.x < xOutlierBounds.lowerBound || p.x > xOutlierBounds.upperBound || p.y < yOutlierBounds.lowerBound || p.y > yOutlierBounds.upperBound;
-    html += '<circle cx="' + xScale(p.x) + '" cy="' + yScale(p.y) + '" r="' + (isOutlier ? 5 : 3) + '" fill="' + (isOutlier ? '#ef4444' : '#3b82f6') + '" opacity="0.6"/>';
-  });
-  
-  const lineY1 = slope * xMin + intercept, lineY2 = slope * xMax + intercept;
-  html += '<line x1="' + xScale(xMin) + '" y1="' + yScale(lineY1) + '" x2="' + xScale(xMax) + '" y2="' + yScale(lineY2) + '" stroke="#10b981" stroke-width="2" stroke-dasharray="5,5"/>';
-  html += '</svg></div>';
-  
-  container.innerHTML = html;
-}
-
-/**
- * Computes and renders Spearman rank correlation into an arbitrary container element
- * (all-pairs accordion variant). Contains a local `rank()` helper (duplicate of `corrHelperRank`).
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderSpearmanCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
-  const n = pairs.length;
-  
-  function rank(arr) {
-    const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
-    const ranks = new Array(arr.length);
-    let i = 0;
-    while (i < sorted.length) {
-      let j = i;
-      while (j < sorted.length && sorted[j].v === sorted[i].v) j++;
-      const avgRank = (i + 1 + j) / 2;
-      for (let k = i; k < j; k++) ranks[sorted[k].i] = avgRank;
-      i = j;
-    }
-    return ranks;
-  }
-  
-  const xRanks = rank(pairs.map(p => p.x));
-  const yRanks = rank(pairs.map(p => p.y));
-  
-  const sumRx = xRanks.reduce((s, r) => s + r, 0);
-  const sumRy = yRanks.reduce((s, r) => s + r, 0);
-  const sumRxRy = xRanks.reduce((s, r, i) => s + r * yRanks[i], 0);
-  const sumRx2 = xRanks.reduce((s, r) => s + r * r, 0);
-  const sumRy2 = yRanks.reduce((s, r) => s + r * r, 0);
-  
-  const numerator = n * sumRxRy - sumRx * sumRy;
-  const denominator = Math.sqrt((n * sumRx2 - sumRx * sumRx) * (n * sumRy2 - sumRy * sumRy));
-  const rho = denominator === 0 ? 0 : numerator / denominator;
-  
-  const absRho = Math.abs(rho);
-  let strength = t('relation.analysis.no_correlation');
-  if (absRho >= 0.9) strength = t('relation.analysis.very_strong');
-  else if (absRho >= 0.7) strength = t('relation.analysis.strong');
-  else if (absRho >= 0.5) strength = t('relation.analysis.moderate');
-  else if (absRho >= 0.3) strength = t('relation.analysis.weak');
-  else if (absRho >= 0.1) strength = t('relation.analysis.very_weak');
-  
-  const colorClass = rho > 0.1 ? 'correlation-positive' : rho < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Spearman Correlation (ρ)</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + rho.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (rho > 0 ? 'positive' : rho < 0 ? 'negative' : '') + ' monotonic correlation</div>';
-  html += '<div class="correlation-label">n = ' + n + ' pairs</div>';
-  html += '<div class="correlation-note">Spearman measures monotonic relationship. Robust to outliers.</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>ρ (Spearman\'s rho)</dt><dd>Measures monotonic relationship (both variables move in the same direction, not necessarily at a constant rate). Based on ranks, not actual values. Ranges from -1 to +1.</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_monotonic') + '</dt><dd>' + t('relation.analysis.glossary_monotonic_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_robust') + '</dt><dd>' + t('relation.analysis.glossary_robust_desc') + '</dd>';
-  html += '</dl></details></div>';
-  
-  if (n < 30) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_tau_short') + '</div>';
-  }
-  
-  const width = 350, height = 250, padding = 35;
-  const xMin = Math.min(...pairs.map(p => p.x)), xMax = Math.max(...pairs.map(p => p.x));
-  const yMin = Math.min(...pairs.map(p => p.y)), yMax = Math.max(...pairs.map(p => p.y));
-  const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
-  const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
-  html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
-  html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="10">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
-  html += '<text x="12" y="' + (height/2) + '" text-anchor="middle" font-size="10" transform="rotate(-90 12 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
-  pairs.forEach(p => {
-    html += '<circle cx="' + xScale(p.x) + '" cy="' + yScale(p.y) + '" r="3" fill="#10b981" opacity="0.6"/>';
-  });
-  html += '</svg></div>';
-  
-  container.innerHTML = html;
-}
-
-/**
- * Computes and renders Kendall's Tau into an arbitrary container element
- * (all-pairs accordion variant). O(n²) concordant/discordant pair counting.
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Array<{x: number, y: number}>} pairs - Valid numeric pairs.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderKendallCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
-  const n = pairs.length;
-  let concordant = 0, discordant = 0;
-  
-  for (let i = 0; i < n - 1; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const product = (pairs[j].x - pairs[i].x) * (pairs[j].y - pairs[i].y);
-      if (product > 0) concordant++;
-      else if (product < 0) discordant++;
-    }
-  }
-  
-  const totalPairs = (n * (n - 1)) / 2;
-  const tau = totalPairs > 0 ? (concordant - discordant) / totalPairs : 0;
-  
-  const absTau = Math.abs(tau);
-  let strength = t('relation.analysis.no_correlation');
-  if (absTau >= 0.9) strength = t('relation.analysis.very_strong');
-  else if (absTau >= 0.7) strength = t('relation.analysis.strong');
-  else if (absTau >= 0.5) strength = t('relation.analysis.moderate');
-  else if (absTau >= 0.3) strength = t('relation.analysis.weak');
-  else if (absTau >= 0.1) strength = t('relation.analysis.very_weak');
-  
-  const colorClass = tau > 0.1 ? 'correlation-positive' : tau < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Kendall\'s Tau (τ)</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + tau.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' ' + (tau > 0 ? 'positive' : tau < 0 ? 'negative' : '') + ' correlation</div>';
-  html += '<div class="correlation-label">n = ' + n + ' | Concordant: ' + concordant + ' | Discordant: ' + discordant + '</div>';
-  html += '<div class="correlation-note">Kendall\'s Tau is recommended for small samples and ordinal data.</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>' + t('relation.analysis.glossary_tau') + '</dt><dd>' + t('relation.analysis.glossary_tau_desc') + '</dd>';
-  html += '<dt>Concordant pairs</dt><dd>Two observations where if one has a higher X, it also has a higher Y (or both lower). They "agree" on the direction.</dd>';
-  html += '<dt>Discordant pairs</dt><dd>Two observations where one has higher X but lower Y (or vice versa). They "disagree" on the direction.</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_formula') + '</dt><dd>' + t('relation.analysis.glossary_tau_formula') + '</dd>';
-  html += '</dl></details></div>';
-  
-  if (n >= 30) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_large_sample_short') + '</div>';
-  }
-  
-  const width = 350, height = 250, padding = 35;
-  const xMin = Math.min(...pairs.map(p => p.x)), xMax = Math.max(...pairs.map(p => p.x));
-  const yMin = Math.min(...pairs.map(p => p.y)), yMax = Math.max(...pairs.map(p => p.y));
-  const xScale = (v) => padding + ((v - xMin) / (xMax - xMin || 1)) * (width - 2 * padding);
-  const yScale = (v) => height - padding - ((v - yMin) / (yMax - yMin || 1)) * (height - 2 * padding);
-  
-  html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
-  html += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="#ccc"/>';
-  html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="10">' + escapeHtml(st.columnNames[xIdx]) + '</text>';
-  html += '<text x="12" y="' + (height/2) + '" text-anchor="middle" font-size="10" transform="rotate(-90 12 ' + (height/2) + ')">' + escapeHtml(st.columnNames[yIdx]) + '</text>';
-  
-  pairs.forEach(p => {
-    html += '<circle cx="' + xScale(p.x) + '" cy="' + yScale(p.y) + '" r="3" fill="#8b5cf6" opacity="0.6"/>';
-  });
-  html += '</svg></div>';
-  
-  container.innerHTML = html;
-}
-
-/**
- * Computes and renders Point-Biserial correlation into an arbitrary container element
- * (all-pairs accordion variant). Shows dual-row dot plot with group means.
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Array<{binary: number, numeric: number}>} pairs - Binary + continuous pairs.
- * @param {number} xIdx - Original X column index.
- * @param {number} yIdx - Original Y column index.
- * @param {number} binaryIdx - Column index of the binary variable.
- * @param {number} numericIdx - Column index of the continuous variable.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderPointBiserialCorrelationTo(container, pairs, xIdx, yIdx, binaryIdx, numericIdx, st = _deps.state) {
-  const n = pairs.length;
-  const group0 = pairs.filter(p => p.binary === 0).map(p => p.numeric);
-  const group1 = pairs.filter(p => p.binary === 1).map(p => p.numeric);
-  
-  if (group0.length === 0 || group1.length === 0) {
-    container.innerHTML = '<p class="text-muted-foreground">Both groups need at least one observation</p>';
-    return;
-  }
-  
-  const n0 = group0.length, n1 = group1.length;
-  const mean0 = group0.reduce((s, v) => s + v, 0) / n0;
-  const mean1 = group1.reduce((s, v) => s + v, 0) / n1;
-  const allValues = pairs.map(p => p.numeric);
-  const meanAll = allValues.reduce((s, v) => s + v, 0) / n;
-  const variance = allValues.reduce((s, v) => s + (v - meanAll) ** 2, 0) / n;
-  const std = Math.sqrt(variance) || 1;
-  
-  const rpb = ((mean1 - mean0) / std) * Math.sqrt((n0 * n1) / (n * n));
-  
-  const absRpb = Math.abs(rpb);
-  let strength = t('relation.analysis.no_correlation');
-  if (absRpb >= 0.9) strength = t('relation.analysis.very_strong');
-  else if (absRpb >= 0.7) strength = t('relation.analysis.strong');
-  else if (absRpb >= 0.5) strength = t('relation.analysis.moderate');
-  else if (absRpb >= 0.3) strength = t('relation.analysis.weak');
-  else if (absRpb >= 0.1) strength = t('relation.analysis.very_weak');
-  
-  const colorClass = rpb > 0.1 ? 'correlation-positive' : rpb < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Point-Biserial (r<sub>pb</sub>)</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + rpb.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' correlation</div>';
-  html += '<div class="correlation-label">n = ' + n + ' | Group 0: ' + n0 + ' (μ=' + mean0.toFixed(2) + ') | Group 1: ' + n1 + ' (μ=' + mean1.toFixed(2) + ')</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>' + t('relation.analysis.glossary_rpb') + '</dt><dd>' + t('relation.analysis.glossary_rpb_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_mean') + '</dt><dd>' + t('relation.analysis.glossary_mean_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_groups') + '</dt><dd>' + t('relation.analysis.glossary_groups_desc') + '</dd>';
-  html += '</dl></details></div>';
-  
-  if (n < 30) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_power') + '</div>';
-  }
-  if (Math.min(n0, n1) < 5) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_unbalanced_short') + '</div>';
-  }
-  
-  const width = 350, height = 150, padding = 50;
-  const allMin = Math.min(...allValues), allMax = Math.max(...allValues);
-  const scale = (v) => padding + ((v - allMin) / (allMax - allMin || 1)) * (width - 2 * padding);
-  
-  html += '<svg class="correlation-scatter" viewBox="0 0 ' + width + ' ' + height + '">';
-  html += '<line x1="' + padding + '" y1="' + (height - 20) + '" x2="' + (width - padding) + '" y2="' + (height - 20) + '" stroke="#ccc"/>';
-  group0.forEach(v => { html += '<circle cx="' + scale(v) + '" cy="40" r="4" fill="#f59e0b" opacity="0.6"/>'; });
-  html += '<line x1="' + scale(mean0) + '" y1="30" x2="' + scale(mean0) + '" y2="50" stroke="#f59e0b" stroke-width="3"/>';
-  html += '<text x="20" y="45" font-size="10">0</text>';
-  group1.forEach(v => { html += '<circle cx="' + scale(v) + '" cy="80" r="4" fill="#06b6d4" opacity="0.6"/>'; });
-  html += '<line x1="' + scale(mean1) + '" y1="70" x2="' + scale(mean1) + '" y2="90" stroke="#06b6d4" stroke-width="3"/>';
-  html += '<text x="20" y="85" font-size="10">1</text>';
-  html += '<text x="' + (width/2) + '" y="' + (height - 5) + '" text-anchor="middle" font-size="10">' + escapeHtml(st.columnNames[numericIdx]) + '</text>';
-  html += '</svg></div>';
-  
-  container.innerHTML = html;
-}
-
-/**
- * Computes and renders the Phi coefficient into an arbitrary container element
- * (all-pairs accordion variant). Shows 2×2 contingency table and glossary.
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Array<{x: number, y: number}>} pairs - Binary (0/1) pairs.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderPhiCorrelationTo(container, pairs, xIdx, yIdx, st = _deps.state) {
-  const n = pairs.length;
-  let a = 0, b = 0, c = 0, d = 0;
-  pairs.forEach(p => {
-    if (p.x === 1 && p.y === 1) a++;
-    else if (p.x === 1 && p.y === 0) b++;
-    else if (p.x === 0 && p.y === 1) c++;
-    else d++;
-  });
-  
-  const numerator = (a * d) - (b * c);
-  const denominator = Math.sqrt((a + b) * (c + d) * (a + c) * (b + d));
-  const phi = denominator === 0 ? 0 : numerator / denominator;
-  
-  const absPhi = Math.abs(phi);
-  let strength = t('relation.analysis.no_association');
-  if (absPhi >= 0.5) strength = t('relation.analysis.strong');
-  else if (absPhi >= 0.3) strength = t('relation.analysis.moderate');
-  else if (absPhi >= 0.1) strength = t('relation.analysis.weak');
-  
-  const colorClass = phi > 0.1 ? 'correlation-positive' : phi < -0.1 ? 'correlation-negative' : 'correlation-neutral';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Phi Coefficient (φ)</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + phi.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' association</div>';
-  html += '<div class="correlation-label">n = ' + n + '</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>' + t('relation.analysis.glossary_phi') + '</dt><dd>' + t('relation.analysis.glossary_phi_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_contingency') + '</dt><dd>' + t('relation.analysis.glossary_contingency_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_formula') + '</dt><dd>' + t('relation.analysis.glossary_phi_formula') + '</dd>';
-  html += '</dl></details></div>';
-  
-  if (n < 30) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_small_sample_short') + '</div>';
-  }
-  if (Math.min(a, b, c, d) < 5) {
-    html += '<div class="correlation-warning">' + t('relation.analysis.warn_fisher_short') + '</div>';
-  }
-  
-  html += '<table class="phi-table">';
-  html += '<tr><th></th><th>' + escapeHtml(st.columnNames[yIdx]) + '=1</th><th>' + escapeHtml(st.columnNames[yIdx]) + '=0</th><th>' + t('relation.pivot.total') + '</th></tr>';
-  html += '<tr><th>' + escapeHtml(st.columnNames[xIdx]) + '=1</th><td>' + a + '</td><td>' + b + '</td><td>' + (a+b) + '</td></tr>';
-  html += '<tr><th>' + escapeHtml(st.columnNames[xIdx]) + '=0</th><td>' + c + '</td><td>' + d + '</td><td>' + (c+d) + '</td></tr>';
-  html += '<tr><th>' + t('relation.pivot.total') + '</th><td>' + (a+c) + '</td><td>' + (b+d) + '</td><td>' + n + '</td></tr>';
-  html += '</table></div>';
-  
-  container.innerHTML = html;
-}
-
-/**
- * Computes and renders Cramér's V into an arbitrary container element
- * (all-pairs accordion variant). Computes chi-squared from the contingency table,
- * then V = √(χ² / (n × (min(r,c) - 1))). Includes glossary and bar chart.
- *
- * @param {HTMLElement} container - Target DOM element.
- * @param {Object} contingency - Nested object of observed counts {xVal: {yVal: count}}.
- * @param {number} total - Total observation count.
- * @param {number} xIdx - X column index.
- * @param {number} yIdx - Y column index.
- * @param {number} xCategories - Number of unique X categories.
- * @param {number} yCategories - Number of unique Y categories.
- * @param {Object} xCounts - Marginal counts for X categories.
- * @param {Object} yCounts - Marginal counts for Y categories.
- * @param {Object} [st=_deps.state] - Relation state.
- */
-function renderCramersVTo(container, contingency, total, xIdx, yIdx, xCategories, yCategories, xCounts, yCounts, st = _deps.state) {
-  const xKeys = Object.keys(xCounts);
-  const yKeys = Object.keys(yCounts);
-  
-  let chiSquared = 0;
-  xKeys.forEach(xVal => {
-    yKeys.forEach(yVal => {
-      const observed = (contingency[xVal] && contingency[xVal][yVal]) || 0;
-      const expected = (xCounts[xVal] * yCounts[yVal]) / total;
-      if (expected > 0) {
-        chiSquared += ((observed - expected) ** 2) / expected;
-      }
-    });
-  });
-  
-  const minDim = Math.min(xCategories, yCategories) - 1;
-  const v = minDim > 0 ? Math.sqrt(chiSquared / (total * minDim)) : 0;
-  
-  let strength = t('relation.analysis.no_association');
-  if (v >= 0.5) strength = t('relation.analysis.strong');
-  else if (v >= 0.3) strength = t('relation.analysis.moderate');
-  else if (v >= 0.1) strength = t('relation.analysis.weak');
-  
-  const colorClass = v >= 0.3 ? 'correlation-positive' : v >= 0.1 ? 'correlation-neutral' : '';
-  
-  let html = '<div class="correlation-chart">';
-  html += '<div class="correlation-label">Cramér\'s V</div>';
-  html += '<div class="correlation-value ' + colorClass + '">' + v.toFixed(4) + '</div>';
-  html += '<div class="correlation-label">' + strength + ' association</div>';
-  html += '<div class="correlation-label">n = ' + total + ' | ' + xCategories + ' × ' + yCategories + ' categories | χ² = ' + chiSquared.toFixed(2) + '</div>';
-  
-  html += '<div class="stat-explanations">';
-  html += '<details><summary>' + t('relation.stats.what_do_values_mean') + '</summary>';
-  html += '<dl class="stat-definitions">';
-  html += '<dt>' + t('relation.analysis.glossary_cramers_v') + '</dt><dd>' + t('relation.analysis.glossary_cramers_v_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_chi2') + '</dt><dd>' + t('relation.analysis.glossary_chi2_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_categories') + '</dt><dd>' + t('relation.analysis.glossary_categories_desc') + '</dd>';
-  html += '<dt>' + t('relation.analysis.glossary_formula') + '</dt><dd>' + t('relation.analysis.glossary_cramers_formula') + '</dd>';
-  html += '</dl></details></div>';
-  
-  const width = 300, barHeight = 30;
-  html += '<svg viewBox="0 0 ' + width + ' ' + (barHeight + 20) + '" style="width: 300px; height: 50px;">';
-  html += '<rect x="0" y="0" width="' + width + '" height="' + barHeight + '" fill="#e5e7eb" rx="4"/>';
-  html += '<rect x="0" y="0" width="' + (v * width) + '" height="' + barHeight + '" fill="#10b981" rx="4"/>';
-  html += '<text x="10" y="' + (barHeight + 15) + '" font-size="11" fill="#666">0</text>';
-  html += '<text x="' + (width - 10) + '" y="' + (barHeight + 15) + '" font-size="11" fill="#666" text-anchor="end">1</text>';
-  html += '</svg></div>';
-  
-  container.innerHTML = html;
 }

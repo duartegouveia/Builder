@@ -1,3 +1,4 @@
+import { analysisColumns, completeCases, constant, sampleText } from './analysis-columns.js';
 /**
  * @module core/math-analysis
  * @description Multivariate statistical analysis module providing PCA, Factor Analysis,
@@ -5,7 +6,7 @@
  * (matrix determinant, inverse, multiplication, trace, addition).
  *
  * Uses a dependency injection pattern via `_deps` for accessing shared utilities
- * (`getSortedIndices`, `matrixToNumeric`, `t`, `escapeHtml`, `getUiState`, `state`).
+ * (`getSortedIndices`, `t`, `escapeHtml`, `getUiState`, `state`).
  *
  * Numerical concerns:
  * - Power iteration for eigenvalue decomposition may not converge for ill-conditioned matrices
@@ -26,7 +27,6 @@ let _deps = {};
  * Must be called before any analysis functions are invoked.
  * @param {Object} deps - Dependencies object containing:
  *   - `getSortedIndices(st)`: returns sorted row indices
- *   - `matrixToNumeric(value, type)`: converts cell value to a number or null
  *   - `t(key)`: translation function
  *   - `escapeHtml(str)`: HTML escaping utility
  *   - `getUiState(st)`: returns UI state object for storing analysis results
@@ -54,10 +54,6 @@ export function setMathAnalysisDeps(deps) {
  * — this is intentional fallback behavior but undocumented.
  */
 export function mvGetNumericData(st) {
-  const numericTypes = ['int', 'float', 'date', 'datetime', 'time'];
-  const colNames = st.columnNames || Object.keys(st.relation.columns);
-  const colTypes = st.columnTypes || Object.values(st.relation.columns);
-
   const container = st.container || document.querySelector('.relation-container');
   const mvView = container ? container.querySelector('.view-analysis .analysis-multivariate') : null;
   const selectedIdxs = new Set();
@@ -66,21 +62,17 @@ export function mvGetNumericData(st) {
     cbs.forEach(cb => selectedIdxs.add(parseInt(cb.dataset.colIdx)));
   }
 
-  const numCols = [];
-  for (let i = 0; i < colNames.length; i++) {
-    if (numericTypes.includes(colTypes[i])) {
-      if (selectedIdxs.size === 0 || selectedIdxs.has(i)) {
-        numCols.push({ idx: i, name: colNames[i], type: colTypes[i] });
-      }
-    }
-  }
-  const indices = _deps.getSortedIndices(st);
-  const rows = [];
-  indices.forEach(i => {
-    const row = numCols.map(c => _deps.matrixToNumeric(st.relation.items[i][c.idx], c.type));
-    if (row.every(v => v !== null)) rows.push(row);
-  });
-  return { numCols, rows };
+  const hasChoices = mvView?.querySelector('.mv-col-cb');
+  const numCols = analysisColumns(st, _deps).filter(c => c.quantitative && (!hasChoices || selectedIdxs.has(c.idx)));
+  return { numCols, ...completeCases(_deps.getSortedIndices(st), numCols) };
+}
+
+function checkSample(resultEl, rows, sample, columns, requirement) {
+  const issue = columns < 2 ? requirement : rows.length < 2 ? 'relation.analysis.not_enough_data' :
+    rows[0].some((_, j) => constant(rows.map(row => row[j]))) ? 'relation.analysis.no_variation' : null;
+  if (!issue) return true;
+  resultEl.textContent = _deps.t(issue) + ' · ' + sampleText(sample, _deps.t);
+  return false;
 }
 
 /**
@@ -327,6 +319,7 @@ export function runMultivariate(st = _deps.state) {
   const componentsInput = mvView.querySelector('.multivariate-components');
   const nComponents = componentsInput ? parseInt(componentsInput.value) || 2 : 2;
 
+  _deps.getUiState(st).analysisResult = null;
   if (method === 'pca') runPCA(st, resultEl, nComponents);
   else if (method === 'factor') runFactorAnalysis(st, resultEl, nComponents);
   else if (method === 'canonical') runCanonicalCorrelation(st, resultEl, mvView);
@@ -357,9 +350,8 @@ export function runMultivariate(st = _deps.state) {
  *   very small screens or with many variables.
  */
 export function runPCA(st, resultEl, nComponents) {
-  const { numCols, rows } = mvGetNumericData(st);
-  if (numCols.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 numeric columns.</p>'; return; }
-  if (rows.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 complete rows.</p>'; return; }
+  const { numCols, rows, sample } = mvGetNumericData(st);
+  if (!checkSample(resultEl, rows, sample, numCols.length, 'relation.analysis.mv_min')) return;
   const p = numCols.length;
   const nComp = Math.min(nComponents, p);
   const { standardized } = mvStandardize(rows, p);
@@ -396,7 +388,7 @@ export function runPCA(st, resultEl, nComponents) {
   for (let i = 0; i < nComp; i++) html += '<th>PC' + (i + 1) + '</th>';
   html += '</tr></thead><tbody>';
   for (let j = 0; j < p; j++) {
-    html += '<tr><td style="text-align:left;font-weight:600;">' + _deps.escapeHtml(numCols[j].name) + '</td>';
+    html += '<tr><td style="text-align:left;font-weight:600;">' + _deps.escapeHtml(numCols[j].label) + '</td>';
     for (let i = 0; i < nComp; i++) {
       const val = eigenvectors[i][j];
       const absVal = Math.abs(val);
@@ -434,8 +426,8 @@ export function runPCA(st, resultEl, nComponents) {
     html += '</svg></div>';
   }
 
-  resultEl.innerHTML = html;
-  _deps.getUiState(st).analysisResult = { type: 'pca', eigenvalues, eigenvectors, columns: numCols.map(c => c.name) };
+  resultEl.innerHTML = `<p>${sampleText(sample, _deps.t)}</p>` + html;
+  _deps.getUiState(st).analysisResult = { ...sample, type: 'pca', eigenvalues, eigenvectors, columns: numCols.map(c => c.name) };
 }
 
 /**
@@ -464,9 +456,8 @@ export function runPCA(st, resultEl, nComponents) {
  *   too strict or too lenient depending on the scale of the data.
  */
 export function runFactorAnalysis(st, resultEl, nFactors) {
-  const { numCols, rows } = mvGetNumericData(st);
-  if (numCols.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 numeric columns.</p>'; return; }
-  if (rows.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 complete rows.</p>'; return; }
+  const { numCols, rows, sample } = mvGetNumericData(st);
+  if (!checkSample(resultEl, rows, sample, numCols.length, 'relation.analysis.mv_min')) return;
   const p = numCols.length;
   const nF = Math.min(nFactors, p);
   const { standardized } = mvStandardize(rows, p);
@@ -502,7 +493,7 @@ export function runFactorAnalysis(st, resultEl, nFactors) {
   for (let f = 0; f < nF; f++) html += '<th>' + _deps.t('relation.analysis.factor_label') + ' ' + (f + 1) + '</th>';
   html += '<th>' + _deps.t('relation.analysis.communality') + '</th></tr></thead><tbody>';
   for (let j = 0; j < p; j++) {
-    html += '<tr><td style="text-align:left;font-weight:600;">' + _deps.escapeHtml(numCols[j].name) + '</td>';
+    html += '<tr><td style="text-align:left;font-weight:600;">' + _deps.escapeHtml(numCols[j].label) + '</td>';
     for (let f = 0; f < nF; f++) {
       const val = loadings[f][j];
       const absVal = Math.abs(val);
@@ -520,8 +511,8 @@ export function runFactorAnalysis(st, resultEl, nFactors) {
   }
   html += '</tbody></table></div>';
 
-  resultEl.innerHTML = html;
-  _deps.getUiState(st).analysisResult = { type: 'factor', loadings, communalities, eigenvalues: eigenvalues.slice(0, nF), columns: numCols.map(c => c.name) };
+  resultEl.innerHTML = `<p>${sampleText(sample, _deps.t)}</p>` + html;
+  _deps.getUiState(st).analysisResult = { ...sample, type: 'factor', loadings, communalities, eigenvalues: eigenvalues.slice(0, nF), columns: numCols.map(c => c.name) };
 }
 
 /**
@@ -553,25 +544,20 @@ export function runFactorAnalysis(st, resultEl, nFactors) {
 export function runCanonicalCorrelation(st, resultEl, mvView) {
   const xSelect = mvView.querySelector('.canonical-x-select');
   const ySelect = mvView.querySelector('.canonical-y-select');
-  if (!xSelect || !ySelect) { resultEl.innerHTML = '<p class="text-muted-foreground">Please select columns for X and Y sets.</p>'; return; }
+  if (!xSelect || !ySelect) { resultEl.textContent = _deps.t('relation.analysis.canonical_min'); return; }
   const xIndices = Array.from(xSelect.selectedOptions).map(o => parseInt(o.value));
   const yIndices = Array.from(ySelect.selectedOptions).map(o => parseInt(o.value));
-  if (xIndices.length === 0 || yIndices.length === 0) { resultEl.innerHTML = '<p class="text-muted-foreground">Please select at least one column in each set.</p>'; return; }
+  if (xIndices.length === 0 || yIndices.length === 0) { resultEl.textContent = _deps.t('relation.analysis.canonical_min'); return; }
   const overlap = xIndices.filter(v => yIndices.includes(v));
-  if (overlap.length > 0) { resultEl.innerHTML = '<p class="text-muted-foreground">X and Y sets must not share columns.</p>'; return; }
+  if (overlap.length > 0) { resultEl.textContent = _deps.t('relation.analysis.canonical_min'); return; }
 
-  const colNames = st.columnNames || Object.keys(st.relation.columns);
-  const colTypes = st.columnTypes || Object.values(st.relation.columns);
-  const indices = _deps.getSortedIndices(st);
+  const cols = analysisColumns(st, _deps);
   const allIndices = [...xIndices, ...yIndices];
-  const allTypes = allIndices.map(i => colTypes[i]);
-  const validRows = [];
-  indices.forEach(idx => {
-    const row = st.relation.items[idx];
-    const vals = allIndices.map((ci, k) => _deps.matrixToNumeric(row[ci], allTypes[k]));
-    if (vals.every(v => v !== null)) validRows.push(vals);
-  });
-  if (validRows.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Not enough complete rows.</p>'; return; }
+  const selected = allIndices.map(i => cols.find(c => c.idx === i && c.quantitative));
+  if (selected.some(c => !c)) { resultEl.textContent = _deps.t('relation.analysis.canonical_min'); return; }
+  const colNames = Object.fromEntries(selected.map(c => [c.idx, c.label]));
+  const { rows: validRows, sample } = completeCases(_deps.getSortedIndices(st), selected);
+  if (!checkSample(resultEl, validRows, sample, selected.length, 'relation.analysis.canonical_min')) return;
 
   const px = xIndices.length, py = yIndices.length;
   const p = px + py;
@@ -595,7 +581,7 @@ export function runCanonicalCorrelation(st, resultEl, mvView) {
 
   const RxxInv = mvMatInverse(Rxx);
   const RyyInv = mvMatInverse(Ryy);
-  if (!RxxInv || !RyyInv) { resultEl.innerHTML = '<p class="text-muted-foreground">' + _deps.t('relation.analysis.singular_matrix') + '</p>'; return; }
+  if (!RxxInv || !RyyInv) { resultEl.innerHTML = '<p class="text-muted-foreground">' + _deps.t('relation.analysis.singular_matrix') + ' · ' + sampleText(sample, _deps.t) + '</p>'; return; }
 
   const M = mvMatMul(mvMatMul(RxxInv, Rxy), mvMatMul(RyyInv, Ryx));
   const { eigenvalues } = mvPowerIteration(M, px, 300);
@@ -625,8 +611,8 @@ export function runCanonicalCorrelation(st, resultEl, mvView) {
   });
   html += '</tbody></table></div>';
 
-  resultEl.innerHTML = html;
-  _deps.getUiState(st).analysisResult = { type: 'canonical', canonCorrs, xCols: xIndices.map(i => colNames[i]), yCols: yIndices.map(i => colNames[i]) };
+  resultEl.innerHTML = `<p>${sampleText(sample, _deps.t)}</p>` + html;
+  _deps.getUiState(st).analysisResult = { ...sample, type: 'canonical', canonCorrs, xCols: xIndices.map(i => colNames[i]), yCols: yIndices.map(i => colNames[i]) };
 }
 
 /**
@@ -643,47 +629,36 @@ export function runCanonicalCorrelation(st, resultEl, mvView) {
  * @param {HTMLElement} mvView - Multivariate analysis view container
  *
  * Numerical concerns:
- * - Only uses 'int' and 'float' types (excludes 'date', 'datetime', 'time' unlike
- *   `mvGetNumericData`). This inconsistency may confuse users.
  * - Wilks' Lambda is computed as detW/detT where T=W+B. If detT is 0, lambda is set to 0,
  *   which may be misleading (it should indicate a degenerate case).
  * - Pillai's Trace requires W to be invertible. If W is singular (e.g., fewer observations
  *   than variables in any group), `mvMatInverse` returns null and Pillai's Trace is 0.
  * - No F-statistic or p-value approximation is computed, limiting inferential utility.
  *   Consider adding Rao's F approximation for Wilks' Lambda in the future.
- * - Rows with null grouping values are silently excluded.
  *
  * Possible bug: If a group has only 1 observation, it contributes 0 to the within-group
  * scatter matrix W, which may make W singular. No warning is shown for small groups.
  */
 export function runMANOVA(st, resultEl, mvView) {
   const groupSelect = mvView.querySelector('.manova-group-select');
-  if (!groupSelect) { resultEl.innerHTML = '<p class="text-muted-foreground">Please configure a grouping column.</p>'; return; }
+  if (!groupSelect) { resultEl.textContent = _deps.t('relation.analysis.manova_min'); return; }
   const groupIdx = parseInt(groupSelect.value);
-  const colNames = st.columnNames || Object.keys(st.relation.columns);
-  const colTypes = st.columnTypes || Object.values(st.relation.columns);
-
-  const numericTypes = ['int', 'float'];
-  const numCols = [];
-  for (let i = 0; i < colNames.length; i++) {
-    if (numericTypes.includes(colTypes[i]) && i !== groupIdx) numCols.push({ idx: i, name: colNames[i], type: colTypes[i] });
-  }
-  if (numCols.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 numeric columns for MANOVA.</p>'; return; }
-
-  const indices = _deps.getSortedIndices(st);
-  const groups = {};
-  indices.forEach(i => {
-    const row = st.relation.items[i];
-    const g = row[groupIdx] !== null ? String(row[groupIdx]) : null;
-    if (!g) return;
-    const vals = numCols.map(c => _deps.matrixToNumeric(row[c.idx], c.type));
-    if (vals.some(v => v === null)) return;
-    if (!groups[g]) groups[g] = [];
-    groups[g].push(vals);
-  });
-
+  const cols = analysisColumns(st, _deps);
+  const group = cols.find(c => c.idx === groupIdx && c.effectiveType === 'categorical');
+  if (!group) { resultEl.textContent = _deps.t('relation.analysis.manova_min'); return; }
+  const choices = mvView.querySelector('.mv-col-cb');
+  const selected = new Set(Array.from(mvView.querySelectorAll('.mv-col-cb:checked'), cb => +cb.dataset.colIdx));
+  const numCols = cols.filter(c => c.quantitative && c !== group && (!choices || selected.has(c.idx)));
+  const { rows, sample } = completeCases(_deps.getSortedIndices(st), [group, ...numCols]);
+  const groups = Object.create(null);
+  for (const [key, ...values] of rows) (groups[key] ||= []).push(values);
   const groupKeys = Object.keys(groups);
-  if (groupKeys.length < 2) { resultEl.innerHTML = '<p class="text-muted-foreground">Need at least 2 groups for MANOVA.</p>'; return; }
+  if (groupKeys.length < 2 || groupKeys.length === rows.length) {
+    const key = rows.length >= 2 && groupKeys.length === rows.length ? 'relation.analysis.unique_categories' : 'relation.analysis.manova_min';
+    resultEl.textContent = _deps.t(key) + ' · ' + sampleText(sample, _deps.t);
+    return;
+  }
+  if (!checkSample(resultEl, rows, sample, numCols.length, 'relation.analysis.manova_min')) return;
 
   const p = numCols.length;
   const allRows = groupKeys.flatMap(g => groups[g]);
@@ -739,7 +714,7 @@ export function runMANOVA(st, resultEl, mvView) {
 
   html += '<div class="multivariate-section"><h4>Group Means</h4>';
   html += '<table class="multivariate-summary-table"><thead><tr><th>Group</th>';
-  numCols.forEach(c => { html += '<th>' + _deps.escapeHtml(c.name) + '</th>'; });
+  numCols.forEach(c => { html += '<th>' + _deps.escapeHtml(c.label) + '</th>'; });
   html += '<th>n</th></tr></thead><tbody>';
   groupKeys.forEach(g => {
     const gRows = groups[g];
@@ -752,6 +727,6 @@ export function runMANOVA(st, resultEl, mvView) {
   });
   html += '</tbody></table></div>';
 
-  resultEl.innerHTML = html;
-  _deps.getUiState(st).analysisResult = { type: 'manova', wilksLambda, pillaisTrace, groups: groupKeys, variables: numCols.map(c => c.name) };
+  resultEl.innerHTML = `<p>${sampleText(sample, _deps.t)}</p>` + html;
+  _deps.getUiState(st).analysisResult = { ...sample, type: 'manova', wilksLambda, pillaisTrace, groups: groupKeys, variables: numCols.map(c => c.name) };
 }

@@ -1,3 +1,4 @@
+import { analysisColumns, completeCases, normalizeCell, sampleText, constant, pearson } from '../core/analysis-columns.js';
 /**
  * @module views/matrix
  * @description Correlation matrix heatmap and multivariate analysis UI.
@@ -48,6 +49,17 @@ export function initMatrixView(st) {
   if (matrixResult && !matrixResult.innerHTML.trim()) {
     matrixResult.innerHTML = '<p class="text-muted-foreground text-center py-8">' + t('relation.analysis.select_calc_msg') + '</p>';
   }
+  if (matrixResult) {
+    const hint = matrixView.querySelector('.analysis-minimum') || document.createElement('p');
+    hint.className = 'analysis-minimum text-muted-foreground';
+    const type = matrixView.querySelector('.matrix-type-select');
+    const updateHint = () => {
+      hint.textContent = t('relation.analysis.matrix_min') + (type?.value === 'mi' ? '' : ' ' + t('relation.analysis.variation_required'));
+    };
+    if (type) type.onchange = updateHint;
+    updateHint();
+    matrixResult.before(hint);
+  }
   const calcBtn = matrixView.querySelector('.btn-calculate-matrix');
   if (calcBtn) {
     const newBtn = calcBtn.cloneNode(true);
@@ -75,47 +87,8 @@ export function initMatrixView(st) {
  * @returns {number|null} Numeric representation or null if not convertible.
  */
 export function matrixToNumeric(val, type, derivedType) {
-  if (val === null || val === undefined) return null;
-  if (['int', 'float'].includes(type)) return typeof val === 'number' ? val : (isNaN(Number(val)) ? null : Number(val));
-  if (['date', 'datetime'].includes(type)) { const d = new Date(val); return isNaN(d.getTime()) ? null : d.getTime(); }
-  if (type === 'time') { const parts = String(val).split(':'); if (parts.length >= 2) return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + (parseInt(parts[2]) || 0); return null; }
-  if (type === 'number' || derivedType === 'numeric') {
-    if (val && typeof val === 'object' && 'value' in val) return typeof val.value === 'number' ? val.value : null;
-    return typeof val === 'number' ? val : (isNaN(Number(val)) ? null : Number(val));
-  }
-  if (derivedType === 'count') {
-    if (val && typeof val === 'object' && val.items) return val.items.length;
-    return 0;
-  }
-  if (derivedType === 'multi_numeric' || derivedType === 'multi_count') {
-    if (Array.isArray(val)) return val.length;
-    return 0;
-  }
-  if (type === 'boolean') return val === true ? 1 : (val === false ? 0 : null);
-  return null;
-}
-
-/**
- * @function matrixComputePearson
- * @description Computes the Pearson product-moment correlation coefficient
- * between two numeric arrays of equal length. Returns 0 if fewer than 2 data
- * points or if the denominator is zero (constant arrays).
- * Formula: r = (n·Σxy − Σx·Σy) / √[(n·Σx² − (Σx)²)(n·Σy² − (Σy)²)]
- * @param {number[]} xArr - First variable values.
- * @param {number[]} yArr - Second variable values.
- * @returns {number} Pearson correlation coefficient in [-1, 1], or 0 on degenerate input.
- */
-function matrixComputePearson(xArr, yArr) {
-  const n = xArr.length;
-  if (n < 2) return 0;
-  const sumX = xArr.reduce((s, v) => s + v, 0);
-  const sumY = yArr.reduce((s, v) => s + v, 0);
-  const sumXY = xArr.reduce((s, v, i) => s + v * yArr[i], 0);
-  const sumX2 = xArr.reduce((s, v) => s + v * v, 0);
-  const sumY2 = yArr.reduce((s, v) => s + v * v, 0);
-  const num = n * sumXY - sumX * sumY;
-  const den = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-  return den === 0 ? 0 : num / den;
+  const cell = normalizeCell(val, type || '', derivedType);
+  return typeof cell.value === 'number' ? cell.value : null;
 }
 
 /**
@@ -143,7 +116,7 @@ function matrixComputeSpearman(xArr, yArr) {
   }
   const xRanks = rank(xArr);
   const yRanks = rank(yArr);
-  return matrixComputePearson(xRanks, yRanks);
+  return pearson(xRanks, yRanks);
 }
 
 /**
@@ -211,7 +184,7 @@ export function matrixHeatmapColor(value, isCorrelation) {
  * @description Computes and renders a correlation or mutual information matrix
  * as an HTML heatmap table. Steps:
  * 1. Identifies numeric-compatible columns (int, float, date, time, boolean, number kind, relation count, multi-types).
- * 2. Extracts column data using sorted indices and converts via `matrixToNumeric`.
+ * 2. Extracts column data using sorted indices and normalizes via the shared descriptor.
  * 3. Computes pairwise values using Pearson/Spearman/Kendall (correlation) or binned MI.
  * 4. Exploits matrix symmetry: only computes upper triangle, mirrors to lower.
  * 5. Renders an HTML table with heatmap coloring via `matrixHeatmapColor`.
@@ -220,7 +193,6 @@ export function matrixHeatmapColor(value, isCorrelation) {
  * Potential issues:
  * - `discretizeArr` uses `Math.min/max(...arr)` spread which can overflow the call stack on very large arrays.
  * - The `discretizeArr` function is re-declared inside the inner loop (every MI cell pair) — should be hoisted.
- * - Diagonal for MI is set to `maxMi` which is a heuristic, not a true self-information value.
  *
  * @param {Object} [st] - Relation state object. Falls back to `_deps.state`.
  */
@@ -237,62 +209,34 @@ export function calculateMatrix(st) {
   const matrixType = typeSelect ? typeSelect.value : 'correlation';
   const method = methodSelect ? methodSelect.value : 'pearson';
 
-  const { getAtt, escapeHtml, getSortedIndices, getUiState } = _deps;
+  const { escapeHtml, getSortedIndices, getUiState } = _deps;
   const t = window.t || (k => k);
   const tf = window.tf || ((k) => k);
 
-  const numericTypes = ['int', 'float', 'date', 'datetime', 'time'];
-  const numCols = [];
-  const colNames = st.columnNames || Object.keys(st.relation.columns);
-  const colTypes = st.columnTypes || Object.values(st.relation.columns);
-  for (let i = 0; i < colNames.length; i++) {
-    const colType = colTypes[i];
-    if (numericTypes.includes(colType)) {
-      numCols.push({ idx: i, name: colNames[i], type: colType });
-    } else {
-      const att = getAtt(st, i);
-      const attKinds = att?.attribute_kind || [];
-      if (attKinds.includes('number') || attKinds.includes('range')) {
-        numCols.push({ idx: i, name: colNames[i], type: 'number', derivedType: 'numeric' });
-      } else if (colType === 'relation' || colType === 'file') {
-        numCols.push({ idx: i, name: colNames[i], type: colType, derivedType: 'count' });
-      } else if (colType && colType.startsWith('multi_')) {
-        const base = colType.replace('multi_', '');
-        numCols.push({ idx: i, name: colNames[i], type: colType, derivedType: ['int', 'float'].includes(base) ? 'multi_numeric' : 'multi_count' });
-      } else if (colType === 'boolean') {
-        numCols.push({ idx: i, name: colNames[i], type: colType });
-      }
-    }
-  }
+  getUiState(st).analysisResult = null;
+  const numCols = analysisColumns(st, _deps).filter(c => c.quantitative);
   if (numCols.length < 2) {
     resultEl.innerHTML = '<p class="text-muted-foreground">' + tf('relation.analysis.need_2_matrix', {count: numCols.length}) + '</p>';
     return;
   }
 
   const indices = getSortedIndices(st);
-  const colData = numCols.map(col => {
-    return indices.map(i => matrixToNumeric(st.relation.items[i][col.idx], col.type, col.derivedType));
-  });
-
   const n = numCols.length;
-  const matrix = [];
+  const matrix = [], samples = [];
   for (let i = 0; i < n; i++) {
     matrix[i] = [];
+    samples[i] = [];
     for (let j = 0; j < n; j++) {
-      if (i === j) {
-        matrix[i][j] = matrixType === 'correlation' ? 1 : 0;
-      } else if (j < i) {
+      if (j < i) {
         matrix[i][j] = matrix[j][i];
+        samples[i][j] = samples[j][i];
       } else {
-        const xData = [], yData = [];
-        for (let k = 0; k < colData[i].length; k++) {
-          if (colData[i][k] !== null && colData[j][k] !== null) {
-            xData.push(colData[i][k]);
-            yData.push(colData[j][k]);
-          }
-        }
-        if (xData.length < 2) {
-          matrix[i][j] = 0;
+        const {rows, sample} = completeCases(indices, [numCols[i], numCols[j]]);
+        samples[i][j] = sample;
+        const xData = rows.map(r => r[0]), yData = rows.map(r => r[1]);
+        if (sample.n < 2) {
+          matrix[i][j] = null;
+          sample.issue = 'relation.analysis.not_enough_data';
         } else if (matrixType === 'mi') {
           const bins = 10;
           function discretizeArr(arr) {
@@ -320,20 +264,18 @@ export function calculateMatrix(st) {
             if (pxy > 0 && px > 0 && py > 0) mi += pxy * Math.log(pxy / (px * py));
           }
           matrix[i][j] = mi;
+        } else if (constant(xData) || constant(yData)) {
+          matrix[i][j] = null;
+          sample.issue = 'relation.analysis.no_variation';
+        } else if (i === j) {
+          matrix[i][j] = 1;
         } else {
           if (method === 'spearman') matrix[i][j] = matrixComputeSpearman(xData, yData);
           else if (method === 'kendall') matrix[i][j] = matrixComputeKendall(xData, yData);
-          else matrix[i][j] = matrixComputePearson(xData, yData);
+          else matrix[i][j] = pearson(xData, yData);
         }
       }
     }
-  }
-
-  if (matrixType === 'mi') {
-    let maxMi = 0;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && matrix[i][j] > maxMi) maxMi = matrix[i][j];
-    if (maxMi === 0) maxMi = 1;
-    for (let i = 0; i < n; i++) matrix[i][i] = maxMi;
   }
 
   const isCorrelation = matrixType === 'correlation';
@@ -341,25 +283,27 @@ export function calculateMatrix(st) {
 
   let html = '<div style="overflow-x:auto;"><table class="matrix-heatmap"><thead><tr><th></th>';
   numCols.forEach(col => {
-    html += '<th class="rotated">' + escapeHtml(col.name) + '</th>';
+    html += '<th class="rotated">' + escapeHtml(col.label) + '</th>';
   });
   html += '</tr></thead><tbody>';
   for (let i = 0; i < n; i++) {
-    html += '<tr><th>' + escapeHtml(numCols[i].name) + '</th>';
+    html += '<tr><th>' + escapeHtml(numCols[i].label) + '</th>';
     for (let j = 0; j < n; j++) {
       const val = matrix[i][j];
       const normalizedVal = isCorrelation ? val : (maxMiVal > 0 ? val / maxMiVal : 0);
       const bgColor = matrixHeatmapColor(isCorrelation ? val : normalizedVal, isCorrelation);
       const textColor = Math.abs(isCorrelation ? val : normalizedVal) > 0.6 ? '#fff' : '#000';
-      const tooltip = escapeHtml(numCols[i].name) + ' × ' + escapeHtml(numCols[j].name) + ' = ' + val.toFixed(3);
-      html += '<td style="background:' + bgColor + ';color:' + textColor + ';" title="' + tooltip + '">' + val.toFixed(3) + '</td>';
+      const sample = samples[i][j];
+      const value = val == null ? '— ' + t(sample.issue || 'relation.analysis.invalid_value') : val.toFixed(4);
+      const style = val == null ? '' : `background:${bgColor};color:${textColor};`;
+      html += `<td style="${style}">${value}<br><small>${sampleText(sample, t)}</small></td>`;
     }
     html += '</tr>';
   }
   html += '</tbody></table></div>';
 
   resultEl.innerHTML = html;
-  getUiState(st).analysisResult = { type: 'matrix', matrixType, method, matrix, columns: numCols.map(c => c.name) };
+  getUiState(st).analysisResult = { type: 'matrix', matrixType, method, matrix, samples, columns: numCols.map(c => c.name) };
 }
 
 /**
@@ -430,23 +374,24 @@ export function updateMultivariateUI(st) {
   if (canonicalConfig) canonicalConfig.remove();
   if (manovaConfig) manovaConfig.remove();
 
-  const colNames = st.columnNames || Object.keys(st.relation.columns);
-  const colTypes = st.columnTypes || Object.values(st.relation.columns);
-  const numericTypes = ['int', 'float', 'date', 'datetime', 'time'];
-  const numCols = [];
-  const catCols = [];
-  for (let i = 0; i < colNames.length; i++) {
-    if (numericTypes.includes(colTypes[i])) numCols.push({ idx: i, name: colNames[i] });
-    else if (!['id'].includes(colTypes[i])) catCols.push({ idx: i, name: colNames[i] });
+  const cols = analysisColumns(st, _deps);
+  const numCols = cols.filter(c => c.quantitative);
+  const catCols = cols.filter(c => c.effectiveType === 'categorical');
+  const result = mvView.querySelector('.multivariate-result');
+  if (result) {
+    const hint = mvView.querySelector('.analysis-minimum') || document.createElement('p');
+    hint.className = 'analysis-minimum text-muted-foreground';
+    hint.textContent = t(method === 'canonical' ? 'relation.analysis.canonical_min' : method === 'manova' ? 'relation.analysis.manova_min' : 'relation.analysis.mv_min');
+    result.before(hint);
   }
 
   const checkboxContainer = mvView.querySelector('.mv-col-checkboxes');
   if (checkboxContainer) {
-    const currentColKey = numCols.map(c => c.idx + ':' + c.name).join(',');
+    const currentColKey = numCols.map(c => c.idx + ':' + c.label).join(',');
     if (checkboxContainer.dataset.colKey !== currentColKey) {
       checkboxContainer.dataset.colKey = currentColKey;
       checkboxContainer.innerHTML = numCols.map(c =>
-        `<label class="mv-col-checkbox-label"><input type="checkbox" class="mv-col-cb" data-col-idx="${c.idx}" checked> ${escapeHtml(c.name)}</label>`
+        `<label class="mv-col-checkbox-label"><input type="checkbox" class="mv-col-cb" data-col-idx="${c.idx}" checked> ${escapeHtml(c.label)}</label>`
       ).join('');
       requestAnimationFrame(() => {
         let maxW = 0;
@@ -476,7 +421,7 @@ export function updateMultivariateUI(st) {
 
   const colSelector = mvView.querySelector('.multivariate-column-selector');
   if (colSelector) {
-    colSelector.style.display = '';
+    colSelector.style.display = method === 'canonical' ? 'none' : '';
   }
 
   const configArea = mvView.querySelector('.multivariate-config');
@@ -485,10 +430,10 @@ export function updateMultivariateUI(st) {
   if (method === 'canonical') {
     const div = document.createElement('div');
     div.className = 'canonical-config-dynamic';
-    let optionsHtml = numCols.map(c => '<option value="' + c.idx + '">' + escapeHtml(c.name) + '</option>').join('');
+    let optionsHtml = numCols.map(c => '<option value="' + c.idx + '">' + escapeHtml(c.label) + '</option>').join('');
     div.innerHTML = '<div class="canonical-column-lists">' +
-      '<div class="canonical-column-list"><label>X Set (predictors):</label><select class="canonical-x-select" multiple>' + optionsHtml + '</select></div>' +
-      '<div class="canonical-column-list"><label>Y Set (outcomes):</label><select class="canonical-y-select" multiple>' + optionsHtml + '</select></div>' +
+      '<div class="canonical-column-list"><label>X:</label><select class="canonical-x-select" multiple>' + optionsHtml + '</select></div>' +
+      '<div class="canonical-column-list"><label>Y:</label><select class="canonical-y-select" multiple>' + optionsHtml + '</select></div>' +
       '</div>';
     configArea.appendChild(div);
   }
@@ -496,9 +441,9 @@ export function updateMultivariateUI(st) {
   if (method === 'manova') {
     const div = document.createElement('div');
     div.className = 'manova-config-dynamic';
-    let catOptions = catCols.map(c => '<option value="' + c.idx + '">' + escapeHtml(c.name) + '</option>').join('');
-    div.innerHTML = '<div class="manova-group-config"><label>Grouping column:</label><select class="manova-group-select pivot-select">' + catOptions + '</select>' +
-      '<span class="text-muted-foreground" style="font-size:12px;">Numeric columns auto-selected (' + numCols.length + ' found)</span></div>';
+    let catOptions = catCols.map(c => '<option value="' + c.idx + '">' + escapeHtml(c.label) + '</option>').join('');
+    div.innerHTML = '<div class="manova-group-config"><label>' + t('relation.analysis.group_column') + ':</label><select class="manova-group-select pivot-select">' + catOptions + '</select>' +
+      '</div>';
     configArea.appendChild(div);
   }
 }

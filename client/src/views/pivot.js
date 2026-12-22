@@ -1,3 +1,4 @@
+import { analysisColumns } from '../core/analysis-columns.js';
 /**
  * @fileoverview Pivot table module — provides pivot table configuration, data computation,
  * multi-aggregation support, chart rendering (bar, horizontal bar, line, area, pie),
@@ -44,8 +45,6 @@ function getColumnOptions(st, name) { return _deps.getColumnOptions(st, name); }
 function getSortedIndices(st) { return _deps.getSortedIndices(st); }
 /** @param {Object} st - Relation state. @returns {Object} Pivot configuration with `.values` array. */
 function getPivotConfig(st) { return _deps.getPivotConfig(st); }
-/** @param {Object} st - Relation state. @param {number} idx - Column index. @returns {boolean} Whether the column is a derived/lookup (calculated) column. */
-function isDerivedColumn(st, idx) { return _deps.isDerivedColumn ? _deps.isDerivedColumn(st, idx) : false; }
 
 /**
  * Resolves a single cell's value for pivot purposes, transparently handling
@@ -64,71 +63,11 @@ function pivotCellValue(st, rowIndex, colIdx, errorValue = null) {
   return st.relation.items[rowIndex][colIdx];
 }
 
-/**
- * Resolves the presentation type of a derived/lookup column by evaluating its first
- * available cell (the type is fixed per column). Used to classify calculated columns
- * as categorical or numeric dimensions for pivot analysis.
- * @param {Object} st - Relation state.
- * @param {number} colIdx - Column index.
- * @returns {string|null} The resolved presentation type, or null if unavailable.
- */
-function derivedDisplayType(st, colIdx) {
-  if (!_deps.resolveDerivedCell) return null;
-  const items = (st.relation && st.relation.items) ? st.relation.items : [];
-  for (let i = 0; i < items.length; i++) {
-    const r = _deps.resolveDerivedCell(st, i, colIdx);
-    if (r && r.type) return r.type;
-  }
-  return null;
-}
-
-/**
- * Collects all columns that can serve as categorical or numeric dimensions for pivot analysis.
- * Iterates `st.columnNames` and classifies each by its type or attribute kind into suitable
- * pivot column descriptors. Relation and file types are treated as count-based; multi-value
- * numeric types get a special `multi_numeric` derivedType; pointers are treated as categorical.
- * @param {Object} [st=_deps.state] - Relation state object
- * @returns {Array<{idx:number, name:string, type:string, derivedType?:string, label?:string}>} Column descriptors
- */
+/** Keep Pivot's dimension metadata; aggregation still uses pivotCellValue. */
 export function getCategoricalOrNumericColumns(st = _deps.state) {
-  const cols = [];
-  st.columnNames.forEach((name, idx) => {
-    const type = st.columnTypes[idx];
-    const att = getAtt(st, idx);
-    const attKinds = att?.attribute_kind || [];
-    if (isDerivedColumn(st, idx)) {
-      const dType = derivedDisplayType(st, idx) || 'string';
-      if (['int', 'float'].includes(dType)) {
-        cols.push({ idx, name, type: dType, derivedType: 'numeric' });
-      } else if (['id', 'boolean', 'string', 'select', 'date', 'datetime', 'time'].includes(dType)) {
-        cols.push({ idx, name, type: dType });
-      } else {
-        cols.push({ idx, name, type: 'string' });
-      }
-      return;
-    }
-    if (['id', 'boolean', 'string', 'select', 'int', 'float', 'date', 'datetime', 'time'].includes(type)) {
-      cols.push({ idx, name, type });
-    } else if (attKinds.includes('number') || attKinds.includes('range')) {
-      cols.push({ idx, name, type: 'number', derivedType: 'numeric' });
-    } else if (type === 'relation') {
-      cols.push({ idx, name, type, derivedType: 'count', label: name + ' (' + t('relation.analysis.item_count') + ')' });
-    } else if (type === 'file') {
-      cols.push({ idx, name, type: 'file', derivedType: 'count', label: name + ' (' + t('relation.analysis.file_count') + ')' });
-    } else if (['email', 'tel', 'url', 'search', 'textarea', 'password', 'radio', 'color'].includes(type)) {
-      cols.push({ idx, name, type });
-    } else if (type && type.startsWith('multi_')) {
-      const baseType = type.replace('multi_', '');
-      if (['int', 'float'].includes(baseType)) {
-        cols.push({ idx, name, type, derivedType: 'multi_numeric', label: name + ' (' + t('relation.analysis.value_count') + ')' });
-      } else {
-        cols.push({ idx, name, type, derivedType: 'multi_count', label: name + ' (' + t('relation.analysis.value_count') + ')' });
-      }
-    } else if (attKinds.includes('pointer')) {
-      cols.push({ idx, name, type: 'string', derivedType: 'categorical' });
-    }
-  });
-  return cols;
+  return analysisColumns(st, _deps).map(({idx, name, type, derivedType, label}) => ({
+    idx, name, type, derivedType, label: label === name ? undefined : label
+  }));
 }
 
 /**
