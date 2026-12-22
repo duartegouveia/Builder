@@ -5,13 +5,15 @@
 
 .main-nav-menu {
   display: flex;
-  justify-content: center;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.5rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 0.5rem;
+  padding: 0.35rem 0.5rem;
 }
 
 .nav-item {
@@ -19,17 +21,20 @@
 }
 
 .nav-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  font-size: var(--text-md);
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  font-size: var(--text-sm);
   font-weight: var(--font-medium);
+  line-height: 1.3;
   color: var(--foreground);
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
   transition: var(--transition-colors);
 }
 
@@ -38,15 +43,17 @@
   color: var(--accent-foreground);
 }
 
-.nav-btn::after {
+.nav-item > .nav-btn::after {
   content: '';
   display: inline-block;
   width: 0;
   height: 0;
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
-  border-top: 4px solid currentColor;
-  margin-left: 0.25rem;
+  border-top: 5px solid currentColor;
+  margin-left: 0.2rem;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 
 .nav-dropdown {
@@ -54,14 +61,14 @@
   position: absolute;
   top: 100%;
   left: 0;
-  min-width: 200px;
+  min-width: 220px;
   background: var(--elevation-floating-bg);
   border: 1px solid var(--elevation-floating-border);
   border-radius: var(--radius-md);
   box-shadow: var(--elevation-floating-shadow);
   z-index: 1000;
-  padding: 0.25rem 0;
-  padding-top: 0.5rem;
+  padding: 0.3rem 0;
+  margin-top: 0.15rem;
 }
 
 .nav-item::after {
@@ -85,8 +92,8 @@
 
 .nav-dropdown-item {
   display: block;
-  padding: 0.5rem 1rem;
-  font-size: var(--text-md);
+  padding: 0.35rem 0.75rem;
+  font-size: var(--text-sm);
   color: var(--foreground);
   text-decoration: none;
   transition: background-color var(--transition-fast);
@@ -100,9 +107,10 @@
 /* ===== Schema Navigation Menu ===== */
 .schema-nav-menu {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+  align-items: center;
   gap: 0.2rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -126,6 +134,7 @@
   padding: 0.35rem 0.75rem;
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
+  line-height: 1.3;
   color: var(--foreground);
   background: transparent;
   border: none;
@@ -157,12 +166,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-left: 0.15rem;
+  width: 16px;
+  height: 16px;
+  margin-left: 0.1rem;
   cursor: pointer;
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .schema-nav-arrow::after {
@@ -170,9 +180,10 @@
   display: block;
   width: 0;
   height: 0;
-  border-left: 4.5px solid transparent;
-  border-right: 4.5px solid transparent;
-  border-top: 4.5px solid currentColor;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.75;
 }
 
 .schema-nav-arrow:hover {
@@ -202,8 +213,9 @@
 .schema-nav-folder-row {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0.3rem 0.75rem;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
@@ -213,7 +225,9 @@
 }
 
 .schema-nav-folder-label {
-  font-size: max(var(--text-sm), 10px);
+  flex: 1;
+  text-align: left;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
   font-style: italic;
 }
@@ -222,7 +236,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.15rem;
+  gap: 0.35rem;
   padding: 0 0.75rem 0 0;
 }
 
@@ -233,8 +247,8 @@
 .schema-nav-entity-btn {
   flex: 1;
   text-align: left;
-  padding: 0.3rem 0.75rem;
-  font-size: max(var(--text-sm), 10px);
+  padding: 0.35rem 0.75rem;
+  font-size: var(--text-sm);
   color: var(--foreground);
   background: none;
   border: none;
@@ -251,8 +265,8 @@
   display: block;
   width: 100%;
   text-align: left;
-  padding: 0.3rem 0.75rem;
-  font-size: max(var(--text-sm), 10px);
+  padding: 0.35rem 0.75rem;
+  font-size: var(--text-sm);
   color: var(--foreground);
   background: none;
   border: none;
@@ -269,12 +283,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  width: 16px;
+  height: 16px;
+  font-size: 0;
   color: var(--muted-foreground);
   transition: transform 0.2s ease;
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
+}
+
+.schema-nav-chevron::after {
+  content: '';
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid currentColor;
 }
 
 .schema-nav-chevron.open {

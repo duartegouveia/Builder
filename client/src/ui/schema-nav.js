@@ -195,8 +195,8 @@ function buildAccordionEntries(children, deps, container, level) {
       var label = document.createElement('span');
       label.className = 'schema-nav-folder-label';
       label.textContent = getLabel(childName, deps);
-      folderRow.appendChild(chevron);
       folderRow.appendChild(label);
+      folderRow.appendChild(chevron);
       entry.appendChild(folderRow);
 
       var body = document.createElement('div');
