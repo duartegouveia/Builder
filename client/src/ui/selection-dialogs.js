@@ -301,7 +301,7 @@ function applyStructuralFilters(instanceSt, filters) {
  * These buttons allow creating new records directly from selection dialogs
  * when the association/pointer config enables it.
  * @param {boolean} allowNew - Whether to render the "New" button.
- * @param {boolean} allowNewFast - Whether to render the "New Fast" (⚡) button.
+ * @param {boolean} allowNewFast - Whether to render the "New Fast" (➕⚡) button.
  * @returns {string} HTML markup for the buttons (empty string if neither is allowed).
  */
 function buildNewButtonsHtml(allowNew, allowNewFast) {
@@ -310,7 +310,7 @@ function buildNewButtonsHtml(allowNew, allowNewFast) {
     html += '<button class="btn btn-primary selection-new-btn" data-testid="button-selection-new">' + t('relation.selection.new_record') + '</button>';
   }
   if (allowNewFast) {
-    html += '<button class="btn btn-outline selection-new-fast-btn" data-testid="button-selection-new-fast">⚡ ' + t('relation.selection.new_fast_record') + '</button>';
+    html += '<button class="btn btn-outline selection-new-fast-btn" data-testid="button-selection-new-fast">➕⚡ ' + t('relation.selection.new_fast_record') + '</button>';
   }
   return html;
 }

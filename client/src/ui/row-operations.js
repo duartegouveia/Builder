@@ -1303,7 +1303,7 @@ export function showRowOperationsMenu(rowIdx, x, y, st = state) {
     'New': { action: 'new-row', icon: '➕', label: t('relation.lineops.new') },
     'Insert Above': { action: 'insert-above', icon: '⬆️', label: t('relation.lineops.insert_above') },
     'Insert Below': { action: 'insert-below', icon: '⬇️', label: t('relation.lineops.insert_below') },
-    'New Fast': { action: 'new-fast-row', icon: '⚡', label: t('relation.lineops.new_fast') },
+    'New Fast': { action: 'new-fast-row', icon: '➕⚡', label: t('relation.lineops.new_fast') },
     'Delete': { action: 'delete-row', icon: '🗑️', label: t('relation.lineops.delete') },
     'Paper Form': { action: 'paper-form-row', icon: '📄', label: t('relation.lineops.paper_form') },
     'Print': { action: 'print-row', icon: '🖨️', label: t('relation.lineops.print') }

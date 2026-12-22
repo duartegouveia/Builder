@@ -258,9 +258,15 @@ export function initRelationInstance(container, relationData, options = {}) {
   }
   
   // Build New button HTML (blue + button)
-  const hasNewOption = alwaysVisibleOptions.includes('New') || alwaysVisibleOptions.includes('New Fast');
+  const hasNewOption = alwaysVisibleOptions.includes('New');
   const newButtonHtml = (showSearchAndActions && hasNewOption)
     ? `<button class="btn btn-primary btn-sm btn-new-quick" title="${t('relation.rowops.new')}" aria-label="${t('relation.rowops.new')}" data-testid="button-new-quick" style="${searchActionsDisplay}">＋ <span class="toolbar-action-label">${t('relation.rowops.new')}</span></button>`
+    : '';
+
+  // Build New Fast button HTML (orange +⚡ button)
+  const hasNewFastOption = alwaysVisibleOptions.includes('New Fast');
+  const newFastButtonHtml = (showSearchAndActions && hasNewFastOption)
+    ? `<button class="btn btn-sm btn-new-fast-quick" title="${t('relation.rowops.new_fast')}" aria-label="${t('relation.rowops.new_fast')}" data-testid="button-new-fast-quick" style="${searchActionsDisplay}">＋⚡ <span class="toolbar-action-label">${t('relation.rowops.new_fast')}</span></button>`
     : '';
 
   // Build actions select HTML
@@ -275,7 +281,7 @@ export function initRelationInstance(container, relationData, options = {}) {
   
   const badgeHtml = hasTableView ? `<span class="keyboard-help-badge" title="${t('relation.shortcuts.help_badge')}" data-i18n-title="relation.shortcuts.help_badge" data-testid="button-help-keyboard" style="${badgeDisplay}">ℹ</span>` : '';
   const lessonHintHtml = shouldShowLessonIcon() ? `<button class="lesson-hint-icon" data-testid="button-lesson-hint" title="${t('relation.lessons.lessons')}" aria-label="${t('relation.lessons.lessons')}">🎓 <span class="toolbar-action-label">${t('relation.lessons.lessons')}</span></button>` : '';
-  const hasRightContent = lessonHintHtml || searchHtml || assocButtonsHtml || newButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
+  const hasRightContent = lessonHintHtml || searchHtml || assocButtonsHtml || newButtonHtml || newFastButtonHtml || alwaysVisibleSelectHtml || superadminSelectHtml || badgeHtml;
   
   const hasViewTabs = viewOptions.length > 0;
   const viewTabsStyle = hasViewTabs || hasRightContent ? 'margin-bottom: 1rem;' : 'display: none;';
@@ -291,7 +297,7 @@ export function initRelationInstance(container, relationData, options = {}) {
           return `<button class="view-tab${idx === 0 ? ' active' : ''}" data-view="${viewKey}" data-testid="tab-${viewKey}">${icon} <span data-i18n="${i18nKey}">${label}</span></button>`;
         }).join('')}
       </div>` : ''}
-      ${hasRightContent ? `<div class="view-tabs-right">${lessonHintHtml}${searchHtml}${assocButtonsHtml}${newButtonHtml}${alwaysVisibleSelectHtml}${superadminSelectHtml}${badgeHtml}</div>` : ''}
+      ${hasRightContent ? `<div class="view-tabs-right">${lessonHintHtml}${searchHtml}${assocButtonsHtml}${newButtonHtml}${newFastButtonHtml}${alwaysVisibleSelectHtml}${superadminSelectHtml}${badgeHtml}</div>` : ''}
     </div>
     
     <div class="view-table view-content">
@@ -920,6 +926,13 @@ function initInstanceEventListeners(st) {
       handleRowOperation(st, -1, 'new-row');
     });
   }
+
+  const newFastQuickBtn = container.querySelector('.btn-new-fast-quick');
+  if (newFastQuickBtn) {
+    newFastQuickBtn.addEventListener('click', () => {
+      handleRowOperation(st, -1, 'new-fast-row');
+    });
+  }
   
   // Association add buttons event listeners
   const assocAddOneBtn = container.querySelector('.assoc-add-one-btn');
@@ -1008,7 +1021,9 @@ export function switchViewForInstance(st, view) {
   if (actionsWrapper) actionsWrapper.style.display = isTableOrCards ? '' : 'none';
   if (saWrapper) saWrapper.style.display = isTableOrCards ? '' : 'none';
   const newQuickBtn = owned(".btn-new-quick");
-  if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? "" : "none";
+  if (newQuickBtn) newQuickBtn.style.display = (isTableOrCards && !newQuickBtn.disabled) ? "" : "none";
+  const newFastQuickBtn = owned(".btn-new-fast-quick");
+  if (newFastQuickBtn) newFastQuickBtn.style.display = (isTableOrCards && !newFastQuickBtn.disabled) ? "" : "none";
   const assocBtns = owned(".assoc-toolbar-buttons");
   if (assocBtns) assocBtns.style.display = isTableOrCards ? "" : "none";
   

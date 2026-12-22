@@ -196,8 +196,12 @@ test('renderTable: an empty relation renders its empty state without a stats foo
   assert.ok(noResults, 'no-results message is rendered');
   assert.ok(noResults.closest('tbody tr.relation-empty-state'), 'no-results message lives inside the results area (tbody), not above the table');
   const createBtn = container.querySelector('[data-empty-action="new-row"]');
+  const createFastBtn = container.querySelector('[data-empty-action="new-fast-row"]');
   const importBtn = container.querySelector('[data-empty-action="import"]');
   assert.ok(createBtn && createBtn.classList.contains('empty-state-action-primary'), 'empty-state New button uses the primary style');
+  assert.ok(createFastBtn && createFastBtn.classList.contains('empty-state-action-fast'), 'empty-state New Fast button uses the orange fast style');
+  assert.equal(createBtn.nextElementSibling, createFastBtn, 'empty-state New Fast button sits immediately to the right of New');
+  assert.ok(createFastBtn.textContent.startsWith('＋⚡'), 'empty-state New Fast button combines + and ⚡');
   assert.ok(importBtn && !importBtn.classList.contains('empty-state-action-primary'), 'empty-state Import button stays secondary');
   assert.equal(container.querySelector('tfoot'), null,
     'stats footer is suppressed when there are no rows');

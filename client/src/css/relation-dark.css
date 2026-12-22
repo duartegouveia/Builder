@@ -443,6 +443,18 @@
   background: var(--primary-400);
 }
 
+[data-theme="dark"] button.btn.btn-sm.btn-new-fast-quick,
+[data-theme="dark"] .empty-state-action.empty-state-action-fast {
+  background: #fb923c;
+  color: var(--slate-50, #11111b);
+}
+
+[data-theme="dark"] .btn-new-fast-quick:hover,
+[data-theme="dark"] .empty-state-action.empty-state-action-fast:hover {
+  background: #fdba74;
+  color: var(--slate-50, #11111b);
+}
+
 /* --- Lesson Panel & Demo Mode --- */
 [data-theme="dark"] .lesson-panel {
   background: var(--surface-raised, #1e1e2e);

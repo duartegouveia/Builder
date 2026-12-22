@@ -782,17 +782,25 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
     const emptyActions = document.createElement('div');
     emptyActions.className = 'relation-empty-actions';
     const alwaysVisibleOptions = st.rel_options.general_always_visible_options || DEFAULT_REL_OPTIONS.general_always_visible_options;
-    const hasCreateAction = alwaysVisibleOptions.includes('New') || alwaysVisibleOptions.includes('New Fast');
+    const hasNewAction = alwaysVisibleOptions.includes('New');
+    const hasNewFastAction = alwaysVisibleOptions.includes('New Fast');
     const hasImportAction = alwaysVisibleOptions.includes('Import from File');
 
-    if (hasCreateAction) {
+    if (hasNewAction) {
       const createButton = document.createElement('button');
       createButton.type = 'button';
       createButton.className = 'empty-state-action empty-state-action-primary';
-      const createAction = alwaysVisibleOptions.includes('New') ? 'new-row' : 'new-fast-row';
-      createButton.dataset.emptyAction = createAction;
-      createButton.textContent = `＋ ${createAction === 'new-fast-row' ? t('relation.rowops.new_fast') : t('relation.rowops.new')}`;
+      createButton.dataset.emptyAction = 'new-row';
+      createButton.textContent = `＋ ${t('relation.rowops.new')}`;
       emptyActions.appendChild(createButton);
+    }
+    if (hasNewFastAction) {
+      const createFastButton = document.createElement('button');
+      createFastButton.type = 'button';
+      createFastButton.className = 'empty-state-action empty-state-action-fast';
+      createFastButton.dataset.emptyAction = 'new-fast-row';
+      createFastButton.textContent = `＋⚡ ${t('relation.rowops.new_fast')}`;
+      emptyActions.appendChild(createFastButton);
     }
     if (hasImportAction) {
       const importButton = document.createElement('button');

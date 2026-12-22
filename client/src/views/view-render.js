@@ -348,7 +348,9 @@ export function switchView(viewName) {
     if (clearBtn) clearBtn.style.display = activeSearch ? 'block' : 'none';
   }
   const newQuickBtn = elMain('.btn-new-quick');
-  if (newQuickBtn) newQuickBtn.style.display = isTableOrCards ? '' : 'none';
+  if (newQuickBtn) newQuickBtn.style.display = (isTableOrCards && !newQuickBtn.disabled) ? '' : 'none';
+  const newFastQuickBtn = elMain('.btn-new-fast-quick');
+  if (newFastQuickBtn) newFastQuickBtn.style.display = (isTableOrCards && !newFastQuickBtn.disabled) ? '' : 'none';
   const actionsWrapper = elMain('.always-visible-wrapper');
   if (actionsWrapper) actionsWrapper.style.display = isTableOrCards ? '' : 'none';
   const saWrapperMain = elMain('.superadmin-options-wrapper');

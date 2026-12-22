@@ -190,6 +190,24 @@
   border-color: transparent;
   color: var(--white);
 }
+
+.empty-state-action.empty-state-action-fast {
+  background: #c85a08;
+  color: #ffffff;
+  border-color: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  opacity: 0.85;
+  transition: opacity var(--transition-fast), var(--transition-transform);
+}
+
+.empty-state-action.empty-state-action-fast:hover {
+  opacity: 1;
+  transform: scale(1.05);
+  background: #a84704;
+  border-color: transparent;
+  color: #ffffff;
+}
 .accordion-arrow {
   font-size: var(--text-2xs);
   color: var(--muted-foreground);

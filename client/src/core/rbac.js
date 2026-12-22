@@ -566,7 +566,7 @@ export function rbacEnforceRelationActions(st) {
   actions.forEach(function(action) {
     const allowed = checkPermission('relation', entityName, action, username);
     const selectors = {
-      create: '.btn-new-record, .btn-new-quick, [data-testid="button-new"]',
+      create: '.btn-new-record, .btn-new-quick, .btn-new-fast-quick, [data-testid="button-new"], [data-testid="button-new-fast-quick"], [data-empty-action="new-row"], [data-empty-action="new-fast-row"]',
       update: '.btn-edit-row, [data-action="edit"]',
       delete: '.btn-delete-row, [data-action="delete"]'
     };

@@ -2559,7 +2559,7 @@ export function getOperationsMap() {
     'Edit': { value: 'edit-row', icon: '✏️', label: t('relation.rowops.edit') },
     'Copy': { value: 'copy-row', icon: '📋', label: t('relation.rowops.copy') },
     'New': { value: 'new-row', icon: '➕', label: t('relation.rowops.new') },
-    'New Fast': { value: 'new-fast-row', icon: '⚡', label: t('relation.rowops.new_fast') },
+    'New Fast': { value: 'new-fast-row', icon: '➕⚡', label: t('relation.rowops.new_fast') },
     'Delete': { value: 'delete-row', icon: '🗑️', label: t('relation.rowops.delete') },
     'Paper Form': { value: 'paper-form-row', icon: '📄', label: t('relation.rowops.paper_form') },
     'Print': { value: 'print-row', icon: '🖨️', label: t('relation.rowops.print') },
