@@ -14,6 +14,7 @@ import { closeAllMenus, openFilterDialogForColumn, showBinIntervalsPopup, showCo
 import { buildMultiOptionsMenuHtml, handleMultiAction } from '../ui/multi-operations.js';
 import { handleRowOperation, showNestedRelationDialog, updateRelationFromInput } from '../ui/row-operations.js';
 import { renderTable } from './table.js';
+import { countHiddenSelections, paginateIndices } from '../core/pagination.js';
 
 let _deps = {};
 export function setTableEventsDeps(deps) { _deps = deps || {}; }
@@ -41,10 +42,16 @@ export function renderPagination(st = state) {
   
   // Handle empty results: show 0 of 0 with disabled controls
   const hasResults = filteredRecords > 0;
-  const totalPages = hasResults ? getTotalPages(st) : 0;
-  const currentPage = hasResults ? getCurrentPage(st) : 0;
+  const page = paginateIndices(getSortedIndices(st), getPageSize(st), getCurrentPage(st));
+  const totalPages = page.totalPages;
+  const currentPage = page.currentPage;
+  if (hasResults && getCurrentPage(st) !== currentPage) setCurrentPage(st, currentPage);
   
   const hasFilter = filteredRecords !== totalRecords;
+  const validSelections = [...getSelectedRows(st)].filter(index =>
+    Number.isInteger(index) && index >= 0 && index < totalRecords
+  );
+  const hiddenSelected = countHiddenSelections(validSelections, getSortedIndices(st));
   
   const cardinalityMinUnmet = isCardinalityMinUnmet(st);
   const cardinalityMaxReached = isCardinalityMaxReached(st);
@@ -58,6 +65,7 @@ export function renderPagination(st = state) {
         <span class="pagination-total" data-i18n="relation.pagination.total">${totalRecords} ${t('relation.pagination.total')}</span>
         ${hasFilter ? `<span class="pagination-filtered" data-i18n="relation.pagination.filtered">${filteredRecords} ${t('relation.pagination.filtered')}</span>` : ''}
         <span class="pagination-selected${showMulticheck ? '' : ' hidden'}" data-i18n="relation.pagination.checked">${selectedRecords} ${t('relation.pagination.checked')}</span>
+        ${hiddenSelected > 0 ? `<span class="pagination-selected-hidden" data-testid="table-selected-hidden">${tf('relation.pagination.selected_hidden', { count: hiddenSelected })}</span>` : ''}
         ${cardinalityMinUnmet ? `<span class="cardinality-warning cardinality-min-warning" title="${tf('relation.cardinality.min_required', {min: cardinalityMin})}">⚠ min ${cardinalityMin}</span>` : ''}
         ${cardinalityMaxReached ? `<span class="cardinality-warning cardinality-max-warning" title="${tf('relation.cardinality.max_reached', {max: cardinalityMax})}">⚠ max ${cardinalityMax}</span>` : ''}
       </div>

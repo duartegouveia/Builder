@@ -57,6 +57,7 @@ import { setBundleStorageMode, getBundleStorageMode, initBundleStorageModeFromSt
 import { setOptionsDeps, loadOptionsFromSource, invalidateOptionsSourceCache, getResolvedOptions, getColumnOptions, resolveOptionsForDisplay, getRawOptions, getFixedOptions, getRecentlyUsedOptions, getMostUsedOptions, getSelectSupplementaryOptions, getAssociationSupplementaryOptions, updateRecentlyUsed, recalcMostUsed, updateSelectSupplementaryOnSave, recalcMostUsedForAllSelectColumns } from './core/options.js';
 import { setStatisticsDeps, calculateStatistics } from './core/statistics.js';
 import { setFilteringDeps, applyFilters, matchesCriteria, getUniqueValuesForColumn, parseTimeToMs, applyQuickSearch, filterByQuickSearch, buildSearchInputHtml } from './core/filtering.js';
+import { paginateIndices } from './core/pagination.js';
 import { setCellEditorDeps, createInputForType, getInputType, getInputSizeClass, formatValueForInput } from './ui/cell-editors.js';
 import { parseCSV, detectCSVSeparator, parseCSVLine, parseJSONFile, parseXMLFile, parseHTMLFile, parseExcelXML } from './data/parsers.js';
 import { setRowOpsDeps, showRowOperationsMenu, handleRowOperation, getNextNegativeId, isAttVisibleInOperation, isAttIncludedInNewFast, generateRowFormattedContent, formatValueForViewDisplay, injectDatapotViewUi, initRelationFieldsInContainer, initMergeEditorsInContainer, readMergeFieldValue, initMultiInputsInContainer, buildI18nEditor, buildArrayOfObjectsEditor, buildObjectEditor, initI18nEditorsInContainer, initObjectEditorsInContainer, initCalendarDateEditorsInContainer, initNumberEditorsInContainer, initColorEditorsInContainer, initSpecialKindEditorsInContainer, showColorPaletteForInput, showNamedColorsDialog, createEmptyFileRelation, processFilesForRelation, initFileFieldsInContainer, renderFileGallery, closeRowOperationPanel, showRowViewDialog, showRowCopyDialog, showRowDeleteDialog, showRowNewDialog, showRowPaperFormDialog, showRowPrintDialog, showRowEditDialog, showNestedRelationDialog, openNestedRelationDialog, focusFirstElement, showContentBasedOnMode, showContentInDetailPanel, showContentInPopup, clearDetailPanel, showNestedRelationDialogFromData, updateRelationFromInput, scrollFirstErrorIntoView } from './ui/row-operations.js';
@@ -1213,8 +1214,7 @@ function updateJsonOutput(st = state) {
  * @returns {number} Total page count
  */
 function getTotalPages(st = state) {
-  if (getPageSize(st) === 'all') return 1;
-  return Math.ceil(getSortedIndices(st).length / getPageSize(st));
+  return paginateIndices(getSortedIndices(st), getPageSize(st), getCurrentPage(st)).totalPages;
 }
 
 /**
@@ -1224,12 +1224,11 @@ function getTotalPages(st = state) {
  * @returns {number[]} Array of item indices for the current page
  */
 function getCurrentPageIndices(st = state) {
-  if (getPageSize(st) === 'all') {
-    return getSortedIndices(st);
+  const page = paginateIndices(getSortedIndices(st), getPageSize(st), getCurrentPage(st));
+  if (page.totalItems > 0 && getCurrentPage(st) !== page.currentPage) {
+    setCurrentPage(st, page.currentPage);
   }
-  const start = (getCurrentPage(st) - 1) * getPageSize(st);
-  const end = start + getPageSize(st);
-  return getSortedIndices(st).slice(start, end);
+  return page.pageIndices;
 }
 
 /**
@@ -1407,7 +1406,15 @@ function applyPersistedColor(colIdx, cell, rowIdx) {
 setDerivedCellDeps({ resolveDerivedCell, createInputForType, applyConditionalFormatting, setHighlightedRow, handleRowOperation });
 
 import { setTableDeps, renderTable, getLookupErrorRowIndices } from './views/table.js';
-setTableDeps({ appendDerivedCellInput, applyConditionalFormatting, attachTableEventListeners, el, getColumnWidth, getCurrentPageIndices, getSortIndicator, getVisibleColumnIndices, renderGroupByPanel, renderPagination, reorderRowByDragDrop, setupResizeHandle, shouldShowHierarchy, syncFooterColumnWidths, updateHeaderCheckbox });
+setTableDeps({
+  appendDerivedCellInput, applyConditionalFormatting, attachTableEventListeners, el,
+  getColumnWidth, getCurrentPageIndices, getSortIndicator, getVisibleColumnIndices,
+  renderGroupByPanel, renderPagination, reorderRowByDragDrop, setupResizeHandle,
+  shouldShowHierarchy, syncFooterColumnWidths, updateHeaderCheckbox,
+  renderGridAfterSearchClear: (st) => getCurrentView(st) === 'spreadsheet'
+    ? renderSpreadsheet(st)
+    : renderTable(st)
+});
 
 import { setSpreadsheetDeps, renderSpreadsheet } from './views/spreadsheet.js';
 setSpreadsheetDeps({ getVisibleColumnIndices, getAtt, resolveDerivedCell, isDerivedColumn, clearDerivedCache, showToast, showRowEditDialog, addFormulaColumn });

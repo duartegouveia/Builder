@@ -340,6 +340,8 @@ export function getFilters(st) { return getUiState(st).filters; }
  */
 export function setFilters(st, value) {
   getUiState(st).filters = value;
+  setCurrentPage(st, 1);
+  setCardsCurrentPage(st, 1);
 }
 
 /**
@@ -682,7 +684,11 @@ export function getCurrentHierarchyValue(st) {
  * @param {Object} st - The relation state object.
  * @param {*} value - The new hierarchy value.
  */
-export function setCurrentHierarchyValue(st, value) { getUiState(st).currentHierarchyValue = value; }
+export function setCurrentHierarchyValue(st, value) {
+  getUiState(st).currentHierarchyValue = value;
+  setCurrentPage(st, 1);
+  setCardsCurrentPage(st, 1);
+}
 
 /**
  * Returns whether to show all descendants in hierarchy view (vs. only direct children).
@@ -698,7 +704,11 @@ export function getShowAllDescendants(st) { return getUiState(st).showAllDescend
  * @param {Object} st - The relation state object.
  * @param {*} value - Truthy/falsy value to set.
  */
-export function setShowAllDescendants(st, value) { getUiState(st).showAllDescendants = !!value; }
+export function setShowAllDescendants(st, value) {
+  getUiState(st).showAllDescendants = !!value;
+  setCurrentPage(st, 1);
+  setCardsCurrentPage(st, 1);
+}
 
 /**
  * Persists the current live view (`uiState`) as the relation's default view.

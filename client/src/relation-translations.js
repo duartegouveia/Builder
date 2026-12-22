@@ -453,6 +453,8 @@ window.RELATION_TRANSLATIONS = {
   "relation.pagination.all": { pt: "Todos", en: "All", es: "Todos", fr: "Tous", it: "Tutti", de: "Alle" },
   "relation.pagination.loading": { pt: "A carregar...", en: "Loading...", es: "Cargando...", fr: "Chargement...", it: "Caricamento...", de: "Laden..." },
   "relation.pagination.no_data": { pt: "Sem dados para apresentar", en: "No data to display", es: "Sin datos para mostrar", fr: "Aucune donnée à afficher", it: "Nessun dato da visualizzare", de: "Keine Daten anzuzeigen" },
+  "relation.pagination.no_results": { pt: "Sem resultados", en: "No results", es: "Sin resultados", fr: "Aucun résultat", it: "Nessun risultato", de: "Keine Ergebnisse" },
+  "relation.pagination.selected_hidden": { pt: "{count} registo(s) selecionado(s) oculto(s) pelos resultados", en: "{count} selected record(s) hidden by current results", es: "{count} registro(s) seleccionado(s) oculto(s) por los resultados", fr: "{count} enregistrement(s) sélectionné(s) masqué(s) par les résultats", it: "{count} record selezionato/i nascosto/i dai risultati", de: "{count} ausgewählte Datensätze durch aktuelle Ergebnisse ausgeblendet" },
   "relation.pagination.rows": { pt: "linhas", en: "rows", es: "filas", fr: "lignes", it: "righe", de: "Zeilen" },
   "relation.pagination.page": { pt: "Página", en: "Page", es: "Página", fr: "Page", it: "Pagina", de: "Seite" },
   "relation.pagination.per_card": { pt: "por card", en: "per card", es: "por tarjeta", fr: "par carte", it: "per scheda", de: "pro Karte" },

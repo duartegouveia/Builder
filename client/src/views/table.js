@@ -11,13 +11,13 @@
   import { getActiveKind, getAtt } from '../core/column-introspection.js';
   import { CONTAINER_KINDS } from '../core/constants.js';
   import { getDerivedConfig, isDerivedAtt } from '../core/derived.js';
-  import { applyFilters } from '../core/filtering.js';
+  import { applyFilters, applyQuickSearch } from '../core/filtering.js';
   import { buildChildrenCountMap, buildHierarchyPath, computeHierarchyChildsColumn, countAllDescendants, countDirectChildren, isHierarchyLeaf } from '../core/hierarchy.js';
   import { getLookupConfig, isLookupAtt, resolveLookupColumnDef, resolveLookupPath } from '../core/lookups.js';
   import { applyRbacEnforcement } from '../core/rbac.js';
   import { applySorting } from '../core/sorting.js';
   import { activateOnKeyboard } from '../core/utils.js';
-  import { getBinningConfig, getCurrentHierarchyValue, getFilters, getFormatting, getGroupByColumns, getHighlightedRow, getManualResizeHeight, getPageSize, getSelectedColumns, getSelectedRows, getShowAllDescendants, getSortCriteria, setCurrentHierarchyValue, setCurrentPage, state } from '../core/state.js';
+  import { getBinningConfig, getCurrentHierarchyValue, getFilters, getFormatting, getGroupByColumns, getHighlightedRow, getManualResizeHeight, getPageSize, getQuickSearchText, getSelectedColumns, getSelectedRows, getShowAllDescendants, getSortCriteria, getSortedIndices, setCurrentHierarchyValue, setCurrentPage, state } from '../core/state.js';
   import { isTemplateMode, persistTemplates, renderTemplateTopBar, syncItemsForMode } from '../core/templates.js';
   import { createInputForType } from '../ui/cell-editors.js';
   import { initColorEditorsInContainer } from '../ui/row-operations.js';
@@ -140,9 +140,41 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   
   applyRbacEnforcement(st);
   const pageIndices = getCurrentPageIndices(st);
+  const matchingIndices = getSortedIndices(st);
+  const hasQuickSearch = Boolean(getQuickSearchText(st));
   
   const tableWrapper = document.createElement('div');
   tableWrapper.className = 'relation-table-wrapper';
+  if (matchingIndices.length === 0) {
+    const emptyState = document.createElement('div');
+    emptyState.className = 'no-results-state';
+    emptyState.dataset.testid = 'table-no-results';
+    const message = document.createElement('p');
+    message.textContent = t('relation.pagination.no_results');
+    emptyState.appendChild(message);
+    if (hasQuickSearch) {
+      const clearButton = document.createElement('button');
+      clearButton.type = 'button';
+      clearButton.className = 'no-results-clear-search';
+      clearButton.dataset.testid = 'table-clear-search';
+      clearButton.textContent = t('relation.common.clear_search');
+      clearButton.addEventListener('click', () => {
+        applyQuickSearch(st, '');
+        const searchInput = st.container
+          ? st.container.querySelector('.quick-search-input')
+          : document.querySelector('.quick-search-input');
+        if (searchInput) searchInput.value = '';
+        const clearButtonInBar = st.container
+          ? st.container.querySelector('.quick-search-clear')
+          : document.querySelector('.quick-search-clear');
+        if (clearButtonInBar) clearButtonInBar.style.display = 'none';
+        if (_deps.renderGridAfterSearchClear) _deps.renderGridAfterSearchClear(st);
+        else renderTable(st);
+      });
+      emptyState.appendChild(clearButton);
+    }
+    tableWrapper.appendChild(emptyState);
+  }
   
   const table = document.createElement('table');
   table.className = 'relation-table';

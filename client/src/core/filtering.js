@@ -1,4 +1,4 @@
-import { getFilters, getGroupBySelectedValues, setFilteredIndices, getQuickSearchText, setQuickSearchText, getCurrentHierarchyValue, getShowAllDescendants } from './state.js';
+import { getFilters, getGroupBySelectedValues, setFilteredIndices, getQuickSearchText, setQuickSearchText, getCurrentHierarchyValue, getShowAllDescendants, setCurrentPage, setCardsCurrentPage } from './state.js';
 import { getAllDescendantValues, getHierarchyParentId } from './hierarchy.js';
 import { executeAdvancedSearchPreview, pipelineFromPortable } from '../ui/advanced-search.js';
 
@@ -372,7 +372,15 @@ export function buildSearchInputHtml() {
  * @issues None — straightforward state setter.
  */
 export function applyQuickSearch(st, searchText) {
-  setQuickSearchText(st, (searchText || '').trim());
+  const nextText = String(searchText || '').trim();
+  const previousText = getQuickSearchText(st);
+  const changed = previousText.toLocaleLowerCase() !== nextText.toLocaleLowerCase();
+  setQuickSearchText(st, nextText);
+  if (changed) {
+    setCurrentPage(st, 1);
+    setCardsCurrentPage(st, 1);
+  }
+  return changed;
 }
 
 /**

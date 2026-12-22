@@ -28,6 +28,7 @@ globalThis.t = (k) => k;
 globalThis.tf = (k) => k;
 
 const { setTableDeps, renderTable } = await import('../client/src/views/table.js');
+const { setQuickSearchText } = await import('../client/src/core/state.js');
 
 const noop = () => {};
 
@@ -211,4 +212,14 @@ test('renderTable: a relation missing its data shows the "no data" message', () 
   renderTable(st);
   assert.ok(container.textContent.includes('No data to display'));
   assert.equal(container.querySelector('tbody'), null);
+});
+
+test('renderTable: an empty quick search offers a clear action and shows no results', () => {
+  const { st, container } = makeState();
+  st.relation.items = [];
+  setQuickSearchText(st, 'missing');
+  renderTable(st);
+
+  assert.ok(container.querySelector('[data-testid="table-no-results"]'));
+  assert.ok(container.querySelector('[data-testid="table-clear-search"]'));
 });

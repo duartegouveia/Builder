@@ -11,6 +11,7 @@ import {
 } from './field-tree-selector.js';
 import { createDistributionRowsEditor } from './distribution-rows.js';
 import { exitTemplateMode as canonicalExitTemplateMode } from '../core/templates.js';
+import { setCardsCurrentPage } from '../core/state.js';
 
 let _deps = {};
 
@@ -901,6 +902,7 @@ export function applyAdvancedSearchToState(st, pipeline, mode) {
     matchCount: preview.indices.length
   };
   setCurrentPage(st, 1);
+  setCardsCurrentPage(st, 1);
   setFilteredIndices(st, preview.indices);
   applyFilters(st);
   applySorting(st);
@@ -912,6 +914,7 @@ export function clearAppliedAdvancedSearch(st) {
   getUiState(st).advancedSearchApplied = null;
   st._advancedSearchVirtualRows = new Map();
   setCurrentPage(st, 1);
+  setCardsCurrentPage(st, 1);
   applyFilters(st);
   applySorting(st);
 }

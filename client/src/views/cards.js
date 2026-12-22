@@ -45,6 +45,8 @@ import { resolveAssociationFkLabel } from '../ui/cell-renderers.js';
 import { resolveOptionsForDisplay } from '../core/options.js';
 import { getNumberConfig, formatNumberValue } from '../core/validation.js';
 import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
+import { applyQuickSearch } from '../core/filtering.js';
+import { paginateIndices, countHiddenSelections } from '../core/pagination.js';
 
 /** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
 let _deps = {};
@@ -300,10 +302,13 @@ export function renderCardsView(st = state) {
   setCardsPageSize(st, pageSizeOptions.find(s => s >= getCardsPageSize(st)) || pageSizeOptions[0]);
   
   const totalItems = indices.length;
-  const totalPages = Math.ceil(totalItems / getCardsPageSize(st));
-  const startIdx = (getCardsCurrentPage(st) - 1) * getCardsPageSize(st);
-  const endIdx = Math.min(startIdx + getCardsPageSize(st), totalItems);
-  const pageIndices = indices.slice(startIdx, endIdx);
+  const page = paginateIndices(indices, getCardsPageSize(st), getCardsCurrentPage(st));
+  if (totalItems > 0 && getCardsCurrentPage(st) !== page.currentPage) {
+    setCardsCurrentPage(st, page.currentPage);
+  }
+  const totalPages = page.totalPages;
+  const currentPage = page.currentPage;
+  const pageIndices = page.pageIndices;
   
   const existingBcPrev = wrapper.querySelector('.cards-breadcrumb-bar');
   if (existingBcPrev) existingBcPrev.remove();
@@ -349,7 +354,17 @@ export function renderCardsView(st = state) {
     if (existingBc) existingBc.remove();
   }
 
-  let cardsHtml = '<div class="cards-grid" style="display: grid; grid-template-columns: repeat(' + cardsPerRow + ', 1fr); gap: 16px;">';
+  const hasQuickSearch = Boolean(getQuickSearchText(st));
+  let cardsHtml = '';
+  if (totalItems === 0) {
+    cardsHtml = '<div class="no-results-state" data-testid="cards-no-results"><p>' +
+      escapeHtml(t('relation.pagination.no_results')) +
+      '</p>' + (hasQuickSearch
+        ? '<button type="button" class="no-results-clear-search" data-testid="cards-clear-search">' + escapeHtml(t('relation.common.clear_search')) + '</button>'
+        : '') + '</div>';
+  } else {
+    cardsHtml = '<div class="cards-grid" style="display: grid; grid-template-columns: repeat(' + cardsPerRow + ', 1fr); gap: 16px;">';
+  }
   
   const numCols = st.columnNames.length;
   const gridCols = Math.min(numCols, 4);
@@ -491,8 +506,21 @@ export function renderCardsView(st = state) {
     cardsHtml += '</div>';
   });
   
-  cardsHtml += '</div>';
+  if (totalItems > 0) cardsHtml += '</div>';
   cardsContent.innerHTML = cardsHtml;
+
+  cardsContent.querySelector('.no-results-clear-search')?.addEventListener('click', () => {
+    applyQuickSearch(st, '');
+    const searchInput = st.container
+      ? st.container.querySelector('.quick-search-input')
+      : document.querySelector('.quick-search-input');
+    if (searchInput) searchInput.value = '';
+    const clearButton = st.container
+      ? st.container.querySelector('.quick-search-clear')
+      : document.querySelector('.quick-search-clear');
+    if (clearButton) clearButton.style.display = 'none';
+    renderCardsView(st);
+  });
 
   cardsContent.querySelectorAll('.cards-lookup-error-clickable').forEach(span => {
     span.style.cursor = 'pointer';
@@ -586,7 +614,7 @@ export function renderCardsView(st = state) {
   });
   
   const totalRecords = st.relation.items.length;
-  const filteredRecords = getFilteredIndices(st).length;
+  const filteredRecords = indices.length;
   const selectedRecords = getSelectedRows(st).size;
   const hasFilter = filteredRecords !== totalRecords;
   
@@ -601,6 +629,14 @@ export function renderCardsView(st = state) {
     navHtml += '<span class="cards-info-filtered" data-i18n="relation.pagination.filtered">' + filteredRecords + ' ' + t('relation.pagination.filtered') + '</span>';
   }
   navHtml += '<span class="cards-info-selected' + (showMulticheck ? '' : ' hidden') + '" data-i18n="relation.pagination.checked">' + selectedRecords + ' ' + t('relation.pagination.checked') + '</span>';
+  const hiddenSelected = countHiddenSelections(
+    [...getSelectedRows(st)].filter(index => Number.isInteger(index) && index >= 0 && index < st.relation.items.length),
+    indices
+  );
+  if (hiddenSelected > 0) {
+    navHtml += '<span class="pagination-selected-hidden" data-testid="cards-selected-hidden">' +
+      tf('relation.pagination.selected_hidden', { count: hiddenSelected }) + '</span>';
+  }
   navHtml += '</div>';
   const hasMultiOpts = (st.rel_options.general_multi_options || []).length > 0;
   navHtml += '<div class="cards-actions' + (showMulticheck && hasMultiOpts ? '' : ' hidden') + '">';
@@ -617,9 +653,9 @@ export function renderCardsView(st = state) {
   navHtml += '<div class="cards-pagination">';
   navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-first" ' + (getCardsCurrentPage(st) <= 1 ? 'disabled' : '') + '>⟨⟨</button>';
   navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-prev" ' + (getCardsCurrentPage(st) <= 1 ? 'disabled' : '') + '>⟨</button>';
-  navHtml += '<span data-i18n="relation.pagination.page">' + t('relation.pagination.page') + ' ' + getCardsCurrentPage(st) + ' ' + t('relation.pagination.of') + ' ' + totalPages + '</span>';
-  navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-next" ' + (getCardsCurrentPage(st) >= totalPages ? 'disabled' : '') + '>⟩</button>';
-  navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-last" ' + (getCardsCurrentPage(st) >= totalPages ? 'disabled' : '') + '>⟩⟩</button>';
+  navHtml += '<span data-testid="cards-page-indicator" data-i18n="relation.pagination.page">' + t('relation.pagination.page') + ' ' + currentPage + ' ' + t('relation.pagination.of') + ' ' + totalPages + '</span>';
+  navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-next" ' + (!totalPages || currentPage >= totalPages ? 'disabled' : '') + '>⟩</button>';
+  navHtml += '<button class="btn btn-outline btn-sm" data-action="cards-last" ' + (!totalPages || currentPage >= totalPages ? 'disabled' : '') + '>⟩⟩</button>';
   navHtml += '</div>';
   navHtml += '</div>';
   
@@ -694,8 +730,8 @@ export function renderCardsView(st = state) {
     btn.addEventListener('click', (e) => {
       const action = e.target.dataset.action;
       if (action === 'cards-first') setCardsCurrentPage(st, 1);
-      else if (action === 'cards-prev') setCardsCurrentPage(st, Math.max(1, getCardsCurrentPage(st) - 1));
-      else if (action === 'cards-next') setCardsCurrentPage(st, Math.min(totalPages, getCardsCurrentPage(st) + 1));
+      else if (action === 'cards-prev') setCardsCurrentPage(st, Math.max(1, currentPage - 1));
+      else if (action === 'cards-next' && totalPages) setCardsCurrentPage(st, Math.min(totalPages, currentPage + 1));
       else if (action === 'cards-last') setCardsCurrentPage(st, totalPages);
       renderCardsView(st);
     });
