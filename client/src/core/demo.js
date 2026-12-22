@@ -2157,7 +2157,7 @@ export function generateDemoRelation() {
       short_name: 'Pts',
       suffix: 'pontos',
       interface_width: 'short',
-      recomended: true,
+      recommended: true,
       description: 'Pontuação acumulada',
       number: {
         group: 'N0',

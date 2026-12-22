@@ -302,6 +302,29 @@ export const ALL_LANGUAGES = {
 };
 
 /**
+ * Reads the recommended-field flag from current and legacy relation models.
+ * New and normalized schemas use `recommended`; `recomended` remains read-only
+ * compatibility for older saved data.
+ */
+export function isAttributeRecommended(att) {
+  return !!(att && (att.recommended !== undefined ? att.recommended : att.recomended));
+}
+
+/**
+ * Returns a canonical attribute config, migrating the legacy misspelling.
+ * The legacy property is deliberately not written back to saved models.
+ */
+export function canonicalizeRecommendedAttribute(att) {
+  if (!att || typeof att !== 'object' || Array.isArray(att)) return att;
+  const canonical = { ...att };
+  if (canonical.recommended === undefined && canonical.recomended !== undefined) {
+    canonical.recommended = canonical.recomended;
+  }
+  delete canonical.recomended;
+  return canonical;
+}
+
+/**
  * @constant {Object<string, string>} ATT_KIND_MAP
  * Exhaustive mapping of attribute kind identifiers to their internal type tokens.
  * Serves as the canonical registry of all supported attribute kinds in the system.
@@ -497,7 +520,7 @@ export const ATT_KIND_MAP = {
  *   - Identity: name, entity, entity_as, short_name
  *   - Display: visible, show_label, display_orientation, label_field_orientation,
  *     label_prefix, label_suffix, show_description, description, interface_width, class
- *   - Behavior: readonly, autocomplete, save_to_database, mandatory, recomended,
+ *   - Behavior: readonly, autocomplete, save_to_database, mandatory, recommended,
  *     multiple, unique_in_relation, unique_in_multiple, validation_regex, options_source
  *   - Defaults & validation: default_value, length_max, length_min, validations, conditions
  *   - Demo data: demo_data_use_ai, demo_data_relevant_attributes, demo_data_skip,
@@ -535,7 +558,7 @@ export const DEFAULT_ATT = {
   short_name: '',
   interface_width: '',
   mandatory: false,
-  recomended: false,
+  recommended: false,
   prefix: '',
   suffix: '',
   class: [],

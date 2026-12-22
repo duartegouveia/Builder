@@ -137,13 +137,13 @@ Regras de uma coluna-objeto:
 - `attribute_kind` é **obrigatório** e é um **array**. Cada valor tem de constar do **Apêndice B**.
 - Pode declarar vários tipos no array (multi-tipo). Nesse caso, `_active_kind` indica o tipo ativo e tem de ser um dos declarados — ver secção 5.
 - Todas as outras chaves têm de constar do **Apêndice C**; chaves desconhecidas geram um aviso/informação.
-- Chaves úteis muito comuns: `name` (rótulo legível), `mandatory`, `recomended`,
+- Chaves úteis muito comuns: `name` (rótulo legível), `mandatory`, `recommended`,
   `readonly`, `description`, `default_value`, `options` (para `select`/`radio`),
   `visible` e os vários `visible_in_*` (controlam em que ecrãs a coluna aparece).
 
 > **Atenção a um nome herdado:** a chave de "recomendado" escreve-se mesmo
-> `recomended` (com um único `m`). É assim que o validador a reconhece. `mandatory`
-> vazio dá **erro**; `recomended` vazio dá **aviso** (ver secção 6).
+> `recommended`. Modelos antigos com `recomended` continuam a ser lidos por compatibilidade. `mandatory`
+> vazio dá **erro**; `recommended` vazio dá **aviso** (ver secção 6).
 
 ---
 
@@ -390,7 +390,7 @@ desconhecido é tratado como erro explícito.
 Além de `validations`, existem validações **declarativas** rápidas na própria coluna:
 
 - `mandatory: true` — campo obrigatório (vazio → **erro**).
-- `recomended: true` — campo recomendado (vazio → **aviso**). *(grafia com um só `m`.)*
+- `recommended: true` — campo recomendado (vazio → **aviso**).
 - `length_min` / `length_max` — comprimento de texto.
 - `unique_in_relation: true` — valor único na Relation.
 - `unique_in_multiple` — unicidade combinada com outras colunas.
@@ -990,7 +990,7 @@ São 60 tipos aceites no array `attribute_kind` de uma coluna-objeto. Fonte can�
 
 São 109 chaves reconhecidas dentro de uma coluna-objeto. Chaves desconhecidas geram uma informação/aviso, não um erro. Fonte canónica: `KNOWN_ATT_KEYS` em `client/src/data/integrity.js`.
 
-`attribute_kind`, `name`, `short_name`, `association`, `lookup`, `pointer`, `range`, `date`, `label`, `field_decoration`, `validation`, `visibility`, `readonly`, `layout`, `new_fast`, `kind`, `display_name`, `multiple`, `entity`, `entity_as`, `visible`, `autocomplete`, `save_to_database`, `display_orientation`, `label_field_orientation`, `show_label`, `label_prefix`, `label_suffix`, `show_description`, `description`, `interface_width`, `mandatory`, `recomended`, `prefix`, `suffix`, `class`, `datapot_show_attribute_details`, `datapot_temporal`, `datapot_objective`, `datapot_subjective`, `calendar`, `min_unit`, `max_unit`, `datapot_subjective_fuzzy_belief`, `datapot_subjective_justified`, `datapot_subjective_justified_fuzzy_belief`, `visible_in_edit`, `visible_in_new`, `visible_in_view`, `visible_in_list`, `visible_in_delete`, `visible_in_copy`, `visible_in_advanced_search`, `visible_in_multi_copy`, `visible_in_multi_delete`, `visible_in_multi_view`, `visible_in_multi_edit`, `visible_in_multi_merge`, `visible_in_multi_group_edit`, `visible_in_export_csv`, `visible_in_export_pdf`, `visible_in_export_excel`, `cardinality_min`, `cardinality_max`, `counterparts`, `counterpart_display_atts`, `counterpart_visible_columns`, `_active_kind`, `options`, `unique_in_relation`, `unique_in_multiple`, `validation_regex`, `options_source`, `default_value`, `length_max`, `length_min`, `demo_data_use_ai`, `demo_data_relevant_attributes`, `demo_data_skip`, `demo_data_fn`, `demo_data_distributions`, `validations`, `conditions`, `number`, `group`, `tabsheet`, `accordion`, `object`, `html`, `button`, `qr_code`, `gps`, `credit_card`, `bank_account`, `regexp`, `guid`, `ulid`, `fid`, `isbn_sites`, `code`, `in_group`, `filters`, `allow_new`, `allow_new_fast`, `showhide`, `setvalue`, `multikind`, `element_kind`, `bundle`
+`attribute_kind`, `name`, `short_name`, `association`, `lookup`, `pointer`, `range`, `date`, `label`, `field_decoration`, `validation`, `visibility`, `readonly`, `layout`, `new_fast`, `kind`, `display_name`, `multiple`, `entity`, `entity_as`, `visible`, `autocomplete`, `save_to_database`, `display_orientation`, `label_field_orientation`, `show_label`, `label_prefix`, `label_suffix`, `show_description`, `description`, `interface_width`, `mandatory`, `recommended`, `prefix`, `suffix`, `class`, `datapot_show_attribute_details`, `datapot_temporal`, `datapot_objective`, `datapot_subjective`, `calendar`, `min_unit`, `max_unit`, `datapot_subjective_fuzzy_belief`, `datapot_subjective_justified`, `datapot_subjective_justified_fuzzy_belief`, `visible_in_edit`, `visible_in_new`, `visible_in_view`, `visible_in_list`, `visible_in_delete`, `visible_in_copy`, `visible_in_advanced_search`, `visible_in_multi_copy`, `visible_in_multi_delete`, `visible_in_multi_view`, `visible_in_multi_edit`, `visible_in_multi_merge`, `visible_in_multi_group_edit`, `visible_in_export_csv`, `visible_in_export_pdf`, `visible_in_export_excel`, `cardinality_min`, `cardinality_max`, `counterparts`, `counterpart_display_atts`, `counterpart_visible_columns`, `_active_kind`, `options`, `unique_in_relation`, `unique_in_multiple`, `validation_regex`, `options_source`, `default_value`, `length_max`, `length_min`, `demo_data_use_ai`, `demo_data_relevant_attributes`, `demo_data_skip`, `demo_data_fn`, `demo_data_distributions`, `validations`, `conditions`, `number`, `group`, `tabsheet`, `accordion`, `object`, `html`, `button`, `qr_code`, `gps`, `credit_card`, `bank_account`, `regexp`, `guid`, `ulid`, `fid`, `isbn_sites`, `code`, `in_group`, `filters`, `allow_new`, `allow_new_fast`, `showhide`, `setvalue`, `multikind`, `element_kind`, `bundle`
 
 ### Apêndice D — Opções de apresentação (`rel_options`)
 

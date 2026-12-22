@@ -79,7 +79,7 @@ export const KNOWN_ATT_KEYS = new Set([
   'entity', 'entity_as', 'visible', 'autocomplete', 'save_to_database',
   'display_orientation', 'label_field_orientation', 'show_label',
   'label_prefix', 'label_suffix', 'show_description', 'description',
-  'interface_width', 'mandatory', 'recomended', 'prefix', 'suffix',
+  'interface_width', 'mandatory', 'recommended', 'recomended', 'prefix', 'suffix',
   'class', 'datapot_show_attribute_details', 'datapot_temporal',
   'datapot_objective', 'datapot_subjective', 'calendar', 'min_unit', 'max_unit',
   'datapot_subjective_fuzzy_belief', 'datapot_subjective_justified',

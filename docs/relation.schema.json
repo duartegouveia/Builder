@@ -132,7 +132,7 @@
         "display_name": { "type": "string" },
         "description": { "type": "string" },
         "mandatory": { "type": "boolean", "description": "Campo obrigatorio (vazio -> erro)." },
-        "recomended": { "type": "boolean", "description": "Campo recomendado (atencao: escreve-se com um unico 'm'; vazio -> aviso)." },
+        "recommended": { "type": "boolean", "description": "Campo recomendado (vazio -> aviso). Modelos antigos com 'recomended' continuam a ser lidos." },
         "readonly": { "type": "boolean" },
         "visible": { "type": "boolean" },
         "default_value": {},

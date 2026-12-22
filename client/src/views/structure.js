@@ -1,4 +1,4 @@
-import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG } from '../core/constants.js';
+import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
 import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { state } from '../core/state.js';
@@ -5420,9 +5420,9 @@ export function buildFieldValidationsSectionImpl(parentEditor, att, attIdx, pend
         ensureChanges();
         pendingChanges[idx].att.mandatory = val;
       });
-      makeField(body, t('relation.structure.fld_recommended'), 'checkbox', currentAtt?.recomended || false, (val) => {
+      makeField(body, t('relation.structure.fld_recommended'), 'checkbox', isAttributeRecommended(currentAtt), (val) => {
         ensureChanges();
-        pendingChanges[idx].att.recomended = val;
+        pendingChanges[idx].att.recommended = val;
       });
       makeField(body, t('relation.structure.fld_min_length'), 'number', currentAtt?.length_min || '', (val) => {
         ensureChanges();

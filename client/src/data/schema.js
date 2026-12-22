@@ -1,4 +1,4 @@
-import { DEFAULT_ATT, DEFAULT_REL_OPTIONS } from '../core/constants.js';
+import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, canonicalizeRecommendedAttribute } from '../core/constants.js';
 import { applyBundleStorageToOutput, resolveBundleStorageMode } from './bundle-storage.js';
 
 let _deps = {};
@@ -168,6 +168,7 @@ export function cleanRelationOutput(obj) {
  */
 export function filterAttDefaults(att) {
   if (!att || typeof att !== 'object' || !Array.isArray(att.attribute_kind)) return att;
+  att = canonicalizeRecommendedAttribute(att);
   const filtered = {};
   for (const [key, value] of Object.entries(att)) {
     if (key === '_active_kind') continue;
@@ -191,6 +192,7 @@ export function filterAttDefaults(att) {
  */
 export function expandAttToFull(att) {
   if (!att || typeof att !== 'object' || !Array.isArray(att.attribute_kind)) return att;
+  att = canonicalizeRecommendedAttribute(att);
   const full = {};
   const keyOrder = Object.keys(DEFAULT_ATT);
   for (const key of keyOrder) {

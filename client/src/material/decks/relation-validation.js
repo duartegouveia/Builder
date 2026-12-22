@@ -68,7 +68,7 @@ const demonstrativo = {
       'Há três severidades: correção (corrige sozinha), aviso (suspeito mas permitido) e erro (bloqueia a gravação).',
       'As regras são dados declarativos em att.validations — não há código nem eval.',
       'Tipos de regra: required, length, range, regex, compare_field, in_list, trim, uppercase, …',
-      'mandatory = obrigatório (erro); recomended = aconselhado (aviso se vazio).',
+      'mandatory = obrigatório (erro); recommended = aconselhado (aviso se vazio).',
       'Acompanhe na relação de inscrições enquanto o formador demonstra cada caso.',
     ],
     en: [
@@ -76,7 +76,7 @@ const demonstrativo = {
       'There are three severities: correction (auto-fixes), warning (suspicious but allowed) and error (blocks saving).',
       'Rules are declarative data on att.validations — no code, no eval.',
       'Rule types: required, length, range, regex, compare_field, in_list, trim, uppercase, …',
-      'mandatory = required (error); recomended = advised (warning if empty).',
+      'mandatory = required (error); recommended = advised (warning if empty).',
       'Follow along in the registrations relation while the trainer demonstrates each case.',
     ],
   },
@@ -136,7 +136,7 @@ const demonstrativo = {
       body: [
         { pt: 'compare_field compara um campo com outro (ex.: data_fim >= data_inicio).', en: 'compare_field compares one field with another (e.g. end date >= start date).' },
         { pt: 'required_if torna um campo obrigatório consoante outro campo.', en: 'required_if makes a field required depending on another field.' },
-        { pt: 'mandatory dá erro se vazio; recomended dá apenas aviso.', en: 'mandatory errors when empty; recomended only warns.' },
+        { pt: 'mandatory dá erro se vazio; recommended dá apenas aviso.', en: 'mandatory errors when empty; recommended only warns.' },
       ],
       notes: {
         pt: 'Mostre a regra data_fim >= data_inicio e o erro quando invertidas.',
@@ -173,13 +173,13 @@ const expositivo = {
       'Validação = manter os dados corretos antes de gravar.',
       'Severidades: correção (auto), aviso (permitido), erro (bloqueia).',
       'Regras declarativas em att.validations: required, length, range, regex, compare_field, …',
-      'mandatory dá erro; recomended dá aviso.',
+      'mandatory dá erro; recommended dá aviso.',
     ],
     en: [
       'Validation = keep data correct before saving.',
       'Severities: correction (auto), warning (allowed), error (blocks).',
       'Declarative rules on att.validations: required, length, range, regex, compare_field, …',
-      'mandatory errors; recomended warns.',
+      'mandatory errors; recommended warns.',
     ],
   },
   slides: [
@@ -296,8 +296,8 @@ const desafio = {
         { pt: 'Que mensagem surgiu? Foi possível gravar?', en: 'What message appeared? Were you able to save?' },
       ],
       notes: {
-        pt: 'Resposta: recomended gera apenas um aviso (toast); a gravação é permitida.',
-        en: 'Answer: recomended produces only a warning (toast); saving is allowed.',
+        pt: 'Resposta: recommended gera apenas um aviso (toast); a gravação é permitida.',
+        en: 'Answer: recommended produces only a warning (toast); saving is allowed.',
       },
       seconds: 180,
     },

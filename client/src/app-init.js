@@ -429,7 +429,7 @@ export function init() {
       "short_name": "",
       "interface_width": "long",
       "mandatory": false,
-      "recomended": false,
+      "recommended": false,
       "prefix": "",
       "suffix": "",
       "class": [],

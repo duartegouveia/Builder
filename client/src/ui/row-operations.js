@@ -1,5 +1,5 @@
 import { state, relationInstances, unregisterRelation, getSelectedRows, setFilteredIndices, setSortedIndices, getFilteredIndices } from '../core/state.js';
-import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE } from '../core/constants.js';
+import { DEFAULT_REL_OPTIONS, ALL_LANGUAGES, COLOR_PALETTES, NAMED_COLORS_RELATION, CARDINALITY_BLOCKED_LINE, isAttributeRecommended } from '../core/constants.js';
 import { isContainerKind } from '../core/kind-registry.js';
 import { getActiveKind } from '../core/column-introspection.js';
 import { isI18nObject, escapeHtml, resolveSingleItemMode, logOperation, buildRowRecord, getRowId } from '../core/utils.js';
@@ -8,7 +8,7 @@ import { isAuditAtt, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDispl
 import { isAssociationAtt, getAssociationConfig, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation } from '../core/associations.js';
 import { isPointerAtt, getPointerConfig } from '../core/pointers.js';
 import { isVirtualRelation, writeBackVirtualCell, createVirtualRecord, deleteVirtualRecord, countVirtualSharedImpact, describeVirtualProvenance, getVirtualSegmentChoices, describeVirtualJoinKeyEdit } from '../core/virtual-relations.js';
-import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn } from '../core/validation.js';
+import { getNumberConfig, parseNumberInput, validateNumberValue, formatValidationError, isNumberAttColumn, validateUniqueInRelation, validateCandidateKeys } from '../core/validation.js';
 import { evaluateRow, evaluateSingleColumn, SEVERITY } from '../core/field-validation.js';
 import { isMultiKind, cleanMultiKindForSave, buildMultiKindSelectorHtml, initMultiKindSelectors, formatCollectionForDisplay } from '../kinds/multi-kind.js';
 import { generateGuid } from '../kinds/guid.js';
@@ -1224,16 +1224,93 @@ export function isAttVisibleInOperation(st, colIdx, mode) {
 /**
  * @function isAttIncludedInNewFast
  * @description Determines if an attribute should be included in the "New Fast" form. Only mandatory
- * or recommended attributes are shown in fast-entry mode.
- * Issue: Typo in property name `att.recomended` (should be `recommended`) — must match schema definition.
+ * or recommended attributes are shown in fast-entry mode; when none are flagged,
+ * identity and description fields are used as the initial set.
  * @param {Object} st - Relation state object
  * @param {number} colIdx - Column index to check
  * @returns {boolean} True if the attribute is mandatory or recommended
  */
 export function isAttIncludedInNewFast(st, colIdx) {
-  const att = getAtt(st, colIdx);
-  if (!att) return true;
-  return att.mandatory || att.recomended;
+  const indices = getNewFastColumnIndices(st);
+  return indices.has(colIdx);
+}
+
+/**
+ * Chooses the initial editable fields for New Fast. Explicit mandatory and
+ * recommended flags take priority; otherwise use common identity/description
+ * names. Primitive columns without attribute objects remain eligible.
+ */
+export function getNewFastColumnIndices(st) {
+  const eligible = [];
+  const marked = [];
+  (st.columnNames || []).forEach((name, colIdx) => {
+    const type = st.columnTypes?.[colIdx];
+    const att = getAtt(st, colIdx);
+    if (type === 'id' || !isAttVisibleInOperation(st, colIdx, 'new') || (att && att.readonly)) return;
+    if (['derived', 'group', 'tabsheet', 'accordion', 'button', 'created_by', 'last_modified_by', 'created_when', 'last_modified_when'].includes(type)) return;
+    if (type === 'lookup' && isLookupAtt(att) && !getLookupConfig(att).editable) return;
+    eligible.push(colIdx);
+    if (att && (att.mandatory || isAttributeRecommended(att))) marked.push(colIdx);
+  });
+  if (marked.length) return new Set(marked);
+
+  const identityOrDescription = /(^|_)(name|title|label|description|identifier|code|key|email)(_|$)/i;
+  return new Set(eligible.filter((colIdx) => {
+    const name = String(st.columnNames[colIdx] || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');
+    return identityOrDescription.test(name);
+  }));
+}
+
+function setNewFastFieldsExpanded(container, st, expanded) {
+  const selected = expanded ? null : getNewFastColumnIndices(st);
+  const fieldNodes = [...container.querySelectorAll('[data-field-col]')];
+  const visibleCols = selected ? new Set(selected) : null;
+  if (visibleCols) {
+    fieldNodes.forEach((node) => {
+      if (!visibleCols.has(Number(node.getAttribute('data-field-col')))) return;
+      let parent = node.parentElement;
+      while (parent && parent !== container) {
+        if (parent.hasAttribute('data-field-col')) visibleCols.add(Number(parent.getAttribute('data-field-col')));
+        parent = parent.parentElement;
+      }
+    });
+  }
+  fieldNodes.forEach((node) => {
+    const colIdx = Number(node.getAttribute('data-field-col'));
+    const hide = !!visibleCols && !visibleCols.has(colIdx);
+    node.classList.toggle('new-fast-field-hidden', hide);
+  });
+  container.dataset.newFastExpanded = expanded ? 'true' : 'false';
+}
+
+function cloneRowValue(value) {
+  if (value === undefined) return undefined;
+  try { return structuredClone(value); } catch (_) {
+    try { return JSON.parse(JSON.stringify(value)); } catch (_) { return value; }
+  }
+}
+
+export function getDeclaredUniqueColumnIndices(st, row, additionalRows = []) {
+  const indices = new Set();
+  const comparisonState = additionalRows.length
+    ? { ...st, relation: { ...st.relation, items: [...(st.relation?.items || []), ...additionalRows] } }
+    : st;
+  (st.columnNames || []).forEach((name, colIdx) => {
+    const att = getAtt(st, colIdx);
+    if (att?.unique_in_relation && !validateUniqueInRelation(comparisonState, colIdx, row[colIdx], -1)) indices.add(colIdx);
+  });
+  const keys = st.relation?.rel_options?.unique_candidate_keys;
+  if (Array.isArray(keys)) {
+    const collided = validateCandidateKeys(comparisonState, row, -1);
+    if (collided) {
+      const group = keys.find((candidate) => Array.isArray(candidate) && candidate.join(', ') === collided);
+      if (group) group.forEach((name) => {
+        const idx = st.columnNames.indexOf(name);
+        if (idx >= 0) indices.add(idx);
+      });
+    }
+  }
+  return indices;
 }
 
 /**
@@ -1287,7 +1364,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
   const isEditMode = ['new', 'new-fast', 'edit', 'multi_edit', 'multi_merge', 'group_edit'].includes(mode);
   const labelClasses = [];
   if (isEditMode && att && att.mandatory) labelClasses.push('att-mandatory-label');
-  if (isEditMode && att && att.recomended) labelClasses.push('att-recomended-label');
+  if (isEditMode && isAttributeRecommended(att)) labelClasses.push('att-recommended-label');
   const labelClassStr = labelClasses.length ? ' ' + labelClasses.join(' ') : '';
   const multiKindBarHtml = (isEditMode && att && isMultiKind(att)) ? buildMultiKindSelectorHtml(att, colIdx) : '';
   const fullLabelHtml = showLabel ? `${escapeHtml(labelPrefix)}<span class="row-field-label-text${labelClassStr}">${escapeHtml(displayName)}</span>${escapeHtml(labelSuffix)}${multiKindBarHtml}` : '';
@@ -1385,7 +1462,7 @@ function generateSingleFieldHtml(st, row, colIdx, mode, labelTopDown, inComposit
       html += `<div class="row-field row-field-${type} row-field-top-down${attClasses}${widthClass}">`;
       if (showLabel) html += `<label class="row-field-label">${fullLabelHtml}</label>`;
       html += `<div class="row-field-input-row">`;
-      if (effectiveMode === 'view' || (effectiveMode === 'edit' && type === 'id')) {
+      if (effectiveMode === 'view' || (['edit', 'new', 'new-fast'].includes(effectiveMode) && type === 'id')) {
         html += prefixHtml;
         html += `<span class="row-field-value row-field-value-${type}">${formatValueForViewDisplay(value, type, st, colIdx)}</span>`;
         html += suffixHtml;
@@ -4020,29 +4097,118 @@ export function showRowCopyDialog(st, rowIdx) {
           const countInput = footer.querySelector('.copy-count-input');
           const count = Math.max(1, parseInt(countInput.value) || 1);
           const idColIdx = st.columnTypes.findIndex(t => t === 'id');
-          
+          const replacementPanel = container.querySelector('.copy-unique-replacements');
+          const proposed = [];
+          const replacementColsByCopy = [];
           for (let i = 0; i < count; i++) {
-            const newRow = [...row];
+            const copy = row.map(cloneRowValue);
             if (idColIdx !== -1) {
-              newRow[idColIdx] = getNextNegativeId(st);
+              const idState = { ...st, relation: { ...st.relation, items: [...st.relation.items, ...proposed] } };
+              copy[idColIdx] = getNextNegativeId(idState);
             }
             st.columnTypes.forEach((ct, ci) => {
-              if (ct === 'guid') newRow[ci] = generateGuid();
-              if (ct === 'ulid') newRow[ci] = generateUlid();
-              if (ct === 'fid') newRow[ci] = generateFid(st, ci, newRow);
+              if (ct === 'guid') copy[ci] = generateGuid();
+              if (ct === 'ulid') copy[ci] = generateUlid();
+              if (ct === 'fid') copy[ci] = generateFid(st, ci, copy);
             });
-            st.columnNames.forEach(function(cName, ci) {
-              var cAtt = getAtt(st, ci);
+            replacementColsByCopy.push(getDeclaredUniqueColumnIndices(st, copy, proposed));
+            proposed.push(copy);
+          }
+
+          const needsReplacement = replacementColsByCopy.some((cols) => cols.size > 0);
+          if (needsReplacement && !replacementPanel) {
+            const panel = document.createElement('div');
+            panel.className = 'copy-unique-replacements';
+            panel.setAttribute('role', 'group');
+            const heading = document.createElement('p');
+            heading.textContent = t('relation.dialog.unique_replacement_prompt');
+            panel.appendChild(heading);
+            replacementColsByCopy.forEach((cols, copyIdx) => {
+              cols.forEach((colIdx) => {
+                const label = document.createElement('label');
+                label.className = 'copy-unique-replacement-field';
+                label.textContent = `${count > 1 ? `${copyIdx + 1} — ` : ''}${getAttDisplayName(st, colIdx)}`;
+                const input = document.createElement('input');
+                const type = st.columnTypes[colIdx];
+                input.type = ['int', 'float', 'range', 'number'].includes(type) ? 'number' : 'text';
+                if (type === 'int') input.step = '1';
+                input.className = 'copy-unique-replacement-input';
+                input.dataset.copyIndex = String(copyIdx);
+                input.dataset.copyCol = String(colIdx);
+                input.autocomplete = 'off';
+                input.setAttribute('aria-label', label.textContent);
+                label.appendChild(input);
+                panel.appendChild(label);
+              });
+            });
+            container.appendChild(panel);
+            countInput.disabled = true;
+            showToast(t('relation.dialog.unique_replacement_prompt'), 'warning');
+            return;
+          }
+
+          if (replacementPanel) {
+            let missingReplacement = false;
+            replacementPanel.querySelectorAll('.copy-unique-replacement-input').forEach((input) => {
+              const copyIdx = Number(input.dataset.copyIndex);
+              const colIdx = Number(input.dataset.copyCol);
+              if (!input.value.trim()) {
+                input.classList.add('row-field-validation-error');
+                missingReplacement = true;
+              } else {
+                input.classList.remove('row-field-validation-error');
+                const raw = input.value.trim();
+                const type = st.columnTypes[colIdx];
+                if (type === 'int') proposed[copyIdx][colIdx] = parseInt(raw, 10);
+                else if (type === 'float' || type === 'range') proposed[copyIdx][colIdx] = parseFloat(raw);
+                else if (type === 'number') proposed[copyIdx][colIdx] = parseNumberInput(raw, getNumberConfig(getAtt(st, colIdx)));
+                else proposed[copyIdx][colIdx] = input.value;
+              }
+            });
+            if (missingReplacement) {
+              showToast(t('relation.dialog.unique_replacement_required'), 'error');
+              return;
+            }
+          }
+
+          const staged = [];
+          for (const candidate of proposed) {
+            const validationState = {
+              ...st,
+              relation: { ...st.relation, items: [...st.relation.items, ...staged] },
+            };
+            const validation = evaluateRow(validationState, candidate, {
+              excludeRowIdx: -1,
+              getAtt: (s, c) => getAtt(s, c),
+              getLabel: (s, c) => getAttDisplayName(s, c),
+            });
+            if (validation.hasErrors) {
+              if (replacementPanel) {
+                replacementPanel.querySelectorAll('.copy-unique-replacement-input').forEach((input) => {
+                  input.classList.remove('row-field-validation-error');
+                  const colIdx = Number(input.dataset.copyCol);
+                  const copyIdx = Number(input.dataset.copyIndex);
+                  if (copyIdx === staged.length && validation.errors.some((error) => error.colIdx === colIdx)) {
+                    input.classList.add('row-field-validation-error');
+                  }
+                });
+              }
+              showToast(validation.errors.map((error) => error.message).join('\n'), 'error');
+              return;
+            }
+            st.columnNames.forEach((cName, ci) => {
+              const cAtt = getAtt(st, ci);
               if (cAtt && isMultiKind(cAtt)) {
-                var activeKind = getActiveKind(cAtt);
-                if (newRow[ci] && typeof newRow[ci] === 'object') {
-                  newRow[ci] = cleanMultiKindForSave(newRow[ci], activeKind);
+                const activeKind = getActiveKind(cAtt);
+                if (candidate[ci] && typeof candidate[ci] === 'object') {
+                  candidate[ci] = cleanMultiKindForSave(candidate[ci], activeKind);
                 }
               }
             });
-            st.relation.items.push(newRow);
+            staged.push(candidate);
           }
-          
+
+          st.relation.items.push(...staged);
           setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
           setSortedIndices(st, [...getFilteredIndices(st)]);
           logOperation(st, { op: 'copy_row', source_id: getRowId(st, row), copies: count, source_record: buildRowRecord(st, row) });
@@ -4465,6 +4631,8 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
 
   const defaultRow = st.columnTypes.map((type, idx) => {
     if (type === 'id') return getNextNegativeId(st);
+    const att = getAtt(st, idx);
+    if (att && att.default_value !== undefined && att.default_value !== null) return cloneRowValue(att.default_value);
     if (type === 'boolean') return false;
     if (type === 'guid') return generateGuid();
     if (type === 'ulid') return generateUlid();
@@ -4473,7 +4641,6 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     if (type === 'credit_card') return { masked_number: '', last4: '', cardholder_name: '', card_network: '', expiry_month: null, expiry_year: null, payment_token: '' };
     if (type === 'bank_account') return { iban: '', bic_swift: '', bank_name: '', account_holder: '', account_type: 'current', currency: 'EUR' };
     if (type === 'regular_expression') return { pattern: '', flags: '', test_cases: [] };
-    const att = getAtt(st, idx);
     if (isAssociationAtt(att)) return createEmptyAssociationRelation();
     if (type === 'relation') return null;
     if (type === 'i18n') return {};
@@ -4500,126 +4667,56 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
     }
   }
 
+  const initialRow = defaultRow.map(cloneRowValue);
   const title = mode === 'new-fast' ? t('relation.dialog.new_fast_record') : t('relation.dialog.new_record');
   
   let footerButtons = '';
-  if (mode === 'new') {
-    footerButtons += `<button class="btn btn-outline clear-form">${t('relation.dialog.clear_form')}</button>`;
+  footerButtons += `<button class="btn btn-outline clear-form">${t('relation.dialog.clear_form')}</button>`;
+  if (mode === 'new-fast') {
+    footerButtons += `<button class="btn btn-outline toggle-new-fast-fields" type="button">${t('relation.dialog.show_all_fields')}</button>`;
   }
   footerButtons += `<button class="btn btn-primary save-record">${t('relation.common.save')}</button>`;
   footerButtons += `<button class="btn btn-primary save-and-new">${t('relation.dialog.save_and_new')}</button>`;
   
   showContentBasedOnMode(st, (container) => {
-    container.innerHTML = generateRowFormattedContent(st, defaultRow, 'edit');
-    initRelationFieldsInContainer(container, st, defaultRow, 'edit');
-    initFileFieldsInContainer(container, st, defaultRow, 'edit');
-    initLookupDependencyListeners(container, st, defaultRow);
-    initConditionalRules(container, st, defaultRow);
-    const _datapotAttrs = injectDatapotUi(container, st);
-    attachLiveFieldValidation(container, {
-      st,
-      excludeRowIdx: -1,
-      getBaseRow: () => defaultRow,
-    });
-
-    // Virtual (editable join) relation: let the user pick create-new vs use-existing per source segment.
+    let _datapotAttrs = [];
     let _virtualChoicePanel = null;
-    if (isVirtualRelation(st.relation)) {
-      _virtualChoicePanel = buildVirtualSegmentChoicePanel(st, container);
-      if (_virtualChoicePanel) container.insertBefore(_virtualChoicePanel, container.firstChild);
-    }
+    const renderNewForm = () => {
+      container.innerHTML = generateRowFormattedContent(st, defaultRow, 'new');
+      initRelationFieldsInContainer(container, st, defaultRow, 'new');
+      initFileFieldsInContainer(container, st, defaultRow, 'new');
+      initLookupDependencyListeners(container, st, defaultRow);
+      initConditionalRules(container, st, defaultRow);
+      _datapotAttrs = injectDatapotUi(container, st);
+      attachLiveFieldValidation(container, {
+        st,
+        excludeRowIdx: -1,
+        getBaseRow: () => defaultRow,
+      });
+      if (mode === 'new-fast') setNewFastFieldsExpanded(container, st, false);
+      if (isVirtualRelation(st.relation)) {
+        _virtualChoicePanel = buildVirtualSegmentChoicePanel(st, container);
+        if (_virtualChoicePanel) container.insertBefore(_virtualChoicePanel, container.firstChild);
+      }
+    };
+    renderNewForm();
 
     /** @function clearForm @description Resets all form inputs to their default/empty values. Handles each type specifically: associations get empty relation, pointers get empty pointer, multi-value editors get empty arrays, i18n/object editors get empty objects, boolean unchecks, selects reset to index 0, radios uncheck all, and text inputs clear. */
     const clearForm = () => {
-      if (_virtualChoicePanel && _virtualChoicePanel._reset) _virtualChoicePanel._reset();
-      st.columnNames.forEach((name, colIdx) => {
-        const type = st.columnTypes[colIdx];
-        if (type === 'id') return;
-        const att = getAtt(st, colIdx);
-        if (isAssociationAtt(att)) {
-          defaultRow[colIdx] = createEmptyAssociationRelation();
-          const relContainer = container.querySelector(`.row-field-relation-container[data-col="${colIdx}"]`);
-          if (relContainer) {
-            const config = getAssociationConfig(att);
-            const maxOne = config && config.cardinality_max === 1;
-            if (maxOne) {
-              const cell = buildAssociationCell(defaultRow[colIdx], -1, colIdx, true, st, defaultRow);
-              relContainer.innerHTML = '';
-              relContainer.appendChild(cell);
-            } else {
-              relContainer.innerHTML = '';
-              initRelationInstance(relContainer, defaultRow[colIdx], { showJsonEditor: false, isNested: true });
-            }
-          }
-          return;
-        }
-        if (isPointerAtt(att)) {
-          defaultRow[colIdx] = createEmptyPointerRelation();
-          const ptrContainer = container.querySelector(`.row-field-pointer-container[data-col="${colIdx}"]`);
-          if (ptrContainer) {
-            const config = getPointerConfig(att);
-            const maxOne = config && config.cardinality_max === 1;
-            if (maxOne) {
-              const cell = buildPointerCell(defaultRow[colIdx], -1, colIdx, true, st, defaultRow);
-              ptrContainer.innerHTML = '';
-              ptrContainer.appendChild(cell);
-            } else {
-              ptrContainer.innerHTML = '';
-              initRelationInstance(ptrContainer, defaultRow[colIdx], { showJsonEditor: false, isNested: true });
-            }
-          }
-          return;
-        }
-        if (isMultiBehavior(type, att)) {
-          defaultRow[colIdx] = [];
-          const editor = container.querySelector(`.multi-value-editor[data-col="${colIdx}"]`);
-          if (editor) {
-            editor.innerHTML = '';
-            editor._multiValues = [];
-            const baseType = getMultiBaseType(type);
-            const multiInput = buildMultiInput([], baseType, true, (newArr) => {
-              defaultRow[colIdx] = newArr;
-              editor._multiValues = newArr;
-            });
-            editor.appendChild(multiInput);
-          }
-          return;
-        }
-        if (type === 'i18n') {
-          defaultRow[colIdx] = {};
-          const editor = container.querySelector(`.i18n-editor[data-col="${colIdx}"]`);
-          if (editor) {
-            editor.innerHTML = '';
-            const widget = buildI18nEditor({}, true, (newVal) => { defaultRow[colIdx] = newVal; });
-            editor.appendChild(widget);
-          }
-          return;
-        }
-        if (type === 'object') {
-          defaultRow[colIdx] = {};
-          const editor = container.querySelector(`.object-editor[data-col="${colIdx}"]`);
-          if (editor) {
-            editor.innerHTML = '';
-            const widget = buildObjectEditor({}, true, (newVal) => { defaultRow[colIdx] = newVal; });
-            editor.appendChild(widget);
-          }
-          return;
-        }
-        const input = container.querySelector(`[data-col="${colIdx}"]`);
-        if (input) {
-          if (type === 'boolean') {
-            input.checked = false;
-          } else if (input.tagName === 'SELECT') {
-            input.selectedIndex = 0;
-          } else if (type === 'radio') {
-            const radios = input.querySelectorAll('input[type="radio"]');
-            radios.forEach(r => r.checked = false);
-          } else if (type === 'file') {
-          } else {
-            input.value = '';
-          }
-        }
+      defaultRow.splice(0, defaultRow.length, ...initialRow.map(cloneRowValue));
+      const idColIdx = st.columnTypes.findIndex((type) => type === 'id');
+      if (idColIdx !== -1) defaultRow[idColIdx] = getNextNegativeId(st);
+      st.columnTypes.forEach((type, colIdx) => {
+        if (type === 'guid') defaultRow[colIdx] = generateGuid();
+        if (type === 'ulid') defaultRow[colIdx] = generateUlid();
+        if (type === 'fid') defaultRow[colIdx] = generateFid(st, colIdx, defaultRow);
       });
+      renderNewForm();
+      clearInlineValidations(container);
+      const toggle = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.toggle-new-fast-fields');
+      if (toggle) toggle.textContent = t('relation.dialog.show_all_fields');
+      const firstInput = container.querySelector('.row-field:not(.new-fast-field-hidden) input:not([type="hidden"]), .row-field:not(.new-fast-field-hidden) select, .row-field:not(.new-fast-field-hidden) textarea');
+      firstInput?.focus();
     };
     
     /** @function collectFormData @description Collects all form input values into a new row array. Iterates each column and reads its value from the DOM using type-specific queries: boolean→checked, number→parseNumberInput, int/float→parse, range→range-number input, radio→checked value, credit_card/bank_account/regex/code→form `_getValue` accessor, guid/ulid/fid/isbn→wrapper input. Falls back to defaultRow for relation/file/i18n/object types (mutated in-place). @returns {Array} New row data array */
@@ -4705,6 +4802,11 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       }
       if (vr.hasErrors) {
         showToast(vr.errors.map(r => r.message).join('\n'), 'error');
+        if (mode === 'new-fast') {
+          setNewFastFieldsExpanded(container, st, true);
+          const toggle = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.toggle-new-fast-fields');
+          if (toggle) toggle.textContent = t('relation.dialog.show_fewer_fields');
+        }
         scrollFirstErrorIntoView(container);
         return false;
       }
@@ -4813,6 +4915,11 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
       const footer = container.closest('.detail-panel-content, .nested-relation-dialog')?.querySelector('.detail-panel-footer, .filter-dialog-footer');
       if (footer) {
         footer.querySelector('.clear-form')?.addEventListener('click', clearForm);
+        footer.querySelector('.toggle-new-fast-fields')?.addEventListener('click', (event) => {
+          const expanded = container.dataset.newFastExpanded === 'true';
+          setNewFastFieldsExpanded(container, st, !expanded);
+          event.currentTarget.textContent = t(expanded ? 'relation.dialog.show_all_fields' : 'relation.dialog.show_fewer_fields');
+        });
         footer.querySelector('.save-record')?.addEventListener('click', () => {
           if (saveRecord() === false) return;
           if (st._onNewRecordSaved) st._onNewRecordSaved(st.relation.items[st.relation.items.length - 1]);
@@ -4826,12 +4933,8 @@ export function showRowNewDialog(st, rowIdx, mode = 'new') {
           outputRelationState(st);
           showToast(t('relation.toast.record_created_form'), 'success');
           clearForm();
-          const idColIdx = st.columnTypes.findIndex(t => t === 'id');
-          if (idColIdx !== -1) {
-            const newId = getNextNegativeId(st);
-            const idSpan = container.querySelector('.row-field-value-id');
-            if (idSpan) idSpan.textContent = newId;
-          }
+          const toggle = footer.querySelector('.toggle-new-fast-fields');
+          if (toggle) toggle.textContent = t('relation.dialog.show_all_fields');
         });
       }
     }, 0);

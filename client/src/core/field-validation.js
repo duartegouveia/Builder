@@ -24,6 +24,7 @@ import {
   validateNumberValue,
   formatValidationError,
 } from './validation.js';
+import { isAttributeRecommended } from './constants.js';
 import { validateGuid } from '../kinds/guid.js';
 import { validateUlid } from '../kinds/ulid.js';
 import { validateISBN } from '../kinds/isbn.js';
@@ -367,7 +368,7 @@ function evaluateBuiltinField(st, row, colIdx, value, att, type, excludeRowIdx, 
   // Mandatory / recommended (presence) — complements existing label styling.
   if (att && att.mandatory && isEmpty(value) && type !== 'id') {
     push(SEVERITY.ERROR, 'relation.fieldval.required', { field: label });
-  } else if (att && att.recomended && isEmpty(value) && type !== 'id') {
+  } else if (isAttributeRecommended(att) && isEmpty(value) && type !== 'id') {
     push(SEVERITY.WARNING, 'relation.fieldval.recommended', { field: label });
   }
 

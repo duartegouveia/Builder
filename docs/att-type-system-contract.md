@@ -89,7 +89,7 @@ every Att. Fields are grouped by purpose below.
 | `autocomplete` | `false` | Enables autocomplete behaviour where supported. |
 | `save_to_database` | `true` | If false, the value is transient (never persisted). |
 | `mandatory` | `false` | Value is required. |
-| `recomended` | `false` | Value is recommended (note: field name is intentionally spelled `recomended`). |
+| `recommended` | `false` | Value is recommended. Legacy `recomended` is accepted when reading older models. |
 | `multiple` | `false` | The column holds multiple values. |
 | `default_value` | `null` | Initial value for new rows. |
 

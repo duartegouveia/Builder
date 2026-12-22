@@ -29,7 +29,7 @@ Validações de *kind* específicas vivem nos respetivos módulos
   chamada. A validação numérica só corria *inline* no `blur` do campo.
 - **Os fluxos de gravação não bloqueavam.** Guardar um registo (novo ou edição)
   não passava por nenhuma validação agregada.
-- **`att.mandatory` / `att.recomended` eram apenas visuais** (estilo do rótulo),
+- **`att.mandatory` / `att.recommended` eram apenas visuais** (estilo do rótulo),
   sem efeito na gravação.
 - **`length_min` / `length_max`** só definiam atributos HTML (`minlength` /
   `maxlength`), sem verificação na gravação.

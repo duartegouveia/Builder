@@ -399,6 +399,13 @@ test('recommended attribute: empty value warns but does not block', () => {
   assert.equal(summary.warnings.length, 1);
 });
 
+test('recommended accepts the canonical spelling and legacy data', () => {
+  const canonical = evalSingle({ recommended: true }, '').summary;
+  const legacy = evalSingle({ recomended: true }, '').summary;
+  assert.equal(canonical.warnings.length, 1);
+  assert.equal(legacy.warnings.length, 1);
+});
+
 /* ================================================================== *
  * evaluateSingleColumn — per-field live validation
  * ================================================================== */
