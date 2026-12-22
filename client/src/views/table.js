@@ -1,3 +1,6 @@
+import { columnSample } from '../core/column-commands.js';
+import { scaleRules } from '../core/conditional-format.js';
+import { filterTags } from '../ui/column-preview.js';
 /**
    * @file views/table.js — Main table view renderer for the Relation Builder.
    *
@@ -140,6 +143,13 @@ function updateHeaderCheckbox(...a) { return _deps.updateHeaderCheckbox(...a); }
   applySorting(st);
   
   applyRbacEnforcement(st);
+  if (Object.keys(getFilters(st)).length) container.appendChild(filterTags(st,t));
+  for (const [col,rules] of Object.entries(getFormatting(st))) {
+    if (!rules?.[0]?.dynamicScale && !rules?._colorScale && !rules?._iconSet) continue;
+    const refreshed = scaleRules(columnSample(st,Number(col)),rules.map(r=>r.style));
+    if (rules._iconSet) refreshed._iconSet = rules._iconSet;
+    getFormatting(st)[col] = refreshed;
+  }
   const pageIndices = getCurrentPageIndices(st);
   const matchingIndices = getSortedIndices(st);
   const hasQuickSearch = Boolean(getQuickSearchText(st));

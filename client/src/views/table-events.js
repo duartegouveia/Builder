@@ -7,7 +7,7 @@
  * via setTableEventsDeps.
  */
 
-import { getColumnsVisible, getCurrentPage, getHighlightedRow, getPageSize, getSelectedColumns, getSelectedRows, getSortedIndices, setColumnsVisible, setCurrentPage, setFilters, setHighlightedRow, setPageSize, setShowAllDescendants, state } from '../core/state.js';
+import { getFormatting, getColumnsVisible, getCurrentPage, getHighlightedRow, getPageSize, getSelectedColumns, getSelectedRows, getSortedIndices, setColumnsVisible, setCurrentPage, setFilters, setHighlightedRow, setPageSize, setShowAllDescendants, state } from '../core/state.js';
 import { activateOnKeyboard, logOperation } from '../core/utils.js';
 import { navigateHierarchyDown, navigateHierarchyUp } from '../core/hierarchy.js';
 import { closeAllMenus, openFilterDialogForColumn, showBinIntervalsPopup, showColumnMenu, showStatisticsPanel } from '../ui/column-menu.js';
@@ -447,6 +447,7 @@ export function attachTableEventListeners(st = state, container = null) {
     if (e.target.matches('.relation-input, .relation-textarea, .relation-select')) {
       if (!guardHierarchyCycle(st, e.target)) return;
       updateRelationFromInput(e.target, st);
+      if (Object.keys(getFormatting(st)).length && !st.relation._virtual) renderTable(st);
     }
   });
   

@@ -30,6 +30,7 @@ import { ownedElement } from './view-scope.js';
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
 import { renderTable } from './table.js';
 import {
+  buildAddressModel,
   columnNumberToLetter,
   cellToA1,
   cellToLC,
@@ -346,6 +347,8 @@ function decorateGrid(st, root) {
   if (existingLetterRow) existingLetterRow.remove();
   const letterRow = document.createElement('tr');
   letterRow.className = 'ss-letter-row';
+  const model = buildAddressModel(st);
+  const addressCol = idx => model.letterCols.indexOf(idx)+1;
   let letterIdx = 0;
   Array.from(headerRow.children).forEach((th) => {
     const cell = document.createElement('th');
@@ -353,7 +356,8 @@ function decorateGrid(st, root) {
       letterIdx += 1;
       const c = letterIdx;
       cell.className = 'ss-col-letter' + (th.classList.contains('hidden') ? ' hidden' : '');
-      cell.textContent = columnHeaderLabel(st, c);
+      cell.dataset.addressCol = addressCol(Number(th.dataset.col)) || c;
+      cell.textContent = columnHeaderLabel(st, Number(cell.dataset.addressCol));
       cell.dataset.ssCol = c;
       // Clicking a column header selects the whole column (shift extends).
       cell.addEventListener('click', (e) => selectColumn(st, c, e.shiftKey));
@@ -402,8 +406,8 @@ function decorateGrid(st, root) {
         const colIdx = parseInt(td.dataset.col, 10);
         td.dataset.ssRow = R;
         td.dataset.ssCol = C;
-        td.dataset.a1 = cellToA1(R, C);
-        td.dataset.lc = cellToLC(R, C);
+        td.dataset.a1 = cellToA1(R, addressCol(colIdx));
+        td.dataset.lc = cellToLC(R, addressCol(colIdx));
         td.classList.add('ss-cell');
         td.tabIndex = -1;
         td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
@@ -869,7 +873,7 @@ function decorateTitlesAndRef(st, root) {
       td.title = st._ssNotation === 'lc' ? td.dataset.lc : td.dataset.a1;
     });
     table.querySelectorAll('th.ss-col-letter').forEach((th) => {
-      const c = parseInt(th.dataset.ssCol, 10);
+      const c = parseInt(th.dataset.addressCol, 10);
       if (!isNaN(c)) th.textContent = columnHeaderLabel(st, c);
     });
   }
@@ -1036,7 +1040,8 @@ function refreshFormulaBar(st, root) {
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
     return;
   }
-  refEl.textContent = st._ssNotation === 'lc' ? cellToLC(act.r, act.c) : cellToA1(act.r, act.c);
+  const addressCol = buildAddressModel(st).letterCols.indexOf(act.colIdx)+1;
+  refEl.textContent = st._ssNotation === 'lc' ? cellToLC(act.r, addressCol) : cellToA1(act.r, addressCol);
 
   const colIdx = act.colIdx;
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
@@ -1050,7 +1055,7 @@ function refreshFormulaBar(st, root) {
     const rawFormula = override ? override.formula : (sscfg.formula || '');
     const displayFormula = projectFormulaToDisplayNotation(rawFormula, st, {
       row: act.r,
-      col: act.c,
+      col: addressCol,
       notation: st._ssNotation === 'lc' ? 'lc' : 'a1'
     });
     input.value = displayFormula;
@@ -1122,7 +1127,7 @@ function commitFormulaBar(st, root, raw) {
     const scopeSelect = root.querySelector('.ss-formula-scope-select');
     const scope = (scopeSelect && scopeSelect.value === 'record') ? 'record' : 'column';
     const rawTrimmed = String(raw || '').trim();
-    const loweredFormula = lowerSameRowReferencesToAttributeKeys(rawTrimmed, st, { anchorRow: act.r, anchorCol: act.c });
+    const loweredFormula = lowerSameRowReferencesToAttributeKeys(rawTrimmed, st, { anchorRow: act.r, anchorCol: buildAddressModel(st).letterCols.indexOf(target.colIdx)+1 });
     const colName = st.columnNames[target.colIdx];
     const fieldLabel = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, target.colIdx) : colName;
 
@@ -1686,6 +1691,8 @@ function cellNodeAt(st, R, C) {
 
 /** @private Formats a spreadsheet (R, C) coordinate in the active notation (A1 or L#C#). */
 function formatCoord(st, R, C) {
+  const cell = cellNodeAt(st,R,C);
+  if (cell) return st._ssNotation === 'lc' ? cell.dataset.lc : cell.dataset.a1;
   return st._ssNotation === 'lc' ? cellToLC(R, C) : cellToA1(R, C);
 }
 
@@ -2202,10 +2209,11 @@ export function openNewCalculatedFieldDialog(st = state) {
   const previewList = dialog.querySelector('.ss-calc-preview-list');
 
   // Populate available fields by technical name (with column letter/C#).
+  const addressModel = buildAddressModel(st);
   existingNames.forEach((cn, ci) => {
     const disp = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, ci) : cn;
     const visPos = visIndices.indexOf(ci);
-    const addr = visPos >= 0 ? columnHeaderLabel(st, visPos + 1) : '';
+    const addr = visPos >= 0 ? columnHeaderLabel(st, addressModel.letterCols.indexOf(ci)+1) : '';
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'ss-calc-field-chip';

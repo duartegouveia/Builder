@@ -141,7 +141,11 @@ test('type and removal confirmations show direct, indirect and uncertain referen
   panel.querySelector('.structure-btn-apply').click();
   panel.querySelector('.structure-btn-delete').click();
   handleColumnMenuAction(1, 'remove-column', st);
-  assert.equal(prompts.mock.callCount(), 4);
+  assert.equal(prompts.mock.callCount(), 3);
+  const removal = document.querySelector('.command-confirm');
+  assert.match(removal.textContent, /price[\s\S]*double, total[\s\S]*confirmar: other/);
+  assert.ok(removal.querySelector('.confirm').disabled);
+  removal.querySelector('.cancel').click();
   for (const call of prompts.mock.calls) assert.match(call.arguments[0], /price[\s\S]*double, total[\s\S]*confirmar: other/);
   assert.equal(snapshot(), before);
   assert.equal(JSON.stringify([category, products]), originals);
@@ -184,8 +188,8 @@ test('a confirmed removal preserves formula metadata and array alignment on the 
     attribute_kind: ['derived'], derived: { mode: 'spreadsheet', type: 'number', formula: '=price*2' }
   } } }, document.body, true);
   st.relation.items[0] = [1, 5, 10, null];
-  ctx.mock.method(window, 'confirm', () => true);
   handleColumnMenuAction(1, 'remove-column', st);
+  document.querySelector('.command-confirm .confirm').click();
   go(st, 'structure');
   assert.deepEqual(st.relation.items[0], [1, 10, null]);
   assert.equal(st.relation.columns.total.derived.formula, '=price*2');

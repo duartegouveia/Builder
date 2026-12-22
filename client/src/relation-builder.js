@@ -35,8 +35,8 @@ import { setMatrixDeps, initMatrixView, matrixHeatmapColor, calculateMatrix, ini
 import { setLookupDeps, isLookupAtt, getLookupConfig, validateLookupPaths, resolveLookupPath, resolveLookupColumnDef } from './core/lookups.js';
 import { setDerivedDeps, isDerivedAtt, getDerivedConfig, resolveDerivedCell, isDerivedColumn, clearDerivedCache, canAuthorDerived } from './core/derived.js';
 import { setSpreadsheetEngineDeps, evaluateSpreadsheet, validateSpreadsheetFormula, getCellAddress, buildAddressModel } from './core/spreadsheet-engine.js';
-import { setConditionalDeps } from './core/conditional.js';
-import { setConditionalFormatDeps, matchesFormattingCondition } from './core/conditional-format.js';
+import { setConditionalDeps, buildConditionalDependencies } from './core/conditional.js';
+import { setConditionalFormatDeps, matchesFormattingCondition, snapshotEntry } from './core/conditional-format.js';
 import { setAuditDeps, isAuditAtt, getAuditKind, isCreatedAudit, isModifiedAudit, getAuditColumnIndices, hasAnyAuditColumns, formatAuditDisplay, stampAuditFields } from './core/audit.js';
 import { setAssociationDeps, isAssociationAtt, getAssociationConfig, validateAssociationCounterparts, createEmptyAssociationRelation, configureAssociationRelation, buildAssociationDisplayRelation, syncAssociationDisplay, getNextAssociationId, getAssociationColumnIndices, getAssociationEntity, getAssociationForeignKey } from './core/associations.js';
 import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHierarchyDown, countDirectChildren, countAllDescendants, getAllDescendantValues, wouldCreateHierarchyCycle, buildHierarchyPath, getHierarchyAscendants, getHierarchyDescendantIds, getHierarchyPathString, deriveHierarchyAscendants, deriveHierarchyDescendants, deriveHierarchyPath, computeHierarchyChildsColumn, buildChildrenCountMap, isHierarchyLeaf } from './core/hierarchy.js';
@@ -1402,7 +1402,7 @@ function applyConditionalFormatting(value, colIdx, cell, rowIdx, st = state) {
     }
   }
   
-  applyPersistedColor(colIdx, cell, rowIdx);
+  applyPersistedColor(colIdx, cell, rowIdx, st);
 }
 
 /**
@@ -1412,27 +1412,12 @@ function applyConditionalFormatting(value, colIdx, cell, rowIdx, st = state) {
  * @param {number} colIdx - Column index
  * @param {HTMLElement} cell - The TD element to style
  * @param {number} rowIdx - Row index in items array
- * @issue Uses global `state` instead of accepting `st` parameter — inconsistent with other functions
  */
-function applyPersistedColor(colIdx, cell, rowIdx) {
-  if (!state.relation || !state.relation.colored_items) return;
-  if (!state.columnNames || !state.relation.items) return;
-  
-  const colName = state.columnNames[colIdx];
-  const coloredItems = state.relation.colored_items[colName];
-  if (!coloredItems || coloredItems.length === 0) return;
-  
-  const idColIdx = state.columnNames.indexOf('id');
-  if (idColIdx < 0) return;
-  
-  const row = state.relation.items[rowIdx];
-  if (!row) return;
-  
-  const rowId = row[idColIdx];
-  
-  if (rowId === null || rowId === undefined) return;
-  
-  const colorItem = coloredItems.find(item => item.id === rowId);
+function applyPersistedColor(colIdx, cell, rowIdx, st) {
+  const row = st.relation.items[rowIdx];
+  const name = st.columnNames[colIdx];
+  if (!row || !st.relation.colored_items?.[name]?.length) return;
+  const colorItem = snapshotEntry(st,row,name);
   if (colorItem) {
     cell.style.backgroundColor = colorItem.color;
     const textColor = getContrastTextColor(colorItem.color);
@@ -1552,7 +1537,7 @@ function handleSort(colIdx, addToExisting, st = state) {
 }
 
 setColumnMenuDeps({
-  buildColumnDependencies,
+  buildColumnDependencies, buildConditionalDependencies, all_entities,
   t: function(k) { return t(k); },
   tf: function(k, v) { return tf(k, v); },
   el: function(s, st) { return el(s, st); },

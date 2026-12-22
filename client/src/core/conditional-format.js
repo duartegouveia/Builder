@@ -65,3 +65,49 @@ export function matchesFormattingCondition(value, condition, type) {
   }
   return true;
 }
+
+// Rows without an ID keep an in-session identity across sorting and edits.
+const rowKeys = new WeakMap();
+const session = Math.random().toString(36);
+let nextKey = 0;
+function rowIdentity(st,row) {
+  const idx = st.columnTypes.indexOf('id');
+  const id = row[idx < 0 ? st.columnNames.indexOf('id') : idx];
+  if (id != null) return { id };
+  if (!rowKeys.has(row)) rowKeys.set(row,`${session}:${++nextKey}`);
+  return { local:rowKeys.get(row) };
+}
+
+export function snapshotEntry(st,row,name) {
+  const key = rowIdentity(st,row);
+  return st.relation.colored_items?.[name]?.find(entry => key.id != null ? entry.id === key.id : entry.local === key.local);
+}
+
+export function colorSnapshot(st,col,indices,color) {
+  const name = st.columnNames[col];
+  st.relation.colored_items ??= {};
+  const entries = st.relation.colored_items[name] ??= [];
+  for (const i of indices) {
+    const row = st.relation.items[i];
+    if (!row) continue;
+    const match = snapshotEntry(st,row,name);
+    if (match) match.color = color;
+    else entries.push({ ...rowIdentity(st,row),color });
+  }
+}
+
+// Keep the dynamic descriptor on a rule, not only on the array (JSON drops array properties).
+export function scaleRules(rows,styles) {
+  let min = Infinity, max = -Infinity;
+  for (const {value} of rows) if (Number.isFinite(value)) {
+    min = Math.min(value,min);
+    max = Math.max(value,max);
+  }
+  const step = (max-min)/styles.length;
+  const rules = styles.map((style,i) => ({ style, condition: {
+    gte: min+i*step, ...(i === styles.length-1 ? {lte:max} : {lt:min+(i+1)*step})
+  }}));
+  rules[0].dynamicScale = true;
+  if (styles[0].backgroundColor && Number.isFinite(min)) rules._colorScale = { min,max,colors:styles.map(s=>s.backgroundColor) };
+  return rules;
+}

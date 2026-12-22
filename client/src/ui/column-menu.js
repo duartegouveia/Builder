@@ -1,5 +1,10 @@
 import { outputRelationState } from '../data/schema.js';
+import { buildAddressModel } from '../core/spreadsheet-engine.js';
 import { columnImpact } from '../core/column-impact.js';
+import { removalPlan } from '../core/column-removal.js';
+import { snapshotEntry, colorSnapshot, scaleRules } from '../core/conditional-format.js';
+import { columnSample, rankPlan, binPlan, positionPlan, outlierPlan } from '../core/column-commands.js';
+import { filterTags, wirePreviews, confirmCommand } from './column-preview.js';
 import { state, getUiState, getSelectedRows, setSelectedRows, getSortCriteria, setSortCriteria, getFilters, setFilters, getFormatting, setFormatting, getGroupByColumns, setGroupByColumns, getGroupBySelectedValues, setGroupBySelectedValues, getSelectedColumns, setSelectedColumns, getPivotConfig, setPivotConfig, getDiagramNodes, setDiagramNodes, getFilteredIndices, setFilteredIndices, getSortedIndices, setSortedIndices, getQuickSearchText, getColumnsVisible, setColumnsVisible, getBinning, setBinning, getBinningConfig, setBinningConfig, setCurrentPage, setExpandedGroups } from '../core/state.js';
 import { COLOR_PALETTES, DEFAULT_REL_OPTIONS } from '../core/constants.js';
 import { escapeHtml, getWcagContrastRatio, getContrastTextColor, computeQuartile, logOperation } from '../core/utils.js';
@@ -164,44 +169,7 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
           ${(type === 'int' || type === 'float' || type === 'range' || type === 'number' || type === 'date' || type === 'datetime' || type === 'time') && st.rel_options.show_filter_comparison ? `
             <button class="column-menu-item" data-action="filter-comparison">${t('relation.colmenu.filter_comparison')}</button>
           ` : ''}
-          ${(type === 'int' || type === 'float' || type === 'range' || type === 'number' || type === 'date' || type === 'datetime' || type === 'time') && st.rel_options.show_filter_topn ? `
-            <div class="column-menu-item-inline" data-testid="filter-topn-row">
-              <select class="filter-position-select" data-testid="select-filter-position">
-                <option value="top">${t('relation.colmenu.top')}</option>
-                <option value="middle">${t('relation.colmenu.middle')}</option>
-                <option value="bottom">${t('relation.colmenu.bottom')}</option>
-              </select>
-              <input type="number" class="filter-n-input" value="10" min="1" step="1" data-testid="input-filter-n">
-              <button class="btn-apply-filter" data-action="apply-topn" data-testid="button-apply-topn">${t('relation.common.apply')}</button>
-            </div>
-            <div class="column-menu-item-inline" data-testid="filter-topn-percent-row">
-              <select class="filter-position-select filter-position-pct" data-testid="select-filter-position-pct">
-                <option value="top">${t('relation.colmenu.top')}</option>
-                <option value="middle">${t('relation.colmenu.middle')}</option>
-                <option value="bottom">${t('relation.colmenu.bottom')}</option>
-              </select>
-              <input type="number" class="filter-n-input filter-pct-input" value="10" min="1" max="100" step="1" data-testid="input-filter-pct">
-              <span class="pct-symbol">%</span>
-              <button class="btn-apply-filter" data-action="apply-topn-pct" data-testid="button-apply-topn-pct">${t('relation.common.apply')}</button>
-            </div>
-          ` : ''}
-          ${(type === 'int' || type === 'float' || type === 'range') && st.rel_options.show_filter_outliers ? `
-            <div class="column-menu-item-inline outliers-row" data-testid="filter-outliers-row">
-              <span class="filter-label">${t('relation.colmenu.outliers')}</span>
-              <select class="filter-outlier-method" data-testid="select-outlier-method">
-                <option value="iqr">IQR</option>
-                <option value="std">${t('relation.colmenu.std_dev')}</option>
-              </select>
-              <span class="filter-mult-symbol">×</span>
-              <input type="number" class="filter-mult-input" value="1.5" min="0.1" step="0.1" data-testid="input-outlier-mult">
-              <span class="filter-arrow-symbol">→</span>
-              <select class="filter-outlier-mode" data-testid="select-outlier-mode">
-                <option value="keep">${t('relation.colmenu.choose_outliers')}</option>
-                <option value="remove">${t('relation.colmenu.choose_not_outliers')}</option>
-              </select>
-              <button class="btn-apply-filter" data-action="apply-outliers" data-testid="button-apply-outliers">${t('relation.common.apply')}</button>
-            </div>
-          ` : ''}
+          ${statisticsMarkup(type,st)}
         </div>
       </div>
       ${st.rel_options.show_groupby ? `
@@ -221,7 +189,7 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
       <div class="accordion-section" data-section="binning">
         <div class="accordion-header">${t('relation.colmenu.binning_header')} <span class="accordion-arrow">▶</span></div>
         <div class="accordion-content">
-          ${st.rel_options.kind_specific !== false && (type === 'int' || type === 'float' || type === 'range') && st.rel_options.show_binning ? `
+          ${st.rel_options.kind_specific !== false && (type === 'int' || type === 'float' || type === 'range' || type === 'number') && st.rel_options.show_binning ? `
           <div class="column-menu-item-inline binning-row" data-testid="binning-row">
             <span class="filter-label">${t('relation.colmenu.bins_label')}</span>
             <input type="number" class="filter-n-input binning-count-input" value="5" min="2" max="50" step="1" data-testid="input-binning-count">
@@ -238,9 +206,10 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
           </div>
           ` : ''}
           <div class="column-menu-separator"></div>
-          <button class="column-menu-item" data-action="row-number">${t('relation.colmenu.row_number')}</button>
-          <button class="column-menu-item" data-action="rank">${t('relation.colmenu.rank')}</button>
-          <button class="column-menu-item" data-action="dense-rank">${t('relation.colmenu.dense_rank')}</button>
+          <div class="column-preview">${t('relation.preview.order')} 10, 20, 20, 40</div>
+          <button class="column-menu-item" data-action="row-number">${t('relation.colmenu.row_number')} → 1, 2, 3, 4</button>
+          <button class="column-menu-item" data-action="rank">${t('relation.colmenu.rank')} → 1, 2, 2, 4</button>
+          <button class="column-menu-item" data-action="dense-rank">${t('relation.colmenu.dense_rank')} → 1, 2, 2, 3</button>
           <div class="column-menu-separator"></div>
           <div class="column-menu-item-inline">
             <button class="btn-apply-filter color-binning-btn" data-action="apply-color-binning" data-testid="button-apply-color-binning" data-col="${colIdx}">${t('relation.colmenu.create_from_colors')}</button>
@@ -325,9 +294,11 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
       <div class="accordion-section" data-section="formatting">
         <div class="accordion-header">${t('relation.colmenu.formatting')} <span class="accordion-arrow">▶</span></div>
         <div class="accordion-content">
+          <div class="column-preview">${t('relation.preview.dynamic')}</div>
           <button class="column-menu-item" data-action="format-databar">${t('relation.colmenu.color_bar')}</button>
           <button class="column-menu-item" data-action="format-color-scale">${t('relation.colmenu.color_scale')}</button>
           <button class="column-menu-item" data-action="format-icon-set">${t('relation.colmenu.icon_set')}</button>
+          <div class="column-preview">${t('relation.preview.snapshot')}</div>
           <button class="column-menu-item" data-action="format-active-filter">${t('relation.colmenu.color_results')}</button>
           <button class="column-menu-item" data-action="format-clear">${t('relation.colmenu.clear_formatting')}</button>
         </div>
@@ -337,6 +308,8 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
   `;
   
   document.body.appendChild(menu);
+  const previews = wirePreviews(menu,st,colIdx,t);
+  menu.querySelector('[data-section="filter"] .accordion-content').prepend(filterTags(st,t));
 
   if (trigger) {
     trigger.setAttribute('aria-expanded', 'true');
@@ -380,6 +353,8 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
       // Open clicked section if it was closed
       if (!isOpen) {
         section.classList.add('open');
+        if (['filter','binning'].includes(section.dataset.section)) previews.refresh(section.dataset.section);
+        if (section.dataset.section === 'formatting') previewScale(section,st,colIdx);
       }
       menu.querySelectorAll('.accordion-header').forEach((button) => {
         button.setAttribute('aria-expanded', String(button.parentElement.classList.contains('open')));
@@ -436,6 +411,10 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
       colorBinBtn.title = t('relation.colmenu.requires_colors');
     } else {
       colorBinBtn.title = tf('relation.colmenu.create_bins_from', {count: uniqueColors.length});
+      const example = document.createElement('div');
+      example.className = 'column-preview';
+      example.textContent = uniqueColors.slice(0,5).map((color,i)=>`${color} → ${i+1}`).join(' · ');
+      colorBinBtn.parentElement.after(example);
     }
   }
   
@@ -445,44 +424,8 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
     if (!action) return;
     
     // Handle inline filter actions with input values
-    if (action === 'apply-topn') {
-      const row = actionTarget.closest('.column-menu-item-inline');
-      const position = row.querySelector('.filter-position-select').value;
-      const n = parseInt(row.querySelector('.filter-n-input').value) || 10;
-      if (n > 0) {
-        applyPositionFilter(colIdx, position, n, false, st);
-        closeColumnMenu();
-        setCurrentPage(st, 1);
-        renderTable(st);
-        showToast(t('relation.toast.filter_topn'), 'success');
-      }
-      return;
-    }
-    if (action === 'apply-topn-pct') {
-      const row = actionTarget.closest('.column-menu-item-inline');
-      const position = row.querySelector('.filter-position-select').value;
-      const pct = parseInt(row.querySelector('.filter-pct-input').value) || 10;
-      if (pct > 0 && pct <= 100) {
-        applyPositionFilter(colIdx, position, pct, true, st);
-        closeColumnMenu();
-        setCurrentPage(st, 1);
-        renderTable(st);
-        showToast(t('relation.toast.filter_percent'), 'success');
-      }
-      return;
-    }
-    if (action === 'apply-outliers') {
-      const row = actionTarget.closest('.column-menu-item-inline');
-      const method = row.querySelector('.filter-outlier-method').value;
-      const multiplier = parseFloat(row.querySelector('.filter-mult-input').value) || 1.5;
-      const mode = row.querySelector('.filter-outlier-mode').value;
-      if (multiplier > 0) {
-        applyOutliersFilter(colIdx, method, multiplier, mode, st);
-        closeColumnMenu();
-        setCurrentPage(st, 1);
-        renderTable(st);
-        showToast(t('relation.toast.filter_outlier'), 'success');
-      }
+    if (['apply-topn','apply-topn-pct','apply-outliers'].includes(action)) {
+      applyPreview(previews,action,colIdx,st,closeColumnMenu);
       return;
     }
     if (action === 'apply-color-binning') {
@@ -494,9 +437,9 @@ export function showColumnMenu(colIdx, x, y, st = state, trigger = null) {
     }
     if (action === 'apply-binning') {
       const section = menu.querySelector('[data-section="binning"]');
-      const bins = section.querySelector('.binning-count-input').valueAsNumber;
-      const method = section.querySelector('.binning-method-select').value;
-      if (applyBinning(colIdx, bins, method, st)) {
+      const plan = previews.read(action);
+      if (!plan.error) {
+        writeBins(st,colIdx,section.querySelector('.binning-method-select').value,plan);
         closeColumnMenu();
         renderTable(st);
         showToast(t('relation.toast.binning_applied'), 'success');
@@ -714,17 +657,6 @@ export function showColumnsVisibilityDialog(st) {
  * @param {Object} [st=state] - Relation state object.
  */
 export function handleColumnMenuAction(colIdx, action, st = state) {
-  if (action === 'remove-column' || action === 'remove-selected-cols') {
-    if (!st.rel_options?.editable || st.relation?._virtual) {
-      showToast(t('relation.spreadsheet.readonly_relation'), 'info');
-      return;
-    }
-    const indices = action === 'remove-column' ? [colIdx] : [...getSelectedColumns(st)];
-    if (!indices.length || indices.length >= st.columnNames.length) return;
-    const names = indices.map(i => st.columnNames[i]);
-    const message = tf('relation.structure.delete_col_confirm', { col: names.join(', ') });
-    if (!window.confirm(message + columnImpact(st, names, t))) return;
-  }
   switch (action) {
     case 'sort-panel':
       showSortPanelDialog(st);
@@ -776,7 +708,7 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
       showDataBarColorDialog(colIdx, st);
       return;
     case 'format-color-scale':
-      applyColorScale(colIdx, st);
+      if (!applyColorScale(colIdx, st)) return showToast(t('relation.toast.icon_set_numeric'),'warning');
       logOperation(st, { op: 'format_color_scale', column: st.columnNames[colIdx], colors: ['#f87171', '#fb923c', '#facc15', '#a3e635', '#4ade80'], steps: 5 });
       showToast(tf('relation.toast.color_scale_applied', {col: st.columnNames[colIdx]}), 'success');
       break;
@@ -820,97 +752,11 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
       logOperation(st, { op: 'expand_relation_this', column: st.columnNames[colIdx] });
       showToast(tf('relation.toast.cartesian_this', {col: st.columnNames[colIdx]}), 'success');
       return;
-    case 'row-number': {
-      let newColName = 'row_number';
-      let counter = 2;
-      while (st.columnNames.includes(newColName)) {
-        newColName = 'row_number_' + counter++;
-      }
-      st.relation.columns[newColName] = 'int';
-      st.columnNames.push(newColName);
-      st.columnTypes.push('int');
-      const sortedIndices = getSortedIndices(st);
-      st.relation.items.forEach(row => row.push(null));
-      sortedIndices.forEach((itemIdx, sortPos) => {
-        st.relation.items[itemIdx][st.columnNames.length - 1] = sortPos + 1;
-      });
-      setFilteredIndices(st, [...Array(st.relation.items.length).keys()]);
-      setSortedIndices(st, [...getFilteredIndices(st)]);
-      insertColumnAfterInVisible(st, st.columnNames[colIdx], newColName);
-      logOperation(st, { op: 'row_number', column_created: newColName });
-      closeAllMenus();
-      renderTable(st);
-      showToast(tf('relation.toast.column_created', {col: newColName}), 'success');
-      break;
-    }
-    case 'rank': {
-      const name = st.columnNames[colIdx];
-      const rankColName = name + '_rank';
-      let rankColIdx = st.columnNames.indexOf(rankColName);
-      const rankIsNew = rankColIdx === -1;
-      if (rankIsNew) {
-        st.relation.columns[rankColName] = 'int';
-        st.columnNames.push(rankColName);
-        st.columnTypes.push('int');
-        st.relation.items.forEach(row => row.push(null));
-        rankColIdx = st.columnNames.length - 1;
-      }
-      const itemsWithIdx = st.relation.items.map((row, idx) => ({ idx, val: row[colIdx] }));
-      itemsWithIdx.sort((a, b) => {
-        if (a.val === null && b.val === null) return 0;
-        if (a.val === null) return 1;
-        if (b.val === null) return -1;
-        if (typeof a.val === 'string') return a.val.localeCompare(b.val);
-        return a.val - b.val;
-      });
-      let currentRank = 1;
-      for (let i = 0; i < itemsWithIdx.length; i++) {
-        if (i > 0 && itemsWithIdx[i].val !== itemsWithIdx[i - 1].val) {
-          currentRank = i + 1;
-        }
-        st.relation.items[itemsWithIdx[i].idx][rankColIdx] = itemsWithIdx[i].val === null ? null : currentRank;
-      }
-      if (rankIsNew) insertColumnAfterInVisible(st, name, rankColName);
-      logOperation(st, { op: 'rank', column: name, column_created: rankColName });
-      closeAllMenus();
-      renderTable(st);
-      showToast(tf('relation.toast.column_created', {col: rankColName}), 'success');
-      break;
-    }
-    case 'dense-rank': {
-      const name = st.columnNames[colIdx];
-      const denseColName = name + '_dense_rank';
-      let denseColIdx = st.columnNames.indexOf(denseColName);
-      const denseIsNew = denseColIdx === -1;
-      if (denseIsNew) {
-        st.relation.columns[denseColName] = 'int';
-        st.columnNames.push(denseColName);
-        st.columnTypes.push('int');
-        st.relation.items.forEach(row => row.push(null));
-        denseColIdx = st.columnNames.length - 1;
-      }
-      const denseItems = st.relation.items.map((row, idx) => ({ idx, val: row[colIdx] }));
-      denseItems.sort((a, b) => {
-        if (a.val === null && b.val === null) return 0;
-        if (a.val === null) return 1;
-        if (b.val === null) return -1;
-        if (typeof a.val === 'string') return a.val.localeCompare(b.val);
-        return a.val - b.val;
-      });
-      let denseRank = 1;
-      for (let i = 0; i < denseItems.length; i++) {
-        if (i > 0 && denseItems[i].val !== denseItems[i - 1].val) {
-          denseRank++;
-        }
-        st.relation.items[denseItems[i].idx][denseColIdx] = denseItems[i].val === null ? null : denseRank;
-      }
-      if (denseIsNew) insertColumnAfterInVisible(st, name, denseColName);
-      logOperation(st, { op: 'dense_rank', column: name, column_created: denseColName });
-      closeAllMenus();
-      renderTable(st);
-      showToast(tf('relation.toast.column_created', {col: denseColName}), 'success');
-      break;
-    }
+    case 'row-number':
+    case 'rank':
+    case 'dense-rank':
+      previewRank(st,colIdx,action);
+      return;
     // === Derived Columns: Date ===
     case 'derive-year':
     case 'derive-month':
@@ -1265,20 +1111,8 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
     case 'format-active-filter':
       showActiveFilterColorDialog(colIdx, st);
       return;
-    case 'remove-column': {
-      const removedColName = st.columnNames[colIdx];
-      logOperation(st, { op: 'remove_column', column: removedColName });
-      removeColumn(colIdx, st);
-      showToast(tf('relation.toast.column_removed', {col: removedColName}), 'success');
-      break;
-    }
-    case 'remove-selected-cols': {
-      const removedSelCols = [...getSelectedColumns(st)].map(c => st.columnNames[c]);
-      logOperation(st, { op: 'remove_selected_columns', columns: removedSelCols });
-      removeSelectedColumns(st);
-      showToast(t('relation.toast.columns_removed'), 'success');
-      break;
-    }
+    case 'remove-column': return removeColumn(colIdx,st);
+    case 'remove-selected-cols': return removeSelectedColumns(st);
   }
   setCurrentPage(st, 1);
   renderTable(st);
@@ -1295,161 +1129,82 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
  * @param {Object} [st=state] - Relation state object.
  */
 export function applyPositionFilter(colIdx, position, n, isPercent, st = state) {
-  const values = st.relation.items
-    .map((row, idx) => ({ value: row[colIdx], idx }))
-    .filter(item => item.value !== null && item.value !== undefined)
-    .sort((a, b) => b.value - a.value);
-  
-  const totalCount = values.length;
-  const count = isPercent ? Math.ceil(totalCount * n / 100) : Math.min(n, totalCount);
-  
-  let selectedIndices;
-  
-  if (position === 'top') {
-    // Top N: take first N from sorted (highest values)
-    selectedIndices = values.slice(0, count).map(item => item.idx);
-  } else if (position === 'bottom') {
-    // Bottom N: take last N from sorted (lowest values)
-    selectedIndices = values.slice(-count).map(item => item.idx);
-  } else if (position === 'middle') {
-    // Middle N: take N around the median
-    const middleStart = Math.max(0, Math.floor((totalCount - count) / 2));
-    selectedIndices = values.slice(middleStart, middleStart + count).map(item => item.idx);
-  }
-  
-  // Use indices-based filter for accuracy with duplicates
-  getFilters(st)[colIdx] = { type: 'indices', indices: new Set(selectedIndices) };
+  return savePlan(colIdx,positionPlan(columnSample(st,colIdx),position,n,isPercent),st);
 }
 
-/**
- * Applies an outlier detection filter to a numeric column using IQR or standard deviation.
- * IQR method: bounds = [Q1 - k*IQR, Q3 + k*IQR]. StdDev method: bounds = [mean - k*σ, mean + k*σ].
- * Can either keep outliers (values outside bounds) or remove them (keep values inside bounds).
- * Uses computeQuartile for linear-interpolation quartile calculation.
- * @param {number} colIdx - Zero-based column index.
- * @param {string} method - Detection method: 'iqr' or 'std'.
- * @param {number} multiplier - Sensitivity multiplier (e.g., 1.5 for IQR, 2.0 for std dev).
- * @param {string} mode - Filter mode: 'keep' (keep outliers) or 'remove' (remove outliers).
- * @param {Object} [st=state] - Relation state object.
- */
 export function applyOutliersFilter(colIdx, method, multiplier, mode, st = state) {
-  const values = st.relation.items
-    .map((row, idx) => ({ value: row[colIdx], idx }))
-    .filter(item => item.value !== null && item.value !== undefined && typeof item.value === 'number');
-  
-  if (values.length === 0) return;
-  
-  const numericValues = values.map(v => v.value).sort((a, b) => a - b);
-  
-  let lowerBound, upperBound;
-  
-  if (method === 'iqr') {
-    // IQR method (using linear interpolation)
-    const q1 = computeQuartile(numericValues, 0.25);
-    const q3 = computeQuartile(numericValues, 0.75);
-    const iqr = q3 - q1;
-    lowerBound = q1 - multiplier * iqr;
-    upperBound = q3 + multiplier * iqr;
-  } else {
-    // Standard deviation method
-    const mean = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;
-    const variance = numericValues.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / numericValues.length;
-    const stdDev = Math.sqrt(variance);
-    lowerBound = mean - multiplier * stdDev;
-    upperBound = mean + multiplier * stdDev;
-  }
-  
-  // Filter based on mode
-  let selectedIndices;
-  if (mode === 'keep') {
-    // Keep only outliers (values outside bounds)
-    selectedIndices = values
-      .filter(v => v.value < lowerBound || v.value > upperBound)
-      .map(v => v.idx);
-  } else {
-    // Remove outliers (keep values inside bounds)
-    selectedIndices = values
-      .filter(v => v.value >= lowerBound && v.value <= upperBound)
-      .map(v => v.idx);
-  }
-  
-  getFilters(st)[colIdx] = { type: 'indices', indices: new Set(selectedIndices) };
+  return savePlan(colIdx,outlierPlan(columnSample(st,colIdx),method,multiplier,mode),st);
 }
 
-/**
- * Creates a binning column that categorizes numeric values into discrete bins.
- * Supports four methods: equal_width (uniform intervals), equal_freq (uniform row counts),
- * Sturges (log2(n)+1 bins), and Scott (bin width = 3.5σ/n^(1/3)).
- * If the _bin column already exists, updates its values; otherwise inserts a new column
- * after the source column and shifts all index-based state (sort criteria, filters,
- * formatting, group-by, selected columns, binning configs).
- * Stores bin configuration (edges, labels, method, source) for popup display.
- * @param {number} colIdx - Zero-based column index of the source numeric column.
- * @param {number} numBins - Requested number of bins (overridden for Sturges/Scott).
- * @param {string} method - Binning method: 'equal_width', 'equal_freq', 'sturges', or 'scott'.
- * @param {Object} [st=state] - Relation state object.
- */
+// Append physically so existing column indices remain valid, position in the view only.
+function writeIntegers(st,col,name,assignments) {
+  let idx = st.columnNames.indexOf(name);
+  if (idx < 0) {
+    idx = st.columnNames.length;
+    st.relation.columns[name] = 'int';
+    st.columnNames.push(name);
+    st.columnTypes.push('int');
+    if (st.columnAtts) st.columnAtts[idx] = 'int';
+    insertColumnAfterInVisible(st,st.columnNames[col],name);
+  }
+  st.relation.items.forEach((row,i) => { row[idx] = assignments.get(i) ?? null; });
+  return idx;
+}
+
+function previewRank(st,col,action) {
+  const source = st.columnNames[col];
+  const op = action.replace('-','_');
+  const name = action === 'row-number' ? op : `${source}_${op}`;
+  const rows = rankPlan(columnSample(st,col));
+  const exists = st.columnNames.includes(name);
+  const labels = {'row-number':t('relation.colmenu.row_number'),rank:t('relation.colmenu.rank'),'dense-rank':t('relation.colmenu.dense_rank')};
+  const example = rows.slice(0,8);
+  const detail = [t('relation.preview.order'), `${source}: ${example.map(r=>r.value).join(', ')}`,
+    ...Object.entries(labels).map(([key,label])=>`${label}: ${example.map(r=>r[key]).join(', ')}`),
+    `∅ → ∅ (${st.relation.items.length-rows.length})`, exists ? `${t('relation.preview.replace')}: ${name}` : ''].join('\n');
+  const idx = st.columnNames.indexOf(name);
+  const blocked = exists && (st.columnTypes[idx] !== 'int' || getAtt(st,idx)?.editable === false || idx === col);
+  confirmCommand(`${labels[action]} → ${name}`,blocked ? detail+'\n'+t('relation.preview.conflict') : detail,
+    t(exists ? 'relation.preview.replace' : 'relation.common.confirm'),blocked ? null : () => {
+      writeIntegers(st,col,name,new Map(rows.map(r=>[r.idx,r[action]])));
+      logOperation(st,{ op, column:source, column_created:name });
+      renderTable(st);
+    },t);
+}
+
 export function applyBinning(colIdx, numBins, method, st = state) {
-  const values = st.relation.items.map(row => row[colIdx]).filter(Number.isFinite);
-  if (!values.length) return false;
+  const plan = binPlan(columnSample(st,colIdx),numBins,method);
+  if (plan.error) return false;
+  writeBins(st,colIdx,method,plan);
+  return true;
+}
 
-  values.sort((a, b) => a - b);
-  const min = values[0];
-  const max = values[values.length - 1];
-  const edges = [min];
-  // A constant sample has one closed interval, even when Scott's width is zero.
-  if (min !== max) {
-    const range = max - min;
-    let bins = numBins;
-    if (method === 'sturges') {
-      bins = Math.ceil(Math.log2(values.length) + 1);
-    } else if (method === 'scott') {
-      const mean = values.reduce((a, b) => a + b, 0) / values.length;
-      const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
-      const width = 3.5 * Math.sqrt(variance) / Math.cbrt(values.length);
-      if (!Number.isFinite(width) || width <= 0) return false;
-      bins = Math.max(2, Math.ceil(range / width));
-    } else if (bins > 50) {
-      return false; // Manual count limit in the menu.
-    }
-    if (!Number.isSafeInteger(bins) || bins < 2) return false;
-
-    if (method === 'equal_freq') {
-      const size = Math.ceil(values.length / bins);
-      for (let i = 1; i < bins; i++) {
-        edges.push(values[Math.min(i * size, values.length - 1)]);
-      }
-    } else {
-      const width = range / bins;
-      if (!Number.isFinite(width) || width <= 0) return false;
-      for (let i = 1; i < bins; i++) edges.push(min + i * width);
-    }
-  }
-  edges.push(max);
-  if (edges.some((edge, i) => !Number.isFinite(edge) || edge < edges[i - 1])) return false;
-
-  const bins = edges.length - 1;
-  const labels = edges.slice(1).map((end, i) =>
-    `Bin ${i + 1}: [${edges[i]}, ${end}${i + 1 === bins ? ']' : ')'}`);
-  function getBinNumber(value) {
-    if (!Number.isFinite(value)) return null;
-    for (let i = 1; i < bins; i++) {
-      if (value < edges[i]) return i;
-    }
-    return bins; // Includes the exact maximum.
-  }
-
-  const sourceColumn = st.columnNames[colIdx];
+function writeBins(st,col,method,{ labels,edges,assignments,colorMap }) {
+  const sourceColumn = st.columnNames[col];
   const name = sourceColumn + '_bin';
   const existing = st.columnNames.indexOf(name);
-  const target = existing === -1 ? colIdx + 1 : existing;
-  for (const row of st.relation.items) {
-    const bin = getBinNumber(row[colIdx]);
-    if (existing === -1) row.splice(target, 0, bin);
-    else row[target] = bin;
-  }
-
+  const target = existing === -1 ? col + 1 : existing;
   if (existing === -1) {
+    // Reserve existing formula letters before inserting a physical column.
+    const ui = getUiState(st);
+    const order = buildAddressModel(st).letterCols.map(i => st.columnNames[i]);
+    ui.ssColumnOrder = [...order, name];
+    st._ssVisibleNames = null;
+    ui.ssFormats = Object.fromEntries(Object.entries(ui.ssFormats || {}).map(([key,format]) => {
+      const [r,c] = key.split(':');
+      return [`${r}:${+c >= target ? +c+1 : c}`,format];
+    }));
+    if (ui.pivotConfig) {
+      const pivot = { ...ui.pivotConfig };
+      const move = i => Number.isInteger(i) && i >= target ? i+1 : i;
+      for (const key of ['rowColumn','colColumn','rowDim','colDim']) if (key in pivot) pivot[key] = move(pivot[key]);
+      if (pivot.values) pivot.values = pivot.values.map(v => ({...v,column:move(v.column)}));
+      ui.pivotConfig = pivot;
+    }
+    if (st.columnAtts) {
+      if (st.columnAtts.length !== st.columnNames.length) st.columnAtts = st.columnNames.map((n,i)=>st.columnAtts[i] ?? st.relation.columns[n]);
+      st.columnAtts.splice(target,0,'int');
+    }
     const columns = Object.entries(st.relation.columns);
     columns.splice(target, 0, [name, 'int']);
     st.relation.columns = Object.fromEntries(columns);
@@ -1468,9 +1223,15 @@ export function applyBinning(colIdx, numBins, method, st = state) {
     setBinning(st, shiftKeys(getBinning(st)));
     insertColumnAfterInVisible(st, sourceColumn, name);
   }
-  setBinningConfig(st, target, { bins, method, edges, labels, sourceColumn });
+  st.relation.items.forEach((row,i) => {
+    const bin = assignments.get(i) ?? null;
+    if (existing === -1) row.splice(target,0,bin);
+    else row[target] = bin;
+  });
+  setBinningConfig(st,target,{ bins:labels.length,method,edges,labels,sourceColumn,...(colorMap ? {colorMap} : {}) });
+  _deps.buildColumnDependencies?.(st);
+  _deps.buildConditionalDependencies?.(st);
   outputRelationState(st);
-  return true;
 }
 
 /**
@@ -1511,145 +1272,14 @@ export function applyColorBinning(colIdx, st = state) {
     colorToBin[color] = idx + 1;
   });
   
-  // Create new column name
-  const newColName = colName + '_bin';
-  const insertIdx = colIdx + 1;
-  
-  // Build bin labels for the popup
-  const binLabels = uniqueColors.map((color, idx) => 
-    `Bin ${idx + 1}: ${color}`
-  );
-  
-  // Check if column already exists
-  if (st.columnNames.includes(newColName)) {
-    // Update existing bin column
-    const existingBinIdx = st.columnNames.indexOf(newColName);
-    const idColIdx = st.columnNames.indexOf('id');
-    if (idColIdx < 0) {
-      alert('No "id" column found. Cannot apply color binning.');
-      return;
-    }
-    
-    st.relation.items.forEach(row => {
-      const rowId = row[idColIdx];
-      const colorItem = coloredItems.find(item => item.id === rowId);
-      row[existingBinIdx] = colorItem ? colorToBin[colorItem.color] : null;
-    });
-    
-    // Store bin config
-    setBinningConfig(st, existingBinIdx, {
-      bins: uniqueColors.length,
-      method: 'colors',
-      edges: [],
-      labels: binLabels,
-      sourceColumn: colName,
-      colorMap: colorToBin
-    });
-    return;
-  }
-  
-  const idColIdx = st.columnNames.indexOf('id');
-  if (idColIdx < 0) {
-    alert('No "id" column found. Cannot apply color binning.');
-    return;
-  }
-  
-  // Insert new column into columns object
-  const newColumnsObj = {};
-  let idx = 0;
-  for (const [name, type] of Object.entries(st.relation.columns)) {
-    newColumnsObj[name] = type;
-    if (idx === colIdx) {
-      newColumnsObj[newColName] = 'int';
-    }
-    idx++;
-  }
-  
-  // Insert bin value into each row based on color
-  st.relation.items.forEach(row => {
-    const rowId = row[idColIdx];
-    const colorItem = coloredItems.find(item => item.id === rowId);
-    const binNum = colorItem ? colorToBin[colorItem.color] : null;
-    row.splice(insertIdx, 0, binNum);
+  const assignments = new Map();
+  st.relation.items.forEach((row,i) => {
+    const entry = snapshotEntry(st,row,colName);
+    if (entry) assignments.set(i,colorToBin[entry.color]);
   });
-  
-  // Update relation and state
-  st.relation.columns = newColumnsObj;
-  st.columnNames = Object.keys(newColumnsObj);
-  st.columnTypes = Object.values(newColumnsObj);
-  
-  // Shift all index-based state that comes after insertIdx
-  setSortCriteria(st, getSortCriteria(st).map(c => ({
-    ...c,
-    column: c.column >= insertIdx ? c.column + 1 : c.column
-  })));
-  
-  const newFilters = {};
-  for (const [i, filter] of Object.entries(getFilters(st))) {
-    const oldIdx = parseInt(i);
-    newFilters[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = filter;
-  }
-  setFilters(st, newFilters);
-  
-  const newFormatting = {};
-  for (const [i, fmt] of Object.entries(getFormatting(st))) {
-    const oldIdx = parseInt(i);
-    newFormatting[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = fmt;
-  }
-  setFormatting(st, newFormatting);
-  
-  setGroupByColumns(st, getGroupByColumns(st).map(c => c >= insertIdx ? c + 1 : c));
-  
-  const oldGroupByVals = getGroupBySelectedValues(st);
-  const newGroupByVals = {};
-  for (const [i, vals] of Object.entries(oldGroupByVals)) {
-    const oldIdx = parseInt(i);
-    newGroupByVals[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = vals;
-  }
-  setGroupBySelectedValues(st, newGroupByVals);
-  
-  const oldSelected = getSelectedColumns(st);
-  const newSelected = new Set();
-  for (const c of oldSelected) {
-    newSelected.add(c >= insertIdx ? c + 1 : c);
-  }
-  setSelectedColumns(st, newSelected);
-  
-  // Shift binning configs
-  const oldBinning = getBinning(st);
-  const newBinning = {};
-  for (const [i, config] of Object.entries(oldBinning)) {
-    const oldIdx = parseInt(i);
-    newBinning[oldIdx >= insertIdx ? oldIdx + 1 : oldIdx] = config;
-  }
-  setBinning(st, newBinning);
-  
-  // Store bin config for the new _bin column
-  setBinningConfig(st, insertIdx, {
-    bins: uniqueColors.length,
-    method: 'colors',
-    edges: [],
-    labels: binLabels,
-    sourceColumn: colName,
-    colorMap: colorToBin
-  });
-  
-  insertColumnAfterInVisible(st, colName, newColName);
-  
-  // Update JSON textarea
-  outputRelationState(st);
+  writeBins(st,colIdx,'colors',{ labels:uniqueColors.map((color,i)=>`${i+1}: ${color}`),edges:[],assignments,colorMap:colorToBin });
 }
 
-/**
- * Shows a popup displaying the bin intervals/labels for a binned column.
- * Renders bin configuration info (source column, method, bin count) and each
- * bin's range or color swatch. Adjusts position to stay within viewport.
- * Closes on outside click or close button.
- * @param {number} colIdx - Zero-based column index of the binned column.
- * @param {number} x - Horizontal pixel position for the popup.
- * @param {number} y - Vertical pixel position for the popup.
- * @param {Object} [st=state] - Relation state object.
- */
 export function showBinIntervalsPopup(colIdx, x, y, st = state) {
   closeAllMenus();
   
@@ -1768,35 +1398,38 @@ export function showBinningHelpDialog() {
  * Applies a 5-step color scale formatting to a numeric column.
  * Divides the column's value range into 5 equal segments and assigns background colors
  * from red through yellow to green. Stores _colorScale metadata for legend display.
- * Requires valid min/max from calculateStatistics; returns silently if range is zero.
+ * Boundaries are recomputed on each render from the full numeric sample.
  * @param {number} colIdx - Zero-based column index.
  * @param {Object} [st=state] - Relation state object.
  */
 export function applyColorScale(colIdx, st = state) {
-  const stats = calculateStatistics(colIdx, st);
-  if (stats.min === undefined || stats.max === undefined) return;
-  
-  const range = stats.max - stats.min;
-  if (range === 0) return;
-  
-  const rules = [];
-  const steps = 5;
-  const colors = ['#f87171', '#fb923c', '#facc15', '#a3e635', '#4ade80'];
-  
-  for (let i = 0; i < steps; i++) {
-    const minVal = stats.min + (range / steps) * i;
-    const maxVal = stats.min + (range / steps) * (i + 1);
-    const upperCondition = (i === steps - 1) ? { lte: maxVal } : { lt: maxVal };
-    rules.push({
-      condition: { gte: minVal, ...upperCondition },
-      style: { backgroundColor: colors[i] }
-    });
-  }
-  
-  // Mark as color scale with metadata for legend display
-  rules._colorScale = { min: stats.min, max: stats.max, colors: colors };
-  
+  const rules = colorScale(st,colIdx);
+  if (!rules) return false;
   getFormatting(st)[colIdx] = rules;
+  return true;
+}
+
+function colorScale(st,col) {
+  const rows = columnSample(st,col);
+  if (!rows.some(r=>Number.isFinite(r.value))) return null;
+  const colors = ['#f87171', '#fb923c', '#facc15', '#a3e635', '#4ade80'];
+  return scaleRules(rows,colors.map(backgroundColor=>({backgroundColor})));
+}
+
+function previewScale(section,st,col) {
+  section.querySelector('.scale-preview')?.remove();
+  const rules = colorScale(st,col);
+  if (!rules) return;
+  const sample = document.createElement('div');
+  sample.className = 'column-preview scale-preview';
+  for (const {condition,style} of rules) {
+    const swatch = document.createElement('span');
+    swatch.style.backgroundColor = style.backgroundColor;
+    swatch.style.color = getContrastTextColor(style.backgroundColor);
+    swatch.textContent = `[${condition.gte}, ${condition.lt ?? condition.lte}${condition.lt == null ? ']' : ')'}`;
+    sample.append(swatch);
+  }
+  section.querySelector('[data-action="format-color-scale"]').after(sample);
 }
 
 /**
@@ -1831,8 +1464,8 @@ export const ICON_SETS = [
  * @param {Object} [st=state] - Relation state object.
  */
 export function showIconSetDialog(colIdx, st = state) {
-  const stats = calculateStatistics(colIdx, st);
-  if (stats.min === undefined || stats.max === undefined) {
+  const sample = columnSample(st,colIdx).filter(r=>Number.isFinite(r.value));
+  if (!sample.length) {
     showToast(t('relation.toast.icon_set_numeric'), 'warning');
     return;
   }
@@ -1855,17 +1488,11 @@ export function showIconSetDialog(colIdx, st = state) {
   function getPreviewHTML(setIdx, rev) {
     const set = ICON_SETS[setIdx];
     const icons = rev ? [...set.icons].reverse() : set.icons;
-    const numMin = typeof stats.min === 'number' ? stats.min : (typeof stats.numMin === 'number' ? stats.numMin : 0);
-    const numMax = typeof stats.max === 'number' ? stats.max : (typeof stats.numMax === 'number' ? stats.numMax : 1);
-    const range = numMax - numMin;
-    const steps = icons.length;
+    const rules = scaleRules(sample,icons.map(icon=>({icon})));
     let html = '<div class="icon-set-preview-table">';
-    html += '<div class="icon-set-preview-header"><span>Icon</span><span>Range</span></div>';
-    for (let i = 0; i < steps; i++) {
-      const minVal = (numMin + (range / steps) * i).toFixed(1);
-      const maxVal = (numMin + (range / steps) * (i + 1)).toFixed(1);
-      const rangeLabel = i === steps - 1 ? `${minVal} – ${maxVal}` : `${minVal} – <${maxVal}`;
-      html += `<div class="icon-set-preview-row"><span class="icon-set-preview-icon">${icons[i]}</span><span class="icon-set-preview-range">${rangeLabel}</span></div>`;
+    for (const {condition,style} of rules) {
+      const rangeLabel = `[${condition.gte}, ${condition.lt ?? condition.lte}${condition.lt == null ? ']' : ')'}`;
+      html += `<div class="icon-set-preview-row"><span class="icon-set-preview-icon">${style.icon}</span><span class="icon-set-preview-range">${rangeLabel}</span></div>`;
     }
     html += '</div>';
     return html;
@@ -1878,27 +1505,27 @@ export function showIconSetDialog(colIdx, st = state) {
   function renderDialog() {
     dialog.innerHTML = `
       <div class="dialog-header">
-        <span class="dialog-title">Icon Set — ${st.columnNames[colIdx]}</span>
+        <span class="dialog-title">${t('relation.iconset.title')} — ${escapeHtml(st.columnNames[colIdx])}</span>
         <button class="dialog-close" title="${t('relation.common.close')}">✕</button>
       </div>
       <div class="dialog-body" style="overflow-y:auto;">
         <div class="icon-set-selector">
-          <label class="icon-set-label">Icon Set:</label>
+          <label class="icon-set-label">${t('relation.iconset.label')}</label>
           <select class="icon-set-select" data-testid="select-icon-set">
             ${ICON_SETS.map((s, i) => `<option value="${i}" ${i === selectedSetIdx ? 'selected' : ''}>${s.name}  ${s.icons.join(' ')}</option>`).join('')}
           </select>
         </div>
         <div class="icon-set-options">
-          <label class="icon-set-reverse-label"><input type="checkbox" class="icon-set-reverse" ${reversed ? 'checked' : ''} data-testid="checkbox-icon-set-reverse"> Reverse order</label>
+          <label class="icon-set-reverse-label"><input type="checkbox" class="icon-set-reverse" ${reversed ? 'checked' : ''} data-testid="checkbox-icon-set-reverse"> ${t('relation.iconset.reverse')}</label>
         </div>
-        <div class="icon-set-preview-label">Preview (min: ${stats.min}, max: ${stats.max}):</div>
+        <div class="icon-set-preview-label">${t('relation.iconset.preview')}</div>
         <div class="icon-set-preview" data-testid="icon-set-preview">
           ${getPreviewHTML(selectedSetIdx, reversed)}
         </div>
       </div>
       <div class="dialog-footer" style="display:flex;justify-content:space-between;">
-        <button class="btn btn-primary icon-set-apply" data-testid="button-icon-set-apply">Aplicar</button>
-        <button class="btn icon-set-close" data-testid="button-icon-set-close">Fechar</button>
+        <button class="btn btn-primary icon-set-apply" data-testid="button-icon-set-apply">${t('relation.common.apply')}</button>
+        <button class="btn icon-set-close" data-testid="button-icon-set-close">${t('relation.common.close')}</button>
       </div>
     `;
   }
@@ -1931,21 +1558,8 @@ export function showIconSetDialog(colIdx, st = state) {
   dialog.querySelector('.icon-set-apply').addEventListener('click', () => {
     const set = ICON_SETS[selectedSetIdx];
     const icons = reversed ? [...set.icons].reverse() : set.icons;
-    const range = stats.max - stats.min;
-    const steps = icons.length;
-    const rules = [];
-
-    for (let i = 0; i < steps; i++) {
-      const minVal = stats.min + (range / steps) * i;
-      const maxVal = stats.min + (range / steps) * (i + 1);
-      const upperCondition = (i === steps - 1) ? { lte: maxVal } : { lt: maxVal };
-      rules.push({
-        condition: { gte: minVal, ...upperCondition },
-        style: { icon: icons[i] }
-      });
-    }
-
-    rules._iconSet = { name: set.name, reversed, min: stats.min, max: stats.max };
+    const rules = scaleRules(sample,icons.map(icon=>({icon})));
+    rules._iconSet = { name:set.name, reversed, min:rules[0].condition.gte, max:rules.at(-1).condition.lte };
     getFormatting(st)[colIdx] = rules;
     logOperation(st, { op: 'format_icon_set', column: st.columnNames[colIdx], iconSet: set.name, reversed });
     renderTable(st);
@@ -1969,7 +1583,7 @@ export function openFilterDialogForColumn(colIdx, st = state) {
     // No filter, open appropriate default dialog based on column type
     if (type === 'string' || type === 'textarea') {
       showFilterTextCriteriaDialog(colIdx, st);
-    } else if (type === 'int' || type === 'float' || type === 'range' || type === 'date' || type === 'datetime' || type === 'time') {
+    } else if (type === 'int' || type === 'float' || type === 'range' || type === 'number' || type === 'date' || type === 'datetime' || type === 'time') {
       showFilterComparisonDialog(colIdx, st);
     } else {
       showFilterValuesDialog(colIdx, st);
@@ -1981,8 +1595,8 @@ export function openFilterDialogForColumn(colIdx, st = state) {
   if (filter.type === 'values') {
     showFilterValuesDialog(colIdx, st);
   } else if (filter.type === 'indices') {
-    // Top 10 / Top 10% - show values dialog to see selected items
-    showFilterValuesDialog(colIdx, st);
+    if (filter.params) showFilterComparisonDialog(colIdx,st);
+    else showFilterValuesDialog(colIdx,st);
   } else if (filter.type === 'criteria') {
     if (filter.criteria.textOp) {
       showFilterTextCriteriaDialog(colIdx, st);
@@ -2336,8 +1950,8 @@ export function showFilterComparisonDialog(colIdx, st = state) {
   if (type === 'time') inputType = 'time';
   
   const currentComparison = currentFilter?.criteria?.comparison || 'eq';
-  const currentValue = currentFilter?.criteria?.value || '';
-  const currentValue2 = currentFilter?.criteria?.value2 || '';
+  const currentValue = currentFilter?.criteria?.value ?? '';
+  const currentValue2 = currentFilter?.criteria?.value2 ?? '';
   
   const dialog = document.createElement('div');
   dialog.className = 'filter-dialog';
@@ -2347,6 +1961,7 @@ export function showFilterComparisonDialog(colIdx, st = state) {
       <span>${tf('relation.filter.dialog_title', {name: name})}</span>
       <button class="btn-close-dialog">✕</button>
     </div>
+    ${statisticsMarkup(type,st)}
     <div class="filter-comparison-form">
       <div class="filter-form-row">
         <label>${t('relation.filter.operator')}</label>
@@ -2379,6 +1994,12 @@ export function showFilterComparisonDialog(colIdx, st = state) {
   
   document.body.appendChild(dialog);
   
+  dialog.querySelector('.filter-dialog-header').after(filterTags(st,t));
+  const previews = wirePreviews(dialog,st,colIdx,t);
+  previews.refresh('filter');
+  dialog.querySelectorAll('[data-action]').forEach(button => {
+    button.onclick = () => applyPreview(previews,button.dataset.action,colIdx,st,()=>dialog.remove());
+  });
   const opSelect = dialog.querySelector('.filter-comparison-op');
   const value2Row = dialog.querySelector('.filter-value2-row');
   const valueLabel = dialog.querySelector('.filter-value-label');
@@ -2417,8 +2038,10 @@ export function showFilterComparisonDialog(colIdx, st = state) {
     const value = dialog.querySelector('.filter-comparison-value').value;
     const value2 = dialog.querySelector('.filter-comparison-value2').value;
     
-    if (!value) {
-      dialog.remove();
+    if (!value || (comparison === 'between' && !value2)) {
+      const missing = !value ? valueInput : dialog.querySelector('.filter-comparison-value2');
+      missing.required = true;
+      missing.reportValidity();
       return;
     }
     
@@ -2974,96 +2597,48 @@ export function hasActiveFilter(st = state) {
   return Object.keys(getFilters(st)).length > 0;
 }
 
-/**
- * Removes a column from the relation and shifts all index-based state accordingly.
- * Removes the column from columnNames, columnTypes, relation.columns, and each row's data.
- * Shifts sort criteria, filters, formatting, group-by columns, group-by selected values,
- * binning configs, and clears selected rows/columns, pivot config, expanded groups,
- * and diagram nodes. Re-applies filters and sorting after removal.
- * Will not remove the last remaining column.
- * @param {number} colIdx - Zero-based column index to remove.
- * @param {Object} [st=state] - Relation state object.
- */
-export function removeColumn(colIdx, st = state) {
-  if (st.columnNames.length <= 1) return;
-  
-  const colName = st.columnNames[colIdx];
-  
-  st.columnNames.splice(colIdx, 1);
-  st.columnTypes.splice(colIdx, 1);
-  st.columnAtts?.splice(colIdx, 1);
-  delete st.options[colName];
-  
-  st.relation.items = st.relation.items.map(row => {
-    const newRow = [...row];
-    newRow.splice(colIdx, 1);
-    return newRow;
-  });
-  
-  // Keep the surviving attributes (especially formulas), not just their type tokens.
-  delete st.relation.columns[colName];
-  _deps.buildColumnDependencies?.(st);
-  
-  setSortCriteria(st, getSortCriteria(st)
-    .filter(c => c.column !== colIdx)
-    .map(c => ({ ...c, column: c.column > colIdx ? c.column - 1 : c.column })));
-  
-  const newFilters = {};
-  for (const [idx, filter] of Object.entries(getFilters(st))) {
-    const i = parseInt(idx);
-    if (i < colIdx) newFilters[i] = filter;
-    else if (i > colIdx) newFilters[i - 1] = filter;
+function confirmRemoval(st,cols,multiple) {
+  if (!st.rel_options?.editable || st.relation?._virtual) {
+    showToast(t('relation.spreadsheet.readonly_relation'), 'info');
+    return;
   }
-  setFilters(st, newFilters);
-  
-  const newFormatting = {};
-  for (const [idx, fmt] of Object.entries(getFormatting(st))) {
-    const i = parseInt(idx);
-    if (i < colIdx) newFormatting[i] = fmt;
-    else if (i > colIdx) newFormatting[i - 1] = fmt;
-  }
-  setFormatting(st, newFormatting);
-  
-  getSelectedColumns(st).clear();
-  setGroupByColumns(st, getGroupByColumns(st)
-    .filter(c => c !== colIdx)
-    .map(c => c > colIdx ? c - 1 : c));
-  
-  const newGroupBySelectedValues = {};
-  for (const [idx, val] of Object.entries(getGroupBySelectedValues(st))) {
-    const i = parseInt(idx);
-    if (i < colIdx) newGroupBySelectedValues[i] = val;
-    else if (i > colIdx) newGroupBySelectedValues[i - 1] = val;
-  }
-  setGroupBySelectedValues(st, newGroupBySelectedValues);
-  
-  // Handle binning config - delete and shift indices
-  const newBinning = {};
-  for (const [idx, config] of Object.entries(getBinning(st))) {
-    const i = parseInt(idx);
-    if (i < colIdx) newBinning[i] = config;
-    else if (i > colIdx) newBinning[i - 1] = config;
-    // Skip i === colIdx to delete it
-  }
-  setBinning(st, newBinning);
-  
-  getSelectedRows(st).clear();
-  setPivotConfig(st, { rowDim: null, colDim: null });
-  setExpandedGroups(st, new Set());
-  setDiagramNodes(st, []);
-  
-  applyFilters(st);
-  applySorting(st);
+  const plan = removalPlan(st,cols,_deps.all_entities);
+  const title = `${t(multiple ? 'relation.colmenu.remove_selected' : 'relation.colmenu.remove_column')}: ${plan.targets.join(', ')}`;
+  const labels = {
+    filters:'relation.colmenu.filter', formatting:'relation.colmenu.formatting', binning:'relation.colmenu.binning_header',
+    groupBySelectedValues:'relation.colmenu.group_by', group:'relation.colmenu.group_by', sort:'relation.colmenu.sort',
+    columns_visible:'relation.colmenu.show_hide_title', ssFormats:'relation.colmenu.formatting', colored_items:'relation.colmenu.color_results',
+    showhide:'relation.conditional.showhide_section', setvalue:'relation.conditional.setvalue_section', lookup:'relation.kind.lookup',
+    validations:'relation.structure.sec_validation', rules:'relation.conditional.rule', in_group:'relation.colmenu.group_by',
+    advancedSearch:'relation.rowops.advanced_search', pivot:'relation.view.pivot', derived:'relation.kind.derived',
+    conditionalFormatting:'relation.colmenu.formatting', 'order / hierarchy':'relation.hierarchy.title'
+  };
+  const localize = line => line.replace(/ · ([\w /]+)(?=:|$)/, (full,key)=>Object.hasOwn(labels,key) ? ` · ${t(labels[key])}` : full);
+  const details = [t('relation.preview.removal'),columnImpact(st,plan.targets,t),...plan.effects.map(localize)];
+  if (plan.conflicts.length) details.push(t('relation.preview.conflict'),...plan.conflicts.map(localize));
+  confirmCommand(title,details.join('\n'),t('relation.common.confirm'),plan.conflicts.length ? null : () => {
+    const current = removalPlan(st,cols,_deps.all_entities);
+    if (JSON.stringify(current) !== JSON.stringify(plan) || !current.commit()) {
+      showToast(t('relation.preview.conflict'),'warning');
+      return;
+    }
+    _deps.buildColumnDependencies?.(st);
+    _deps.buildConditionalDependencies?.(st);
+    applyFilters(st);
+    applySorting(st);
+    logOperation(st,multiple ? {op:'remove_selected_columns',columns:plan.targets} : {op:'remove_column',column:plan.targets[0]});
+    setCurrentPage(st,1);
+    renderTable(st);
+    showToast(multiple ? t('relation.toast.columns_removed') : tf('relation.toast.column_removed',{col:plan.targets[0]}),'success');
+  },t);
 }
 
-/**
- * Removes all currently selected columns by calling removeColumn in reverse index order
- * (highest index first to avoid index shifting issues during sequential removal).
- * @param {Object} [st=state] - Relation state object.
- */
-export function removeSelectedColumns(st = state) {
-  const cols = [...getSelectedColumns(st)].sort((a, b) => b - a);
-  cols.forEach(colIdx => removeColumn(colIdx, st));
+export function removeColumn(colIdx,st=state) {
+  confirmRemoval(st,[colIdx],false);
+}
+
+export function removeSelectedColumns(st=state) {
+  confirmRemoval(st,[...getSelectedColumns(st)],true);
 }
 
 /**
@@ -3178,53 +2753,12 @@ export function showActiveFilterColorDialog(colIdx, st = state) {
 }
 
 /**
- * Applies a color to all currently visible (filtered/searched) rows for a specific column.
- * Persists colors in st.relation.colored_items[colName] as [{id, color}] entries.
- * If filters or quick search are active, colors only the visible rows; otherwise all rows.
- * Requires an 'id' column to identify rows. Updates existing color entries or creates new ones.
- * Issue: Uses alert() for missing 'id' column instead of showToast.
- * @param {number} colIdx - Zero-based column index.
- * @param {string} color - CSS color string to apply.
- * @param {Object} [st=state] - Relation state object.
+ * Capture record identities once, not their display positions.
  */
 export function applyActiveFilterColor(colIdx, color, st = state) {
-  const colName = st.columnNames[colIdx];
-  const idColIdx = st.columnNames.indexOf('id');
-  
-  if (idColIdx < 0) {
-    alert('No "id" column found. Cannot persist color.');
-    return;
-  }
-  
-  if (!st.relation.colored_items) {
-    st.relation.colored_items = {};
-  }
-  if (!st.relation.colored_items[colName]) {
-    st.relation.colored_items[colName] = [];
-  }
-  
-  const coloredItems = st.relation.colored_items[colName];
-  
-  // Apply to current results: if filters/search active, use sorted indices; otherwise all items
-  const hasFiltersOrSearch = hasActiveFilter(st) || getQuickSearchText(st).length > 0;
-  const indicesToColor = hasFiltersOrSearch 
-    ? getSortedIndices(st) 
-    : st.relation.items.map((_, idx) => idx);
-  
-  indicesToColor.forEach(rowIdx => {
-    const row = st.relation.items[rowIdx];
-    const rowId = row[idColIdx];
-    
-    if (rowId === null || rowId === undefined) return;
-    
-    const existingIdx = coloredItems.findIndex(item => item.id === rowId);
-    if (existingIdx >= 0) {
-      coloredItems[existingIdx].color = color;
-    } else {
-      coloredItems.push({ id: rowId, color: color });
-    }
-  });
-  
+  const indices = hasActiveFilter(st) || getQuickSearchText(st) || getUiState(st).advancedSearchApplied || st.rel_options.show_hierarchy || Object.keys(getGroupBySelectedValues(st)).length
+    ? getSortedIndices(st) : st.relation.items.keys();
+  colorSnapshot(st,colIdx,indices,color);
   renderTable(st);
 }
 
@@ -3597,4 +3131,62 @@ export function groupColumnsIntoRelation(colIndices, newColName, st = state) {
   outputRelationState(st);
   renderTable(st);
 
+}
+
+function statisticsMarkup(type,st) {
+  if (!['int','float','range','number','date','datetime','time'].includes(type)) return '';
+  return `<div class="column-preview">${t('relation.preview.scope')}</div>
+          ${st.rel_options.show_filter_topn ? `
+            <div class="column-menu-item-inline" data-testid="filter-topn-row">
+              <select class="filter-position-select" data-testid="select-filter-position">
+                <option value="top">${t('relation.colmenu.top')}</option>
+                <option value="middle">${t('relation.colmenu.middle')}</option>
+                <option value="bottom">${t('relation.colmenu.bottom')}</option>
+              </select>
+              <input type="number" class="filter-n-input" value="10" min="1" step="1" data-testid="input-filter-n">
+              <button class="btn-apply-filter" data-action="apply-topn" data-testid="button-apply-topn">${t('relation.common.apply')}</button>
+            </div>
+            <div class="column-menu-item-inline" data-testid="filter-topn-percent-row">
+              <select class="filter-position-select filter-position-pct" data-testid="select-filter-position-pct">
+                <option value="top">${t('relation.colmenu.top')}</option>
+                <option value="middle">${t('relation.colmenu.middle')}</option>
+                <option value="bottom">${t('relation.colmenu.bottom')}</option>
+              </select>
+              <input type="number" class="filter-n-input filter-pct-input" value="10" min="0" max="100" step="any" data-testid="input-filter-pct">
+              <span class="pct-symbol">%</span>
+              <button class="btn-apply-filter" data-action="apply-topn-pct" data-testid="button-apply-topn-pct">${t('relation.common.apply')}</button>
+            </div>
+          ` : ''}
+          ${(type === 'int' || type === 'float' || type === 'range' || type === 'number') && st.rel_options.show_filter_outliers ? `
+            <div class="column-menu-item-inline outliers-row" data-testid="filter-outliers-row">
+              <span class="filter-label">${t('relation.colmenu.outliers')}</span>
+              <select class="filter-outlier-method" data-testid="select-outlier-method">
+                <option value="iqr">IQR</option>
+                <option value="std">${t('relation.colmenu.std_dev')}</option>
+              </select>
+              <span class="filter-mult-symbol">×</span>
+              <input type="number" class="filter-mult-input" value="1.5" min="0" step="any" data-testid="input-outlier-mult">
+              <span class="filter-arrow-symbol">→</span>
+              <select class="filter-outlier-mode" data-testid="select-outlier-mode">
+                <option value="keep">${t('relation.colmenu.choose_outliers')}</option>
+                <option value="remove">${t('relation.colmenu.choose_not_outliers')}</option>
+              </select>
+              <button class="btn-apply-filter" data-action="apply-outliers" data-testid="button-apply-outliers">${t('relation.common.apply')}</button>
+            </div>
+          ` : ''}`;
+}
+
+function savePlan(col,plan,st) {
+  if (!plan || plan.error) return false;
+  getFilters(st)[col] = { type: 'indices', indices: new Set(plan.selected.map(r=>r.idx)), params: plan.params };
+  return true;
+}
+
+function applyPreview(previews,action,col,st,close) {
+  const plan = previews.read(action);
+  if (!savePlan(col,plan,st)) return;
+  close();
+  setCurrentPage(st,1);
+  renderTable(st);
+  showToast(t(action === 'apply-outliers' ? 'relation.toast.filter_outlier' : action === 'apply-topn-pct' ? 'relation.toast.filter_percent' : 'relation.toast.filter_topn'),'success');
 }

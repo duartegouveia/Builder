@@ -1,5 +1,6 @@
 import { getOperationsMap } from '../ui/advanced-search.js';
 import { commandGroups } from '../ui/superadmin.js';
+import { removalPlan } from '../core/column-removal.js';
 import { ownedElement } from './view-scope.js';
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, DEFAULT_NUMBER_CONFIG, DEFAULT_DERIVED_CONFIG, isAttributeRecommended } from '../core/constants.js';
 import { getAllKinds, getKindFromType, isContainerKind, resolveKindType } from '../core/kind-registry.js';
@@ -3064,12 +3065,11 @@ function renderStructureEditor(st, structurePanel, structureRows, failure) {
       delBtn.addEventListener('click', () => {
         const row = structureRows[selectedIdx];
         if (!row) return;
-        if (structureRows.length <= 1 || !window.confirm(tf('relation.structure.delete_col_confirm', {col: row.name}) + columnImpact(st, [row.name], t))) return;
-        delete st.relation.columns[row.name];
-        st.relation.items.forEach(item => {
-          if (Array.isArray(item)) item.splice(selectedIdx, 1);
-          else delete item[row.name];
-        });
+        if (structureRows.length <= 1) return;
+        const plan = removalPlan(st,[selectedIdx],getAllEntities());
+        const details = [tf('relation.structure.delete_col_confirm', {col: row.name}), columnImpact(st,[row.name],t), ...plan.effects];
+        if (plan.conflicts.length) details.push(t('relation.preview.conflict'), ...plan.conflicts);
+        if (!window.confirm(details.join('\n')) || !plan.commit()) return;
         const resolved = resolveAttColumns(st.relation.columns);
         st.columnNames = resolved.names;
         st.columnTypes = resolved.types;

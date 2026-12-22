@@ -24,13 +24,14 @@ so formula cells are **always read-only** and render identically in Table and Sp
 ## Address space follows the CURRENT SORT ORDER
 The engine's `buildAddressModel(st)` maps spreadsheet row number → relation row index via
 `orderedRowIdx` (the live sorted indices) and column letter → relation col via `letterCols`
-(visible minus grouped). A1 row N is *the Nth row in current sort order*, not items[N].
+(hidden columns keep their slots). A1 row N is *the Nth row in current sort order*, not items[N].
 A per-column formula is authored for row 1 and propagated down with `adjustRelativeRows(R-1)`
 (absolute `$` rows are left fixed). `L#C#` (R1C1-style) refs convert to absolute A1 first.
 Cross-relation refs use other relations as sheet names.
 
-**Why:** the requirement is "row numbers in sort order" and refs that follow what the user
-sees. Resolving against items order instead would desync the grid from the formulas.
+**Why:** the user requires hiding a source or preceding column never to retarget A1 or L#C#; row numbers must still follow sort order.
+
+**How to apply:** keep keyboard selection and paste positions contiguous in the DOM, but use the address model for labels and formula anchors. Do not derive a formula letter from the count of visible cells.
 
 ## Formatting & row heights persist in uiState, keyed by relation index
 Spreadsheet-only cell formats (bold/italic/colors/number format) and per-row heights live in the

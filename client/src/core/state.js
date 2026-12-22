@@ -143,6 +143,8 @@ export function deserializeUiState(uiState) {
     expandedGroups: new Set(Array.isArray(uiState.expandedGroups) || uiState.expandedGroups instanceof Set ? uiState.expandedGroups : []),
     selectedColumns: new Set(Array.isArray(uiState.selectedColumns) || uiState.selectedColumns instanceof Set ? uiState.selectedColumns : []),
     filters: deserializeFilters(uiState.filters),
+    formatting: { ...uiState.formatting },
+    binning: { ...uiState.binning },
     groupedData: null,
     filteredIndices: [],
     sortedIndices: []

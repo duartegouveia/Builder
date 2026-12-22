@@ -442,3 +442,22 @@ export function filterByQuickSearch(st, indices) {
   
   return matchingIndices;
 }
+
+/** Preview the intersection without replacing the live filter, clearing its
+ * caches, sorting the grid or changing the saved advanced-search count. */
+export function previewFilterCount(st, col, indices) {
+  const ui = st.rel_options.uiState;
+  if (!ui.quickSearchText && !ui.advancedSearchApplied && !st.rel_options.show_hierarchy &&
+      !Object.keys(ui.groupBySelectedValues || {}).length && !Object.keys(ui.filters).some(k => Number(k) !== col)) return indices.size;
+  const uiState = {
+    ...ui,
+    advancedSearchApplied: ui.advancedSearchApplied && { ...ui.advancedSearchApplied },
+    filters: { ...ui.filters, [col]: { type:'indices', indices } }
+  };
+  const preview = {
+    ...st, rel_options:{ ...st.rel_options, uiState },
+    _derivedCache: new Map(), _ssParserCache:null
+  };
+  applyFilters(preview);
+  return filterByQuickSearch(preview,uiState.filteredIndices).length;
+}

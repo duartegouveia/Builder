@@ -207,7 +207,7 @@ export function parseA1Ref(ref) {
  * @param {function(...*):string} replacer
  * @returns {string}
  */
-function replaceOutsideStrings(formula, regex, replacer) {
+export function replaceOutsideStrings(formula, regex, replacer) {
   let out = '';
   let i = 0;
   const s = String(formula);
@@ -318,7 +318,7 @@ function coerceValue(v) {
 
 /**
  * Builds the address model for a relation: the ordered row indices (current sort
- * order) and the column indices that own grid letters (visible, non-grouped).
+ * order) and the column indices that own grid letters (including hidden columns).
  * @param {Object} st
  * @returns {{sheetName:string, orderedRowIdx:number[], letterCols:number[], extraCols:number[], colSig:string}}
  */
@@ -331,11 +331,30 @@ export function buildAddressModel(st) {
   const grouped = _deps.getGroupByColumns ? (_deps.getGroupByColumns(st) || []) : [];
   let vis = _deps.getVisibleColumnIndices ? _deps.getVisibleColumnIndices(st) : null;
   if (!Array.isArray(vis)) vis = (st.columnNames || []).map((_, i) => i);
-  const letterCols = vis.filter((ci) => !grouped.includes(ci));
-  const letterSet = new Set(letterCols);
-  const extraCols = (st.columnNames || [])
-    .map((_, i) => i)
-    .filter((i) => !letterSet.has(i));
+  // A visibility change is not a column move. Reserve hidden slots, including
+  // when a saved view opens with hidden columns. Keep navigation DOM-relative.
+  const names = st.columnNames || [];
+  const ui = st.rel_options?.uiState;
+  const saved = ui?.ssColumnOrder || st._ssColumnOrder || [];
+  const index = new Map(names.map((name,i) => [name,i]));
+  const previous = new Set(saved.filter(name => index.has(name)));
+  const order = [...previous, ...names.filter(name => !previous.has(name))];
+  const visible = vis.filter(i => !grouped.includes(i) && names[i] != null);
+  const visibleNames = visible.map(i => names[i]);
+  const visibleSet = new Set(visibleNames);
+  const last = st._ssVisibleNames;
+  // Only a permutation of the same set changes the order, never hiding,
+  // showing, or inserting a column. A new column gets a fresh letter.
+  if ((!saved.length && visible.length === names.length) ||
+      (last && last.length === visible.length && last.every(name => visibleSet.has(name)) && last.some((name,i)=>visibleNames[i] !== name))) {
+    let j = 0;
+    order.forEach((name,i) => { if (visibleSet.has(name)) order[i] = visibleNames[j++]; });
+  }
+  st._ssVisibleNames = visibleNames;
+  st._ssColumnOrder = order;
+  if (ui) ui.ssColumnOrder = order;
+  const letterCols = order.map(name => index.get(name));
+  const extraCols = [];
   return {
     sheetName: (st.relation && st.relation.name) || 'Sheet1',
     orderedRowIdx,
@@ -548,7 +567,7 @@ export function projectFormulaToDisplayNotation(formula, st, opts = {}) {
   const keyToGridCol = new Map();
   model.letterCols.forEach((relColIdx, i) => {
     const key = columnNames[relColIdx];
-    if (key) keyToGridCol.set(key, i + 1);
+    if (key && (!st._ssVisibleNames || st._ssVisibleNames.includes(key))) keyToGridCol.set(key, i + 1);
   });
   if (keyToGridCol.size === 0) return raw;
 
@@ -992,19 +1011,7 @@ function buildVirtualValidationContext(st, opts = {}) {
   const letterCols = baseModel.letterCols.slice();
   const extraCols = (baseModel.extraCols || []).slice();
 
-  if (isNew) {
-    const after = opts.insertAfterColName;
-    if (after === '__start__') {
-      letterCols.unshift(targetColIdx);
-    } else if (after && after !== '__end__') {
-      const anchorRelIdx = baseNames.indexOf(after);
-      const anchorPos = anchorRelIdx >= 0 ? letterCols.indexOf(anchorRelIdx) : -1;
-      if (anchorPos >= 0) letterCols.splice(anchorPos + 1, 0, targetColIdx);
-      else letterCols.push(targetColIdx);
-    } else {
-      letterCols.push(targetColIdx);
-    }
-  }
+  if (isNew) letterCols.push(targetColIdx);
 
   let targetC = letterCols.indexOf(targetColIdx) + 1;
   if (targetC < 1) targetC = letterCols.length + 1;
@@ -1029,7 +1036,7 @@ function buildVirtualValidationContext(st, opts = {}) {
  * @private Extracts referenced local column indices and detects unknown references
  * (out-of-bounds A1/L#C# coords, unknown field names, unknown external sheets).
  */
-function inspectFormulaReferences(formulaBody, columnNames, model, curRow, curCol, allEntities) {
+export function inspectFormulaReferences(formulaBody, columnNames, model, curRow, curCol, allEntities) {
   const deps = new Set();
   const unknownRefs = [];
   const seenUnknown = new Set();
