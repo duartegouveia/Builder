@@ -47,6 +47,7 @@ import { getNumberConfig, formatNumberValue } from '../core/validation.js';
 import { DEFAULT_REL_OPTIONS } from '../core/constants.js';
 import { applyQuickSearch } from '../core/filtering.js';
 import { paginateIndices, countHiddenSelections } from '../core/pagination.js';
+import { resolveSelectionScopes } from './selection-scope.js';
 
 /** @type {Object} Dependency-injection container populated by `setCardsDeps`. */
 let _deps = {};
@@ -614,12 +615,13 @@ export function renderCardsView(st = state) {
   });
   
   const totalRecords = st.relation.items.length;
-  const filteredRecords = indices.length;
-  const selectedRecords = getSelectedRows(st).size;
+  const filteredRecords = getFilteredIndices(st).length;
   const hasFilter = filteredRecords !== totalRecords;
   
-  const selectedCount = getSelectedRows(st).size;
-  const filteredCount = getSortedIndices(st).length;
+  const scopes = resolveSelectionScopes(st.relation.items, indices, pageIndices, getSelectedRows(st));
+  const selectedRecords = scopes.selected.length;
+  const selectedCount = scopes.selected.length;
+  const filteredCount = scopes.matching.length;
   const showMulticheck = st.rel_options.show_multicheck;
 
   let navHtml = '<div class="cards-left">';
@@ -637,10 +639,12 @@ export function renderCardsView(st = state) {
     navHtml += '<span class="pagination-selected-hidden" data-testid="cards-selected-hidden">' +
       tf('relation.pagination.selected_hidden', { count: hiddenSelected }) + '</span>';
   }
+  navHtml += '<span class="cards-info-outside-page' + (showMulticheck ? '' : ' hidden') + '">' +
+    tf('relation.pagination.checked_outside_page', {count: scopes.selectedOutsidePage.length}) + '</span>';
   navHtml += '</div>';
   const hasMultiOpts = (st.rel_options.general_multi_options || []).length > 0;
   navHtml += '<div class="cards-actions' + (showMulticheck && hasMultiOpts ? '' : ' hidden') + '">';
-  navHtml += buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, indices);
+  navHtml += buildMultiOptionsMenuHtml(st, selectedCount, filteredCount, indices, pageIndices);
   navHtml += '</div>';
   navHtml += '</div>';
 

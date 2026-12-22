@@ -1219,7 +1219,7 @@ export const DEFAULT_REL_OPTIONS = {
   general_always_visible_options: ['New', 'New Fast', 'Advanced Search', 'Paper Form', 'Import from File', 'Export to file', 'Give Feedback', 'Lessons'],
   general_superadmin_options: ['Integrity Check', 'Superadmin Menu', 'Schema Menu', 'CDM Menu', 'Epistemic Menu', 'Output State', 'Output State Full', 'Select One', 'Select Many', 'Choose Many', 'Remove Duplicates', 'Relation JSON', 'Generate Demo Data'],
   general_line_options: ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'],
-  general_multi_options: ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'],
+  general_multi_options: ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge', 'Clear Outside Page'],
   show_filter_comparison: true,
   show_filter_criteria: true,
   show_filter_topn: true,

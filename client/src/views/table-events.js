@@ -16,6 +16,7 @@ import { buildMultiOptionsMenuHtml, handleMultiAction } from '../ui/multi-operat
 import { handleRowOperation, showNestedRelationDialog, updateRelationFromInput } from '../ui/row-operations.js';
 import { renderTable } from './table.js';
 import { countHiddenSelections, paginateIndices } from '../core/pagination.js';
+import { resolveSelectionScopes } from './selection-scope.js';
 
 let _deps = {};
 export function setTableEventsDeps(deps) { _deps = deps || {}; }
@@ -38,8 +39,8 @@ export function renderPagination(st = state) {
   if (!paginationContainer) return;
   
   const totalRecords = st.relation.items.length;
-  const filteredRecords = getSortedIndices(st).length;
-  const selectedRecords = getSelectedRows(st).size;
+  const matchingIndices = getSortedIndices(st);
+  const filteredRecords = matchingIndices.length;
   
   // Handle empty results: show 0 of 0 with disabled controls
   const hasResults = filteredRecords > 0;
@@ -47,6 +48,13 @@ export function renderPagination(st = state) {
   const totalPages = page.totalPages;
   const currentPage = page.currentPage;
   if (hasResults && getCurrentPage(st) !== currentPage) setCurrentPage(st, currentPage);
+  const selectionScopes = resolveSelectionScopes(
+    st.relation.items,
+    matchingIndices,
+    page.pageIndices,
+    getSelectedRows(st),
+  );
+  const selectedRecords = selectionScopes.selected.length;
   
   const hasFilter = filteredRecords !== totalRecords;
   const validSelections = [...getSelectedRows(st)].filter(index =>
@@ -67,11 +75,12 @@ export function renderPagination(st = state) {
         ${hasFilter ? `<span class="pagination-filtered" data-i18n="relation.pagination.filtered">${filteredRecords} ${t('relation.pagination.filtered')}</span>` : ''}
         <span class="pagination-selected${showMulticheck ? '' : ' hidden'}" data-i18n="relation.pagination.checked">${selectedRecords} ${t('relation.pagination.checked')}</span>
         ${hiddenSelected > 0 ? `<span class="pagination-selected-hidden" data-testid="table-selected-hidden">${tf('relation.pagination.selected_hidden', { count: hiddenSelected })}</span>` : ''}
+        <span class="pagination-selected-outside-page${showMulticheck ? '' : ' hidden'}">${tf('relation.pagination.checked_outside_page', {count: selectionScopes.selectedOutsidePage.length})}</span>
         ${cardinalityMinUnmet ? `<span class="cardinality-warning cardinality-min-warning" title="${tf('relation.cardinality.min_required', {min: cardinalityMin})}">⚠ min ${cardinalityMin}</span>` : ''}
         ${cardinalityMaxReached ? `<span class="cardinality-warning cardinality-max-warning" title="${tf('relation.cardinality.max_reached', {max: cardinalityMax})}">⚠ max ${cardinalityMax}</span>` : ''}
       </div>
       <div class="pagination-actions${showMulticheck && (st.rel_options.general_multi_options || []).length > 0 ? '' : ' hidden'}">
-        ${buildMultiOptionsMenuHtml(st, selectedRecords, filteredRecords, getSortedIndices(st))}
+        ${buildMultiOptionsMenuHtml(st, selectedRecords, filteredRecords, matchingIndices, page.pageIndices)}
       </div>
     </div>
     <div class="pagination-right">

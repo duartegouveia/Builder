@@ -4,7 +4,7 @@
  *
  * Provides dialogs and logic for batch operations on checked (selected) rows:
  * - **Multi View**: Side-by-side read-only comparison of 1–4 checked records with independent navigation.
- * - **Multi Edit**: Side-by-side editable panels with per-panel save; supports type-aware value parsing.
+ * - **Multi Edit**: Side-by-side editable panels with drafts retained during navigation and atomic save.
  * - **Group Edit**: Batch-update specific fields across all checked records; shows histograms of current values.
  * - **Merge**: Combines multiple records into one; source panels provide radio-button field selection and
  *   checkbox-based relation sub-item merging. Handles duplicate negative ID reassignment.
@@ -38,6 +38,7 @@ import { generateGuid } from '../kinds/guid.js';
 import { generateUlid } from '../kinds/ulid.js';
 import { generateFid } from '../kinds/fid.js';
 import { resolveUnselectedTargets } from '../views/row-selection.js';
+import { resolveSelectionScopes } from '../views/selection-scope.js';
 import { evaluateRow } from '../core/field-validation.js';
 import { isAuditAtt } from '../core/audit.js';
 
@@ -60,32 +61,45 @@ export function setMultiOpsDeps(d) {
  * based on whether rows are selected and whether cardinality limits are reached.
  * The available operations are controlled by `st.rel_options.general_multi_options`.
  * @param {Object} st - Relation state object.
- * @param {number} [selectedCount=0] - Number of currently selected (checked) rows.
- * @param {number} [filteredCount=0] - Total number of rows after filtering.
+ * @param {number|null} [selectedCount=null] - Number of selected rows; inferred when omitted.
+ * @param {number|null} [filteredCount=null] - Number of matching rows; inferred when omitted.
  * @returns {Array<{value: string, icon: string, label: string, disabled: boolean}>} Ordered operation descriptors.
  */
-export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
-  const { t, tf, isCardinalityMaxReached, getSelectedRows, getSortedIndices } = deps;
+export function getMultiOperationsList(st, selectedCount = null, filteredCount = null, matchingIndices = null, pageIndices = null) {
+  const { t, tf, isCardinalityMaxReached, getSelectedRows, getSortedIndices, getCurrentPageIndices } = deps;
   const scope = matchingIndices || (getSortedIndices ? getSortedIndices(st) : []);
   const selected = getSelectedRows ? getSelectedRows(st) : new Set();
   const items = (st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
-  const unselectedCount = resolveUnselectedTargets(items, scope, selected).targets.length;
+  const page = pageIndices || (getCurrentPageIndices
+    ? getCurrentPageIndices(st)
+    : getFallbackPageIndices(st, scope));
+  const scopes = resolveSelectionScopes(items, scope, page, selected);
+  if (!Number.isFinite(selectedCount)) selectedCount = scopes.selected.length;
+  if (!Number.isFinite(filteredCount)) filteredCount = scopes.matching.length;
+  const unselectedCount = resolveUnselectedTargets(items, scopes.matching, selected).targets.length;
   const multiOperationsMap = {
     'Invert Page': { value: 'invert-page', icon: '↔', label: t('relation.multiops.invert_page') },
-    'Invert All': { value: 'invert-all', icon: '↔', label: t('relation.multiops.invert_all') },
+    'Invert All': { value: 'invert-all', icon: '↔', label: t('relation.multiops.invert_results') },
+    'Invert Results': { value: 'invert-all', icon: '↔', label: t('relation.multiops.invert_results') },
     'Check All': { value: 'select-all', icon: '✓', label: t('relation.multiops.check_all') },
     'Uncheck All': { value: 'deselect-all', icon: '✗', label: t('relation.multiops.uncheck_all') },
+    'Clear Outside Page': { value: 'clear-outside-page', icon: '✗', label: tf('relation.multiops.clear_outside_page', {count: scopes.selectedOutsidePage.length}) },
     'Remove Checked': { value: 'remove-selected', icon: '✕', label: tf('relation.multiops.remove_checked', {count: selectedCount}), needsSelection: true },
     'Remove Unchecked': { value: 'remove-unselected', icon: '✕', label: tf('relation.multiops.remove_unchecked', {count: unselectedCount}), needsSelection: true },
     'Multi View': { value: 'multi-view', icon: '👁', label: tf('relation.multiops.multi_view_label', {count: selectedCount}), needsSelection: true },
     'Multi Edit': { value: 'multi-edit', icon: '✏️', label: tf('relation.multiops.multi_edit_label', {count: selectedCount}), needsSelection: true },
+    'Edit in Parallel': { value: 'multi-edit', icon: '✏️', label: tf('relation.multiops.multi_edit_label', {count: selectedCount}), needsSelection: true },
     'Group Edit': { value: 'group-edit', icon: '📝', label: tf('relation.multiops.group_edit_label', {count: selectedCount}), needsSelection: true },
+    'Apply Same Value': { value: 'group-edit', icon: '📝', label: tf('relation.multiops.group_edit_label', {count: selectedCount}), needsSelection: true },
     'Merge': { value: 'merge', icon: '🔗', label: tf('relation.multiops.merge_label', {count: selectedCount}), needsSelection: true },
     'Multi Copy': { value: 'multi-copy', icon: '📋', label: tf('relation.multiops.multi_copy_label', {count: selectedCount}), needsSelection: true },
     'Multi Delete': { value: 'multi-delete', icon: '🗑️', label: tf('relation.multiops.multi_delete_label', {count: selectedCount}), needsSelection: true }
   };
   
-  const multiOptions = st.rel_options.general_multi_options || DEFAULT_REL_OPTIONS.general_multi_options;
+  const configuredOptions = st.rel_options.general_multi_options || DEFAULT_REL_OPTIONS.general_multi_options;
+  const multiOptions = configuredOptions.includes('Clear Outside Page') || configuredOptions.length === 0
+    ? configuredOptions
+    : [...configuredOptions, 'Clear Outside Page'];
   const maxReached = isCardinalityMaxReached(st);
   
   return multiOptions
@@ -97,9 +111,20 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0,
         : op.needsSelection && selectedCount === 0;
       const cardinalityDisabled = maxReached && CARDINALITY_BLOCKED_MULTI.has(op.value);
       const disabled = selectionDisabled || cardinalityDisabled ||
-        (op.value === 'remove-unselected' && unselectedCount === 0);
+        ((op.value === 'remove-unselected' || op.value === 'clear-outside-page') &&
+          (op.value === 'remove-unselected' ? unselectedCount : scopes.selectedOutsidePage.length) === 0);
       return { ...op, disabled };
     });
+}
+
+function getFallbackPageIndices(st, matchingIndices) {
+  const { getPageSize, getCurrentPage } = deps;
+  if (!getPageSize || !getCurrentPage) return matchingIndices;
+  const pageSize = getPageSize(st);
+  if (pageSize === 'all') return matchingIndices;
+  const size = Math.max(1, Number(pageSize) || 1);
+  const start = (Math.max(1, Number(getCurrentPage(st)) || 1) - 1) * size;
+  return matchingIndices.slice(start, start + size);
 }
 
 /**
@@ -110,8 +135,8 @@ export function getMultiOperationsList(st, selectedCount = 0, filteredCount = 0,
  * @param {number} [filteredCount=0] - Total filtered row count.
  * @returns {string} Concatenated HTML option strings.
  */
-export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
-  return getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices)
+export function buildMultiOptionsHtml(st, selectedCount = null, filteredCount = null, matchingIndices = null, pageIndices = null) {
+  return getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices, pageIndices)
     .map(op => `<option value="${op.value}"${op.disabled ? ' disabled' : ''}>${op.icon} ${op.label}</option>`)
     .join('\n        ');
 }
@@ -125,9 +150,9 @@ export function buildMultiOptionsHtml(st, selectedCount = 0, filteredCount = 0, 
  * @param {number} [filteredCount=0] - Total filtered row count.
  * @returns {string} Complete HTML for the checked-actions dropdown menu.
  */
-export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount = 0, matchingIndices = null) {
+export function buildMultiOptionsMenuHtml(st, selectedCount = null, filteredCount = null, matchingIndices = null, pageIndices = null) {
   const { t } = deps;
-  const items = getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices);
+  const items = getMultiOperationsList(st, selectedCount, filteredCount, matchingIndices, pageIndices);
   const itemsHtml = items
     .map(op => `<button class="column-menu-item" data-action="${op.value}" data-testid="button-multi-${op.value}"${op.disabled ? ' disabled' : ''}>${op.icon} ${op.label}</button>`)
     .join('\n      ');
@@ -149,17 +174,12 @@ export function buildMultiOptionsMenuHtml(st, selectedCount = 0, filteredCount =
  * @param {Object} [options={}] - Optional overrides: pageIndices, allIndices, renderFn.
  */
 export function handleMultiAction(st, action, options = {}) {
-  const { getPageSize, getCurrentPage, getSortedIndices, getSelectedRows, removeSelectedRows, removeUnselectedRows, renderTable } = deps;
+  const { getSortedIndices, getCurrentPageIndices, getSelectedRows, removeSelectedRows, removeUnselectedRows, renderTable } = deps;
   const { pageIndices = null, allIndices = null, renderFn = null } = options;
-  
-  const getPageIndicesLocal = () => {
-    if (pageIndices) return pageIndices;
-    const pageSize = getPageSize(st) === 'all' ? getSortedIndices(st).length : getPageSize(st);
-    const startIdx = (getCurrentPage(st) - 1) * pageSize;
-    return getSortedIndices(st).slice(startIdx, startIdx + pageSize);
-  };
-  
   const getAllIndices = () => allIndices || getSortedIndices(st);
+  const getPageIndicesLocal = () => pageIndices || (getCurrentPageIndices
+    ? getCurrentPageIndices(st)
+    : getFallbackPageIndices(st, getAllIndices()));
   
   switch (action) {
     case 'invert-page':
@@ -180,6 +200,11 @@ export function handleMultiAction(st, action, options = {}) {
         }
       });
       break;
+    case 'clear-outside-page': {
+      const page = new Set(getPageIndicesLocal());
+      [...getSelectedRows(st)].forEach(idx => { if (!page.has(idx)) getSelectedRows(st).delete(idx); });
+      break;
+    }
     case 'select-all':
       getAllIndices().forEach(idx => getSelectedRows(st).add(idx));
       break;
@@ -297,7 +322,7 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
     const sourceRow = st.relation.items[rowIdx];
     const row = isMerge && p === 0
       ? getMergeCandidateRow(st, rowIdx, mergeState)
-      : sourceRow;
+      : (isEdit && typeof options.getEditRow === 'function' ? options.getEditRow(rowIdx) : sourceRow);
     const panelDiv = document.createElement('div');
     panelDiv.className = 'multi-panel';
     panelDiv.dataset.panel = p;
@@ -324,6 +349,7 @@ export function renderMultiPanelContent(container, st, checkedIndices, panelPosi
       markMergeEditors(panelDiv);
       injectMergeRadiosIntoEditPanel(panelDiv, st, rowIdx, mergeState);
     }
+    if (isEdit) markMergeEditors(panelDiv);
     if (panelMode === 'view' && !(isMerge && p > 0) && typeof injectDatapotViewUi === 'function') {
       injectDatapotViewUi(panelDiv, st, row);
     }
@@ -413,6 +439,7 @@ export function setupMultiPanelNavEvents(container, st, checkedIndices, panelPos
   const { isEdit = false, isMerge = false } = options;
   const beforeNavigate = () => {
     if (isMerge && typeof options.beforeNavigate === 'function') options.beforeNavigate();
+    if (isEdit && typeof options.collectDrafts === 'function') options.collectDrafts();
   };
   container.querySelectorAll('.multi-panel-nav').forEach(nav => {
     const p = parseInt(nav.dataset.panel);
@@ -497,6 +524,177 @@ function getInitialPanelPositions(numPanels, totalChecked) {
   return positions;
 }
 
+function isProtectedBatchColumn(st, colIdx) {
+  const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
+  return st.columnTypes[colIdx] === 'id' || st.columnTypes[colIdx] === 'relation' ||
+    st.columnTypes[colIdx] === 'lookup' || st.columnTypes[colIdx] === 'derived' ||
+    isAuditAtt(att) || !!(att && (att.readonly || att.derived || att.formula || att.expression));
+}
+
+function collectMultiEditDrafts(container, st, checkedIndices, drafts, inputErrors) {
+  container.querySelectorAll('.multi-panel').forEach((panel) => {
+    const rowIdx = Number(panel.dataset.rowIdx);
+    const row = drafts.get(rowIdx);
+    if (!row) return;
+    st.columnNames.forEach((_, colIdx) => {
+      if (isProtectedBatchColumn(st, colIdx)) return;
+      const result = readMultiOperationFieldValue(panel, st, row, colIdx);
+      const key = `${rowIdx}:${colIdx}`;
+      if (result?.error) {
+        inputErrors.set(key, result.error);
+        const editor = panel.querySelector(`[data-merge-editor="true"][data-col="${colIdx}"]`);
+        const control = editor?.matches('input,select,textarea')
+          ? editor
+          : editor?.querySelector('input:not([type="radio"]),select,textarea');
+        if (control && 'value' in control) row[colIdx] = control.value;
+      }
+      else if (result && result.value !== undefined) {
+        row[colIdx] = cloneMergeValue(result.value);
+        inputErrors.delete(key);
+      }
+    });
+  });
+}
+
+function readMultiOperationFieldValue(container, st, row, colIdx) {
+  const type = st.columnTypes[colIdx];
+  const editor = container.querySelector(`[data-merge-editor="true"][data-col="${colIdx}"]`);
+  if (['date', 'datetime', 'time'].includes(type) &&
+      !container.querySelector(`.calendar-date-editor[data-col="${colIdx}"]`)) {
+    const control = editor?.matches('input,select,textarea')
+      ? editor
+      : editor?.querySelector('input,select,textarea');
+    if (control) return { value: control.value || null };
+  }
+  return deps.readMergeFieldValue
+    ? deps.readMergeFieldValue(container, st, row, colIdx)
+    : readBatchFieldValue(container, st, row, colIdx);
+}
+
+function readBatchFieldValue(container, st, row, colIdx) {
+  const type = st.columnTypes[colIdx];
+  const input = container.querySelector(`[data-merge-editor="true"][data-col="${colIdx}"]`);
+  if (!input) return { value: row[colIdx] };
+  const control = input.matches('input,select,textarea')
+    ? input
+    : input.querySelector('input:not([type="radio"]),select,textarea');
+  if (!control) return { value: row[colIdx] };
+  if (type === 'boolean') return { value: !!control.checked };
+  if (type === 'number') {
+    const raw = control.value;
+    if (!raw.trim()) return { value: null };
+    const parse = deps.parseNumberInput;
+    const value = parse ? parse(raw, deps.getNumberConfig?.(deps.getAtt?.(st, colIdx)) || {}) : Number(raw);
+    if (value && typeof value === 'object') return value.value === null ? { error: value.errorMessage || tMergeNumberError() } : { value };
+    return Number.isFinite(value) ? { value } : { error: tMergeNumberError() };
+  }
+  if (type === 'int' || type === 'float' || type === 'range') {
+    if (control.value === '') return { value: null };
+    const value = Number(control.value);
+    return Number.isFinite(value) && (type !== 'int' || Number.isInteger(value))
+      ? { value }
+      : { error: tMergeNumberError() };
+  }
+  if (type === 'radio') return { value: container.querySelector(`[data-col="${colIdx}"] input[type="radio"]:checked`)?.value ?? null };
+  return { value: control.value };
+}
+
+function validateBatchCandidates(st, rowIndices, candidateRows, inputErrors = new Map()) {
+  const errors = new Map();
+  const stagedItems = st.relation.items.map((row, index) =>
+    candidateRows.has(index) ? cloneMergeValue(candidateRows.get(index)) : cloneMergeValue(row));
+  const candidateState = {
+    ...st,
+    relation: { ...st.relation, items: stagedItems },
+    _derivedCache: new Map(),
+  };
+
+  for (const [key, message] of inputErrors) {
+    const [rowIdx, colIdx] = key.split(':').map(Number);
+    if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
+    errors.get(rowIdx).set(colIdx, [message]);
+  }
+
+  for (const rowIdx of rowIndices) {
+    const candidate = stagedItems[rowIdx];
+    const validationCandidate = cloneMergeValue(candidate);
+    if (typeof deps.resolveDerivedCell === 'function') {
+      st.columnNames.forEach((_, colIdx) => {
+        const att = deps.getAtt ? deps.getAtt(st, colIdx) : null;
+        if (st.columnTypes[colIdx] === 'derived' || st.columnTypes[colIdx] === 'lookup' ||
+            (att && (att.derived || att.formula || att.expression ||
+              (Array.isArray(att.attribute_kind) && att.attribute_kind.includes('derived'))))) {
+          const computed = deps.resolveDerivedCell(candidateState, rowIdx, colIdx);
+          if (computed && !computed.error && computed.value !== undefined) {
+            validationCandidate[colIdx] = cloneMergeValue(computed.value);
+          }
+        }
+      });
+    }
+    const validation = evaluateRow(candidateState, validationCandidate, {
+      excludeRowIdx: rowIdx,
+      getAtt: (state, colIdx) => deps.getAtt ? deps.getAtt(state, colIdx) : null,
+      getLabel: (state, colIdx) =>
+        (deps.getAttDisplayName ? deps.getAttDisplayName(state, colIdx) : null) || st.columnNames[colIdx],
+    });
+    validation.corrections.forEach((correction) => {
+      if (Number.isInteger(correction.colIdx) && !isProtectedBatchColumn(st, correction.colIdx)) {
+        candidate[correction.colIdx] = cloneMergeValue(validationCandidate[correction.colIdx]);
+      }
+    });
+    validation.errors.forEach((error) => {
+      if (!errors.has(rowIdx)) errors.set(rowIdx, new Map());
+      const colIdx = Number.isInteger(error.colIdx) ? error.colIdx : -1;
+      const current = errors.get(rowIdx).get(colIdx) || [];
+      errors.get(rowIdx).set(colIdx, [...current, error.message]);
+    });
+  }
+  return { errors, stagedItems };
+}
+
+function renderBatchValidationErrors(container, rowIdx, errorsByRow) {
+  container.querySelectorAll('.batch-field-validation').forEach((element) => element.remove());
+  container.querySelectorAll('.batch-field-invalid').forEach((field) => field.classList.remove('batch-field-invalid'));
+  const errors = errorsByRow.get(rowIdx);
+  if (!errors) return;
+  errors.forEach((messages, colIdx) => {
+    const field = colIdx >= 0
+      ? container.querySelector(`[data-field-col="${colIdx}"], .ge-field[data-col="${colIdx}"]`)
+      : container.querySelector('.multi-panel-body');
+    if (!field) return;
+    const block = document.createElement('div');
+    block.className = 'row-field-validation batch-field-validation';
+    messages.filter(Boolean).forEach((message) => {
+      const item = document.createElement('div');
+      item.className = 'row-field-validation-item row-field-validation-item-error';
+      item.textContent = message;
+      block.appendChild(item);
+    });
+    field.classList.add('batch-field-invalid');
+    field.appendChild(block);
+  });
+}
+
+function getBatchValidationMessages(errors) {
+  return [...errors.values()].flatMap((byColumn) => [...byColumn.values()].flat()).filter(Boolean);
+}
+
+function buildBatchSelectionSummary(st, rowIndices) {
+  const codes = rowIndices.map((rowIdx) => {
+    const id = deps.getRowId ? deps.getRowId(st, st.relation.items[rowIdx]) : null;
+    return id === null || id === undefined ? `#${rowIdx + 1}` : String(id);
+  });
+  const escape = deps.escapeHtml || ((value) => String(value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch]));
+  const translate = deps.tf || ((key, vars = {}) =>
+    Object.entries(vars).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), key));
+  return `<div class="batch-selection-summary">${translate('relation.multiops.batch_scope', {
+    count: rowIndices.length,
+    codes: escape(codes.join(', ')),
+  })}</div>`;
+}
+
 /**
  * Opens the Multi View dialog, showing side-by-side read-only panels for checked records.
  * Users can navigate each panel independently through the checked records and adjust the
@@ -513,17 +711,17 @@ function showMultiViewDialog(st) {
 
   const footerHtml = `
     <select class="mp-panel-count">
-      <option value="1">1 panel</option>
-      <option value="2" selected>2 panels</option>
-      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>3 panels</option>
-      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>4 panels</option>
+      <option value="1">${tf('relation.multiops.panel_count', {count: 1})}</option>
+      <option value="2" selected>${tf('relation.multiops.panel_count', {count: 2})}</option>
+      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 3})}</option>
+      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 4})}</option>
     </select>
   `;
 
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
-    container.innerHTML = '<div class="multi-panels-grid"></div>';
+    container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
   }, `👁 ${tf('relation.multiops.multi_view', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
@@ -553,24 +751,31 @@ export function showMultiEditDialog(st) {
   const { t, tf, getSelectedRows, showToast, showContentBasedOnMode, renderTable, outputRelationState } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
   if (checkedIndices.length < 2) { showToast(t('relation.toast.select_2_records'), 'warning'); return; }
+  const drafts = new Map(checkedIndices.map((idx) => [idx, cloneMergeValue(st.relation.items[idx])]));
+  const inputErrors = new Map();
   let numPanels = Math.min(2, checkedIndices.length);
   let panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
+  const editOptions = {
+    isEdit: true,
+    getEditRow: (rowIdx) => drafts.get(rowIdx),
+    collectDrafts: () => collectMultiEditDrafts(bodyRef, st, checkedIndices, drafts, inputErrors),
+  };
 
   const footerHtml = `
     <select class="mp-panel-count">
-      <option value="1">1 panel</option>
-      <option value="2" selected>2 panels</option>
-      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>3 panels</option>
-      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>4 panels</option>
+      <option value="1">${tf('relation.multiops.panel_count', {count: 1})}</option>
+      <option value="2" selected>${tf('relation.multiops.panel_count', {count: 2})}</option>
+      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 3})}</option>
+      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 4})}</option>
     </select>
-    <button class="btn btn-primary mp-save-all">${t('relation.common.save')}</button>
+      <button class="btn btn-primary mp-save-all">${t('relation.multiops.save_all')}</button>
   `;
 
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
-    container.innerHTML = '<div class="multi-panels-grid"></div>';
-    renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'edit', { isEdit: true });
+    container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
+    renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'edit', editOptions);
   }, `✏️ ${tf('relation.multiops.multi_edit', {count: checkedIndices.length})}`, footerHtml);
 
   setTimeout(() => {
@@ -578,33 +783,28 @@ export function showMultiEditDialog(st) {
     if (!wrapper) return;
     wrapper.querySelector('.mp-panel-count')?.addEventListener('change', (e) => {
       numPanels = parseInt(e.target.value);
+      editOptions.collectDrafts();
       panelPositions = getInitialPanelPositions(numPanels, checkedIndices.length);
-      if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'edit', { isEdit: true });
+      if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'edit', editOptions);
     });
     wrapper.querySelector('.mp-save-all')?.addEventListener('click', () => {
-      const panels = wrapper.querySelectorAll('.multi-panel');
-      let saved = 0;
-      panels.forEach((panel, p) => {
-        const pos = panelPositions[p];
-        const rowIdx = checkedIndices[pos];
-        st.columnNames.forEach((name, colIdx) => {
-          const type = st.columnTypes[colIdx];
-          if (type === 'id' || type === 'relation') return;
-          const input = panel.querySelector(`[data-col="${colIdx}"]`);
-          if (input) {
-            let value;
-            if (type === 'boolean') { value = input.checked; }
-            else if (type === 'int') { value = input.value === '' ? null : parseInt(input.value); }
-            else if (type === 'float' || type === 'range') { value = input.value === '' ? null : parseFloat(input.value); }
-            else { value = input.value; }
-            st.relation.items[rowIdx][colIdx] = value;
-          }
-        });
-        saved++;
+      editOptions.collectDrafts();
+      const validation = validateBatchCandidates(st, checkedIndices, drafts, inputErrors);
+      wrapper.querySelectorAll('.multi-panel').forEach((panel) => {
+        renderBatchValidationErrors(panel, Number(panel.dataset.rowIdx), validation.errors);
+      });
+      if (validation.errors.size > 0) {
+        showToast(getBatchValidationMessages(validation.errors).join('\n') || t('relation.toast.merge_validation_failed'), 'error');
+        return;
+      }
+      checkedIndices.forEach((rowIdx) => {
+        const original = st.relation.items[rowIdx];
+        const candidate = validation.stagedItems[rowIdx];
+        candidate.forEach((value, colIdx) => { original[colIdx] = cloneMergeValue(value); });
       });
       renderTable(st);
       outputRelationState(st);
-      showToast(tf('relation.toast.records_saved', {count: saved}), 'success');
+      showToast(tf('relation.toast.records_saved', {count: checkedIndices.length}), 'success');
       if (closeHandler) closeHandler();
     });
   }, 0);
@@ -620,12 +820,14 @@ export function showMultiEditDialog(st) {
  * @param {Object} st - Relation state object.
  */
 export function showGroupEditDialog(st) {
-  const { t, tf, getSelectedRows, getAtt, showToast, showContentBasedOnMode, renderTable, outputRelationState, escapeHtml, createEditInputHtml, initAccordionSelectsInContainer, initColorEditorsInContainer, isMultiBehavior } = deps;
+  const { t, tf, getSelectedRows, getAtt, showToast, showContentBasedOnMode, renderTable, outputRelationState, escapeHtml, createEditInputHtml, initAccordionSelectsInContainer, initColorEditorsInContainer, initRelationFieldsInContainer, isMultiBehavior } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
   if (checkedIndices.length === 0) return;
+  const drafts = new Map(checkedIndices.map((idx) => [idx, cloneMergeValue(st.relation.items[idx])]));
+  const editorRow = cloneMergeValue(st.relation.items[checkedIndices[0]]);
 
   const footerHtml = `
-    <button class="btn btn-primary ge-save-all">${t('relation.multiops.save_to_all')}</button>
+    <button class="btn btn-primary ge-save-all">${t('relation.multiops.apply_same_value')}</button>
     <span class="info-badge ge-info-badge" title="${t('relation.common.info')}">ℹ</span>
     <div class="info-popup ge-info-popup hidden">
       <p><strong>${t('relation.multiops.group_edit_title')}</strong></p>
@@ -639,21 +841,26 @@ export function showGroupEditDialog(st) {
     bodyRef = container;
     const labelTopDown = st.rel_options.label_field_top_down !== false;
     const layoutClass = labelTopDown ? 'row-layout-top-down' : 'row-layout-horizontal';
-    let html = `<div class="group-edit-content ${layoutClass}">`;
+    let html = buildBatchSelectionSummary(st, checkedIndices) + `<div class="group-edit-content ${layoutClass}">`;
     st.columnNames.forEach((name, colIdx) => {
       const type = st.columnTypes[colIdx];
-      const isEditable = type !== 'id' && type !== 'relation';
+      const isEditable = !isProtectedBatchColumn(st, colIdx);
       const histogram = buildFieldHistogram(st, checkedIndices, colIdx);
       html += `<div class="ge-field" data-col="${colIdx}">`;
       html += `<div class="ge-field-header">`;
       if (isEditable) {
-        html += `<input type="checkbox" class="ge-field-check" data-col="${colIdx}">`;
+        html += `<label>${escapeHtml(name)} <select class="ge-field-mode" data-col="${colIdx}">
+          <option value="keep">${t('relation.multiops.field_keep')}</option>
+          <option value="clear">${t('relation.multiops.field_clear')}</option>
+          <option value="set">${t('relation.multiops.field_set')}</option>
+        </select></label>`;
+      } else {
+        html += `<label class="row-field-label">${escapeHtml(name)}</label>`;
       }
-      html += `<label class="row-field-label">${escapeHtml(name)}</label>`;
       html += `</div>`;
       html += `<div class="ge-field-edit hidden" data-col="${colIdx}">`;
       if (isEditable) {
-        html += createEditInputHtml(type, null, colIdx, st);
+        html += createEditInputHtml(type, editorRow[colIdx], colIdx, st);
       }
       html += `</div>`;
       html += `<div class="ge-field-histogram" data-col="${colIdx}">${histogram}</div>`;
@@ -663,15 +870,21 @@ export function showGroupEditDialog(st) {
     container.innerHTML = html;
     initAccordionSelectsInContainer(container, st);
     initColorEditorsInContainer(container);
-
-    container.querySelectorAll('.ge-field-check').forEach(cb => {
-      cb.addEventListener('change', () => {
-        const col = cb.dataset.col;
+    if (initRelationFieldsInContainer) initRelationFieldsInContainer(container, st, editorRow, 'edit');
+    container.querySelectorAll('.ge-field-edit[data-col], .ge-field-edit [data-col]').forEach((node) => {
+      node.dataset.mergeEditor = 'true';
+    });
+    container.querySelectorAll('.ge-field-mode').forEach((modeSelect) => {
+      modeSelect.addEventListener('change', () => {
+        const col = modeSelect.dataset.col;
         const editDiv = container.querySelector(`.ge-field-edit[data-col="${col}"]`);
         const histDiv = container.querySelector(`.ge-field-histogram[data-col="${col}"]`);
-        if (cb.checked) {
+        if (modeSelect.value === 'set') {
           editDiv?.classList.remove('hidden');
           histDiv?.classList.add('hidden');
+        } else if (modeSelect.value === 'clear') {
+          editDiv?.classList.add('hidden');
+          histDiv?.classList.remove('hidden');
         } else {
           editDiv?.classList.add('hidden');
           histDiv?.classList.remove('hidden');
@@ -691,37 +904,45 @@ export function showGroupEditDialog(st) {
     wrapper.querySelector('.ge-save-all')?.addEventListener('click', () => {
       const body = wrapper.querySelector('.detail-panel-body, .popup-content-body');
       if (!body) return;
-      const checkedFields = body.querySelectorAll('.ge-field-check:checked');
-      if (checkedFields.length === 0) { showToast(t('relation.toast.no_field_selected'), 'warning'); return; }
-      let updated = 0;
-      checkedFields.forEach(cb => {
-        const colIdx = parseInt(cb.dataset.col);
+      const selectedFields = [...body.querySelectorAll('.ge-field-mode')]
+        .filter((field) => field.value !== 'keep');
+      if (selectedFields.length === 0) { showToast(t('relation.toast.no_field_selected'), 'warning'); return; }
+      const inputErrors = new Map();
+      const values = new Map();
+      selectedFields.forEach((fieldMode) => {
+        const colIdx = Number(fieldMode.dataset.col);
         const type = st.columnTypes[colIdx];
-        const colAtt = getAtt(st, colIdx);
-        if (isMultiBehavior(type, colAtt)) {
-          const editor = body.querySelector(`.multi-value-editor[data-col="${colIdx}"]`);
-          if (editor && editor._multiValues) {
-            const value = [...editor._multiValues];
-            checkedIndices.forEach(rowIdx => { st.relation.items[rowIdx][colIdx] = [...value]; });
-            updated++;
-          }
+        if (fieldMode.value === 'clear') {
+          values.set(colIdx, null);
           return;
         }
-        const input = body.querySelector(`.ge-field-edit[data-col="${colIdx}"] [data-col="${colIdx}"]`);
-        if (!input) return;
-        let value;
-        if (type === 'boolean') { value = input.checked; }
-        else if (type === 'int') { value = input.value === '' ? null : parseInt(input.value); }
-        else if (type === 'float' || type === 'range') { value = input.value === '' ? null : parseFloat(input.value); }
-        else { value = input.value; }
-        checkedIndices.forEach(rowIdx => {
-          st.relation.items[rowIdx][colIdx] = value;
-          updated++;
-        });
+        const colAtt = getAtt(st, colIdx);
+        const multiEditor = body.querySelector(`.multi-value-editor[data-col="${colIdx}"]`);
+        if (isMultiBehavior(type, colAtt) && multiEditor?._multiValues) {
+          values.set(colIdx, [...multiEditor._multiValues]);
+          return;
+        }
+        const result = readMultiOperationFieldValue(body, st, editorRow, colIdx);
+        if (result?.error) checkedIndices.forEach((rowIdx) => inputErrors.set(`${rowIdx}:${colIdx}`, result.error));
+        else if (result && result.value !== undefined) values.set(colIdx, cloneMergeValue(result.value));
+      });
+      checkedIndices.forEach((rowIdx) => {
+        const candidate = drafts.get(rowIdx);
+        values.forEach((value, colIdx) => { candidate[colIdx] = cloneMergeValue(value); });
+      });
+      const validation = validateBatchCandidates(st, checkedIndices, drafts, inputErrors);
+      renderBatchValidationErrors(body, checkedIndices[0], validation.errors);
+      if (validation.errors.size > 0) {
+        showToast(getBatchValidationMessages(validation.errors).join('\n') || t('relation.toast.merge_validation_failed'), 'error');
+        return;
+      }
+      checkedIndices.forEach((rowIdx) => {
+        const original = st.relation.items[rowIdx];
+        validation.stagedItems[rowIdx].forEach((value, colIdx) => { original[colIdx] = cloneMergeValue(value); });
       });
       renderTable(st);
       outputRelationState(st);
-      showToast(tf('relation.toast.fields_updated', {fields: checkedFields.length, records: checkedIndices.length}), 'success');
+      showToast(tf('relation.toast.fields_updated', {fields: selectedFields.length, records: checkedIndices.length}), 'success');
       if (closeHandler) closeHandler();
     });
   }, 0);
@@ -738,16 +959,24 @@ export function showGroupEditDialog(st) {
  * @returns {string} HTML string containing the histogram rows.
  */
 function buildFieldHistogram(st, checkedIndices, colIdx) {
-  const { escapeHtml } = deps;
-  const counts = {};
+  const { escapeHtml, formatCellValue } = deps;
+  const counts = new Map();
   checkedIndices.forEach(idx => {
     const val = st.relation.items[idx][colIdx];
-    const key = val === null || val === undefined ? '(null)' : String(val);
-    counts[key] = (counts[key] || 0) + 1;
+    const key = val === null || val === undefined ? '(null)' :
+      (typeof val === 'object' ? JSON.stringify(val) : String(val));
+    const display = val === null || val === undefined
+      ? '(null)'
+      : (formatCellValue
+        ? formatCellValue(val, st.columnTypes[colIdx], st.columnNames[colIdx], st)
+        : escapeHtml(String(val)));
+    const entry = counts.get(key) || { display, count: 0 };
+    entry.count++;
+    counts.set(key, entry);
   });
-  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  return '<div class="ge-histogram">' + entries.map(([val, count]) =>
-    `<div class="ge-histogram-row"><span class="ge-histogram-val">${escapeHtml(val)}</span> <span class="ge-histogram-count">#${count}</span></div>`
+  const entries = [...counts.values()].sort((a, b) => b.count - a.count);
+  return '<div class="ge-histogram">' + entries.map(({ display, count }) =>
+    `<div class="ge-histogram-row"><span class="ge-histogram-val">${display}</span> <span class="ge-histogram-count">#${count}</span></div>`
   ).join('') + '</div>';
 }
 
@@ -802,7 +1031,7 @@ export function showMergeDialog(st) {
   };
 
   const panelCountOptions = [2, 3, 4].map(n =>
-    `<option value="${n}" ${n === numPanels ? 'selected' : ''} ${checkedIndices.length < n ? 'disabled' : ''}>${n} ${t('relation.multiops.panels')}</option>`
+    `<option value="${n}" ${n === numPanels ? 'selected' : ''} ${checkedIndices.length < n ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: n})}</option>`
   ).join('');
 
   const footerHtml = `
@@ -821,7 +1050,7 @@ export function showMergeDialog(st) {
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
-    container.innerHTML = '<div class="multi-panels-grid"></div>';
+    container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view', { isMerge: true, mergeState });
     container._mergeState = mergeState;
   }, `🔗 ${tf('relation.multiops.merge', {count: checkedIndices.length})}`, footerHtml);
@@ -1289,10 +1518,10 @@ export function showMultiCopyDialog(st) {
 
   const footerHtml = `
     <select class="mp-panel-count">
-      <option value="1">1 panel</option>
-      <option value="2" selected>2 panels</option>
-      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>3 panels</option>
-      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>4 panels</option>
+      <option value="1">${tf('relation.multiops.panel_count', {count: 1})}</option>
+      <option value="2" selected>${tf('relation.multiops.panel_count', {count: 2})}</option>
+      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 3})}</option>
+      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 4})}</option>
     </select>
     <input type="number" class="copy-count-input" min="1" value="1" style="width: 60px;">
     <button class="btn btn-primary mp-generate-copies">${t('relation.dialog.generate_copies')}</button>
@@ -1301,7 +1530,7 @@ export function showMultiCopyDialog(st) {
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
-    container.innerHTML = '<div class="multi-panels-grid"></div>';
+    container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
   }, `📋 ${tf('relation.multiops.multi_copy', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
@@ -1351,7 +1580,7 @@ export function showMultiCopyDialog(st) {
  * @param {Object} st - Relation state object.
  */
 export function showMultiDeleteDialog(st) {
-  const { t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode, removeSelectedRows, renderTable } = deps;
+  const { t, tf, getSelectedRows, showToast, showConfirmDialog, showContentBasedOnMode, removeSelectedRows, renderTable, getRowId } = deps;
   const checkedIndices = Array.from(getSelectedRows(st));
   if (checkedIndices.length < 2) { showToast(t('relation.toast.select_2_records'), 'warning'); return; }
   let numPanels = Math.min(2, checkedIndices.length);
@@ -1359,10 +1588,10 @@ export function showMultiDeleteDialog(st) {
 
   const footerHtml = `
     <select class="mp-panel-count">
-      <option value="1">1 panel</option>
-      <option value="2" selected>2 panels</option>
-      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>3 panels</option>
-      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>4 panels</option>
+      <option value="1">${tf('relation.multiops.panel_count', {count: 1})}</option>
+      <option value="2" selected>${tf('relation.multiops.panel_count', {count: 2})}</option>
+      <option value="3" ${checkedIndices.length < 3 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 3})}</option>
+      <option value="4" ${checkedIndices.length < 4 ? 'disabled' : ''}>${tf('relation.multiops.panel_count', {count: 4})}</option>
     </select>
     <button class="btn btn-danger mp-delete-all">${t('relation.multiops.delete_all')}</button>
   `;
@@ -1370,7 +1599,7 @@ export function showMultiDeleteDialog(st) {
   let bodyRef = null;
   const closeHandler = showContentBasedOnMode(st, (container) => {
     bodyRef = container;
-    container.innerHTML = '<div class="multi-panels-grid"></div>';
+    container.innerHTML = buildBatchSelectionSummary(st, checkedIndices) + '<div class="multi-panels-grid"></div>';
     renderMultiPanelContent(container, st, checkedIndices, panelPositions, numPanels, 'view');
   }, `🗑️ ${tf('relation.multiops.multi_delete', {count: checkedIndices.length})}`, footerHtml, { skipFocus: true });
 
@@ -1383,7 +1612,15 @@ export function showMultiDeleteDialog(st) {
       if (bodyRef) renderMultiPanelContent(bodyRef, st, checkedIndices, panelPositions, numPanels, 'view');
     });
     wrapper.querySelector('.mp-delete-all')?.addEventListener('click', () => {
-      showConfirmDialog(tf('relation.multiops.confirm_delete_all', {count: checkedIndices.length}), () => {
+      const codes = checkedIndices
+        .map((rowIdx) => getRowId ? getRowId(st, st.relation.items[rowIdx]) : rowIdx + 1)
+        .filter((id) => id !== null && id !== undefined)
+        .map(String)
+        .join(', ');
+      showConfirmDialog(tf('relation.multiops.delete_codes_confirm', {
+        count: checkedIndices.length,
+        codes: codes || '—',
+      }), () => {
         // removeSelectedRows already captures the removed rows and shows a
         // success toast with an "Undo" action, so don't emit a second toast
         // here (a duplicate would obscure the undo affordance).

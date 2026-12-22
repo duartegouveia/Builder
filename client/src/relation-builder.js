@@ -982,6 +982,7 @@ setMultiOpsDeps({
   getFilteredIndices: getFilteredIndices,
   setFilteredIndices: setFilteredIndices,
   getCurrentPage: getCurrentPage,
+  getCurrentPageIndices: getCurrentPageIndices,
   setCurrentPage: setCurrentPage,
   getPageSize: getPageSize,
   setPageSize: setPageSize,
@@ -991,6 +992,7 @@ setMultiOpsDeps({
   isCardinalityMaxReached: isCardinalityMaxReached,
   generateRowFormattedContent: generateRowFormattedContent,
   formatValueForViewDisplay: formatValueForViewDisplay,
+  formatCellValue: formatCellValue,
   initMergeEditorsInContainer: initMergeEditorsInContainer,
   readMergeFieldValue: readMergeFieldValue,
   injectDatapotViewUi: injectDatapotViewUi,
@@ -1428,6 +1430,7 @@ setTableInstanceDeps({ el, getCurrentPageIndices, isCardinalityMaxReached, shoul
 import { setRowSelectionDeps, updateHeaderCheckbox, toggleSelectAll, invertSelection, removeSelectedRows, restoreRemovedRows, removeUnselectedRows, restoreItemsSnapshot } from './views/row-selection.js';
 setRowSelectionDeps({
   el,
+  renderTable,
   getCurrentPageIndices,
   updateJsonOutput,
   getMatchingIndices(st) {

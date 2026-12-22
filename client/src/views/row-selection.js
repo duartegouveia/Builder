@@ -15,6 +15,7 @@ import {
 import { logOperation, buildRowRecord, getRowId } from '../core/utils.js';
 import { showToast, showConfirmDialog } from '../ui/dialogs.js';
 import { renderTable } from './table.js';
+import { resolveSelectionScopes } from './selection-scope.js';
 
 let _deps = {};
 export function setRowSelectionDeps(deps) { _deps = deps || {}; }
@@ -118,13 +119,18 @@ export function updateHeaderCheckbox(st = state, container = null) {
     : el('.select-all-checkbox');
   if (!headerCheckbox) return;
   
-  const allIndices = getSortedIndices(st);
-  const selectedCount = allIndices.filter(i => getSelectedRows(st).has(i)).length;
+  const scopes = resolveSelectionScopes(
+    st.relation?.items || [],
+    getSortedIndices(st),
+    getCurrentPageIndices(st),
+    getSelectedRows(st),
+  );
+  const selectedCount = scopes.selectedPage.length;
   
   if (selectedCount === 0) {
     headerCheckbox.checked = false;
     headerCheckbox.indeterminate = false;
-  } else if (selectedCount === allIndices.length) {
+  } else if (selectedCount === scopes.page.length) {
     headerCheckbox.checked = true;
     headerCheckbox.indeterminate = false;
   } else {
@@ -134,21 +140,21 @@ export function updateHeaderCheckbox(st = state, container = null) {
 }
 
 /**
- * Toggles selection of all sorted rows. If all are selected, deselects all; otherwise selects all.
+ * Toggles selection of the current page. Other-page marks remain unchanged.
  * Triggers a full table re-render after toggling.
  * @param {object} [st=state] - Relation state
  */
 export function toggleSelectAll(st = state) {
-  const allIndices = getSortedIndices(st);
-  const allSelected = allIndices.every(i => getSelectedRows(st).has(i));
+  const pageIndices = getCurrentPageIndices(st);
+  const allSelected = pageIndices.length > 0 && pageIndices.every(i => getSelectedRows(st).has(i));
   
   if (allSelected) {
-    allIndices.forEach(i => getSelectedRows(st).delete(i));
+    pageIndices.forEach(i => getSelectedRows(st).delete(i));
   } else {
-    allIndices.forEach(i => getSelectedRows(st).add(i));
+    pageIndices.forEach(i => getSelectedRows(st).add(i));
   }
   
-  renderTable(st);
+  (_deps.renderTable || renderTable)(st);
 }
 
 /**
@@ -168,7 +174,7 @@ export function invertSelection(pageOnly = false, st = state) {
     }
   });
   
-  renderTable(st);
+  (_deps.renderTable || renderTable)(st);
 }
 
 /**
@@ -178,12 +184,22 @@ export function invertSelection(pageOnly = false, st = state) {
  * @param {boolean} [skipConfirm=false] - If true, skips the confirmation dialog
  */
 export function removeSelectedRows(st = state, skipConfirm = false) {
-  if (getSelectedRows(st).size === 0) return;
+  const selectedIndices = [...getSelectedRows(st)]
+    .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < st.relation.items.length);
+  if (selectedIndices.length === 0) return;
   
-  if (!skipConfirm && !confirm(tf('relation.confirm.remove_selected', {count: getSelectedRows(st).size}))) return;
+  const codes = selectedIndices
+    .map((idx) => getRowId(st, st.relation.items[idx]))
+    .filter((id) => id !== null && id !== undefined)
+    .map(String)
+    .join(', ');
+  if (!skipConfirm && !confirm(tf('relation.confirm.remove_selected_codes', {
+    count: selectedIndices.length,
+    codes: codes || '—',
+  }))) return;
   
   // Get sorted indices to remove (descending to preserve indices)
-  const indicesToRemove = [...getSelectedRows(st)].sort((a, b) => b - a);
+  const indicesToRemove = selectedIndices.sort((a, b) => b - a);
   
   const removedCount = indicesToRemove.length;
   const removedIds = indicesToRemove.map(idx => getRowId(st, st.relation.items[idx]));

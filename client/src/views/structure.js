@@ -2418,7 +2418,7 @@ export function buildRelOptionsPanel(st, reRender) {
   const allLineActions = ['View', 'Edit', 'Copy', 'New', 'New Fast', 'Delete', 'Paper Form'];
   body.appendChild(makeChecklistSection('relation.structure.ro_line_actions', 'general_line_options', allLineActions));
 
-  const allMultiActions = ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge'];
+  const allMultiActions = ['Invert Page', 'Invert All', 'Remove Checked', 'Remove Unchecked', 'Multi View', 'Multi Edit', 'Multi Copy', 'Multi Delete', 'Group Edit', 'Merge', 'Clear Outside Page'];
   body.appendChild(makeChecklistSection('relation.structure.ro_multi_actions', 'general_multi_options', allMultiActions));
 
   const applyBar = document.createElement('div');
