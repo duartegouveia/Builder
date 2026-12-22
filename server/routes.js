@@ -11,13 +11,6 @@ import { createValidateRouter } from "./validate/router.js";
 import { createDecksRouter } from "./decks/router.js";
 
 const clients = {};
-for (const [providerKey, providerCfg] of Object.entries(AI_CONFIG.providers)) {
-  clients[providerKey] = new OpenAI({
-    apiKey: process.env[providerCfg.envKeyApiKey],
-    baseURL: process.env[providerCfg.envKeyBaseUrl],
-  });
-}
-
 let cachedModels = null;
 let cacheTimestamp = 0;
 
@@ -43,6 +36,10 @@ function getClientForModel(modelId) {
   const models = getAvailableModels();
   const model = models.find(m => m.id === modelId);
   const providerKey = model?.provider || Object.keys(AI_CONFIG.providers)[0];
+  const cfg = AI_CONFIG.providers[providerKey];
+  clients[providerKey] ??= new OpenAI({
+    apiKey: process.env[cfg.envKeyApiKey], baseURL: process.env[cfg.envKeyBaseUrl],
+  });
   return { client: clients[providerKey], provider: providerKey };
 }
 
@@ -176,9 +173,12 @@ export async function registerRoutes(httpServer, app) {
         return res.status(400).json({ error: "Question and relation data are required" });
       }
       
-      const availableModels = getAvailableModels();
-      const modelIds = availableModels.map(m => m.id);
-      const selectedModel = modelIds.includes(model) ? model : AI_CONFIG.defaultModel;
+      // Only callers omitting a model (e.g. Actionpot) use the configured default.
+      const selectedModel = model === undefined ? AI_CONFIG.defaultModel : model;
+      const target = getAvailableModels().find(m => m.id === selectedModel);
+      if (!target || (req.body.provider !== undefined && req.body.provider !== target.provider)) {
+        return res.status(409).json({ error: 'Model unavailable' });
+      }
       const { client } = getClientForModel(selectedModel);
       
       const columns = Object.keys(relation.columns || {});
@@ -187,11 +187,11 @@ export async function registerRoutes(httpServer, app) {
       
       const sampleRows = (relation.items || []).slice(0, 50);
       const dataSample = sampleRows.map((row, idx) => {
-        const obj = {};
+        const obj = Object.create(null);
         columns.forEach((col, i) => {
           const value = row[i];
           if (types[col] === 'relation') {
-            obj[col] = `[Nested relation with ${value?.items?.length || 0} rows]`;
+            obj[col] = `[Nested relation with ${value?.rowCount ?? value?.items?.length ?? 0} rows]`;
           } else {
             obj[col] = value;
           }
@@ -237,9 +237,11 @@ Always respond with valid JSON. For the "text" field, use HTML formatting to mak
         requestParams.max_tokens = 2048;
         requestParams.response_format = { type: "json_object" };
       }
-      const response = await client.chat.completions.create(requestParams);
-      
-      let content = response.choices[0]?.message?.content || '{"type": "answer", "text": "Unable to analyze data."}';
+      const controller = new AbortController();
+      res.once('close', () => controller.abort());
+      const response = await client.chat.completions.create(requestParams, { signal: controller.signal });
+      let content = response.choices[0]?.message?.content;
+      if (!content) return res.status(502).json({ error: 'Empty response' });
       content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
       const result = JSON.parse(content);
       

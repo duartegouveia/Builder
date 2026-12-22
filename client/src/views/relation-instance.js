@@ -19,7 +19,7 @@
 
   import { validateAssociationCounterparts } from '../core/associations.js';
   import { DEFAULT_REL_OPTIONS, DEFAULT_UI_STATE, mergeRelOptions } from '../core/constants.js';
-  import { applyQuickSearch } from '../core/filtering.js';
+  import { applyFilters, applyQuickSearch } from '../core/filtering.js';
   import { validateLookupPaths } from '../core/lookups.js';
   import { recalcMostUsedForAllSelectColumns } from '../core/options.js';
   import { validatePointerTargets } from '../core/pointers.js';
@@ -621,15 +621,33 @@ export function initRelationInstance(container, relationData, options = {}) {
             </button>
             <div style="flex:1;"></div>
             <label style="font-size:11px;font-weight:600;color:var(--text-muted);">${t('relation.ai.model_label')}</label>
-            <select class="ai-model-select" data-testid="select-ai-model" style="font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);">
-              <option value="gpt-4.1-mini">GPT-4.1 Mini (OpenAI)</option>
+            <select disabled class="ai-model-select" data-testid="select-ai-model" style="font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);">
             </select>
+          </div>
+          <div class="ai-review">
+            <div class="ai-scope-row">
+              <select class="ai-data-scope">
+                <option value="filtered" data-i18n="relation.ai.filtered">${t('relation.ai.filtered')}</option>
+                <option value="checked" data-i18n="relation.export.scope_checked">${t('relation.export.scope_checked')}</option>
+              </select>
+              <strong class="ai-summary" aria-live="polite"></strong>
+            </div>
+            <div class="ai-destination"></div>
+            <details><summary data-i18n="relation.ai.preview">${t('relation.ai.preview')}</summary>
+              <div class="ai-fields"></div>
+              <div class="ai-preview" tabindex="0"><table></table></div>
+            </details>
           </div>
           <div class="ai-input-row">
             <input type="text" class="ai-question ai-question-input" placeholder="${t('relation.ai.placeholder')}" data-i18n-placeholder="relation.ai.placeholder" data-testid="input-ai-question">
-            <button class="btn-ai-ask btn btn-primary btn-sm" data-testid="button-ai-ask">
+            <button type="button" disabled title="${t('relation.ai.send')}" aria-label="${t('relation.ai.send')}" class="btn-ai-ask btn btn-primary btn-sm" data-testid="button-ai-ask">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
             </button>
+          </div>
+          <div class="ai-status-row">
+            <span class="ai-status" role="status" aria-live="polite"></span>
+            <button type="button" class="btn-ai-cancel btn btn-outline btn-sm" hidden>${t('relation.common.cancel')}</button>
+            <button type="button" class="btn-ai-retry btn btn-outline btn-sm" hidden>${t('relation.ai.retry')}</button>
           </div>
           <div class="ai-save-prompt-row" style="display:flex;align-items:center;gap:6px;margin-top:4px;">
             <select class="ai-prompt-scope-select" data-testid="select-ai-prompt-scope" style="font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);">
@@ -759,6 +777,8 @@ export function initRelationInstance(container, relationData, options = {}) {
   
   // Render initial view
   setCurrentView(instanceState, viewOptions[0]?.toLowerCase() || 'table');
+  // AI as the initial tab has no preceding table render to compute its indices.
+  if (getCurrentView(instanceState) === 'ai') applyFilters(instanceState);
   switchViewForInstance(instanceState, getCurrentView(instanceState));
   
   return instanceState;

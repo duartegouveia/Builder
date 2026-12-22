@@ -42,7 +42,7 @@ import { setHierarchyDeps, getHierarchyParentId, navigateHierarchyUp, navigateHi
 import { setClusteringDeps, runClustering, addClustersAsColumn, kMeansClustering, applyCollisionDetection, tSNE, computeJointProbabilities, renderDiagram, setupDiagramClickHandler, handleDiagramClick, showDiagramPopup, hideDiagramPopup, closeDiagramPopupOnOutsideClick, reinitRelationFromStructure, stripBase64FromFileColumns } from './views/clustering.js';
 import { setSavedDeps, initSavedView, createSavedSnapshot, createSavedSnapshotMulti, restoreSavedSnapshot, deleteSavedView, renderSavedViewsList } from './views/saved.js';
 import { setSortingDeps, applySorting, compareValues, buildCollator, showSortPanelDialog } from './core/sorting.js';
-import { setAIDeps, renderAiPromptsList, ensureAiHistoryRelation, renderAiHistoryRelation, addAiHistoryEntry, fetchAIModels, populateModelSelect, initAIView } from './views/ai.js';
+import { setAIDeps } from './views/ai.js';
 import { setVirtualRelationsDeps, buildVirtualRelationFromPipeline, isVirtualRelation, createVirtualRecord, previewVirtualUpdate, overwriteKey } from './core/virtual-relations.js';
 import { recomputeRelation } from './data/sync-pending.js';
 import { scheduleSaveRelation } from './data/offline-store.js';
@@ -989,7 +989,7 @@ setAIDeps({
   el: el,
   t: function(k) { return (window.t || function(x) { return x; })(k); },
   showToast: showToast,
-  askAI: askAI,
+  applyAIFilter,
   initRelationInstance: initRelationInstance
 });
 
@@ -1495,7 +1495,7 @@ function renderActiveGrid(st = state) {
 import { setTableEventsDeps, renderPagination, syncFooterColumnWidths, isLongPressJustTriggered, attachTableEventListeners } from './views/table-events.js';
 setTableEventsDeps({ el, getTotalPages, isCardinalityMinUnmet, isCardinalityMaxReached, updateHeaderCheckbox, handleSort, toggleSelectAll, guardHierarchyCycle, showRowMenuForInstance, shouldShowHierarchy });
 
-import { setTableInstanceDeps, askAIWithState, getSortIndicatorWithState, updateHeaderCheckboxWithState, renderPaginationWithState, createInputForTypeWithState, attachTableEventListenersWithState, handleSortWithState, guardHierarchyCycle, toggleSelectAllWithState, updateRelationFromInputWithState, showRowMenuForInstance, formatValueForDisplay } from './views/table-instance.js';
+import { setTableInstanceDeps, getSortIndicatorWithState, updateHeaderCheckboxWithState, renderPaginationWithState, createInputForTypeWithState, attachTableEventListenersWithState, handleSortWithState, guardHierarchyCycle, toggleSelectAllWithState, updateRelationFromInputWithState, showRowMenuForInstance, formatValueForDisplay } from './views/table-instance.js';
 setTableInstanceDeps({ el, getCurrentPageIndices, isCardinalityMaxReached, shouldShowHierarchy, showStatisticsPanelForInstance });
 
 import { setRowSelectionDeps, updateHeaderCheckbox, toggleSelectAll, invertSelection, removeSelectedRows, restoreRemovedRows, removeUnselectedRows, restoreItemsSnapshot } from './views/row-selection.js';
@@ -1598,78 +1598,6 @@ setHierarchyDeps({
   insertColumnAfterInVisible: function(st, src, newCol) { return insertColumnAfterInVisible(st, src, newCol); }
 });
 
-
-/**
- * Sends a question about the relation data to the AI backend (/api/ai/analyze).
- * Displays loading state, handles filter-type responses (with apply button) and
- * answer-type responses (HTML display). Logs entries to AI history.
- * @param {string} question - The user's natural language question
- * @param {object} [st=state] - Relation state
- * @async
- */
-async function askAI(question, st = state) {
-  const aiView = st.container ? st.container.querySelector('.view-ai') : el('.view-ai');
-  const responseDiv = aiView ? aiView.querySelector('.ai-response') : el('.ai-response');
-  if (!responseDiv) return;
-  
-  // Check for empty items
-  if (!st.relation || !st.relation.items || st.relation.items.length === 0) {
-    responseDiv.innerHTML = '<p class="text-muted-foreground">' + t('relation.ai.no_data') + '</p>';
-    return;
-  }
-  
-  const modelSelect = aiView ? aiView.querySelector('.ai-model-select') : el('.ai-model-select');
-  const selectedModel = modelSelect ? modelSelect.value : 'gpt-4.1-mini';
-  
-  responseDiv.innerHTML = '';
-  responseDiv.classList.add('loading');
-  
-  try {
-    const response = await fetch('/api/ai/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question,
-        relation: st.relation,
-        model: selectedModel
-      })
-    });
-    
-    if (!response.ok) throw new Error('AI request failed');
-    
-    const result = await response.json();
-    responseDiv.classList.remove('loading');
-    
-    if (result.type === 'filter' && result.conditions) {
-      responseDiv.innerHTML = `
-        <div>${result.description || t('relation.ai.filter_suggestion')}</div>
-        <div class="ai-filter-result">
-          <span>Filter: ${result.conditions.map(c => `${c.column} ${c.operator} ${c.value ?? ''}`).join(' AND ')}</span>
-          <button class="btn-apply-ai-filter">${t('relation.ai.apply_filter')}</button>
-        </div>
-      `;
-      
-      responseDiv.querySelector('.btn-apply-ai-filter')?.addEventListener('click', () => {
-        applyAIFilter(result.conditions, st);
-      });
-      const filterDesc = result.description || result.conditions.map(c => `${c.column} ${c.operator} ${c.value ?? ''}`).join(' AND ');
-      addAiHistoryEntry(st, question, filterDesc, selectedModel);
-    } else if (result.type === 'answer') {
-      let html = result.text || '';
-      if (!/<[a-z][\s\S]*>/i.test(html)) {
-        html = html.replace(/\n/g, '<br>');
-      }
-      responseDiv.innerHTML = `<div class="ai-response-content">${html}</div>`;
-      addAiHistoryEntry(st, question, html, selectedModel);
-    } else {
-      responseDiv.innerHTML = `<div>${JSON.stringify(result)}</div>`;
-      addAiHistoryEntry(st, question, JSON.stringify(result), selectedModel);
-    }
-  } catch (error) {
-    responseDiv.classList.remove('loading');
-    responseDiv.innerHTML = `<div class="ai-error">Error: ${error.message}</div>`;
-  }
-}
 
 /**
  * Applies AI-generated filter conditions to the relation. Translates AI condition operators
@@ -2221,7 +2149,7 @@ window._rb = {
 };
 
 import { setInitDeps, init } from './app-init.js';
-setInitDeps({ askAI, el, parseRelation, renderPagination, renderViewTabs, setupResizeHandle, all_entities });
+setInitDeps({ el, parseRelation, renderPagination, renderViewTabs, setupResizeHandle, all_entities });
 
 /**
  * Sets up the resize handle for the table container, allowing users to drag to resize

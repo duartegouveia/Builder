@@ -9,7 +9,7 @@
  * statistics panel) are supplied via setTableInstanceDeps.
  */
 
-import { state, getSortCriteria, setSortCriteria, getSelectedRows, getSelectedColumns, getFilters, getSortedIndices, getPageSize, getCurrentPage, setCurrentPage, setPageSize } from '../core/state.js';
+import { getSortCriteria, setSortCriteria, getSelectedRows, getSelectedColumns, getFilters, getSortedIndices, getPageSize, getCurrentPage, setCurrentPage, setPageSize } from '../core/state.js';
 import { escapeHtml, logOperation, getRowId } from '../core/utils.js';
 import { getAtt } from '../core/column-introspection.js';
 import { isLookupAtt, getLookupConfig } from '../core/lookups.js';
@@ -29,44 +29,6 @@ function getCurrentPageIndices(...a) { return _deps.getCurrentPageIndices(...a);
 function isCardinalityMaxReached(...a) { return _deps.isCardinalityMaxReached(...a); }
 function shouldShowHierarchy(...a) { return _deps.shouldShowHierarchy(...a); }
 function showStatisticsPanelForInstance(...a) { return _deps.showStatisticsPanelForInstance(...a); }
-
-/**
- * Legacy *WithState variant of askAI. Sends question to /api/ai/analyze with column context
- * and sample data. Less complete than the parametrized askAI — consider removal.
- * @param {string} question - The user's question
- * @param {object} [st=state] - Relation state
- * @async
- * @deprecated Use askAI(question, st) instead
- */
-async function askAIWithState(question, st = state) {
-  if (!st.relation) return;
-  
-  const responseContainer = st.container ? st.container.querySelector('.ai-response') : el('.ai-response');
-  if (!responseContainer) return;
-  
-  responseContainer.innerHTML = '<p class="text-muted-foreground">' + t('relation.ai.analyzing') + '</p>';
-  
-  try {
-    const context = {
-      columns: st.columnNames.map((name, i) => ({ name, type: st.columnTypes[i] })),
-      rowCount: st.relation.items.length,
-      sampleData: st.relation.items.slice(0, 5)
-    };
-    
-    const response = await fetch('/api/ai/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, context })
-    });
-    
-    if (!response.ok) throw new Error('AI request failed');
-    
-    const result = await response.json();
-    responseContainer.innerHTML = '<div class="ai-result">' + escapeHtml(result.answer || result.response || t('relation.ai.no_response')) + '</div>';
-  } catch (error) {
-    responseContainer.innerHTML = '<p class="text-error">Error: ' + escapeHtml(error.message) + '</p>';
-  }
-}
 
 // renderTableWithState removed - using parametrized renderTable(st) directly
 
@@ -549,7 +511,6 @@ function formatValueForDisplay(value, type) {
 }
 
 export {
-  askAIWithState,
   getSortIndicatorWithState,
   updateHeaderCheckboxWithState,
   renderPaginationWithState,

@@ -7,8 +7,8 @@
    * the application menu and its code-modeled relations, default relation load,
    * and global event listeners.
    *
-   * Pure/importable deps are imported directly. Six host-owned helpers
-   * (askAI, el, parseRelation, renderPagination, renderViewTabs, setupResizeHandle)
+   * Pure/importable deps are imported directly. Five host-owned helpers
+   * (el, parseRelation, renderPagination, renderViewTabs, setupResizeHandle)
    * and the mutated-in-place `all_entities` registry are injected via setInitDeps().
    * `t`/`tf` are runtime globals.
    */
@@ -50,14 +50,13 @@
 
   /**
    * Registers host-owned helpers and the all_entities registry used by init().
-   * @param {Object} d - Map of 6 host functions + all_entities.
+   * @param {Object} d - Map of 5 host functions + all_entities.
    */
   export function setInitDeps(d) {
     _deps = d || {};
     all_entities = d.all_entities;
   }
 
-  function askAI(...a) { return _deps.askAI(...a); }
 function el(...a) { return _deps.el(...a); }
 function parseRelation(...a) { return _deps.parseRelation(...a); }
 function renderPagination(...a) { return _deps.renderPagination(...a); }
@@ -252,6 +251,7 @@ export function init() {
       renderPagination(state);
       renderTable(state);
     }
+    document.querySelectorAll('.ai-input-section').forEach(section => section.dispatchEvent(new Event('languageChanged')));
     window.dispatchEvent(new Event('languageChanged'));
     var schemaNavEl = document.querySelector('[data-testid="schema-nav-menu"]');
     if (schemaNavEl && schemaNavEl._lazyInitDone) {
@@ -313,9 +313,6 @@ export function init() {
   const textarea = document.querySelector('.relation-json');
   const btnGenerate = document.querySelector('.btn-generate-demo');
   const btnParse = document.querySelector('.btn-parse-relation');
-  const btnAiAsk = document.querySelector('.btn-ai-ask');
-  const aiQuestion = document.querySelector('.ai-question');
-
   const jsonSection = document.querySelector('.relation-json-section');
   const jsonToggleHeader = document.querySelector('[data-testid="json-section-toggle"]');
   const jsonSectionBody = document.querySelector('.json-section-body');
@@ -1667,74 +1664,9 @@ export function init() {
   el('.btn-run-clustering')?.addEventListener('click', () => runClustering());
   el('.btn-clusters-as-column')?.addEventListener('click', () => addClustersAsColumn());
   
-  // AI events
-  btnAiAsk?.addEventListener('click', () => {
-    const question = aiQuestion?.value.trim();
-    if (question) {
-      askAI(question);
-    }
-  });
-  
-  aiQuestion?.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-      const question = aiQuestion.value.trim();
-      if (question) {
-        askAI(question);
-      }
-    }
-  });
-  
   // Resize handle functionality
   setupResizeHandle();
   
-  // Voice input button
-  const btnVoice = document.querySelector('.btn-ai-voice');
-  let recognition = null;
-  
-  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      aiQuestion.value = transcript;
-      btnVoice.classList.remove('recording');
-      btnVoice.querySelector('svg').style.color = '';
-    };
-    
-    recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
-      btnVoice.classList.remove('recording');
-      btnVoice.querySelector('svg').style.color = '';
-      if (event.error === 'not-allowed') {
-        alert('Microphone access denied. Please allow microphone access to use voice input.');
-      }
-    };
-    
-    recognition.onend = () => {
-      btnVoice.classList.remove('recording');
-      btnVoice.querySelector('svg').style.color = '';
-    };
-    
-    btnVoice?.addEventListener('click', () => {
-      if (btnVoice.classList.contains('recording')) {
-        recognition.stop();
-      } else {
-        const langSelect = el('.voice-language');
-        recognition.lang = langSelect?.value || 'en-US';
-        btnVoice.classList.add('recording');
-        btnVoice.querySelector('svg').style.color = '#ef4444';
-        recognition.start();
-      }
-    });
-  } else {
-    // Browser doesn't support speech recognition
-    btnVoice?.addEventListener('click', () => {
-      alert('Voice input is not supported in this browser. Please use Chrome or Edge.');
-    });
-  }
   } catch (e) {
     console.error('[RelationBuilder] init() error:', e);
   }
