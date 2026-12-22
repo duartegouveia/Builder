@@ -36,8 +36,16 @@ import {
   pageRowOffset,
   validateSpreadsheetFormula,
   formatSpreadsheetFormulaError,
-  clearSpreadsheetParserCache
+  clearSpreadsheetParserCache,
+  lowerSameRowReferencesToAttributeKeys,
+  projectFormulaToDisplayNotation
 } from '../core/spreadsheet-engine.js';
+import {
+  getDerivedRecordOverride,
+  setDerivedRecordOverride,
+  removeDerivedRecordOverride,
+  getStableRecordIdForRow
+} from '../core/derived.js';
 import { getRowId, logOperation, escapeHtml } from '../core/utils.js';
 import { getAssociationForeignKey } from '../core/associations.js';
 
@@ -581,7 +589,12 @@ function applyCellFormat(st, td, fmt) {
     td.textContent = td.dataset.ssNumOrig;
     delete td.dataset.ssNumOrig;
   }
-  if (!fmt) return;
+  if (!fmt) {
+    // Still flag cells that carry a per-record calculated override.
+    markOverrideCellIndicator(st, td);
+    return;
+  }
+  markOverrideCellIndicator(st, td);
   if (fmt.bold) td.classList.add('ss-fmt-bold');
   if (fmt.italic) td.classList.add('ss-fmt-italic');
   if (fmt.color) td.style.color = fmt.color;
@@ -598,6 +611,36 @@ function applyCellFormat(st, td, fmt) {
         td.textContent = formatted;
       }
     }
+  }
+}
+
+/** @private Adds/clears the visual indicator class for cells with a per-record override. */
+function markOverrideCellIndicator(st, td) {
+  if (!st || !td) return;
+  const tr = td.closest('tr');
+  const rowIdx = tr ? parseInt(tr.dataset.rowIdx, 10) : NaN;
+  const colIdx = parseInt(td.dataset.col, 10);
+  if (isNaN(rowIdx) || isNaN(colIdx)) {
+    td.classList.remove('ss-cell-override');
+    delete td.dataset.ssOverride;
+    return;
+  }
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+  const sscfg = getSpreadsheetCfg(att);
+  if (!sscfg) {
+    td.classList.remove('ss-cell-override');
+    delete td.dataset.ssOverride;
+    return;
+  }
+  const colName = st.columnNames && st.columnNames[colIdx];
+  const recordId = getStableRecordIdForRow(st, rowIdx);
+  const override = recordId ? getDerivedRecordOverride(sscfg, recordId, colName) : null;
+  if (override) {
+    td.classList.add('ss-cell-override');
+    td.dataset.ssOverride = 'true';
+  } else {
+    td.classList.remove('ss-cell-override');
+    delete td.dataset.ssOverride;
   }
 }
 
@@ -686,9 +729,17 @@ function renderToolbar(st, root, deferSelectionSync = false) {
   toolbar.innerHTML = `
     <span class="ss-cell-ref" data-testid="text-ss-cellref">—</span>
     <button class="ss-notation-toggle" data-testid="button-ss-notation" title="${t('relation.spreadsheet.notation', 'Notation')}">${notationLabel}</button>
+    <select class="ss-formula-scope-select ss-hidden" data-testid="select-ss-formula-scope"
+      aria-label="${t('relation.spreadsheet.scope_label', 'Âmbito da fórmula')}"
+      title="${t('relation.spreadsheet.scope_label', 'Âmbito da fórmula')}">
+      <option value="column">${t('relation.spreadsheet.scope_column', 'Toda a coluna')}</option>
+      <option value="record">${t('relation.spreadsheet.scope_record', 'Só este registo')}</option>
+    </select>
     <input type="text" class="ss-formula-input" data-testid="input-ss-formula"
       placeholder="${t('relation.spreadsheet.formula_placeholder', 'Enter a value or =formula')}"
       title="${t('relation.spreadsheet.formula_help', 'Use A1 or R1C1 references')}" />
+    <button type="button" class="ss-formula-inherit-btn ss-hidden" data-testid="button-ss-formula-inherit"
+      title="${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}">${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}</button>
     <span class="ss-formula-scope-warning ss-hidden" data-testid="text-ss-formula-scope">${t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna')}</span>
     <button class="ss-add-formula-col" data-testid="button-ss-add-formula" title="${t('relation.spreadsheet.add_formula_column', 'Add formula column')}">ƒ +</button>
     <span class="ss-format-group">
@@ -769,6 +820,20 @@ function renderToolbar(st, root, deferSelectionSync = false) {
       refreshFormulaBar(st, root);
     }
   });
+
+  const scopeSelect = toolbar.querySelector('.ss-formula-scope-select');
+  if (scopeSelect) {
+    scopeSelect.addEventListener('change', () => {
+      updateFormulaScopePresentation(st, root, scopeSelect.value);
+    });
+  }
+
+  const inheritBtn = toolbar.querySelector('.ss-formula-inherit-btn');
+  if (inheritBtn) {
+    inheritBtn.addEventListener('click', () => {
+      restoreActiveCellInheritance(st, root);
+    });
+  }
 
   if (!deferSelectionSync) {
     refreshFormulaBar(st, root);
@@ -886,6 +951,41 @@ function selectedColumnName(st) {
   return null;
 }
 
+/** @private Updates the scope warning banner text when the user switches scope. */
+function updateFormulaScopePresentation(st, root, scope) {
+  if (!root) return;
+  const scopeEl = root.querySelector('.ss-formula-scope-warning');
+  if (!scopeEl) return;
+  if (scope === 'record') {
+    scopeEl.textContent = t('relation.spreadsheet.scope_record_warning', 'Exceção de registo: aplica-se apenas a este registo (ID estável)');
+  } else {
+    scopeEl.textContent = t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna');
+  }
+}
+
+/** @private Restores inheritance ("Voltar a herdar") for the active cell's record override. */
+function restoreActiveCellInheritance(st, root) {
+  const act = st._ssActive;
+  if (!act) return;
+  const target = resolveIdentityTarget(st, act.rowKey, act.colKey);
+  if (!target) return;
+  if (_deps.canAuthorDerived && !_deps.canAuthorDerived()) {
+    if (_deps.showToast) _deps.showToast(t('relation.structure.dv_rbac_denied', 'Permission denied'), 'error');
+    return;
+  }
+  const colName = st.columnNames[target.colIdx];
+  const res = removeDerivedRecordOverride(st, target.colIdx, target.rowIdx);
+  if (!res.ok || !res.removed) return;
+  clearSpreadsheetParserCache(st);
+  if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+  if (_deps.buildColumnDependencies) _deps.buildColumnDependencies(st);
+  logOperation(st, { op: 'spreadsheet_remove_formula_override', column: colName, record_id: res.recordId });
+  if (_deps.outputRelationState) _deps.outputRelationState(st);
+  if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
+  if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.override_removed', 'O registo voltou a herdar a regra da coluna.'), 'success');
+  renderSpreadsheet(st);
+}
+
 /**
  * @private Refreshes the cell-ref label + formula bar value for the active cell.
  */
@@ -894,6 +994,8 @@ function refreshFormulaBar(st, root) {
   const refEl = root.querySelector('.ss-cell-ref');
   const input = root.querySelector('.ss-formula-input');
   const scopeEl = root.querySelector('.ss-formula-scope-warning');
+  const scopeSelect = root.querySelector('.ss-formula-scope-select');
+  const inheritBtn = root.querySelector('.ss-formula-inherit-btn');
   if (!refEl || !input) return;
   input.removeAttribute('aria-invalid');
   const act = st._ssActive;
@@ -903,6 +1005,8 @@ function refreshFormulaBar(st, root) {
     input.disabled = true;
     input.dataset.mode = 'readonly';
     if (scopeEl) scopeEl.classList.add('ss-hidden');
+    if (scopeSelect) scopeSelect.classList.add('ss-hidden');
+    if (inheritBtn) inheritBtn.classList.add('ss-hidden');
     return;
   }
   refEl.textContent = st._ssNotation === 'lc' ? cellToLC(act.r, act.c) : cellToA1(act.r, act.c);
@@ -911,11 +1015,32 @@ function refreshFormulaBar(st, root) {
   const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
   const sscfg = getSpreadsheetCfg(att);
   if (sscfg) {
-    // Formula column: the formula bar edits the COLUMN formula (auto-propagated).
-    input.value = sscfg.formula || '';
+    // Formula column: show explicit scope selector («Toda a coluna» vs «Só este registo»)
+    // and project stable attribute keys to the current grid column letters for display.
+    const colName = st.columnNames && st.columnNames[colIdx];
+    const recordId = getStableRecordIdForRow(st, act.rowIdx);
+    const override = recordId ? getDerivedRecordOverride(sscfg, recordId, colName) : null;
+    const rawFormula = override ? override.formula : (sscfg.formula || '');
+    const displayFormula = projectFormulaToDisplayNotation(rawFormula, st, {
+      row: act.r,
+      col: act.c,
+      notation: st._ssNotation === 'lc' ? 'lc' : 'a1'
+    });
+    input.value = displayFormula;
     input.disabled = false;
     input.dataset.mode = 'formula';
-    if (scopeEl) scopeEl.classList.remove('ss-hidden');
+    const activeScope = override ? 'record' : 'column';
+    if (scopeSelect) {
+      scopeSelect.value = activeScope;
+      scopeSelect.classList.remove('ss-hidden');
+    }
+    if (inheritBtn) {
+      inheritBtn.classList.toggle('ss-hidden', !override);
+    }
+    if (scopeEl) {
+      scopeEl.classList.remove('ss-hidden');
+      updateFormulaScopePresentation(st, root, activeScope);
+    }
   } else if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
     // Other derived (e.g. lookup): read-only, show the computed value.
     const d = _deps.resolveDerivedCell ? _deps.resolveDerivedCell(st, act.rowIdx, colIdx) : null;
@@ -923,6 +1048,8 @@ function refreshFormulaBar(st, root) {
     input.disabled = true;
     input.dataset.mode = 'readonly';
     if (scopeEl) scopeEl.classList.add('ss-hidden');
+    if (scopeSelect) scopeSelect.classList.add('ss-hidden');
+    if (inheritBtn) inheritBtn.classList.add('ss-hidden');
   } else {
     const row = st.relation.items[act.rowIdx];
     const v = row ? row[colIdx] : null;
@@ -931,12 +1058,16 @@ function refreshFormulaBar(st, root) {
     input.disabled = !editable;
     input.dataset.mode = editable ? 'value' : 'readonly';
     if (scopeEl) scopeEl.classList.add('ss-hidden');
+    if (scopeSelect) scopeSelect.classList.add('ss-hidden');
+    if (inheritBtn) inheritBtn.classList.add('ss-hidden');
   }
 }
 
 /**
- * @private Commits the formula-bar value: validates and updates the column formula
- * for a formula column (with scope awareness), or writes the active scalar cell.
+ * @private Commits the formula-bar value: validates and updates either the inherited
+ * column formula («Toda a coluna») or a per-record override («Só este registo») for
+ * a formula column, or writes a plain scalar cell (never overriding IDs or implicitly
+ * converting normal columns into calculated columns).
  */
 function commitFormulaBar(st, root, raw) {
   const act = st._ssActive;
@@ -945,6 +1076,12 @@ function commitFormulaBar(st, root, raw) {
   if (!target) return;
   const input = root.querySelector('.ss-formula-input');
   const mode = input ? input.dataset.mode : '';
+  const colType = st.columnTypes && st.columnTypes[target.colIdx];
+  if (colType === 'id') {
+    if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.err_id_override', 'Não é possível sobrescrever um campo ID.'), 'error');
+    refreshFormulaBar(st, root);
+    return;
+  }
   if (mode === 'readonly') return;
 
   if (mode === 'formula') {
@@ -955,12 +1092,59 @@ function commitFormulaBar(st, root, raw) {
     const att = _deps.getAtt ? _deps.getAtt(st, target.colIdx) : null;
     const cfg = getSpreadsheetCfg(att);
     if (!cfg) return;
-    const nextFormula = String(raw || '').trim();
+    const scopeSelect = root.querySelector('.ss-formula-scope-select');
+    const scope = (scopeSelect && scopeSelect.value === 'record') ? 'record' : 'column';
+    const rawTrimmed = String(raw || '').trim();
+    const loweredFormula = lowerSameRowReferencesToAttributeKeys(rawTrimmed, st, { anchorRow: act.r, anchorCol: act.c });
     const colName = st.columnNames[target.colIdx];
     const fieldLabel = _deps.getAttDisplayName ? _deps.getAttDisplayName(st, target.colIdx) : colName;
+
+    if (scope === 'record') {
+      const recordId = getStableRecordIdForRow(st, target.rowIdx);
+      if (!recordId) {
+        const msg = t('relation.spreadsheet.err_missing_record_id', 'Não é possível criar uma exceção sem um ID estável de registo.');
+        if (input) { input.setAttribute('aria-invalid', 'true'); input.title = msg; }
+        if (_deps.showToast) _deps.showToast(msg, 'error');
+        return;
+      }
+      const validation = validateSpreadsheetFormula(
+        st,
+        { ...cfg, formula: loweredFormula },
+        { targetColIdx: target.colIdx, targetColName: colName, fieldLabel, scope: 'record', overrideRowIdx: target.rowIdx }
+      );
+      if (!validation.valid) {
+        const msg = validation.errors.map((err) => formatSpreadsheetFormulaError(err, t, tf)).join('\n');
+        if (input) {
+          input.setAttribute('aria-invalid', 'true');
+          input.title = msg;
+          input.focus({ preventScroll: true });
+        }
+        if (_deps.showToast) _deps.showToast(msg, 'error');
+        return;
+      }
+      const setRes = setDerivedRecordOverride(st, target.colIdx, target.rowIdx, { formula: loweredFormula });
+      if (!setRes.ok) {
+        const msg = setRes.code === 'id_column'
+          ? t('relation.spreadsheet.err_id_override', 'Não é possível sobrescrever um campo ID.')
+          : t('relation.spreadsheet.err_missing_record_id', 'Não é possível criar uma exceção sem um ID estável de registo.');
+        if (_deps.showToast) _deps.showToast(msg, 'error');
+        return;
+      }
+      clearSpreadsheetParserCache(st);
+      if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
+      if (_deps.buildColumnDependencies) _deps.buildColumnDependencies(st);
+      logOperation(st, { op: 'spreadsheet_edit_formula_override', column: colName, record_id: setRes.recordId, formula: loweredFormula });
+      if (_deps.outputRelationState) _deps.outputRelationState(st);
+      if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
+      if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.override_updated', 'Exceção calculada guardada para este registo.'), 'success');
+      renderSpreadsheet(st);
+      return;
+    }
+
+    // Scope === 'column': update inherited column formula.
     const validation = validateSpreadsheetFormula(
       st,
-      { ...cfg, formula: nextFormula },
+      { ...cfg, formula: loweredFormula },
       { targetColIdx: target.colIdx, targetColName: colName, fieldLabel }
     );
     if (!validation.valid) {
@@ -973,19 +1157,31 @@ function commitFormulaBar(st, root, raw) {
       if (_deps.showToast) _deps.showToast(msg, 'error');
       return;
     }
-    cfg.formula = nextFormula;
+    cfg.formula = loweredFormula;
     const rawCol = st.relation && st.relation.columns && st.relation.columns[colName];
     if (rawCol && typeof rawCol === 'object' && rawCol.derived && typeof rawCol.derived === 'object') {
-      rawCol.derived.formula = nextFormula;
+      rawCol.derived.formula = loweredFormula;
     }
     clearSpreadsheetParserCache(st);
     if (_deps.clearDerivedCache) _deps.clearDerivedCache(st);
     if (_deps.buildColumnDependencies) _deps.buildColumnDependencies(st);
-    logOperation(st, { op: 'spreadsheet_edit_formula_column', column: colName, formula: nextFormula });
+    logOperation(st, { op: 'spreadsheet_edit_formula_column', column: colName, formula: loweredFormula });
     if (_deps.outputRelationState) _deps.outputRelationState(st);
     if (_deps.updateJsonOutput) _deps.updateJsonOutput(st);
     if (_deps.showToast) _deps.showToast(t('relation.spreadsheet.formula_updated', 'Column formula updated for all records.'), 'success');
     renderSpreadsheet(st);
+    return;
+  }
+
+  // Never implicitly convert a normal (non-derived) column into a calculated column.
+  if (typeof raw === 'string' && raw.trim().startsWith('=')) {
+    const msg = t('relation.spreadsheet.err_no_implicit_calc', 'Não é possível converter uma coluna normal em calculada pela barra de fórmulas. Use ƒ +.');
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.title = msg;
+    }
+    if (_deps.showToast) _deps.showToast(msg, 'error');
+    refreshFormulaBar(st, root);
     return;
   }
 
@@ -2117,8 +2313,9 @@ export function openNewCalculatedFieldDialog(st = state) {
       if (_deps.showToast) _deps.showToast(allErrors[0], 'error');
       return;
     }
+    const storedFormula = lowerSameRowReferencesToAttributeKeys(formula, st, { anchorRow: 1 });
     if (_deps.addFormulaColumn) {
-      _deps.addFormulaColumn(st, { name: techName, title, type, formula, position });
+      _deps.addFormulaColumn(st, { name: techName, title, type, formula: storedFormula, position });
     }
     closeDialog();
     renderSpreadsheet(st);

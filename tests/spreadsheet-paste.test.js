@@ -233,7 +233,7 @@ test('clipboard is scoped to the focused grid; formula bar, quick search, and fo
   formulaInput.value = '=C1*3';
   assert.equal(st.columnAtts[3].derived.formula, '=C1*2', 'pasting =C1*3 in formula bar does not commit until Enter');
   formulaInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(st.columnAtts[3].derived.formula, '=C1*3', 'pressing Enter commits the formula bar text');
+  assert.equal(st.columnAtts[3].derived.formula, '=price*3', 'pressing Enter commits the formula bar text lowered to stable attribute key');
 
   // Quick search input keeps native paste
   selectCell(cellAt(root, 0, 1));

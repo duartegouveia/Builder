@@ -28,7 +28,26 @@
  */
 
 import FormulaParser from 'fast-formula-parser';
+import { lex as lexSpreadsheetFormula } from 'fast-formula-parser/grammar/lexing.js';
 import { getRowId } from './utils.js';
+
+/** @private Error thrown during evaluation when a circular cell dependency is hit. */
+class SpreadsheetCycleError extends Error {
+  constructor(msg = '#CYCLE!') {
+    super(msg);
+    this.name = 'SpreadsheetCycleError';
+    this.code = 'CYCLE';
+  }
+}
+
+/** @private Error thrown when an upstream derived cell fails or a reference is missing. */
+class SpreadsheetRefError extends Error {
+  constructor(msg = '#REF!') {
+    super(msg);
+    this.name = 'SpreadsheetRefError';
+    this.code = 'REF';
+  }
+}
 
 /** @private Injected dependency container. */
 let _deps = {};
@@ -368,25 +387,265 @@ export function resolveColumnNameRefs(formula, columnNames, model, curRow) {
 }
 
 /**
+ * Lowers same-row relative A1 cell references in a formula to stable attribute
+ * keys (column technical names) using the `fast-formula-parser` lexer so string
+ * literals, cross-sheet references, ranges, absolute references (`$A$1`, `$A1`,
+ * `A$1`), other-row positional references, and legacy L1C1 expressions are never
+ * altered.
+ *
+ * @param {string} formula - Authored formula (with or without leading `=`).
+ * @param {Object} st - Relation state.
+ * @param {{ anchorRow?: number, model?: Object }} [opts]
+ * @returns {string} Formula with same-row relative A1 refs replaced by attribute keys.
+ */
+export function lowerSameRowReferencesToAttributeKeys(formula, st, opts = {}) {
+  const raw = String(formula || '');
+  if (!raw.trim() || !st || !Array.isArray(st.columnNames)) return raw;
+  const hasEq = raw.trimStart().startsWith('=');
+  const eqIdx = hasEq ? raw.indexOf('=') : -1;
+  const prefix = hasEq ? raw.slice(0, eqIdx + 1) : '';
+  const body = hasEq ? raw.slice(eqIdx + 1) : raw;
+  if (!body.trim()) return raw;
+
+  const model = opts.model || buildAddressModel(st);
+  const anchorRow = Number.isInteger(opts.anchorRow) && opts.anchorRow >= 1 ? opts.anchorRow : 1;
+  const anchorCol = Number.isInteger(opts.anchorCol) && opts.anchorCol >= 1 ? opts.anchorCol : null;
+  const columnNames = st.columnNames;
+
+  let lexed;
+  try {
+    lexed = lexSpreadsheetFormula(body);
+  } catch (_) {
+    return raw;
+  }
+  if (!lexed || (Array.isArray(lexed.errors) && lexed.errors.length > 0) || !Array.isArray(lexed.tokens)) {
+    return raw;
+  }
+
+  const tokens = lexed.tokens;
+  const replacements = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    const typeName = tok.tokenType && tok.tokenType.name;
+
+    // Lower same-row relative R1C1/L1C1 token sequence `L[0]C[dc]` (never inside strings
+    // because the lexer emits `String` tokens for literals; intentional absolute `L2C3`
+    // and cross-row `L[-1]C[0]` remain untouched).
+    if (anchorCol && typeName === 'Column' && tok.image.toUpperCase() === 'L') {
+      const prevType = i > 0 && tokens[i - 1].tokenType ? tokens[i - 1].tokenType.name : '';
+      if (prevType !== 'Sheet' && prevType !== 'SheetQuoted') {
+        const t1 = tokens[i + 1];
+        const t2 = tokens[i + 2];
+        const t3 = tokens[i + 3];
+        const t4 = tokens[i + 4];
+        const t5 = tokens[i + 5];
+        if (
+          t1 && t1.tokenType?.name === 'OpenSquareParen' &&
+          t2 && t2.tokenType?.name === 'Number' && parseInt(t2.image, 10) === 0 &&
+          t3 && t3.tokenType?.name === 'CloseSquareParen' &&
+          t4 && t4.tokenType?.name === 'Column' && t4.image.toUpperCase() === 'C' &&
+          t5 && t5.tokenType?.name === 'OpenSquareParen'
+        ) {
+          let dc = null;
+          let endIdx = -1;
+          const t6 = tokens[i + 6];
+          const t7 = tokens[i + 7];
+          const t8 = tokens[i + 8];
+          if (t6 && t6.tokenType?.name === 'Number' && t7 && t7.tokenType?.name === 'CloseSquareParen') {
+            dc = parseInt(t6.image, 10);
+            endIdx = i + 7;
+          } else if (
+            t6 && (t6.tokenType?.name === 'MinOp' || t6.tokenType?.name === 'PlusOp') &&
+            t7 && t7.tokenType?.name === 'Number' &&
+            t8 && t8.tokenType?.name === 'CloseSquareParen'
+          ) {
+            dc = (t6.tokenType.name === 'MinOp' ? -1 : 1) * parseInt(t7.image, 10);
+            endIdx = i + 8;
+          }
+          if (dc !== null && endIdx > i) {
+            const targetCol = anchorCol + dc;
+            const relColIdx = targetCol >= 1 ? model.letterCols[targetCol - 1] : undefined;
+            const colKey = relColIdx !== undefined ? columnNames[relColIdx] : null;
+            if (colKey && /^[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*$/.test(colKey)) {
+              replacements.push({
+                start: tok.startOffset,
+                end: tokens[endIdx].endOffset + 1,
+                text: colKey
+              });
+              i = endIdx;
+              continue;
+            }
+          }
+        }
+      }
+    }
+
+    if (typeName !== 'Cell') continue;
+
+    // Never rewrite cross-sheet references (Sheet!A1 / 'Sheet Name'!A1).
+    const prevType = i > 0 && tokens[i - 1].tokenType ? tokens[i - 1].tokenType.name : '';
+    if (prevType === 'Sheet' || prevType === 'SheetQuoted') continue;
+
+    // Never rewrite range endpoints (A1:C1) — ranges remain positional.
+    const nextType = i + 1 < tokens.length && tokens[i + 1].tokenType ? tokens[i + 1].tokenType.name : '';
+    if (prevType === 'Colon' || nextType === 'Colon') continue;
+
+    const ref = parseA1Ref(tok.image);
+    if (!ref) continue;
+    // Keep intentional absolute references ($A$1, $A1, A$1) and other-row refs positional.
+    if (ref.absCol || ref.absRow || ref.row !== anchorRow) continue;
+
+    const relColIdx = model.letterCols[ref.col - 1];
+    if (relColIdx === undefined) continue;
+    const colKey = columnNames[relColIdx];
+    if (!colKey || !/^[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*$/.test(colKey)) continue;
+
+    replacements.push({
+      start: tok.startOffset,
+      end: tok.endOffset + 1,
+      text: colKey
+    });
+  }
+
+  if (replacements.length === 0) return raw;
+  let out = '';
+  let cursor = 0;
+  for (const rep of replacements) {
+    out += body.slice(cursor, rep.start) + rep.text;
+    cursor = rep.end;
+  }
+  out += body.slice(cursor);
+  return prefix + out;
+}
+
+/**
+ * Projects a stored formula's stable attribute-key references into the current
+ * grid notation (A1 or L#C#) for display in the formula bar, using the
+ * `fast-formula-parser` lexer so string literals, function calls, and cross-sheet
+ * references are never touched. Hidden columns keep their stable attribute key so
+ * the displayed formula remains valid and unambiguous.
+ *
+ * @param {string} formula - Stored formula.
+ * @param {Object} st - Relation state.
+ * @param {{ row?: number, notation?: ('a1'|'lc'), model?: Object }} [opts]
+ * @returns {string} Display representation of the formula.
+ */
+export function projectFormulaToDisplayNotation(formula, st, opts = {}) {
+  const raw = String(formula || '');
+  if (!raw.trim() || !st || !Array.isArray(st.columnNames)) return raw;
+  const hasEq = raw.trimStart().startsWith('=');
+  const eqIdx = hasEq ? raw.indexOf('=') : -1;
+  const prefix = hasEq ? raw.slice(0, eqIdx + 1) : '';
+  const body = hasEq ? raw.slice(eqIdx + 1) : raw;
+  if (!body.trim()) return raw;
+
+  const model = opts.model || buildAddressModel(st);
+  const row = Number.isInteger(opts.row) && opts.row >= 1 ? opts.row : 1;
+  const col = Number.isInteger(opts.col) && opts.col >= 1 ? opts.col : null;
+  const notation = opts.notation === 'lc' ? 'lc' : 'a1';
+  const columnNames = st.columnNames;
+
+  const keyToGridCol = new Map();
+  model.letterCols.forEach((relColIdx, i) => {
+    const key = columnNames[relColIdx];
+    if (key) keyToGridCol.set(key, i + 1);
+  });
+  if (keyToGridCol.size === 0) return raw;
+
+  let lexed;
+  try {
+    lexed = lexSpreadsheetFormula(body);
+  } catch (_) {
+    return raw;
+  }
+  if (!lexed || (Array.isArray(lexed.errors) && lexed.errors.length > 0) || !Array.isArray(lexed.tokens)) {
+    return raw;
+  }
+
+  const tokens = lexed.tokens;
+  const replacements = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    const typeName = tok.tokenType && tok.tokenType.name;
+    if (typeName !== 'Name') continue;
+    const prevType = i > 0 && tokens[i - 1].tokenType ? tokens[i - 1].tokenType.name : '';
+    if (prevType === 'Sheet' || prevType === 'SheetQuoted') continue;
+    const gridCol = keyToGridCol.get(tok.image);
+    if (!gridCol) continue;
+    let displayRef;
+    if (notation === 'lc') {
+      // In R1C1/L#C# mode, emit same-row relative `L[0]C[dc]` when the active column
+      // is known so round-tripping through commit never pins the rule to an absolute row.
+      if (!col) continue;
+      displayRef = `L[0]C[${gridCol - col}]`;
+    } else {
+      displayRef = cellToA1(row, gridCol);
+    }
+    replacements.push({
+      start: tok.startOffset,
+      end: tok.endOffset + 1,
+      text: displayRef
+    });
+  }
+
+  if (replacements.length === 0) return raw;
+  let out = '';
+  let cursor = 0;
+  for (const rep of replacements) {
+    out += body.slice(cursor, rep.start) + rep.text;
+    cursor = rep.end;
+  }
+  out += body.slice(cursor);
+  return prefix + out;
+}
+
+/**
+ * @private Returns true when a formula body contains positional A1 or L#C#
+ * cell/range references (outside string literals), as opposed to purely
+ * attribute-keyed same-row expressions.
+ */
+function hasPositionalReferences(formulaBody) {
+  const s = String(formulaBody || '');
+  let foundLC = false;
+  replaceOutsideStrings(s, /(?<![A-Za-z0-9_$!])L(\[-?\d+\]|\d+)C(\[-?\d+\]|\d+)(?![A-Za-z0-9_])/gi, (full) => {
+    foundLC = true;
+    return full;
+  });
+  if (foundLC) return true;
+  try {
+    const lexed = lexSpreadsheetFormula(s);
+    if (lexed && Array.isArray(lexed.tokens)) {
+      for (let i = 0; i < lexed.tokens.length; i++) {
+        const tok = lexed.tokens[i];
+        const tname = tok.tokenType && tok.tokenType.name;
+        if (tname === 'Cell') {
+          const prevType = i > 0 && lexed.tokens[i - 1].tokenType ? lexed.tokens[i - 1].tokenType.name : '';
+          if (prevType !== 'Sheet' && prevType !== 'SheetQuoted') return true;
+        }
+      }
+    }
+  } catch (_) {
+    // ignore lexer error; parser will report syntax error
+  }
+  return false;
+}
+
+/**
  * @private Reads a local cell value (derived-aware) with a re-entrancy guard so
- * mutually-referencing formula columns cannot infinite-loop.
+ * mutually-referencing formula columns report a local `#CYCLE!` error and
+ * broken upstream derived cells propagate their error rather than returning 0.
  */
 function localCellValue(st, relRowIdx, relColIdx) {
   if (relRowIdx == null || relColIdx == null) return null;
-  const stack = st._ssEvalStack || (st._ssEvalStack = new Set());
-  const key = relColIdx + ':' + relRowIdx;
-  if (stack.has(key)) return null; // cycle — treat as blank
-  stack.add(key);
-  try {
-    if (_deps.resolveDerivedCell) {
-      const d = _deps.resolveDerivedCell(st, relRowIdx, relColIdx);
-      if (d) return d.error ? null : coerceValue(d.value);
+  if (_deps.resolveDerivedCell) {
+    const d = _deps.resolveDerivedCell(st, relRowIdx, relColIdx);
+    if (d) {
+      if (d.error) throw new SpreadsheetRefError(d.error);
+      return coerceValue(d.value);
     }
-    const row = (st.relation.items || [])[relRowIdx];
-    return coerceValue(row ? row[relColIdx] : null);
-  } finally {
-    stack.delete(key);
   }
+  const row = (st.relation.items || [])[relRowIdx];
+  return coerceValue(row ? row[relColIdx] : null);
 }
 
 /**
@@ -589,24 +848,87 @@ export function evaluateSpreadsheet(st, rowIdx, colIdx, cfg) {
   const raw = String((cfg && cfg.formula) || '').trim();
   if (!raw) return { value: null, type, options, error: 'empty' };
 
-  const { parser, model } = getParser(st);
-  const R = model.orderedRowIdx.indexOf(rowIdx) + 1;
+  const stack = st._ssEvalStack || (st._ssEvalStack = new Set());
+  const selfKey = colIdx + ':' + rowIdx;
+  if (stack.has(selfKey)) {
+    return { value: null, type, options, error: '#CYCLE!' };
+  }
+
+  let { parser, model } = getParser(st);
+  let R = model.orderedRowIdx.indexOf(rowIdx) + 1;
   let C = model.letterCols.indexOf(colIdx) + 1;
   if (C < 1) C = (model.letterCols.length || 0) + 1; // formula col not in grid letters
-  if (R < 1) return { value: null, type, options, error: '#REF!' };
 
   let f = raw[0] === '=' ? raw.slice(1) : raw;
+  const normalizedBody = normalizeFunctionNames(f);
+
+  // When a filter hides this row from orderedRowIdx:
+  // - Attribute-keyed model rules (no positional A1/L1C1 refs) remain valid and
+  //   evaluate directly against this record.
+  // - Positional rules depend on the visible/sorted grid, so return #REF! locally.
+  let evalModel = model;
+  let evalParser = parser;
+  if (R < 1) {
+    const items = (st.relation && st.relation.items) || [];
+    if (rowIdx >= 0 && rowIdx < items.length && !hasPositionalReferences(normalizedBody)) {
+      R = 1;
+      evalModel = {
+        ...model,
+        orderedRowIdx: [rowIdx]
+      };
+      evalParser = new FormulaParser({
+        functions: getCustomFunctions(),
+        onCell: (ref) => {
+          const v = resolveCell(st, evalModel, ref.sheet, ref.row, ref.col);
+          return v === null ? null : v;
+        },
+        onRange: (ref) => {
+          const out = [];
+          for (let r = ref.from.row; r <= ref.to.row; r++) {
+            const line = [];
+            for (let c = ref.from.col; c <= ref.to.col; c++) {
+              const v = resolveCell(st, evalModel, ref.sheet, r, c);
+              line.push(v === null ? null : v);
+            }
+            out.push(line);
+          }
+          return out;
+        }
+      });
+    } else {
+      return { value: null, type, options, error: '#REF!' };
+    }
+  }
+
+  // Detect missing/broken references (deleted columns, out-of-bounds A1/L#C# coords,
+  // unknown external sheets) locally without reusing stale results.
+  const allEntities = _deps.getAllEntities ? (_deps.getAllEntities() || {}) : {};
+  const { unknownRefs } = inspectFormulaReferences(
+    normalizedBody, st.columnNames || [], evalModel, R, C, allEntities
+  );
+  if (unknownRefs.length > 0) {
+    return { value: null, type, options, error: '#REF! (' + unknownRefs.join(', ') + ')' };
+  }
+
+  stack.add(selfKey);
   try {
-    f = normalizeFunctionNames(f);
-    f = convertLCToA1(f, R, C);
-    f = adjustRelativeRows(f, R - 1);
-    f = resolveColumnNameRefs(f, st.columnNames || [], model, R);
-    let val = parser.parse(f, { sheet: model.sheetName, row: R, col: C });
-    if (isFormulaError(val)) return { value: val._error, type, options, error: null };
+    f = convertLCToA1(normalizedBody, R, C);
+    f = adjustRelativeRows(f, (cfg && cfg._isRecordOverride) ? 0 : (R - 1));
+    f = resolveColumnNameRefs(f, st.columnNames || [], evalModel, R);
+    let val = evalParser.parse(f, { sheet: evalModel.sheetName, row: R, col: C });
+    if (isFormulaError(val)) return { value: null, type, options, error: val._error };
     if (val && typeof val === 'object' && 'result' in val) val = val.result;
     return { value: val, type, options, error: null };
   } catch (e) {
+    if (e instanceof SpreadsheetCycleError || (e && e.code === 'CYCLE')) {
+      return { value: null, type, options, error: e.message || '#CYCLE!' };
+    }
+    if (e instanceof SpreadsheetRefError || (e && e.code === 'REF')) {
+      return { value: null, type, options, error: e.message || '#REF!' };
+    }
     return { value: null, type, options, error: (e && e.message) ? e.message : String(e) };
+  } finally {
+    stack.delete(selfKey);
   }
 }
 
@@ -910,8 +1232,12 @@ export function validateSpreadsheetFormula(st, cfg, opts = {}) {
   const fieldLabel = opts.fieldLabel || fieldName;
 
   // 1. Static reference check & dependency extraction.
+  const isRecordScope = opts.scope === 'record' && Number.isInteger(opts.overrideRowIdx);
+  const anchorRow = isRecordScope
+    ? Math.max(1, vctx.model.orderedRowIdx.indexOf(opts.overrideRowIdx) + 1)
+    : 1;
   const { deps, unknownRefs } = inspectFormulaReferences(
-    body, vctx.columnNames, vctx.model, 1, vctx.targetC, allEntities
+    body, vctx.columnNames, vctx.model, anchorRow, vctx.targetC, allEntities
   );
   if (unknownRefs.length > 0) {
     return {
@@ -1007,14 +1333,18 @@ export function validateSpreadsheetFormula(st, cfg, opts = {}) {
 
   const errors = [];
   const previewRows = [];
-  for (let i = 0; i < ordered.length; i++) {
-    const rowIdx = ordered[i];
-    const R = i + 1;
+  const targetIndices = isRecordScope
+    ? [opts.overrideRowIdx]
+    : ordered;
+  for (let i = 0; i < targetIndices.length; i++) {
+    const rowIdx = targetIndices[i];
+    const ordPos = ordered.indexOf(rowIdx);
+    const R = ordPos >= 0 ? ordPos + 1 : 1;
     const row = items[rowIdx];
     const recordId = row ? getRowId(st, row) : null;
     try {
       let f = convertLCToA1(body, R, vctx.targetC);
-      f = adjustRelativeRows(f, R - 1);
+      f = adjustRelativeRows(f, isRecordScope ? 0 : (R - 1));
       f = resolveColumnNameRefs(f, vctx.columnNames, vctx.model, R);
       let val = evalParser.parse(f, { sheet: vctx.model.sheetName, row: R, col: vctx.targetC });
       if (isFormulaError(val)) {

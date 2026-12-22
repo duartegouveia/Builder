@@ -470,12 +470,22 @@ export function setDiagramNodes(st, value) { getUiState(st).diagramNodes = value
  */
 export function getFilteredIndices(st) { return getUiState(st).filteredIndices; }
 
+function invalidateDerivedState(st) {
+  if (!st) return;
+  if (st._derivedCache) st._derivedCache.clear();
+  if (st._ssParserCache) st._ssParserCache = null;
+  st._derivedVersion = (st._derivedVersion || 0) + 1;
+}
+
 /**
  * Sets the filtered row indices (runtime-computed).
  * @param {Object} st - The relation state object.
  * @param {Array<number>} value - The new filtered indices.
  */
-export function setFilteredIndices(st, value) { getUiState(st).filteredIndices = value; }
+export function setFilteredIndices(st, value) {
+  getUiState(st).filteredIndices = value;
+  invalidateDerivedState(st);
+}
 
 /**
  * Returns the array of sorted row indices (runtime-computed).
@@ -489,7 +499,10 @@ export function getSortedIndices(st) { return getUiState(st).sortedIndices; }
  * @param {Object} st - The relation state object.
  * @param {Array<number>} value - The new sorted indices.
  */
-export function setSortedIndices(st, value) { getUiState(st).sortedIndices = value; }
+export function setSortedIndices(st, value) {
+  getUiState(st).sortedIndices = value;
+  invalidateDerivedState(st);
+}
 
 /**
  * Returns the current quick search text, defaulting to empty string.
@@ -520,6 +533,7 @@ export function getColumnsVisible(st) { return getUiState(st).columns_visible; }
  */
 export function setColumnsVisible(st, value) {
   getUiState(st).columns_visible = value;
+  invalidateDerivedState(st);
 }
 
 /**

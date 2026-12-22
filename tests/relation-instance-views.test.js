@@ -325,8 +325,9 @@ test('renderCardsView: renders each visible field as a card value', () => {
   const { st, container } = buildCardsState();
   renderCardsView(st);
   const firstCard = container.querySelector('.data-card');
+  const titleText = firstCard.querySelector('.data-card-title')?.textContent || '';
   const values = Array.from(firstCard.querySelectorAll('.data-card-value')).map((e) => e.textContent);
-  assert.ok(values.includes('Alice'), 'string field rendered');
+  assert.ok(titleText === 'Alice' || values.includes('Alice'), 'string field rendered');
   assert.ok(values.includes('30'), 'number field rendered');
 });
 

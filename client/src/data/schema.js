@@ -1,5 +1,33 @@
 import { DEFAULT_ATT, DEFAULT_REL_OPTIONS, canonicalizeRecommendedAttribute } from '../core/constants.js';
+import { normalizeDerivedOverrides } from '../core/derived.js';
 import { applyBundleStorageToOutput, resolveBundleStorageMode } from './bundle-storage.js';
+
+/**
+ * Normalizes `att.derived.options.record_overrides` on a cloned attribute definition
+ * so serialization preserves schema `version: 1` for non-empty overrides and
+ * cleanly omits empty override containers.
+ * @param {Object} att
+ * @returns {Object}
+ */
+function sanitizeDerivedOverridesOnAtt(att) {
+  if (!att || typeof att !== 'object' || !att.derived || typeof att.derived !== 'object') return att;
+  const d = att.derived;
+  if (!d.options || typeof d.options !== 'object' || !('record_overrides' in d.options)) return att;
+  const normalized = normalizeDerivedOverrides(d.options);
+  const nextOptions = { ...d.options };
+  if (Object.keys(normalized.entries).length > 0) {
+    nextOptions.record_overrides = normalized;
+  } else {
+    delete nextOptions.record_overrides;
+  }
+  return {
+    ...att,
+    derived: {
+      ...d,
+      options: nextOptions
+    }
+  };
+}
 
 let _deps = {};
 
@@ -168,7 +196,7 @@ export function cleanRelationOutput(obj) {
  */
 export function filterAttDefaults(att) {
   if (!att || typeof att !== 'object' || !Array.isArray(att.attribute_kind)) return att;
-  att = canonicalizeRecommendedAttribute(att);
+  att = sanitizeDerivedOverridesOnAtt(canonicalizeRecommendedAttribute(att));
   const filtered = {};
   for (const [key, value] of Object.entries(att)) {
     if (key === '_active_kind') continue;
@@ -192,7 +220,7 @@ export function filterAttDefaults(att) {
  */
 export function expandAttToFull(att) {
   if (!att || typeof att !== 'object' || !Array.isArray(att.attribute_kind)) return att;
-  att = canonicalizeRecommendedAttribute(att);
+  att = sanitizeDerivedOverridesOnAtt(canonicalizeRecommendedAttribute(att));
   const full = {};
   const keyOrder = Object.keys(DEFAULT_ATT);
   for (const key of keyOrder) {

@@ -39,6 +39,10 @@
 
 import { evaluate, parse } from 'mathjs';
 import { DEFAULT_DERIVED_CONFIG } from './constants.js';
+import { getRowId } from './utils.js';
+
+/** Schema version for per-record calculated overrides stored under `att.derived.options.record_overrides`. */
+export const DERIVED_OVERRIDES_SCHEMA_VERSION = 1;
 
 /**
  * @private
@@ -77,14 +81,300 @@ export function getDerivedConfig(att) {
   if (!isDerivedAtt(att)) return null;
   const raw = (att.derived && typeof att.derived === 'object') ? att.derived : {};
   const rawDeps = (raw.dependencies && typeof raw.dependencies === 'object') ? raw.dependencies : {};
+  const rawOptions = (raw.options && typeof raw.options === 'object') ? raw.options : {};
   return {
     ...DEFAULT_DERIVED_CONFIG,
     ...raw,
+    options: rawOptions,
     dependencies: {
       atts: Array.isArray(rawDeps.atts) ? rawDeps.atts : [],
       relations: Array.isArray(rawDeps.relations) ? rawDeps.relations : []
     }
   };
+}
+
+// ---------------------------------------------------------------------------
+// Versioned per-record calculated overrides (keyed by stable record ID +
+// attribute key, never by row number). Stored under
+// `att.derived.options.record_overrides`.
+// ---------------------------------------------------------------------------
+
+/**
+ * Normalizes a `record_overrides` block from a derived options object (or raw
+ * overrides container) into `{ version: 1, entries: { [recordId]: { formula, attribute, updatedAt? } } }`.
+ * Never mutates its input.
+ * @param {Object|null|undefined} optionsOrBlock
+ * @returns {{ version: number, entries: Object<string, { formula: string, attribute: string, updatedAt?: string }> }}
+ */
+export function normalizeDerivedOverrides(optionsOrBlock) {
+  const block = (optionsOrBlock && typeof optionsOrBlock === 'object')
+    ? ('record_overrides' in optionsOrBlock ? optionsOrBlock.record_overrides : optionsOrBlock)
+    : null;
+  const rawEntries = (block && typeof block === 'object' && block.entries && typeof block.entries === 'object')
+    ? block.entries
+    : {};
+  const entries = {};
+  for (const [recKey, val] of Object.entries(rawEntries)) {
+    const idKey = String(recKey || '').trim();
+    if (!idKey || !val || typeof val !== 'object') continue;
+    const formula = String(val.formula || '').trim();
+    if (!formula) continue;
+    const entry = {
+      formula,
+      attribute: String(val.attribute || '').trim()
+    };
+    if (val.updatedAt) entry.updatedAt = String(val.updatedAt);
+    entries[idKey] = entry;
+  }
+  return {
+    version: DERIVED_OVERRIDES_SCHEMA_VERSION,
+    entries
+  };
+}
+
+/**
+ * Resolves the stable record ID for a row index in `st`. Returns `null` when
+ * the record has no stable identifier (empty/null/undefined).
+ * @param {Object} st
+ * @param {number} rowIdx
+ * @returns {string|null}
+ */
+export function getStableRecordIdForRow(st, rowIdx) {
+  const items = st && st.relation && Array.isArray(st.relation.items) ? st.relation.items : [];
+  if (!Number.isInteger(rowIdx) || rowIdx < 0 || rowIdx >= items.length) return null;
+  const id = getRowId(st, items[rowIdx]);
+  if (id === null || id === undefined) return null;
+  const s = String(id).trim();
+  return s === '' ? null : s;
+}
+
+/**
+ * Looks up a per-record calculated override for `(recordId, attrKey)` inside a
+ * derived config (or options object). Returns null when inherited.
+ * @param {Object|null} cfgOrOptions
+ * @param {string|number|null} recordId
+ * @param {string} [attrKey]
+ * @returns {{ formula: string, attribute: string, updatedAt?: string }|null}
+ */
+export function getDerivedRecordOverride(cfgOrOptions, recordId, attrKey) {
+  if (recordId === null || recordId === undefined) return null;
+  const idKey = String(recordId).trim();
+  if (!idKey) return null;
+  const opts = (cfgOrOptions && typeof cfgOrOptions === 'object')
+    ? ('options' in cfgOrOptions ? cfgOrOptions.options : cfgOrOptions)
+    : null;
+  const block = opts && typeof opts === 'object' ? opts.record_overrides : null;
+  if (!block || typeof block !== 'object' || !block.entries || typeof block.entries !== 'object') return null;
+  const entry = block.entries[idKey];
+  if (!entry || typeof entry !== 'object') return null;
+  const formula = String(entry.formula || '').trim();
+  if (!formula) return null;
+  if (attrKey && entry.attribute && entry.attribute !== attrKey) return null;
+  return {
+    formula,
+    attribute: entry.attribute || String(attrKey || ''),
+    ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {})
+  };
+}
+
+/**
+ * Lists all per-record overrides stored on a derived config or options object.
+ * @param {Object|null} cfgOrOptions
+ * @returns {Array<{ recordId: string, formula: string, attribute: string, updatedAt?: string }>}
+ */
+export function listDerivedRecordOverrides(cfgOrOptions) {
+  const opts = (cfgOrOptions && typeof cfgOrOptions === 'object')
+    ? ('options' in cfgOrOptions ? cfgOrOptions.options : cfgOrOptions)
+    : null;
+  const normalized = normalizeDerivedOverrides(opts);
+  return Object.entries(normalized.entries).map(([recordId, entry]) => ({
+    recordId,
+    formula: entry.formula,
+    attribute: entry.attribute,
+    ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {})
+  }));
+}
+
+/**
+ * Deep-copies the versioned `record_overrides` block from a derived config or
+ * options object. Returns null when no overrides exist.
+ * @param {Object|null} cfgOrOptions
+ * @returns {{ version: number, entries: Object }|null}
+ */
+export function copyDerivedOverrides(cfgOrOptions) {
+  const opts = (cfgOrOptions && typeof cfgOrOptions === 'object')
+    ? ('options' in cfgOrOptions ? cfgOrOptions.options : cfgOrOptions)
+    : null;
+  const normalized = normalizeDerivedOverrides(opts);
+  if (Object.keys(normalized.entries).length === 0) return null;
+  return JSON.parse(JSON.stringify(normalized));
+}
+
+/**
+ * Restores a previously copied `record_overrides` snapshot onto a derived config
+ * object (mutating `targetCfg.options.record_overrides`). Passing `null` or an
+ * empty snapshot clears `record_overrides`.
+ * @param {Object} targetCfg
+ * @param {Object|null} snapshot
+ * @param {string} [attrKey]
+ * @returns {{ version: number, entries: Object }|null}
+ */
+export function restoreDerivedOverrides(targetCfg, snapshot, attrKey) {
+  if (!targetCfg || typeof targetCfg !== 'object') return null;
+  if (!targetCfg.options || typeof targetCfg.options !== 'object') targetCfg.options = {};
+  const normalized = normalizeDerivedOverrides(snapshot);
+  if (attrKey) {
+    for (const entry of Object.values(normalized.entries)) {
+      entry.attribute = String(attrKey);
+    }
+  }
+  if (Object.keys(normalized.entries).length === 0) {
+    delete targetCfg.options.record_overrides;
+    return null;
+  }
+  targetCfg.options.record_overrides = normalized;
+  return normalized;
+}
+
+/**
+ * @private Mirrors updated `record_overrides` onto both `st.columnAtts[colIdx]`
+ * and `st.relation.columns[colName]` so live state and persisted schema stay in sync.
+ */
+function syncOverridesToRelationColumn(st, colIdx, colName, block) {
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : (st.columnAtts && st.columnAtts[colIdx]);
+  const rawCol = st && st.relation && st.relation.columns && colName ? st.relation.columns[colName] : null;
+  const targets = [];
+  if (att && typeof att === 'object' && att.derived && typeof att.derived === 'object') targets.push(att.derived);
+  if (rawCol && typeof rawCol === 'object' && rawCol.derived && typeof rawCol.derived === 'object' && rawCol.derived !== (att && att.derived)) {
+    targets.push(rawCol.derived);
+  }
+  for (const d of targets) {
+    if (!d.options || typeof d.options !== 'object') d.options = {};
+    if (block && Object.keys(block.entries || {}).length > 0) {
+      d.options.record_overrides = JSON.parse(JSON.stringify(block));
+    } else {
+      delete d.options.record_overrides;
+    }
+  }
+}
+
+/**
+ * Sets a per-record calculated override keyed by stable record ID + attribute key.
+ * Rejects ID columns, non-derived columns (never implicitly converts a normal column),
+ * records without a stable ID, and empty formulas.
+ * @param {Object} st
+ * @param {number} colIdx
+ * @param {number} rowIdx
+ * @param {{ formula: string }} spec
+ * @returns {{ ok: boolean, code?: string, recordId?: string, attribute?: string, entry?: Object }}
+ */
+export function setDerivedRecordOverride(st, colIdx, rowIdx, spec) {
+  if (!st || !st.relation) return { ok: false, code: 'invalid_state' };
+  const colName = st.columnNames && st.columnNames[colIdx];
+  if (!colName) return { ok: false, code: 'invalid_column' };
+  const colType = st.columnTypes && st.columnTypes[colIdx];
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : (st.columnAtts && st.columnAtts[colIdx]);
+  if (colType === 'id' || (att && Array.isArray(att.attribute_kind) && att.attribute_kind.includes('id'))) {
+    return { ok: false, code: 'id_column' };
+  }
+  if (!isDerivedAtt(att)) {
+    return { ok: false, code: 'not_derived' };
+  }
+  const recordId = getStableRecordIdForRow(st, rowIdx);
+  if (!recordId) {
+    return { ok: false, code: 'missing_record_id' };
+  }
+  const formula = String((spec && spec.formula) || '').trim();
+  if (!formula || formula === '=') {
+    return { ok: false, code: 'empty' };
+  }
+  const cfg = getDerivedConfig(att);
+  const block = normalizeDerivedOverrides(cfg && cfg.options);
+  const entry = {
+    formula,
+    attribute: colName,
+    updatedAt: new Date().toISOString()
+  };
+  block.entries[recordId] = entry;
+  syncOverridesToRelationColumn(st, colIdx, colName, block);
+  clearDerivedCache(st);
+  return { ok: true, recordId, attribute: colName, entry };
+}
+
+/**
+ * Removes a per-record calculated override ("Voltar a herdar") by row index or
+ * explicit stable record ID, restoring inheritance of the column rule.
+ * @param {Object} st
+ * @param {number} colIdx
+ * @param {number|string} rowIdxOrRecordId
+ * @param {{ byRecordId?: boolean }} [opts]
+ * @returns {{ ok: boolean, removed: boolean, recordId: string|null, code?: string }}
+ */
+export function removeDerivedRecordOverride(st, colIdx, rowIdxOrRecordId, opts = {}) {
+  if (!st || !st.relation) return { ok: false, removed: false, recordId: null, code: 'invalid_state' };
+  const colName = st.columnNames && st.columnNames[colIdx];
+  const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : (st.columnAtts && st.columnAtts[colIdx]);
+  if (!colName || !isDerivedAtt(att)) return { ok: false, removed: false, recordId: null, code: 'not_derived' };
+  const recordId = opts.byRecordId
+    ? (rowIdxOrRecordId == null ? null : String(rowIdxOrRecordId).trim() || null)
+    : getStableRecordIdForRow(st, rowIdxOrRecordId);
+  if (!recordId) return { ok: false, removed: false, recordId: null, code: 'missing_record_id' };
+
+  const cfg = getDerivedConfig(att);
+  const block = normalizeDerivedOverrides(cfg && cfg.options);
+  const existed = Object.prototype.hasOwnProperty.call(block.entries, recordId);
+  if (existed) {
+    delete block.entries[recordId];
+    syncOverridesToRelationColumn(st, colIdx, colName, block);
+    clearDerivedCache(st);
+  }
+  return { ok: true, removed: existed, recordId };
+}
+
+/**
+ * Cleans up orphan per-record overrides whose record IDs no longer exist in
+ * `st.relation.items` (or clears all overrides when `opts.all === true`).
+ * @param {Object} st
+ * @param {number|null} [colIdx=null] - Specific column index, or null for all derived columns.
+ * @param {{ all?: boolean }} [opts]
+ * @returns {{ removedCount: number, removedByCol: Object<string, string[]> }}
+ */
+export function cleanupDerivedOverrides(st, colIdx = null, opts = {}) {
+  const removedByCol = {};
+  let removedCount = 0;
+  if (!st || !st.relation || !Array.isArray(st.columnNames)) {
+    return { removedCount: 0, removedByCol };
+  }
+  const liveIds = new Set();
+  if (!opts.all) {
+    const items = Array.isArray(st.relation.items) ? st.relation.items : [];
+    for (let i = 0; i < items.length; i++) {
+      const id = getStableRecordIdForRow(st, i);
+      if (id) liveIds.add(id);
+    }
+  }
+  const indices = Number.isInteger(colIdx) ? [colIdx] : st.columnNames.map((_, i) => i);
+  for (const ci of indices) {
+    const colName = st.columnNames[ci];
+    const att = _deps.getAtt ? _deps.getAtt(st, ci) : (st.columnAtts && st.columnAtts[ci]);
+    if (!colName || !isDerivedAtt(att)) continue;
+    const cfg = getDerivedConfig(att);
+    const block = normalizeDerivedOverrides(cfg && cfg.options);
+    const removedHere = [];
+    for (const recId of Object.keys(block.entries)) {
+      if (opts.all || !liveIds.has(recId)) {
+        delete block.entries[recId];
+        removedHere.push(recId);
+      }
+    }
+    if (removedHere.length > 0) {
+      syncOverridesToRelationColumn(st, ci, colName, block);
+      removedByCol[colName] = removedHere;
+      removedCount += removedHere.length;
+    }
+  }
+  if (removedCount > 0) clearDerivedCache(st);
+  return { removedCount, removedByCol };
 }
 
 /**
@@ -315,10 +605,25 @@ function computeDerivedResult(st, rowIdx, colIdx, att, cfg) {
   // same way in both the Table and Spreadsheet views.
   if (cfg.mode === 'spreadsheet') {
     if (_deps.evaluateSpreadsheet) {
-      const r = _deps.evaluateSpreadsheet(st, rowIdx, colIdx, cfg);
-      return { kind: 'derived', value: r.value, type: r.type || 'number', options: r.options || {}, error: r.error || null, readonly: true };
+      const colName = (st.columnNames && st.columnNames[colIdx]) || '';
+      const recordId = getStableRecordIdForRow(st, rowIdx);
+      const override = recordId ? getDerivedRecordOverride(cfg, recordId, colName) : null;
+      const evalCfg = override
+        ? { ...cfg, formula: override.formula, _isRecordOverride: true, _overrideRecordId: recordId }
+        : cfg;
+      const r = _deps.evaluateSpreadsheet(st, rowIdx, colIdx, evalCfg);
+      return {
+        kind: 'derived',
+        value: r.error ? null : r.value,
+        type: r.type || 'number',
+        options: r.options || {},
+        error: r.error || null,
+        readonly: true,
+        isOverride: !!override,
+        overrideRecordId: override ? recordId : null
+      };
     }
-    return { kind: 'derived', value: null, type: cfg.type || 'number', options: cfg.options || {}, error: 'spreadsheet engine unavailable', readonly: true };
+    return { kind: 'derived', value: null, type: cfg.type || 'number', options: cfg.options || {}, error: 'spreadsheet engine unavailable', readonly: true, isOverride: false, overrideRecordId: null };
   }
 
   let value = null;
@@ -415,12 +720,22 @@ export function resolveDerivedCell(st, rowIdx, colIdx) {
   const sig = dependencySignature(st, rowIdx, cfg);
   if (sig == null) return computeDerivedResult(st, rowIdx, colIdx, att, cfg);
 
+  const colName = (st.columnNames && st.columnNames[colIdx]) || '';
+  const recordId = getStableRecordIdForRow(st, rowIdx);
+  const override = recordId ? getDerivedRecordOverride(cfg, recordId, colName) : null;
+  const overrideSig = override ? ('|ov=' + override.formula) : '';
+  const ver = st._derivedVersion || 0;
+
   const cache = st._derivedCache || (st._derivedCache = new Map());
-  const key = colIdx + ':' + rowIdx + ':' + sig;
+  const key = ver + ':' + colIdx + ':' + rowIdx + ':' + sig + overrideSig;
   if (cache.has(key)) return cache.get(key);
   const result = computeDerivedResult(st, rowIdx, colIdx, att, cfg);
-  if (cache.size >= _CACHE_MAX) cache.clear();
-  cache.set(key, result);
+  // Never cache error results so broken references/cycles always surface freshly
+  // and never reuse a stale cached value.
+  if (!result.error) {
+    if (cache.size >= _CACHE_MAX) cache.clear();
+    cache.set(key, result);
+  }
   return result;
 }
 
@@ -461,8 +776,10 @@ export function previewDerivedCell(st, colIdx, cfg, rowIdx = 0) {
  * @param {Object} st - Relation state.
  */
 export function clearDerivedCache(st) {
-  if (st && st._derivedCache) st._derivedCache.clear();
-  if (st && st._ssParserCache) st._ssParserCache = null;
+  if (!st) return;
+  if (st._derivedCache) st._derivedCache.clear();
+  if (st._ssParserCache) st._ssParserCache = null;
+  st._derivedVersion = (st._derivedVersion || 0) + 1;
 }
 
 /**

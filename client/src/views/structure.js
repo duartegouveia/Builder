@@ -10,8 +10,20 @@ import { isMultiKind } from '../kinds/multi-kind.js';
 import { isVirtualRelation } from '../core/virtual-relations.js';
 import { wouldCreateIsACycle } from '../core/inheritance.js';
 import { checkRelationIntegrity } from '../data/integrity.js';
-import { isDerivedAtt, getDerivedConfig, canAuthorDerived, previewDerivedCell, validateDerivedConfig, clearDerivedCache } from '../core/derived.js';
-import { formatSpreadsheetFormulaError } from '../core/spreadsheet-engine.js';
+import {
+  isDerivedAtt,
+  getDerivedConfig,
+  canAuthorDerived,
+  previewDerivedCell,
+  validateDerivedConfig,
+  clearDerivedCache,
+  copyDerivedOverrides,
+  restoreDerivedOverrides,
+  listDerivedRecordOverrides,
+  normalizeDerivedOverrides,
+  getStableRecordIdForRow
+} from '../core/derived.js';
+import { formatSpreadsheetFormulaError, lowerSameRowReferencesToAttributeKeys } from '../core/spreadsheet-engine.js';
 import { getValueOptionsForColumn as getValueOptionsForColumnImpl, loadOptionsFromSource } from '../core/options.js';
 import { createInputForType } from '../ui/cell-editors.js';
 import { getDistributionNames, getDistributionParams, getDistributionRangeWarning } from '../core/demo.js';
@@ -4281,7 +4293,9 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
         atts: Array.isArray(rawDeps.atts) ? rawDeps.atts.slice() : [],
         relations: Array.isArray(rawDeps.relations) ? rawDeps.relations.slice() : []
       };
-      cfg.options = (cfg.options && typeof cfg.options === 'object') ? cfg.options : {};
+      cfg.options = (cfg.options && typeof cfg.options === 'object')
+        ? JSON.parse(JSON.stringify(cfg.options))
+        : {};
 
       const persist = () => {
         ensure();
@@ -4291,7 +4305,7 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
           fn: cfg.fn || '',
           formula: cfg.formula || '',
           type: cfg.type || 'string',
-          options: cfg.options || {},
+          options: JSON.parse(JSON.stringify(cfg.options || {})),
           use_ui_state: !!cfg.use_ui_state,
           cache: !!cfg.cache,
           dependencies: {
@@ -4353,7 +4367,7 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
         scopeWarn.textContent = t('relation.structure.dv_scope_warning');
         body.appendChild(scopeWarn);
         formulaTa = makeTextarea(t('relation.structure.dv_formula'), cfg.formula || '', t('relation.structure.dv_formula_hint'), (v) => {
-          cfg.formula = v;
+          cfg.formula = lowerSameRowReferencesToAttributeKeys(v, st, { anchorRow: 1 });
           persist();
           runPreview();
           validateInline();
@@ -4438,6 +4452,136 @@ export function buildDerivedSectionImpl(parentEditor, att, attIdx, pending, ensu
       // navigation can be exercised in DOM-level tests. The returned runPreview
       // is wired into the outer `runPreview` so formula/type edits refresh it.
       runPreview = buildDerivedPreviewRow(body, st, attIdx, cfg).runPreview;
+
+      // ---- Per-record overrides panel (spreadsheet mode) ----------------------
+      if (cfg.mode === 'spreadsheet') {
+        const colKey = (st && st.columnNames && st.columnNames[attIdx]) || '';
+        const ovWrap = document.createElement('div');
+        ovWrap.className = 'structure-dv-overrides';
+        ovWrap.dataset.testid = 'panel-structure-derived-overrides';
+
+        const renderOverridesPanel = () => {
+          ovWrap.innerHTML = '';
+          const entries = listDerivedRecordOverrides(cfg);
+          const header = document.createElement('div');
+          header.className = 'structure-dv-overrides-header';
+          const title = document.createElement('strong');
+          title.textContent = `${t('relation.structure.dv_overrides_title')} (${entries.length})`;
+          header.appendChild(title);
+
+          const actions = document.createElement('div');
+          actions.className = 'structure-dv-overrides-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.dataset.testid = 'button-structure-overrides-copy';
+          copyBtn.textContent = t('relation.structure.dv_overrides_copy');
+          copyBtn.disabled = entries.length === 0;
+          copyBtn.addEventListener('click', () => {
+            const snap = copyDerivedOverrides(cfg);
+            if (snap) {
+              st._copiedDerivedOverrides = snap;
+              showToast(t('relation.structure.dv_overrides_copied'), 'info');
+              renderOverridesPanel();
+            }
+          });
+          actions.appendChild(copyBtn);
+
+          const restoreBtn = document.createElement('button');
+          restoreBtn.type = 'button';
+          restoreBtn.dataset.testid = 'button-structure-overrides-restore';
+          restoreBtn.textContent = t('relation.structure.dv_overrides_restore');
+          restoreBtn.disabled = !st._copiedDerivedOverrides;
+          restoreBtn.addEventListener('click', () => {
+            if (!st._copiedDerivedOverrides) return;
+            restoreDerivedOverrides(cfg, st._copiedDerivedOverrides, colKey);
+            persist();
+            runPreview();
+            showToast(t('relation.structure.dv_overrides_restored'), 'success');
+            renderOverridesPanel();
+          });
+          actions.appendChild(restoreBtn);
+
+          const cleanOrphansBtn = document.createElement('button');
+          cleanOrphansBtn.type = 'button';
+          cleanOrphansBtn.dataset.testid = 'button-structure-overrides-cleanup';
+          cleanOrphansBtn.textContent = t('relation.structure.dv_overrides_cleanup');
+          cleanOrphansBtn.disabled = entries.length === 0;
+          cleanOrphansBtn.addEventListener('click', () => {
+            const liveIds = new Set();
+            const items = (st && st.relation && Array.isArray(st.relation.items)) ? st.relation.items : [];
+            for (let i = 0; i < items.length; i++) {
+              const id = getStableRecordIdForRow(st, i);
+              if (id) liveIds.add(id);
+            }
+            const block = normalizeDerivedOverrides(cfg.options);
+            let removed = 0;
+            for (const recId of Object.keys(block.entries)) {
+              if (!liveIds.has(recId)) {
+                delete block.entries[recId];
+                removed += 1;
+              }
+            }
+            restoreDerivedOverrides(cfg, block, colKey);
+            persist();
+            runPreview();
+            showToast(tf('relation.structure.dv_overrides_cleaned', { count: removed }), 'info');
+            renderOverridesPanel();
+          });
+          actions.appendChild(cleanOrphansBtn);
+
+          const clearAllBtn = document.createElement('button');
+          clearAllBtn.type = 'button';
+          clearAllBtn.dataset.testid = 'button-structure-overrides-clear-all';
+          clearAllBtn.textContent = t('relation.structure.dv_overrides_clear_all');
+          clearAllBtn.disabled = entries.length === 0;
+          clearAllBtn.addEventListener('click', () => {
+            const count = entries.length;
+            restoreDerivedOverrides(cfg, null, colKey);
+            persist();
+            runPreview();
+            showToast(tf('relation.structure.dv_overrides_cleaned', { count }), 'info');
+            renderOverridesPanel();
+          });
+          actions.appendChild(clearAllBtn);
+
+          header.appendChild(actions);
+          ovWrap.appendChild(header);
+
+          if (entries.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'structure-section-hint';
+            empty.textContent = t('relation.structure.dv_overrides_empty');
+            ovWrap.appendChild(empty);
+          } else {
+            entries.forEach((entry) => {
+              const rowEl = document.createElement('div');
+              rowEl.className = 'structure-dv-override-row';
+              rowEl.dataset.recordId = entry.recordId;
+              const info = document.createElement('span');
+              info.textContent = `#${entry.recordId}: ${entry.formula}`;
+              rowEl.appendChild(info);
+              const rmBtn = document.createElement('button');
+              rmBtn.type = 'button';
+              rmBtn.dataset.testid = `button-structure-override-inherit-${entry.recordId}`;
+              rmBtn.textContent = t('relation.structure.dv_overrides_inherit');
+              rmBtn.addEventListener('click', () => {
+                const block = normalizeDerivedOverrides(cfg.options);
+                delete block.entries[entry.recordId];
+                restoreDerivedOverrides(cfg, block, colKey);
+                persist();
+                runPreview();
+                renderOverridesPanel();
+              });
+              rowEl.appendChild(rmBtn);
+              ovWrap.appendChild(rowEl);
+            });
+          }
+        };
+
+        renderOverridesPanel();
+        body.appendChild(ovWrap);
+      }
 
       // Presentation type used to render the computed value.
       const presTypes = ['string', 'textarea', 'int', 'float', 'boolean', 'date', 'datetime', 'time', 'color', 'email', 'tel', 'url', 'html', 'select'];

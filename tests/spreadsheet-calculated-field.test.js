@@ -472,7 +472,9 @@ test('formula bar shows scope warning, rejects invalid edit, and commits valid e
   const scopeEl = st.container.querySelector('[data-testid="text-ss-formula-scope"]');
   const input = st.container.querySelector('[data-testid="input-ss-formula"]');
   assert.ok(!scopeEl.classList.contains('ss-hidden'), 'scope warning visible on formula column');
-  assert.equal(input.value, '=preco*quantidade');
+  // Formula bar displays current grid letters as representation while the model keeps attribute keys.
+  assert.equal(input.value, '=C1*D1');
+  assert.equal(st.relation.columns.subtotal.derived.formula, '=preco*quantidade');
 
   // Invalid formula in bar is rejected without mutating.
   input.value = '=nao_existe+1';
