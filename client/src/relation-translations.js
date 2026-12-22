@@ -1953,6 +1953,11 @@ window.RELATION_TRANSLATIONS = {
 
   "relation.template.enter_mode": { pt: "Entrar em Modo Modelo de Dados", en: "Enter Data Template Mode", es: "Entrar en Modo Modelo de Datos", fr: "Entrer en Mode Modèle de Données", it: "Entrare in Modalità Modello Dati", de: "Datenvorlage-Modus aktivieren" },
   "relation.template.exit_mode": { pt: "Sair do Modo Modelo de Dados", en: "Exit Data Template Mode", es: "Salir del Modo Modelo de Datos", fr: "Quitter le Mode Modèle de Données", it: "Uscire dalla Modalità Modello Dati", de: "Datenvorlage-Modus verlassen" },
+  "relation.nav.label_main": { pt: "Principal", en: "Main", es: "Principal", fr: "Principal", it: "Principale", de: "Hauptmenü" },
+  "relation.nav.label_schema": { pt: "Schema", en: "Schema", es: "Schema", fr: "Schéma", it: "Schema", de: "Schema" },
+  "relation.nav.label_cdm": { pt: "CDM", en: "CDM", es: "CDM", fr: "CDM", it: "CDM", de: "CDM" },
+  "relation.nav.label_epistemic": { pt: "Epistémico", en: "Epistemic", es: "Epistémico", fr: "Épistémique", it: "Epistemico", de: "Epistemisch" },
+  "relation.nav.label_superadmin": { pt: "Superadmin", en: "Superadmin", es: "Superadmin", fr: "Superadmin", it: "Superadmin", de: "Superadmin" },
   "relation.always_visible.schema_menu": { pt: "Menu Schema", en: "Schema Menu", es: "Menú Schema", fr: "Menu Schéma", it: "Menu Schema", de: "Schema-Menü" },
   "relation.cdm.menu_cdm": { pt: "Menu CDM", en: "CDM Menu", es: "Menú CDM", fr: "Menu CDM", it: "Menu CDM", de: "CDM-Menü" },
   "relation.epistemic.menu_epistemic": { pt: "Menu Epistémico", en: "Epistemic Menu", es: "Menú Epistémico", fr: "Menu Épistémique", it: "Menu Epistemico", de: "Epistemisches Menü" },

@@ -316,6 +316,18 @@ export async function renderSchemaNav(container, deps) {
 
   container.innerHTML = '';
 
+  var barLabel = document.createElement('span');
+  barLabel.className = 'nav-bar-label';
+  barLabel.setAttribute('data-i18n', 'relation.nav.label_schema');
+  barLabel.textContent = (typeof window !== 'undefined' && typeof window.t === 'function')
+    ? window.t('relation.nav.label_schema')
+    : 'Schema';
+  container.appendChild(barLabel);
+
+  var itemsWrap = document.createElement('div');
+  itemsWrap.className = 'nav-bar-items';
+  container.appendChild(itemsWrap);
+
   LEVEL1_ORDER.forEach(function(name) {
     var item = document.createElement('div');
     item.className = 'schema-nav-item';
@@ -376,7 +388,7 @@ export async function renderSchemaNav(container, deps) {
       });
     }
 
-    container.appendChild(item);
+    itemsWrap.appendChild(item);
   });
 
   _docClickHandler = function(e) {
