@@ -730,15 +730,19 @@ export function handleColumnMenuAction(colIdx, action, st = state) {
       showSortPanelDialog(st);
       return;
     case 'sort-asc':
-      setSortCriteria(st, [{ column: colIdx, direction: 'asc' }]);
-      logOperation(st, { op: 'sort', column: st.columnNames[colIdx], direction: 'asc', options: { caseInsensitive: true, accentInsensitive: true, punctuationInsensitive: true, parseNumbers: true } });
-      showToast(tf('relation.toast.sort_asc', {col: st.columnNames[colIdx]}), 'success');
+    case 'sort-desc': {
+      const direction = action === 'sort-asc' ? 'asc' : 'desc';
+      const nullsFirst = getSortCriteria(st).find(c => c.column === colIdx)?.options?.nullsFirst;
+      const criterion = { column: colIdx, direction };
+      if (nullsFirst !== undefined) criterion.options = { nullsFirst };
+      setSortCriteria(st, [criterion]);
+      logOperation(st, { op: 'sort', column: st.columnNames[colIdx], direction, options: {
+        caseInsensitive: true, accentInsensitive: true, punctuationInsensitive: true, parseNumbers: true,
+        ...criterion.options
+      } });
+      showToast(tf(direction === 'asc' ? 'relation.toast.sort_asc' : 'relation.toast.sort_desc', {col: st.columnNames[colIdx]}), 'success');
       break;
-    case 'sort-desc':
-      setSortCriteria(st, [{ column: colIdx, direction: 'desc' }]);
-      logOperation(st, { op: 'sort', column: st.columnNames[colIdx], direction: 'desc', options: { caseInsensitive: true, accentInsensitive: true, punctuationInsensitive: true, parseNumbers: true } });
-      showToast(tf('relation.toast.sort_desc', {col: st.columnNames[colIdx]}), 'success');
-      break;
+    }
     case 'sort-clear':
       setSortCriteria(st, getSortCriteria(st).filter(c => c.column !== colIdx));
       logOperation(st, { op: 'sort_clear', column: st.columnNames[colIdx] });

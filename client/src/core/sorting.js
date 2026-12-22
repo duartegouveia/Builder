@@ -78,6 +78,11 @@ function resolveSortCell(st, rowIdx, colIdx) {
   return { value: st.relation.items[rowIdx][colIdx], type: st.columnTypes[colIdx] };
 }
 
+function numberValue(value) {
+  if (value && typeof value === 'object' && 'value' in value) return value.value;
+  return typeof value === 'number' ? value : null;
+}
+
 /**
  * Applies multi-criteria sorting to the relation's filtered row indices.
  * Uses `getSortCriteria(st)` to retrieve the active sort criteria array. Each criterion
@@ -106,10 +111,15 @@ export function applySorting(st = state) {
       const cellA = resolveSortCell(st, a, criterion.column);
       const cellB = resolveSortCell(st, b, criterion.column);
 
-      let cmp = compareValues(cellA.value, cellB.value, cellA.type, criterion.options);
-      if (criterion.direction === 'desc') cmp = -cmp;
+      // Null placement is absolute, independent of the direction of present values.
+      const missingA = (cellA.type === 'number' ? numberValue(cellA.value) : cellA.value) == null;
+      const missingB = (cellB.type === 'number' ? numberValue(cellB.value) : cellB.value) == null;
+      if (missingA && missingB) continue;
+      if (missingA) return criterion.options?.nullsFirst ? -1 : 1;
+      if (missingB) return criterion.options?.nullsFirst ? 1 : -1;
 
-      if (cmp !== 0) return cmp;
+      const cmp = compareValues(cellA.value, cellB.value, cellA.type, criterion.options);
+      if (cmp !== 0) return criterion.direction === 'desc' ? -cmp : cmp;
     }
     return manualTieBreak(a, b);
   });
@@ -146,8 +156,8 @@ export function compareValues(a, b, type, options) {
     return a - b;
   }
   if (type === 'number') {
-    const va = (a && typeof a === 'object' && 'value' in a) ? a.value : (typeof a === 'number' ? a : null);
-    const vb = (b && typeof b === 'object' && 'value' in b) ? b.value : (typeof b === 'number' ? b : null);
+    const va = numberValue(a);
+    const vb = numberValue(b);
     if (va === null && vb === null) return 0;
     if (va === null) return nullsFirst ? -1 : 1;
     if (vb === null) return nullsFirst ? 1 : -1;
