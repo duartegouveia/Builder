@@ -1,1055 +1,2965 @@
 export var CDM_PS_I18N = {
   "proj_cds_task": {
-    "title": {
-      "en": "Proj CDS Task"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Task","pt":"Tarefa de Projeto CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tarefa de Projeto CDS."},
+    attrs: {
+      "Task": { display: {"en":"Task","pt":"Tarefa"}, desc: {"en":"","pt":"Informação de Tarefa no contexto de Tarefa de Projeto CDS."} },
+      "ParentTask": { display: {"en":"Parent Task","pt":"Tarefa Principal"}, desc: {"en":"","pt":"Informação de Tarefa Principal no contexto de Tarefa de Projeto CDS."} },
+      "WorkBreakdownStructureID": { display: {"en":"Work Breakdown Structure ID","pt":"ID da Estrutura Analítica do Projeto (WBS)"}, desc: {"en":"","pt":"Identificador de Estrutura Analítica do Projeto (WBS) em Tarefa de Projeto CDS."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Tarefa de Projeto CDS."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Tarefa de Projeto CDS."} }
+    }
   },
   "proj_project_control_cost_group": {
-    "title": {
-      "en": "Proj Project Control Cost Group"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Control Cost Group","pt":"Grupo de Custos de Controlo de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Custos de Controlo de Projeto."},
+    attrs: {
+      "MandatoryCostLine": { display: {"en":"Mandatory Cost Line","pt":"Linha de Custo Obrigatória"}, desc: {"en":"","pt":"Informação de Linha de Custo Obrigatória no contexto de Grupo de Custos de Controlo de Projeto."} },
+      "PercentageOfCompletion": { display: {"en":"Percentage Of Completion","pt":"Percentagem de Conclusão"}, desc: {"en":"","pt":"Informação de Percentagem de Conclusão no contexto de Grupo de Custos de Controlo de Projeto."} },
+      "CostTemplateId": { display: {"en":"Cost Template ID","pt":"ID do Modelo de Custo"}, desc: {"en":"","pt":"Identificador de Modelo de Custo em Grupo de Custos de Controlo de Projeto."} },
+      "CostLineId": { display: {"en":"Cost Line ID","pt":"ID da Linha de Custo"}, desc: {"en":"","pt":"Identificador de Linha de Custo em Grupo de Custos de Controlo de Projeto."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Grupo de Custos de Controlo de Projeto."} },
+      "CostToCompleteMethod": { display: {"en":"Cost To Complete Method","pt":"Método de Custo até à Conclusão"}, desc: {"en":"","pt":"Informação de Método de Custo até à Conclusão no contexto de Grupo de Custos de Controlo de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Grupo de Custos de Controlo de Projeto."} }
+    }
   },
   "proj_project_form_setup": {
-    "title": {
-      "en": "Proj Project Form Setup"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Form Setup","pt":"Configuração de Formulário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Configuração de Formulário de Projeto."},
+    attrs: {
+      "AssociatedPaymentAttachmentOnInvoice": { display: {"en":"Associated Payment Attachment On Invoice","pt":"Associado Pagamento Anexo em Fatura"}, desc: {"en":"","pt":"Informação de Associado Pagamento Anexo em Fatura no contexto de Configuração de Formulário de Projeto."} },
+      "Invoice": { display: {"en":"Invoice","pt":"Fatura"}, desc: {"en":"","pt":"Informação de Fatura no contexto de Configuração de Formulário de Projeto."} },
+      "PackingSlip": { display: {"en":"Packing Slip","pt":"Guia de Remessa"}, desc: {"en":"","pt":"Informação de Guia de Remessa no contexto de Configuração de Formulário de Projeto."} },
+      "ItemNumberInForms": { display: {"en":"Item Number IN Forms","pt":"Número de Artigo em Formulários"}, desc: {"en":"","pt":"Informação de Número de Artigo em Formulários no contexto de Configuração de Formulário de Projeto."} },
+      "Key": { display: {"en":"Key","pt":"Chave"}, desc: {"en":"","pt":"Informação de Chave no contexto de Configuração de Formulário de Projeto."} },
+      "PrintPackingSlipSpecificationsOnInvoice": { display: {"en":"Print Packing Slip Specifications On Invoice","pt":"Imprimir Guia de Remessa Especificações em Fatura"}, desc: {"en":"","pt":"Informação de Imprimir Guia de Remessa Especificações em Fatura no contexto de Configuração de Formulário de Projeto."} },
+      "PrePrintLevelInvoice": { display: {"en":"Pre Print Level Invoice","pt":"Fatura de Pré Imprimir Nível"}, desc: {"en":"","pt":"Informação de Fatura de Pré Imprimir Nível no contexto de Configuração de Formulário de Projeto."} },
+      "PrintEuroAmount": { display: {"en":"Print Euro Amount","pt":"Imprimir Montante de Euro"}, desc: {"en":"","pt":"Valor monetário correspondente a Imprimir Montante de Euro em Configuração de Formulário de Projeto."} },
+      "PrintTaxExemptNumberOnInvoice": { display: {"en":"Print Tax Exempt Number On Invoice","pt":"Imprimir Número de Isento de Imposto em Fatura"}, desc: {"en":"","pt":"Informação de Imprimir Número de Isento de Imposto em Fatura no contexto de Configuração de Formulário de Projeto."} },
+      "SpecifyIndexCalculation": { display: {"en":"Specify Index Calculation","pt":"Especificar Cálculo de Índice"}, desc: {"en":"","pt":"Informação de Especificar Cálculo de Índice no contexto de Configuração de Formulário de Projeto."} },
+      "SeparateTaxExemptBalanceInForms": { display: {"en":"Separate Tax Exempt Balance IN Forms","pt":"Separar Saldo de Isento de Imposto em Formulários"}, desc: {"en":"","pt":"Informação de Separar Saldo de Isento de Imposto em Formulários no contexto de Configuração de Formulário de Projeto."} },
+      "SalesTaxSpecification": { display: {"en":"Sales Tax Specification","pt":"Especificação de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Especificação de Imposto sobre Vendas no contexto de Configuração de Formulário de Projeto."} },
+      "TotalsFirstLastPage": { display: {"en":"Totals First Last Page","pt":"Totais Primeiro Último Página"}, desc: {"en":"","pt":"Informação de Totais Primeiro Último Página no contexto de Configuração de Formulário de Projeto."} }
+    }
   },
   "proj_cost_sales_price": {
-    "title": {
-      "en": "Proj Cost Sales Price"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Cost Sales Price","pt":"Preço de Venda de Custo de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Venda de Custo de Projeto."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Venda de Custo de Projeto."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Preço de Venda de Custo de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Venda de Custo de Projeto."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Preço de Venda de Custo de Projeto."} },
+      "SalesPriceModel": { display: {"en":"Sales Price Model","pt":"Modelo de Preço de Venda"}, desc: {"en":"","pt":"Informação de Modelo de Preço de Venda no contexto de Preço de Venda de Custo de Projeto."} },
+      "SalesPricing": { display: {"en":"Sales Pricing","pt":"Definição de Preços de Venda"}, desc: {"en":"","pt":"Informação de Definição de Preços de Venda no contexto de Preço de Venda de Custo de Projeto."} },
+      "ValidFor": { display: {"en":"Valid For","pt":"Válido para"}, desc: {"en":"","pt":"Informação de Válido para no contexto de Preço de Venda de Custo de Projeto."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Preço de Venda de Custo de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Venda de Custo de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Venda de Custo de Projeto."} },
+      "TransactionDate": { display: {"en":"Transaction Date","pt":"Data da Transação"}, desc: {"en":"","pt":"Data referente a Data da Transação em Preço de Venda de Custo de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Venda de Custo de Projeto."} }
+    }
   },
   "proj_project_journal_description": {
-    "title": {
-      "en": "Proj Project Journal Description"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Journal Description","pt":"Descrição de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Descrição de Diário de Projeto."},
+    attrs: {
+      "Identification": { display: {"en":"Identification","pt":"Identificação"}, desc: {"en":"","pt":"Informação de Identificação no contexto de Descrição de Diário de Projeto."} },
+      "SearchName": { display: {"en":"Search Name","pt":"Nome de Pesquisa"}, desc: {"en":"","pt":"Informação de Nome de Pesquisa no contexto de Descrição de Diário de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Descrição de Diário de Projeto."} }
+    }
   },
   "proj_grant_matching": {
-    "title": {
-      "en": "Proj Grant Matching"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant Matching","pt":"Correspondência de Subvenção de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Correspondência de Subvenção de Projeto."},
+    attrs: {
+      "Comments": { display: {"en":"Comments","pt":"Comentários"}, desc: {"en":"","pt":"Informação de Comentários no contexto de Correspondência de Subvenção de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Correspondência de Subvenção de Projeto."} },
+      "MatchingPercentage": { display: {"en":"Matching Percentage","pt":"Percentagem de Correspondência"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Correspondência em Correspondência de Subvenção de Projeto."} },
+      "MatchingType": { display: {"en":"Matching Type","pt":"Tipo de Correspondência"}, desc: {"en":"","pt":"Informação de Tipo de Correspondência no contexto de Correspondência de Subvenção de Projeto."} }
+    }
   },
   "trv_project_expense_policy_group": {
-    "title": {
-      "en": "Trv Project Expense Policy Group"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Trv Project Expense Policy Group","pt":"Grupo de Política de Despesas de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Política de Despesas de Projeto."},
+    attrs: {
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Grupo de Política de Despesas de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Grupo de Política de Despesas de Projeto."} }
+    }
   },
   "proj_grant_type": {
-    "title": {
-      "en": "Proj Grant Type"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant Type","pt":"Tipo de Subvenção de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tipo de Subvenção de Projeto."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Tipo de Subvenção de Projeto."} },
+      "FederalMandate": { display: {"en":"Federal Mandate","pt":"Mandato Federal"}, desc: {"en":"","pt":"Data referente a Mandato Federal em Tipo de Subvenção de Projeto."} },
+      "GrantManager": { display: {"en":"Grant Manager","pt":"Gestor de Subvenção"}, desc: {"en":"","pt":"Informação de Gestor de Subvenção no contexto de Tipo de Subvenção de Projeto."} },
+      "GrantType": { display: {"en":"Grant Type","pt":"Tipo de Subvenção"}, desc: {"en":"","pt":"Informação de Tipo de Subvenção no contexto de Tipo de Subvenção de Projeto."} },
+      "OrganizationNumber": { display: {"en":"Organization Number","pt":"Número da Organização"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Organização em Tipo de Subvenção de Projeto."} },
+      "StateMandate": { display: {"en":"State Mandate","pt":"Mandato Estadual"}, desc: {"en":"","pt":"Data referente a Mandato Estadual em Tipo de Subvenção de Projeto."} },
+      "SubGrantor": { display: {"en":"Sub Grantor","pt":"Subconcedente"}, desc: {"en":"","pt":"Informação de Subconcedente no contexto de Tipo de Subvenção de Projeto."} },
+      "WorkerContact": { display: {"en":"Worker Contact","pt":"Contacto do Trabalhador"}, desc: {"en":"","pt":"Informação de Contacto do Trabalhador no contexto de Tipo de Subvenção de Projeto."} },
+      "ManagerPersonnelNumber": { display: {"en":"Manager Personnel Number","pt":"Número de Pessoal do Gestor"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal do Gestor em Tipo de Subvenção de Projeto."} },
+      "ContactPersonnelNumber": { display: {"en":"Contact Personnel Number","pt":"Número de Pessoal do Contacto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal do Contacto em Tipo de Subvenção de Projeto."} }
+    }
   },
   "proj_category_group": {
-    "title": {
-      "en": "Proj Category Group"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Category Group","pt":"Grupo de Categorias de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Categorias de Projeto."},
+    attrs: {
+      "CategoryGroupId": { display: {"en":"Category Group ID","pt":"ID do Grupo de Categorias"}, desc: {"en":"","pt":"Identificador de Grupo de Categorias em Grupo de Categorias de Projeto."} },
+      "CategoryType": { display: {"en":"Category Type","pt":"Tipo de Categoria"}, desc: {"en":"","pt":"Informação de Tipo de Categoria no contexto de Grupo de Categorias de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Grupo de Categorias de Projeto."} }
+    }
   },
   "proj_cds_actuals_import": {
-    "title": {
-      "en": "Proj CDS Actuals Import"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Actuals Import","pt":"Importação de Valores Reais CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Importação de Valores Reais CDS."},
+    attrs: {
+      "AccountingDate": { display: {"en":"Accounting Date","pt":"Data Contabilística"}, desc: {"en":"","pt":"Data referente a Data Contabilística em Importação de Valores Reais CDS."} },
+      "ActualId": { display: {"en":"Actual ID","pt":"ID do Valor Real"}, desc: {"en":"","pt":"Identificador de Valor Real em Importação de Valores Reais CDS."} },
+      "ActualsImportId": { display: {"en":"Actuals Import ID","pt":"ID de Importação de Valores Reais"}, desc: {"en":"","pt":"Identificador de Importação de Valores Reais em Importação de Valores Reais CDS."} },
+      "AdjustmentStatus": { display: {"en":"Adjustment Status","pt":"Estado de Ajuste"}, desc: {"en":"","pt":"Informação de Estado de Ajuste no contexto de Importação de Valores Reais CDS."} },
+      "Amount": { display: {"en":"Amount","pt":"Montante"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante em Importação de Valores Reais CDS."} },
+      "AmountMST": { display: {"en":"Amount MST","pt":"Montante em Moeda Contabilística (MST)"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante em Moeda Contabilística (MST) em Importação de Valores Reais CDS."} },
+      "BillingStatusId": { display: {"en":"Billing Status ID","pt":"ID do Estado de Faturação"}, desc: {"en":"","pt":"Identificador de Estado de Faturação em Importação de Valores Reais CDS."} },
+      "BillingType": { display: {"en":"Billing Type","pt":"Tipo de Faturação"}, desc: {"en":"","pt":"Informação de Tipo de Faturação no contexto de Importação de Valores Reais CDS."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Importação de Valores Reais CDS."} },
+      "ContractLine": { display: {"en":"Contract Line","pt":"Linha de Contrato"}, desc: {"en":"","pt":"Informação de Linha de Contrato no contexto de Importação de Valores Reais CDS."} },
+      "ContractingUnit": { display: {"en":"Contracting Unit","pt":"Unidade Contratante"}, desc: {"en":"","pt":"Informação de Unidade Contratante no contexto de Importação de Valores Reais CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Importação de Valores Reais CDS."} },
+      "DocumentDate": { display: {"en":"Document Date","pt":"Data do Documento"}, desc: {"en":"","pt":"Data referente a Data do Documento em Importação de Valores Reais CDS."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Importação de Valores Reais CDS."} },
+      "ExchangeRateDate": { display: {"en":"Exchange Rate Date","pt":"Data da Taxa de Câmbio"}, desc: {"en":"","pt":"Data referente a Data da Taxa de Câmbio em Importação de Valores Reais CDS."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Importação de Valores Reais CDS."} },
+      "ExternalDescription": { display: {"en":"External Description","pt":"Descrição Externa"}, desc: {"en":"","pt":"Informação de Descrição Externa no contexto de Importação de Valores Reais CDS."} },
+      "ExternalReference": { display: {"en":"External Reference","pt":"Referência Externa"}, desc: {"en":"","pt":"Informação de Referência Externa no contexto de Importação de Valores Reais CDS."} },
+      "InvoiceId": { display: {"en":"Invoice ID","pt":"ID da Fatura"}, desc: {"en":"","pt":"Identificador de Fatura em Importação de Valores Reais CDS."} },
+      "IsJournalized": { display: {"en":"Is Journalized","pt":"Lançado em Diário"}, desc: {"en":"","pt":"Indica se a condição «Lançado em Diário» se aplica a Importação de Valores Reais CDS."} },
+      "OwningBusinessId": { display: {"en":"Owning Business ID","pt":"ID da Unidade de Negócio Proprietária"}, desc: {"en":"","pt":"Identificador de Unidade de Negócio Proprietária em Importação de Valores Reais CDS."} },
+      "OwningUser": { display: {"en":"Owning User","pt":"Utilizador Proprietário"}, desc: {"en":"","pt":"Informação de Utilizador Proprietário no contexto de Importação de Valores Reais CDS."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Importação de Valores Reais CDS."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Importação de Valores Reais CDS."} },
+      "Status": { display: {"en":"Status","pt":"Estado"}, desc: {"en":"","pt":"Informação de Estado no contexto de Importação de Valores Reais CDS."} },
+      "StatusReason": { display: {"en":"Status Reason","pt":"Motivo do Estado"}, desc: {"en":"","pt":"Informação de Motivo do Estado no contexto de Importação de Valores Reais CDS."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Importação de Valores Reais CDS."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Importação de Valores Reais CDS."} },
+      "TransactionClassification": { display: {"en":"Transaction Classification","pt":"Classificação da Transação"}, desc: {"en":"","pt":"Informação de Classificação da Transação no contexto de Importação de Valores Reais CDS."} },
+      "TransactionCategory": { display: {"en":"Transaction Category","pt":"Categoria da Transação"}, desc: {"en":"","pt":"Informação de Categoria da Transação no contexto de Importação de Valores Reais CDS."} },
+      "TransactionCurrencyId": { display: {"en":"Transaction Currency ID","pt":"ID da Moeda da Transação"}, desc: {"en":"","pt":"Identificador de Moeda da Transação em Importação de Valores Reais CDS."} },
+      "UnitOfMeasure": { display: {"en":"Unit Of Measure","pt":"Unidade de Medida"}, desc: {"en":"","pt":"Informação de Unidade de Medida no contexto de Importação de Valores Reais CDS."} },
+      "TransType": { display: {"en":"Trans Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Importação de Valores Reais CDS."} },
+      "UnitPrice": { display: {"en":"Unit Price","pt":"Preço Unitário"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço Unitário em Importação de Valores Reais CDS."} },
+      "UnitPriceMST": { display: {"en":"Unit Price MST","pt":"Preço Unitário em Moeda Contabilística (MST)"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço Unitário em Moeda Contabilística (MST) em Importação de Valores Reais CDS."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Importação de Valores Reais CDS."} },
+      "ResourceOperationUnitId": { display: {"en":"Resource Operation Unit ID","pt":"ID da Unidade Operacional do Recurso"}, desc: {"en":"","pt":"Identificador de Unidade Operacional do Recurso em Importação de Valores Reais CDS."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Importação de Valores Reais CDS."} },
+      "ProjectDataAreaId": { display: {"en":"Project Data Area ID","pt":"ID da Área de Dados do Projeto"}, desc: {"en":"","pt":"Identificador de Área de Dados do Projeto em Importação de Valores Reais CDS."} },
+      "IsDuplicate": { display: {"en":"Is Duplicate","pt":"É Duplicado"}, desc: {"en":"","pt":"Indica se a condição «Duplicado» se aplica a Importação de Valores Reais CDS."} }
+    }
   },
   "proj_project_wbs_draft": {
-    "title": {
-      "en": "Proj Project WBS Draft"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project WBS Draft","pt":"Rascunho de WBS de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Rascunho de WBS de Projeto."},
+    attrs: {
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Rascunho de WBS de Projeto."} },
+      "HierarchyId": { display: {"en":"Hierarchy ID","pt":"ID da Hierarquia"}, desc: {"en":"","pt":"Identificador de Hierarquia em Rascunho de WBS de Projeto."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Rascunho de WBS de Projeto."} },
+      "WBSId": { display: {"en":"WBS ID","pt":"ID de WBS"}, desc: {"en":"","pt":"Identificador de WBS em Rascunho de WBS de Projeto."} },
+      "Note": { display: {"en":"Note","pt":"Nota"}, desc: {"en":"","pt":"Informação de Nota no contexto de Rascunho de WBS de Projeto."} },
+      "Task": { display: {"en":"Task","pt":"Tarefa"}, desc: {"en":"","pt":"Informação de Tarefa no contexto de Rascunho de WBS de Projeto."} },
+      "Predecessors": { display: {"en":"Predecessors","pt":"Predecessores"}, desc: {"en":"","pt":"Informação de Predecessores no contexto de Rascunho de WBS de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Rascunho de WBS de Projeto."} },
+      "Effort": { display: {"en":"Effort","pt":"Esforço"}, desc: {"en":"","pt":"Informação de Esforço no contexto de Rascunho de WBS de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Rascunho de WBS de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Rascunho de WBS de Projeto."} },
+      "Duration": { display: {"en":"Duration","pt":"Duração"}, desc: {"en":"","pt":"Informação de Duração no contexto de Rascunho de WBS de Projeto."} },
+      "NumberOfResources": { display: {"en":"Number Of Resources","pt":"Número de Recursos"}, desc: {"en":"","pt":"Informação de Número de Recursos no contexto de Rascunho de WBS de Projeto."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de Rascunho de WBS de Projeto."} },
+      "IsTaskClosed": { display: {"en":"Is Task Closed","pt":"Tarefa Fechada"}, desc: {"en":"","pt":"Indica se a condição «Tarefa Fechada» se aplica a Rascunho de WBS de Projeto."} },
+      "IsTaskMandatory": { display: {"en":"Is Task Mandatory","pt":"Tarefa Obrigatória"}, desc: {"en":"","pt":"Indica se a condição «Tarefa Obrigatória» se aplica a Rascunho de WBS de Projeto."} },
+      "HierarchyTreeTableRefRecId": { display: {"en":"Hierarchy Tree Table Ref Rec ID","pt":"ID de Registo da Tabela de Árvore de Hierarquia"}, desc: {"en":"","pt":"Identificador interno de registo de ID de Registo da Tabela de Árvore de Hierarquia em Rascunho de WBS de Projeto."} },
+      "TaskSiblingNumber": { display: {"en":"Task Sibling Number","pt":"Número de Ordem da Tarefa Irmã"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Ordem da Tarefa Irmã em Rascunho de WBS de Projeto."} },
+      "ParentTaskId": { display: {"en":"Parent Task ID","pt":"ID da Tarefa Principal"}, desc: {"en":"","pt":"Identificador de Tarefa Principal em Rascunho de WBS de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Rascunho de WBS de Projeto."} },
+      "TaskPriority": { display: {"en":"Task Priority","pt":"Prioridade da Tarefa"}, desc: {"en":"","pt":"Informação de Prioridade da Tarefa no contexto de Rascunho de WBS de Projeto."} },
+      "ActivityTaskTimeType": { display: {"en":"Activity Task Time Type","pt":"Tipo de Tempo da Tarefa de Atividade"}, desc: {"en":"","pt":"Informação de Tipo de Tempo da Tarefa de Atividade no contexto de Rascunho de WBS de Projeto."} },
+      "IsCategoryMandatory": { display: {"en":"Is Category Mandatory","pt":"Categoria Obrigatória"}, desc: {"en":"","pt":"Indica se a condição «Categoria Obrigatória» se aplica a Rascunho de WBS de Projeto."} },
+      "CalendarId": { display: {"en":"Calendar ID","pt":"ID do Calendário"}, desc: {"en":"","pt":"Identificador de Calendário em Rascunho de WBS de Projeto."} },
+      "MSPID": { display: {"en":"MSPID","pt":"ID do Microsoft Project (MSPID)"}, desc: {"en":"","pt":"Identificador de Microsoft Project (MSPID) em Rascunho de WBS de Projeto."} },
+      "EndNode": { display: {"en":"End Node","pt":"Nó Final"}, desc: {"en":"","pt":"Informação de Nó Final no contexto de Rascunho de WBS de Projeto."} },
+      "HierarchyLevel": { display: {"en":"Hierarchy Level","pt":"Nível de Hierarquia"}, desc: {"en":"","pt":"Informação de Nível de Hierarquia no contexto de Rascunho de WBS de Projeto."} },
+      "CalendarStandardWorkDayHours": { display: {"en":"Calendar Standard Work Day Hours","pt":"Horas Padrão do Dia Útil no Calendário"}, desc: {"en":"","pt":"Informação de Horas Padrão do Dia Útil no Calendário no contexto de Rascunho de WBS de Projeto."} },
+      "TaskEffortAtComplete": { display: {"en":"Task Effort At Complete","pt":"Esforço da Tarefa na Conclusão"}, desc: {"en":"","pt":"Informação de Esforço da Tarefa na Conclusão no contexto de Rascunho de WBS de Projeto."} },
+      "TaskCostAtComplete": { display: {"en":"Task Cost At Complete","pt":"Custo da Tarefa na Conclusão"}, desc: {"en":"","pt":"Informação de Custo da Tarefa na Conclusão no contexto de Rascunho de WBS de Projeto."} }
+    }
   },
   "tax_proj_table_trans_tax_information": {
-    "title": {
-      "en": "Tax Proj Table Trans Tax Information"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Tax Proj Table Trans Tax Information","pt":"Informação Fiscal de Transações de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Informação Fiscal de Transações de Projeto."},
+    attrs: {
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Informação Fiscal de Transações de Projeto."} },
+      "BankLocation": { display: {"en":"Bank Location","pt":"Localização de Banco"}, desc: {"en":"","pt":"Informação de Localização de Banco no contexto de Informação Fiscal de Transações de Projeto."} },
+      "BankTaxInformation": { display: {"en":"Bank Tax Information","pt":"Informação Fiscal de Banco"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Banco no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CompanyLocation": { display: {"en":"Company Location","pt":"Localização de Empresa"}, desc: {"en":"","pt":"Informação de Localização de Empresa no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CompanyTaxInformation": { display: {"en":"Company Tax Information","pt":"Informação Fiscal de Empresa"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Empresa no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CSTSchedule": { display: {"en":"CST Schedule","pt":"Calendário de CST"}, desc: {"en":"","pt":"Informação de Calendário de CST no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CustomerLocation": { display: {"en":"Customer Location","pt":"Localização de Cliente"}, desc: {"en":"","pt":"Informação de Localização de Cliente no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CustomerTaxInformation": { display: {"en":"Customer Tax Information","pt":"Informação Fiscal de Cliente"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Cliente no contexto de Informação Fiscal de Transações de Projeto."} },
+      "CustomsIECRegistrationNumber": { display: {"en":"Customs IEC Registration Number","pt":"Número de Registo de Aduaneiro IEC"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Aduaneiro IEC em Informação Fiscal de Transações de Projeto."} },
+      "CustomsTariffCode": { display: {"en":"Customs Tariff Code","pt":"Código de Aduaneiro Pauta"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Aduaneiro Pauta em Informação Fiscal de Transações de Projeto."} },
+      "CustomsTariffDirection": { display: {"en":"Customs Tariff Direction","pt":"Direção de Aduaneiro Pauta"}, desc: {"en":"","pt":"Informação de Direção de Aduaneiro Pauta no contexto de Informação Fiscal de Transações de Projeto."} },
+      "Direction": { display: {"en":"Direction","pt":"Direção"}, desc: {"en":"","pt":"Informação de Direção no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseCENVATCreditAvailed": { display: {"en":"Excise CENVAT Credit Availed","pt":"Imposto Especial de Consumo CENVAT Crédito Utilizado"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo CENVAT Crédito Utilizado no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseConsignment": { display: {"en":"Excise Consignment","pt":"Consignação Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Consignação Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseDirectSettlement": { display: {"en":"Excise Direct Settlement","pt":"Liquidação de Imposto Especial de Consumo Direto"}, desc: {"en":"","pt":"Informação de Liquidação de Imposto Especial de Consumo Direto no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseDisposalType": { display: {"en":"Excise Disposal Type","pt":"Tipo de Imposto Especial de Consumo Alienação"}, desc: {"en":"","pt":"Informação de Tipo de Imposto Especial de Consumo Alienação no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseDSA": { display: {"en":"Excise DSA","pt":"DSA Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de DSA Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseECCRegistrationNumber": { display: {"en":"Excise ECC Registration Number","pt":"Número de Registo de Imposto Especial de Consumo ECC"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Imposto Especial de Consumo ECC em Informação Fiscal de Transações de Projeto."} },
+      "ExciseIsScrap": { display: {"en":"Excise Is Scrap","pt":"Imposto Especial de Consumo (Sucata)"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo (Sucata) no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseRecordType": { display: {"en":"Excise Record Type","pt":"Tipo de Registo de Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Tipo de Registo de Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseTariffCodes": { display: {"en":"Excise Tariff Codes","pt":"Imposto Especial de Consumo Pauta Códigos"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo Pauta Códigos no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ExciseType": { display: {"en":"Excise Type","pt":"Tipo de Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Tipo de Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Projeto."} },
+      "Exempt": { display: {"en":"Exempt","pt":"Isento"}, desc: {"en":"","pt":"Informação de Isento no contexto de Informação Fiscal de Transações de Projeto."} },
+      "GSTINRegistrationNumber": { display: {"en":"GSTIN Registration Number","pt":"Número de Registo de GSTIN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de GSTIN em Informação Fiscal de Transações de Projeto."} },
+      "HSNCode": { display: {"en":"HSN Code","pt":"Código de HSN"}, desc: {"en":"","pt":"Código ou número correspondente a Código de HSN em Informação Fiscal de Transações de Projeto."} },
+      "InclTax": { display: {"en":"Incl Tax","pt":"Inclui Imposto"}, desc: {"en":"","pt":"Informação de Inclui Imposto no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ITCCategory": { display: {"en":"ITC Category","pt":"Categoria de ITC"}, desc: {"en":"","pt":"Informação de Categoria de ITC no contexto de Informação Fiscal de Transações de Projeto."} },
+      "NonBusinessUsagePercentage": { display: {"en":"Non Business Usage Percentage","pt":"Percentagem de Não Negócio Utilização"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Não Negócio Utilização em Informação Fiscal de Transações de Projeto."} },
+      "SalesTaxFormTypes": { display: {"en":"Sales Tax Form Types","pt":"Imposto sobre Vendas Formulário Tipos"}, desc: {"en":"","pt":"Informação de Imposto sobre Vendas Formulário Tipos no contexto de Informação Fiscal de Transações de Projeto."} },
+      "SalesTaxRegistrationNumber": { display: {"en":"Sales Tax Registration Number","pt":"Número de Registo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Imposto sobre Vendas em Informação Fiscal de Transações de Projeto."} },
+      "ServiceAccountingCode": { display: {"en":"Service Accounting Code","pt":"Código de Serviço Contabilístico"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Serviço Contabilístico em Informação Fiscal de Transações de Projeto."} },
+      "ServiceCategory": { display: {"en":"Service Category","pt":"Categoria de Serviço"}, desc: {"en":"","pt":"Informação de Categoria de Serviço no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ServiceCode": { display: {"en":"Service Code","pt":"Código de Serviço"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Serviço em Informação Fiscal de Transações de Projeto."} },
+      "ServiceTaxConsignmentNoteNum": { display: {"en":"Service Tax Consignment Note Num","pt":"Número de Serviço Imposto Consignação Nota"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Serviço Imposto Consignação Nota em Informação Fiscal de Transações de Projeto."} },
+      "ServiceTaxGTAServiceCategory": { display: {"en":"Service Tax GTA Service Category","pt":"Categoria de Serviço Imposto GTA Serviço"}, desc: {"en":"","pt":"Informação de Categoria de Serviço Imposto GTA Serviço no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ServiceTaxIsRecoverable": { display: {"en":"Service Tax Is Recoverable","pt":"Imposto de Serviço (Recuperável)"}, desc: {"en":"","pt":"Informação de Imposto de Serviço (Recuperável) no contexto de Informação Fiscal de Transações de Projeto."} },
+      "ServiceTaxRegistrationNumber": { display: {"en":"Service Tax Registration Number","pt":"Número de Registo de Serviço Imposto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Serviço Imposto em Informação Fiscal de Transações de Projeto."} },
+      "TANRegistrationNumber": { display: {"en":"TAN Registration Number","pt":"Número de Registo de TAN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de TAN em Informação Fiscal de Transações de Projeto."} },
+      "TaxID": { display: {"en":"Tax ID","pt":"ID Fiscal"}, desc: {"en":"","pt":"Identificador de ID Fiscal em Informação Fiscal de Transações de Projeto."} },
+      "TaxInventVATItemId": { display: {"en":"Tax Invent VAT Item ID","pt":"ID de Imposto Inventário IVA Artigo"}, desc: {"en":"","pt":"Identificador de Imposto Inventário IVA Artigo em Informação Fiscal de Transações de Projeto."} },
+      "TaxWithholdAcknowledgementNumber": { display: {"en":"Tax Withhold Acknowledgement Number","pt":"Número de Confirmação de Retenção de Imposto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Confirmação de Retenção de Imposto em Informação Fiscal de Transações de Projeto."} },
+      "TaxWithholdCountryRegionToRemittance": { display: {"en":"Tax Withhold Country Region To Remittance","pt":"País/Região de Retenção de Imposto para Remessa"}, desc: {"en":"","pt":"Informação de País/Região de Retenção de Imposto para Remessa no contexto de Informação Fiscal de Transações de Projeto."} },
+      "TaxWithholdNatureOfAssessee": { display: {"en":"Tax Withhold Nature Of Assessee","pt":"Natureza Retenção de Imposto de Contribuinte"}, desc: {"en":"","pt":"Informação de Natureza Retenção de Imposto de Contribuinte no contexto de Informação Fiscal de Transações de Projeto."} },
+      "TaxWithholdNatureOfRemittance": { display: {"en":"Tax Withhold Nature Of Remittance","pt":"Natureza Retenção de Imposto de Remessa"}, desc: {"en":"","pt":"Informação de Natureza Retenção de Imposto de Remessa no contexto de Informação Fiscal de Transações de Projeto."} },
+      "TaxWithholdSoftwareDeclReceived": { display: {"en":"Tax Withhold Software Decl Received","pt":"Retenção de Imposto Software Declaração Recebido"}, desc: {"en":"","pt":"Informação de Retenção de Imposto Software Declaração Recebido no contexto de Informação Fiscal de Transações de Projeto."} },
+      "Type": { display: {"en":"Type","pt":"Tipo"}, desc: {"en":"","pt":"Informação de Tipo no contexto de Informação Fiscal de Transações de Projeto."} },
+      "VATCommodityCode": { display: {"en":"VAT Commodity Code","pt":"Código de IVA Mercadoria"}, desc: {"en":"","pt":"Código ou número correspondente a Código de IVA Mercadoria em Informação Fiscal de Transações de Projeto."} },
+      "VATGoodsType": { display: {"en":"VAT Goods Type","pt":"Tipo de IVA Mercadorias"}, desc: {"en":"","pt":"Informação de Tipo de IVA Mercadorias no contexto de Informação Fiscal de Transações de Projeto."} },
+      "VATNonRecoverablePercent": { display: {"en":"VAT Non Recoverable Percent","pt":"Percentagem de IVA Não Recuperável"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de IVA Não Recuperável em Informação Fiscal de Transações de Projeto."} },
+      "VATSchedule": { display: {"en":"VAT Schedule","pt":"Calendário de IVA"}, desc: {"en":"","pt":"Informação de Calendário de IVA no contexto de Informação Fiscal de Transações de Projeto."} },
+      "VATTINRegistrationNumber": { display: {"en":"VATTIN Registration Number","pt":"Número de Registo de VATTIN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de VATTIN em Informação Fiscal de Transações de Projeto."} },
+      "VendorLocation": { display: {"en":"Vendor Location","pt":"Localização de Fornecedor"}, desc: {"en":"","pt":"Informação de Localização de Fornecedor no contexto de Informação Fiscal de Transações de Projeto."} },
+      "VendorTaxInformation": { display: {"en":"Vendor Tax Information","pt":"Informação Fiscal de Fornecedor"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Fornecedor no contexto de Informação Fiscal de Transações de Projeto."} }
+    }
   },
   "project": {
-    "title": {
-      "en": "Project"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project","pt":"Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Projeto."},
+    attrs: {
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Projeto."} },
+      "AlternateProject": { display: {"en":"Alternate Project","pt":"Projeto de Alternativo"}, desc: {"en":"","pt":"Informação de Projeto de Alternativo no contexto de Projeto."} },
+      "FixedAssetNumber": { display: {"en":"Fixed Asset Number","pt":"Número de Ativo de Fixo"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Ativo de Fixo em Projeto."} },
+      "BankDocumentType": { display: {"en":"Bank Document Type","pt":"Tipo de Banco Documento"}, desc: {"en":"","pt":"Informação de Tipo de Banco Documento no contexto de Projeto."} },
+      "CertifiedPayroll": { display: {"en":"Certified Payroll","pt":"Processamento Salarial Certificado"}, desc: {"en":"","pt":"Informação de Processamento Salarial Certificado no contexto de Projeto."} },
+      "CanVerifyCostAgainstRemainingForecast": { display: {"en":"Can Verify Cost Against Remaining Forecast","pt":"Custo de Pode Verificar contra Previsão de Restante"}, desc: {"en":"","pt":"Informação de Custo de Pode Verificar contra Previsão de Restante no contexto de Projeto."} },
+      "TaskCompletelyScheduled": { display: {"en":"Task Completely Scheduled","pt":"Tarefa Completamente Agendado"}, desc: {"en":"","pt":"Informação de Tarefa Completamente Agendado no contexto de Projeto."} },
+      "ZakatContractAmendment": { display: {"en":"Zakat Contract Amendment","pt":"Zakat Contrato Adenda"}, desc: {"en":"","pt":"Informação de Zakat Contrato Adenda no contexto de Projeto."} },
+      "ZakatContractDate": { display: {"en":"Zakat Contract Date","pt":"Data de Contrato de Zakat"}, desc: {"en":"","pt":"Data referente a Data de Contrato de Zakat em Projeto."} },
+      "ZakatContractPeriod": { display: {"en":"Zakat Contract Period","pt":"Período de Contrato de Zakat"}, desc: {"en":"","pt":"Informação de Período de Contrato de Zakat no contexto de Projeto."} },
+      "ZakatProjectValue": { display: {"en":"Zakat Project Value","pt":"Valor de Projeto de Zakat"}, desc: {"en":"","pt":"Informação de Valor de Projeto de Zakat no contexto de Projeto."} },
+      "DateOfCreation": { display: {"en":"Date Of Creation","pt":"Data de Criação"}, desc: {"en":"","pt":"Informação de Data de Criação no contexto de Projeto."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Projeto."} },
+      "Dimension": { display: {"en":"Dimension","pt":"Dimensão"}, desc: {"en":"","pt":"Informação de Dimensão no contexto de Projeto."} },
+      "Location": { display: {"en":"Location","pt":"Localização"}, desc: {"en":"","pt":"Informação de Localização no contexto de Projeto."} },
+      "DeliveryName": { display: {"en":"Delivery Name","pt":"Nome de Entrega"}, desc: {"en":"","pt":"Informação de Nome de Entrega no contexto de Projeto."} },
+      "Email": { display: {"en":"Email","pt":"Email"}, desc: {"en":"","pt":"Informação de Email no contexto de Projeto."} },
+      "ActualEndDate": { display: {"en":"Actual End Date","pt":"Data de Fim de Real"}, desc: {"en":"","pt":"Data referente a Data de Fim de Real em Projeto."} },
+      "ExtensionDate": { display: {"en":"Extension Date","pt":"Data de Extensão"}, desc: {"en":"","pt":"Data referente a Data de Extensão em Projeto."} },
+      "SubprojectIDFormat": { display: {"en":"Subproject ID Format","pt":"Formato de ID de Subprojeto"}, desc: {"en":"","pt":"Informação de Formato de ID de Subprojeto no contexto de Projeto."} },
+      "Header": { display: {"en":"Header","pt":"Cabeçalho"}, desc: {"en":"","pt":"Informação de Cabeçalho no contexto de Projeto."} },
+      "JobIdentification": { display: {"en":"Job Identification","pt":"Identificação de Cargo"}, desc: {"en":"","pt":"Informação de Identificação de Cargo no contexto de Projeto."} },
+      "JobPayType": { display: {"en":"Job Pay Type","pt":"Tipo de Cargo Pagamento"}, desc: {"en":"","pt":"Informação de Tipo de Cargo Pagamento no contexto de Projeto."} },
+      "MinimumTimeIncrement": { display: {"en":"Minimum Time Increment","pt":"Mínimo Tempo Incremento"}, desc: {"en":"","pt":"Informação de Mínimo Tempo Incremento no contexto de Projeto."} },
+      "ProjectName": { display: {"en":"Project Name","pt":"Nome de Projeto"}, desc: {"en":"","pt":"Informação de Nome de Projeto no contexto de Projeto."} },
+      "ParentProject": { display: {"en":"Parent Project","pt":"Projeto de Principal"}, desc: {"en":"","pt":"Informação de Projeto de Principal no contexto de Projeto."} },
+      "TransactionTypesControlled": { display: {"en":"Transaction Types Controlled","pt":"Transação Tipos Controlado"}, desc: {"en":"","pt":"Informação de Transação Tipos Controlado no contexto de Projeto."} },
+      "BudgetControlInterval": { display: {"en":"Budget Control Interval","pt":"Intervalo de Orçamento Controlo"}, desc: {"en":"","pt":"Informação de Intervalo de Orçamento Controlo no contexto de Projeto."} },
+      "ProjectBudgetManagement": { display: {"en":"Project Budget Management","pt":"Projeto Orçamento Gestão"}, desc: {"en":"","pt":"Informação de Projeto Orçamento Gestão no contexto de Projeto."} },
+      "BudgetOverrunDefault": { display: {"en":"Budget Overrun Default","pt":"Orçamento Excesso Padrão"}, desc: {"en":"","pt":"Informação de Orçamento Excesso Padrão no contexto de Projeto."} },
+      "AllowNegativeBudgetsToBeCarriedForward": { display: {"en":"Allow Negative Budgets To Be Carried Forward","pt":"Permitir Negativo Orçamentos para Ser Transportado Encaminhamento"}, desc: {"en":"","pt":"Informação de Permitir Negativo Orçamentos para Ser Transportado Encaminhamento no contexto de Projeto."} },
+      "CanCarryForwardRemainingBudgets": { display: {"en":"Can Carry Forward Remaining Budgets","pt":"Pode Transporte Encaminhamento Restante Orçamentos"}, desc: {"en":"","pt":"Informação de Pode Transporte Encaminhamento Restante Orçamentos no contexto de Projeto."} },
+      "ProjectedEndDate": { display: {"en":"Projected End Date","pt":"Data de Fim de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Fim de Projetado em Projeto."} },
+      "ProjectedStartDate": { display: {"en":"Projected Start Date","pt":"Data de Início de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Início de Projetado em Projeto."} },
+      "ProjectGroup": { display: {"en":"Project Group","pt":"Grupo de Projetos"}, desc: {"en":"","pt":"Informação de Grupo de Projetos no contexto de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Projeto."} },
+      "LedgerPostingSortPriority": { display: {"en":"Ledger Posting Sort Priority","pt":"Prioridade de Razão Lançamento Ordenação"}, desc: {"en":"","pt":"Informação de Prioridade de Razão Lançamento Ordenação no contexto de Projeto."} },
+      "SearchPriority": { display: {"en":"Search Priority","pt":"Prioridade de Pesquisa"}, desc: {"en":"","pt":"Informação de Prioridade de Pesquisa no contexto de Projeto."} },
+      "SalesPriceGroup": { display: {"en":"Sales Price Group","pt":"Grupo de Preço de Venda"}, desc: {"en":"","pt":"Informação de Grupo de Preço de Venda no contexto de Projeto."} },
+      "InvoiceCost": { display: {"en":"Invoice Cost","pt":"Custo de Fatura"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Fatura em Projeto."} },
+      "ActiveRevision": { display: {"en":"Active Revision","pt":"Revisão Ativo"}, desc: {"en":"","pt":"Informação de Revisão Ativo no contexto de Projeto."} },
+      "ExternalRevision": { display: {"en":"External Revision","pt":"Revisão Externo"}, desc: {"en":"","pt":"Informação de Revisão Externo no contexto de Projeto."} },
+      "InvoicingMethod": { display: {"en":"Invoicing Method","pt":"Método de Faturação"}, desc: {"en":"","pt":"Informação de Método de Faturação no contexto de Projeto."} },
+      "Status": { display: {"en":"Status","pt":"Estado"}, desc: {"en":"","pt":"Informação de Estado no contexto de Projeto."} },
+      "ScheduleStatus": { display: {"en":"Schedule Status","pt":"Estado de Calendário"}, desc: {"en":"","pt":"Informação de Estado de Calendário no contexto de Projeto."} },
+      "Calendar": { display: {"en":"Calendar","pt":"Calendário"}, desc: {"en":"","pt":"Informação de Calendário no contexto de Projeto."} },
+      "DurationInDays": { display: {"en":"Duration IN Days","pt":"Duração em Dias"}, desc: {"en":"","pt":"Informação de Duração em Dias no contexto de Projeto."} },
+      "TotalEffortInHours": { display: {"en":"Total Effort IN Hours","pt":"Esforço de Total em Horas"}, desc: {"en":"","pt":"Informação de Esforço de Total em Horas no contexto de Projeto."} },
+      "EndDate1": { display: {"en":"End Date 1","pt":"Data de Fim 1"}, desc: {"en":"","pt":"Informação de Data de Fim 1 no contexto de Projeto."} },
+      "StartTime": { display: {"en":"Start Time","pt":"Iniciar Tempo"}, desc: {"en":"","pt":"Informação de Iniciar Tempo no contexto de Projeto."} },
+      "PSASchedIgnoreCalendar": { display: {"en":"PSA Sched Ignore Calendar","pt":"Calendário de PSA Calendário Ignorar"}, desc: {"en":"","pt":"Informação de Calendário de PSA Calendário Ignorar no contexto de Projeto."} },
+      "Scheduled": { display: {"en":"Scheduled","pt":"Agendado"}, desc: {"en":"","pt":"Informação de Agendado no contexto de Projeto."} },
+      "StartDate1": { display: {"en":"Start Date 1","pt":"Data de Início 1"}, desc: {"en":"","pt":"Informação de Data de Início 1 no contexto de Projeto."} },
+      "EndTime": { display: {"en":"End Time","pt":"Tempo de Fim"}, desc: {"en":"","pt":"Informação de Tempo de Fim no contexto de Projeto."} },
+      "DurationDeterminesEndDate": { display: {"en":"Duration Determines End Date","pt":"Data de Fim de Duração Determina"}, desc: {"en":"","pt":"Data referente a Data de Fim de Duração Determina em Projeto."} },
+      "IsActivityRequiredForExpenseForecast": { display: {"en":"Is Activity Required For Expense Forecast","pt":"É Obrigatório Atividade para Previsão de Despesa"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Despesa» se aplica a Projeto."} },
+      "IsActivityRequiredForExpenseTransaction": { display: {"en":"Is Activity Required For Expense Transaction","pt":"É Obrigatório Atividade para Transação Despesa"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Despesa» se aplica a Projeto."} },
+      "IsActivityRequiredForHourForecast": { display: {"en":"Is Activity Required For Hour Forecast","pt":"É Obrigatório Atividade para Previsão de Hora"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Hora» se aplica a Projeto."} },
+      "IsActivityRequiredForHourTransaction": { display: {"en":"Is Activity Required For Hour Transaction","pt":"É Obrigatório Atividade para Transação Hora"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Hora» se aplica a Projeto."} },
+      "IsActivityRequiredForItemForecast": { display: {"en":"Is Activity Required For Item Forecast","pt":"É Obrigatório Atividade para Previsão de Artigo"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Artigo» se aplica a Projeto."} },
+      "IsActivityRequiredForItemTransaction": { display: {"en":"Is Activity Required For Item Transaction","pt":"É Obrigatório Atividade para Transação Artigo"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Artigo» se aplica a Projeto."} },
+      "ActualStartDate": { display: {"en":"Actual Start Date","pt":"Data de Início de Real"}, desc: {"en":"","pt":"Data referente a Data de Início de Real em Projeto."} },
+      "ProjectStage": { display: {"en":"Project Stage","pt":"Fase de Projeto"}, desc: {"en":"","pt":"Informação de Fase de Projeto no contexto de Projeto."} },
+      "ZakatSubject": { display: {"en":"Zakat Subject","pt":"Assunto Zakat"}, desc: {"en":"","pt":"Informação de Assunto Zakat no contexto de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Projeto."} },
+      "ProjectTemplate": { display: {"en":"Project Template","pt":"Modelo de Projeto"}, desc: {"en":"","pt":"Informação de Modelo de Projeto no contexto de Projeto."} },
+      "PostingLevel": { display: {"en":"Posting Level","pt":"Nível de Lançamento"}, desc: {"en":"","pt":"Informação de Nível de Lançamento no contexto de Projeto."} },
+      "ProjectType": { display: {"en":"Project Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Projeto."} },
+      "CanUseAlternateProjectBudget": { display: {"en":"Can Use Alternate Project Budget","pt":"Orçamento de Pode Usar Alternativo Projeto"}, desc: {"en":"","pt":"Informação de Orçamento de Pode Usar Alternativo Projeto no contexto de Projeto."} },
+      "CanUseBudgetControl": { display: {"en":"Can Use Budget Control","pt":"Pode Usar Orçamento Controlo"}, desc: {"en":"","pt":"Informação de Pode Usar Orçamento Controlo no contexto de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Projeto."} },
+      "EstimateProjectID": { display: {"en":"Estimate Project ID","pt":"ID de Projeto de Estimativa"}, desc: {"en":"","pt":"Identificador de Projeto de Estimativa em Projeto."} },
+      "Reference": { display: {"en":"Reference","pt":"Referência"}, desc: {"en":"","pt":"Informação de Referência no contexto de Projeto."} },
+      "ProjectManager": { display: {"en":"Project Manager","pt":"Gestor Projeto"}, desc: {"en":"","pt":"Informação de Gestor Projeto no contexto de Projeto."} },
+      "ProjectController": { display: {"en":"Project Controller","pt":"Controlador Projeto"}, desc: {"en":"","pt":"Informação de Controlador Projeto no contexto de Projeto."} },
+      "SalesManager": { display: {"en":"Sales Manager","pt":"Gestor Vendas"}, desc: {"en":"","pt":"Informação de Gestor Vendas no contexto de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Projeto."} },
+      "TemplateApplied": { display: {"en":"Template Applied","pt":"Aplicado Modelo"}, desc: {"en":"","pt":"Informação de Aplicado Modelo no contexto de Projeto."} },
+      "AlertTimeFrameWeeks": { display: {"en":"Alert Time Frame Weeks","pt":"Alerta Tempo Enquadramento Semanas"}, desc: {"en":"","pt":"Informação de Alerta Tempo Enquadramento Semanas no contexto de Projeto."} },
+      "LocationID": { display: {"en":"Location ID","pt":"ID de Localização"}, desc: {"en":"","pt":"Identificador de Localização em Projeto."} },
+      "WorkerArchitectPersonnelNumber": { display: {"en":"Worker Architect Personnel Number","pt":"Número de Pessoal de Trabalhador Arquiteto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Arquiteto em Projeto."} },
+      "WorkerRespFinancialPersonnelNumber": { display: {"en":"Worker Resp Financial Personnel Number","pt":"Número de Pessoal de Trabalhador Responsável Financeiro"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Responsável Financeiro em Projeto."} },
+      "WorkerResponsiblePersonnelNumber": { display: {"en":"Worker Responsible Personnel Number","pt":"Número de Pessoal de Trabalhador Responsável"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Responsável em Projeto."} },
+      "WorkerRespSalesPersonnelNumber": { display: {"en":"Worker Resp Sales Personnel Number","pt":"Número de Pessoal de Trabalhador Responsável Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Responsável Vendas em Projeto."} },
+      "DimensionDisplayValue": { display: {"en":"Dimension Display Value","pt":"Valor de Apresentação da Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão no contexto de Projeto."} },
+      "SortingId1": { display: {"en":"Sorting ID 1","pt":"Ordenação ID 1"}, desc: {"en":"","pt":"Informação de Ordenação ID 1 no contexto de Projeto."} },
+      "SortingId2": { display: {"en":"Sorting ID 2","pt":"Ordenação ID 2"}, desc: {"en":"","pt":"Informação de Ordenação ID 2 no contexto de Projeto."} },
+      "SortingId3": { display: {"en":"Sorting ID 3","pt":"Ordenação ID 3"}, desc: {"en":"","pt":"Informação de Ordenação ID 3 no contexto de Projeto."} }
+    }
   },
   "proj_project_journal_approval": {
-    "title": {
-      "en": "Proj Project Journal Approval"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Journal Approval","pt":"Aprovação de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Aprovação de Diário de Projeto."},
+    attrs: {
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Aprovação de Diário de Projeto."} },
+      "Approve": { display: {"en":"Approve","pt":"Aprovar"}, desc: {"en":"","pt":"Informação de Aprovar no contexto de Aprovação de Diário de Projeto."} }
+    }
   },
   "psa_forecast": {
-    "title": {
-      "en": "PSA Forecast"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Forecast","pt":"Previsão PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão PSA."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Previsão PSA."} },
+      "AmountMst": { display: {"en":"Amount MST","pt":"Montante MST"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante MST em Previsão PSA."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Previsão PSA."} },
+      "costSales": { display: {"en":"Cost Sales","pt":"Vendas Custo"}, desc: {"en":"","pt":"Informação de Vendas Custo no contexto de Previsão PSA."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão PSA."} },
+      "Elimination": { display: {"en":"Elimination","pt":"Eliminação"}, desc: {"en":"","pt":"Informação de Eliminação no contexto de Previsão PSA."} },
+      "EmplItemId": { display: {"en":"Empl Item ID","pt":"ID de Artigo de Funcionário"}, desc: {"en":"","pt":"Identificador de Artigo de Funcionário em Previsão PSA."} },
+      "LedgerDimension": { display: {"en":"Ledger Dimension","pt":"Dimensão de Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Razão no contexto de Previsão PSA."} },
+      "LedgerTransDate": { display: {"en":"Ledger Trans Date","pt":"Data de Razão Transação"}, desc: {"en":"","pt":"Data referente a Data de Razão Transação em Previsão PSA."} },
+      "ModelId": { display: {"en":"Model ID","pt":"ID de Modelo"}, desc: {"en":"","pt":"Identificador de Modelo em Previsão PSA."} },
+      "PaymentDate": { display: {"en":"Payment Date","pt":"Data de Pagamento"}, desc: {"en":"","pt":"Data referente a Data de Pagamento em Previsão PSA."} },
+      "PaymentStatus": { display: {"en":"Payment Status","pt":"Estado de Pagamento"}, desc: {"en":"","pt":"Informação de Estado de Pagamento no contexto de Previsão PSA."} },
+      "PostingType": { display: {"en":"Posting Type","pt":"Tipo de Lançamento"}, desc: {"en":"","pt":"Informação de Tipo de Lançamento no contexto de Previsão PSA."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Previsão PSA."} },
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão PSA."} },
+      "ProjTransDate": { display: {"en":"Proj Trans Date","pt":"Data de Projeto Transação"}, desc: {"en":"","pt":"Data referente a Data de Projeto Transação em Previsão PSA."} },
+      "ProjTransType": { display: {"en":"Proj Trans Type","pt":"Tipo de Projeto Transação"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Transação no contexto de Previsão PSA."} },
+      "ProjType": { display: {"en":"Proj Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Previsão PSA."} },
+      "Qty": { display: {"en":"Qty","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Previsão PSA."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Previsão PSA."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Previsão PSA."} },
+      "SubscriptionId": { display: {"en":"Subscription ID","pt":"ID de Subscrição"}, desc: {"en":"","pt":"Identificador de Subscrição em Previsão PSA."} },
+      "TransId": { display: {"en":"Trans ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Previsão PSA."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Previsão PSA."} },
+      "LedgerDimensionDisplayValue": { display: {"en":"Ledger Dimension Display Value","pt":"Valor de Apresentação de Razão Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Razão Dimensão no contexto de Previsão PSA."} },
+      "ProjFundingSource_ContractId": { display: {"en":"Proj Funding Source Contract ID","pt":"ID de Projeto Fonte de Financiamento Contrato"}, desc: {"en":"","pt":"Identificador de Projeto Fonte de Financiamento Contrato em Previsão PSA."} },
+      "ProjFundingSource_FundingSourceId": { display: {"en":"Proj Funding Source Funding Source ID","pt":"ID de Projeto Fonte de Financiamento Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Projeto Fonte de Financiamento Fonte de Financiamento em Previsão PSA."} },
+      "ProjTable_ProjId": { display: {"en":"Proj Table Proj ID","pt":"ID de Projeto Tabela Projeto"}, desc: {"en":"","pt":"Identificador de Projeto Tabela Projeto em Previsão PSA."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão PSA."} },
+      "PLLaborCost": { display: {"en":"PL Labor Cost","pt":"Custo de PL Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de PL Mão de Obra em Previsão PSA."} },
+      "PLExpenseCost": { display: {"en":"PL Expense Cost","pt":"Custo de PL Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de PL Despesa em Previsão PSA."} },
+      "PLLaborQty": { display: {"en":"PL Labor Qty","pt":"Quantidade de PL Mão de Obra"}, desc: {"en":"","pt":"Informação de Quantidade de PL Mão de Obra no contexto de Previsão PSA."} },
+      "PLMaterialCost": { display: {"en":"PL Material Cost","pt":"Custo de Material de PL"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de PL em Previsão PSA."} },
+      "PLCostAccruedLoss": { display: {"en":"PL Cost Accrued Loss","pt":"PL Custo Acumulado Perda"}, desc: {"en":"","pt":"Informação de PL Custo Acumulado Perda no contexto de Previsão PSA."} },
+      "PLTotalCost": { display: {"en":"PL Total Cost","pt":"Custo de Total de PL"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Total de PL em Previsão PSA."} },
+      "WIPLaborCost": { display: {"en":"WIP Labor Cost","pt":"Custo de WIP Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de WIP Mão de Obra em Previsão PSA."} },
+      "WIPExpenseCost": { display: {"en":"WIP Expense Cost","pt":"Custo de WIP Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de WIP Despesa em Previsão PSA."} },
+      "WIPMaterialCost": { display: {"en":"WIP Material Cost","pt":"Custo de Material de WIP"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de WIP em Previsão PSA."} },
+      "WIPCostAccruedLoss": { display: {"en":"WIP Cost Accrued Loss","pt":"WIP Custo Acumulado Perda"}, desc: {"en":"","pt":"Informação de WIP Custo Acumulado Perda no contexto de Previsão PSA."} },
+      "WIPTotalCost": { display: {"en":"WIP Total Cost","pt":"Custo de Total de WIP"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Total de WIP em Previsão PSA."} },
+      "ConsumedLaborCost": { display: {"en":"Consumed Labor Cost","pt":"Custo de Consumido Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Consumido Mão de Obra em Previsão PSA."} },
+      "ConsumedLaborQty": { display: {"en":"Consumed Labor Qty","pt":"Quantidade de Consumido Mão de Obra"}, desc: {"en":"","pt":"Informação de Quantidade de Consumido Mão de Obra no contexto de Previsão PSA."} },
+      "ConsumedExpenseCost": { display: {"en":"Consumed Expense Cost","pt":"Custo de Consumido Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Consumido Despesa em Previsão PSA."} },
+      "ConsumedMaterialCost": { display: {"en":"Consumed Material Cost","pt":"Custo de Material de Consumido"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de Consumido em Previsão PSA."} },
+      "totalConsumption": { display: {"en":"Total Consumption","pt":"Consumo Total"}, desc: {"en":"","pt":"Informação de Consumo Total no contexto de Previsão PSA."} },
+      "PayrollAllocation": { display: {"en":"Payroll Allocation","pt":"Alocação de Processamento Salarial"}, desc: {"en":"","pt":"Informação de Alocação de Processamento Salarial no contexto de Previsão PSA."} },
+      "LaborInvoicedRevenue": { display: {"en":"Labor Invoiced Revenue","pt":"Mão de Obra Faturado Receita"}, desc: {"en":"","pt":"Informação de Mão de Obra Faturado Receita no contexto de Previsão PSA."} },
+      "LaborInvoicedQty": { display: {"en":"Labor Invoiced Qty","pt":"Quantidade de Mão de Obra Faturado"}, desc: {"en":"","pt":"Informação de Quantidade de Mão de Obra Faturado no contexto de Previsão PSA."} },
+      "ExpenseInvoicedRevenue": { display: {"en":"Expense Invoiced Revenue","pt":"Despesa Faturado Receita"}, desc: {"en":"","pt":"Informação de Despesa Faturado Receita no contexto de Previsão PSA."} },
+      "MaterialInvoicedRevenue": { display: {"en":"Material Invoiced Revenue","pt":"Material Faturado Receita"}, desc: {"en":"","pt":"Informação de Material Faturado Receita no contexto de Previsão PSA."} },
+      "FeeInvoicedRevenue": { display: {"en":"Fee Invoiced Revenue","pt":"Honorário Faturado Receita"}, desc: {"en":"","pt":"Informação de Honorário Faturado Receita no contexto de Previsão PSA."} },
+      "OnAccPrePayment": { display: {"en":"On Acc Pre Payment","pt":"Pagamento em Conta Pré"}, desc: {"en":"","pt":"Informação de Pagamento em Conta Pré no contexto de Previsão PSA."} },
+      "OnAccDeduction": { display: {"en":"On Acc Deduction","pt":"Dedução em Conta"}, desc: {"en":"","pt":"Informação de Dedução em Conta no contexto de Previsão PSA."} },
+      "OnAccMilestone": { display: {"en":"On Acc Milestone","pt":"Marco em Conta"}, desc: {"en":"","pt":"Informação de Marco em Conta no contexto de Previsão PSA."} },
+      "OnAccBegBal": { display: {"en":"On Acc Beg Bal","pt":"Em Conta Inicial Saldo"}, desc: {"en":"","pt":"Informação de Em Conta Inicial Saldo no contexto de Previsão PSA."} },
+      "OnAccTotal": { display: {"en":"On Acc Total","pt":"Total em Conta"}, desc: {"en":"","pt":"Informação de Total em Conta no contexto de Previsão PSA."} },
+      "PLInvoicedRevenue": { display: {"en":"PL Invoiced Revenue","pt":"PL Faturado Receita"}, desc: {"en":"","pt":"Informação de PL Faturado Receita no contexto de Previsão PSA."} },
+      "totalInvoicedRevenue": { display: {"en":"Total Invoiced Revenue","pt":"Total Faturado Receita"}, desc: {"en":"","pt":"Informação de Total Faturado Receita no contexto de Previsão PSA."} },
+      "PLaccruedRevenueSalesValue": { display: {"en":"P Laccrued Revenue Sales Value","pt":"Valor de P Acumulado Receita Vendas"}, desc: {"en":"","pt":"Informação de Valor de P Acumulado Receita Vendas no contexto de Previsão PSA."} },
+      "PLaccruedRevenueSubscription": { display: {"en":"P Laccrued Revenue Subscription","pt":"P Acumulado Receita Subscrição"}, desc: {"en":"","pt":"Informação de P Acumulado Receita Subscrição no contexto de Previsão PSA."} },
+      "PLaccruedRevenueProduction": { display: {"en":"P Laccrued Revenue Production","pt":"P Acumulado Receita Produção"}, desc: {"en":"","pt":"Informação de P Acumulado Receita Produção no contexto de Previsão PSA."} },
+      "PLaccruedRevenueProfit": { display: {"en":"P Laccrued Revenue Profit","pt":"P Acumulado Receita Lucro"}, desc: {"en":"","pt":"Informação de P Acumulado Receita Lucro no contexto de Previsão PSA."} },
+      "PLAccruedRevenueOnAcc": { display: {"en":"PL Accrued Revenue On Acc","pt":"PL Acumulado Receita em Conta"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita em Conta no contexto de Previsão PSA."} },
+      "PLTotalAccruedRevenue": { display: {"en":"PL Total Accrued Revenue","pt":"PL Total Acumulado Receita"}, desc: {"en":"","pt":"Informação de PL Total Acumulado Receita no contexto de Previsão PSA."} },
+      "WIPSalesValue": { display: {"en":"WIP Sales Value","pt":"Valor de WIP Vendas"}, desc: {"en":"","pt":"Informação de Valor de WIP Vendas no contexto de Previsão PSA."} },
+      "WIPProduction": { display: {"en":"WIP Production","pt":"Produção WIP"}, desc: {"en":"","pt":"Informação de Produção WIP no contexto de Previsão PSA."} },
+      "WIPProfit": { display: {"en":"WIP Profit","pt":"Lucro WIP"}, desc: {"en":"","pt":"Informação de Lucro WIP no contexto de Previsão PSA."} },
+      "WIPSubscription": { display: {"en":"WIP Subscription","pt":"Subscrição WIP"}, desc: {"en":"","pt":"Informação de Subscrição WIP no contexto de Previsão PSA."} },
+      "WIPInvoicedOnAccount": { display: {"en":"WIP Invoiced On Account","pt":"WIP Faturado em Conta"}, desc: {"en":"","pt":"Informação de WIP Faturado em Conta no contexto de Previsão PSA."} },
+      "WIPSalesTotal": { display: {"en":"WIP Sales Total","pt":"Total de WIP Vendas"}, desc: {"en":"","pt":"Informação de Total de WIP Vendas no contexto de Previsão PSA."} },
+      "GrossWIP": { display: {"en":"Gross WIP","pt":"WIP Bruto"}, desc: {"en":"","pt":"Informação de WIP Bruto no contexto de Previsão PSA."} },
+      "NetWIP": { display: {"en":"Net WIP","pt":"WIP Líquido"}, desc: {"en":"","pt":"Informação de WIP Líquido no contexto de Previsão PSA."} },
+      "PLInvoicedRevenueOnAccount": { display: {"en":"PL Invoiced Revenue On Account","pt":"PL Faturado Receita em Conta"}, desc: {"en":"","pt":"Informação de PL Faturado Receita em Conta no contexto de Previsão PSA."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Previsão PSA."} },
+      "PLLaborCostWithoutNoNeverLedger": { display: {"en":"PL Labor Cost Without No Never Ledger","pt":"Custo de PL Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Custo de PL Mão de Obra sem sem Nunca Razão no contexto de Previsão PSA."} },
+      "PLLaborQtyWithoutNoNeverLedger": { display: {"en":"PL Labor Qty Without No Never Ledger","pt":"Quantidade de PL Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Quantidade de PL Mão de Obra sem sem Nunca Razão no contexto de Previsão PSA."} },
+      "ConsumedLaborCostWithoutNoNeverLedger": { display: {"en":"Consumed Labor Cost Without No Never Ledger","pt":"Custo de Consumido Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Custo de Consumido Mão de Obra sem sem Nunca Razão no contexto de Previsão PSA."} },
+      "ConsumedLaborQtyWithoutNoNeverLedger": { display: {"en":"Consumed Labor Qty Without No Never Ledger","pt":"Quantidade de Consumido Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Quantidade de Consumido Mão de Obra sem sem Nunca Razão no contexto de Previsão PSA."} },
+      "PLMaterialCostWithoutNeverLedger": { display: {"en":"PL Material Cost Without Never Ledger","pt":"Custo de Material de PL sem Razão Nunca"}, desc: {"en":"","pt":"Informação de Custo de Material de PL sem Razão Nunca no contexto de Previsão PSA."} },
+      "ConsumedMaterialCostWithoutNeverLedger": { display: {"en":"Consumed Material Cost Without Never Ledger","pt":"Custo de Material de Consumido sem Razão Nunca"}, desc: {"en":"","pt":"Informação de Custo de Material de Consumido sem Razão Nunca no contexto de Previsão PSA."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Previsão PSA."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Previsão PSA."} },
+      "PSAIndirectComponent": { display: {"en":"PSA Indirect Component","pt":"PSA Indireto Componente"}, desc: {"en":"","pt":"Informação de PSA Indireto Componente no contexto de Previsão PSA."} }
+    }
   },
   "res_resource_category_setup_data": {
-    "title": {
-      "en": "Res Resource Category Setup Data"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Res Resource Category Setup Data","pt":"Dados de Configuração de Categoria de Recurso"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Dados de Configuração de Categoria de Recurso."},
+    attrs: {
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Dados de Configuração de Categoria de Recurso."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Dados de Configuração de Categoria de Recurso."} },
+      "ValidFrom": { display: {"en":"Valid From","pt":"Válido desde"}, desc: {"en":"","pt":"Data referente a Válido desde em Dados de Configuração de Categoria de Recurso."} },
+      "ValidTo": { display: {"en":"Valid To","pt":"Válido até"}, desc: {"en":"","pt":"Data referente a Válido até em Dados de Configuração de Categoria de Recurso."} },
+      "RoleId": { display: {"en":"Role ID","pt":"ID de Função"}, desc: {"en":"","pt":"Identificador de Função em Dados de Configuração de Categoria de Recurso."} },
+      "ResourceName": { display: {"en":"Resource Name","pt":"Nome de Recurso"}, desc: {"en":"","pt":"Informação de Nome de Recurso no contexto de Dados de Configuração de Categoria de Recurso."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Dados de Configuração de Categoria de Recurso."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Dados de Configuração de Categoria de Recurso."} }
+    }
   },
   "project_line_property_setup": {
-    "title": {
-      "en": "Project Line Property Setup"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Line Property Setup","pt":"Configuração de Propriedade de Linha de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Configuração de Propriedade de Linha de Projeto."},
+    attrs: {
+      "CategoryCode": { display: {"en":"Category Code","pt":"Código de Categoria"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Categoria em Configuração de Propriedade de Linha de Projeto."} },
+      "CategoryRelation": { display: {"en":"Category Relation","pt":"Relação Categoria"}, desc: {"en":"","pt":"Informação de Relação Categoria no contexto de Configuração de Propriedade de Linha de Projeto."} },
+      "LinePropertyId": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Configuração de Propriedade de Linha de Projeto."} },
+      "ProjectCode": { display: {"en":"Project Code","pt":"Código de Projeto"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Projeto em Configuração de Propriedade de Linha de Projeto."} },
+      "ProjectRelation": { display: {"en":"Project Relation","pt":"Relação Projeto"}, desc: {"en":"","pt":"Informação de Relação Projeto no contexto de Configuração de Propriedade de Linha de Projeto."} },
+      "IsDebitNoteSetupEnabled": { display: {"en":"Is Debit Note Setup Enabled","pt":"É Débito Nota Configuração Ativado"}, desc: {"en":"","pt":"Indica se a condição «Débito Nota Configuração Ativado» se aplica a Configuração de Propriedade de Linha de Projeto."} }
+    }
   },
   "proj_grant_type_frequency": {
-    "title": {
-      "en": "Proj Grant Type Frequency"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant Type Frequency","pt":"Frequência de Tipo de Subvenção"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Frequência de Tipo de Subvenção."},
+    attrs: {
+      "Comments": { display: {"en":"Comments","pt":"Comentários"}, desc: {"en":"","pt":"Informação de Comentários no contexto de Frequência de Tipo de Subvenção."} },
+      "Frequency": { display: {"en":"Frequency","pt":"Frequência"}, desc: {"en":"","pt":"Informação de Frequência no contexto de Frequência de Tipo de Subvenção."} },
+      "ProjGrantType": { display: {"en":"Proj Grant Type","pt":"Tipo de Subvenção de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Subvenção de Projeto no contexto de Frequência de Tipo de Subvenção."} },
+      "ProjGrantType_GrantType": { display: {"en":"Proj Grant Type Grant Type","pt":"Tipo de Projeto Subvenção Tipo Subvenção"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Subvenção Tipo Subvenção no contexto de Frequência de Tipo de Subvenção."} }
+    }
   },
   "proj_project_v2": {
-    "title": {
-      "en": "Proj Project V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project V2","pt":"Projeto V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Projeto V2."},
+    attrs: {
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Projeto V2."} },
+      "AlternateProjectId": { display: {"en":"Alternate Project ID","pt":"ID de Projeto de Alternativo"}, desc: {"en":"","pt":"Identificador de Projeto de Alternativo em Projeto V2."} },
+      "BankDocumentType": { display: {"en":"Bank Document Type","pt":"Tipo de Banco Documento"}, desc: {"en":"","pt":"Informação de Tipo de Banco Documento no contexto de Projeto V2."} },
+      "IsCertifiedPayroll": { display: {"en":"Is Certified Payroll","pt":"É Processamento Salarial Certificado"}, desc: {"en":"","pt":"Indica se a condição «Processamento Salarial Certificado» se aplica a Projeto V2."} },
+      "CanVerifyCostAgainstRemainingForecast": { display: {"en":"Can Verify Cost Against Remaining Forecast","pt":"Custo de Pode Verificar contra Previsão de Restante"}, desc: {"en":"","pt":"Informação de Custo de Pode Verificar contra Previsão de Restante no contexto de Projeto V2."} },
+      "ZakatContractAmendment": { display: {"en":"Zakat Contract Amendment","pt":"Zakat Contrato Adenda"}, desc: {"en":"","pt":"Informação de Zakat Contrato Adenda no contexto de Projeto V2."} },
+      "ZakatContractDate": { display: {"en":"Zakat Contract Date","pt":"Data de Contrato de Zakat"}, desc: {"en":"","pt":"Data referente a Data de Contrato de Zakat em Projeto V2."} },
+      "ZakatContractPeriod": { display: {"en":"Zakat Contract Period","pt":"Período de Contrato de Zakat"}, desc: {"en":"","pt":"Informação de Período de Contrato de Zakat no contexto de Projeto V2."} },
+      "ZakatProjectValue": { display: {"en":"Zakat Project Value","pt":"Valor de Projeto de Zakat"}, desc: {"en":"","pt":"Informação de Valor de Projeto de Zakat no contexto de Projeto V2."} },
+      "DateOfCreation": { display: {"en":"Date Of Creation","pt":"Data de Criação"}, desc: {"en":"","pt":"Informação de Data de Criação no contexto de Projeto V2."} },
+      "CustomerAccountNumber": { display: {"en":"Customer Account Number","pt":"Número de Conta de Cliente"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Conta de Cliente em Projeto V2."} },
+      "DefaultLedgerDimension": { display: {"en":"Default Ledger Dimension","pt":"Dimensão de Padrão Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Padrão Razão no contexto de Projeto V2."} },
+      "DeliveryLocation": { display: {"en":"Delivery Location","pt":"Localização de Entrega"}, desc: {"en":"","pt":"Informação de Localização de Entrega no contexto de Projeto V2."} },
+      "DeliveryName": { display: {"en":"Delivery Name","pt":"Nome de Entrega"}, desc: {"en":"","pt":"Informação de Nome de Entrega no contexto de Projeto V2."} },
+      "Email": { display: {"en":"Email","pt":"Email"}, desc: {"en":"","pt":"Informação de Email no contexto de Projeto V2."} },
+      "ActualEndDate": { display: {"en":"Actual End Date","pt":"Data de Fim de Real"}, desc: {"en":"","pt":"Data referente a Data de Fim de Real em Projeto V2."} },
+      "ExtensionDate": { display: {"en":"Extension Date","pt":"Data de Extensão"}, desc: {"en":"","pt":"Data referente a Data de Extensão em Projeto V2."} },
+      "SubprojectIdFormat": { display: {"en":"Subproject ID Format","pt":"Formato de ID de Subprojeto"}, desc: {"en":"","pt":"Informação de Formato de ID de Subprojeto no contexto de Projeto V2."} },
+      "IsHeader": { display: {"en":"Is Header","pt":"É Cabeçalho"}, desc: {"en":"","pt":"Indica se a condição «Cabeçalho» se aplica a Projeto V2."} },
+      "JobIdentification": { display: {"en":"Job Identification","pt":"Identificação de Cargo"}, desc: {"en":"","pt":"Informação de Identificação de Cargo no contexto de Projeto V2."} },
+      "ProjectName": { display: {"en":"Project Name","pt":"Nome de Projeto"}, desc: {"en":"","pt":"Informação de Nome de Projeto no contexto de Projeto V2."} },
+      "IsOCIPWorkerCompensation": { display: {"en":"Is OCIP Worker Compensation","pt":"É OCIP Trabalhador Compensação"}, desc: {"en":"","pt":"Indica se a condição «OCIP Trabalhador Compensação» se aplica a Projeto V2."} },
+      "IsOCIPGeneralLiability": { display: {"en":"Is OCIP General Liability","pt":"É OCIP Geral Passivo"}, desc: {"en":"","pt":"Indica se a condição «OCIP Geral Passivo» se aplica a Projeto V2."} },
+      "ParentProjectId": { display: {"en":"Parent Project ID","pt":"ID de Projeto de Principal"}, desc: {"en":"","pt":"Identificador de Projeto de Principal em Projeto V2."} },
+      "TransactionTypesControlled": { display: {"en":"Transaction Types Controlled","pt":"Transação Tipos Controlado"}, desc: {"en":"","pt":"Informação de Transação Tipos Controlado no contexto de Projeto V2."} },
+      "BudgetControlInterval": { display: {"en":"Budget Control Interval","pt":"Intervalo de Orçamento Controlo"}, desc: {"en":"","pt":"Informação de Intervalo de Orçamento Controlo no contexto de Projeto V2."} },
+      "ProjectBudgetManagement": { display: {"en":"Project Budget Management","pt":"Projeto Orçamento Gestão"}, desc: {"en":"","pt":"Informação de Projeto Orçamento Gestão no contexto de Projeto V2."} },
+      "BudgetOverrunDefault": { display: {"en":"Budget Overrun Default","pt":"Orçamento Excesso Padrão"}, desc: {"en":"","pt":"Informação de Orçamento Excesso Padrão no contexto de Projeto V2."} },
+      "AllowNegativeBudgetsToBeCarriedForward": { display: {"en":"Allow Negative Budgets To Be Carried Forward","pt":"Permitir Negativo Orçamentos para Ser Transportado Encaminhamento"}, desc: {"en":"","pt":"Informação de Permitir Negativo Orçamentos para Ser Transportado Encaminhamento no contexto de Projeto V2."} },
+      "CanCarryForwardRemainingBudgets": { display: {"en":"Can Carry Forward Remaining Budgets","pt":"Pode Transporte Encaminhamento Restante Orçamentos"}, desc: {"en":"","pt":"Informação de Pode Transporte Encaminhamento Restante Orçamentos no contexto de Projeto V2."} },
+      "ProjectedEndDate": { display: {"en":"Projected End Date","pt":"Data de Fim de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Fim de Projetado em Projeto V2."} },
+      "ProjectedStartDate": { display: {"en":"Projected Start Date","pt":"Data de Início de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Início de Projetado em Projeto V2."} },
+      "ProjectGroupId": { display: {"en":"Project Group ID","pt":"ID de Grupo de Projetos"}, desc: {"en":"","pt":"Identificador de Grupo de Projetos em Projeto V2."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Projeto V2."} },
+      "LedgerPostingSortPriority": { display: {"en":"Ledger Posting Sort Priority","pt":"Prioridade de Razão Lançamento Ordenação"}, desc: {"en":"","pt":"Informação de Prioridade de Razão Lançamento Ordenação no contexto de Projeto V2."} },
+      "LinePropertySearchPriority": { display: {"en":"Line Property Search Priority","pt":"Prioridade de Propriedade de Linha Pesquisa"}, desc: {"en":"","pt":"Informação de Prioridade de Propriedade de Linha Pesquisa no contexto de Projeto V2."} },
+      "SalesPriceGroupId": { display: {"en":"Sales Price Group ID","pt":"ID de Grupo de Preço de Venda"}, desc: {"en":"","pt":"Identificador de Grupo de Preço de Venda em Projeto V2."} },
+      "SchedulingCalendarId": { display: {"en":"Scheduling Calendar ID","pt":"ID de Calendário de Agendamento"}, desc: {"en":"","pt":"Identificador de Calendário de Agendamento em Projeto V2."} },
+      "ScheduleDurationInDays": { display: {"en":"Schedule Duration IN Days","pt":"Duração de Calendário em Dias"}, desc: {"en":"","pt":"Informação de Duração de Calendário em Dias no contexto de Projeto V2."} },
+      "TotalPlannedEffortInHours": { display: {"en":"Total Planned Effort IN Hours","pt":"Esforço de Total Planeado em Horas"}, desc: {"en":"","pt":"Informação de Esforço de Total Planeado em Horas no contexto de Projeto V2."} },
+      "ScheduleEndDate": { display: {"en":"Schedule End Date","pt":"Data de Fim de Calendário"}, desc: {"en":"","pt":"Data referente a Data de Fim de Calendário em Projeto V2."} },
+      "IsResourceCalendarIgnored": { display: {"en":"Is Resource Calendar Ignored","pt":"É Recurso Calendário Ignorado"}, desc: {"en":"","pt":"Indica se a condição «Recurso Calendário Ignorado» se aplica a Projeto V2."} },
+      "ScheduleStartDate": { display: {"en":"Schedule Start Date","pt":"Data de Início de Calendário"}, desc: {"en":"","pt":"Data referente a Data de Início de Calendário em Projeto V2."} },
+      "IsActivityRequiredForExpenseForecast": { display: {"en":"Is Activity Required For Expense Forecast","pt":"É Obrigatório Atividade para Previsão de Despesa"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Despesa» se aplica a Projeto V2."} },
+      "IsActivityRequiredForExpenseTransaction": { display: {"en":"Is Activity Required For Expense Transaction","pt":"É Obrigatório Atividade para Transação Despesa"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Despesa» se aplica a Projeto V2."} },
+      "IsActivityRequiredForHourForecast": { display: {"en":"Is Activity Required For Hour Forecast","pt":"É Obrigatório Atividade para Previsão de Hora"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Hora» se aplica a Projeto V2."} },
+      "IsActivityRequiredForHourTransaction": { display: {"en":"Is Activity Required For Hour Transaction","pt":"É Obrigatório Atividade para Transação Hora"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Hora» se aplica a Projeto V2."} },
+      "IsActivityRequiredForItemForecast": { display: {"en":"Is Activity Required For Item Forecast","pt":"É Obrigatório Atividade para Previsão de Artigo"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Previsão de Artigo» se aplica a Projeto V2."} },
+      "IsActivityRequiredForItemTransaction": { display: {"en":"Is Activity Required For Item Transaction","pt":"É Obrigatório Atividade para Transação Artigo"}, desc: {"en":"","pt":"Indica se a condição «Obrigatório Atividade para Transação Artigo» se aplica a Projeto V2."} },
+      "ActualStartDate": { display: {"en":"Actual Start Date","pt":"Data de Início de Real"}, desc: {"en":"","pt":"Data referente a Data de Início de Real em Projeto V2."} },
+      "ProjectStage": { display: {"en":"Project Stage","pt":"Fase de Projeto"}, desc: {"en":"","pt":"Informação de Fase de Projeto no contexto de Projeto V2."} },
+      "ZakatSubject": { display: {"en":"Zakat Subject","pt":"Assunto Zakat"}, desc: {"en":"","pt":"Informação de Assunto Zakat no contexto de Projeto V2."} },
+      "SalesTaxGroupId": { display: {"en":"Sales Tax Group ID","pt":"ID de Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Identificador de Grupo de Imposto sobre Vendas em Projeto V2."} },
+      "IsProjectTemplate": { display: {"en":"Is Project Template","pt":"É Modelo de Projeto"}, desc: {"en":"","pt":"Indica se a condição «Modelo de Projeto» se aplica a Projeto V2."} },
+      "PostingLevel": { display: {"en":"Posting Level","pt":"Nível de Lançamento"}, desc: {"en":"","pt":"Informação de Nível de Lançamento no contexto de Projeto V2."} },
+      "CanUseAlternateProjectBudget": { display: {"en":"Can Use Alternate Project Budget","pt":"Orçamento de Pode Usar Alternativo Projeto"}, desc: {"en":"","pt":"Informação de Orçamento de Pode Usar Alternativo Projeto no contexto de Projeto V2."} },
+      "IsBudgetControlEnabled": { display: {"en":"Is Budget Control Enabled","pt":"É Orçamento Controlo Ativado"}, desc: {"en":"","pt":"Indica se a condição «Orçamento Controlo Ativado» se aplica a Projeto V2."} },
+      "IsProjectCategoryValidationEnabled": { display: {"en":"Is Project Category Validation Enabled","pt":"É Categoria de Projeto Validação Ativado"}, desc: {"en":"","pt":"Indica se a condição «Categoria de Projeto Validação Ativado» se aplica a Projeto V2."} },
+      "EstimateProjectId": { display: {"en":"Estimate Project ID","pt":"ID de Projeto de Estimativa"}, desc: {"en":"","pt":"Identificador de Projeto de Estimativa em Projeto V2."} },
+      "ArchitectRecId": { display: {"en":"Architect Rec ID","pt":"ID de Registo de Arquiteto"}, desc: {"en":"","pt":"Identificador interno de registo de Arquiteto em Projeto V2."} },
+      "ProjectManagerRecId": { display: {"en":"Project Manager Rec ID","pt":"ID de Registo de Gestor Projeto"}, desc: {"en":"","pt":"Identificador interno de registo de Gestor Projeto em Projeto V2."} },
+      "ProjectControllerRecId": { display: {"en":"Project Controller Rec ID","pt":"ID de Registo de Controlador Projeto"}, desc: {"en":"","pt":"Identificador interno de registo de Controlador Projeto em Projeto V2."} },
+      "SalesManagerRecId": { display: {"en":"Sales Manager Rec ID","pt":"ID de Registo de Gestor Vendas"}, desc: {"en":"","pt":"Identificador interno de registo de Gestor Vendas em Projeto V2."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Projeto V2."} },
+      "IsTemplateApplied": { display: {"en":"Is Template Applied","pt":"É Aplicado Modelo"}, desc: {"en":"","pt":"Indica se a condição «Aplicado Modelo» se aplica a Projeto V2."} },
+      "DeliveryAddressLocationId": { display: {"en":"Delivery Address Location ID","pt":"ID de Entrega Endereço Localização"}, desc: {"en":"","pt":"Identificador de Entrega Endereço Localização em Projeto V2."} },
+      "ArchitectPersonnelNumber": { display: {"en":"Architect Personnel Number","pt":"Número de Pessoal de Arquiteto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Arquiteto em Projeto V2."} },
+      "ProjectControllerPersonnelNumber": { display: {"en":"Project Controller Personnel Number","pt":"Número de Pessoal de Projeto Controlador"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Projeto Controlador em Projeto V2."} },
+      "ProjectManagerPersonnelNumber": { display: {"en":"Project Manager Personnel Number","pt":"Número de Pessoal de Projeto Gestor"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Projeto Gestor em Projeto V2."} },
+      "SalesManagerPersonnelNumber": { display: {"en":"Sales Manager Personnel Number","pt":"Número de Pessoal de Vendas Gestor"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Vendas Gestor em Projeto V2."} },
+      "DimensionDisplayValue": { display: {"en":"Dimension Display Value","pt":"Valor de Apresentação da Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão no contexto de Projeto V2."} },
+      "SortingField1": { display: {"en":"Sorting Field 1","pt":"Ordenação Campo 1"}, desc: {"en":"","pt":"Informação de Ordenação Campo 1 no contexto de Projeto V2."} },
+      "SortingField2": { display: {"en":"Sorting Field 2","pt":"Ordenação Campo 2"}, desc: {"en":"","pt":"Informação de Ordenação Campo 2 no contexto de Projeto V2."} },
+      "SortingField3": { display: {"en":"Sorting Field 3","pt":"Ordenação Campo 3"}, desc: {"en":"","pt":"Informação de Ordenação Campo 3 no contexto de Projeto V2."} },
+      "IntegrationSourceDataId": { display: {"en":"Integration Source Data ID","pt":"ID de Integração Origem Dados"}, desc: {"en":"","pt":"Identificador de Integração Origem Dados em Projeto V2."} }
+    }
   },
   "proj_project_transfer_price_v2": {
-    "title": {
-      "en": "Proj Project Transfer Price V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Transfer Price V2","pt":"Preço de Transferência de Projeto V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Transferência de Projeto V2."},
+    attrs: {
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Preço de Transferência de Projeto V2."} },
+      "TransferPriceModel": { display: {"en":"Transfer Price Model","pt":"Modelo de Preço de Transferência"}, desc: {"en":"","pt":"Informação de Modelo de Preço de Transferência no contexto de Preço de Transferência de Projeto V2."} },
+      "ProjCategory": { display: {"en":"Proj Category","pt":"Categoria de Projeto"}, desc: {"en":"","pt":"Informação de Categoria de Projeto no contexto de Preço de Transferência de Projeto V2."} },
+      "BorrowingLegalEntity": { display: {"en":"Borrowing Legal Entity","pt":"Entidade Jurídica de Empréstimo"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Empréstimo no contexto de Preço de Transferência de Projeto V2."} },
+      "ProjInvoiceTable": { display: {"en":"Proj Invoice Table","pt":"Tabela de Fatura de Projeto"}, desc: {"en":"","pt":"Informação de Tabela de Fatura de Projeto no contexto de Preço de Transferência de Projeto V2."} },
+      "ProjTable": { display: {"en":"Proj Table","pt":"Tabela de Projeto"}, desc: {"en":"","pt":"Informação de Tabela de Projeto no contexto de Preço de Transferência de Projeto V2."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Transferência de Projeto V2."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Preço de Transferência de Projeto V2."} },
+      "EffectiveDate": { display: {"en":"Effective Date","pt":"Data Efetiva"}, desc: {"en":"","pt":"Data referente a Data Efetiva em Preço de Transferência de Projeto V2."} },
+      "Pricing": { display: {"en":"Pricing","pt":"Preços"}, desc: {"en":"","pt":"Informação de Preços no contexto de Preço de Transferência de Projeto V2."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Preço de Transferência de Projeto V2."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Transferência de Projeto V2."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Transferência de Projeto V2."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Transferência de Projeto V2."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Transferência de Projeto V2."} },
+      "RoleId": { display: {"en":"Role ID","pt":"ID de Função"}, desc: {"en":"","pt":"Identificador de Função em Preço de Transferência de Projeto V2."} }
+    }
   },
   "proj_project_default_offset_account": {
-    "title": {
-      "en": "Proj Project Default Offset Account"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Default Offset Account","pt":"Conta de Contrapartida Padrão de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Conta de Contrapartida Padrão de Projeto."},
+    attrs: {
+      "OffsetAccount": { display: {"en":"Offset Account","pt":"Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Conta de Contrapartida no contexto de Conta de Contrapartida Padrão de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Conta de Contrapartida Padrão de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Conta de Contrapartida Padrão de Projeto."} },
+      "OffsetAccountType": { display: {"en":"Offset Account Type","pt":"Tipo de Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Tipo de Conta de Contrapartida no contexto de Conta de Contrapartida Padrão de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Conta de Contrapartida Padrão de Projeto."} },
+      "OffsetAccountDisplayValue": { display: {"en":"Offset Account Display Value","pt":"Valor de Apresentação de Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Conta de Contrapartida no contexto de Conta de Contrapartida Padrão de Projeto."} },
+      "ResourcePersonnelNumber": { display: {"en":"Resource Personnel Number","pt":"Número de Pessoal de Recurso"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Recurso em Conta de Contrapartida Padrão de Projeto."} }
+    }
   },
   "proj_period_timesheet_week": {
-    "title": {
-      "en": "Proj Period Timesheet Week"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Period Timesheet Week","pt":"Semana de Folha de Horas de Período"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Semana de Folha de Horas de Período."},
+    attrs: {
+      "PeriodFrom": { display: {"en":"Period From","pt":"De Período"}, desc: {"en":"","pt":"Informação de De Período no contexto de Semana de Folha de Horas de Período."} },
+      "PeriodId": { display: {"en":"Period ID","pt":"ID de Período"}, desc: {"en":"","pt":"Identificador de Período em Semana de Folha de Horas de Período."} },
+      "PeriodName": { display: {"en":"Period Name","pt":"Nome de Período"}, desc: {"en":"","pt":"Informação de Nome de Período no contexto de Semana de Folha de Horas de Período."} },
+      "PeriodTo": { display: {"en":"Period To","pt":"Para Período"}, desc: {"en":"","pt":"Informação de Para Período no contexto de Semana de Folha de Horas de Período."} }
+    }
   },
   "proj_unposted_trans_view": {
-    "title": {
-      "en": "Proj Unposted Trans View"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Unposted Trans View","pt":"Vista de Transações Não Lançadas"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Vista de Transações Não Lançadas."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Vista de Transações Não Lançadas."} },
+      "Amount": { display: {"en":"Amount","pt":"Montante"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante em Vista de Transações Não Lançadas."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Vista de Transações Não Lançadas."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Vista de Transações Não Lançadas."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Vista de Transações Não Lançadas."} },
+      "dataAreaIdUnion": { display: {"en":"Data Area ID Union","pt":"Área de Dados ID Sindicato"}, desc: {"en":"","pt":"Informação de Área de Dados ID Sindicato no contexto de Vista de Transações Não Lançadas."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Vista de Transações Não Lançadas."} },
+      "LinePropertyId": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Vista de Transações Não Lançadas."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Vista de Transações Não Lançadas."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Vista de Transações Não Lançadas."} },
+      "ResourceName": { display: {"en":"Resource Name","pt":"Nome de Recurso"}, desc: {"en":"","pt":"Informação de Nome de Recurso no contexto de Vista de Transações Não Lançadas."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Vista de Transações Não Lançadas."} },
+      "TransactionOrigin": { display: {"en":"Transaction Origin","pt":"Origem Transação"}, desc: {"en":"","pt":"Informação de Origem Transação no contexto de Vista de Transações Não Lançadas."} },
+      "TransactionDataAreaId": { display: {"en":"Transaction Data Area ID","pt":"ID de Área de Dados de Transação"}, desc: {"en":"","pt":"Identificador de Área de Dados de Transação em Vista de Transações Não Lançadas."} },
+      "TransactionDate": { display: {"en":"Transaction Date","pt":"Data da Transação"}, desc: {"en":"","pt":"Data referente a Data da Transação em Vista de Transações Não Lançadas."} },
+      "TransactionId": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Vista de Transações Não Lançadas."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Vista de Transações Não Lançadas."} }
+    }
   },
   "proj_project_control": {
-    "title": {
-      "en": "Proj Project Control"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Control","pt":"Controlo de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Controlo de Projeto."},
+    attrs: {
+      "CompletionBasedOn": { display: {"en":"Completion Based On","pt":"Conclusão Baseado em"}, desc: {"en":"","pt":"Informação de Conclusão Baseado em no contexto de Controlo de Projeto."} },
+      "CompletionMethod": { display: {"en":"Completion Method","pt":"Método de Conclusão"}, desc: {"en":"","pt":"Informação de Método de Conclusão no contexto de Controlo de Projeto."} },
+      "CostTemplateId": { display: {"en":"Cost Template ID","pt":"ID do Modelo de Custo"}, desc: {"en":"","pt":"Identificador de Modelo de Custo em Controlo de Projeto."} },
+      "ExpenseCostLineId": { display: {"en":"Expense Cost Line ID","pt":"ID de Despesa Custo Linha"}, desc: {"en":"","pt":"Identificador de Despesa Custo Linha em Controlo de Projeto."} },
+      "HourCostLineId": { display: {"en":"Hour Cost Line ID","pt":"ID de Hora Custo Linha"}, desc: {"en":"","pt":"Identificador de Hora Custo Linha em Controlo de Projeto."} },
+      "ItemCostLineId": { display: {"en":"Item Cost Line ID","pt":"ID de Artigo Custo Linha"}, desc: {"en":"","pt":"Identificador de Artigo Custo Linha em Controlo de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Controlo de Projeto."} }
+    }
   },
   "expense_journal_line": {
-    "title": {
-      "en": "Expense Journal Line"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Expense Journal Line","pt":"Linha de Diário de Despesas"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Linha de Diário de Despesas."},
+    attrs: {
+      "AccountType": { display: {"en":"Account Type","pt":"Tipo de Conta"}, desc: {"en":"","pt":"Informação de Tipo de Conta no contexto de Linha de Diário de Despesas."} },
+      "CurrencyCode": { display: {"en":"Currency Code","pt":"Código de Moeda"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Moeda em Linha de Diário de Despesas."} },
+      "JournalBatchNumber": { display: {"en":"Journal Batch Number","pt":"Número de Diário Lote"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Diário Lote em Linha de Diário de Despesas."} },
+      "Account": { display: {"en":"Account","pt":"Conta"}, desc: {"en":"","pt":"Informação de Conta no contexto de Linha de Diário de Despesas."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Linha de Diário de Despesas."} },
+      "OffsetAccountType": { display: {"en":"Offset Account Type","pt":"Tipo de Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Tipo de Conta de Contrapartida no contexto de Linha de Diário de Despesas."} },
+      "OffsetAccount": { display: {"en":"Offset Account","pt":"Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Conta de Contrapartida no contexto de Linha de Diário de Despesas."} },
+      "OffsetTransactionText": { display: {"en":"Offset Transaction Text","pt":"Texto de Contrapartida Transação"}, desc: {"en":"","pt":"Informação de Texto de Contrapartida Transação no contexto de Linha de Diário de Despesas."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Linha de Diário de Despesas."} },
+      "VoucherDate": { display: {"en":"Voucher Date","pt":"Data de Comprovativo"}, desc: {"en":"","pt":"Data referente a Data de Comprovativo em Linha de Diário de Despesas."} },
+      "Text": { display: {"en":"Text","pt":"Texto"}, desc: {"en":"","pt":"Informação de Texto no contexto de Linha de Diário de Despesas."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Linha de Diário de Despesas."} },
+      "AccountDisplayValue": { display: {"en":"Account Display Value","pt":"Valor de Apresentação de Conta"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Conta no contexto de Linha de Diário de Despesas."} },
+      "OffsetAccountDisplayValue": { display: {"en":"Offset Account Display Value","pt":"Valor de Apresentação de Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Conta de Contrapartida no contexto de Linha de Diário de Despesas."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Linha de Diário de Despesas."} },
+      "DelayTaxCalculation": { display: {"en":"Delay Tax Calculation","pt":"Cálculo de Imposto de Atraso"}, desc: {"en":"","pt":"Informação de Cálculo de Imposto de Atraso no contexto de Linha de Diário de Despesas."} },
+      "ProjectCostQuantity": { display: {"en":"Project Cost Quantity","pt":"Quantidade de Custo de Projeto"}, desc: {"en":"","pt":"Informação de Quantidade de Custo de Projeto no contexto de Linha de Diário de Despesas."} },
+      "ProjectCategory": { display: {"en":"Project Category","pt":"Categoria de Projeto"}, desc: {"en":"","pt":"Informação de Categoria de Projeto no contexto de Linha de Diário de Despesas."} },
+      "ProjectCostPrice": { display: {"en":"Project Cost Price","pt":"Preço de Custo de Projeto"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo de Projeto em Linha de Diário de Despesas."} },
+      "ProjectLineProperty": { display: {"en":"Project Line Property","pt":"Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Projeto no contexto de Linha de Diário de Despesas."} },
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Linha de Diário de Despesas."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Linha de Diário de Despesas."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Linha de Diário de Despesas."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Linha de Diário de Despesas."} },
+      "ProjectSalesCurrencyCode": { display: {"en":"Project Sales Currency Code","pt":"Código de Projeto Vendas Moeda"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Projeto Vendas Moeda em Linha de Diário de Despesas."} },
+      "Dimension": { display: {"en":"Dimension","pt":"Dimensão"}, desc: {"en":"","pt":"Informação de Dimensão no contexto de Linha de Diário de Despesas."} },
+      "DimensionDisplayValue": { display: {"en":"Dimension Display Value","pt":"Valor de Apresentação da Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão no contexto de Linha de Diário de Despesas."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Linha de Diário de Despesas."} },
+      "ProjectSalesPrice": { display: {"en":"Project Sales Price","pt":"Preço de Venda de Projeto"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda de Projeto em Linha de Diário de Despesas."} },
+      "Invoice": { display: {"en":"Invoice","pt":"Fatura"}, desc: {"en":"","pt":"Informação de Fatura no contexto de Linha de Diário de Despesas."} },
+      "DueDate": { display: {"en":"Due Date","pt":"Data de Vencimento"}, desc: {"en":"","pt":"Data referente a Data de Vencimento em Linha de Diário de Despesas."} },
+      "Payment": { display: {"en":"Payment","pt":"Pagamento"}, desc: {"en":"","pt":"Informação de Pagamento no contexto de Linha de Diário de Despesas."} },
+      "PaymentId": { display: {"en":"Payment ID","pt":"ID de Pagamento"}, desc: {"en":"","pt":"Identificador de Pagamento em Linha de Diário de Despesas."} },
+      "TaxExcemptNumber": { display: {"en":"Tax Excempt Number","pt":"Número de Imposto Isento"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Imposto Isento em Linha de Diário de Despesas."} },
+      "SalesTaxCode": { display: {"en":"Sales Tax Code","pt":"Código de Imposto sobre Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Imposto sobre Vendas em Linha de Diário de Despesas."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Linha de Diário de Despesas."} },
+      "CashDiscount": { display: {"en":"Cash Discount","pt":"Desconto de Caixa"}, desc: {"en":"","pt":"Informação de Desconto de Caixa no contexto de Linha de Diário de Despesas."} },
+      "CashDiscountAmount": { display: {"en":"Cash Discount Amount","pt":"Montante de Desconto de Caixa"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Desconto de Caixa em Linha de Diário de Despesas."} },
+      "CashDiscountDate": { display: {"en":"Cash Discount Date","pt":"Data de Desconto de Caixa"}, desc: {"en":"","pt":"Data referente a Data de Desconto de Caixa em Linha de Diário de Despesas."} },
+      "PurchaseOrder": { display: {"en":"Purchase Order","pt":"Ordem de Compra"}, desc: {"en":"","pt":"Informação de Ordem de Compra no contexto de Linha de Diário de Despesas."} },
+      "Document": { display: {"en":"Document","pt":"Documento"}, desc: {"en":"","pt":"Informação de Documento no contexto de Linha de Diário de Despesas."} },
+      "DocumentDate": { display: {"en":"Document Date","pt":"Data do Documento"}, desc: {"en":"","pt":"Data referente a Data do Documento em Linha de Diário de Despesas."} },
+      "PaymentMethod": { display: {"en":"Payment Method","pt":"Método de Pagamento"}, desc: {"en":"","pt":"Informação de Método de Pagamento no contexto de Linha de Diário de Despesas."} },
+      "PaymentSpecification": { display: {"en":"Payment Specification","pt":"Especificação de Pagamento"}, desc: {"en":"","pt":"Informação de Especificação de Pagamento no contexto de Linha de Diário de Despesas."} },
+      "Approver": { display: {"en":"Approver","pt":"Aprovador"}, desc: {"en":"","pt":"Informação de Aprovador no contexto de Linha de Diário de Despesas."} },
+      "ApprovedBy": { display: {"en":"Approved By","pt":"Por Aprovado"}, desc: {"en":"","pt":"Informação de Por Aprovado no contexto de Linha de Diário de Despesas."} },
+      "PostingProfile": { display: {"en":"Posting Profile","pt":"Perfil Lançamento"}, desc: {"en":"","pt":"Informação de Perfil Lançamento no contexto de Linha de Diário de Despesas."} },
+      "CreditAmount": { display: {"en":"Credit Amount","pt":"Montante de Crédito"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Crédito em Linha de Diário de Despesas."} },
+      "DebitAmount": { display: {"en":"Debit Amount","pt":"Montante de Débito"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Débito em Linha de Diário de Despesas."} },
+      "Approved": { display: {"en":"Approved","pt":"Aprovado"}, desc: {"en":"","pt":"Informação de Aprovado no contexto de Linha de Diário de Despesas."} },
+      "ChineseVoucherTypeId": { display: {"en":"Chinese Voucher Type ID","pt":"ID de Chinês Comprovativo Tipo"}, desc: {"en":"","pt":"Identificador de Chinês Comprovativo Tipo em Linha de Diário de Despesas."} },
+      "ChineseVoucherType": { display: {"en":"Chinese Voucher Type","pt":"Tipo de Comprovativo de Chinês"}, desc: {"en":"","pt":"Informação de Tipo de Comprovativo de Chinês no contexto de Linha de Diário de Despesas."} },
+      "ChineseVoucher": { display: {"en":"Chinese Voucher","pt":"Comprovativo de Chinês"}, desc: {"en":"","pt":"Informação de Comprovativo de Chinês no contexto de Linha de Diário de Despesas."} },
+      "LedgerJournalTrans_Project": { display: {"en":"Ledger Journal Trans Project","pt":"Projeto de Razão Diário Transação"}, desc: {"en":"","pt":"Informação de Projeto de Razão Diário Transação no contexto de Linha de Diário de Despesas."} },
+      "ProjectTaxGroupSales": { display: {"en":"Project Tax Group Sales","pt":"Projeto Grupo Fiscal Vendas"}, desc: {"en":"","pt":"Informação de Projeto Grupo Fiscal Vendas no contexto de Linha de Diário de Despesas."} },
+      "ProjectTaxItemGroupSales": { display: {"en":"Project Tax Item Group Sales","pt":"Projeto Imposto Artigo Grupo Vendas"}, desc: {"en":"","pt":"Informação de Projeto Imposto Artigo Grupo Vendas no contexto de Linha de Diário de Despesas."} },
+      "ProjectPriceGroupID": { display: {"en":"Project Price Group ID","pt":"ID de Projeto Preço Grupo"}, desc: {"en":"","pt":"Identificador de Projeto Preço Grupo em Linha de Diário de Despesas."} },
+      "AccountCompany": { display: {"en":"Account Company","pt":"Empresa de Conta"}, desc: {"en":"","pt":"Informação de Empresa de Conta no contexto de Linha de Diário de Despesas."} },
+      "OffsetCompany": { display: {"en":"Offset Company","pt":"Empresa de Contrapartida"}, desc: {"en":"","pt":"Informação de Empresa de Contrapartida no contexto de Linha de Diário de Despesas."} },
+      "IsReversingEntry": { display: {"en":"Is Reversing Entry","pt":"É Lançamento de Estorno"}, desc: {"en":"","pt":"Indica se a condição «Lançamento de Estorno» se aplica a Linha de Diário de Despesas."} },
+      "ReversingDate": { display: {"en":"Reversing Date","pt":"Data de Estorno"}, desc: {"en":"","pt":"Data referente a Data de Estorno em Linha de Diário de Despesas."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Linha de Diário de Despesas."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Linha de Diário de Despesas."} },
+      "SecondaryExchangeRate": { display: {"en":"Secondary Exchange Rate","pt":"Taxa de Câmbio de Secundário"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio de Secundário em Linha de Diário de Despesas."} },
+      "ActualSalesTaxAmount": { display: {"en":"Actual Sales Tax Amount","pt":"Montante de Imposto sobre Vendas de Real"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Imposto sobre Vendas de Real em Linha de Diário de Despesas."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Linha de Diário de Despesas."} },
+      "OffsetDefaultDimension": { display: {"en":"Offset Default Dimension","pt":"Dimensão Padrão de Contrapartida"}, desc: {"en":"","pt":"Informação de Dimensão Padrão de Contrapartida no contexto de Linha de Diário de Despesas."} },
+      "OffsetDefaultDimensionDisplayValue": { display: {"en":"Offset Default Dimension Display Value","pt":"Valor de Apresentação de Contrapartida Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Contrapartida Dimensão Padrão no contexto de Linha de Diário de Despesas."} }
+    }
   },
   "proj_quotation_wbs": {
-    "title": {
-      "en": "Proj Quotation Wbs"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Quotation Wbs","pt":"WBS de Cotação de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de WBS de Cotação de Projeto."},
+    attrs: {
+      "QuotationId": { display: {"en":"Quotation ID","pt":"ID de Cotação"}, desc: {"en":"","pt":"Identificador de Cotação em WBS de Cotação de Projeto."} },
+      "HierarchyId": { display: {"en":"Hierarchy ID","pt":"ID da Hierarquia"}, desc: {"en":"","pt":"Identificador de Hierarquia em WBS de Cotação de Projeto."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em WBS de Cotação de Projeto."} },
+      "WBSId": { display: {"en":"WBS ID","pt":"ID de WBS"}, desc: {"en":"","pt":"Identificador de WBS em WBS de Cotação de Projeto."} },
+      "Note": { display: {"en":"Note","pt":"Nota"}, desc: {"en":"","pt":"Informação de Nota no contexto de WBS de Cotação de Projeto."} },
+      "Task": { display: {"en":"Task","pt":"Tarefa"}, desc: {"en":"","pt":"Informação de Tarefa no contexto de WBS de Cotação de Projeto."} },
+      "Predecessors": { display: {"en":"Predecessors","pt":"Predecessores"}, desc: {"en":"","pt":"Informação de Predecessores no contexto de WBS de Cotação de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de WBS de Cotação de Projeto."} },
+      "Effort": { display: {"en":"Effort","pt":"Esforço"}, desc: {"en":"","pt":"Informação de Esforço no contexto de WBS de Cotação de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em WBS de Cotação de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em WBS de Cotação de Projeto."} },
+      "Duration": { display: {"en":"Duration","pt":"Duração"}, desc: {"en":"","pt":"Informação de Duração no contexto de WBS de Cotação de Projeto."} },
+      "NumberOfResources": { display: {"en":"Number Of Resources","pt":"Número de Recursos"}, desc: {"en":"","pt":"Informação de Número de Recursos no contexto de WBS de Cotação de Projeto."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de WBS de Cotação de Projeto."} },
+      "IsTaskClosed": { display: {"en":"Is Task Closed","pt":"Tarefa Fechada"}, desc: {"en":"","pt":"Indica se a condição «Tarefa Fechada» se aplica a WBS de Cotação de Projeto."} },
+      "IsTaskMandatory": { display: {"en":"Is Task Mandatory","pt":"Tarefa Obrigatória"}, desc: {"en":"","pt":"Indica se a condição «Tarefa Obrigatória» se aplica a WBS de Cotação de Projeto."} },
+      "HierarchyTreeTableRefRecId": { display: {"en":"Hierarchy Tree Table Ref Rec ID","pt":"ID de Registo da Tabela de Árvore de Hierarquia"}, desc: {"en":"","pt":"Identificador interno de registo de ID de Registo da Tabela de Árvore de Hierarquia em WBS de Cotação de Projeto."} },
+      "TaskSiblingNumber": { display: {"en":"Task Sibling Number","pt":"Número de Ordem da Tarefa Irmã"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Ordem da Tarefa Irmã em WBS de Cotação de Projeto."} },
+      "ParentTaskId": { display: {"en":"Parent Task ID","pt":"ID da Tarefa Principal"}, desc: {"en":"","pt":"Identificador de Tarefa Principal em WBS de Cotação de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de WBS de Cotação de Projeto."} },
+      "TaskPriority": { display: {"en":"Task Priority","pt":"Prioridade da Tarefa"}, desc: {"en":"","pt":"Informação de Prioridade da Tarefa no contexto de WBS de Cotação de Projeto."} },
+      "ActivityTaskTimeType": { display: {"en":"Activity Task Time Type","pt":"Tipo de Tempo da Tarefa de Atividade"}, desc: {"en":"","pt":"Informação de Tipo de Tempo da Tarefa de Atividade no contexto de WBS de Cotação de Projeto."} },
+      "IsCategoryMandatory": { display: {"en":"Is Category Mandatory","pt":"Categoria Obrigatória"}, desc: {"en":"","pt":"Indica se a condição «Categoria Obrigatória» se aplica a WBS de Cotação de Projeto."} },
+      "CalendarId": { display: {"en":"Calendar ID","pt":"ID do Calendário"}, desc: {"en":"","pt":"Identificador de Calendário em WBS de Cotação de Projeto."} },
+      "EndNode": { display: {"en":"End Node","pt":"Nó Final"}, desc: {"en":"","pt":"Informação de Nó Final no contexto de WBS de Cotação de Projeto."} },
+      "HierarchyLevel": { display: {"en":"Hierarchy Level","pt":"Nível de Hierarquia"}, desc: {"en":"","pt":"Informação de Nível de Hierarquia no contexto de WBS de Cotação de Projeto."} },
+      "CalendarStandardWorkDayHours": { display: {"en":"Calendar Standard Work Day Hours","pt":"Horas Padrão do Dia Útil no Calendário"}, desc: {"en":"","pt":"Informação de Horas Padrão do Dia Útil no Calendário no contexto de WBS de Cotação de Projeto."} },
+      "TaskEffortAtComplete": { display: {"en":"Task Effort At Complete","pt":"Esforço da Tarefa na Conclusão"}, desc: {"en":"","pt":"Informação de Esforço da Tarefa na Conclusão no contexto de WBS de Cotação de Projeto."} },
+      "TaskCostAtComplete": { display: {"en":"Task Cost At Complete","pt":"Custo da Tarefa na Conclusão"}, desc: {"en":"","pt":"Informação de Custo da Tarefa na Conclusão no contexto de WBS de Cotação de Projeto."} }
+    }
   },
   "proj_cds_category": {
-    "title": {
-      "en": "Proj CDS Category"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Category","pt":"Categoria de Projeto CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Categoria de Projeto CDS."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Categoria de Projeto CDS."} },
+      "SharedCategory": { display: {"en":"Shared Category","pt":"Categoria de Partilhado"}, desc: {"en":"","pt":"Informação de Categoria de Partilhado no contexto de Categoria de Projeto CDS."} },
+      "IntegrationId": { display: {"en":"Integration ID","pt":"ID de Integração"}, desc: {"en":"","pt":"Identificador de Integração em Categoria de Projeto CDS."} }
+    }
   },
   "proj_hour_cost_price_v2": {
-    "title": {
-      "en": "Proj Hour Cost Price V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Hour Cost Price V2","pt":"Preço de Custo por Hora V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Custo por Hora V2."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Custo por Hora V2."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Preço de Custo por Hora V2."} },
+      "EffectiveLaborRate": { display: {"en":"Effective Labor Rate","pt":"Taxa de Efetivo Mão de Obra"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Efetivo Mão de Obra em Preço de Custo por Hora V2."} },
+      "IsResourceRate": { display: {"en":"Is Resource Rate","pt":"É Taxa de Recurso"}, desc: {"en":"","pt":"Indica se a condição «Taxa de Recurso» se aplica a Preço de Custo por Hora V2."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Custo por Hora V2."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Preço de Custo por Hora V2."} },
+      "PriceGroupId": { display: {"en":"Price Group ID","pt":"ID de Grupo de Preço"}, desc: {"en":"","pt":"Identificador de Grupo de Preço em Preço de Custo por Hora V2."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Custo por Hora V2."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Custo por Hora V2."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Preço de Custo por Hora V2."} },
+      "TransDate": { display: {"en":"Trans Date","pt":"Data de Transação"}, desc: {"en":"","pt":"Data referente a Data de Transação em Preço de Custo por Hora V2."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Custo por Hora V2."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Preço de Custo por Hora V2."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Preço de Custo por Hora V2."} }
+    }
   },
   "proj_beginning_balance_on_acc": {
-    "title": {
-      "en": "Proj Beginning Balance On Acc"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Beginning Balance On Acc","pt":"Saldo Inicial em Conta de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Saldo Inicial em Conta de Projeto."},
+    attrs: {
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Saldo Inicial em Conta de Projeto."} },
+      "JournalName": { display: {"en":"Journal Name","pt":"Nome de Diário"}, desc: {"en":"","pt":"Informação de Nome de Diário no contexto de Saldo Inicial em Conta de Projeto."} },
+      "JournalDescription": { display: {"en":"Journal Description","pt":"Descrição de Diário"}, desc: {"en":"","pt":"Informação de Descrição de Diário no contexto de Saldo Inicial em Conta de Projeto."} },
+      "JournalType": { display: {"en":"Journal Type","pt":"Tipo de Diário"}, desc: {"en":"","pt":"Informação de Tipo de Diário no contexto de Saldo Inicial em Conta de Projeto."} },
+      "JournalDetailSummary": { display: {"en":"Journal Detail Summary","pt":"Resumo de Detalhe de Diário"}, desc: {"en":"","pt":"Informação de Resumo de Detalhe de Diário no contexto de Saldo Inicial em Conta de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Saldo Inicial em Conta de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Saldo Inicial em Conta de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Saldo Inicial em Conta de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Saldo Inicial em Conta de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Saldo Inicial em Conta de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Saldo Inicial em Conta de Projeto."} },
+      "Revenue": { display: {"en":"Revenue","pt":"Receita"}, desc: {"en":"","pt":"Informação de Receita no contexto de Saldo Inicial em Conta de Projeto."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Saldo Inicial em Conta de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Saldo Inicial em Conta de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Saldo Inicial em Conta de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Saldo Inicial em Conta de Projeto."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Saldo Inicial em Conta de Projeto."} },
+      "VoucherDate": { display: {"en":"Voucher Date","pt":"Data de Comprovativo"}, desc: {"en":"","pt":"Data referente a Data de Comprovativo em Saldo Inicial em Conta de Projeto."} },
+      "VoucherNumberSequenceTable": { display: {"en":"Voucher Number Sequence Table","pt":"Tabela de Comprovativo Número Sequência"}, desc: {"en":"","pt":"Informação de Tabela de Comprovativo Número Sequência no contexto de Saldo Inicial em Conta de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Saldo Inicial em Conta de Projeto."} },
+      "VoucherChange": { display: {"en":"Voucher Change","pt":"Alteração Comprovativo"}, desc: {"en":"","pt":"Informação de Alteração Comprovativo no contexto de Saldo Inicial em Conta de Projeto."} },
+      "VoucherDraw": { display: {"en":"Voucher Draw","pt":"Saque Comprovativo"}, desc: {"en":"","pt":"Informação de Saque Comprovativo no contexto de Saldo Inicial em Conta de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Saldo Inicial em Conta de Projeto."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Saldo Inicial em Conta de Projeto."} }
+    }
   },
   "proj_project_line_property": {
-    "title": {
-      "en": "Proj Project Line Property"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Line Property","pt":"Propriedade de Linha de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Propriedade de Linha de Projeto."},
+    attrs: {
+      "CostPercentage": { display: {"en":"Cost Percentage","pt":"Percentagem de Custo"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Custo em Propriedade de Linha de Projeto."} },
+      "AddToEfficientHours": { display: {"en":"Add To Efficient Hours","pt":"Adicionar para Horas Eficiente"}, desc: {"en":"","pt":"Informação de Adicionar para Horas Eficiente no contexto de Propriedade de Linha de Projeto."} },
+      "LinePropertyId": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Propriedade de Linha de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Propriedade de Linha de Projeto."} },
+      "AddToNormBillable": { display: {"en":"Add To Norm Billable","pt":"Adicionar para Faturável Norma"}, desc: {"en":"","pt":"Informação de Adicionar para Faturável Norma no contexto de Propriedade de Linha de Projeto."} },
+      "AddToNormEfficiency": { display: {"en":"Add To Norm Efficiency","pt":"Adicionar para Eficiência Norma"}, desc: {"en":"","pt":"Informação de Adicionar para Eficiência Norma no contexto de Propriedade de Linha de Projeto."} },
+      "PrintZeroSalesPriceOnInvoice": { display: {"en":"Print Zero Sales Price On Invoice","pt":"Imprimir Preço de Venda de Zero em Fatura"}, desc: {"en":"","pt":"Informação de Imprimir Preço de Venda de Zero em Fatura no contexto de Propriedade de Linha de Projeto."} },
+      "PrintZeroSalesPriceOnQuotation": { display: {"en":"Print Zero Sales Price On Quotation","pt":"Imprimir Preço de Venda de Zero em Cotação"}, desc: {"en":"","pt":"Informação de Imprimir Preço de Venda de Zero em Cotação no contexto de Propriedade de Linha de Projeto."} },
+      "SalesPercentage": { display: {"en":"Sales Percentage","pt":"Percentagem de Vendas"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Vendas em Propriedade de Linha de Projeto."} },
+      "EnableAccrueRevenue": { display: {"en":"Enable Accrue Revenue","pt":"Ativar Acumular Receita"}, desc: {"en":"","pt":"Informação de Ativar Acumular Receita no contexto de Propriedade de Linha de Projeto."} },
+      "EnabledCapitalizeCost": { display: {"en":"Enabled Capitalize Cost","pt":"Custo de Ativado Capitalizar"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Ativado Capitalizar em Propriedade de Linha de Projeto."} },
+      "IsChargeable": { display: {"en":"Is Chargeable","pt":"É Cobrável"}, desc: {"en":"","pt":"Indica se a condição «Cobrável» se aplica a Propriedade de Linha de Projeto."} }
+    }
   },
   "proj_project_contract_line": {
-    "title": {
-      "en": "Proj Project Contract Line"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Contract Line","pt":"Linha de Contrato de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Linha de Contrato de Projeto."},
+    attrs: {
+      "ChangeOrderNumber": { display: {"en":"Change Order Number","pt":"Número de Alteração Ordem"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Alteração Ordem em Linha de Contrato de Projeto."} },
+      "ContractLineId": { display: {"en":"Contract Line ID","pt":"ID de Linha de Contrato"}, desc: {"en":"","pt":"Identificador de Linha de Contrato em Linha de Contrato de Projeto."} },
+      "DefaultLedgerDimension": { display: {"en":"Default Ledger Dimension","pt":"Dimensão de Padrão Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Padrão Razão no contexto de Linha de Contrato de Projeto."} },
+      "FeeCategoryId": { display: {"en":"Fee Category ID","pt":"ID de Categoria de Honorário"}, desc: {"en":"","pt":"Identificador de Categoria de Honorário em Linha de Contrato de Projeto."} },
+      "FeePercentage": { display: {"en":"Fee Percentage","pt":"Percentagem de Honorário"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Honorário em Linha de Contrato de Projeto."} },
+      "FeeProjectId": { display: {"en":"Fee Project ID","pt":"ID de Projeto de Honorário"}, desc: {"en":"","pt":"Identificador de Projeto de Honorário em Linha de Contrato de Projeto."} },
+      "IsIndirectCostIncluded": { display: {"en":"Is Indirect Cost Included","pt":"É Indireto Custo Incluído"}, desc: {"en":"","pt":"Indica se a condição «Indireto Custo Incluído» se aplica a Linha de Contrato de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Linha de Contrato de Projeto."} },
+      "LineType": { display: {"en":"Line Type","pt":"Tipo de Linha"}, desc: {"en":"","pt":"Informação de Tipo de Linha no contexto de Linha de Contrato de Projeto."} },
+      "BillingMethod": { display: {"en":"Billing Method","pt":"Método de Faturação"}, desc: {"en":"","pt":"Informação de Método de Faturação no contexto de Linha de Contrato de Projeto."} },
+      "AreHourTransactionsIncluded": { display: {"en":"Are Hour Transactions Included","pt":"São Hora Transações Incluído"}, desc: {"en":"","pt":"Informação de São Hora Transações Incluído no contexto de Linha de Contrato de Projeto."} },
+      "AreExpenseTransactionsIncluded": { display: {"en":"Are Expense Transactions Included","pt":"São Despesa Transações Incluído"}, desc: {"en":"","pt":"Informação de São Despesa Transações Incluído no contexto de Linha de Contrato de Projeto."} },
+      "AreFeeTransactionsIncluded": { display: {"en":"Are Fee Transactions Included","pt":"São Honorário Transações Incluído"}, desc: {"en":"","pt":"Informação de São Honorário Transações Incluído no contexto de Linha de Contrato de Projeto."} },
+      "AreItemTransactionsIncluded": { display: {"en":"Are Item Transactions Included","pt":"São Artigo Transações Incluído"}, desc: {"en":"","pt":"Informação de São Artigo Transações Incluído no contexto de Linha de Contrato de Projeto."} },
+      "LineAmount": { display: {"en":"Line Amount","pt":"Montante de Linha"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Linha em Linha de Contrato de Projeto."} },
+      "PaidAmount": { display: {"en":"Paid Amount","pt":"Montante de Pago"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Pago em Linha de Contrato de Projeto."} },
+      "BudgetMethod": { display: {"en":"Budget Method","pt":"Método de Orçamento"}, desc: {"en":"","pt":"Informação de Método de Orçamento no contexto de Linha de Contrato de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Linha de Contrato de Projeto."} },
+      "RetainagePercentage": { display: {"en":"Retainage Percentage","pt":"Percentagem de Retenção"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Retenção em Linha de Contrato de Projeto."} },
+      "CustomerRetentionTermId": { display: {"en":"Customer Retention Term ID","pt":"ID de Condição de Retenção de Cliente"}, desc: {"en":"","pt":"Identificador de Condição de Retenção de Cliente em Linha de Contrato de Projeto."} },
+      "SalesTaxGroupCode": { display: {"en":"Sales Tax Group Code","pt":"Código de Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Grupo de Imposto sobre Vendas em Linha de Contrato de Projeto."} },
+      "VATCommodityCode": { display: {"en":"VAT Commodity Code","pt":"Código de IVA Mercadoria"}, desc: {"en":"","pt":"Código ou número correspondente a Código de IVA Mercadoria em Linha de Contrato de Projeto."} },
+      "UnitPrice": { display: {"en":"Unit Price","pt":"Preço Unitário"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço Unitário em Linha de Contrato de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Linha de Contrato de Projeto."} },
+      "UnitSymbol": { display: {"en":"Unit Symbol","pt":"Símbolo Unidade"}, desc: {"en":"","pt":"Informação de Símbolo Unidade no contexto de Linha de Contrato de Projeto."} },
+      "AssessableValue": { display: {"en":"Assessable Value","pt":"Valor de Tributável"}, desc: {"en":"","pt":"Informação de Valor de Tributável no contexto de Linha de Contrato de Projeto."} },
+      "MaximumRetailPrice": { display: {"en":"Maximum Retail Price","pt":"Preço de Máximo Retalho"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Máximo Retalho em Linha de Contrato de Projeto."} },
+      "TCSGroupCode": { display: {"en":"TCS Group Code","pt":"Código de Grupo de TCS"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Grupo de TCS em Linha de Contrato de Projeto."} },
+      "TDSGroupCode": { display: {"en":"TDS Group Code","pt":"Código de Grupo de TDS"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Grupo de TDS em Linha de Contrato de Projeto."} },
+      "DefaultLedgerDimensionDisplayValue": { display: {"en":"Default Ledger Dimension Display Value","pt":"Valor de Apresentação de Padrão Razão Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Padrão Razão Dimensão no contexto de Linha de Contrato de Projeto."} },
+      "LineSequenceNumber": { display: {"en":"Line Sequence Number","pt":"Número de Sequência de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Sequência de Linha em Linha de Contrato de Projeto."} },
+      "ProjInvoiceProjId": { display: {"en":"Proj Invoice Proj ID","pt":"ID de Projeto Fatura Projeto"}, desc: {"en":"","pt":"Identificador de Projeto Fatura Projeto em Linha de Contrato de Projeto."} },
+      "LineProjectId": { display: {"en":"Line Project ID","pt":"ID de Projeto de Linha"}, desc: {"en":"","pt":"Identificador de Projeto de Linha em Linha de Contrato de Projeto."} }
+    }
   },
   "proj_val_empl_proj": {
-    "title": {
-      "en": "Proj Val Empl Proj"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Empl Proj","pt":"Validação de Funcionário e Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Validação de Funcionário e Projeto."},
+    attrs: {
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Validação de Funcionário e Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Validação de Funcionário e Projeto."} }
+    }
   },
   "proj_project_grant_customer_type": {
-    "title": {
-      "en": "Proj Project Grant Customer Type"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Grant Customer Type","pt":"Tipo de Cliente de Subvenção de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tipo de Cliente de Subvenção de Projeto."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Tipo de Cliente de Subvenção de Projeto."} },
+      "GrantorType": { display: {"en":"Grantor Type","pt":"Tipo de Concedente"}, desc: {"en":"","pt":"Informação de Tipo de Concedente no contexto de Tipo de Cliente de Subvenção de Projeto."} }
+    }
   },
   "proj_grant_v2": {
-    "title": {
-      "en": "Proj Grant V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant V2","pt":"Subvenção de Projeto V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Subvenção de Projeto V2."},
+    attrs: {
+      "ActualAwardDate": { display: {"en":"Actual Award Date","pt":"Data de Real Adjudicação"}, desc: {"en":"","pt":"Data referente a Data de Real Adjudicação em Subvenção de Projeto V2."} },
+      "ActualExpirationDate": { display: {"en":"Actual Expiration Date","pt":"Data de Expiração de Real"}, desc: {"en":"","pt":"Data referente a Data de Expiração de Real em Subvenção de Projeto V2."} },
+      "ActualStartDate": { display: {"en":"Actual Start Date","pt":"Data de Início de Real"}, desc: {"en":"","pt":"Data referente a Data de Início de Real em Subvenção de Projeto V2."} },
+      "ApplicationDueDate": { display: {"en":"Application Due Date","pt":"Data de Vencimento de Aplicação"}, desc: {"en":"","pt":"Data referente a Data de Vencimento de Aplicação em Subvenção de Projeto V2."} },
+      "ApplicationSubmittedDate": { display: {"en":"Application Submitted Date","pt":"Data de Aplicação Submetido"}, desc: {"en":"","pt":"Data referente a Data de Aplicação Submetido em Subvenção de Projeto V2."} },
+      "AwardedAmount": { display: {"en":"Awarded Amount","pt":"Montante de Adjudicado"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Adjudicado em Subvenção de Projeto V2."} },
+      "BoardApprovalDate": { display: {"en":"Board Approval Date","pt":"Data de Aprovação de Quadro"}, desc: {"en":"","pt":"Data referente a Data de Aprovação de Quadro em Subvenção de Projeto V2."} },
+      "CFDAId": { display: {"en":"CFDA ID","pt":"ID de CFDA"}, desc: {"en":"","pt":"Identificador de CFDA em Subvenção de Projeto V2."} },
+      "CustAccount": { display: {"en":"Cust Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Subvenção de Projeto V2."} },
+      "EstimatedAwardDate": { display: {"en":"Estimated Award Date","pt":"Data de Estimado Adjudicação"}, desc: {"en":"","pt":"Data referente a Data de Estimado Adjudicação em Subvenção de Projeto V2."} },
+      "FederalMandate": { display: {"en":"Federal Mandate","pt":"Mandato Federal"}, desc: {"en":"","pt":"Data referente a Mandato Federal em Subvenção de Projeto V2."} },
+      "GrantApplicationId": { display: {"en":"Grant Application ID","pt":"ID de Subvenção Aplicação"}, desc: {"en":"","pt":"Identificador de Subvenção Aplicação em Subvenção de Projeto V2."} },
+      "GrantDescription": { display: {"en":"Grant Description","pt":"Descrição de Subvenção"}, desc: {"en":"","pt":"Informação de Descrição de Subvenção no contexto de Subvenção de Projeto V2."} },
+      "GrantId": { display: {"en":"Grant ID","pt":"ID de Subvenção"}, desc: {"en":"","pt":"Identificador de Subvenção em Subvenção de Projeto V2."} },
+      "GrantManagerWorker": { display: {"en":"Grant Manager Worker","pt":"Trabalhador de Subvenção Gestor"}, desc: {"en":"","pt":"Informação de Trabalhador de Subvenção Gestor no contexto de Subvenção de Projeto V2."} },
+      "GrantMatchingComments": { display: {"en":"Grant Matching Comments","pt":"Comentários de Subvenção Correspondência"}, desc: {"en":"","pt":"Informação de Comentários de Subvenção Correspondência no contexto de Subvenção de Projeto V2."} },
+      "GrantName": { display: {"en":"Grant Name","pt":"Nome de Subvenção"}, desc: {"en":"","pt":"Informação de Nome de Subvenção no contexto de Subvenção de Projeto V2."} },
+      "GrantParentId": { display: {"en":"Grant Parent ID","pt":"ID de Subvenção Principal"}, desc: {"en":"","pt":"Identificador de Subvenção Principal em Subvenção de Projeto V2."} },
+      "GrantPurpose": { display: {"en":"Grant Purpose","pt":"Finalidade de Subvenção"}, desc: {"en":"","pt":"Informação de Finalidade de Subvenção no contexto de Subvenção de Projeto V2."} },
+      "GrantStatus": { display: {"en":"Grant Status","pt":"Estado de Subvenção"}, desc: {"en":"","pt":"Informação de Estado de Subvenção no contexto de Subvenção de Projeto V2."} },
+      "MatchingAmount": { display: {"en":"Matching Amount","pt":"Montante de Correspondência"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Correspondência em Subvenção de Projeto V2."} },
+      "MatchingPercentage": { display: {"en":"Matching Percentage","pt":"Percentagem de Correspondência"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Correspondência em Subvenção de Projeto V2."} },
+      "OrganizationUnitId": { display: {"en":"Organization Unit ID","pt":"ID de Unidade de Organização"}, desc: {"en":"","pt":"Identificador de Unidade de Organização em Subvenção de Projeto V2."} },
+      "PassThrough": { display: {"en":"Pass Through","pt":"Através de Passe"}, desc: {"en":"","pt":"Informação de Através de Passe no contexto de Subvenção de Projeto V2."} },
+      "ProjGrantMatching": { display: {"en":"Proj Grant Matching","pt":"Projeto Subvenção Correspondência"}, desc: {"en":"","pt":"Informação de Projeto Subvenção Correspondência no contexto de Subvenção de Projeto V2."} },
+      "ProjGrantorType": { display: {"en":"Proj Grantor Type","pt":"Tipo de Projeto Concedente"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Concedente no contexto de Subvenção de Projeto V2."} },
+      "ProjGrantType": { display: {"en":"Proj Grant Type","pt":"Tipo de Subvenção de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Subvenção de Projeto no contexto de Subvenção de Projeto V2."} },
+      "ProjLocalTrackingId": { display: {"en":"Proj Local Tracking ID","pt":"ID de Projeto Local Rastreamento"}, desc: {"en":"","pt":"Identificador de Projeto Local Rastreamento em Subvenção de Projeto V2."} },
+      "RejectionNotification": { display: {"en":"Rejection Notification","pt":"Notificação de Rejeição"}, desc: {"en":"","pt":"Informação de Notificação de Rejeição no contexto de Subvenção de Projeto V2."} },
+      "RenewalActionDate": { display: {"en":"Renewal Action Date","pt":"Data de Renovação Ação"}, desc: {"en":"","pt":"Data referente a Data de Renovação Ação em Subvenção de Projeto V2."} },
+      "RequestedAmount": { display: {"en":"Requested Amount","pt":"Montante de Solicitado"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Solicitado em Subvenção de Projeto V2."} },
+      "StateMandate": { display: {"en":"State Mandate","pt":"Mandato Estadual"}, desc: {"en":"","pt":"Data referente a Mandato Estadual em Subvenção de Projeto V2."} },
+      "SubGrantor": { display: {"en":"Sub Grantor","pt":"Subconcedente"}, desc: {"en":"","pt":"Informação de Subconcedente no contexto de Subvenção de Projeto V2."} },
+      "WorkerContact": { display: {"en":"Worker Contact","pt":"Contacto do Trabalhador"}, desc: {"en":"","pt":"Informação de Contacto do Trabalhador no contexto de Subvenção de Projeto V2."} },
+      "CFDA": { display: {"en":"CFDA","pt":"CFDA"}, desc: {"en":"","pt":"Informação de CFDA no contexto de Subvenção de Projeto V2."} },
+      "GrantorAgency": { display: {"en":"Grantor Agency","pt":"Agência de Concedente"}, desc: {"en":"","pt":"Informação de Agência de Concedente no contexto de Subvenção de Projeto V2."} },
+      "GrantManagerWorker_PersonnelNumber": { display: {"en":"Grant Manager Worker Personnel Number","pt":"Número de Pessoal de Subvenção Gestor Trabalhador"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Subvenção Gestor Trabalhador em Subvenção de Projeto V2."} },
+      "ProjGrantMatching_MatchingTypeCode": { display: {"en":"Proj Grant Matching Matching Type Code","pt":"Código de Projeto Subvenção Correspondência Correspondência Tipo"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Projeto Subvenção Correspondência Correspondência Tipo em Subvenção de Projeto V2."} },
+      "ProjGrantorType_GrantorType": { display: {"en":"Proj Grantor Type Grantor Type","pt":"Tipo de Projeto Concedente Tipo Concedente"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Concedente Tipo Concedente no contexto de Subvenção de Projeto V2."} },
+      "ProjGrantType_GrantType": { display: {"en":"Proj Grant Type Grant Type","pt":"Tipo de Projeto Subvenção Tipo Subvenção"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Subvenção Tipo Subvenção no contexto de Subvenção de Projeto V2."} },
+      "WorkerContact_PersonnelNumber": { display: {"en":"Worker Contact Personnel Number","pt":"Número de Pessoal de Trabalhador Contacto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Contacto em Subvenção de Projeto V2."} }
+    }
   },
   "proj_val_proj_category_set_up": {
-    "title": {
-      "en": "Proj Val Proj Category Set Up"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Proj Category Set Up","pt":"Configuração de Validação de Categoria de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Configuração de Validação de Categoria de Projeto."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Configuração de Validação de Categoria de Projeto."} },
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Configuração de Validação de Categoria de Projeto."} },
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Configuração de Validação de Categoria de Projeto."} }
+    }
   },
   "proj_project_allocation_key_details": {
-    "title": {
-      "en": "Proj Project Allocation Key Details"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Allocation Key Details","pt":"Detalhes de Chave de Alocação de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Detalhes de Chave de Alocação de Projeto."},
+    attrs: {
+      "AllocationKey": { display: {"en":"Allocation Key","pt":"Chave de Alocação"}, desc: {"en":"","pt":"Informação de Chave de Alocação no contexto de Detalhes de Chave de Alocação de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Detalhes de Chave de Alocação de Projeto."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Detalhes de Chave de Alocação de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Detalhes de Chave de Alocação de Projeto."} },
+      "AllocationPercentage": { display: {"en":"Allocation Percentage","pt":"Percentagem de Alocação"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Alocação em Detalhes de Chave de Alocação de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Detalhes de Chave de Alocação de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Detalhes de Chave de Alocação de Projeto."} },
+      "ResourcePersonnelNumber": { display: {"en":"Resource Personnel Number","pt":"Número de Pessoal de Recurso"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Recurso em Detalhes de Chave de Alocação de Projeto."} }
+    }
   },
   "proj_funding_rule": {
-    "title": {
-      "en": "Proj Funding Rule"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Funding Rule","pt":"Regra de Financiamento de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Regra de Financiamento de Projeto."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Regra de Financiamento de Projeto."} },
+      "CategoryGroupId": { display: {"en":"Category Group ID","pt":"ID do Grupo de Categorias"}, desc: {"en":"","pt":"Identificador de Grupo de Categorias em Regra de Financiamento de Projeto."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Regra de Financiamento de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Regra de Financiamento de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Regra de Financiamento de Projeto."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Regra de Financiamento de Projeto."} },
+      "Priority": { display: {"en":"Priority","pt":"Prioridade"}, desc: {"en":"","pt":"Informação de Prioridade no contexto de Regra de Financiamento de Projeto."} },
+      "PriorityKey": { display: {"en":"Priority Key","pt":"Chave de Prioridade"}, desc: {"en":"","pt":"Informação de Chave de Prioridade no contexto de Regra de Financiamento de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Regra de Financiamento de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Regra de Financiamento de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Regra de Financiamento de Projeto."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Regra de Financiamento de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Regra de Financiamento de Projeto."} },
+      "AllocateRounding": { display: {"en":"Allocate Rounding","pt":"Alocar Arredondamento"}, desc: {"en":"","pt":"Informação de Alocar Arredondamento no contexto de Regra de Financiamento de Projeto."} },
+      "AllocationPercentage": { display: {"en":"Allocation Percentage","pt":"Percentagem de Alocação"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Alocação em Regra de Financiamento de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Regra de Financiamento de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Regra de Financiamento de Projeto."} },
+      "FundingSource_ContractId": { display: {"en":"Funding Source Contract ID","pt":"ID de Contrato de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Contrato de Fonte de Financiamento em Regra de Financiamento de Projeto."} },
+      "FundingRule": { display: {"en":"Funding Rule","pt":"Regra de Financiamento"}, desc: {"en":"","pt":"Informação de Regra de Financiamento no contexto de Regra de Financiamento de Projeto."} }
+    }
   },
   "resource_role_characteristics": {
-    "title": {
-      "en": "Resource Role Characteristics"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Resource Role Characteristics","pt":"Características de Função de Recurso"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Características de Função de Recurso."},
+    attrs: {
+      "CharacteristicId": { display: {"en":"Characteristic ID","pt":"ID de Característica"}, desc: {"en":"","pt":"Identificador de Característica em Características de Função de Recurso."} },
+      "CharacteristicRequirement": { display: {"en":"Characteristic Requirement","pt":"Requisito de Característica"}, desc: {"en":"","pt":"Informação de Requisito de Característica no contexto de Características de Função de Recurso."} },
+      "CharacteristicSet": { display: {"en":"Characteristic Set","pt":"Conjunto Característica"}, desc: {"en":"","pt":"Informação de Conjunto Característica no contexto de Características de Função de Recurso."} },
+      "RoleId": { display: {"en":"Role ID","pt":"ID de Função"}, desc: {"en":"","pt":"Identificador de Função em Características de Função de Recurso."} },
+      "Characteristic": { display: {"en":"Characteristic","pt":"Característica"}, desc: {"en":"","pt":"Informação de Característica no contexto de Características de Função de Recurso."} },
+      "ReqEntityType": { display: {"en":"Req Entity Type","pt":"Tipo de Requisição Entidade"}, desc: {"en":"","pt":"Informação de Tipo de Requisição Entidade no contexto de Características de Função de Recurso."} }
+    }
   },
   "proj_control_cost_group_categories": {
-    "title": {
-      "en": "Proj Control Cost Group Categories"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Control Cost Group Categories","pt":"Categorias de Grupo de Custos de Controlo"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Categorias de Grupo de Custos de Controlo."},
+    attrs: {
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Categorias de Grupo de Custos de Controlo."} },
+      "ControlId": { display: {"en":"Control ID","pt":"ID de Controlo"}, desc: {"en":"","pt":"Identificador de Controlo em Categorias de Grupo de Custos de Controlo."} },
+      "CostGroupId": { display: {"en":"Cost Group ID","pt":"ID de Grupo de Custo"}, desc: {"en":"","pt":"Identificador de Grupo de Custo em Categorias de Grupo de Custos de Controlo."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Categorias de Grupo de Custos de Controlo."} }
+    }
   },
   "proj_post_trans_view": {
-    "title": {
-      "en": "Proj Post Trans View"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Post Trans View","pt":"Vista de Transações Lançadas"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Vista de Transações Lançadas."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Vista de Transações Lançadas."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Vista de Transações Lançadas."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Vista de Transações Lançadas."} },
+      "LinePropertyID": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Vista de Transações Lançadas."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Vista de Transações Lançadas."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Vista de Transações Lançadas."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Vista de Transações Lançadas."} },
+      "ResourceName": { display: {"en":"Resource Name","pt":"Nome de Recurso"}, desc: {"en":"","pt":"Informação de Nome de Recurso no contexto de Vista de Transações Lançadas."} },
+      "TotalCostAmount": { display: {"en":"Total Cost Amount","pt":"Montante de Custo de Total"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Custo de Total em Vista de Transações Lançadas."} },
+      "TotalSalesAmount": { display: {"en":"Total Sales Amount","pt":"Montante de Total Vendas"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Total Vendas em Vista de Transações Lançadas."} },
+      "TransactionOrigin": { display: {"en":"Transaction Origin","pt":"Origem Transação"}, desc: {"en":"","pt":"Informação de Origem Transação no contexto de Vista de Transações Lançadas."} },
+      "TransactionDate": { display: {"en":"Transaction Date","pt":"Data da Transação"}, desc: {"en":"","pt":"Data referente a Data da Transação em Vista de Transações Lançadas."} },
+      "TransactionId": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Vista de Transações Lançadas."} },
+      "VendorAccount": { display: {"en":"Vendor Account","pt":"Conta de Fornecedor"}, desc: {"en":"","pt":"Informação de Conta de Fornecedor no contexto de Vista de Transações Lançadas."} },
+      "VendorName": { display: {"en":"Vendor Name","pt":"Nome de Fornecedor"}, desc: {"en":"","pt":"Informação de Nome de Fornecedor no contexto de Vista de Transações Lançadas."} }
+    }
   },
   "proj_forecast_cost": {
-    "title": {
-      "en": "Proj Forecast Cost"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Forecast Cost","pt":"Previsão de Custos de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão de Custos de Projeto."},
+    attrs: {
+      "Active": { display: {"en":"Active","pt":"Ativo"}, desc: {"en":"","pt":"Informação de Ativo no contexto de Previsão de Custos de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Previsão de Custos de Projeto."} },
+      "Method": { display: {"en":"Method","pt":"Método"}, desc: {"en":"","pt":"Informação de Método no contexto de Previsão de Custos de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Previsão de Custos de Projeto."} },
+      "CostPaymentDate": { display: {"en":"Cost Payment Date","pt":"Data de Pagamento de Custo"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Custo em Previsão de Custos de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Previsão de Custos de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Previsão de Custos de Projeto."} },
+      "EliminationDate": { display: {"en":"Elimination Date","pt":"Data de Eliminação"}, desc: {"en":"","pt":"Data referente a Data de Eliminação em Previsão de Custos de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Previsão de Custos de Projeto."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Previsão de Custos de Projeto."} },
+      "AllocationQuantity": { display: {"en":"Allocation Quantity","pt":"Quantidade de Alocação"}, desc: {"en":"","pt":"Informação de Quantidade de Alocação no contexto de Previsão de Custos de Projeto."} },
+      "Unit": { display: {"en":"Unit","pt":"Unidade"}, desc: {"en":"","pt":"Informação de Unidade no contexto de Previsão de Custos de Projeto."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Previsão de Custos de Projeto."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Previsão de Custos de Projeto."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Previsão de Custos de Projeto."} },
+      "PeriodKey": { display: {"en":"Period Key","pt":"Chave de Período"}, desc: {"en":"","pt":"Informação de Chave de Período no contexto de Previsão de Custos de Projeto."} },
+      "AllocationKey": { display: {"en":"Allocation Key","pt":"Chave de Alocação"}, desc: {"en":"","pt":"Informação de Chave de Alocação no contexto de Previsão de Custos de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Previsão de Custos de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão de Custos de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Previsão de Custos de Projeto."} },
+      "SalesPaymentDate": { display: {"en":"Sales Payment Date","pt":"Data de Pagamento de Vendas"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Vendas em Previsão de Custos de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Previsão de Custos de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Previsão de Custos de Projeto."} },
+      "Stop": { display: {"en":"Stop","pt":"Paragem"}, desc: {"en":"","pt":"Informação de Paragem no contexto de Previsão de Custos de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Previsão de Custos de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Previsão de Custos de Projeto."} },
+      "FundingSourceID": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Previsão de Custos de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Previsão de Custos de Projeto."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Previsão de Custos de Projeto."} },
+      "TransId": { display: {"en":"Trans ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Previsão de Custos de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão de Custos de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão de Custos de Projeto."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Previsão de Custos de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Previsão de Custos de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Previsão de Custos de Projeto."} }
+    }
   },
   "proj_project_group_v2": {
-    "title": {
-      "en": "Proj Project Group V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Group V2","pt":"Grupo de Projetos V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Projetos V2."},
+    attrs: {
+      "WillCostBeVerifiedAgainstRemainingForecast": { display: {"en":"Will Cost Be Verified Against Remaining Forecast","pt":"Vai Custo Ser Verificado contra Previsão de Restante"}, desc: {"en":"","pt":"Informação de Vai Custo Ser Verificado contra Previsão de Restante no contexto de Grupo de Projetos V2."} },
+      "GroupName": { display: {"en":"Group Name","pt":"Nome de Grupo"}, desc: {"en":"","pt":"Informação de Nome de Grupo no contexto de Grupo de Projetos V2."} },
+      "LinePropertySearchPriorityType": { display: {"en":"Line Property Search Priority Type","pt":"Tipo de Propriedade de Linha Pesquisa Prioridade"}, desc: {"en":"","pt":"Informação de Tipo de Propriedade de Linha Pesquisa Prioridade no contexto de Grupo de Projetos V2."} },
+      "LedgerPostingSearchPriorityType": { display: {"en":"Ledger Posting Search Priority Type","pt":"Tipo de Razão Lançamento Pesquisa Prioridade"}, desc: {"en":"","pt":"Informação de Tipo de Razão Lançamento Pesquisa Prioridade no contexto de Grupo de Projetos V2."} },
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Grupo de Projetos V2."} },
+      "ProjectLinePropertyId": { display: {"en":"Project Line Property ID","pt":"ID de Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha de Projeto em Grupo de Projetos V2."} }
+    }
   },
   "proj_vendor_retention_term_schedule": {
-    "title": {
-      "en": "Proj Vendor Retention Term Schedule"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Vendor Retention Term Schedule","pt":"Calendário de Retenção de Fornecedor"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Calendário de Retenção de Fornecedor."},
+    attrs: {
+      "PercentageToRetain": { display: {"en":"Percentage To Retain","pt":"Percentagem para Reter"}, desc: {"en":"","pt":"Informação de Percentagem para Reter no contexto de Calendário de Retenção de Fornecedor."} },
+      "PercentageToRelease": { display: {"en":"Percentage To Release","pt":"Percentagem para Libertação"}, desc: {"en":"","pt":"Informação de Percentagem para Libertação no contexto de Calendário de Retenção de Fornecedor."} },
+      "RuleID": { display: {"en":"Rule ID","pt":"ID de Regra"}, desc: {"en":"","pt":"Identificador de Regra em Calendário de Retenção de Fornecedor."} },
+      "PercentageOfUnitsDelivered": { display: {"en":"Percentage Of Units Delivered","pt":"Percentagem de Entregue Unidades"}, desc: {"en":"","pt":"Informação de Percentagem de Entregue Unidades no contexto de Calendário de Retenção de Fornecedor."} }
+    }
   },
   "proj_project_contract_header": {
-    "title": {
-      "en": "Proj Project Contract Header"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Contract Header","pt":"Cabeçalho de Contrato de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Cabeçalho de Contrato de Projeto."},
+    attrs: {
+      "BankAccountId": { display: {"en":"Bank Account ID","pt":"ID de Conta Bancária"}, desc: {"en":"","pt":"Identificador de Conta Bancária em Cabeçalho de Contrato de Projeto."} },
+      "CentralBankPurposeCode": { display: {"en":"Central Bank Purpose Code","pt":"Código de Central Banco Finalidade"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Central Banco Finalidade em Cabeçalho de Contrato de Projeto."} },
+      "CentralBankPurposeText": { display: {"en":"Central Bank Purpose Text","pt":"Texto de Central Banco Finalidade"}, desc: {"en":"","pt":"Informação de Texto de Central Banco Finalidade no contexto de Cabeçalho de Contrato de Projeto."} },
+      "CashDiscountCode": { display: {"en":"Cash Discount Code","pt":"Código de Desconto de Caixa"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Desconto de Caixa em Cabeçalho de Contrato de Projeto."} },
+      "SalesCurrencyCode": { display: {"en":"Sales Currency Code","pt":"Código de Moeda de Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Moeda de Vendas em Cabeçalho de Contrato de Projeto."} },
+      "CustomerRequisitionNumber": { display: {"en":"Customer Requisition Number","pt":"Número de Cliente Requisição"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Cliente Requisição em Cabeçalho de Contrato de Projeto."} },
+      "CustomersOrderReference": { display: {"en":"Customers Order Reference","pt":"Referência de Clientes Ordem"}, desc: {"en":"","pt":"Informação de Referência de Clientes Ordem no contexto de Cabeçalho de Contrato de Projeto."} },
+      "DefaultLedgerDimension": { display: {"en":"Default Ledger Dimension","pt":"Dimensão de Padrão Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Padrão Razão no contexto de Cabeçalho de Contrato de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Cabeçalho de Contrato de Projeto."} },
+      "EInvoiceDimensionAccountCode": { display: {"en":"E Invoice Dimension Account Code","pt":"Código de e Fatura Dimensão Conta"}, desc: {"en":"","pt":"Código ou número correspondente a Código de e Fatura Dimensão Conta em Cabeçalho de Contrato de Projeto."} },
+      "IsEInvoiceDimensionAccountCodeSpecifiedPerLine": { display: {"en":"Is E Invoice Dimension Account Code Specified Per Line","pt":"É e Fatura Dimensão Conta Código Especificado por Linha"}, desc: {"en":"","pt":"Indica se a condição «e Fatura Dimensão Conta Código Especificado por Linha» se aplica a Cabeçalho de Contrato de Projeto."} },
+      "InvoiceFrequency": { display: {"en":"Invoice Frequency","pt":"Frequência Fatura"}, desc: {"en":"","pt":"Informação de Frequência Fatura no contexto de Cabeçalho de Contrato de Projeto."} },
+      "GiroTypeProjInvoice": { display: {"en":"Giro Type Proj Invoice","pt":"Fatura de Giro Tipo Projeto"}, desc: {"en":"","pt":"Informação de Fatura de Giro Tipo Projeto no contexto de Cabeçalho de Contrato de Projeto."} },
+      "IndividualBufferDays": { display: {"en":"Individual Buffer Days","pt":"Individual Margem Dias"}, desc: {"en":"","pt":"Informação de Individual Margem Dias no contexto de Cabeçalho de Contrato de Projeto."} },
+      "IntrastatAdditionalValue": { display: {"en":"Intrastat Additional Value","pt":"Valor de Intrastat Adicional"}, desc: {"en":"","pt":"Informação de Valor de Intrastat Adicional no contexto de Cabeçalho de Contrato de Projeto."} },
+      "ListCode": { display: {"en":"List Code","pt":"Código de Lista"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Lista em Cabeçalho de Contrato de Projeto."} },
+      "TermsOfPayment": { display: {"en":"Terms Of Payment","pt":"Condições de Pagamento"}, desc: {"en":"","pt":"Informação de Condições de Pagamento no contexto de Cabeçalho de Contrato de Projeto."} },
+      "PaymentScheduleName": { display: {"en":"Payment Schedule Name","pt":"Nome de Calendário de Pagamento"}, desc: {"en":"","pt":"Informação de Nome de Calendário de Pagamento no contexto de Cabeçalho de Contrato de Projeto."} },
+      "CustomerPostingProfileId": { display: {"en":"Customer Posting Profile ID","pt":"ID de Cliente Lançamento Perfil"}, desc: {"en":"","pt":"Identificador de Cliente Lançamento Perfil em Cabeçalho de Contrato de Projeto."} },
+      "NetPrice": { display: {"en":"Net Price","pt":"Preço de Líquido"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Líquido em Cabeçalho de Contrato de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Cabeçalho de Contrato de Projeto."} },
+      "IsContractSalesCurrencyCodeLocked": { display: {"en":"Is Contract Sales Currency Code Locked","pt":"É Contrato Vendas Moeda Código Bloqueado"}, desc: {"en":"","pt":"Indica se a condição «Contrato Vendas Moeda Código Bloqueado» se aplica a Cabeçalho de Contrato de Projeto."} },
+      "PriceCustomerGroupCode": { display: {"en":"Price Customer Group Code","pt":"Código de Preço Cliente Grupo"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Preço Cliente Grupo em Cabeçalho de Contrato de Projeto."} },
+      "SalesResponsibleRecId": { display: {"en":"Sales Responsible Rec ID","pt":"ID de Registo de Responsável Vendas"}, desc: {"en":"","pt":"Identificador interno de registo de Responsável Vendas em Cabeçalho de Contrato de Projeto."} },
+      "SalesTaxGroupCode": { display: {"en":"Sales Tax Group Code","pt":"Código de Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Grupo de Imposto sobre Vendas em Cabeçalho de Contrato de Projeto."} },
+      "IsServiceDeliveryAddressBased": { display: {"en":"Is Service Delivery Address Based","pt":"É Serviço Entrega Endereço Baseado"}, desc: {"en":"","pt":"Indica se a condição «Serviço Entrega Endereço Baseado» se aplica a Cabeçalho de Contrato de Projeto."} },
+      "IntrastatTransactionCode": { display: {"en":"Intrastat Transaction Code","pt":"Código de Intrastat Transação"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Intrastat Transação em Cabeçalho de Contrato de Projeto."} },
+      "SalesResponsiblePersonnelNumber": { display: {"en":"Sales Responsible Personnel Number","pt":"Número de Pessoal de Vendas Responsável"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Vendas Responsável em Cabeçalho de Contrato de Projeto."} },
+      "IntegrationSourceDataId": { display: {"en":"Integration Source Data ID","pt":"ID de Integração Origem Dados"}, desc: {"en":"","pt":"Identificador de Integração Origem Dados em Cabeçalho de Contrato de Projeto."} },
+      "DefaultLedgerDimensionDisplayValue": { display: {"en":"Default Ledger Dimension Display Value","pt":"Valor de Apresentação de Padrão Razão Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Padrão Razão Dimensão no contexto de Cabeçalho de Contrato de Projeto."} },
+      "CustomerAccountNumber": { display: {"en":"Customer Account Number","pt":"Número de Conta de Cliente"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Conta de Cliente em Cabeçalho de Contrato de Projeto."} }
+    }
   },
   "proj_hour_sales_price_v2": {
-    "title": {
-      "en": "Proj Hour Sales Price V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Hour Sales Price V2","pt":"Preço de Venda por Hora V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Venda por Hora V2."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Venda por Hora V2."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Preço de Venda por Hora V2."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Venda por Hora V2."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Preço de Venda por Hora V2."} },
+      "SalesPriceModel": { display: {"en":"Sales Price Model","pt":"Modelo de Preço de Venda"}, desc: {"en":"","pt":"Informação de Modelo de Preço de Venda no contexto de Preço de Venda por Hora V2."} },
+      "SalesPricing": { display: {"en":"Sales Pricing","pt":"Definição de Preços de Venda"}, desc: {"en":"","pt":"Informação de Definição de Preços de Venda no contexto de Preço de Venda por Hora V2."} },
+      "ValidFor": { display: {"en":"Valid For","pt":"Válido para"}, desc: {"en":"","pt":"Informação de Válido para no contexto de Preço de Venda por Hora V2."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Preço de Venda por Hora V2."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Venda por Hora V2."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Venda por Hora V2."} },
+      "TransDate": { display: {"en":"Trans Date","pt":"Data de Transação"}, desc: {"en":"","pt":"Data referente a Data de Transação em Preço de Venda por Hora V2."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Preço de Venda por Hora V2."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Venda por Hora V2."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Preço de Venda por Hora V2."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Preço de Venda por Hora V2."} }
+    }
   },
   "proj_period_line": {
-    "title": {
-      "en": "Proj Period Line"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Period Line","pt":"Linha de Período de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Linha de Período de Projeto."},
+    attrs: {
+      "ModelId": { display: {"en":"Model ID","pt":"ID de Modelo"}, desc: {"en":"","pt":"Identificador de Modelo em Linha de Período de Projeto."} },
+      "PeriodFrom": { display: {"en":"Period From","pt":"De Período"}, desc: {"en":"","pt":"Informação de De Período no contexto de Linha de Período de Projeto."} },
+      "PeriodId": { display: {"en":"Period ID","pt":"ID de Período"}, desc: {"en":"","pt":"Identificador de Período em Linha de Período de Projeto."} },
+      "PeriodName": { display: {"en":"Period Name","pt":"Nome de Período"}, desc: {"en":"","pt":"Informação de Nome de Período no contexto de Linha de Período de Projeto."} },
+      "PeriodTo": { display: {"en":"Period To","pt":"Para Período"}, desc: {"en":"","pt":"Informação de Para Período no contexto de Linha de Período de Projeto."} }
+    }
   },
   "proj_cds_transaction_relationship_import": {
-    "title": {
-      "en": "Proj CDS Transaction Relationship Import"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Transaction Relationship Import","pt":"Importação de Relação de Transações CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Importação de Relação de Transações CDS."},
+    attrs: {
+      "ConnectionId": { display: {"en":"Connection ID","pt":"ID de Ligação"}, desc: {"en":"","pt":"Identificador de Ligação em Importação de Relação de Transações CDS."} },
+      "Transaction1Id": { display: {"en":"Transaction 1 ID","pt":"ID de Transação 1"}, desc: {"en":"","pt":"Identificador de Transação 1 em Importação de Relação de Transações CDS."} },
+      "Transaction1Role": { display: {"en":"Transaction 1 Role","pt":"Função de Transação 1"}, desc: {"en":"","pt":"Informação de Função de Transação 1 no contexto de Importação de Relação de Transações CDS."} },
+      "Transaction1Type": { display: {"en":"Transaction 1 Type","pt":"Tipo de Transação 1"}, desc: {"en":"","pt":"Informação de Tipo de Transação 1 no contexto de Importação de Relação de Transações CDS."} },
+      "Transaction2Id": { display: {"en":"Transaction 2 ID","pt":"ID de Transação 2"}, desc: {"en":"","pt":"Identificador de Transação 2 em Importação de Relação de Transações CDS."} },
+      "Transaction2Role": { display: {"en":"Transaction 2 Role","pt":"Função de Transação 2"}, desc: {"en":"","pt":"Informação de Função de Transação 2 no contexto de Importação de Relação de Transações CDS."} },
+      "Transaction2Type": { display: {"en":"Transaction 2 Type","pt":"Tipo de Transação 2"}, desc: {"en":"","pt":"Informação de Tipo de Transação 2 no contexto de Importação de Relação de Transações CDS."} }
+    }
   },
   "proj_status_type_rule": {
-    "title": {
-      "en": "Proj Status Type Rule"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Status Type Rule","pt":"Regra de Tipo de Estado de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Regra de Tipo de Estado de Projeto."},
+    attrs: {
+      "ProjStatus": { display: {"en":"Proj Status","pt":"Estado de Projeto"}, desc: {"en":"","pt":"Informação de Estado de Projeto no contexto de Regra de Tipo de Estado de Projeto."} },
+      "ProjStatusRule": { display: {"en":"Proj Status Rule","pt":"Regra de Estado de Projeto"}, desc: {"en":"","pt":"Informação de Regra de Estado de Projeto no contexto de Regra de Tipo de Estado de Projeto."} },
+      "ProjType": { display: {"en":"Proj Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Regra de Tipo de Estado de Projeto."} }
+    }
   },
   "proj_journal_table": {
-    "title": {
-      "en": "Proj Journal Table"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Journal Table","pt":"Tabela de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tabela de Diário de Projeto."},
+    attrs: {
+      "ProjCategory": { display: {"en":"Proj Category","pt":"Categoria de Projeto"}, desc: {"en":"","pt":"Informação de Categoria de Projeto no contexto de Tabela de Diário de Projeto."} },
+      "DeleteLinesAfterPosting": { display: {"en":"Delete Lines After Posting","pt":"Eliminar Linhas após Lançamento"}, desc: {"en":"","pt":"Informação de Eliminar Linhas após Lançamento no contexto de Tabela de Diário de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Tabela de Diário de Projeto."} },
+      "DetailSummary": { display: {"en":"Detail Summary","pt":"Resumo de Detalhe"}, desc: {"en":"","pt":"Informação de Resumo de Detalhe no contexto de Tabela de Diário de Projeto."} },
+      "JournalBatchNumber": { display: {"en":"Journal Batch Number","pt":"Número de Diário Lote"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Diário Lote em Tabela de Diário de Projeto."} },
+      "JournalName": { display: {"en":"Journal Name","pt":"Nome de Diário"}, desc: {"en":"","pt":"Informação de Nome de Diário no contexto de Tabela de Diário de Projeto."} },
+      "JournalType": { display: {"en":"Journal Type","pt":"Tipo de Diário"}, desc: {"en":"","pt":"Informação de Tipo de Diário no contexto de Tabela de Diário de Projeto."} },
+      "ProjLineProperty": { display: {"en":"Proj Line Property","pt":"Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Projeto no contexto de Tabela de Diário de Projeto."} },
+      "Posted": { display: {"en":"Posted","pt":"Lançado"}, desc: {"en":"","pt":"Informação de Lançado no contexto de Tabela de Diário de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Tabela de Diário de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Tabela de Diário de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Tabela de Diário de Projeto."} },
+      "Approve": { display: {"en":"Approve","pt":"Aprovar"}, desc: {"en":"","pt":"Informação de Aprovar no contexto de Tabela de Diário de Projeto."} },
+      "Txt": { display: {"en":"Txt","pt":"Texto"}, desc: {"en":"","pt":"Informação de Texto no contexto de Tabela de Diário de Projeto."} },
+      "NewVoucherBy": { display: {"en":"New Voucher By","pt":"Novo Comprovativo por"}, desc: {"en":"","pt":"Informação de Novo Comprovativo por no contexto de Tabela de Diário de Projeto."} },
+      "SetVoucherDateTo": { display: {"en":"Set Voucher Date To","pt":"Conjunto Comprovativo Data para"}, desc: {"en":"","pt":"Informação de Conjunto Comprovativo Data para no contexto de Tabela de Diário de Projeto."} },
+      "SelectionBy": { display: {"en":"Selection By","pt":"Por Seleção"}, desc: {"en":"","pt":"Informação de Por Seleção no contexto de Tabela de Diário de Projeto."} },
+      "NumberSequenceCode": { display: {"en":"Number Sequence Code","pt":"Código de Sequência de Número"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Sequência de Número em Tabela de Diário de Projeto."} },
+      "NumberSequenceDataArea": { display: {"en":"Number Sequence Data Area","pt":"Área de Dados de Número Sequência"}, desc: {"en":"","pt":"Informação de Área de Dados de Número Sequência no contexto de Tabela de Diário de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Tabela de Diário de Projeto."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Tabela de Diário de Projeto."} },
+      "PostedUserId": { display: {"en":"Posted User ID","pt":"ID de Lançado Utilizador"}, desc: {"en":"","pt":"Identificador de Lançado Utilizador em Tabela de Diário de Projeto."} },
+      "Status": { display: {"en":"Status","pt":"Estado"}, desc: {"en":"","pt":"Informação de Estado no contexto de Tabela de Diário de Projeto."} }
+    }
   },
   "proj_cost_price_expense": {
-    "title": {
-      "en": "Proj Cost Price Expense"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Cost Price Expense","pt":"Preço de Custo de Despesa de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Custo de Despesa de Projeto."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Custo de Despesa de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Preço de Custo de Despesa de Projeto."} },
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Custo de Despesa de Projeto."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Preço de Custo de Despesa de Projeto."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Preço de Custo de Despesa de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Custo de Despesa de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Custo de Despesa de Projeto."} },
+      "TransactionDate": { display: {"en":"Transaction Date","pt":"Data da Transação"}, desc: {"en":"","pt":"Data referente a Data da Transação em Preço de Custo de Despesa de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Custo de Despesa de Projeto."} }
+    }
   },
   "proj_cds_contract_line_milestone_import": {
-    "title": {
-      "en": "Proj CDS Contract Line Milestone Import"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Contract Line Milestone Import","pt":"Importação de Marco de Linha de Contrato CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Importação de Marco de Linha de Contrato CDS."},
+    attrs: {
+      "TransactionId": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Importação de Marco de Linha de Contrato CDS."} },
+      "ContractLineRef": { display: {"en":"Contract Line Ref","pt":"Contrato Linha Referência"}, desc: {"en":"","pt":"Informação de Contrato Linha Referência no contexto de Importação de Marco de Linha de Contrato CDS."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Importação de Marco de Linha de Contrato CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Importação de Marco de Linha de Contrato CDS."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Importação de Marco de Linha de Contrato CDS."} },
+      "Amount": { display: {"en":"Amount","pt":"Montante"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante em Importação de Marco de Linha de Contrato CDS."} }
+    }
   },
   "proj_project_allocation_key": {
-    "title": {
-      "en": "Proj Project Allocation Key"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Allocation Key","pt":"Chave de Alocação de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Chave de Alocação de Projeto."},
+    attrs: {
+      "AllocationKey": { display: {"en":"Allocation Key","pt":"Chave de Alocação"}, desc: {"en":"","pt":"Informação de Chave de Alocação no contexto de Chave de Alocação de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Chave de Alocação de Projeto."} }
+    }
   },
   "proj_cds_estimate_expenses_import": {
-    "title": {
-      "en": "Proj CDS Estimate Expenses Import"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Estimate Expenses Import","pt":"Importação de Estimativas de Despesas CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Importação de Estimativas de Despesas CDS."},
+    attrs: {
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Importação de Estimativas de Despesas CDS."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Importação de Estimativas de Despesas CDS."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Importação de Estimativas de Despesas CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Importação de Estimativas de Despesas CDS."} },
+      "Price": { display: {"en":"Price","pt":"Preço"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço em Importação de Estimativas de Despesas CDS."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Importação de Estimativas de Despesas CDS."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Importação de Estimativas de Despesas CDS."} },
+      "ModelId": { display: {"en":"Model ID","pt":"ID de Modelo"}, desc: {"en":"","pt":"Identificador de Modelo em Importação de Estimativas de Despesas CDS."} },
+      "TransType": { display: {"en":"Trans Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Importação de Estimativas de Despesas CDS."} },
+      "DocumentDate": { display: {"en":"Document Date","pt":"Data do Documento"}, desc: {"en":"","pt":"Data referente a Data do Documento em Importação de Estimativas de Despesas CDS."} },
+      "BillingType": { display: {"en":"Billing Type","pt":"Tipo de Faturação"}, desc: {"en":"","pt":"Informação de Tipo de Faturação no contexto de Importação de Estimativas de Despesas CDS."} },
+      "TransactionCategory": { display: {"en":"Transaction Category","pt":"Categoria da Transação"}, desc: {"en":"","pt":"Informação de Categoria da Transação no contexto de Importação de Estimativas de Despesas CDS."} },
+      "EstimateLineId": { display: {"en":"Estimate Line ID","pt":"ID de Linha de Estimativa"}, desc: {"en":"","pt":"Identificador de Linha de Estimativa em Importação de Estimativas de Despesas CDS."} }
+    }
   },
   "proj_val_proj_category": {
-    "title": {
-      "en": "Proj Val Proj Category"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Proj Category","pt":"Validação de Categoria de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Validação de Categoria de Projeto."},
+    attrs: {
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Validação de Categoria de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Validação de Categoria de Projeto."} }
+    }
   },
   "proj_period": {
-    "title": {
-      "en": "Proj Period"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Period","pt":"Período de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Período de Projeto."},
+    attrs: {
+      "PeriodId": { display: {"en":"Period ID","pt":"ID de Período"}, desc: {"en":"","pt":"Identificador de Período em Período de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Período de Projeto."} },
+      "WeekDayPeriodStart": { display: {"en":"Week Day Period Start","pt":"Semana Dia Período Início"}, desc: {"en":"","pt":"Informação de Semana Dia Período Início no contexto de Período de Projeto."} },
+      "Frequency": { display: {"en":"Frequency","pt":"Frequência"}, desc: {"en":"","pt":"Informação de Frequência no contexto de Período de Projeto."} },
+      "PeriodFrequency": { display: {"en":"Period Frequency","pt":"Frequência Período"}, desc: {"en":"","pt":"Informação de Frequência Período no contexto de Período de Projeto."} },
+      "TimesheetFrequency": { display: {"en":"Timesheet Frequency","pt":"Frequência Folha de Horas"}, desc: {"en":"","pt":"Informação de Frequência Folha de Horas no contexto de Período de Projeto."} },
+      "IsWeekAutoSplit": { display: {"en":"Is Week Auto Split","pt":"É Divisão de Semana Automático"}, desc: {"en":"","pt":"Indica se a condição «Divisão de Semana Automático» se aplica a Período de Projeto."} }
+    }
   },
   "proj_cfda_cluster": {
-    "title": {
-      "en": "Proj CFDA Cluster"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CFDA Cluster","pt":"Agrupamento CFDA de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Agrupamento CFDA de Projeto."},
+    attrs: {
+      "ClusterName": { display: {"en":"Cluster Name","pt":"Nome de Agrupamento"}, desc: {"en":"","pt":"Informação de Nome de Agrupamento no contexto de Agrupamento CFDA de Projeto."} }
+    }
   },
   "proj_cfda_number": {
-    "title": {
-      "en": "Proj CFDA Number"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CFDA Number","pt":"Número CFDA de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Número CFDA de Projeto."},
+    attrs: {
+      "CFDAClusterName": { display: {"en":"CFDA Cluster Name","pt":"Nome de CFDA Agrupamento"}, desc: {"en":"","pt":"Informação de Nome de CFDA Agrupamento no contexto de Número CFDA de Projeto."} },
+      "CFDAID": { display: {"en":"CFDAID","pt":"ID CFDA"}, desc: {"en":"","pt":"Identificador de ID CFDA em Número CFDA de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Número CFDA de Projeto."} }
+    }
   },
   "proj_inventory_project_consumption_journal_name": {
-    "title": {
-      "en": "Proj Inventory Project Consumption Journal Name"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Inventory Project Consumption Journal Name","pt":"Nome de Diário de Consumo de Inventário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Nome de Diário de Consumo de Inventário de Projeto."},
+    attrs: {
+      "JournalNameId": { display: {"en":"Journal Name ID","pt":"ID de Nome de Diário"}, desc: {"en":"","pt":"Identificador de Nome de Diário em Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultJournalDescription": { display: {"en":"Default Journal Description","pt":"Descrição de Diário de Padrão"}, desc: {"en":"","pt":"Informação de Descrição de Diário de Padrão no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "IsPostingDeletingLinesByDefault": { display: {"en":"Is Posting Deleting Lines By Default","pt":"É Lançamento Eliminação Linhas por Padrão"}, desc: {"en":"","pt":"Indica se a condição «Lançamento Eliminação Linhas por Padrão» se aplica a Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultPrivateUserGroupId": { display: {"en":"Default Private User Group ID","pt":"ID de Padrão Privado Utilizador Grupo"}, desc: {"en":"","pt":"Identificador de Padrão Privado Utilizador Grupo em Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultPostingSummationLevel": { display: {"en":"Default Posting Summation Level","pt":"Nível de Padrão Lançamento Somatório"}, desc: {"en":"","pt":"Informação de Nível de Padrão Lançamento Somatório no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultInventoryReservationMethod": { display: {"en":"Default Inventory Reservation Method","pt":"Método de Padrão Inventário Reserva"}, desc: {"en":"","pt":"Informação de Método de Padrão Inventário Reserva no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultVoucherNumberAllocationRule": { display: {"en":"Default Voucher Number Allocation Rule","pt":"Regra de Padrão Comprovativo Número Alocação"}, desc: {"en":"","pt":"Informação de Regra de Padrão Comprovativo Número Alocação no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultVoucherNumberSelectionRule": { display: {"en":"Default Voucher Number Selection Rule","pt":"Regra de Padrão Comprovativo Número Seleção"}, desc: {"en":"","pt":"Informação de Regra de Padrão Comprovativo Número Seleção no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultVoucherNumberSequenceRecId": { display: {"en":"Default Voucher Number Sequence Rec ID","pt":"ID de Registo de Sequência de Padrão Comprovativo Número"}, desc: {"en":"","pt":"Identificador interno de registo de Sequência de Padrão Comprovativo Número em Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultVoucherNumberSequenceCode": { display: {"en":"Default Voucher Number Sequence Code","pt":"Código de Padrão Comprovativo Número Sequência"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Padrão Comprovativo Número Sequência em Nome de Diário de Consumo de Inventário de Projeto."} },
+      "NumberSequenceTable_NumberSequenceScope": { display: {"en":"Number Sequence Table Number Sequence Scope","pt":"Âmbito de Número Sequência Tabela Número Sequência"}, desc: {"en":"","pt":"Informação de Âmbito de Número Sequência Tabela Número Sequência no contexto de Nome de Diário de Consumo de Inventário de Projeto."} },
+      "DefaultVoucherNumberSequenceDataArea": { display: {"en":"Default Voucher Number Sequence Data Area","pt":"Área de Dados de Padrão Comprovativo Número Sequência"}, desc: {"en":"","pt":"Informação de Área de Dados de Padrão Comprovativo Número Sequência no contexto de Nome de Diário de Consumo de Inventário de Projeto."} }
+    }
   },
   "proj_cds_project": {
-    "title": {
-      "en": "Proj CDS Project"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Project","pt":"Projeto CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Projeto CDS."},
+    attrs: {
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Projeto CDS."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Projeto CDS."} },
+      "ProjectName": { display: {"en":"Project Name","pt":"Nome de Projeto"}, desc: {"en":"","pt":"Informação de Nome de Projeto no contexto de Projeto CDS."} },
+      "ProjectGroup": { display: {"en":"Project Group","pt":"Grupo de Projetos"}, desc: {"en":"","pt":"Informação de Grupo de Projetos no contexto de Projeto CDS."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Projeto CDS."} },
+      "ProjectType": { display: {"en":"Project Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Projeto CDS."} },
+      "ProjectStatus": { display: {"en":"Project Status","pt":"Estado de Projeto"}, desc: {"en":"","pt":"Informação de Estado de Projeto no contexto de Projeto CDS."} },
+      "ProjectedStartDate": { display: {"en":"Projected Start Date","pt":"Data de Início de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Início de Projetado em Projeto CDS."} },
+      "ProjectedEndDate": { display: {"en":"Projected End Date","pt":"Data de Fim de Projetado"}, desc: {"en":"","pt":"Data referente a Data de Fim de Projetado em Projeto CDS."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Projeto CDS."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Projeto CDS."} },
+      "ParentId": { display: {"en":"Parent ID","pt":"ID de Principal"}, desc: {"en":"","pt":"Identificador de Principal em Projeto CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Projeto CDS."} },
+      "ProjectManagerPersonnelNumber": { display: {"en":"Project Manager Personnel Number","pt":"Número de Pessoal de Projeto Gestor"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Projeto Gestor em Projeto CDS."} },
+      "SourceDataID": { display: {"en":"Source Data ID","pt":"ID de Origem Dados"}, desc: {"en":"","pt":"Identificador de Origem Dados em Projeto CDS."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Projeto CDS."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Projeto CDS."} }
+    }
   },
   "proj_journal_name": {
-    "title": {
-      "en": "Proj Journal Name"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Journal Name","pt":"Nome de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Nome de Diário de Projeto."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Nome de Diário de Projeto."} },
+      "DetailSummary": { display: {"en":"Detail Summary","pt":"Resumo de Detalhe"}, desc: {"en":"","pt":"Informação de Resumo de Detalhe no contexto de Nome de Diário de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Nome de Diário de Projeto."} },
+      "JournalType": { display: {"en":"Journal Type","pt":"Tipo de Diário"}, desc: {"en":"","pt":"Informação de Tipo de Diário no contexto de Nome de Diário de Projeto."} },
+      "Approve": { display: {"en":"Approve","pt":"Aprovar"}, desc: {"en":"","pt":"Informação de Aprovar no contexto de Nome de Diário de Projeto."} },
+      "ShowStartOrEndTimes": { display: {"en":"Show Start Or End Times","pt":"Mostrar Início ou Fim Vezes"}, desc: {"en":"","pt":"Informação de Mostrar Início ou Fim Vezes no contexto de Nome de Diário de Projeto."} },
+      "NewVoucherBy": { display: {"en":"New Voucher By","pt":"Novo Comprovativo por"}, desc: {"en":"","pt":"Informação de Novo Comprovativo por no contexto de Nome de Diário de Projeto."} },
+      "SetVoucherDateTo": { display: {"en":"Set Voucher Date To","pt":"Conjunto Comprovativo Data para"}, desc: {"en":"","pt":"Informação de Conjunto Comprovativo Data para no contexto de Nome de Diário de Projeto."} },
+      "SelectionBy": { display: {"en":"Selection By","pt":"Por Seleção"}, desc: {"en":"","pt":"Informação de Por Seleção no contexto de Nome de Diário de Projeto."} },
+      "VoucherSeries": { display: {"en":"Voucher Series","pt":"Série Comprovativo"}, desc: {"en":"","pt":"Informação de Série Comprovativo no contexto de Nome de Diário de Projeto."} },
+      "NumberSequenceCode": { display: {"en":"Number Sequence Code","pt":"Código de Sequência de Número"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Sequência de Número em Nome de Diário de Projeto."} },
+      "NumberSequenceScope": { display: {"en":"Number Sequence Scope","pt":"Âmbito de Sequência de Número"}, desc: {"en":"","pt":"Informação de Âmbito de Sequência de Número no contexto de Nome de Diário de Projeto."} },
+      "NumberSequenceDataArea": { display: {"en":"Number Sequence Data Area","pt":"Área de Dados de Número Sequência"}, desc: {"en":"","pt":"Informação de Área de Dados de Número Sequência no contexto de Nome de Diário de Projeto."} }
+    }
   },
   "proj_val_empl_category": {
-    "title": {
-      "en": "Proj Val Empl Category"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Empl Category","pt":"Validação de Categoria de Funcionário"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Validação de Categoria de Funcionário."},
+    attrs: {
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Validação de Categoria de Funcionário."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Validação de Categoria de Funcionário."} }
+    }
   },
   "proj_wbs_template": {
-    "title": {
-      "en": "Proj WBS Template"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj WBS Template","pt":"Modelo de WBS de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Modelo de WBS de Projeto."},
+    attrs: {
+      "HierarchyId": { display: {"en":"Hierarchy ID","pt":"ID da Hierarquia"}, desc: {"en":"","pt":"Identificador de Hierarquia em Modelo de WBS de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Modelo de WBS de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Modelo de WBS de Projeto."} },
+      "HierarchyType": { display: {"en":"Hierarchy Type","pt":"Tipo de Hierarquia"}, desc: {"en":"","pt":"Informação de Tipo de Hierarquia no contexto de Modelo de WBS de Projeto."} },
+      "IsActive": { display: {"en":"Is Active","pt":"É Ativo"}, desc: {"en":"","pt":"Indica se a condição «Ativo» se aplica a Modelo de WBS de Projeto."} },
+      "IsTemplate": { display: {"en":"Is Template","pt":"É Modelo"}, desc: {"en":"","pt":"Indica se a condição «Modelo» se aplica a Modelo de WBS de Projeto."} }
+    }
   },
   "project_intercompany_parameters": {
-    "title": {
-      "en": "Project Intercompany Parameters"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Intercompany Parameters","pt":"Parâmetros Intercompanhia de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Parâmetros Intercompanhia de Projeto."},
+    attrs: {
+      "BorrowingLegalEntity": { display: {"en":"Borrowing Legal Entity","pt":"Entidade Jurídica de Empréstimo"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Empréstimo no contexto de Parâmetros Intercompanhia de Projeto."} },
+      "DefaultExpenseCategory": { display: {"en":"Default Expense Category","pt":"Categoria de Padrão Despesa"}, desc: {"en":"","pt":"Informação de Categoria de Padrão Despesa no contexto de Parâmetros Intercompanhia de Projeto."} },
+      "DefaultTimesheetCategory": { display: {"en":"Default Timesheet Category","pt":"Categoria de Padrão Folha de Horas"}, desc: {"en":"","pt":"Informação de Categoria de Padrão Folha de Horas no contexto de Parâmetros Intercompanhia de Projeto."} },
+      "AccrueRevenue": { display: {"en":"Accrue Revenue","pt":"Acumular Receita"}, desc: {"en":"","pt":"Informação de Acumular Receita no contexto de Parâmetros Intercompanhia de Projeto."} }
+    }
   },
   "proj_invoice_proposal_expense": {
-    "title": {
-      "en": "Proj Invoice Proposal Expense"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Invoice Proposal Expense","pt":"Despesa de Proposta de Fatura de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Despesa de Proposta de Fatura de Projeto."},
+    attrs: {
+      "InvoiceProposalId": { display: {"en":"Invoice Proposal ID","pt":"ID de Proposta de Fatura"}, desc: {"en":"","pt":"Identificador de Proposta de Fatura em Despesa de Proposta de Fatura de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ProjectTransactionId": { display: {"en":"Project Transaction ID","pt":"ID de Projeto Transação"}, desc: {"en":"","pt":"Identificador de Projeto Transação em Despesa de Proposta de Fatura de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Despesa de Proposta de Fatura de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Despesa de Proposta de Fatura de Projeto."} },
+      "ProjectLineProperty": { display: {"en":"Project Line Property","pt":"Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Projeto no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Despesa de Proposta de Fatura de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Despesa de Proposta de Fatura de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Despesa de Proposta de Fatura de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Despesa de Proposta de Fatura de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Despesa de Proposta de Fatura de Projeto."} },
+      "LineAmount": { display: {"en":"Line Amount","pt":"Montante de Linha"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Linha em Despesa de Proposta de Fatura de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Despesa de Proposta de Fatura de Projeto."} },
+      "IncludedTaxPercentage": { display: {"en":"Included Tax Percentage","pt":"Percentagem de Imposto de Incluído"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Imposto de Incluído em Despesa de Proposta de Fatura de Projeto."} }
+    }
   },
   "expense_journal_header": {
-    "title": {
-      "en": "Expense Journal Header"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Expense Journal Header","pt":"Cabeçalho de Diário de Despesas"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Cabeçalho de Diário de Despesas."},
+    attrs: {
+      "PostingLayer": { display: {"en":"Posting Layer","pt":"Camada de Lançamento"}, desc: {"en":"","pt":"Informação de Camada de Lançamento no contexto de Cabeçalho de Diário de Despesas."} },
+      "JournalNameId": { display: {"en":"Journal Name ID","pt":"ID de Nome de Diário"}, desc: {"en":"","pt":"Identificador de Nome de Diário em Cabeçalho de Diário de Despesas."} },
+      "JournalBatchNumber": { display: {"en":"Journal Batch Number","pt":"Número de Diário Lote"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Diário Lote em Cabeçalho de Diário de Despesas."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Cabeçalho de Diário de Despesas."} },
+      "IsPosted": { display: {"en":"Is Posted","pt":"É Lançado"}, desc: {"en":"","pt":"Indica se a condição «Lançado» se aplica a Cabeçalho de Diário de Despesas."} },
+      "LegalEntityForIntercompanyTax": { display: {"en":"Legal Entity For Intercompany Tax","pt":"Entidade Jurídica para Imposto de Intercompanhia"}, desc: {"en":"","pt":"Informação de Entidade Jurídica para Imposto de Intercompanhia no contexto de Cabeçalho de Diário de Despesas."} },
+      "IsReversingEntry": { display: {"en":"Is Reversing Entry","pt":"É Lançamento de Estorno"}, desc: {"en":"","pt":"Indica se a condição «Lançamento de Estorno» se aplica a Cabeçalho de Diário de Despesas."} },
+      "ReversingDate": { display: {"en":"Reversing Date","pt":"Data de Estorno"}, desc: {"en":"","pt":"Data referente a Data de Estorno em Cabeçalho de Diário de Despesas."} },
+      "ReportedAsReadyBy": { display: {"en":"Reported As Ready By","pt":"Reportado Como Pronto por"}, desc: {"en":"","pt":"Informação de Reportado Como Pronto por no contexto de Cabeçalho de Diário de Despesas."} },
+      "RejectedBy": { display: {"en":"Rejected By","pt":"Por Rejeitado"}, desc: {"en":"","pt":"Informação de Por Rejeitado no contexto de Cabeçalho de Diário de Despesas."} },
+      "ApprovedBy": { display: {"en":"Approved By","pt":"Por Aprovado"}, desc: {"en":"","pt":"Informação de Por Aprovado no contexto de Cabeçalho de Diário de Despesas."} }
+    }
   },
   "proj_beginning_balance_cost_sale": {
-    "title": {
-      "en": "Proj Beginning Balance Cost Sale"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Beginning Balance Cost Sale","pt":"Saldo Inicial de Custo de Venda"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Saldo Inicial de Custo de Venda."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Saldo Inicial de Custo de Venda."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Saldo Inicial de Custo de Venda."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Saldo Inicial de Custo de Venda."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Saldo Inicial de Custo de Venda."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Saldo Inicial de Custo de Venda."} },
+      "LinePropertyId": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Saldo Inicial de Custo de Venda."} },
+      "CanAccrueRevenue": { display: {"en":"Can Accrue Revenue","pt":"Pode Acumular Receita"}, desc: {"en":"","pt":"Informação de Pode Acumular Receita no contexto de Saldo Inicial de Custo de Venda."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Saldo Inicial de Custo de Venda."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Saldo Inicial de Custo de Venda."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Saldo Inicial de Custo de Venda."} },
+      "CostStatus": { display: {"en":"Cost Status","pt":"Estado de Custo"}, desc: {"en":"","pt":"Informação de Estado de Custo no contexto de Saldo Inicial de Custo de Venda."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Saldo Inicial de Custo de Venda."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Saldo Inicial de Custo de Venda."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Saldo Inicial de Custo de Venda."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Saldo Inicial de Custo de Venda."} },
+      "TransactionStatus": { display: {"en":"Transaction Status","pt":"Estado de Transação"}, desc: {"en":"","pt":"Informação de Estado de Transação no contexto de Saldo Inicial de Custo de Venda."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Saldo Inicial de Custo de Venda."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Saldo Inicial de Custo de Venda."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Saldo Inicial de Custo de Venda."} },
+      "VoucherDate": { display: {"en":"Voucher Date","pt":"Data de Comprovativo"}, desc: {"en":"","pt":"Data referente a Data de Comprovativo em Saldo Inicial de Custo de Venda."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Saldo Inicial de Custo de Venda."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Saldo Inicial de Custo de Venda."} },
+      "ResourceRecId": { display: {"en":"Resource Rec ID","pt":"ID de Registo de Recurso"}, desc: {"en":"","pt":"Identificador interno de registo de Recurso em Saldo Inicial de Custo de Venda."} },
+      "ResourceCategoryRecId": { display: {"en":"Resource Category Rec ID","pt":"ID de Registo de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador interno de registo de Categoria de Recurso em Saldo Inicial de Custo de Venda."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Saldo Inicial de Custo de Venda."} },
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Saldo Inicial de Custo de Venda."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Saldo Inicial de Custo de Venda."} },
+      "JournalDescription": { display: {"en":"Journal Description","pt":"Descrição de Diário"}, desc: {"en":"","pt":"Informação de Descrição de Diário no contexto de Saldo Inicial de Custo de Venda."} },
+      "JournalDetailSummary": { display: {"en":"Journal Detail Summary","pt":"Resumo de Detalhe de Diário"}, desc: {"en":"","pt":"Informação de Resumo de Detalhe de Diário no contexto de Saldo Inicial de Custo de Venda."} },
+      "JournalName": { display: {"en":"Journal Name","pt":"Nome de Diário"}, desc: {"en":"","pt":"Informação de Nome de Diário no contexto de Saldo Inicial de Custo de Venda."} },
+      "JournalType": { display: {"en":"Journal Type","pt":"Tipo de Diário"}, desc: {"en":"","pt":"Informação de Tipo de Diário no contexto de Saldo Inicial de Custo de Venda."} },
+      "VoucherChange": { display: {"en":"Voucher Change","pt":"Alteração Comprovativo"}, desc: {"en":"","pt":"Informação de Alteração Comprovativo no contexto de Saldo Inicial de Custo de Venda."} },
+      "VoucherDraw": { display: {"en":"Voucher Draw","pt":"Saque Comprovativo"}, desc: {"en":"","pt":"Informação de Saque Comprovativo no contexto de Saldo Inicial de Custo de Venda."} },
+      "VoucherNumberSequenceTable": { display: {"en":"Voucher Number Sequence Table","pt":"Tabela de Comprovativo Número Sequência"}, desc: {"en":"","pt":"Informação de Tabela de Comprovativo Número Sequência no contexto de Saldo Inicial de Custo de Venda."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Saldo Inicial de Custo de Venda."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Saldo Inicial de Custo de Venda."} },
+      "SalesAmount": { display: {"en":"Sales Amount","pt":"Montante de Vendas"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Vendas em Saldo Inicial de Custo de Venda."} },
+      "CostAmount": { display: {"en":"Cost Amount","pt":"Montante de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Custo em Saldo Inicial de Custo de Venda."} }
+    }
   },
   "proj_stage": {
-    "title": {
-      "en": "Proj Stage"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Stage","pt":"Fase de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Fase de Projeto."},
+    attrs: {
+      "Language": { display: {"en":"Language","pt":"Idioma"}, desc: {"en":"","pt":"Informação de Idioma no contexto de Fase de Projeto."} },
+      "Status": { display: {"en":"Status","pt":"Estado"}, desc: {"en":"","pt":"Informação de Estado no contexto de Fase de Projeto."} },
+      "Stage": { display: {"en":"Stage","pt":"Fase"}, desc: {"en":"","pt":"Informação de Fase no contexto de Fase de Projeto."} }
+    }
   },
   "proj_forecast_revenue": {
-    "title": {
-      "en": "Proj Forecast Revenue"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Forecast Revenue","pt":"Previsão de Receita de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão de Receita de Projeto."},
+    attrs: {
+      "Active": { display: {"en":"Active","pt":"Ativo"}, desc: {"en":"","pt":"Informação de Ativo no contexto de Previsão de Receita de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Previsão de Receita de Projeto."} },
+      "Method": { display: {"en":"Method","pt":"Método"}, desc: {"en":"","pt":"Informação de Método no contexto de Previsão de Receita de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Previsão de Receita de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Previsão de Receita de Projeto."} },
+      "EliminationDate": { display: {"en":"Elimination Date","pt":"Data de Eliminação"}, desc: {"en":"","pt":"Data referente a Data de Eliminação em Previsão de Receita de Projeto."} },
+      "End": { display: {"en":"End","pt":"Fim"}, desc: {"en":"","pt":"Informação de Fim no contexto de Previsão de Receita de Projeto."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Previsão de Receita de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Previsão de Receita de Projeto."} },
+      "Unit": { display: {"en":"Unit","pt":"Unidade"}, desc: {"en":"","pt":"Informação de Unidade no contexto de Previsão de Receita de Projeto."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Previsão de Receita de Projeto."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Previsão de Receita de Projeto."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Previsão de Receita de Projeto."} },
+      "PeriodKey": { display: {"en":"Period Key","pt":"Chave de Período"}, desc: {"en":"","pt":"Informação de Chave de Período no contexto de Previsão de Receita de Projeto."} },
+      "BudgetType": { display: {"en":"Budget Type","pt":"Tipo de Orçamento"}, desc: {"en":"","pt":"Informação de Tipo de Orçamento no contexto de Previsão de Receita de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão de Receita de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Previsão de Receita de Projeto."} },
+      "SalesPaymentDate": { display: {"en":"Sales Payment Date","pt":"Data de Pagamento de Vendas"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Vendas em Previsão de Receita de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Previsão de Receita de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Previsão de Receita de Projeto."} },
+      "Stop": { display: {"en":"Stop","pt":"Paragem"}, desc: {"en":"","pt":"Informação de Paragem no contexto de Previsão de Receita de Projeto."} },
+      "TransactionID": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Previsão de Receita de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Previsão de Receita de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão de Receita de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão de Receita de Projeto."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Previsão de Receita de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Previsão de Receita de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Previsão de Receita de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Previsão de Receita de Projeto."} },
+      "FundingSourceID": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Previsão de Receita de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Previsão de Receita de Projeto."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Previsão de Receita de Projeto."} }
+    }
   },
   "proj_project_task": {
-    "title": {
-      "en": "Proj Project Task"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Task","pt":"Tarefa de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tarefa de Projeto."},
+    attrs: {
+      "TaskElementId": { display: {"en":"Task Element ID","pt":"ID de Tarefa Elemento"}, desc: {"en":"","pt":"Identificador de Tarefa Elemento em Tarefa de Projeto."} },
+      "TaskHierarchyId": { display: {"en":"Task Hierarchy ID","pt":"ID de Hierarquia de Tarefa"}, desc: {"en":"","pt":"Identificador de Hierarquia de Tarefa em Tarefa de Projeto."} },
+      "TaskOutlineLevel": { display: {"en":"Task Outline Level","pt":"Nível de Tarefa Estrutura"}, desc: {"en":"","pt":"Informação de Nível de Tarefa Estrutura no contexto de Tarefa de Projeto."} },
+      "TaskName": { display: {"en":"Task Name","pt":"Nome de Tarefa"}, desc: {"en":"","pt":"Informação de Nome de Tarefa no contexto de Tarefa de Projeto."} },
+      "ParentTaskElementId": { display: {"en":"Parent Task Element ID","pt":"ID de Principal Tarefa Elemento"}, desc: {"en":"","pt":"Identificador de Principal Tarefa Elemento em Tarefa de Projeto."} },
+      "TaskNumberRecordId": { display: {"en":"Task Number Record ID","pt":"ID de Registo de Número de Tarefa"}, desc: {"en":"","pt":"Identificador interno de registo de Número de Tarefa em Tarefa de Projeto."} },
+      "TaskDisplaySequence": { display: {"en":"Task Display Sequence","pt":"Sequência de Tarefa Apresentação"}, desc: {"en":"","pt":"Informação de Sequência de Tarefa Apresentação no contexto de Tarefa de Projeto."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Tarefa de Projeto."} },
+      "TaskTimeType": { display: {"en":"Task Time Type","pt":"Tipo de Tempo de Tarefa"}, desc: {"en":"","pt":"Informação de Tipo de Tempo de Tarefa no contexto de Tarefa de Projeto."} },
+      "TaskStatus": { display: {"en":"Task Status","pt":"Estado de Tarefa"}, desc: {"en":"","pt":"Informação de Estado de Tarefa no contexto de Tarefa de Projeto."} },
+      "TaskOwningCompany": { display: {"en":"Task Owning Company","pt":"Empresa de Tarefa Proprietário"}, desc: {"en":"","pt":"Informação de Empresa de Tarefa Proprietário no contexto de Tarefa de Projeto."} },
+      "TaskSubject": { display: {"en":"Task Subject","pt":"Assunto Tarefa"}, desc: {"en":"","pt":"Informação de Assunto Tarefa no contexto de Tarefa de Projeto."} }
+    }
   },
   "proj_collaboration_workspace_settings": {
-    "title": {
-      "en": "Proj Collaboration Workspace Settings"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Collaboration Workspace Settings","pt":"Definições de Espaço de Colaboração de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Definições de Espaço de Colaboração de Projeto."},
+    attrs: {
+      "IsWorkspaceAutoCreatedForCost": { display: {"en":"Is Workspace Auto Created For Cost","pt":"É Espaço de Trabalho Automático Criado para Custo"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Custo» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreatedForFixedPrice": { display: {"en":"Is Workspace Auto Created For Fixed Price","pt":"É Espaço de Trabalho Automático Criado para Preço de Fixo"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Preço de Fixo» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreatedForInternal": { display: {"en":"Is Workspace Auto Created For Internal","pt":"É Espaço de Trabalho Automático Criado para Interno"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Interno» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreatedForInvestment": { display: {"en":"Is Workspace Auto Created For Investment","pt":"É Espaço de Trabalho Automático Criado para Investimento"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Investimento» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreated": { display: {"en":"Is Workspace Auto Created","pt":"É Espaço de Trabalho Automático Criado"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreatedForTime": { display: {"en":"Is Workspace Auto Created For Time","pt":"É Espaço de Trabalho Automático Criado para Tempo"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Tempo» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsWorkspaceAutoCreatedForTimeMaterial": { display: {"en":"Is Workspace Auto Created For Time Material","pt":"É Espaço de Trabalho Automático Criado para Material de Tempo"}, desc: {"en":"","pt":"Indica se a condição «Espaço de Trabalho Automático Criado para Material de Tempo» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "BusinessArea": { display: {"en":"Business Area","pt":"Área de Negócio"}, desc: {"en":"","pt":"Informação de Área de Negócio no contexto de Definições de Espaço de Colaboração de Projeto."} },
+      "IsCreatingWorkspacePrompted": { display: {"en":"Is Creating Workspace Prompted","pt":"É Criação Espaço de Trabalho Solicitado"}, desc: {"en":"","pt":"Indica se a condição «Criação Espaço de Trabalho Solicitado» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "IsDeletingWorkspacePrompted": { display: {"en":"Is Deleting Workspace Prompted","pt":"É Eliminação Espaço de Trabalho Solicitado"}, desc: {"en":"","pt":"Indica se a condição «Eliminação Espaço de Trabalho Solicitado» se aplica a Definições de Espaço de Colaboração de Projeto."} },
+      "WorkspaceHomePage": { display: {"en":"Workspace Home Page","pt":"Espaço de Trabalho Residência Página"}, desc: {"en":"","pt":"Informação de Espaço de Trabalho Residência Página no contexto de Definições de Espaço de Colaboração de Projeto."} },
+      "SharePointVersion": { display: {"en":"Share Point Version","pt":"Versão de Partilha Ponto"}, desc: {"en":"","pt":"Informação de Versão de Partilha Ponto no contexto de Definições de Espaço de Colaboração de Projeto."} },
+      "StoreMSProjectFiles": { display: {"en":"Store MS Project Files","pt":"Loja Ms Projeto Ficheiros"}, desc: {"en":"","pt":"Informação de Loja Ms Projeto Ficheiros no contexto de Definições de Espaço de Colaboração de Projeto."} },
+      "SyncTaskLists": { display: {"en":"Sync Task Lists","pt":"Sincronização Tarefa Listas"}, desc: {"en":"","pt":"Informação de Sincronização Tarefa Listas no contexto de Definições de Espaço de Colaboração de Projeto."} },
+      "Template": { display: {"en":"Template","pt":"Modelo"}, desc: {"en":"","pt":"Informação de Modelo no contexto de Definições de Espaço de Colaboração de Projeto."} }
+    }
   },
   "category": {
-    "title": {
-      "en": "Category"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Category","pt":"Categoria"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Categoria."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Categoria."} },
+      "CategoryName": { display: {"en":"Category Name","pt":"Nome de Categoria"}, desc: {"en":"","pt":"Informação de Nome de Categoria no contexto de Categoria."} },
+      "SharedCategory": { display: {"en":"Shared Category","pt":"Categoria de Partilhado"}, desc: {"en":"","pt":"Informação de Categoria de Partilhado no contexto de Categoria."} },
+      "UseInExpense": { display: {"en":"Use IN Expense","pt":"Usar em Despesa"}, desc: {"en":"","pt":"Informação de Usar em Despesa no contexto de Categoria."} },
+      "UseInProduction": { display: {"en":"Use IN Production","pt":"Usar em Produção"}, desc: {"en":"","pt":"Informação de Usar em Produção no contexto de Categoria."} },
+      "UseInProject": { display: {"en":"Use IN Project","pt":"Usar em Projeto"}, desc: {"en":"","pt":"Informação de Usar em Projeto no contexto de Categoria."} },
+      "SharedCategoryId": { display: {"en":"Shared Category ID","pt":"ID de Categoria de Partilhado"}, desc: {"en":"","pt":"Identificador de Categoria de Partilhado em Categoria."} }
+    }
   },
   "proj_invoice_proposal_hour": {
-    "title": {
-      "en": "Proj Invoice Proposal Hour"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Invoice Proposal Hour","pt":"Horas de Proposta de Fatura de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Horas de Proposta de Fatura de Projeto."},
+    attrs: {
+      "InvoiceProposalId": { display: {"en":"Invoice Proposal ID","pt":"ID de Proposta de Fatura"}, desc: {"en":"","pt":"Identificador de Proposta de Fatura em Horas de Proposta de Fatura de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ProjectTransactionId": { display: {"en":"Project Transaction ID","pt":"ID de Projeto Transação"}, desc: {"en":"","pt":"Identificador de Projeto Transação em Horas de Proposta de Fatura de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Horas de Proposta de Fatura de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Horas de Proposta de Fatura de Projeto."} },
+      "ProjectLineProperty": { display: {"en":"Project Line Property","pt":"Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Projeto no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Horas de Proposta de Fatura de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Horas de Proposta de Fatura de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Horas de Proposta de Fatura de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Horas de Proposta de Fatura de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Horas de Proposta de Fatura de Projeto."} },
+      "LineAmount": { display: {"en":"Line Amount","pt":"Montante de Linha"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Linha em Horas de Proposta de Fatura de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Horas de Proposta de Fatura de Projeto."} },
+      "IncludedTaxPercentage": { display: {"en":"Included Tax Percentage","pt":"Percentagem de Imposto de Incluído"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Imposto de Incluído em Horas de Proposta de Fatura de Projeto."} }
+    }
   },
   "tax_proj_journal_trans_trans_tax_information": {
-    "title": {
-      "en": "Tax Proj Journal Trans Trans Tax Information"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Tax Proj Journal Trans Trans Tax Information","pt":"Informação Fiscal de Transações de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Informação Fiscal de Transações de Diário de Projeto."},
+    attrs: {
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Informação Fiscal de Transações de Diário de Projeto."} },
+      "LineNum": { display: {"en":"Line Num","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Informação Fiscal de Transações de Diário de Projeto."} },
+      "Exempt": { display: {"en":"Exempt","pt":"Isento"}, desc: {"en":"","pt":"Informação de Isento no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "VendorTaxInformation": { display: {"en":"Vendor Tax Information","pt":"Informação Fiscal de Fornecedor"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Fornecedor no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "BankLocation": { display: {"en":"Bank Location","pt":"Localização de Banco"}, desc: {"en":"","pt":"Informação de Localização de Banco no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "BankTaxInformation": { display: {"en":"Bank Tax Information","pt":"Informação Fiscal de Banco"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Banco no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CompanyLocation": { display: {"en":"Company Location","pt":"Localização de Empresa"}, desc: {"en":"","pt":"Informação de Localização de Empresa no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CompanyTaxInformation": { display: {"en":"Company Tax Information","pt":"Informação Fiscal de Empresa"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Empresa no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CSTSchedule": { display: {"en":"CST Schedule","pt":"Calendário de CST"}, desc: {"en":"","pt":"Informação de Calendário de CST no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CustomerLocation": { display: {"en":"Customer Location","pt":"Localização de Cliente"}, desc: {"en":"","pt":"Informação de Localização de Cliente no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CustomerTaxInformation": { display: {"en":"Customer Tax Information","pt":"Informação Fiscal de Cliente"}, desc: {"en":"","pt":"Informação de Informação Fiscal de Cliente no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "CustomsIECRegistrationNumber": { display: {"en":"Customs IEC Registration Number","pt":"Número de Registo de Aduaneiro IEC"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Aduaneiro IEC em Informação Fiscal de Transações de Diário de Projeto."} },
+      "CustomsTariffCode": { display: {"en":"Customs Tariff Code","pt":"Código de Aduaneiro Pauta"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Aduaneiro Pauta em Informação Fiscal de Transações de Diário de Projeto."} },
+      "CustomsTariffDirection": { display: {"en":"Customs Tariff Direction","pt":"Direção de Aduaneiro Pauta"}, desc: {"en":"","pt":"Informação de Direção de Aduaneiro Pauta no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "Direction": { display: {"en":"Direction","pt":"Direção"}, desc: {"en":"","pt":"Informação de Direção no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseCENVATCreditAvailed": { display: {"en":"Excise CENVAT Credit Availed","pt":"Imposto Especial de Consumo CENVAT Crédito Utilizado"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo CENVAT Crédito Utilizado no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseConsignment": { display: {"en":"Excise Consignment","pt":"Consignação Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Consignação Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseDirectSettlement": { display: {"en":"Excise Direct Settlement","pt":"Liquidação de Imposto Especial de Consumo Direto"}, desc: {"en":"","pt":"Informação de Liquidação de Imposto Especial de Consumo Direto no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseDisposalType": { display: {"en":"Excise Disposal Type","pt":"Tipo de Imposto Especial de Consumo Alienação"}, desc: {"en":"","pt":"Informação de Tipo de Imposto Especial de Consumo Alienação no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseDSA": { display: {"en":"Excise DSA","pt":"DSA Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de DSA Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseECCRegistrationNumber": { display: {"en":"Excise ECC Registration Number","pt":"Número de Registo de Imposto Especial de Consumo ECC"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Imposto Especial de Consumo ECC em Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseIsScrap": { display: {"en":"Excise Is Scrap","pt":"Imposto Especial de Consumo (Sucata)"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo (Sucata) no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseRecordType": { display: {"en":"Excise Record Type","pt":"Tipo de Registo de Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Tipo de Registo de Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseTariffCodes": { display: {"en":"Excise Tariff Codes","pt":"Imposto Especial de Consumo Pauta Códigos"}, desc: {"en":"","pt":"Informação de Imposto Especial de Consumo Pauta Códigos no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ExciseType": { display: {"en":"Excise Type","pt":"Tipo de Imposto Especial de Consumo"}, desc: {"en":"","pt":"Informação de Tipo de Imposto Especial de Consumo no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "GSTINRegistrationNumber": { display: {"en":"GSTIN Registration Number","pt":"Número de Registo de GSTIN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de GSTIN em Informação Fiscal de Transações de Diário de Projeto."} },
+      "HSNCode": { display: {"en":"HSN Code","pt":"Código de HSN"}, desc: {"en":"","pt":"Código ou número correspondente a Código de HSN em Informação Fiscal de Transações de Diário de Projeto."} },
+      "InclTax": { display: {"en":"Incl Tax","pt":"Inclui Imposto"}, desc: {"en":"","pt":"Informação de Inclui Imposto no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ITCCategory": { display: {"en":"ITC Category","pt":"Categoria de ITC"}, desc: {"en":"","pt":"Informação de Categoria de ITC no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "NonBusinessUsagePercentage": { display: {"en":"Non Business Usage Percentage","pt":"Percentagem de Não Negócio Utilização"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Não Negócio Utilização em Informação Fiscal de Transações de Diário de Projeto."} },
+      "SalesTaxFormTypes": { display: {"en":"Sales Tax Form Types","pt":"Imposto sobre Vendas Formulário Tipos"}, desc: {"en":"","pt":"Informação de Imposto sobre Vendas Formulário Tipos no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "SalesTaxRegistrationNumber": { display: {"en":"Sales Tax Registration Number","pt":"Número de Registo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Imposto sobre Vendas em Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceAccountingCode": { display: {"en":"Service Accounting Code","pt":"Código de Serviço Contabilístico"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Serviço Contabilístico em Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceCategory": { display: {"en":"Service Category","pt":"Categoria de Serviço"}, desc: {"en":"","pt":"Informação de Categoria de Serviço no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceCode": { display: {"en":"Service Code","pt":"Código de Serviço"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Serviço em Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceTaxConsignmentNoteNum": { display: {"en":"Service Tax Consignment Note Num","pt":"Número de Serviço Imposto Consignação Nota"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Serviço Imposto Consignação Nota em Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceTaxGTAServiceCategory": { display: {"en":"Service Tax GTA Service Category","pt":"Categoria de Serviço Imposto GTA Serviço"}, desc: {"en":"","pt":"Informação de Categoria de Serviço Imposto GTA Serviço no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceTaxIsRecoverable": { display: {"en":"Service Tax Is Recoverable","pt":"Imposto de Serviço (Recuperável)"}, desc: {"en":"","pt":"Informação de Imposto de Serviço (Recuperável) no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "ServiceTaxRegistrationNumber": { display: {"en":"Service Tax Registration Number","pt":"Número de Registo de Serviço Imposto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de Serviço Imposto em Informação Fiscal de Transações de Diário de Projeto."} },
+      "TANRegistrationNumber": { display: {"en":"TAN Registration Number","pt":"Número de Registo de TAN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de TAN em Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxID": { display: {"en":"Tax ID","pt":"ID Fiscal"}, desc: {"en":"","pt":"Identificador de ID Fiscal em Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxInventVATItemId": { display: {"en":"Tax Invent VAT Item ID","pt":"ID de Imposto Inventário IVA Artigo"}, desc: {"en":"","pt":"Identificador de Imposto Inventário IVA Artigo em Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxWithholdAcknowledgementNumber": { display: {"en":"Tax Withhold Acknowledgement Number","pt":"Número de Confirmação de Retenção de Imposto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Confirmação de Retenção de Imposto em Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxWithholdCountryRegionToRemittance": { display: {"en":"Tax Withhold Country Region To Remittance","pt":"País/Região de Retenção de Imposto para Remessa"}, desc: {"en":"","pt":"Informação de País/Região de Retenção de Imposto para Remessa no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxWithholdNatureOfAssessee": { display: {"en":"Tax Withhold Nature Of Assessee","pt":"Natureza Retenção de Imposto de Contribuinte"}, desc: {"en":"","pt":"Informação de Natureza Retenção de Imposto de Contribuinte no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxWithholdNatureOfRemittance": { display: {"en":"Tax Withhold Nature Of Remittance","pt":"Natureza Retenção de Imposto de Remessa"}, desc: {"en":"","pt":"Informação de Natureza Retenção de Imposto de Remessa no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "TaxWithholdSoftwareDeclReceived": { display: {"en":"Tax Withhold Software Decl Received","pt":"Retenção de Imposto Software Declaração Recebido"}, desc: {"en":"","pt":"Informação de Retenção de Imposto Software Declaração Recebido no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "Type": { display: {"en":"Type","pt":"Tipo"}, desc: {"en":"","pt":"Informação de Tipo no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "VATCommodityCode": { display: {"en":"VAT Commodity Code","pt":"Código de IVA Mercadoria"}, desc: {"en":"","pt":"Código ou número correspondente a Código de IVA Mercadoria em Informação Fiscal de Transações de Diário de Projeto."} },
+      "VATGoodsType": { display: {"en":"VAT Goods Type","pt":"Tipo de IVA Mercadorias"}, desc: {"en":"","pt":"Informação de Tipo de IVA Mercadorias no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "VATNonRecoverablePercent": { display: {"en":"VAT Non Recoverable Percent","pt":"Percentagem de IVA Não Recuperável"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de IVA Não Recuperável em Informação Fiscal de Transações de Diário de Projeto."} },
+      "VATSchedule": { display: {"en":"VAT Schedule","pt":"Calendário de IVA"}, desc: {"en":"","pt":"Informação de Calendário de IVA no contexto de Informação Fiscal de Transações de Diário de Projeto."} },
+      "VATTINRegistrationNumber": { display: {"en":"VATTIN Registration Number","pt":"Número de Registo de VATTIN"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Registo de VATTIN em Informação Fiscal de Transações de Diário de Projeto."} },
+      "VendorLocation": { display: {"en":"Vendor Location","pt":"Localização de Fornecedor"}, desc: {"en":"","pt":"Informação de Localização de Fornecedor no contexto de Informação Fiscal de Transações de Diário de Projeto."} }
+    }
   },
   "hcm_person_project_role": {
-    "title": {
-      "en": "Hcm Person Project Role"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Hcm Person Project Role","pt":"Função de Projeto da Pessoa"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Função de Projeto da Pessoa."},
+    attrs: {
+      "LegalEntity": { display: {"en":"Legal Entity","pt":"Entidade Jurídica"}, desc: {"en":"","pt":"Informação de Entidade Jurídica no contexto de Função de Projeto da Pessoa."} },
+      "DataArea": { display: {"en":"Data Area","pt":"Área de Dados"}, desc: {"en":"","pt":"Informação de Área de Dados no contexto de Função de Projeto da Pessoa."} },
+      "NullableDataArea": { display: {"en":"Nullable Data Area","pt":"Área de Dados de Anulável"}, desc: {"en":"","pt":"Informação de Área de Dados de Anulável no contexto de Função de Projeto da Pessoa."} },
+      "Person": { display: {"en":"Person","pt":"Pessoa"}, desc: {"en":"","pt":"Informação de Pessoa no contexto de Função de Projeto da Pessoa."} },
+      "PartyNumber": { display: {"en":"Party Number","pt":"Número da Parte"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Parte em Função de Projeto da Pessoa."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Função de Projeto da Pessoa."} },
+      "ProjectName": { display: {"en":"Project Name","pt":"Nome de Projeto"}, desc: {"en":"","pt":"Informação de Nome de Projeto no contexto de Função de Projeto da Pessoa."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de Função de Projeto da Pessoa."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Função de Projeto da Pessoa."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Função de Projeto da Pessoa."} }
+    }
   },
   "proj_grant_type_v2": {
-    "title": {
-      "en": "Proj Grant Type V2"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant Type V2","pt":"Tipo de Subvenção de Projeto V2"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tipo de Subvenção de Projeto V2."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Tipo de Subvenção de Projeto V2."} },
+      "FederalMandate": { display: {"en":"Federal Mandate","pt":"Mandato Federal"}, desc: {"en":"","pt":"Data referente a Mandato Federal em Tipo de Subvenção de Projeto V2."} },
+      "GrantManager": { display: {"en":"Grant Manager","pt":"Gestor de Subvenção"}, desc: {"en":"","pt":"Informação de Gestor de Subvenção no contexto de Tipo de Subvenção de Projeto V2."} },
+      "GrantType": { display: {"en":"Grant Type","pt":"Tipo de Subvenção"}, desc: {"en":"","pt":"Informação de Tipo de Subvenção no contexto de Tipo de Subvenção de Projeto V2."} },
+      "OrganizationNumber": { display: {"en":"Organization Number","pt":"Número da Organização"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Organização em Tipo de Subvenção de Projeto V2."} },
+      "StateMandate": { display: {"en":"State Mandate","pt":"Mandato Estadual"}, desc: {"en":"","pt":"Data referente a Mandato Estadual em Tipo de Subvenção de Projeto V2."} },
+      "SubGrantor": { display: {"en":"Sub Grantor","pt":"Subconcedente"}, desc: {"en":"","pt":"Informação de Subconcedente no contexto de Tipo de Subvenção de Projeto V2."} },
+      "WorkerContact": { display: {"en":"Worker Contact","pt":"Contacto do Trabalhador"}, desc: {"en":"","pt":"Informação de Contacto do Trabalhador no contexto de Tipo de Subvenção de Projeto V2."} },
+      "ExcludeFromSEFA": { display: {"en":"Exclude From SEFA","pt":"Excluir de SEFA"}, desc: {"en":"","pt":"Informação de Excluir de SEFA no contexto de Tipo de Subvenção de Projeto V2."} },
+      "ManagerPersonnelNumber": { display: {"en":"Manager Personnel Number","pt":"Número de Pessoal do Gestor"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal do Gestor em Tipo de Subvenção de Projeto V2."} },
+      "ContactPersonnelNumber": { display: {"en":"Contact Personnel Number","pt":"Número de Pessoal do Contacto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal do Contacto em Tipo de Subvenção de Projeto V2."} }
+    }
   },
   "psa_componentect_group_assignment": {
-    "title": {
-      "en": "PSA Componentect Group Assignment"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Componentect Group Assignment","pt":"Atribuição de Grupo de Componentes PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Atribuição de Grupo de Componentes PSA."},
+    attrs: {
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "IndirectCostComponentGroup": { display: {"en":"Indirect Cost Component Group","pt":"Grupo de Indireto Custo Componente"}, desc: {"en":"","pt":"Informação de Grupo de Indireto Custo Componente no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "RuleSearchKey": { display: {"en":"Rule Search Key","pt":"Chave de Regra Pesquisa"}, desc: {"en":"","pt":"Informação de Chave de Regra Pesquisa no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Atribuição de Grupo de Componentes PSA."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Atribuição de Grupo de Componentes PSA."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "EffectiveFrom": { display: {"en":"Effective From","pt":"De Efetivo"}, desc: {"en":"","pt":"Informação de De Efetivo no contexto de Atribuição de Grupo de Componentes PSA."} },
+      "ResourcePersonnelNumber": { display: {"en":"Resource Personnel Number","pt":"Número de Pessoal de Recurso"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Recurso em Atribuição de Grupo de Componentes PSA."} }
+    }
   },
   "trv_project_expense_policy": {
-    "title": {
-      "en": "Trv Project Expense Policy"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Trv Project Expense Policy","pt":"Política de Despesas de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Política de Despesas de Projeto."},
+    attrs: {
+      "AllowableAmount": { display: {"en":"Allowable Amount","pt":"Montante de Permitido"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Permitido em Política de Despesas de Projeto."} },
+      "City": { display: {"en":"City","pt":"Cidade"}, desc: {"en":"","pt":"Informação de Cidade no contexto de Política de Despesas de Projeto."} },
+      "ExpenseCategory": { display: {"en":"Expense Category","pt":"Categoria de Despesa"}, desc: {"en":"","pt":"Informação de Categoria de Despesa no contexto de Política de Despesas de Projeto."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Política de Despesas de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Política de Despesas de Projeto."} },
+      "Currency": { display: {"en":"Currency","pt":"Moeda"}, desc: {"en":"","pt":"Informação de Moeda no contexto de Política de Despesas de Projeto."} },
+      "PerUnit": { display: {"en":"Per Unit","pt":"Unidade por"}, desc: {"en":"","pt":"Informação de Unidade por no contexto de Política de Despesas de Projeto."} },
+      "MaximumAmount": { display: {"en":"Maximum Amount","pt":"Montante de Máximo"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Máximo em Política de Despesas de Projeto."} },
+      "MaximumPercent": { display: {"en":"Maximum Percent","pt":"Percentagem de Máximo"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Máximo em Política de Despesas de Projeto."} },
+      "ProjectExpensePolicyWorkerGroup": { display: {"en":"Project Expense Policy Worker Group","pt":"Grupo de Projeto Política de Despesas Trabalhador"}, desc: {"en":"","pt":"Informação de Grupo de Projeto Política de Despesas Trabalhador no contexto de Política de Despesas de Projeto."} },
+      "PolicyType": { display: {"en":"Policy Type","pt":"Tipo de Política"}, desc: {"en":"","pt":"Informação de Tipo de Política no contexto de Política de Despesas de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Política de Despesas de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Política de Despesas de Projeto."} },
+      "ReceiptMinimum": { display: {"en":"Receipt Minimum","pt":"Mínimo Receção"}, desc: {"en":"","pt":"Informação de Mínimo Receção no contexto de Política de Despesas de Projeto."} },
+      "ReceiptRequired": { display: {"en":"Receipt Required","pt":"Obrigatório Receção"}, desc: {"en":"","pt":"Informação de Obrigatório Receção no contexto de Política de Despesas de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Política de Despesas de Projeto."} },
+      "Worker": { display: {"en":"Worker","pt":"Trabalhador"}, desc: {"en":"","pt":"Informação de Trabalhador no contexto de Política de Despesas de Projeto."} },
+      "PersonnelNumber": { display: {"en":"Personnel Number","pt":"Número de Pessoal"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal em Política de Despesas de Projeto."} }
+    }
   },
   "proj_wbs_activity_estimates": {
-    "title": {
-      "en": "Proj WBS Activity Estimates"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj WBS Activity Estimates","pt":"Estimativas de Atividades de WBS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Estimativas de Atividades de WBS."},
+    attrs: {
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Estimativas de Atividades de WBS."} },
+      "HierarchyId": { display: {"en":"Hierarchy ID","pt":"ID da Hierarquia"}, desc: {"en":"","pt":"Identificador de Hierarquia em Estimativas de Atividades de WBS."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Estimativas de Atividades de WBS."} },
+      "WBSId": { display: {"en":"WBS ID","pt":"ID de WBS"}, desc: {"en":"","pt":"Identificador de WBS em Estimativas de Atividades de WBS."} },
+      "TaskName": { display: {"en":"Task Name","pt":"Nome de Tarefa"}, desc: {"en":"","pt":"Informação de Nome de Tarefa no contexto de Estimativas de Atividades de WBS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Estimativas de Atividades de WBS."} },
+      "ItemNumber": { display: {"en":"Item Number","pt":"Número de Artigo"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Artigo em Estimativas de Atividades de WBS."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Estimativas de Atividades de WBS."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Estimativas de Atividades de WBS."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Estimativas de Atividades de WBS."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Estimativas de Atividades de WBS."} },
+      "ResourceCategoryRecId": { display: {"en":"Resource Category Rec ID","pt":"ID de Registo de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador interno de registo de Categoria de Recurso em Estimativas de Atividades de WBS."} },
+      "SalesCategoryRecId": { display: {"en":"Sales Category Rec ID","pt":"ID de Registo de Categoria de Vendas"}, desc: {"en":"","pt":"Identificador interno de registo de Categoria de Vendas em Estimativas de Atividades de WBS."} },
+      "UnitCostPrice": { display: {"en":"Unit Cost Price","pt":"Preço de Custo de Unidade"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo de Unidade em Estimativas de Atividades de WBS."} },
+      "UnitSalesPrice": { display: {"en":"Unit Sales Price","pt":"Preço de Venda de Unidade"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda de Unidade em Estimativas de Atividades de WBS."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Estimativas de Atividades de WBS."} },
+      "SalesCategory": { display: {"en":"Sales Category","pt":"Categoria de Vendas"}, desc: {"en":"","pt":"Informação de Categoria de Vendas no contexto de Estimativas de Atividades de WBS."} },
+      "TotalCostPrice": { display: {"en":"Total Cost Price","pt":"Preço de Custo de Total"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo de Total em Estimativas de Atividades de WBS."} },
+      "TotalSalesPrice": { display: {"en":"Total Sales Price","pt":"Preço de Venda de Total"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda de Total em Estimativas de Atividades de WBS."} }
+    }
   },
   "proj_project_report_sort_fields": {
-    "title": {
-      "en": "Proj Project Report Sort Fields"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Report Sort Fields","pt":"Campos de Ordenação de Relatório de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Campos de Ordenação de Relatório de Projeto."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Campos de Ordenação de Relatório de Projeto."} },
+      "SortCode": { display: {"en":"Sort Code","pt":"Código de Ordenação"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Ordenação em Campos de Ordenação de Relatório de Projeto."} },
+      "SortingId": { display: {"en":"Sorting ID","pt":"ID de Ordenação"}, desc: {"en":"","pt":"Identificador de Ordenação em Campos de Ordenação de Relatório de Projeto."} }
+    }
   },
   "proj_val_empl_proj_setup": {
-    "title": {
-      "en": "Proj Val Empl Proj Setup"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Empl Proj Setup","pt":"Configuração de Validação de Funcionário e Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Configuração de Validação de Funcionário e Projeto."},
+    attrs: {
+      "Projid": { display: {"en":"Projid","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Configuração de Validação de Funcionário e Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Configuração de Validação de Funcionário e Projeto."} },
+      "ResourceLegalEntityDataArea": { display: {"en":"Resource Legal Entity Data Area","pt":"Área de Dados de Recurso Entidade Jurídica"}, desc: {"en":"","pt":"Informação de Área de Dados de Recurso Entidade Jurídica no contexto de Configuração de Validação de Funcionário e Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Configuração de Validação de Funcionário e Projeto."} },
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Configuração de Validação de Funcionário e Projeto."} },
+      "ResourceLegalEntity": { display: {"en":"Resource Legal Entity","pt":"Entidade Jurídica de Recurso"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Recurso no contexto de Configuração de Validação de Funcionário e Projeto."} }
+    }
   },
   "proj_revenue_sales_price": {
-    "title": {
-      "en": "Proj Revenue Sales Price"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Revenue Sales Price","pt":"Preço de Venda de Receita de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Venda de Receita de Projeto."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Venda de Receita de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Preço de Venda de Receita de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Venda de Receita de Projeto."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Preço de Venda de Receita de Projeto."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Preço de Venda de Receita de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Venda de Receita de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Venda de Receita de Projeto."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de Preço de Venda de Receita de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Preço de Venda de Receita de Projeto."} },
+      "EffectiveDate": { display: {"en":"Effective Date","pt":"Data Efetiva"}, desc: {"en":"","pt":"Data referente a Data Efetiva em Preço de Venda de Receita de Projeto."} },
+      "ProjValidFor": { display: {"en":"Proj Valid For","pt":"Projeto Válido para"}, desc: {"en":"","pt":"Informação de Projeto Válido para no contexto de Preço de Venda de Receita de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Preço de Venda de Receita de Projeto."} }
+    }
   },
   "proj_journal_trans": {
-    "title": {
-      "en": "Proj Journal Trans"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Journal Trans","pt":"Transações de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Transações de Diário de Projeto."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Transações de Diário de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Transações de Diário de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Transações de Diário de Projeto."} },
+      "Dimension": { display: {"en":"Dimension","pt":"Dimensão"}, desc: {"en":"","pt":"Informação de Dimensão no contexto de Transações de Diário de Projeto."} },
+      "StartTime": { display: {"en":"Start Time","pt":"Iniciar Tempo"}, desc: {"en":"","pt":"Informação de Iniciar Tempo no contexto de Transações de Diário de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Transações de Diário de Projeto."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Transações de Diário de Projeto."} },
+      "TypeOfOperation": { display: {"en":"Type Of Operation","pt":"Tipo de Operação"}, desc: {"en":"","pt":"Informação de Tipo de Operação no contexto de Transações de Diário de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Transações de Diário de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Transações de Diário de Projeto."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Transações de Diário de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Transações de Diário de Projeto."} },
+      "Cost": { display: {"en":"Cost","pt":"Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo em Transações de Diário de Projeto."} },
+      "PercentageComplete": { display: {"en":"Percentage Complete","pt":"Conclusão Percentagem"}, desc: {"en":"","pt":"Informação de Conclusão Percentagem no contexto de Transações de Diário de Projeto."} },
+      "PSAWrkCtrId": { display: {"en":"PSA Wrk Ctr ID","pt":"ID de PSA Trabalho Ctr"}, desc: {"en":"","pt":"Identificador de PSA Trabalho Ctr em Transações de Diário de Projeto."} },
+      "Hours": { display: {"en":"Hours","pt":"Horas"}, desc: {"en":"","pt":"Informação de Horas no contexto de Transações de Diário de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Transações de Diário de Projeto."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de Transações de Diário de Projeto."} },
+      "ReversingDate": { display: {"en":"Reversing Date","pt":"Data de Estorno"}, desc: {"en":"","pt":"Data referente a Data de Estorno em Transações de Diário de Projeto."} },
+      "ReversingEntry": { display: {"en":"Reversing Entry","pt":"Lançamento de Estorno"}, desc: {"en":"","pt":"Informação de Lançamento de Estorno no contexto de Transações de Diário de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Transações de Diário de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Transações de Diário de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Transações de Diário de Projeto."} },
+      "EndTime": { display: {"en":"End Time","pt":"Tempo de Fim"}, desc: {"en":"","pt":"Informação de Tempo de Fim no contexto de Transações de Diário de Projeto."} },
+      "VoucherDate": { display: {"en":"Voucher Date","pt":"Data de Comprovativo"}, desc: {"en":"","pt":"Data referente a Data de Comprovativo em Transações de Diário de Projeto."} },
+      "TransactionID": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Transações de Diário de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Transações de Diário de Projeto."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Transações de Diário de Projeto."} },
+      "DimensionDisplayValue": { display: {"en":"Dimension Display Value","pt":"Valor de Apresentação da Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão no contexto de Transações de Diário de Projeto."} },
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Transações de Diário de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Transações de Diário de Projeto."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Transações de Diário de Projeto."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Transações de Diário de Projeto."} },
+      "CurrencyId": { display: {"en":"Currency ID","pt":"ID da Moeda"}, desc: {"en":"","pt":"Identificador de Moeda em Transações de Diário de Projeto."} }
+    }
   },
   "proj_invoice_proposal": {
-    "title": {
-      "en": "Proj Invoice Proposal"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Invoice Proposal","pt":"Proposta de Fatura de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Proposta de Fatura de Projeto."},
+    attrs: {
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Proposta de Fatura de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Proposta de Fatura de Projeto."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Proposta de Fatura de Projeto."} },
+      "Invoice": { display: {"en":"Invoice","pt":"Fatura"}, desc: {"en":"","pt":"Informação de Fatura no contexto de Proposta de Fatura de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Proposta de Fatura de Projeto."} },
+      "InvoiceProposalId": { display: {"en":"Invoice Proposal ID","pt":"ID de Proposta de Fatura"}, desc: {"en":"","pt":"Identificador de Proposta de Fatura em Proposta de Fatura de Projeto."} },
+      "InvoiceHeaderText": { display: {"en":"Invoice Header Text","pt":"Texto de Cabeçalho de Fatura"}, desc: {"en":"","pt":"Informação de Texto de Cabeçalho de Fatura no contexto de Proposta de Fatura de Projeto."} },
+      "FundingSource_ContractId": { display: {"en":"Funding Source Contract ID","pt":"ID de Contrato de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Contrato de Fonte de Financiamento em Proposta de Fatura de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Proposta de Fatura de Projeto."} },
+      "ContractName": { display: {"en":"Contract Name","pt":"Nome de Contrato"}, desc: {"en":"","pt":"Informação de Nome de Contrato no contexto de Proposta de Fatura de Projeto."} },
+      "InvoiceFormat": { display: {"en":"Invoice Format","pt":"Formato de Fatura"}, desc: {"en":"","pt":"Informação de Formato de Fatura no contexto de Proposta de Fatura de Projeto."} },
+      "DeliveryTransportBrand": { display: {"en":"Delivery Transport Brand","pt":"Entrega Transporte Marca"}, desc: {"en":"","pt":"Informação de Entrega Transporte Marca no contexto de Proposta de Fatura de Projeto."} },
+      "FiscalDocumentTypeRecId": { display: {"en":"Fiscal Document Type Rec ID","pt":"ID de Registo de Tipo de Fiscal Documento"}, desc: {"en":"","pt":"Identificador interno de registo de Tipo de Fiscal Documento em Proposta de Fatura de Projeto."} },
+      "FiscalEstablishmentRecId": { display: {"en":"Fiscal Establishment Rec ID","pt":"ID de Registo de Estabelecimento de Fiscal"}, desc: {"en":"","pt":"Identificador interno de registo de Estabelecimento de Fiscal em Proposta de Fatura de Projeto."} },
+      "BillOfLadingFreightChargeTerms": { display: {"en":"Bill Of Lading Freight Charge Terms","pt":"Conhecimento de Embarque Frete Encargo Condições"}, desc: {"en":"","pt":"Informação de Conhecimento de Embarque Frete Encargo Condições no contexto de Proposta de Fatura de Projeto."} },
+      "ServiceFiscalInformationCode": { display: {"en":"Service Fiscal Information Code","pt":"Código de Serviço Fiscal Informação"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Serviço Fiscal Informação em Proposta de Fatura de Projeto."} },
+      "DeliveryVehicleLicensePlateNumber": { display: {"en":"Delivery Vehicle License Plate Number","pt":"Número de Entrega Veículo Licença Matrícula"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Entrega Veículo Licença Matrícula em Proposta de Fatura de Projeto."} },
+      "DeliveryVehicleLicensePlateState": { display: {"en":"Delivery Vehicle License Plate State","pt":"Estado de Entrega Veículo Licença Matrícula"}, desc: {"en":"","pt":"Informação de Estado de Entrega Veículo Licença Matrícula no contexto de Proposta de Fatura de Projeto."} },
+      "VolumeQuantity": { display: {"en":"Volume Quantity","pt":"Quantidade de Volume"}, desc: {"en":"","pt":"Informação de Quantidade de Volume no contexto de Proposta de Fatura de Projeto."} },
+      "VolumeType": { display: {"en":"Volume Type","pt":"Tipo de Volume"}, desc: {"en":"","pt":"Informação de Tipo de Volume no contexto de Proposta de Fatura de Projeto."} },
+      "FiscalDocumentTypeId": { display: {"en":"Fiscal Document Type ID","pt":"ID de Fiscal Documento Tipo"}, desc: {"en":"","pt":"Identificador de Fiscal Documento Tipo em Proposta de Fatura de Projeto."} },
+      "FiscalEstablishmentId": { display: {"en":"Fiscal Establishment ID","pt":"ID de Estabelecimento de Fiscal"}, desc: {"en":"","pt":"Identificador de Estabelecimento de Fiscal em Proposta de Fatura de Projeto."} }
+    }
   },
   "proj_wbs_template_tasks": {
-    "title": {
-      "en": "Proj WBS Template Tasks"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj WBS Template Tasks","pt":"Tarefas de Modelo de WBS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tarefas de Modelo de WBS."},
+    attrs: {
+      "HierarchyId": { display: {"en":"Hierarchy ID","pt":"ID da Hierarquia"}, desc: {"en":"","pt":"Identificador de Hierarquia em Tarefas de Modelo de WBS."} },
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Tarefas de Modelo de WBS."} },
+      "WBSId": { display: {"en":"WBS ID","pt":"ID de WBS"}, desc: {"en":"","pt":"Identificador de WBS em Tarefas de Modelo de WBS."} },
+      "Notes": { display: {"en":"Notes","pt":"Notas"}, desc: {"en":"","pt":"Informação de Notas no contexto de Tarefas de Modelo de WBS."} },
+      "Task": { display: {"en":"Task","pt":"Tarefa"}, desc: {"en":"","pt":"Informação de Tarefa no contexto de Tarefas de Modelo de WBS."} },
+      "Predecessors": { display: {"en":"Predecessors","pt":"Predecessores"}, desc: {"en":"","pt":"Informação de Predecessores no contexto de Tarefas de Modelo de WBS."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Tarefas de Modelo de WBS."} },
+      "Effort": { display: {"en":"Effort","pt":"Esforço"}, desc: {"en":"","pt":"Informação de Esforço no contexto de Tarefas de Modelo de WBS."} },
+      "NumberOfResources": { display: {"en":"Number Of Resources","pt":"Número de Recursos"}, desc: {"en":"","pt":"Informação de Número de Recursos no contexto de Tarefas de Modelo de WBS."} },
+      "Role": { display: {"en":"Role","pt":"Função"}, desc: {"en":"","pt":"Informação de Função no contexto de Tarefas de Modelo de WBS."} },
+      "ActivityStatus": { display: {"en":"Activity Status","pt":"Estado de Atividade"}, desc: {"en":"","pt":"Informação de Estado de Atividade no contexto de Tarefas de Modelo de WBS."} },
+      "ParentTaskId": { display: {"en":"Parent Task ID","pt":"ID da Tarefa Principal"}, desc: {"en":"","pt":"Identificador de Tarefa Principal em Tarefas de Modelo de WBS."} },
+      "TaskSiblingNumber": { display: {"en":"Task Sibling Number","pt":"Número de Ordem da Tarefa Irmã"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Ordem da Tarefa Irmã em Tarefas de Modelo de WBS."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Tarefas de Modelo de WBS."} },
+      "TaskPriority": { display: {"en":"Task Priority","pt":"Prioridade da Tarefa"}, desc: {"en":"","pt":"Informação de Prioridade da Tarefa no contexto de Tarefas de Modelo de WBS."} },
+      "IsCategoryMandatory": { display: {"en":"Is Category Mandatory","pt":"Categoria Obrigatória"}, desc: {"en":"","pt":"Indica se a condição «Categoria Obrigatória» se aplica a Tarefas de Modelo de WBS."} },
+      "IsTemplate": { display: {"en":"Is Template","pt":"É Modelo"}, desc: {"en":"","pt":"Indica se a condição «Modelo» se aplica a Tarefas de Modelo de WBS."} }
+    }
   },
   "res_resource_setup_data": {
-    "title": {
-      "en": "Res Resource Setup Data"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Res Resource Setup Data","pt":"Dados de Configuração de Recurso"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Dados de Configuração de Recurso."},
+    attrs: {
+      "DefaultTimeCategory": { display: {"en":"Default Time Category","pt":"Categoria de Tempo de Padrão"}, desc: {"en":"","pt":"Informação de Categoria de Tempo de Padrão no contexto de Dados de Configuração de Recurso."} },
+      "LegalEntity": { display: {"en":"Legal Entity","pt":"Entidade Jurídica"}, desc: {"en":"","pt":"Informação de Entidade Jurídica no contexto de Dados de Configuração de Recurso."} },
+      "Period": { display: {"en":"Period","pt":"Período"}, desc: {"en":"","pt":"Informação de Período no contexto de Dados de Configuração de Recurso."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Dados de Configuração de Recurso."} },
+      "MaxHoursCalendar": { display: {"en":"Max Hours Calendar","pt":"Calendário de Máximo Horas"}, desc: {"en":"","pt":"Informação de Calendário de Máximo Horas no contexto de Dados de Configuração de Recurso."} },
+      "DefaultTimeCategoryId": { display: {"en":"Default Time Category ID","pt":"ID de Padrão Tempo Categoria"}, desc: {"en":"","pt":"Identificador de Padrão Tempo Categoria em Dados de Configuração de Recurso."} },
+      "ResourceLegalEntityDataArea": { display: {"en":"Resource Legal Entity Data Area","pt":"Área de Dados de Recurso Entidade Jurídica"}, desc: {"en":"","pt":"Informação de Área de Dados de Recurso Entidade Jurídica no contexto de Dados de Configuração de Recurso."} },
+      "PeriodId": { display: {"en":"Period ID","pt":"ID de Período"}, desc: {"en":"","pt":"Identificador de Período em Dados de Configuração de Recurso."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Dados de Configuração de Recurso."} },
+      "ResourceName": { display: {"en":"Resource Name","pt":"Nome de Recurso"}, desc: {"en":"","pt":"Informação de Nome de Recurso no contexto de Dados de Configuração de Recurso."} },
+      "UseResourceRate": { display: {"en":"Use Resource Rate","pt":"Usar Taxa de Recurso"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Usar Taxa de Recurso em Dados de Configuração de Recurso."} },
+      "ValidateProjectResource": { display: {"en":"Validate Project Resource","pt":"Validar Recurso de Projeto"}, desc: {"en":"","pt":"Informação de Validar Recurso de Projeto no contexto de Dados de Configuração de Recurso."} },
+      "ValidateResourceCategory": { display: {"en":"Validate Resource Category","pt":"Validar Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Validar Categoria de Recurso no contexto de Dados de Configuração de Recurso."} },
+      "MaxHoursCalendarId": { display: {"en":"Max Hours Calendar ID","pt":"ID de Máximo Horas Calendário"}, desc: {"en":"","pt":"Identificador de Máximo Horas Calendário em Dados de Configuração de Recurso."} },
+      "MaxWorkingHours": { display: {"en":"Max Working Hours","pt":"Máximo de Trabalho Horas"}, desc: {"en":"","pt":"Informação de Máximo de Trabalho Horas no contexto de Dados de Configuração de Recurso."} },
+      "RequireStartStopTime": { display: {"en":"Require Start Stop Time","pt":"Exigir Tempo de Início Paragem"}, desc: {"en":"","pt":"Informação de Exigir Tempo de Início Paragem no contexto de Dados de Configuração de Recurso."} }
+    }
   },
   "proj_resource": {
-    "title": {
-      "en": "Proj Resource"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Resource","pt":"Recurso de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Recurso de Projeto."},
+    attrs: {
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Recurso de Projeto."} },
+      "PersonnelNumber": { display: {"en":"Personnel Number","pt":"Número de Pessoal"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal em Recurso de Projeto."} }
+    }
   },
   "proj_cds_project_contract": {
-    "title": {
-      "en": "Proj CDS Project Contract"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Project Contract","pt":"Contrato de Projeto CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Contrato de Projeto CDS."},
+    attrs: {
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Contrato de Projeto CDS."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Contrato de Projeto CDS."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Contrato de Projeto CDS."} },
+      "CurrencyCode": { display: {"en":"Currency Code","pt":"Código de Moeda"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Moeda em Contrato de Projeto CDS."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Contrato de Projeto CDS."} },
+      "PaymentTerms": { display: {"en":"Payment Terms","pt":"Condições Pagamento"}, desc: {"en":"","pt":"Informação de Condições Pagamento no contexto de Contrato de Projeto CDS."} },
+      "CustomerReference": { display: {"en":"Customer Reference","pt":"Referência de Cliente"}, desc: {"en":"","pt":"Informação de Referência de Cliente no contexto de Contrato de Projeto CDS."} },
+      "SourceDataID": { display: {"en":"Source Data ID","pt":"ID de Origem Dados"}, desc: {"en":"","pt":"Identificador de Origem Dados em Contrato de Projeto CDS."} },
+      "AddressValidFrom": { display: {"en":"Address Valid From","pt":"Válido desde de Endereço"}, desc: {"en":"","pt":"Informação de Válido desde de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressValidTo": { display: {"en":"Address Valid To","pt":"Válido até de Endereço"}, desc: {"en":"","pt":"Informação de Válido até de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressDescription": { display: {"en":"Address Description","pt":"Descrição de Endereço"}, desc: {"en":"","pt":"Informação de Descrição de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressCity": { display: {"en":"Address City","pt":"Cidade de Endereço"}, desc: {"en":"","pt":"Informação de Cidade de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressZipCode": { display: {"en":"Address ZIP Code","pt":"Código Postal de Endereço"}, desc: {"en":"","pt":"Código ou número correspondente a Código Postal de Endereço em Contrato de Projeto CDS."} },
+      "AddressStreet": { display: {"en":"Address Street","pt":"Rua de Endereço"}, desc: {"en":"","pt":"Informação de Rua de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressLine1": { display: {"en":"Address Line 1","pt":"Endereço Linha 1"}, desc: {"en":"","pt":"Informação de Endereço Linha 1 no contexto de Contrato de Projeto CDS."} },
+      "AddressLine2": { display: {"en":"Address Line 2","pt":"Endereço Linha 2"}, desc: {"en":"","pt":"Informação de Endereço Linha 2 no contexto de Contrato de Projeto CDS."} },
+      "AddressState": { display: {"en":"Address State","pt":"Estado de Endereço"}, desc: {"en":"","pt":"Informação de Estado de Endereço no contexto de Contrato de Projeto CDS."} },
+      "AddressCountryRegionId": { display: {"en":"Address Country Region ID","pt":"ID de País/Região de Endereço"}, desc: {"en":"","pt":"Identificador de País/Região de Endereço em Contrato de Projeto CDS."} },
+      "InvoiceLocation": { display: {"en":"Invoice Location","pt":"Localização de Fatura"}, desc: {"en":"","pt":"Informação de Localização de Fatura no contexto de Contrato de Projeto CDS."} },
+      "PartyNumber": { display: {"en":"Party Number","pt":"Número da Parte"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Parte em Contrato de Projeto CDS."} }
+    }
   },
   "proj_funding_source": {
-    "title": {
-      "en": "Proj Funding Source"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Fonte de Financiamento de Projeto."},
+    attrs: {
+      "CashDiscount": { display: {"en":"Cash Discount","pt":"Desconto de Caixa"}, desc: {"en":"","pt":"Informação de Desconto de Caixa no contexto de Fonte de Financiamento de Projeto."} },
+      "ContactID": { display: {"en":"Contact ID","pt":"ID de Contacto"}, desc: {"en":"","pt":"Identificador de Contacto em Fonte de Financiamento de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Fonte de Financiamento de Projeto."} },
+      "CustomerOrOrganization": { display: {"en":"Customer Or Organization","pt":"Organização de Cliente ou"}, desc: {"en":"","pt":"Informação de Organização de Cliente ou no contexto de Fonte de Financiamento de Projeto."} },
+      "CustomerRequisition": { display: {"en":"Customer Requisition","pt":"Requisição Cliente"}, desc: {"en":"","pt":"Informação de Requisição Cliente no contexto de Fonte de Financiamento de Projeto."} },
+      "CustomerReference": { display: {"en":"Customer Reference","pt":"Referência de Cliente"}, desc: {"en":"","pt":"Informação de Referência de Cliente no contexto de Fonte de Financiamento de Projeto."} },
+      "Dimension": { display: {"en":"Dimension","pt":"Dimensão"}, desc: {"en":"","pt":"Informação de Dimensão no contexto de Fonte de Financiamento de Projeto."} },
+      "DimensionAccount": { display: {"en":"Dimension Account","pt":"Conta de Dimensão"}, desc: {"en":"","pt":"Informação de Conta de Dimensão no contexto de Fonte de Financiamento de Projeto."} },
+      "EInvoiceLineSpec": { display: {"en":"E Invoice Line Spec","pt":"E Fatura Linha Especificação"}, desc: {"en":"","pt":"Informação de E Fatura Linha Especificação no contexto de Fonte de Financiamento de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Fonte de Financiamento de Projeto."} },
+      "FundingType": { display: {"en":"Funding Type","pt":"Tipo de Financiamento"}, desc: {"en":"","pt":"Informação de Tipo de Financiamento no contexto de Fonte de Financiamento de Projeto."} },
+      "AssociatedPaymentAttachmentOnTheProjectInvoice": { display: {"en":"Associated Payment Attachment On The Project Invoice","pt":"Associado Pagamento Anexo em Fatura de Projeto de o"}, desc: {"en":"","pt":"Informação de Associado Pagamento Anexo em Fatura de Projeto de o no contexto de Fonte de Financiamento de Projeto."} },
+      "IndividualBufferDays": { display: {"en":"Individual Buffer Days","pt":"Individual Margem Dias"}, desc: {"en":"","pt":"Informação de Individual Margem Dias no contexto de Fonte de Financiamento de Projeto."} },
+      "InvoiceName": { display: {"en":"Invoice Name","pt":"Nome de Fatura"}, desc: {"en":"","pt":"Informação de Nome de Fatura no contexto de Fonte de Financiamento de Projeto."} },
+      "Language": { display: {"en":"Language","pt":"Idioma"}, desc: {"en":"","pt":"Informação de Idioma no contexto de Fonte de Financiamento de Projeto."} },
+      "NumberSequenceGroup": { display: {"en":"Number Sequence Group","pt":"Grupo de Sequência de Número"}, desc: {"en":"","pt":"Informação de Grupo de Sequência de Número no contexto de Fonte de Financiamento de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Fonte de Financiamento de Projeto."} },
+      "PaymentSchedule": { display: {"en":"Payment Schedule","pt":"Calendário de Pagamento"}, desc: {"en":"","pt":"Informação de Calendário de Pagamento no contexto de Fonte de Financiamento de Projeto."} },
+      "TermsOfPayment": { display: {"en":"Terms Of Payment","pt":"Condições de Pagamento"}, desc: {"en":"","pt":"Informação de Condições de Pagamento no contexto de Fonte de Financiamento de Projeto."} },
+      "PostingProfile": { display: {"en":"Posting Profile","pt":"Perfil Lançamento"}, desc: {"en":"","pt":"Informação de Perfil Lançamento no contexto de Fonte de Financiamento de Projeto."} },
+      "ProjectGrant": { display: {"en":"Project Grant","pt":"Subvenção de Projeto"}, desc: {"en":"","pt":"Informação de Subvenção de Projeto no contexto de Fonte de Financiamento de Projeto."} },
+      "CustomerPaymentRetentionTerms": { display: {"en":"Customer Payment Retention Terms","pt":"Cliente Pagamento Retenção Condições"}, desc: {"en":"","pt":"Informação de Cliente Pagamento Retenção Condições no contexto de Fonte de Financiamento de Projeto."} },
+      "InvoiceFormat": { display: {"en":"Invoice Format","pt":"Formato de Fatura"}, desc: {"en":"","pt":"Informação de Formato de Fatura no contexto de Fonte de Financiamento de Projeto."} },
+      "VATReportDateCode": { display: {"en":"VAT Report Date Code","pt":"Código de IVA Relatório Data"}, desc: {"en":"","pt":"Código ou número correspondente a Código de IVA Relatório Data em Fonte de Financiamento de Projeto."} },
+      "PartyNumber": { display: {"en":"Party Number","pt":"Número da Parte"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Parte em Fonte de Financiamento de Projeto."} },
+      "GrantId": { display: {"en":"Grant ID","pt":"ID de Subvenção"}, desc: {"en":"","pt":"Identificador de Subvenção em Fonte de Financiamento de Projeto."} },
+      "RetentionTermId": { display: {"en":"Retention Term ID","pt":"ID de Condição de Retenção"}, desc: {"en":"","pt":"Identificador de Condição de Retenção em Fonte de Financiamento de Projeto."} },
+      "DimensionDisplayValue": { display: {"en":"Dimension Display Value","pt":"Valor de Apresentação da Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressTimeZone": { display: {"en":"Address Time Zone","pt":"Fuso Horário de Endereço"}, desc: {"en":"","pt":"Informação de Fuso Horário de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressDescription": { display: {"en":"Address Description","pt":"Descrição de Endereço"}, desc: {"en":"","pt":"Informação de Descrição de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressCountry": { display: {"en":"Address Country","pt":"País de Endereço"}, desc: {"en":"","pt":"Informação de País de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressCountryISOCode": { display: {"en":"Address Country ISO Code","pt":"Código de Endereço País ISO"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Endereço País ISO em Fonte de Financiamento de Projeto."} },
+      "AddressState": { display: {"en":"Address State","pt":"Estado de Endereço"}, desc: {"en":"","pt":"Informação de Estado de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressCounty": { display: {"en":"Address County","pt":"Condado de Endereço"}, desc: {"en":"","pt":"Informação de Condado de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressCity": { display: {"en":"Address City","pt":"Cidade de Endereço"}, desc: {"en":"","pt":"Informação de Cidade de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressStreet": { display: {"en":"Address Street","pt":"Rua de Endereço"}, desc: {"en":"","pt":"Informação de Rua de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressZipCode": { display: {"en":"Address ZIP Code","pt":"Código Postal de Endereço"}, desc: {"en":"","pt":"Código ou número correspondente a Código Postal de Endereço em Fonte de Financiamento de Projeto."} },
+      "AddressDistrictName": { display: {"en":"Address District Name","pt":"Nome de Distrito de Endereço"}, desc: {"en":"","pt":"Informação de Nome de Distrito de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressLatitude": { display: {"en":"Address Latitude","pt":"Latitude Endereço"}, desc: {"en":"","pt":"Informação de Latitude Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressLongitude": { display: {"en":"Address Longitude","pt":"Longitude Endereço"}, desc: {"en":"","pt":"Informação de Longitude Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressValidTo": { display: {"en":"Address Valid To","pt":"Válido até de Endereço"}, desc: {"en":"","pt":"Informação de Válido até de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "AddressValidFrom": { display: {"en":"Address Valid From","pt":"Válido desde de Endereço"}, desc: {"en":"","pt":"Informação de Válido desde de Endereço no contexto de Fonte de Financiamento de Projeto."} },
+      "InvoiceLocationId": { display: {"en":"Invoice Location ID","pt":"ID de Localização de Fatura"}, desc: {"en":"","pt":"Identificador de Localização de Fatura em Fonte de Financiamento de Projeto."} },
+      "InvoiceLocation": { display: {"en":"Invoice Location","pt":"Localização de Fatura"}, desc: {"en":"","pt":"Informação de Localização de Fatura no contexto de Fonte de Financiamento de Projeto."} },
+      "CreateDefaultFundingRule": { display: {"en":"Create Default Funding Rule","pt":"Criar Regra de Financiamento de Padrão"}, desc: {"en":"","pt":"Informação de Criar Regra de Financiamento de Padrão no contexto de Fonte de Financiamento de Projeto."} },
+      "IsPrimaryFundingSource": { display: {"en":"Is Primary Funding Source","pt":"É Fonte de Financiamento de Principal"}, desc: {"en":"","pt":"Indica se a condição «Fonte de Financiamento de Principal» se aplica a Fonte de Financiamento de Projeto."} }
+    }
   },
   "proj_project_transfer_price": {
-    "title": {
-      "en": "Proj Project Transfer Price"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Transfer Price","pt":"Preço de Transferência de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Preço de Transferência de Projeto."},
+    attrs: {
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Preço de Transferência de Projeto."} },
+      "TransferPriceModel": { display: {"en":"Transfer Price Model","pt":"Modelo de Preço de Transferência"}, desc: {"en":"","pt":"Informação de Modelo de Preço de Transferência no contexto de Preço de Transferência de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Preço de Transferência de Projeto."} },
+      "BorrowingLegalEntity": { display: {"en":"Borrowing Legal Entity","pt":"Entidade Jurídica de Empréstimo"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Empréstimo no contexto de Preço de Transferência de Projeto."} },
+      "ProjectContract": { display: {"en":"Project Contract","pt":"Contrato de Projeto"}, desc: {"en":"","pt":"Informação de Contrato de Projeto no contexto de Preço de Transferência de Projeto."} },
+      "Project": { display: {"en":"Project","pt":"Projeto"}, desc: {"en":"","pt":"Informação de Projeto no contexto de Preço de Transferência de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Preço de Transferência de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Preço de Transferência de Projeto."} },
+      "EffectiveDate": { display: {"en":"Effective Date","pt":"Data Efetiva"}, desc: {"en":"","pt":"Data referente a Data Efetiva em Preço de Transferência de Projeto."} },
+      "Pricing": { display: {"en":"Pricing","pt":"Preços"}, desc: {"en":"","pt":"Informação de Preços no contexto de Preço de Transferência de Projeto."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Preço de Transferência de Projeto."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Preço de Transferência de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Preço de Transferência de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Preço de Transferência de Projeto."} },
+      "ResourcePersonnelNumber": { display: {"en":"Resource Personnel Number","pt":"Número de Pessoal de Recurso"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Recurso em Preço de Transferência de Projeto."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Preço de Transferência de Projeto."} }
+    }
   },
   "proj_val_empl_category_setup": {
-    "title": {
-      "en": "Proj Val Empl Category Setup"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Val Empl Category Setup","pt":"Configuração de Validação de Categoria de Funcionário"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Configuração de Validação de Categoria de Funcionário."},
+    attrs: {
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Configuração de Validação de Categoria de Funcionário."} },
+      "GroupId": { display: {"en":"Group ID","pt":"ID do Grupo"}, desc: {"en":"","pt":"Identificador de Grupo em Configuração de Validação de Categoria de Funcionário."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Configuração de Validação de Categoria de Funcionário."} },
+      "ResourceLegalEntityDataArea": { display: {"en":"Resource Legal Entity Data Area","pt":"Área de Dados de Recurso Entidade Jurídica"}, desc: {"en":"","pt":"Informação de Área de Dados de Recurso Entidade Jurídica no contexto de Configuração de Validação de Categoria de Funcionário."} },
+      "ResourceLegalEntity": { display: {"en":"Resource Legal Entity","pt":"Entidade Jurídica de Recurso"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Recurso no contexto de Configuração de Validação de Categoria de Funcionário."} },
+      "ResourceLegalEntityPartyNumber": { display: {"en":"Resource Legal Entity Party Number","pt":"Número da Parte de Recurso Entidade Jurídica"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Parte de Recurso Entidade Jurídica em Configuração de Validação de Categoria de Funcionário."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Configuração de Validação de Categoria de Funcionário."} }
+    }
   },
   "proj_customer_retention_term_schedule": {
-    "title": {
-      "en": "Proj Customer Retention Term Schedule"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Customer Retention Term Schedule","pt":"Calendário de Retenção de Cliente"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Calendário de Retenção de Cliente."},
+    attrs: {
+      "PercentComplete": { display: {"en":"Percent Complete","pt":"Conclusão Percentagem"}, desc: {"en":"","pt":"Informação de Conclusão Percentagem no contexto de Calendário de Retenção de Cliente."} },
+      "Release": { display: {"en":"Release","pt":"Libertação"}, desc: {"en":"","pt":"Informação de Libertação no contexto de Calendário de Retenção de Cliente."} },
+      "PercentToRetain": { display: {"en":"Percent To Retain","pt":"Percentagem para Reter"}, desc: {"en":"","pt":"Informação de Percentagem para Reter no contexto de Calendário de Retenção de Cliente."} },
+      "RetentionTerm": { display: {"en":"Retention Term","pt":"Condição de Retenção"}, desc: {"en":"","pt":"Informação de Condição de Retenção no contexto de Calendário de Retenção de Cliente."} }
+    }
   },
   "res_resource_data": {
-    "title": {
-      "en": "Res Resource Data"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Res Resource Data","pt":"Dados de Recurso"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Dados de Recurso."},
+    attrs: {
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Dados de Recurso."} },
+      "Type": { display: {"en":"Type","pt":"Tipo"}, desc: {"en":"","pt":"Informação de Tipo no contexto de Dados de Recurso."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Dados de Recurso."} },
+      "Worker": { display: {"en":"Worker","pt":"Trabalhador"}, desc: {"en":"","pt":"Informação de Trabalhador no contexto de Dados de Recurso."} },
+      "PersonnelNumber": { display: {"en":"Personnel Number","pt":"Número de Pessoal"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal em Dados de Recurso."} },
+      "VendId": { display: {"en":"Vend ID","pt":"ID de Fornecedor"}, desc: {"en":"","pt":"Identificador de Fornecedor em Dados de Recurso."} },
+      "RecordId": { display: {"en":"Record ID","pt":"ID de Registo"}, desc: {"en":"","pt":"Identificador interno de registo de ID de Registo em Dados de Recurso."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Dados de Recurso."} }
+    }
   },
   "proj_grant": {
-    "title": {
-      "en": "Proj Grant"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant","pt":"Subvenção de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Subvenção de Projeto."},
+    attrs: {
+      "ActualAwardDate": { display: {"en":"Actual Award Date","pt":"Data de Real Adjudicação"}, desc: {"en":"","pt":"Data referente a Data de Real Adjudicação em Subvenção de Projeto."} },
+      "ActualExpirationDate": { display: {"en":"Actual Expiration Date","pt":"Data de Expiração de Real"}, desc: {"en":"","pt":"Data referente a Data de Expiração de Real em Subvenção de Projeto."} },
+      "ActualStartDate": { display: {"en":"Actual Start Date","pt":"Data de Início de Real"}, desc: {"en":"","pt":"Data referente a Data de Início de Real em Subvenção de Projeto."} },
+      "ApplicationDueDate": { display: {"en":"Application Due Date","pt":"Data de Vencimento de Aplicação"}, desc: {"en":"","pt":"Data referente a Data de Vencimento de Aplicação em Subvenção de Projeto."} },
+      "ApplicationSubmittedDate": { display: {"en":"Application Submitted Date","pt":"Data de Aplicação Submetido"}, desc: {"en":"","pt":"Data referente a Data de Aplicação Submetido em Subvenção de Projeto."} },
+      "AwardedAmount": { display: {"en":"Awarded Amount","pt":"Montante de Adjudicado"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Adjudicado em Subvenção de Projeto."} },
+      "BoardApprovalDate": { display: {"en":"Board Approval Date","pt":"Data de Aprovação de Quadro"}, desc: {"en":"","pt":"Data referente a Data de Aprovação de Quadro em Subvenção de Projeto."} },
+      "CFDAId": { display: {"en":"CFDA ID","pt":"ID de CFDA"}, desc: {"en":"","pt":"Identificador de CFDA em Subvenção de Projeto."} },
+      "CustAccount": { display: {"en":"Cust Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Subvenção de Projeto."} },
+      "EstimatedAwardDate": { display: {"en":"Estimated Award Date","pt":"Data de Estimado Adjudicação"}, desc: {"en":"","pt":"Data referente a Data de Estimado Adjudicação em Subvenção de Projeto."} },
+      "FederalMandate": { display: {"en":"Federal Mandate","pt":"Mandato Federal"}, desc: {"en":"","pt":"Data referente a Mandato Federal em Subvenção de Projeto."} },
+      "GrantApplicationId": { display: {"en":"Grant Application ID","pt":"ID de Subvenção Aplicação"}, desc: {"en":"","pt":"Identificador de Subvenção Aplicação em Subvenção de Projeto."} },
+      "GrantDescription": { display: {"en":"Grant Description","pt":"Descrição de Subvenção"}, desc: {"en":"","pt":"Informação de Descrição de Subvenção no contexto de Subvenção de Projeto."} },
+      "GrantId": { display: {"en":"Grant ID","pt":"ID de Subvenção"}, desc: {"en":"","pt":"Identificador de Subvenção em Subvenção de Projeto."} },
+      "GrantManagerWorker": { display: {"en":"Grant Manager Worker","pt":"Trabalhador de Subvenção Gestor"}, desc: {"en":"","pt":"Informação de Trabalhador de Subvenção Gestor no contexto de Subvenção de Projeto."} },
+      "GrantMatchingComments": { display: {"en":"Grant Matching Comments","pt":"Comentários de Subvenção Correspondência"}, desc: {"en":"","pt":"Informação de Comentários de Subvenção Correspondência no contexto de Subvenção de Projeto."} },
+      "GrantName": { display: {"en":"Grant Name","pt":"Nome de Subvenção"}, desc: {"en":"","pt":"Informação de Nome de Subvenção no contexto de Subvenção de Projeto."} },
+      "GrantParentId": { display: {"en":"Grant Parent ID","pt":"ID de Subvenção Principal"}, desc: {"en":"","pt":"Identificador de Subvenção Principal em Subvenção de Projeto."} },
+      "GrantPurpose": { display: {"en":"Grant Purpose","pt":"Finalidade de Subvenção"}, desc: {"en":"","pt":"Informação de Finalidade de Subvenção no contexto de Subvenção de Projeto."} },
+      "GrantStatus": { display: {"en":"Grant Status","pt":"Estado de Subvenção"}, desc: {"en":"","pt":"Informação de Estado de Subvenção no contexto de Subvenção de Projeto."} },
+      "MatchingAmount": { display: {"en":"Matching Amount","pt":"Montante de Correspondência"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Correspondência em Subvenção de Projeto."} },
+      "MatchingPercentage": { display: {"en":"Matching Percentage","pt":"Percentagem de Correspondência"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Correspondência em Subvenção de Projeto."} },
+      "OrganizationUnitId": { display: {"en":"Organization Unit ID","pt":"ID de Unidade de Organização"}, desc: {"en":"","pt":"Identificador de Unidade de Organização em Subvenção de Projeto."} },
+      "PassThrough": { display: {"en":"Pass Through","pt":"Através de Passe"}, desc: {"en":"","pt":"Informação de Através de Passe no contexto de Subvenção de Projeto."} },
+      "ProjGrantMatching": { display: {"en":"Proj Grant Matching","pt":"Projeto Subvenção Correspondência"}, desc: {"en":"","pt":"Informação de Projeto Subvenção Correspondência no contexto de Subvenção de Projeto."} },
+      "ProjGrantorType": { display: {"en":"Proj Grantor Type","pt":"Tipo de Projeto Concedente"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Concedente no contexto de Subvenção de Projeto."} },
+      "ProjGrantType": { display: {"en":"Proj Grant Type","pt":"Tipo de Subvenção de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Subvenção de Projeto no contexto de Subvenção de Projeto."} },
+      "ProjLocalTrackingId": { display: {"en":"Proj Local Tracking ID","pt":"ID de Projeto Local Rastreamento"}, desc: {"en":"","pt":"Identificador de Projeto Local Rastreamento em Subvenção de Projeto."} },
+      "RejectionNotification": { display: {"en":"Rejection Notification","pt":"Notificação de Rejeição"}, desc: {"en":"","pt":"Informação de Notificação de Rejeição no contexto de Subvenção de Projeto."} },
+      "RenewalActionDate": { display: {"en":"Renewal Action Date","pt":"Data de Renovação Ação"}, desc: {"en":"","pt":"Data referente a Data de Renovação Ação em Subvenção de Projeto."} },
+      "RequestedAmount": { display: {"en":"Requested Amount","pt":"Montante de Solicitado"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Solicitado em Subvenção de Projeto."} },
+      "StateMandate": { display: {"en":"State Mandate","pt":"Mandato Estadual"}, desc: {"en":"","pt":"Data referente a Mandato Estadual em Subvenção de Projeto."} },
+      "SubGrantor": { display: {"en":"Sub Grantor","pt":"Subconcedente"}, desc: {"en":"","pt":"Informação de Subconcedente no contexto de Subvenção de Projeto."} },
+      "WorkerContact": { display: {"en":"Worker Contact","pt":"Contacto do Trabalhador"}, desc: {"en":"","pt":"Informação de Contacto do Trabalhador no contexto de Subvenção de Projeto."} },
+      "GrantManagerWorker_PersonnelNumber": { display: {"en":"Grant Manager Worker Personnel Number","pt":"Número de Pessoal de Subvenção Gestor Trabalhador"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Subvenção Gestor Trabalhador em Subvenção de Projeto."} },
+      "ProjGrantMatching_MatchingTypeCode": { display: {"en":"Proj Grant Matching Matching Type Code","pt":"Código de Projeto Subvenção Correspondência Correspondência Tipo"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Projeto Subvenção Correspondência Correspondência Tipo em Subvenção de Projeto."} },
+      "ProjGrantorType_GrantorType": { display: {"en":"Proj Grantor Type Grantor Type","pt":"Tipo de Projeto Concedente Tipo Concedente"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Concedente Tipo Concedente no contexto de Subvenção de Projeto."} },
+      "ProjGrantType_GrantType": { display: {"en":"Proj Grant Type Grant Type","pt":"Tipo de Projeto Subvenção Tipo Subvenção"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Subvenção Tipo Subvenção no contexto de Subvenção de Projeto."} },
+      "WorkerContact_PersonnelNumber": { display: {"en":"Worker Contact Personnel Number","pt":"Número de Pessoal de Trabalhador Contacto"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Trabalhador Contacto em Subvenção de Projeto."} }
+    }
   },
   "psa_actual": {
-    "title": {
-      "en": "PSA Actual"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Actual","pt":"Valor Real PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Valor Real PSA."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Valor Real PSA."} },
+      "AmountMst": { display: {"en":"Amount MST","pt":"Montante MST"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante MST em Valor Real PSA."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Valor Real PSA."} },
+      "costSales": { display: {"en":"Cost Sales","pt":"Vendas Custo"}, desc: {"en":"","pt":"Informação de Vendas Custo no contexto de Valor Real PSA."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Valor Real PSA."} },
+      "EmplItemId": { display: {"en":"Empl Item ID","pt":"ID de Artigo de Funcionário"}, desc: {"en":"","pt":"Identificador de Artigo de Funcionário em Valor Real PSA."} },
+      "InventTransId": { display: {"en":"Invent Trans ID","pt":"ID de Inventário Transação"}, desc: {"en":"","pt":"Identificador de Inventário Transação em Valor Real PSA."} },
+      "LedgerDimension": { display: {"en":"Ledger Dimension","pt":"Dimensão de Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Razão no contexto de Valor Real PSA."} },
+      "LedgerOrigin": { display: {"en":"Ledger Origin","pt":"Origem Razão"}, desc: {"en":"","pt":"Informação de Origem Razão no contexto de Valor Real PSA."} },
+      "LedgerTransDate": { display: {"en":"Ledger Trans Date","pt":"Data de Razão Transação"}, desc: {"en":"","pt":"Data referente a Data de Razão Transação em Valor Real PSA."} },
+      "PaymentDate": { display: {"en":"Payment Date","pt":"Data de Pagamento"}, desc: {"en":"","pt":"Data referente a Data de Pagamento em Valor Real PSA."} },
+      "PaymentStatus": { display: {"en":"Payment Status","pt":"Estado de Pagamento"}, desc: {"en":"","pt":"Informação de Estado de Pagamento no contexto de Valor Real PSA."} },
+      "PostingType": { display: {"en":"Posting Type","pt":"Tipo de Lançamento"}, desc: {"en":"","pt":"Informação de Tipo de Lançamento no contexto de Valor Real PSA."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Valor Real PSA."} },
+      "ProjId": { display: {"en":"Proj ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Valor Real PSA."} },
+      "ProjAdjustRefId": { display: {"en":"Proj Adjust Ref ID","pt":"ID de Projeto Ajustar Referência"}, desc: {"en":"","pt":"Identificador de Projeto Ajustar Referência em Valor Real PSA."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Valor Real PSA."} },
+      "ProjTransDate": { display: {"en":"Proj Trans Date","pt":"Data de Projeto Transação"}, desc: {"en":"","pt":"Data referente a Data de Projeto Transação em Valor Real PSA."} },
+      "ProjTransType": { display: {"en":"Proj Trans Type","pt":"Tipo de Projeto Transação"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Transação no contexto de Valor Real PSA."} },
+      "ProjType": { display: {"en":"Proj Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Valor Real PSA."} },
+      "Qty": { display: {"en":"Qty","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Valor Real PSA."} },
+      "SubscriptionId": { display: {"en":"Subscription ID","pt":"ID de Subscrição"}, desc: {"en":"","pt":"Identificador de Subscrição em Valor Real PSA."} },
+      "TransactionOrigin": { display: {"en":"Transaction Origin","pt":"Origem Transação"}, desc: {"en":"","pt":"Informação de Origem Transação no contexto de Valor Real PSA."} },
+      "TransId": { display: {"en":"Trans ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Valor Real PSA."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Valor Real PSA."} },
+      "ResourceLegalEntity": { display: {"en":"Resource Legal Entity","pt":"Entidade Jurídica de Recurso"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Recurso no contexto de Valor Real PSA."} },
+      "LedgerDimensionDisplayValue": { display: {"en":"Ledger Dimension Display Value","pt":"Valor de Apresentação de Razão Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Razão Dimensão no contexto de Valor Real PSA."} },
+      "CompanyInfo_PartyNumber": { display: {"en":"Company Info Party Number","pt":"Número da Parte de Empresa Informação"}, desc: {"en":"","pt":"Código ou número correspondente a Número da Parte de Empresa Informação em Valor Real PSA."} },
+      "CompanyInfo_DataArea": { display: {"en":"Company Info Data Area","pt":"Área de Dados de Empresa Informação"}, desc: {"en":"","pt":"Informação de Área de Dados de Empresa Informação no contexto de Valor Real PSA."} },
+      "ProjFundingSource_ContractId": { display: {"en":"Proj Funding Source Contract ID","pt":"ID de Projeto Fonte de Financiamento Contrato"}, desc: {"en":"","pt":"Identificador de Projeto Fonte de Financiamento Contrato em Valor Real PSA."} },
+      "ProjFundingSource_FundingSourceId": { display: {"en":"Proj Funding Source Funding Source ID","pt":"ID de Projeto Fonte de Financiamento Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Projeto Fonte de Financiamento Fonte de Financiamento em Valor Real PSA."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Valor Real PSA."} },
+      "PLLaborCost": { display: {"en":"PL Labor Cost","pt":"Custo de PL Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de PL Mão de Obra em Valor Real PSA."} },
+      "PLExpenseCost": { display: {"en":"PL Expense Cost","pt":"Custo de PL Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de PL Despesa em Valor Real PSA."} },
+      "PLMaterialCost": { display: {"en":"PL Material Cost","pt":"Custo de Material de PL"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de PL em Valor Real PSA."} },
+      "PLCostAccruedLoss": { display: {"en":"PL Cost Accrued Loss","pt":"PL Custo Acumulado Perda"}, desc: {"en":"","pt":"Informação de PL Custo Acumulado Perda no contexto de Valor Real PSA."} },
+      "PLTotalCost": { display: {"en":"PL Total Cost","pt":"Custo de Total de PL"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Total de PL em Valor Real PSA."} },
+      "WIPLaborCost": { display: {"en":"WIP Labor Cost","pt":"Custo de WIP Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de WIP Mão de Obra em Valor Real PSA."} },
+      "WIPExpenseCost": { display: {"en":"WIP Expense Cost","pt":"Custo de WIP Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de WIP Despesa em Valor Real PSA."} },
+      "WIPMaterialCost": { display: {"en":"WIP Material Cost","pt":"Custo de Material de WIP"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de WIP em Valor Real PSA."} },
+      "WIPCostAccruedLoss": { display: {"en":"WIP Cost Accrued Loss","pt":"WIP Custo Acumulado Perda"}, desc: {"en":"","pt":"Informação de WIP Custo Acumulado Perda no contexto de Valor Real PSA."} },
+      "WIPTotalCost": { display: {"en":"WIP Total Cost","pt":"Custo de Total de WIP"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Total de WIP em Valor Real PSA."} },
+      "ConsumedLaborCost": { display: {"en":"Consumed Labor Cost","pt":"Custo de Consumido Mão de Obra"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Consumido Mão de Obra em Valor Real PSA."} },
+      "ConsumedLaborQty": { display: {"en":"Consumed Labor Qty","pt":"Quantidade de Consumido Mão de Obra"}, desc: {"en":"","pt":"Informação de Quantidade de Consumido Mão de Obra no contexto de Valor Real PSA."} },
+      "ConsumedExpenseCost": { display: {"en":"Consumed Expense Cost","pt":"Custo de Consumido Despesa"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Consumido Despesa em Valor Real PSA."} },
+      "ConsumedMaterialCost": { display: {"en":"Consumed Material Cost","pt":"Custo de Material de Consumido"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Material de Consumido em Valor Real PSA."} },
+      "totalConsumption": { display: {"en":"Total Consumption","pt":"Consumo Total"}, desc: {"en":"","pt":"Informação de Consumo Total no contexto de Valor Real PSA."} },
+      "PayrollAllocation": { display: {"en":"Payroll Allocation","pt":"Alocação de Processamento Salarial"}, desc: {"en":"","pt":"Informação de Alocação de Processamento Salarial no contexto de Valor Real PSA."} },
+      "LaborInvoicedRevenue": { display: {"en":"Labor Invoiced Revenue","pt":"Mão de Obra Faturado Receita"}, desc: {"en":"","pt":"Informação de Mão de Obra Faturado Receita no contexto de Valor Real PSA."} },
+      "LaborInvoicedQty": { display: {"en":"Labor Invoiced Qty","pt":"Quantidade de Mão de Obra Faturado"}, desc: {"en":"","pt":"Informação de Quantidade de Mão de Obra Faturado no contexto de Valor Real PSA."} },
+      "ExpenseInvoicedRevenue": { display: {"en":"Expense Invoiced Revenue","pt":"Despesa Faturado Receita"}, desc: {"en":"","pt":"Informação de Despesa Faturado Receita no contexto de Valor Real PSA."} },
+      "MaterialInvoicedRevenue": { display: {"en":"Material Invoiced Revenue","pt":"Material Faturado Receita"}, desc: {"en":"","pt":"Informação de Material Faturado Receita no contexto de Valor Real PSA."} },
+      "FeeInvoicedRevenue": { display: {"en":"Fee Invoiced Revenue","pt":"Honorário Faturado Receita"}, desc: {"en":"","pt":"Informação de Honorário Faturado Receita no contexto de Valor Real PSA."} },
+      "OnAccPrePayment": { display: {"en":"On Acc Pre Payment","pt":"Pagamento em Conta Pré"}, desc: {"en":"","pt":"Informação de Pagamento em Conta Pré no contexto de Valor Real PSA."} },
+      "OnAccDeduction": { display: {"en":"On Acc Deduction","pt":"Dedução em Conta"}, desc: {"en":"","pt":"Informação de Dedução em Conta no contexto de Valor Real PSA."} },
+      "OnAccMilestone": { display: {"en":"On Acc Milestone","pt":"Marco em Conta"}, desc: {"en":"","pt":"Informação de Marco em Conta no contexto de Valor Real PSA."} },
+      "OnAccBegBal": { display: {"en":"On Acc Beg Bal","pt":"Em Conta Inicial Saldo"}, desc: {"en":"","pt":"Informação de Em Conta Inicial Saldo no contexto de Valor Real PSA."} },
+      "OnAccTotal": { display: {"en":"On Acc Total","pt":"Total em Conta"}, desc: {"en":"","pt":"Informação de Total em Conta no contexto de Valor Real PSA."} },
+      "PLInvoicedRevenue": { display: {"en":"PL Invoiced Revenue","pt":"PL Faturado Receita"}, desc: {"en":"","pt":"Informação de PL Faturado Receita no contexto de Valor Real PSA."} },
+      "totalInvoicedRevenue": { display: {"en":"Total Invoiced Revenue","pt":"Total Faturado Receita"}, desc: {"en":"","pt":"Informação de Total Faturado Receita no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSalesValue": { display: {"en":"PL Accrued Revenue Sales Value","pt":"Valor de PL Acumulado Receita Vendas"}, desc: {"en":"","pt":"Informação de Valor de PL Acumulado Receita Vendas no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueProduction": { display: {"en":"PL Accrued Revenue Production","pt":"PL Acumulado Receita Produção"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita Produção no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueProfit": { display: {"en":"PL Accrued Revenue Profit","pt":"PL Acumulado Receita Lucro"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita Lucro no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSubscription": { display: {"en":"PL Accrued Revenue Subscription","pt":"PL Acumulado Receita Subscrição"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita Subscrição no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueOnAcc": { display: {"en":"PL Accrued Revenue On Acc","pt":"PL Acumulado Receita em Conta"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita em Conta no contexto de Valor Real PSA."} },
+      "PLTotalAccruedRevenue": { display: {"en":"PL Total Accrued Revenue","pt":"PL Total Acumulado Receita"}, desc: {"en":"","pt":"Informação de PL Total Acumulado Receita no contexto de Valor Real PSA."} },
+      "WIPSalesValue": { display: {"en":"WIP Sales Value","pt":"Valor de WIP Vendas"}, desc: {"en":"","pt":"Informação de Valor de WIP Vendas no contexto de Valor Real PSA."} },
+      "WIPProduction": { display: {"en":"WIP Production","pt":"Produção WIP"}, desc: {"en":"","pt":"Informação de Produção WIP no contexto de Valor Real PSA."} },
+      "WIPProfit": { display: {"en":"WIP Profit","pt":"Lucro WIP"}, desc: {"en":"","pt":"Informação de Lucro WIP no contexto de Valor Real PSA."} },
+      "WIPSubscription": { display: {"en":"WIP Subscription","pt":"Subscrição WIP"}, desc: {"en":"","pt":"Informação de Subscrição WIP no contexto de Valor Real PSA."} },
+      "WIPSalesTotal": { display: {"en":"WIP Sales Total","pt":"Total de WIP Vendas"}, desc: {"en":"","pt":"Informação de Total de WIP Vendas no contexto de Valor Real PSA."} },
+      "WIPInvoicedOnAccount": { display: {"en":"WIP Invoiced On Account","pt":"WIP Faturado em Conta"}, desc: {"en":"","pt":"Informação de WIP Faturado em Conta no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSalesValueLabor": { display: {"en":"PL Accrued Revenue Sales Value Labor","pt":"PL Acumulado Receita Vendas Valor Mão de Obra"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita Vendas Valor Mão de Obra no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSalesValueExpense": { display: {"en":"PL Accrued Revenue Sales Value Expense","pt":"PL Acumulado Receita Vendas Valor Despesa"}, desc: {"en":"","pt":"Informação de PL Acumulado Receita Vendas Valor Despesa no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSalesValueMaterial": { display: {"en":"PL Accrued Revenue Sales Value Material","pt":"Material de PL Acumulado Receita Vendas Valor"}, desc: {"en":"","pt":"Informação de Material de PL Acumulado Receita Vendas Valor no contexto de Valor Real PSA."} },
+      "PLAccruedRevenueSalesValueFee": { display: {"en":"PL Accrued Revenue Sales Value Fee","pt":"Honorário de PL Acumulado Receita Vendas Valor"}, desc: {"en":"","pt":"Valor monetário correspondente a Honorário de PL Acumulado Receita Vendas Valor em Valor Real PSA."} },
+      "GrossWIP": { display: {"en":"Gross WIP","pt":"WIP Bruto"}, desc: {"en":"","pt":"Informação de WIP Bruto no contexto de Valor Real PSA."} },
+      "NetWIP": { display: {"en":"Net WIP","pt":"WIP Líquido"}, desc: {"en":"","pt":"Informação de WIP Líquido no contexto de Valor Real PSA."} },
+      "PLInvoicedRevenueOnAccount": { display: {"en":"PL Invoiced Revenue On Account","pt":"PL Faturado Receita em Conta"}, desc: {"en":"","pt":"Informação de PL Faturado Receita em Conta no contexto de Valor Real PSA."} },
+      "PLLaborQty": { display: {"en":"PL Labor Qty","pt":"Quantidade de PL Mão de Obra"}, desc: {"en":"","pt":"Informação de Quantidade de PL Mão de Obra no contexto de Valor Real PSA."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Valor Real PSA."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Valor Real PSA."} },
+      "PLLaborQtyWithoutNoNeverLedger": { display: {"en":"PL Labor Qty Without No Never Ledger","pt":"Quantidade de PL Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Quantidade de PL Mão de Obra sem sem Nunca Razão no contexto de Valor Real PSA."} },
+      "PLLaborCostWithoutNoNeverLedger": { display: {"en":"PL Labor Cost Without No Never Ledger","pt":"Custo de PL Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Custo de PL Mão de Obra sem sem Nunca Razão no contexto de Valor Real PSA."} },
+      "ConsumedLaborCostWithoutNoNeverLedger": { display: {"en":"Consumed Labor Cost Without No Never Ledger","pt":"Custo de Consumido Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Custo de Consumido Mão de Obra sem sem Nunca Razão no contexto de Valor Real PSA."} },
+      "ConsumedLaborQtyWithoutNoNeverLedger": { display: {"en":"Consumed Labor Qty Without No Never Ledger","pt":"Quantidade de Consumido Mão de Obra sem sem Nunca Razão"}, desc: {"en":"","pt":"Informação de Quantidade de Consumido Mão de Obra sem sem Nunca Razão no contexto de Valor Real PSA."} },
+      "PLMaterialCostWithoutNeverLedger": { display: {"en":"PL Material Cost Without Never Ledger","pt":"Custo de Material de PL sem Razão Nunca"}, desc: {"en":"","pt":"Informação de Custo de Material de PL sem Razão Nunca no contexto de Valor Real PSA."} },
+      "ConsumedMaterialCostWithoutNeverLedger": { display: {"en":"Consumed Material Cost Without Never Ledger","pt":"Custo de Material de Consumido sem Razão Nunca"}, desc: {"en":"","pt":"Informação de Custo de Material de Consumido sem Razão Nunca no contexto de Valor Real PSA."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Valor Real PSA."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Valor Real PSA."} }
+    }
   },
   "proj_grant_frequency": {
-    "title": {
-      "en": "Proj Grant Frequency"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Grant Frequency","pt":"Frequência de Subvenção de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Frequência de Subvenção de Projeto."},
+    attrs: {
+      "Frequency": { display: {"en":"Frequency","pt":"Frequência"}, desc: {"en":"","pt":"Informação de Frequência no contexto de Frequência de Subvenção de Projeto."} },
+      "FrequencyComments": { display: {"en":"Frequency Comments","pt":"Comentários de Frequência"}, desc: {"en":"","pt":"Informação de Comentários de Frequência no contexto de Frequência de Subvenção de Projeto."} },
+      "ProjGrant": { display: {"en":"Proj Grant","pt":"Subvenção de Projeto"}, desc: {"en":"","pt":"Informação de Subvenção de Projeto no contexto de Frequência de Subvenção de Projeto."} },
+      "ProjGrant_GrantId": { display: {"en":"Proj Grant Grant ID","pt":"ID de Projeto Subvenção Subvenção"}, desc: {"en":"","pt":"Identificador de Projeto Subvenção Subvenção em Frequência de Subvenção de Projeto."} }
+    }
   },
   "proj_sales_item_requirement": {
-    "title": {
-      "en": "Proj Sales Item Requirement"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Sales Item Requirement","pt":"Requisito de Artigo de Venda de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Requisito de Artigo de Venda de Projeto."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Requisito de Artigo de Venda de Projeto."} },
+      "BarCode": { display: {"en":"Bar Code","pt":"Código de Barra"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Barra em Requisito de Artigo de Venda de Projeto."} },
+      "BarCodeType": { display: {"en":"Bar Code Type","pt":"Tipo de Código de Barra"}, desc: {"en":"","pt":"Informação de Tipo de Código de Barra no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "IsStatusStopped": { display: {"en":"Is Status Stopped","pt":"É Parado Estado"}, desc: {"en":"","pt":"Indica se a condição «Parado Estado» se aplica a Requisito de Artigo de Venda de Projeto."} },
+      "IsPartialDeliveryPrevented": { display: {"en":"Is Partial Delivery Prevented","pt":"É Parcial Entrega Impedido"}, desc: {"en":"","pt":"Indica se a condição «Parcial Entrega Impedido» se aplica a Requisito de Artigo de Venda de Projeto."} },
+      "ShipDate": { display: {"en":"Ship Date","pt":"Data de Envio"}, desc: {"en":"","pt":"Data referente a Data de Envio em Requisito de Artigo de Venda de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Requisito de Artigo de Venda de Projeto."} },
+      "CurrencyCode": { display: {"en":"Currency Code","pt":"Código de Moeda"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Moeda em Requisito de Artigo de Venda de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryDateControl": { display: {"en":"Delivery Date Control","pt":"Controlo Data de Entrega"}, desc: {"en":"","pt":"Informação de Controlo Data de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryName": { display: {"en":"Delivery Name","pt":"Nome de Entrega"}, desc: {"en":"","pt":"Informação de Nome de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryType": { display: {"en":"Delivery Type","pt":"Tipo de Entrega"}, desc: {"en":"","pt":"Informação de Tipo de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ModeOfDelivery": { display: {"en":"Mode Of Delivery","pt":"Modo de Entrega"}, desc: {"en":"","pt":"Informação de Modo de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryTerms": { display: {"en":"Delivery Terms","pt":"Condições Entrega"}, desc: {"en":"","pt":"Informação de Condições Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "InventDeliverNow": { display: {"en":"Invent Deliver Now","pt":"Inventário Entregar Agora"}, desc: {"en":"","pt":"Informação de Inventário Entregar Agora no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ReferenceNumber": { display: {"en":"Reference Number","pt":"Número de Referência"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Referência em Requisito de Artigo de Venda de Projeto."} },
+      "ReferenceLot": { display: {"en":"Reference Lot","pt":"Lote Referência"}, desc: {"en":"","pt":"Informação de Lote Referência no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ReferenceType": { display: {"en":"Reference Type","pt":"Tipo de Referência"}, desc: {"en":"","pt":"Informação de Tipo de Referência no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "InventTransactionId": { display: {"en":"Invent Transaction ID","pt":"ID de Inventário Transação"}, desc: {"en":"","pt":"Identificador de Inventário Transação em Requisito de Artigo de Venda de Projeto."} },
+      "InventTransactionReturnId": { display: {"en":"Invent Transaction Return ID","pt":"ID de Inventário Transação Devolução"}, desc: {"en":"","pt":"Identificador de Inventário Transação Devolução em Requisito de Artigo de Venda de Projeto."} },
+      "ItemBOMId": { display: {"en":"Item BOM ID","pt":"ID de Artigo BOM"}, desc: {"en":"","pt":"Identificador de Artigo BOM em Requisito de Artigo de Venda de Projeto."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Requisito de Artigo de Venda de Projeto."} },
+      "ItemRouteId": { display: {"en":"Item Route ID","pt":"ID de Artigo Rota"}, desc: {"en":"","pt":"Identificador de Artigo Rota em Requisito de Artigo de Venda de Projeto."} },
+      "LedgerDimension": { display: {"en":"Ledger Dimension","pt":"Dimensão de Razão"}, desc: {"en":"","pt":"Informação de Dimensão de Razão no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "NetAmount": { display: {"en":"Net Amount","pt":"Montante de Líquido"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Líquido em Requisito de Artigo de Venda de Projeto."} },
+      "LineDeliveryType": { display: {"en":"Line Delivery Type","pt":"Tipo de Linha Entrega"}, desc: {"en":"","pt":"Informação de Tipo de Linha Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "Overdelivery": { display: {"en":"Overdelivery","pt":"Entrega em Excesso"}, desc: {"en":"","pt":"Informação de Entrega em Excesso no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "AutoBatchReservation": { display: {"en":"Auto Batch Reservation","pt":"Automático Lote Reserva"}, desc: {"en":"","pt":"Informação de Automático Lote Reserva no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SameBatchSelection": { display: {"en":"Same Batch Selection","pt":"Mesmo Lote Seleção"}, desc: {"en":"","pt":"Informação de Mesmo Lote Seleção no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "PriceUnit": { display: {"en":"Price Unit","pt":"Unidade de Preço"}, desc: {"en":"","pt":"Informação de Unidade de Preço no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Requisito de Artigo de Venda de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Requisito de Artigo de Venda de Projeto."} },
+      "ProjectLinePropertyId": { display: {"en":"Project Line Property ID","pt":"ID de Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha de Projeto em Requisito de Artigo de Venda de Projeto."} },
+      "ProjectTransactionId": { display: {"en":"Project Transaction ID","pt":"ID de Projeto Transação"}, desc: {"en":"","pt":"Identificador de Projeto Transação em Requisito de Artigo de Venda de Projeto."} },
+      "QuantityOrdered": { display: {"en":"Quantity Ordered","pt":"Encomendado Quantidade"}, desc: {"en":"","pt":"Informação de Encomendado Quantidade no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ReceiptDateConfirmed": { display: {"en":"Receipt Date Confirmed","pt":"Receção Data Confirmado"}, desc: {"en":"","pt":"Informação de Receção Data Confirmado no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ReceiptDateRequested": { display: {"en":"Receipt Date Requested","pt":"Receção Data Solicitado"}, desc: {"en":"","pt":"Informação de Receção Data Solicitado no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "RemainInventFinancial": { display: {"en":"Remain Invent Financial","pt":"Remanescente Inventário Financeiro"}, desc: {"en":"","pt":"Informação de Remanescente Inventário Financeiro no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "RemainInventPhysical": { display: {"en":"Remain Invent Physical","pt":"Remanescente Inventário Físico"}, desc: {"en":"","pt":"Informação de Remanescente Inventário Físico no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "Reservation": { display: {"en":"Reservation","pt":"Reserva"}, desc: {"en":"","pt":"Informação de Reserva no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SalesCategory": { display: {"en":"Sales Category","pt":"Categoria de Vendas"}, desc: {"en":"","pt":"Informação de Categoria de Vendas no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Requisito de Artigo de Venda de Projeto."} },
+      "SalesQuantity": { display: {"en":"Sales Quantity","pt":"Quantidade de Vendas"}, desc: {"en":"","pt":"Informação de Quantidade de Vendas no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SalesStatus": { display: {"en":"Sales Status","pt":"Estado de Vendas"}, desc: {"en":"","pt":"Informação de Estado de Vendas no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SalesUnit": { display: {"en":"Sales Unit","pt":"Unidade de Vendas"}, desc: {"en":"","pt":"Informação de Unidade de Vendas no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "Scrap": { display: {"en":"Scrap","pt":"Sucata"}, desc: {"en":"","pt":"Informação de Sucata no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ServiceOrderId": { display: {"en":"Service Order ID","pt":"ID de Serviço Ordem"}, desc: {"en":"","pt":"Identificador de Serviço Ordem em Requisito de Artigo de Venda de Projeto."} },
+      "ShippingDateConfirmed": { display: {"en":"Shipping Date Confirmed","pt":"Envio Data Confirmado"}, desc: {"en":"","pt":"Informação de Envio Data Confirmado no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ShippingDateRequested": { display: {"en":"Shipping Date Requested","pt":"Envio Data Solicitado"}, desc: {"en":"","pt":"Informação de Envio Data Solicitado no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "TaxGroup": { display: {"en":"Tax Group","pt":"Grupo Fiscal"}, desc: {"en":"","pt":"Informação de Grupo Fiscal no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "TaxItemGroup": { display: {"en":"Tax Item Group","pt":"Grupo de Artigo de Imposto"}, desc: {"en":"","pt":"Informação de Grupo de Artigo de Imposto no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "Underdelivery": { display: {"en":"Underdelivery","pt":"Entrega Incompleta"}, desc: {"en":"","pt":"Informação de Entrega Incompleta no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "SalesCategoryName": { display: {"en":"Sales Category Name","pt":"Nome de Categoria de Vendas"}, desc: {"en":"","pt":"Informação de Nome de Categoria de Vendas no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "LedgerDimensionDisplayValue": { display: {"en":"Ledger Dimension Display Value","pt":"Valor de Apresentação de Razão Dimensão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Razão Dimensão no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryPostalAddressRecId": { display: {"en":"Delivery Postal Address Rec ID","pt":"ID de Registo de Endereço Postal de Entrega"}, desc: {"en":"","pt":"Identificador interno de registo de Endereço Postal de Entrega em Requisito de Artigo de Venda de Projeto."} },
+      "FormattedDelveryAddress": { display: {"en":"Formatted Delvery Address","pt":"Endereço de Formatado Entrega"}, desc: {"en":"","pt":"Informação de Endereço de Formatado Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryBuildingCompliment": { display: {"en":"Delivery Building Compliment","pt":"Entrega Edifício Complemento"}, desc: {"en":"","pt":"Informação de Entrega Edifício Complemento no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressCity": { display: {"en":"Delivery Address City","pt":"Cidade de Endereço de Entrega"}, desc: {"en":"","pt":"Informação de Cidade de Endereço de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressCountryRegionId": { display: {"en":"Delivery Address Country Region ID","pt":"ID de Entrega Endereço País/Região"}, desc: {"en":"","pt":"Identificador de Entrega Endereço País/Região em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressCountryRegionISOCode": { display: {"en":"Delivery Address Country Region ISO Code","pt":"Código de Entrega Endereço País/Região ISO"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Entrega Endereço País/Região ISO em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressCountyId": { display: {"en":"Delivery Address County ID","pt":"ID de Entrega Endereço Condado"}, desc: {"en":"","pt":"Identificador de Entrega Endereço Condado em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressDescription": { display: {"en":"Delivery Address Description","pt":"Descrição de Endereço de Entrega"}, desc: {"en":"","pt":"Informação de Descrição de Endereço de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressDistrictName": { display: {"en":"Delivery Address District Name","pt":"Nome de Entrega Endereço Distrito"}, desc: {"en":"","pt":"Informação de Nome de Entrega Endereço Distrito no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressDunsNumber": { display: {"en":"Delivery Address DUNS Number","pt":"Número de Entrega Endereço DUNS"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Entrega Endereço DUNS em Requisito de Artigo de Venda de Projeto."} },
+      "IsDeliveryAddressPrivate": { display: {"en":"Is Delivery Address Private","pt":"É Entrega Endereço Privado"}, desc: {"en":"","pt":"Indica se a condição «Entrega Endereço Privado» se aplica a Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressLatitude": { display: {"en":"Delivery Address Latitude","pt":"Entrega Endereço Latitude"}, desc: {"en":"","pt":"Informação de Entrega Endereço Latitude no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressLocationId": { display: {"en":"Delivery Address Location ID","pt":"ID de Entrega Endereço Localização"}, desc: {"en":"","pt":"Identificador de Entrega Endereço Localização em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressLongitude": { display: {"en":"Delivery Address Longitude","pt":"Entrega Endereço Longitude"}, desc: {"en":"","pt":"Informação de Entrega Endereço Longitude no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressPostBox": { display: {"en":"Delivery Address Post Box","pt":"Caixa Postal de Entrega Endereço"}, desc: {"en":"","pt":"Informação de Caixa Postal de Entrega Endereço no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressStateId": { display: {"en":"Delivery Address State ID","pt":"ID de Entrega Endereço Estado"}, desc: {"en":"","pt":"Identificador de Entrega Endereço Estado em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressStreet": { display: {"en":"Delivery Address Street","pt":"Rua de Endereço de Entrega"}, desc: {"en":"","pt":"Informação de Rua de Endereço de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressStreetNumber": { display: {"en":"Delivery Address Street Number","pt":"Número de Entrega Endereço Rua"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Entrega Endereço Rua em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressZipCode": { display: {"en":"Delivery Address ZIP Code","pt":"Código Postal de Entrega Endereço"}, desc: {"en":"","pt":"Código ou número correspondente a Código Postal de Entrega Endereço em Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryAddressTimeZone": { display: {"en":"Delivery Address Time Zone","pt":"Fuso Horário de Entrega Endereço"}, desc: {"en":"","pt":"Informação de Fuso Horário de Entrega Endereço no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryValidFrom": { display: {"en":"Delivery Valid From","pt":"Válido desde de Entrega"}, desc: {"en":"","pt":"Informação de Válido desde de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryValidTo": { display: {"en":"Delivery Valid To","pt":"Válido até de Entrega"}, desc: {"en":"","pt":"Informação de Válido até de Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "ProductConfigurationId": { display: {"en":"Product Configuration ID","pt":"ID de Configuração de Produto"}, desc: {"en":"","pt":"Identificador de Configuração de Produto em Requisito de Artigo de Venda de Projeto."} },
+      "ItemBatchNumber": { display: {"en":"Item Batch Number","pt":"Número de Artigo Lote"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Artigo Lote em Requisito de Artigo de Venda de Projeto."} },
+      "ProductColorId": { display: {"en":"Product Color ID","pt":"ID de Produto Cor"}, desc: {"en":"","pt":"Identificador de Produto Cor em Requisito de Artigo de Venda de Projeto."} },
+      "ShippingWarehouseId": { display: {"en":"Shipping Warehouse ID","pt":"ID de Armazém de Envio"}, desc: {"en":"","pt":"Identificador de Armazém de Envio em Requisito de Artigo de Venda de Projeto."} },
+      "ShippingSiteId": { display: {"en":"Shipping Site ID","pt":"ID de Local de Envio"}, desc: {"en":"","pt":"Identificador de Local de Envio em Requisito de Artigo de Venda de Projeto."} },
+      "ProductSizeId": { display: {"en":"Product Size ID","pt":"ID de Produto Tamanho"}, desc: {"en":"","pt":"Identificador de Produto Tamanho em Requisito de Artigo de Venda de Projeto."} },
+      "OrderedInventoryStatusId": { display: {"en":"Ordered Inventory Status ID","pt":"ID de Encomendado Inventário Estado"}, desc: {"en":"","pt":"Identificador de Encomendado Inventário Estado em Requisito de Artigo de Venda de Projeto."} },
+      "ProductStyleId": { display: {"en":"Product Style ID","pt":"ID de Produto Estilo"}, desc: {"en":"","pt":"Identificador de Produto Estilo em Requisito de Artigo de Venda de Projeto."} },
+      "ProductVersionId": { display: {"en":"Product Version ID","pt":"ID de Versão de Produto"}, desc: {"en":"","pt":"Identificador de Versão de Produto em Requisito de Artigo de Venda de Projeto."} },
+      "IsDeliveryAddressOrderSpecific": { display: {"en":"Is Delivery Address Order Specific","pt":"É Entrega Endereço Ordem Específico"}, desc: {"en":"","pt":"Indica se a condição «Entrega Endereço Ordem Específico» se aplica a Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryCFOP": { display: {"en":"Delivery CFOP","pt":"CFOP Entrega"}, desc: {"en":"","pt":"Informação de CFOP Entrega no contexto de Requisito de Artigo de Venda de Projeto."} },
+      "DeliveryCFOPId": { display: {"en":"Delivery CFOP ID","pt":"ID de Entrega CFOP"}, desc: {"en":"","pt":"Identificador de Entrega CFOP em Requisito de Artigo de Venda de Projeto."} }
+    }
   },
   "proj_cds_contract_line_import": {
-    "title": {
-      "en": "Proj CDS Contract Line Import"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Contract Line Import","pt":"Importação de Linha de Contrato CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Importação de Linha de Contrato CDS."},
+    attrs: {
+      "TransactionId": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Importação de Linha de Contrato CDS."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Importação de Linha de Contrato CDS."} },
+      "ContractLine": { display: {"en":"Contract Line","pt":"Linha de Contrato"}, desc: {"en":"","pt":"Informação de Linha de Contrato no contexto de Importação de Linha de Contrato CDS."} },
+      "Type": { display: {"en":"Type","pt":"Tipo"}, desc: {"en":"","pt":"Informação de Tipo no contexto de Importação de Linha de Contrato CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Importação de Linha de Contrato CDS."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Importação de Linha de Contrato CDS."} },
+      "ForecastInvoiceFrequency": { display: {"en":"Forecast Invoice Frequency","pt":"Previsão Fatura Frequência"}, desc: {"en":"","pt":"Informação de Previsão Fatura Frequência no contexto de Importação de Linha de Contrato CDS."} }
+    }
   },
   "proj_vendor_retention_term": {
-    "title": {
-      "en": "Proj Vendor Retention Term"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Vendor Retention Term","pt":"Condição de Retenção de Fornecedor"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Condição de Retenção de Fornecedor."},
+    attrs: {
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Condição de Retenção de Fornecedor."} },
+      "RuleID": { display: {"en":"Rule ID","pt":"ID de Regra"}, desc: {"en":"","pt":"Identificador de Regra em Condição de Retenção de Fornecedor."} }
+    }
   },
   "proj_period_empl": {
-    "title": {
-      "en": "Proj Period Empl"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Period Empl","pt":"Período de Funcionário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Período de Funcionário de Projeto."},
+    attrs: {
+      "NormBillable": { display: {"en":"Norm Billable","pt":"Faturável Norma"}, desc: {"en":"","pt":"Informação de Faturável Norma no contexto de Período de Funcionário de Projeto."} },
+      "NormEfficiency": { display: {"en":"Norm Efficiency","pt":"Eficiência Norma"}, desc: {"en":"","pt":"Informação de Eficiência Norma no contexto de Período de Funcionário de Projeto."} },
+      "PeriodFrom": { display: {"en":"Period From","pt":"De Período"}, desc: {"en":"","pt":"Informação de De Período no contexto de Período de Funcionário de Projeto."} },
+      "PeriodId": { display: {"en":"Period ID","pt":"ID de Período"}, desc: {"en":"","pt":"Identificador de Período em Período de Funcionário de Projeto."} },
+      "IsPosted": { display: {"en":"Is Posted","pt":"É Lançado"}, desc: {"en":"","pt":"Indica se a condição «Lançado» se aplica a Período de Funcionário de Projeto."} },
+      "PostedDate": { display: {"en":"Posted Date","pt":"Data de Lançado"}, desc: {"en":"","pt":"Data referente a Data de Lançado em Período de Funcionário de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Período de Funcionário de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Período de Funcionário de Projeto."} }
+    }
   },
   "proj_contract": {
-    "title": {
-      "en": "Proj Contract"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Contract","pt":"Contrato de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Contrato de Projeto."},
+    attrs: {
+      "BankAccount": { display: {"en":"Bank Account","pt":"Conta Bancária"}, desc: {"en":"","pt":"Informação de Conta Bancária no contexto de Contrato de Projeto."} },
+      "CentralBankPurposeCode": { display: {"en":"Central Bank Purpose Code","pt":"Código de Central Banco Finalidade"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Central Banco Finalidade em Contrato de Projeto."} },
+      "PurposeText": { display: {"en":"Purpose Text","pt":"Texto de Finalidade"}, desc: {"en":"","pt":"Informação de Texto de Finalidade no contexto de Contrato de Projeto."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Contrato de Projeto."} },
+      "InvoiceFrequency": { display: {"en":"Invoice Frequency","pt":"Frequência Fatura"}, desc: {"en":"","pt":"Informação de Frequência Fatura no contexto de Contrato de Projeto."} },
+      "ListCodeId": { display: {"en":"List Code ID","pt":"ID de Código de Lista"}, desc: {"en":"","pt":"Identificador de Código de Lista em Contrato de Projeto."} },
+      "MinimumTimeIncrement": { display: {"en":"Minimum Time Increment","pt":"Mínimo Tempo Incremento"}, desc: {"en":"","pt":"Informação de Mínimo Tempo Incremento no contexto de Contrato de Projeto."} },
+      "InvoicingName": { display: {"en":"Invoicing Name","pt":"Nome de Faturação"}, desc: {"en":"","pt":"Informação de Nome de Faturação no contexto de Contrato de Projeto."} },
+      "NetPrice": { display: {"en":"Net Price","pt":"Preço de Líquido"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Líquido em Contrato de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Contrato de Projeto."} },
+      "LockContractSalesCurrency": { display: {"en":"Lock Contract Sales Currency","pt":"Moeda de Bloqueio Contrato Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Bloqueio Contrato Vendas no contexto de Contrato de Projeto."} },
+      "PriceGroup": { display: {"en":"Price Group","pt":"Grupo de Preços"}, desc: {"en":"","pt":"Informação de Grupo de Preços no contexto de Contrato de Projeto."} },
+      "ContractDate": { display: {"en":"Contract Date","pt":"Data de Contrato"}, desc: {"en":"","pt":"Data referente a Data de Contrato em Contrato de Projeto."} },
+      "ContractLines": { display: {"en":"Contract Lines","pt":"Linhas Contrato"}, desc: {"en":"","pt":"Informação de Linhas Contrato no contexto de Contrato de Projeto."} },
+      "ProgressInvoicing": { display: {"en":"Progress Invoicing","pt":"Faturação Progresso"}, desc: {"en":"","pt":"Informação de Faturação Progresso no contexto de Contrato de Projeto."} },
+      "RetainagePercent": { display: {"en":"Retainage Percent","pt":"Percentagem de Retenção"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Retenção em Contrato de Projeto."} },
+      "CustomerRetentionTermId": { display: {"en":"Customer Retention Term ID","pt":"ID de Condição de Retenção de Cliente"}, desc: {"en":"","pt":"Identificador de Condição de Retenção de Cliente em Contrato de Projeto."} },
+      "SalesResponsible": { display: {"en":"Sales Responsible","pt":"Responsável Vendas"}, desc: {"en":"","pt":"Informação de Responsável Vendas no contexto de Contrato de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Contrato de Projeto."} },
+      "ServiceOnDeliveryAddress": { display: {"en":"Service On Delivery Address","pt":"Serviço em Endereço de Entrega"}, desc: {"en":"","pt":"Informação de Serviço em Endereço de Entrega no contexto de Contrato de Projeto."} },
+      "DefaultPostingLevel": { display: {"en":"Default Posting Level","pt":"Nível de Lançamento de Padrão"}, desc: {"en":"","pt":"Informação de Nível de Lançamento de Padrão no contexto de Contrato de Projeto."} },
+      "TransactionCode": { display: {"en":"Transaction Code","pt":"Código de Transação"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Transação em Contrato de Projeto."} },
+      "SalesResponsiblePersonnelNumber": { display: {"en":"Sales Responsible Personnel Number","pt":"Número de Pessoal de Vendas Responsável"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Pessoal de Vendas Responsável em Contrato de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Contrato de Projeto."} }
+    }
   },
   "project_item_journal_table": {
-    "title": {
-      "en": "Project Item Journal Table"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Item Journal Table","pt":"Tabela de Diário de Artigos de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Tabela de Diário de Artigos de Projeto."},
+    attrs: {
+      "BlockUserGroupId": { display: {"en":"Block User Group ID","pt":"ID de Bloco Utilizador Grupo"}, desc: {"en":"","pt":"Identificador de Bloco Utilizador Grupo em Tabela de Diário de Artigos de Projeto."} },
+      "IsLinesDeletedAfterPosting": { display: {"en":"Is Lines Deleted After Posting","pt":"É Eliminado Linhas após Lançamento"}, desc: {"en":"","pt":"Indica se a condição «Eliminado Linhas após Lançamento» se aplica a Tabela de Diário de Artigos de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "PostingDetailLevel": { display: {"en":"Posting Detail Level","pt":"Nível de Detalhe de Lançamento"}, desc: {"en":"","pt":"Informação de Nível de Detalhe de Lançamento no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "InventLocationId": { display: {"en":"Invent Location ID","pt":"ID de Localização de Inventário"}, desc: {"en":"","pt":"Identificador de Localização de Inventário em Tabela de Diário de Artigos de Projeto."} },
+      "InventSiteId": { display: {"en":"Invent Site ID","pt":"ID de Local de Inventário"}, desc: {"en":"","pt":"Identificador de Local de Inventário em Tabela de Diário de Artigos de Projeto."} },
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Tabela de Diário de Artigos de Projeto."} },
+      "JournalName": { display: {"en":"Journal Name","pt":"Nome de Diário"}, desc: {"en":"","pt":"Informação de Nome de Diário no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "OffsetAccount": { display: {"en":"Offset Account","pt":"Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Conta de Contrapartida no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "Posted": { display: {"en":"Posted","pt":"Lançado"}, desc: {"en":"","pt":"Informação de Lançado no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "Reservation": { display: {"en":"Reservation","pt":"Reserva"}, desc: {"en":"","pt":"Informação de Reserva no contexto de Tabela de Diário de Artigos de Projeto."} },
+      "OffsetAccountDisplayValue": { display: {"en":"Offset Account Display Value","pt":"Valor de Apresentação de Conta de Contrapartida"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Conta de Contrapartida no contexto de Tabela de Diário de Artigos de Projeto."} }
+    }
   },
   "res_resource_category_data": {
-    "title": {
-      "en": "Res Resource Category Data"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Res Resource Category Data","pt":"Dados de Categoria de Recurso"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Dados de Categoria de Recurso."},
+    attrs: {
+      "RoleId": { display: {"en":"Role ID","pt":"ID de Função"}, desc: {"en":"","pt":"Identificador de Função em Dados de Categoria de Recurso."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Dados de Categoria de Recurso."} },
+      "DefaultResourceCategory": { display: {"en":"Default Resource Category","pt":"Categoria de Recurso de Padrão"}, desc: {"en":"","pt":"Informação de Categoria de Recurso de Padrão no contexto de Dados de Categoria de Recurso."} },
+      "IsCategoryDisabled": { display: {"en":"Is Category Disabled","pt":"É Desativado Categoria"}, desc: {"en":"","pt":"Indica se a condição «Desativado Categoria» se aplica a Dados de Categoria de Recurso."} }
+    }
   },
   "proj_customer_retention_term": {
-    "title": {
-      "en": "Proj Customer Retention Term"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Customer Retention Term","pt":"Condição de Retenção de Cliente"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Condição de Retenção de Cliente."},
+    attrs: {
+      "BillingRule": { display: {"en":"Billing Rule","pt":"Regra de Faturação"}, desc: {"en":"","pt":"Informação de Regra de Faturação no contexto de Condição de Retenção de Cliente."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Condição de Retenção de Cliente."} },
+      "CustomerAccount": { display: {"en":"Customer Account","pt":"Conta de Cliente"}, desc: {"en":"","pt":"Informação de Conta de Cliente no contexto de Condição de Retenção de Cliente."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Condição de Retenção de Cliente."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Condição de Retenção de Cliente."} },
+      "RetentionTerm": { display: {"en":"Retention Term","pt":"Condição de Retenção"}, desc: {"en":"","pt":"Informação de Condição de Retenção no contexto de Condição de Retenção de Cliente."} },
+      "EffectiveDate": { display: {"en":"Effective Date","pt":"Data Efetiva"}, desc: {"en":"","pt":"Data referente a Data Efetiva em Condição de Retenção de Cliente."} }
+    }
   },
   "project_group": {
-    "title": {
-      "en": "Project Group"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Group","pt":"Grupo de Projetos"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Projetos."},
+    attrs: {
+      "AccruedLossCategoryId": { display: {"en":"Accrued Loss Category ID","pt":"ID de Acumulado Perda Categoria"}, desc: {"en":"","pt":"Identificador de Acumulado Perda Categoria em Grupo de Projetos."} },
+      "CanVerifyCostAgainstRemainingForecast": { display: {"en":"Can Verify Cost Against Remaining Forecast","pt":"Custo de Pode Verificar contra Previsão de Restante"}, desc: {"en":"","pt":"Informação de Custo de Pode Verificar contra Previsão de Restante no contexto de Grupo de Projetos."} },
+      "RevenueRecognitionAccountingRule": { display: {"en":"Revenue Recognition Accounting Rule","pt":"Regra de Receita Reconhecimento Contabilístico"}, desc: {"en":"","pt":"Informação de Regra de Receita Reconhecimento Contabilístico no contexto de Grupo de Projetos."} },
+      "CostTemplate": { display: {"en":"Cost Template","pt":"Modelo de Custo"}, desc: {"en":"","pt":"Informação de Modelo de Custo no contexto de Grupo de Projetos."} },
+      "PostCostsExpense": { display: {"en":"Post Costs Expense","pt":"Lançamento Custos Despesa"}, desc: {"en":"","pt":"Informação de Lançamento Custos Despesa no contexto de Grupo de Projetos."} },
+      "AccrueRevenueExpense": { display: {"en":"Accrue Revenue Expense","pt":"Acumular Receita Despesa"}, desc: {"en":"","pt":"Informação de Acumular Receita Despesa no contexto de Grupo de Projetos."} },
+      "PostCostsHour": { display: {"en":"Post Costs Hour","pt":"Lançamento Custos Hora"}, desc: {"en":"","pt":"Informação de Lançamento Custos Hora no contexto de Grupo de Projetos."} },
+      "AccrueRevenueHour": { display: {"en":"Accrue Revenue Hour","pt":"Acumular Receita Hora"}, desc: {"en":"","pt":"Informação de Acumular Receita Hora no contexto de Grupo de Projetos."} },
+      "AreForeseeableLosses": { display: {"en":"Are Foreseeable Losses","pt":"São Previsível Perdas"}, desc: {"en":"","pt":"Informação de São Previsível Perdas no contexto de Grupo de Projetos."} },
+      "OnAccountInvoicing": { display: {"en":"On Account Invoicing","pt":"Faturação em Conta"}, desc: {"en":"","pt":"Informação de Faturação em Conta no contexto de Grupo de Projetos."} },
+      "PostCostsItem": { display: {"en":"Post Costs Item","pt":"Artigo de Lançamento Custos"}, desc: {"en":"","pt":"Informação de Artigo de Lançamento Custos no contexto de Grupo de Projetos."} },
+      "AccrueRevenueItem": { display: {"en":"Accrue Revenue Item","pt":"Acumular Artigo de Receita"}, desc: {"en":"","pt":"Informação de Acumular Artigo de Receita no contexto de Grupo de Projetos."} },
+      "LedgerPostingSearchPriority": { display: {"en":"Ledger Posting Search Priority","pt":"Prioridade de Razão Lançamento Pesquisa"}, desc: {"en":"","pt":"Informação de Prioridade de Razão Lançamento Pesquisa no contexto de Grupo de Projetos."} },
+      "MatchingPrinciple": { display: {"en":"Matching Principle","pt":"Princípio Correspondência"}, desc: {"en":"","pt":"Informação de Princípio Correspondência no contexto de Grupo de Projetos."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Grupo de Projetos."} },
+      "PeriodCode": { display: {"en":"Period Code","pt":"Código de Período"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Período em Grupo de Projetos."} },
+      "ProductionCategoryId": { display: {"en":"Production Category ID","pt":"ID de Categoria de Produção"}, desc: {"en":"","pt":"Identificador de Categoria de Produção em Grupo de Projetos."} },
+      "ProfitCategoryId": { display: {"en":"Profit Category ID","pt":"ID de Categoria de Lucro"}, desc: {"en":"","pt":"Identificador de Categoria de Lucro em Grupo de Projetos."} },
+      "ProjectGroup": { display: {"en":"Project Group","pt":"Grupo de Projetos"}, desc: {"en":"","pt":"Informação de Grupo de Projetos no contexto de Grupo de Projetos."} },
+      "LinePropertySearchPriority": { display: {"en":"Line Property Search Priority","pt":"Prioridade de Propriedade de Linha Pesquisa"}, desc: {"en":"","pt":"Informação de Prioridade de Propriedade de Linha Pesquisa no contexto de Grupo de Projetos."} },
+      "ProjectType": { display: {"en":"Project Type","pt":"Tipo de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Projeto no contexto de Grupo de Projetos."} },
+      "AccrueRevenueFee": { display: {"en":"Accrue Revenue Fee","pt":"Acumular Honorário de Receita"}, desc: {"en":"","pt":"Valor monetário correspondente a Acumular Honorário de Receita em Grupo de Projetos."} },
+      "CalculationMethod": { display: {"en":"Calculation Method","pt":"Método de Cálculo"}, desc: {"en":"","pt":"Informação de Método de Cálculo no contexto de Grupo de Projetos."} },
+      "SalesValueCategoryId": { display: {"en":"Sales Value Category ID","pt":"ID de Vendas Valor Categoria"}, desc: {"en":"","pt":"Identificador de Vendas Valor Categoria em Grupo de Projetos."} }
+    }
   },
   "project_category": {
-    "title": {
-      "en": "Project Category"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Category","pt":"Categoria de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Categoria de Projeto."},
+    attrs: {
+      "ActiveInJournals": { display: {"en":"Active IN Journals","pt":"Ativo em Diários"}, desc: {"en":"","pt":"Informação de Ativo em Diários no contexto de Categoria de Projeto."} },
+      "CategoryGroup": { display: {"en":"Category Group","pt":"Grupo de Categoria"}, desc: {"en":"","pt":"Informação de Grupo de Categoria no contexto de Categoria de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Categoria de Projeto."} },
+      "TransactionType": { display: {"en":"Transaction Type","pt":"Tipo de Transação"}, desc: {"en":"","pt":"Informação de Tipo de Transação no contexto de Categoria de Projeto."} },
+      "CategoryName": { display: {"en":"Category Name","pt":"Nome de Categoria"}, desc: {"en":"","pt":"Informação de Nome de Categoria no contexto de Categoria de Projeto."} },
+      "Worker": { display: {"en":"Worker","pt":"Trabalhador"}, desc: {"en":"","pt":"Informação de Trabalhador no contexto de Categoria de Projeto."} },
+      "CustomerPaymentRetention": { display: {"en":"Customer Payment Retention","pt":"Retenção de Pagamento de Cliente"}, desc: {"en":"","pt":"Informação de Retenção de Pagamento de Cliente no contexto de Categoria de Projeto."} },
+      "IndirectCostComponent": { display: {"en":"Indirect Cost Component","pt":"Indireto Custo Componente"}, desc: {"en":"","pt":"Informação de Indireto Custo Componente no contexto de Categoria de Projeto."} },
+      "Estimate": { display: {"en":"Estimate","pt":"Estimativa"}, desc: {"en":"","pt":"Informação de Estimativa no contexto de Categoria de Projeto."} },
+      "Subscription": { display: {"en":"Subscription","pt":"Subscrição"}, desc: {"en":"","pt":"Informação de Subscrição no contexto de Categoria de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Categoria de Projeto."} },
+      "Absence": { display: {"en":"Absence","pt":"Ausência"}, desc: {"en":"","pt":"Informação de Ausência no contexto de Categoria de Projeto."} },
+      "FiscalInformationServiceCode": { display: {"en":"Fiscal Information Service Code","pt":"Código de Fiscal Informação Serviço"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Fiscal Informação Serviço em Categoria de Projeto."} },
+      "ItemWithholdingTaxGroup": { display: {"en":"Item Withholding Tax Group","pt":"Grupo Fiscal de Artigo Retenção na Fonte"}, desc: {"en":"","pt":"Informação de Grupo Fiscal de Artigo Retenção na Fonte no contexto de Categoria de Projeto."} },
+      "ItemWithholdingTaxGroupId": { display: {"en":"Item Withholding Tax Group ID","pt":"ID de Artigo Retenção na Fonte Grupo Fiscal"}, desc: {"en":"","pt":"Identificador de Artigo Retenção na Fonte Grupo Fiscal em Categoria de Projeto."} },
+      "TaxRateTypeName": { display: {"en":"Tax Rate Type Name","pt":"Nome de Imposto Taxa Tipo"}, desc: {"en":"","pt":"Informação de Nome de Imposto Taxa Tipo no contexto de Categoria de Projeto."} }
+    }
   },
   "project_parameter": {
-    "title": {
-      "en": "Project Parameter"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Parameter","pt":"Parâmetro de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Parâmetro de Projeto."},
+    attrs: {
+      "ItemLumpSumAllocationKey": { display: {"en":"Item Lump Sum Allocation Key","pt":"Chave de Artigo Global Soma Alocação"}, desc: {"en":"","pt":"Informação de Chave de Artigo Global Soma Alocação no contexto de Parâmetro de Projeto."} },
+      "TermsOfPaymentForHours": { display: {"en":"Terms Of Payment For Hours","pt":"Condições de Pagamento para Horas"}, desc: {"en":"","pt":"Informação de Condições de Pagamento para Horas no contexto de Parâmetro de Projeto."} },
+      "ActualCostAfterEstimateDate": { display: {"en":"Actual Cost After Estimate Date","pt":"Custo de Real após Data de Estimativa"}, desc: {"en":"","pt":"Data referente a Custo de Real após Data de Estimativa em Parâmetro de Projeto."} },
+      "CommittedCostAfterEstimateDate": { display: {"en":"Committed Cost After Estimate Date","pt":"Custo de Comprometido após Data de Estimativa"}, desc: {"en":"","pt":"Data referente a Custo de Comprometido após Data de Estimativa em Parâmetro de Projeto."} },
+      "CommittedCostUpToEstimateDate": { display: {"en":"Committed Cost Up To Estimate Date","pt":"Comprometido Custo Configuração para Data de Estimativa"}, desc: {"en":"","pt":"Data referente a Comprometido Custo Configuração para Data de Estimativa em Parâmetro de Projeto."} },
+      "IsAutoupdateField": { display: {"en":"Is Autoupdate Field","pt":"É Campo de Atualização Automática"}, desc: {"en":"","pt":"Indica se a condição «Campo de Atualização Automática» se aplica a Parâmetro de Projeto."} },
+      "IsBudgetControlOutsideTheProjectHierarchyAllowed": { display: {"en":"Is Budget Control Outside The Project Hierarchy Allowed","pt":"É Orçamento Controlo Externo o Projeto Hierarquia Permitido"}, desc: {"en":"","pt":"Indica se a condição «Orçamento Controlo Externo o Projeto Hierarquia Permitido» se aplica a Parâmetro de Projeto."} },
+      "IsDateCorrectionsOnTimesheetsAllowed": { display: {"en":"Is Date Corrections On Timesheets Allowed","pt":"É Correções Data em Permitido Folhas de Horas"}, desc: {"en":"","pt":"Indica se a condição «Correções Data em Permitido Folhas de Horas» se aplica a Parâmetro de Projeto."} },
+      "IsEliminationWithoutPostingEstimatesAllowed": { display: {"en":"Is Elimination Without Posting Estimates Allowed","pt":"É Eliminação sem Lançamento Estimativas Permitido"}, desc: {"en":"","pt":"Indica se a condição «Eliminação sem Lançamento Estimativas Permitido» se aplica a Parâmetro de Projeto."} },
+      "CanAlwaysCreateAdjustmentTransaction": { display: {"en":"Can Always Create Adjustment Transaction","pt":"Pode Sempre Criar Ajuste Transação"}, desc: {"en":"","pt":"Informação de Pode Sempre Criar Ajuste Transação no contexto de Parâmetro de Projeto."} },
+      "AmountInMillions": { display: {"en":"Amount IN Millions","pt":"Montante em Milhões"}, desc: {"en":"","pt":"Informação de Montante em Milhões no contexto de Parâmetro de Projeto."} },
+      "AmountInThousands": { display: {"en":"Amount IN Thousands","pt":"Montante em Milhares"}, desc: {"en":"","pt":"Informação de Montante em Milhares no contexto de Parâmetro de Projeto."} },
+      "IsActive": { display: {"en":"Is Active","pt":"É Ativo"}, desc: {"en":"","pt":"Indica se a condição «Ativo» se aplica a Parâmetro de Projeto."} },
+      "UserGroup": { display: {"en":"User Group","pt":"Grupo de Utilizador"}, desc: {"en":"","pt":"Informação de Grupo de Utilizador no contexto de Parâmetro de Projeto."} },
+      "IsItemConsumption": { display: {"en":"Is Item Consumption","pt":"É Consumo Artigo"}, desc: {"en":"","pt":"Indica se a condição «Consumo Artigo» se aplica a Parâmetro de Projeto."} },
+      "BeginningBalances": { display: {"en":"Beginning Balances","pt":"Saldos Inicial"}, desc: {"en":"","pt":"Informação de Saldos Inicial no contexto de Parâmetro de Projeto."} },
+      "CommittedCost": { display: {"en":"Committed Cost","pt":"Custo de Comprometido"}, desc: {"en":"","pt":"Valor monetário correspondente a Custo de Comprometido em Parâmetro de Projeto."} },
+      "BillingRuleFeeJournal": { display: {"en":"Billing Rule Fee Journal","pt":"Diário de Faturação Regra Honorário"}, desc: {"en":"","pt":"Informação de Diário de Faturação Regra Honorário no contexto de Parâmetro de Projeto."} },
+      "DefaultCategoryExpense": { display: {"en":"Default Category Expense","pt":"Padrão Categoria Despesa"}, desc: {"en":"","pt":"Informação de Padrão Categoria Despesa no contexto de Parâmetro de Projeto."} },
+      "DefaultCostTemplate": { display: {"en":"Default Cost Template","pt":"Modelo de Custo de Padrão"}, desc: {"en":"","pt":"Informação de Modelo de Custo de Padrão no contexto de Parâmetro de Projeto."} },
+      "IsCreateItemRequirement": { display: {"en":"Is Create Item Requirement","pt":"É Criar Requisito de Artigo"}, desc: {"en":"","pt":"Indica se a condição «Criar Requisito de Artigo» se aplica a Parâmetro de Projeto."} },
+      "CreditLineError": { display: {"en":"Credit Line Error","pt":"Crédito Linha Erro"}, desc: {"en":"","pt":"Informação de Crédito Linha Erro no contexto de Parâmetro de Projeto."} },
+      "SetTheCostPriceAsTheSalesPriceByDefault": { display: {"en":"Set The Cost Price As The Sales Price By Default","pt":"Preço de Venda de Conjunto o Preço de Custo Como o por Padrão"}, desc: {"en":"","pt":"Informação de Preço de Venda de Conjunto o Preço de Custo Como o por Padrão no contexto de Parâmetro de Projeto."} },
+      "DefaultItemAllocationKey": { display: {"en":"Default Item Allocation Key","pt":"Chave de Padrão Artigo Alocação"}, desc: {"en":"","pt":"Informação de Chave de Padrão Artigo Alocação no contexto de Parâmetro de Projeto."} },
+      "DefaultCategory": { display: {"en":"Default Category","pt":"Categoria de Padrão"}, desc: {"en":"","pt":"Informação de Categoria de Padrão no contexto de Parâmetro de Projeto."} },
+      "DefaultSubprojectIDFormat": { display: {"en":"Default Subproject ID Format","pt":"Formato de Padrão Subprojeto ID"}, desc: {"en":"","pt":"Informação de Formato de Padrão Subprojeto ID no contexto de Parâmetro de Projeto."} },
+      "DisplayTransactions": { display: {"en":"Display Transactions","pt":"Transações Apresentação"}, desc: {"en":"","pt":"Informação de Transações Apresentação no contexto de Parâmetro de Projeto."} },
+      "DefaultProjectType": { display: {"en":"Default Project Type","pt":"Tipo de Projeto de Padrão"}, desc: {"en":"","pt":"Informação de Tipo de Projeto de Padrão no contexto de Parâmetro de Projeto."} },
+      "Eliminated": { display: {"en":"Eliminated","pt":"Eliminado"}, desc: {"en":"","pt":"Informação de Eliminado no contexto de Parâmetro de Projeto."} },
+      "DefaultCategoryHour": { display: {"en":"Default Category Hour","pt":"Padrão Categoria Hora"}, desc: {"en":"","pt":"Informação de Padrão Categoria Hora no contexto de Parâmetro de Projeto."} },
+      "DefaultJournalNamesHour": { display: {"en":"Default Journal Names Hour","pt":"Padrão Diário Nomes Hora"}, desc: {"en":"","pt":"Informação de Padrão Diário Nomes Hora no contexto de Parâmetro de Projeto."} },
+      "CheckBudgetOnDocumentLineSave": { display: {"en":"Check Budget On Document Line Save","pt":"Verificar Orçamento em Documento Linha Guardar"}, desc: {"en":"","pt":"Informação de Verificar Orçamento em Documento Linha Guardar no contexto de Parâmetro de Projeto."} },
+      "IsIntercompanyResourceSchedulingAndTimesheetsEnabled": { display: {"en":"Is Intercompany Resource Scheduling And Timesheets Enabled","pt":"É Intercompanhia Recurso Agendamento e Folhas de Horas Ativado"}, desc: {"en":"","pt":"Indica se a condição «Intercompanhia Recurso Agendamento e Folhas de Horas Ativado» se aplica a Parâmetro de Projeto."} },
+      "IsProcessingInvoiceProposalsInWorkflowEnabled": { display: {"en":"Is Processing Invoice Proposals IN Workflow Enabled","pt":"É Processamento Fatura Propostas em Ativado Fluxo de Trabalho"}, desc: {"en":"","pt":"Indica se a condição «Processamento Fatura Propostas em Ativado Fluxo de Trabalho» se aplica a Parâmetro de Projeto."} },
+      "Estimated": { display: {"en":"Estimated","pt":"Estimado"}, desc: {"en":"","pt":"Informação de Estimado no contexto de Parâmetro de Projeto."} },
+      "ExpenseDeleteReducedToZero": { display: {"en":"Expense Delete Reduced To Zero","pt":"Despesa Eliminar Reduzido para Zero"}, desc: {"en":"","pt":"Informação de Despesa Eliminar Reduzido para Zero no contexto de Parâmetro de Projeto."} },
+      "ExpenseJournalNameId": { display: {"en":"Expense Journal Name ID","pt":"ID de Nome de Diário de Despesa"}, desc: {"en":"","pt":"Identificador de Nome de Diário de Despesa em Parâmetro de Projeto."} },
+      "ExpenseLumpSumAllocationKey": { display: {"en":"Expense Lump Sum Allocation Key","pt":"Chave de Despesa Global Soma Alocação"}, desc: {"en":"","pt":"Informação de Chave de Despesa Global Soma Alocação no contexto de Parâmetro de Projeto."} },
+      "ExpenseReduceCostPriority1": { display: {"en":"Expense Reduce Cost Priority 1","pt":"Despesa Reduzir Custo Prioridade 1"}, desc: {"en":"","pt":"Informação de Despesa Reduzir Custo Prioridade 1 no contexto de Parâmetro de Projeto."} },
+      "ExpenseReduceCostPriority2": { display: {"en":"Expense Reduce Cost Priority 2","pt":"Despesa Reduzir Custo Prioridade 2"}, desc: {"en":"","pt":"Informação de Despesa Reduzir Custo Prioridade 2 no contexto de Parâmetro de Projeto."} },
+      "ExpenseReduceCostPriority3": { display: {"en":"Expense Reduce Cost Priority 3","pt":"Despesa Reduzir Custo Prioridade 3"}, desc: {"en":"","pt":"Informação de Despesa Reduzir Custo Prioridade 3 no contexto de Parâmetro de Projeto."} },
+      "ExpenseReduceCostPriority4": { display: {"en":"Expense Reduce Cost Priority 4","pt":"Despesa Reduzir Custo Prioridade 4"}, desc: {"en":"","pt":"Informação de Despesa Reduzir Custo Prioridade 4 no contexto de Parâmetro de Projeto."} },
+      "ExpenseReduceCostPriority5": { display: {"en":"Expense Reduce Cost Priority 5","pt":"Despesa Reduzir Custo Prioridade 5"}, desc: {"en":"","pt":"Informação de Despesa Reduzir Custo Prioridade 5 no contexto de Parâmetro de Projeto."} },
+      "MinimumRequirement": { display: {"en":"Minimum Requirement","pt":"Requisito de Mínimo"}, desc: {"en":"","pt":"Informação de Requisito de Mínimo no contexto de Parâmetro de Projeto."} },
+      "GeneralBufferDays": { display: {"en":"General Buffer Days","pt":"Geral Margem Dias"}, desc: {"en":"","pt":"Informação de Geral Margem Dias no contexto de Parâmetro de Projeto."} },
+      "TermsOfPaymentForExpenses": { display: {"en":"Terms Of Payment For Expenses","pt":"Condições de Pagamento para Despesas"}, desc: {"en":"","pt":"Informação de Condições de Pagamento para Despesas no contexto de Parâmetro de Projeto."} },
+      "TermsOfPaymentForItems": { display: {"en":"Terms Of Payment For Items","pt":"Condições de Artigos de Pagamento para"}, desc: {"en":"","pt":"Informação de Condições de Artigos de Pagamento para no contexto de Parâmetro de Projeto."} },
+      "IsAllocationSettingsLocked": { display: {"en":"Is Allocation Settings Locked","pt":"É Alocação Definições Bloqueado"}, desc: {"en":"","pt":"Indica se a condição «Alocação Definições Bloqueado» se aplica a Parâmetro de Projeto."} },
+      "ApplyPrioritySettingsFirstOrLastInFundingAllocationOrder": { display: {"en":"Apply Priority Settings First Or Last IN Funding Allocation Order","pt":"Aplicar Prioridade Definições Primeiro ou Último em Financiamento Alocação Ordem"}, desc: {"en":"","pt":"Informação de Aplicar Prioridade Definições Primeiro ou Último em Financiamento Alocação Ordem no contexto de Parâmetro de Projeto."} },
+      "GrossMarginDecimals": { display: {"en":"Gross Margin Decimals","pt":"Bruto Margem Decimais"}, desc: {"en":"","pt":"Informação de Bruto Margem Decimais no contexto de Parâmetro de Projeto."} },
+      "GrossMarginRatio": { display: {"en":"Gross Margin Ratio","pt":"Rácio de Margem de Bruto"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Rácio de Margem de Bruto em Parâmetro de Projeto."} },
+      "HideActivity": { display: {"en":"Hide Activity","pt":"Ocultar Atividade"}, desc: {"en":"","pt":"Informação de Ocultar Atividade no contexto de Parâmetro de Projeto."} },
+      "HideCategory": { display: {"en":"Hide Category","pt":"Ocultar Categoria"}, desc: {"en":"","pt":"Informação de Ocultar Categoria no contexto de Parâmetro de Projeto."} },
+      "HideExternalComments": { display: {"en":"Hide External Comments","pt":"Ocultar Comentários de Externo"}, desc: {"en":"","pt":"Informação de Ocultar Comentários de Externo no contexto de Parâmetro de Projeto."} },
+      "HideLineProperty": { display: {"en":"Hide Line Property","pt":"Ocultar Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Ocultar Propriedade de Linha no contexto de Parâmetro de Projeto."} },
+      "HourDeleteReducedToZero": { display: {"en":"Hour Delete Reduced To Zero","pt":"Hora Eliminar Reduzido para Zero"}, desc: {"en":"","pt":"Informação de Hora Eliminar Reduzido para Zero no contexto de Parâmetro de Projeto."} },
+      "HourQtyDecimals": { display: {"en":"Hour Qty Decimals","pt":"Hora Quantidade Decimais"}, desc: {"en":"","pt":"Informação de Hora Quantidade Decimais no contexto de Parâmetro de Projeto."} },
+      "HourReduceCostPriority1": { display: {"en":"Hour Reduce Cost Priority 1","pt":"Hora Reduzir Custo Prioridade 1"}, desc: {"en":"","pt":"Informação de Hora Reduzir Custo Prioridade 1 no contexto de Parâmetro de Projeto."} },
+      "HourReduceCostPriority2": { display: {"en":"Hour Reduce Cost Priority 2","pt":"Hora Reduzir Custo Prioridade 2"}, desc: {"en":"","pt":"Informação de Hora Reduzir Custo Prioridade 2 no contexto de Parâmetro de Projeto."} },
+      "HourReduceCostPriority3": { display: {"en":"Hour Reduce Cost Priority 3","pt":"Hora Reduzir Custo Prioridade 3"}, desc: {"en":"","pt":"Informação de Hora Reduzir Custo Prioridade 3 no contexto de Parâmetro de Projeto."} },
+      "HourReduceCostPriority4": { display: {"en":"Hour Reduce Cost Priority 4","pt":"Hora Reduzir Custo Prioridade 4"}, desc: {"en":"","pt":"Informação de Hora Reduzir Custo Prioridade 4 no contexto de Parâmetro de Projeto."} },
+      "HourReduceCostPriority5": { display: {"en":"Hour Reduce Cost Priority 5","pt":"Hora Reduzir Custo Prioridade 5"}, desc: {"en":"","pt":"Informação de Hora Reduzir Custo Prioridade 5 no contexto de Parâmetro de Projeto."} },
+      "HourReducedMinimumRequirement": { display: {"en":"Hour Reduced Minimum Requirement","pt":"Requisito de Hora Reduzido Mínimo"}, desc: {"en":"","pt":"Informação de Requisito de Hora Reduzido Mínimo no contexto de Parâmetro de Projeto."} },
+      "DefaultJournalNameItem": { display: {"en":"Default Journal Name Item","pt":"Artigo de Nome de Diário de Padrão"}, desc: {"en":"","pt":"Informação de Artigo de Nome de Diário de Padrão no contexto de Parâmetro de Projeto."} },
+      "Invoiced": { display: {"en":"Invoiced","pt":"Faturado"}, desc: {"en":"","pt":"Informação de Faturado no contexto de Parâmetro de Projeto."} },
+      "InvoiceProposal": { display: {"en":"Invoice Proposal","pt":"Proposta de Fatura"}, desc: {"en":"","pt":"Informação de Proposta de Fatura no contexto de Parâmetro de Projeto."} },
+      "DefaultCategoryItem": { display: {"en":"Default Category Item","pt":"Artigo de Categoria de Padrão"}, desc: {"en":"","pt":"Informação de Artigo de Categoria de Padrão no contexto de Parâmetro de Projeto."} },
+      "ItemDeleteReducedToZero": { display: {"en":"Item Delete Reduced To Zero","pt":"Artigo Eliminar Reduzido para Zero"}, desc: {"en":"","pt":"Informação de Artigo Eliminar Reduzido para Zero no contexto de Parâmetro de Projeto."} },
+      "ItemNeverLedgerConsum": { display: {"en":"Item Never Ledger Consum","pt":"Artigo Nunca Razão Consumo"}, desc: {"en":"","pt":"Informação de Artigo Nunca Razão Consumo no contexto de Parâmetro de Projeto."} },
+      "IsItemNeverLedgerPL": { display: {"en":"Is Item Never Ledger PL","pt":"É Artigo Nunca Razão PL"}, desc: {"en":"","pt":"Indica se a condição «Artigo Nunca Razão PL» se aplica a Parâmetro de Projeto."} },
+      "ItemReduceCostPriority1": { display: {"en":"Item Reduce Cost Priority 1","pt":"Artigo Reduzir Custo Prioridade 1"}, desc: {"en":"","pt":"Informação de Artigo Reduzir Custo Prioridade 1 no contexto de Parâmetro de Projeto."} },
+      "ItemReduceCostPriority2": { display: {"en":"Item Reduce Cost Priority 2","pt":"Artigo Reduzir Custo Prioridade 2"}, desc: {"en":"","pt":"Informação de Artigo Reduzir Custo Prioridade 2 no contexto de Parâmetro de Projeto."} },
+      "ItemReduceCostPriority3": { display: {"en":"Item Reduce Cost Priority 3","pt":"Artigo Reduzir Custo Prioridade 3"}, desc: {"en":"","pt":"Informação de Artigo Reduzir Custo Prioridade 3 no contexto de Parâmetro de Projeto."} },
+      "ItemReduceCostPriority4": { display: {"en":"Item Reduce Cost Priority 4","pt":"Artigo Reduzir Custo Prioridade 4"}, desc: {"en":"","pt":"Informação de Artigo Reduzir Custo Prioridade 4 no contexto de Parâmetro de Projeto."} },
+      "ItemReduceCostPriority5": { display: {"en":"Item Reduce Cost Priority 5","pt":"Artigo Reduzir Custo Prioridade 5"}, desc: {"en":"","pt":"Informação de Artigo Reduzir Custo Prioridade 5 no contexto de Parâmetro de Projeto."} },
+      "ItemMinimumRequirement": { display: {"en":"Item Minimum Requirement","pt":"Requisito de Artigo Mínimo"}, desc: {"en":"","pt":"Informação de Requisito de Artigo Mínimo no contexto de Parâmetro de Projeto."} },
+      "ID": { display: {"en":"ID","pt":"ID"}, desc: {"en":"","pt":"Identificador de ID em Parâmetro de Projeto."} },
+      "AccrueRevenue": { display: {"en":"Accrue Revenue","pt":"Acumular Receita"}, desc: {"en":"","pt":"Informação de Acumular Receita no contexto de Parâmetro de Projeto."} },
+      "Adjustment": { display: {"en":"Adjustment","pt":"Ajuste"}, desc: {"en":"","pt":"Informação de Ajuste no contexto de Parâmetro de Projeto."} },
+      "Estimate": { display: {"en":"Estimate","pt":"Estimativa"}, desc: {"en":"","pt":"Informação de Estimativa no contexto de Parâmetro de Projeto."} },
+      "Invoice": { display: {"en":"Invoice","pt":"Fatura"}, desc: {"en":"","pt":"Informação de Fatura no contexto de Parâmetro de Projeto."} },
+      "PostCosts": { display: {"en":"Post Costs","pt":"Custos Lançamento"}, desc: {"en":"","pt":"Informação de Custos Lançamento no contexto de Parâmetro de Projeto."} },
+      "Subscription": { display: {"en":"Subscription","pt":"Subscrição"}, desc: {"en":"","pt":"Informação de Subscrição no contexto de Parâmetro de Projeto."} },
+      "ApprovedTimesheetPosting": { display: {"en":"Approved Timesheet Posting","pt":"Lançamento de Aprovado Folha de Horas"}, desc: {"en":"","pt":"Informação de Lançamento de Aprovado Folha de Horas no contexto de Parâmetro de Projeto."} },
+      "MaximumNumberOfTimesheetsPerPeriod": { display: {"en":"Maximum Number Of Timesheets Per Period","pt":"Número de Máximo de Período de Folhas de Horas por"}, desc: {"en":"","pt":"Informação de Número de Máximo de Período de Folhas de Horas por no contexto de Parâmetro de Projeto."} },
+      "MethodOfPayment": { display: {"en":"Method Of Payment","pt":"Método de Pagamento"}, desc: {"en":"","pt":"Informação de Método de Pagamento no contexto de Parâmetro de Projeto."} },
+      "MinimumTimeIncrement": { display: {"en":"Minimum Time Increment","pt":"Mínimo Tempo Incremento"}, desc: {"en":"","pt":"Informação de Mínimo Tempo Incremento no contexto de Parâmetro de Projeto."} },
+      "MissingTimesheetsEmailId": { display: {"en":"Missing Timesheets Email ID","pt":"ID em Falta Folhas de Horas Email"}, desc: {"en":"","pt":"Identificador de ID em Falta Folhas de Horas Email em Parâmetro de Projeto."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Parâmetro de Projeto."} },
+      "FolderForMicrosoftProjectFiles": { display: {"en":"Folder For Microsoft Project Files","pt":"Pasta para Microsoft Projeto Ficheiros"}, desc: {"en":"","pt":"Informação de Pasta para Microsoft Projeto Ficheiros no contexto de Parâmetro de Projeto."} },
+      "SaveMicrosoftProjectFilesTo": { display: {"en":"Save Microsoft Project Files To","pt":"Guardar Microsoft Projeto Ficheiros para"}, desc: {"en":"","pt":"Informação de Guardar Microsoft Projeto Ficheiros para no contexto de Parâmetro de Projeto."} },
+      "IsPaymentCriteria": { display: {"en":"Is Payment Criteria","pt":"É Critérios de Pagamento"}, desc: {"en":"","pt":"Indica se a condição «Critérios de Pagamento» se aplica a Parâmetro de Projeto."} },
+      "OriginalBudget": { display: {"en":"Original Budget","pt":"Orçamento de Original"}, desc: {"en":"","pt":"Informação de Orçamento de Original no contexto de Parâmetro de Projeto."} },
+      "DefaultPostingLevel": { display: {"en":"Default Posting Level","pt":"Nível de Lançamento de Padrão"}, desc: {"en":"","pt":"Informação de Nível de Lançamento de Padrão no contexto de Parâmetro de Projeto."} },
+      "Posted": { display: {"en":"Posted","pt":"Lançado"}, desc: {"en":"","pt":"Informação de Lançado no contexto de Parâmetro de Projeto."} },
+      "PostingMethod": { display: {"en":"Posting Method","pt":"Método de Lançamento"}, desc: {"en":"","pt":"Informação de Método de Lançamento no contexto de Parâmetro de Projeto."} },
+      "TransactionTypesControlled": { display: {"en":"Transaction Types Controlled","pt":"Transação Tipos Controlado"}, desc: {"en":"","pt":"Informação de Transação Tipos Controlado no contexto de Parâmetro de Projeto."} },
+      "BudgetControlInterval": { display: {"en":"Budget Control Interval","pt":"Intervalo de Orçamento Controlo"}, desc: {"en":"","pt":"Informação de Intervalo de Orçamento Controlo no contexto de Parâmetro de Projeto."} },
+      "ProjectBudgetManagement": { display: {"en":"Project Budget Management","pt":"Projeto Orçamento Gestão"}, desc: {"en":"","pt":"Informação de Projeto Orçamento Gestão no contexto de Parâmetro de Projeto."} },
+      "BudgetOverrunDefault": { display: {"en":"Budget Overrun Default","pt":"Orçamento Excesso Padrão"}, desc: {"en":"","pt":"Informação de Orçamento Excesso Padrão no contexto de Parâmetro de Projeto."} },
+      "NegativeBudgetsToBeCarriedForwardAllowed": { display: {"en":"Negative Budgets To Be Carried Forward Allowed","pt":"Orçamentos Negativo para Ser Transportado Encaminhamento Permitido"}, desc: {"en":"","pt":"Informação de Orçamentos Negativo para Ser Transportado Encaminhamento Permitido no contexto de Parâmetro de Projeto."} },
+      "IsCarryForwardRemainingBudgets": { display: {"en":"Is Carry Forward Remaining Budgets","pt":"É Transporte Encaminhamento Restante Orçamentos"}, desc: {"en":"","pt":"Indica se a condição «Transporte Encaminhamento Restante Orçamentos» se aplica a Parâmetro de Projeto."} },
+      "CostControlMethods": { display: {"en":"Cost Control Methods","pt":"Custo Controlo Métodos"}, desc: {"en":"","pt":"Informação de Custo Controlo Métodos no contexto de Parâmetro de Projeto."} },
+      "SetSubproductionToConsumed": { display: {"en":"Set Subproduction To Consumed","pt":"Subprodução Conjunto para Consumido"}, desc: {"en":"","pt":"Informação de Subprodução Conjunto para Consumido no contexto de Parâmetro de Projeto."} },
+      "PromptForCustomerInformation": { display: {"en":"Prompt For Customer Information","pt":"Solicitar para Informação Cliente"}, desc: {"en":"","pt":"Informação de Solicitar para Informação Cliente no contexto de Parâmetro de Projeto."} },
+      "PromptForCustomerInformationOnProject": { display: {"en":"Prompt For Customer Information On Project","pt":"Solicitar para Projeto de Cliente Informação em"}, desc: {"en":"","pt":"Informação de Solicitar para Projeto de Cliente Informação em no contexto de Parâmetro de Projeto."} },
+      "RemainingBudget": { display: {"en":"Remaining Budget","pt":"Orçamento de Restante"}, desc: {"en":"","pt":"Informação de Orçamento de Restante no contexto de Parâmetro de Projeto."} },
+      "IsActivityExpenseForecastRequired": { display: {"en":"Is Activity Expense Forecast Required","pt":"É Atividade Despesa Previsão Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Despesa Previsão Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsActivityExpenseJournalRequired": { display: {"en":"Is Activity Expense Journal Required","pt":"É Atividade Despesa Diário Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Despesa Diário Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsActivityHourForecastRequired": { display: {"en":"Is Activity Hour Forecast Required","pt":"É Atividade Hora Previsão Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Hora Previsão Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsActivityHourJournalRequired": { display: {"en":"Is Activity Hour Journal Required","pt":"É Atividade Hora Diário Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Hora Diário Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsActivityItemForecastRequired": { display: {"en":"Is Activity Item Forecast Required","pt":"É Atividade Artigo Previsão Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Artigo Previsão Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsActivityItemJournalRequired": { display: {"en":"Is Activity Item Journal Required","pt":"É Atividade Artigo Diário Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Atividade Artigo Diário Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsStartStopTimeRequired": { display: {"en":"Is Start Stop Time Required","pt":"É Iniciar Paragem Tempo Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Iniciar Paragem Tempo Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "DefaultCategoryFee": { display: {"en":"Default Category Fee","pt":"Honorário de Categoria de Padrão"}, desc: {"en":"","pt":"Valor monetário correspondente a Honorário de Categoria de Padrão em Parâmetro de Projeto."} },
+      "DefaultJournalNamesFee": { display: {"en":"Default Journal Names Fee","pt":"Honorário de Padrão Diário Nomes"}, desc: {"en":"","pt":"Valor monetário correspondente a Honorário de Padrão Diário Nomes em Parâmetro de Projeto."} },
+      "HasFinishedProjects": { display: {"en":"Has Finished Projects","pt":"Tem Projetos Concluído"}, desc: {"en":"","pt":"Indica se o registo de Parâmetro de Projeto possui Projetos Concluído."} },
+      "HasInactiveCategories": { display: {"en":"Has Inactive Categories","pt":"Tem Categorias Inativo"}, desc: {"en":"","pt":"Indica se o registo de Parâmetro de Projeto possui Categorias Inativo."} },
+      "HasTerminatedWorkers": { display: {"en":"Has Terminated Workers","pt":"Tem Trabalhadores Cessado"}, desc: {"en":"","pt":"Indica se o registo de Parâmetro de Projeto possui Trabalhadores Cessado."} },
+      "IsHourCostInConsumptionStatementIncluded": { display: {"en":"Is Hour Cost IN Consumption Statement Included","pt":"É Custo de Hora em Consumo Declaração Incluído"}, desc: {"en":"","pt":"Indica se a condição «Custo de Hora em Consumo Declaração Incluído» se aplica a Parâmetro de Projeto."} },
+      "IsHourQuantityInConsumptionStatementIncluded": { display: {"en":"Is Hour Quantity IN Consumption Statement Included","pt":"É Quantidade de Hora em Consumo Declaração Incluído"}, desc: {"en":"","pt":"Indica se a condição «Quantidade de Hora em Consumo Declaração Incluído» se aplica a Parâmetro de Projeto."} },
+      "IsHourCostInProfitLossStatementIncluded": { display: {"en":"Is Hour Cost IN Profit Loss Statement Included","pt":"É Custo de Hora em Lucro Perda Declaração Incluído"}, desc: {"en":"","pt":"Indica se a condição «Custo de Hora em Lucro Perda Declaração Incluído» se aplica a Parâmetro de Projeto."} },
+      "IsHourQuantityInProfitLossStatementIncluded": { display: {"en":"Is Hour Quantity IN Profit Loss Statement Included","pt":"É Quantidade de Hora em Lucro Perda Declaração Incluído"}, desc: {"en":"","pt":"Indica se a condição «Quantidade de Hora em Lucro Perda Declaração Incluído» se aplica a Parâmetro de Projeto."} },
+      "CalculationDateType": { display: {"en":"Calculation Date Type","pt":"Tipo de Data de Cálculo"}, desc: {"en":"","pt":"Informação de Tipo de Data de Cálculo no contexto de Parâmetro de Projeto."} },
+      "SalesTaxGroupMethod": { display: {"en":"Sales Tax Group Method","pt":"Método de Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Método de Grupo de Imposto sobre Vendas no contexto de Parâmetro de Projeto."} },
+      "ItemSalesTaxGroupMethod": { display: {"en":"Item Sales Tax Group Method","pt":"Método de Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Método de Grupo de Imposto sobre Vendas do Artigo no contexto de Parâmetro de Projeto."} },
+      "TaxItemGroupOnAcc": { display: {"en":"Tax Item Group On Acc","pt":"Imposto Artigo Grupo em Conta"}, desc: {"en":"","pt":"Informação de Imposto Artigo Grupo em Conta no contexto de Parâmetro de Projeto."} },
+      "TimesheetJournal": { display: {"en":"Timesheet Journal","pt":"Diário de Folha de Horas"}, desc: {"en":"","pt":"Informação de Diário de Folha de Horas no contexto de Parâmetro de Projeto."} },
+      "AllowTimeRangeOverlap": { display: {"en":"Allow Time Range Overlap","pt":"Permitir Tempo Intervalo Sobreposição"}, desc: {"en":"","pt":"Informação de Permitir Tempo Intervalo Sobreposição no contexto de Parâmetro de Projeto."} },
+      "HasTimeRegistration": { display: {"en":"Has Time Registration","pt":"Tem Registo Tempo"}, desc: {"en":"","pt":"Indica se o registo de Parâmetro de Projeto possui Registo Tempo."} },
+      "AbsenceProject": { display: {"en":"Absence Project","pt":"Projeto de Ausência"}, desc: {"en":"","pt":"Informação de Projeto de Ausência no contexto de Parâmetro de Projeto."} },
+      "IsTimesheetAuditTrailRequired": { display: {"en":"Is Timesheet Audit Trail Required","pt":"É Folha de Horas Auditoria Rasto Obrigatório"}, desc: {"en":"","pt":"Indica se a condição «Folha de Horas Auditoria Rasto Obrigatório» se aplica a Parâmetro de Projeto."} },
+      "IsFutureTimesheetEntriesBlocked": { display: {"en":"Is Future Timesheet Entries Blocked","pt":"É Futuro Folha de Horas Lançamentos Bloqueado"}, desc: {"en":"","pt":"Indica se a condição «Futuro Folha de Horas Lançamentos Bloqueado» se aplica a Parâmetro de Projeto."} },
+      "AllowTimesheetChangeReason": { display: {"en":"Allow Timesheet Change Reason","pt":"Permitir Motivo de Folha de Horas Alteração"}, desc: {"en":"","pt":"Informação de Permitir Motivo de Folha de Horas Alteração no contexto de Parâmetro de Projeto."} },
+      "RequireTimesheetChangeReason": { display: {"en":"Require Timesheet Change Reason","pt":"Exigir Motivo de Folha de Horas Alteração"}, desc: {"en":"","pt":"Informação de Exigir Motivo de Folha de Horas Alteração no contexto de Parâmetro de Projeto."} },
+      "ValidateAbsence": { display: {"en":"Validate Absence","pt":"Validar Ausência"}, desc: {"en":"","pt":"Informação de Validar Ausência no contexto de Parâmetro de Projeto."} },
+      "TotalEstimatePostingTolerance": { display: {"en":"Total Estimate Posting Tolerance","pt":"Tolerância de Total Estimativa Lançamento"}, desc: {"en":"","pt":"Informação de Tolerância de Total Estimativa Lançamento no contexto de Parâmetro de Projeto."} },
+      "TotalBudget": { display: {"en":"Total Budget","pt":"Orçamento de Total"}, desc: {"en":"","pt":"Informação de Orçamento de Total no contexto de Parâmetro de Projeto."} },
+      "ExpenseReport": { display: {"en":"Expense Report","pt":"Relatório de Despesa"}, desc: {"en":"","pt":"Informação de Relatório de Despesa no contexto de Parâmetro de Projeto."} },
+      "HourJournal": { display: {"en":"Hour Journal","pt":"Diário de Hora"}, desc: {"en":"","pt":"Informação de Diário de Hora no contexto de Parâmetro de Projeto."} },
+      "ItemJournal": { display: {"en":"Item Journal","pt":"Diário de Artigo"}, desc: {"en":"","pt":"Informação de Diário de Artigo no contexto de Parâmetro de Projeto."} },
+      "ItemRequirement": { display: {"en":"Item Requirement","pt":"Requisito de Artigo"}, desc: {"en":"","pt":"Informação de Requisito de Artigo no contexto de Parâmetro de Projeto."} },
+      "Production": { display: {"en":"Production","pt":"Produção"}, desc: {"en":"","pt":"Informação de Produção no contexto de Parâmetro de Projeto."} },
+      "PurchaseOrder": { display: {"en":"Purchase Order","pt":"Ordem de Compra"}, desc: {"en":"","pt":"Informação de Ordem de Compra no contexto de Parâmetro de Projeto."} },
+      "PurchaseRequisition": { display: {"en":"Purchase Requisition","pt":"Requisição de Compra"}, desc: {"en":"","pt":"Informação de Requisição de Compra no contexto de Parâmetro de Projeto."} },
+      "SalesOrder": { display: {"en":"Sales Order","pt":"Ordem de Venda"}, desc: {"en":"","pt":"Informação de Ordem de Venda no contexto de Parâmetro de Projeto."} },
+      "Timesheets": { display: {"en":"Timesheets","pt":"Folhas de Horas"}, desc: {"en":"","pt":"Informação de Folhas de Horas no contexto de Parâmetro de Projeto."} },
+      "TravelRequisition": { display: {"en":"Travel Requisition","pt":"Requisição Viagem"}, desc: {"en":"","pt":"Informação de Requisição Viagem no contexto de Parâmetro de Projeto."} },
+      "VendorInvoice": { display: {"en":"Vendor Invoice","pt":"Fatura de Fornecedor"}, desc: {"en":"","pt":"Informação de Fatura de Fornecedor no contexto de Parâmetro de Projeto."} },
+      "AfterEliminationDate": { display: {"en":"After Elimination Date","pt":"Data de Eliminação de após"}, desc: {"en":"","pt":"Data referente a Data de Eliminação de após em Parâmetro de Projeto."} },
+      "BeforeEliminationDate": { display: {"en":"Before Elimination Date","pt":"Data de Eliminação de Antes"}, desc: {"en":"","pt":"Data referente a Data de Eliminação de Antes em Parâmetro de Projeto."} },
+      "UseAdjustmentDateAsNewProjectDate": { display: {"en":"Use Adjustment Date As New Project Date","pt":"Usar Data de Ajuste Data Como Novo Projeto"}, desc: {"en":"","pt":"Data referente a Usar Data de Ajuste Data Como Novo Projeto em Parâmetro de Projeto."} },
+      "UseBudgetControl": { display: {"en":"Use Budget Control","pt":"Usar Orçamento Controlo"}, desc: {"en":"","pt":"Informação de Usar Orçamento Controlo no contexto de Parâmetro de Projeto."} },
+      "UseFavorites": { display: {"en":"Use Favorites","pt":"Usar Favoritos"}, desc: {"en":"","pt":"Informação de Usar Favoritos no contexto de Parâmetro de Projeto."} },
+      "UtilizationRate": { display: {"en":"Utilization Rate","pt":"Taxa de Utilização"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Utilização em Parâmetro de Projeto."} },
+      "ValidationWorkerCategory": { display: {"en":"Validation Worker Category","pt":"Categoria de Trabalhador de Validação"}, desc: {"en":"","pt":"Informação de Categoria de Trabalhador de Validação no contexto de Parâmetro de Projeto."} },
+      "ValidationWorkerProject": { display: {"en":"Validation Worker Project","pt":"Projeto de Trabalhador de Validação"}, desc: {"en":"","pt":"Informação de Projeto de Trabalhador de Validação no contexto de Parâmetro de Projeto."} },
+      "ValidationProjectCategory": { display: {"en":"Validation Project Category","pt":"Categoria de Projeto de Validação"}, desc: {"en":"","pt":"Informação de Categoria de Projeto de Validação no contexto de Parâmetro de Projeto."} },
+      "ValueAddedDecimals": { display: {"en":"Value Added Decimals","pt":"Valor Adicionado Decimais"}, desc: {"en":"","pt":"Informação de Valor Adicionado Decimais no contexto de Parâmetro de Projeto."} },
+      "ValueAddedDisplay": { display: {"en":"Value Added Display","pt":"Valor Adicionado Apresentação"}, desc: {"en":"","pt":"Informação de Valor Adicionado Apresentação no contexto de Parâmetro de Projeto."} },
+      "SetVoucherDateTo": { display: {"en":"Set Voucher Date To","pt":"Conjunto Comprovativo Data para"}, desc: {"en":"","pt":"Informação de Conjunto Comprovativo Data para no contexto de Parâmetro de Projeto."} },
+      "DayWeekStarts": { display: {"en":"Day Week Starts","pt":"Dia Semana Inicia"}, desc: {"en":"","pt":"Informação de Dia Semana Inicia no contexto de Parâmetro de Projeto."} },
+      "AutomaticallySetAccountingDateToOpenLedgerPeriod": { display: {"en":"Automatically Set Accounting Date To Open Ledger Period","pt":"Data Contabilística de Automaticamente Conjunto para Período de Aberto Razão"}, desc: {"en":"","pt":"Informação de Data Contabilística de Automaticamente Conjunto para Período de Aberto Razão no contexto de Parâmetro de Projeto."} },
+      "CategoryHierarchy": { display: {"en":"Category Hierarchy","pt":"Hierarquia de Categoria"}, desc: {"en":"","pt":"Informação de Hierarquia de Categoria no contexto de Parâmetro de Projeto."} },
+      "CategoryName": { display: {"en":"Category Name","pt":"Nome de Categoria"}, desc: {"en":"","pt":"Informação de Nome de Categoria no contexto de Parâmetro de Projeto."} },
+      "CategoryHierarchyName": { display: {"en":"Category Hierarchy Name","pt":"Nome de Hierarquia de Categoria"}, desc: {"en":"","pt":"Informação de Nome de Hierarquia de Categoria no contexto de Parâmetro de Projeto."} },
+      "TimeMaterialBillable": { display: {"en":"Time Material Billable","pt":"Tempo Material Faturável"}, desc: {"en":"","pt":"Informação de Tempo Material Faturável no contexto de Parâmetro de Projeto."} },
+      "TimeMaterialEfficiency": { display: {"en":"Time Material Efficiency","pt":"Tempo Material Eficiência"}, desc: {"en":"","pt":"Informação de Tempo Material Eficiência no contexto de Parâmetro de Projeto."} },
+      "FixedPriceBillable": { display: {"en":"Fixed Price Billable","pt":"Fixo Preço Faturável"}, desc: {"en":"","pt":"Informação de Fixo Preço Faturável no contexto de Parâmetro de Projeto."} },
+      "FixedPriceEfficiency": { display: {"en":"Fixed Price Efficiency","pt":"Fixo Preço Eficiência"}, desc: {"en":"","pt":"Informação de Fixo Preço Eficiência no contexto de Parâmetro de Projeto."} },
+      "InvestmentBillable": { display: {"en":"Investment Billable","pt":"Faturável Investimento"}, desc: {"en":"","pt":"Informação de Faturável Investimento no contexto de Parâmetro de Projeto."} },
+      "InvestmentEfficiency": { display: {"en":"Investment Efficiency","pt":"Eficiência Investimento"}, desc: {"en":"","pt":"Informação de Eficiência Investimento no contexto de Parâmetro de Projeto."} },
+      "InternalCostBillable": { display: {"en":"Internal Cost Billable","pt":"Interno Custo Faturável"}, desc: {"en":"","pt":"Informação de Interno Custo Faturável no contexto de Parâmetro de Projeto."} },
+      "InternalCostEfficiency": { display: {"en":"Internal Cost Efficiency","pt":"Interno Custo Eficiência"}, desc: {"en":"","pt":"Informação de Interno Custo Eficiência no contexto de Parâmetro de Projeto."} },
+      "TimeProjectsBillable": { display: {"en":"Time Projects Billable","pt":"Tempo Projetos Faturável"}, desc: {"en":"","pt":"Informação de Tempo Projetos Faturável no contexto de Parâmetro de Projeto."} },
+      "TimeProjectsEfficiency": { display: {"en":"Time Projects Efficiency","pt":"Tempo Projetos Eficiência"}, desc: {"en":"","pt":"Informação de Tempo Projetos Eficiência no contexto de Parâmetro de Projeto."} },
+      "CapacityPlanningPlannedOrder": { display: {"en":"Capacity Planning Planned Order","pt":"Capacidade Planeamento Planeado Ordem"}, desc: {"en":"","pt":"Informação de Capacidade Planeamento Planeado Ordem no contexto de Parâmetro de Projeto."} },
+      "CapacityPlanningProduction": { display: {"en":"Capacity Planning Production","pt":"Capacidade Planeamento Produção"}, desc: {"en":"","pt":"Informação de Capacidade Planeamento Produção no contexto de Parâmetro de Projeto."} },
+      "DefaultWorkingCalendar": { display: {"en":"Default Working Calendar","pt":"Calendário de Padrão de Trabalho"}, desc: {"en":"","pt":"Informação de Calendário de Padrão de Trabalho no contexto de Parâmetro de Projeto."} },
+      "IsHourSchedulingEnabled": { display: {"en":"Is Hour Scheduling Enabled","pt":"É Hora Agendamento Ativado"}, desc: {"en":"","pt":"Indica se a condição «Hora Agendamento Ativado» se aplica a Parâmetro de Projeto."} },
+      "EnableCancelSettledProjectInvoice": { display: {"en":"Enable Cancel Settled Project Invoice","pt":"Ativar Fatura de Cancelar Liquidado Projeto"}, desc: {"en":"","pt":"Informação de Ativar Fatura de Cancelar Liquidado Projeto no contexto de Parâmetro de Projeto."} },
+      "IsEnableAlternativeAccountForCancellation": { display: {"en":"Is Enable Alternative Account For Cancellation","pt":"É Ativar Conta de Alternativa para Cancelamento"}, desc: {"en":"","pt":"Indica se a condição «Ativar Conta de Alternativa para Cancelamento» se aplica a Parâmetro de Projeto."} },
+      "AuthorizedSignatory": { display: {"en":"Authorized Signatory","pt":"Signatário Autorizado"}, desc: {"en":"","pt":"Informação de Signatário Autorizado no contexto de Parâmetro de Projeto."} },
+      "DesignationOfSignatory": { display: {"en":"Designation Of Signatory","pt":"Designação de Signatário"}, desc: {"en":"","pt":"Informação de Designação de Signatário no contexto de Parâmetro de Projeto."} },
+      "EnableCancelSettledDebitNote": { display: {"en":"Enable Cancel Settled Debit Note","pt":"Ativar Nota de Cancelar Liquidado Débito"}, desc: {"en":"","pt":"Informação de Ativar Nota de Cancelar Liquidado Débito no contexto de Parâmetro de Projeto."} },
+      "IsInvoicePrintingByCategory": { display: {"en":"Is Invoice Printing By Category","pt":"É Impressão Fatura por Categoria"}, desc: {"en":"","pt":"Indica se a condição «Impressão Fatura por Categoria» se aplica a Parâmetro de Projeto."} },
+      "IsInvoicePrintingByTransactionText": { display: {"en":"Is Invoice Printing By Transaction Text","pt":"É Impressão Fatura por Texto de Transação"}, desc: {"en":"","pt":"Indica se a condição «Impressão Fatura por Texto de Transação» se aplica a Parâmetro de Projeto."} },
+      "IsInvoicePrintingByEmployee": { display: {"en":"Is Invoice Printing By Employee","pt":"É Impressão Fatura por Funcionário"}, desc: {"en":"","pt":"Indica se a condição «Impressão Fatura por Funcionário» se aplica a Parâmetro de Projeto."} },
+      "IsInvoicePrintingByInvoiceType": { display: {"en":"Is Invoice Printing By Invoice Type","pt":"É Impressão Fatura por Tipo de Fatura"}, desc: {"en":"","pt":"Indica se a condição «Impressão Fatura por Tipo de Fatura» se aplica a Parâmetro de Projeto."} },
+      "IsInvoicePrintingByLineSpecific": { display: {"en":"Is Invoice Printing By Line Specific","pt":"É Impressão Fatura por Específico Linha"}, desc: {"en":"","pt":"Indica se a condição «Impressão Fatura por Específico Linha» se aplica a Parâmetro de Projeto."} },
+      "CFOPSameState": { display: {"en":"CFOP Same State","pt":"Estado de CFOP Mesmo"}, desc: {"en":"","pt":"Informação de Estado de CFOP Mesmo no contexto de Parâmetro de Projeto."} },
+      "CFOPOtherState": { display: {"en":"CFOP Other State","pt":"Estado de CFOP Outro"}, desc: {"en":"","pt":"Informação de Estado de CFOP Outro no contexto de Parâmetro de Projeto."} },
+      "CFOPOutsideCountryRegion": { display: {"en":"CFOP Outside Country Region","pt":"País/Região de CFOP Externo"}, desc: {"en":"","pt":"Informação de País/Região de CFOP Externo no contexto de Parâmetro de Projeto."} },
+      "CFOPIdSameState": { display: {"en":"CFOP ID Same State","pt":"Estado de CFOP ID Mesmo"}, desc: {"en":"","pt":"Informação de Estado de CFOP ID Mesmo no contexto de Parâmetro de Projeto."} },
+      "CFOPIdOtherState": { display: {"en":"CFOP ID Other State","pt":"Estado de CFOP ID Outro"}, desc: {"en":"","pt":"Informação de Estado de CFOP ID Outro no contexto de Parâmetro de Projeto."} },
+      "CFOPIdOutsideCountryRegion": { display: {"en":"CFOP ID Outside Country Region","pt":"País/Região de CFOP ID Externo"}, desc: {"en":"","pt":"Informação de País/Região de CFOP ID Externo no contexto de Parâmetro de Projeto."} },
+      "IsSplitInvoiceBasedOnServiceCode": { display: {"en":"Is Split Invoice Based On Service Code","pt":"É Divisão Fatura Baseado em Código de Serviço"}, desc: {"en":"","pt":"Indica se a condição «Divisão Fatura Baseado em Código de Serviço» se aplica a Parâmetro de Projeto."} },
+      "NoOneTimeCustomersForProjectContracts": { display: {"en":"No One Time Customers For Project Contracts","pt":"Sem um Tempo Clientes para Contratos Projeto"}, desc: {"en":"","pt":"Informação de Sem um Tempo Clientes para Contratos Projeto no contexto de Parâmetro de Projeto."} },
+      "GeneralBudgetReservation": { display: {"en":"General Budget Reservation","pt":"Geral Orçamento Reserva"}, desc: {"en":"","pt":"Informação de Geral Orçamento Reserva no contexto de Parâmetro de Projeto."} },
+      "TimeServiceEnableService": { display: {"en":"Time Service Enable Service","pt":"Serviço de Tempo Serviço Ativar"}, desc: {"en":"","pt":"Informação de Serviço de Tempo Serviço Ativar no contexto de Parâmetro de Projeto."} },
+      "TimeServiceEnableDefaultLineProperty": { display: {"en":"Time Service Enable Default Line Property","pt":"Propriedade de Linha de Tempo Serviço Ativar Padrão"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Tempo Serviço Ativar Padrão no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityActivity": { display: {"en":"Time Service Visibility Activity","pt":"Tempo Serviço Visibilidade Atividade"}, desc: {"en":"","pt":"Informação de Tempo Serviço Visibilidade Atividade no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityCategory": { display: {"en":"Time Service Visibility Category","pt":"Categoria de Tempo Serviço Visibilidade"}, desc: {"en":"","pt":"Informação de Categoria de Tempo Serviço Visibilidade no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityCustomer": { display: {"en":"Time Service Visibility Customer","pt":"Cliente de Tempo Serviço Visibilidade"}, desc: {"en":"","pt":"Informação de Cliente de Tempo Serviço Visibilidade no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityExternalComment": { display: {"en":"Time Service Visibility External Comment","pt":"Comentário de Tempo Serviço Visibilidade Externo"}, desc: {"en":"","pt":"Informação de Comentário de Tempo Serviço Visibilidade Externo no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityInternalComment": { display: {"en":"Time Service Visibility Internal Comment","pt":"Comentário de Tempo Serviço Visibilidade Interno"}, desc: {"en":"","pt":"Informação de Comentário de Tempo Serviço Visibilidade Interno no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityItemSalesTaxGroup": { display: {"en":"Time Service Visibility Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo de Tempo Serviço Visibilidade"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo de Tempo Serviço Visibilidade no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilityLineProperty": { display: {"en":"Time Service Visibility Line Property","pt":"Propriedade de Linha de Tempo Serviço Visibilidade"}, desc: {"en":"","pt":"Informação de Propriedade de Linha de Tempo Serviço Visibilidade no contexto de Parâmetro de Projeto."} },
+      "TimeServiceVisibilitySalesTaxGroup": { display: {"en":"Time Service Visibility Sales Tax Group","pt":"Grupo de Imposto sobre Vendas de Tempo Serviço Visibilidade"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas de Tempo Serviço Visibilidade no contexto de Parâmetro de Projeto."} },
+      "AllowSalesOrdersForMultipleFundingSources": { display: {"en":"Allow Sales Orders For Multiple Funding Sources","pt":"Permitir Vendas Ordens para Múltiplo Financiamento Origens"}, desc: {"en":"","pt":"Informação de Permitir Vendas Ordens para Múltiplo Financiamento Origens no contexto de Parâmetro de Projeto."} }
+    }
   },
   "proj_forecast_on_acc": {
-    "title": {
-      "en": "Proj Forecast On Acc"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Forecast On Acc","pt":"Previsão em Conta de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão em Conta de Projeto."},
+    attrs: {
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Previsão em Conta de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão em Conta de Projeto."} },
+      "EliminationDate": { display: {"en":"Elimination Date","pt":"Data de Eliminação"}, desc: {"en":"","pt":"Data referente a Data de Eliminação em Previsão em Conta de Projeto."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Previsão em Conta de Projeto."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Previsão em Conta de Projeto."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Previsão em Conta de Projeto."} },
+      "BudgetType": { display: {"en":"Budget Type","pt":"Tipo de Orçamento"}, desc: {"en":"","pt":"Informação de Tipo de Orçamento no contexto de Previsão em Conta de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Previsão em Conta de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão em Conta de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Previsão em Conta de Projeto."} },
+      "SalesPaymentDate": { display: {"en":"Sales Payment Date","pt":"Data de Pagamento de Vendas"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Vendas em Previsão em Conta de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Previsão em Conta de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Previsão em Conta de Projeto."} },
+      "TransactionID": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Previsão em Conta de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Previsão em Conta de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Previsão em Conta de Projeto."} },
+      "FundingSourceID": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Previsão em Conta de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão em Conta de Projeto."} }
+    }
   },
   "psa_indirect_component_group": {
-    "title": {
-      "en": "PSA Indirect Component Group"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Indirect Component Group","pt":"Grupo de Componentes Indiretos PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Grupo de Componentes Indiretos PSA."},
+    attrs: {
+      "IndirectCostComponentGroup": { display: {"en":"Indirect Cost Component Group","pt":"Grupo de Indireto Custo Componente"}, desc: {"en":"","pt":"Informação de Grupo de Indireto Custo Componente no contexto de Grupo de Componentes Indiretos PSA."} },
+      "IndirectComponentGroupName": { display: {"en":"Indirect Component Group Name","pt":"Nome de Indireto Componente Grupo"}, desc: {"en":"","pt":"Informação de Nome de Indireto Componente Grupo no contexto de Grupo de Componentes Indiretos PSA."} }
+    }
   },
   "project_item_journal_trans": {
-    "title": {
-      "en": "Project Item Journal Trans"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Project Item Journal Trans","pt":"Transações de Diário de Artigos de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Transações de Diário de Artigos de Projeto."},
+    attrs: {
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Transações de Diário de Artigos de Projeto."} },
+      "CostAmount": { display: {"en":"Cost Amount","pt":"Montante de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Custo em Transações de Diário de Artigos de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Transações de Diário de Artigos de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Transações de Diário de Artigos de Projeto."} },
+      "InventDimensionId": { display: {"en":"Invent Dimension ID","pt":"ID de Dimensão de Inventário"}, desc: {"en":"","pt":"Identificador de Dimensão de Inventário em Transações de Diário de Artigos de Projeto."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Transações de Diário de Artigos de Projeto."} },
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Transações de Diário de Artigos de Projeto."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Transações de Diário de Artigos de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "Quantity": { display: {"en":"Quantity","pt":"Quantidade"}, desc: {"en":"","pt":"Informação de Quantidade no contexto de Transações de Diário de Artigos de Projeto."} },
+      "ProjectUnitID": { display: {"en":"Project Unit ID","pt":"ID de Unidade de Projeto"}, desc: {"en":"","pt":"Identificador de Unidade de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "ProjectTaxItemGroupId": { display: {"en":"Project Tax Item Group ID","pt":"ID de Projeto Imposto Artigo Grupo"}, desc: {"en":"","pt":"Identificador de Projeto Imposto Artigo Grupo em Transações de Diário de Artigos de Projeto."} },
+      "ProjectTaxGroupId": { display: {"en":"Project Tax Group ID","pt":"ID de Grupo Fiscal de Projeto"}, desc: {"en":"","pt":"Identificador de Grupo Fiscal de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "ProjectSalesPrice": { display: {"en":"Project Sales Price","pt":"Preço de Venda de Projeto"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "ProjectSalesCurrencyId": { display: {"en":"Project Sales Currency ID","pt":"ID de Projeto Vendas Moeda"}, desc: {"en":"","pt":"Identificador de Projeto Vendas Moeda em Transações de Diário de Artigos de Projeto."} },
+      "ProjectLinePropertyId": { display: {"en":"Project Line Property ID","pt":"ID de Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Transações de Diário de Artigos de Projeto."} },
+      "CWQuantity": { display: {"en":"CW Quantity","pt":"Quantidade de CW"}, desc: {"en":"","pt":"Informação de Quantidade de CW no contexto de Transações de Diário de Artigos de Projeto."} },
+      "LineNum": { display: {"en":"Line Num","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Transações de Diário de Artigos de Projeto."} },
+      "PriceUnit": { display: {"en":"Price Unit","pt":"Unidade de Preço"}, desc: {"en":"","pt":"Informação de Unidade de Preço no contexto de Transações de Diário de Artigos de Projeto."} },
+      "CostMarkup": { display: {"en":"Cost Markup","pt":"Margem de Custo"}, desc: {"en":"","pt":"Informação de Margem de Custo no contexto de Transações de Diário de Artigos de Projeto."} },
+      "InventTransactionId": { display: {"en":"Invent Transaction ID","pt":"ID de Inventário Transação"}, desc: {"en":"","pt":"Identificador de Inventário Transação em Transações de Diário de Artigos de Projeto."} },
+      "InventTransactionReturnId": { display: {"en":"Invent Transaction Return ID","pt":"ID de Inventário Transação Devolução"}, desc: {"en":"","pt":"Identificador de Inventário Transação Devolução em Transações de Diário de Artigos de Projeto."} },
+      "ProjectTransactionId": { display: {"en":"Project Transaction ID","pt":"ID de Projeto Transação"}, desc: {"en":"","pt":"Identificador de Projeto Transação em Transações de Diário de Artigos de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Transações de Diário de Artigos de Projeto."} },
+      "ProductColorId": { display: {"en":"Product Color ID","pt":"ID de Produto Cor"}, desc: {"en":"","pt":"Identificador de Produto Cor em Transações de Diário de Artigos de Projeto."} },
+      "ProductConfigurationId": { display: {"en":"Product Configuration ID","pt":"ID de Configuração de Produto"}, desc: {"en":"","pt":"Identificador de Configuração de Produto em Transações de Diário de Artigos de Projeto."} },
+      "ProductSizeId": { display: {"en":"Product Size ID","pt":"ID de Produto Tamanho"}, desc: {"en":"","pt":"Identificador de Produto Tamanho em Transações de Diário de Artigos de Projeto."} },
+      "ProductStyleId": { display: {"en":"Product Style ID","pt":"ID de Produto Estilo"}, desc: {"en":"","pt":"Identificador de Produto Estilo em Transações de Diário de Artigos de Projeto."} },
+      "ProductVersionId": { display: {"en":"Product Version ID","pt":"ID de Versão de Produto"}, desc: {"en":"","pt":"Identificador de Versão de Produto em Transações de Diário de Artigos de Projeto."} },
+      "StorageSiteId": { display: {"en":"Storage Site ID","pt":"ID de Local de Armazenamento"}, desc: {"en":"","pt":"Identificador de Local de Armazenamento em Transações de Diário de Artigos de Projeto."} },
+      "StorageWarehouseId": { display: {"en":"Storage Warehouse ID","pt":"ID de Armazém de Armazenamento"}, desc: {"en":"","pt":"Identificador de Armazém de Armazenamento em Transações de Diário de Artigos de Projeto."} },
+      "StorageLocationId": { display: {"en":"Storage Location ID","pt":"ID de Localização de Armazenamento"}, desc: {"en":"","pt":"Identificador de Localização de Armazenamento em Transações de Diário de Artigos de Projeto."} },
+      "inventSerialId": { display: {"en":"Invent Serial ID","pt":"ID de Inventário Série"}, desc: {"en":"","pt":"Identificador de Inventário Série em Transações de Diário de Artigos de Projeto."} }
+    }
   },
   "proj_project_journal_approval_details": {
-    "title": {
-      "en": "Proj Project Journal Approval Details"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Project Journal Approval Details","pt":"Detalhes de Aprovação de Diário de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Detalhes de Aprovação de Diário de Projeto."},
+    attrs: {
+      "Editing": { display: {"en":"Editing","pt":"Edição"}, desc: {"en":"","pt":"Informação de Edição no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "CheckJournal": { display: {"en":"Check Journal","pt":"Verificar Diário"}, desc: {"en":"","pt":"Informação de Verificar Diário no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "Group": { display: {"en":"Group","pt":"Grupo"}, desc: {"en":"","pt":"Informação de Grupo no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "ReadyForPosting": { display: {"en":"Ready For Posting","pt":"Pronto para Lançamento"}, desc: {"en":"","pt":"Informação de Pronto para Lançamento no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "StatusValue": { display: {"en":"Status Value","pt":"Valor de Estado"}, desc: {"en":"","pt":"Informação de Valor de Estado no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "Previous": { display: {"en":"Previous","pt":"Anterior"}, desc: {"en":"","pt":"Informação de Anterior no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "Approve": { display: {"en":"Approve","pt":"Aprovar"}, desc: {"en":"","pt":"Informação de Aprovar no contexto de Detalhes de Aprovação de Diário de Projeto."} },
+      "Next": { display: {"en":"Next","pt":"Seguinte"}, desc: {"en":"","pt":"Informação de Seguinte no contexto de Detalhes de Aprovação de Diário de Projeto."} }
+    }
   },
   "psa_indirect_cost_component": {
-    "title": {
-      "en": "PSA Indirect Cost Component"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Indirect Cost Component","pt":"Componente de Custo Indireto PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Componente de Custo Indireto PSA."},
+    attrs: {
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Componente de Custo Indireto PSA."} },
+      "ComponentId": { display: {"en":"Component ID","pt":"ID de Componente"}, desc: {"en":"","pt":"Identificador de Componente em Componente de Custo Indireto PSA."} },
+      "Name": { display: {"en":"Name","pt":"Nome"}, desc: {"en":"","pt":"Informação de Nome no contexto de Componente de Custo Indireto PSA."} }
+    }
   },
   "proj_forecast_sales": {
-    "title": {
-      "en": "Proj Forecast Sales"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Forecast Sales","pt":"Previsão de Vendas de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão de Vendas de Projeto."},
+    attrs: {
+      "Active": { display: {"en":"Active","pt":"Ativo"}, desc: {"en":"","pt":"Informação de Ativo no contexto de Previsão de Vendas de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Previsão de Vendas de Projeto."} },
+      "AllocateMethod": { display: {"en":"Allocate Method","pt":"Alocar Método"}, desc: {"en":"","pt":"Informação de Alocar Método no contexto de Previsão de Vendas de Projeto."} },
+      "Amount": { display: {"en":"Amount","pt":"Montante"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante em Previsão de Vendas de Projeto."} },
+      "BudgetComment": { display: {"en":"Budget Comment","pt":"Comentário de Orçamento"}, desc: {"en":"","pt":"Informação de Comentário de Orçamento no contexto de Previsão de Vendas de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Previsão de Vendas de Projeto."} },
+      "CashFlowForecast": { display: {"en":"Cash Flow Forecast","pt":"Previsão de Caixa Fluxo"}, desc: {"en":"","pt":"Informação de Previsão de Caixa Fluxo no contexto de Previsão de Vendas de Projeto."} },
+      "Currency": { display: {"en":"Currency","pt":"Moeda"}, desc: {"en":"","pt":"Informação de Moeda no contexto de Previsão de Vendas de Projeto."} },
+      "CustomerAccountId": { display: {"en":"Customer Account ID","pt":"ID de Conta de Cliente"}, desc: {"en":"","pt":"Identificador de Conta de Cliente em Previsão de Vendas de Projeto."} },
+      "CustomerGroupId": { display: {"en":"Customer Group ID","pt":"ID de Grupo de Cliente"}, desc: {"en":"","pt":"Identificador de Grupo de Cliente em Previsão de Vendas de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão de Vendas de Projeto."} },
+      "DiscountAmount": { display: {"en":"Discount Amount","pt":"Montante de Desconto"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Desconto em Previsão de Vendas de Projeto."} },
+      "DiscountPercent": { display: {"en":"Discount Percent","pt":"Percentagem de Desconto"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Percentagem de Desconto em Previsão de Vendas de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Previsão de Vendas de Projeto."} },
+      "Periods": { display: {"en":"Periods","pt":"Períodos"}, desc: {"en":"","pt":"Informação de Períodos no contexto de Previsão de Vendas de Projeto."} },
+      "Unit": { display: {"en":"Unit","pt":"Unidade"}, desc: {"en":"","pt":"Informação de Unidade no contexto de Previsão de Vendas de Projeto."} },
+      "InventDimensionId": { display: {"en":"Invent Dimension ID","pt":"ID de Dimensão de Inventário"}, desc: {"en":"","pt":"Identificador de Dimensão de Inventário em Previsão de Vendas de Projeto."} },
+      "InventQuantity": { display: {"en":"Invent Quantity","pt":"Quantidade de Inventário"}, desc: {"en":"","pt":"Informação de Quantidade de Inventário no contexto de Previsão de Vendas de Projeto."} },
+      "ItemAllocateId": { display: {"en":"Item Allocate ID","pt":"ID de Artigo Alocar"}, desc: {"en":"","pt":"Identificador de Artigo Alocar em Previsão de Vendas de Projeto."} },
+      "ItemBOMId": { display: {"en":"Item BOM ID","pt":"ID de Artigo BOM"}, desc: {"en":"","pt":"Identificador de Artigo BOM em Previsão de Vendas de Projeto."} },
+      "ItemGroupId": { display: {"en":"Item Group ID","pt":"ID de Grupo de Artigo"}, desc: {"en":"","pt":"Identificador de Grupo de Artigo em Previsão de Vendas de Projeto."} },
+      "ItemId": { display: {"en":"Item ID","pt":"ID de Artigo"}, desc: {"en":"","pt":"Identificador de Artigo em Previsão de Vendas de Projeto."} },
+      "ItemRouteId": { display: {"en":"Item Route ID","pt":"ID de Artigo Rota"}, desc: {"en":"","pt":"Identificador de Artigo Rota em Previsão de Vendas de Projeto."} },
+      "PeriodKeyId": { display: {"en":"Period Key ID","pt":"ID de Chave de Período"}, desc: {"en":"","pt":"Identificador de Chave de Período em Previsão de Vendas de Projeto."} },
+      "ModelId": { display: {"en":"Model ID","pt":"ID de Modelo"}, desc: {"en":"","pt":"Identificador de Modelo em Previsão de Vendas de Projeto."} },
+      "CWQuantity": { display: {"en":"CW Quantity","pt":"Quantidade de CW"}, desc: {"en":"","pt":"Informação de Quantidade de CW no contexto de Previsão de Vendas de Projeto."} },
+      "CWUnitId": { display: {"en":"CW Unit ID","pt":"ID de Unidade de CW"}, desc: {"en":"","pt":"Identificador de Unidade de CW em Previsão de Vendas de Projeto."} },
+      "PriceUnit": { display: {"en":"Price Unit","pt":"Unidade de Preço"}, desc: {"en":"","pt":"Informação de Unidade de Preço no contexto de Previsão de Vendas de Projeto."} },
+      "ProjectCategoryId": { display: {"en":"Project Category ID","pt":"ID de Categoria de Projeto"}, desc: {"en":"","pt":"Identificador de Categoria de Projeto em Previsão de Vendas de Projeto."} },
+      "ProjectForecastBudgetType": { display: {"en":"Project Forecast Budget Type","pt":"Tipo de Projeto Previsão Orçamento"}, desc: {"en":"","pt":"Informação de Tipo de Projeto Previsão Orçamento no contexto de Previsão de Vendas de Projeto."} },
+      "ProjectForecastCostPaymentDate": { display: {"en":"Project Forecast Cost Payment Date","pt":"Data de Pagamento de Projeto Previsão Custo"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Projeto Previsão Custo em Previsão de Vendas de Projeto."} },
+      "ProjectForecastEliminationDate": { display: {"en":"Project Forecast Elimination Date","pt":"Data de Projeto Previsão Eliminação"}, desc: {"en":"","pt":"Data referente a Data de Projeto Previsão Eliminação em Previsão de Vendas de Projeto."} },
+      "ProjectForecastInvoiceDate": { display: {"en":"Project Forecast Invoice Date","pt":"Data da Fatura de Projeto Previsão"}, desc: {"en":"","pt":"Data referente a Data da Fatura de Projeto Previsão em Previsão de Vendas de Projeto."} },
+      "ProjectForecastSalesPaymentDate": { display: {"en":"Project Forecast Sales Payment Date","pt":"Data de Pagamento de Projeto Previsão Vendas"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Projeto Previsão Vendas em Previsão de Vendas de Projeto."} },
+      "ProjectFundingSource": { display: {"en":"Project Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Previsão de Vendas de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão de Vendas de Projeto."} },
+      "ProjectLinePropertyId": { display: {"en":"Project Line Property ID","pt":"ID de Propriedade de Linha de Projeto"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha de Projeto em Previsão de Vendas de Projeto."} },
+      "ProjectTransactionId": { display: {"en":"Project Transaction ID","pt":"ID de Projeto Transação"}, desc: {"en":"","pt":"Identificador de Projeto Transação em Previsão de Vendas de Projeto."} },
+      "Report": { display: {"en":"Report","pt":"Relatório"}, desc: {"en":"","pt":"Informação de Relatório no contexto de Previsão de Vendas de Projeto."} },
+      "SalesMarkup": { display: {"en":"Sales Markup","pt":"Margem de Vendas"}, desc: {"en":"","pt":"Informação de Margem de Vendas no contexto de Previsão de Vendas de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Previsão de Vendas de Projeto."} },
+      "SalesQuantity": { display: {"en":"Sales Quantity","pt":"Quantidade de Vendas"}, desc: {"en":"","pt":"Informação de Quantidade de Vendas no contexto de Previsão de Vendas de Projeto."} },
+      "SalesUnitId": { display: {"en":"Sales Unit ID","pt":"ID de Unidade de Vendas"}, desc: {"en":"","pt":"Identificador de Unidade de Vendas em Previsão de Vendas de Projeto."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Previsão de Vendas de Projeto."} },
+      "TaxGroupId": { display: {"en":"Tax Group ID","pt":"ID de Grupo Fiscal"}, desc: {"en":"","pt":"Identificador de Grupo Fiscal em Previsão de Vendas de Projeto."} },
+      "TaxItemGroupId": { display: {"en":"Tax Item Group ID","pt":"ID de Imposto Artigo Grupo"}, desc: {"en":"","pt":"Identificador de Imposto Artigo Grupo em Previsão de Vendas de Projeto."} },
+      "FundingSourceID": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Previsão de Vendas de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Previsão de Vendas de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão de Vendas de Projeto."} },
+      "ProductColorId": { display: {"en":"Product Color ID","pt":"ID de Produto Cor"}, desc: {"en":"","pt":"Identificador de Produto Cor em Previsão de Vendas de Projeto."} },
+      "ProductConfigurationId": { display: {"en":"Product Configuration ID","pt":"ID de Configuração de Produto"}, desc: {"en":"","pt":"Identificador de Configuração de Produto em Previsão de Vendas de Projeto."} },
+      "ProductSizeId": { display: {"en":"Product Size ID","pt":"ID de Produto Tamanho"}, desc: {"en":"","pt":"Identificador de Produto Tamanho em Previsão de Vendas de Projeto."} },
+      "ProductStyleId": { display: {"en":"Product Style ID","pt":"ID de Produto Estilo"}, desc: {"en":"","pt":"Identificador de Produto Estilo em Previsão de Vendas de Projeto."} },
+      "ProductVersionId": { display: {"en":"Product Version ID","pt":"ID de Versão de Produto"}, desc: {"en":"","pt":"Identificador de Versão de Produto em Previsão de Vendas de Projeto."} },
+      "StorageSiteId": { display: {"en":"Storage Site ID","pt":"ID de Local de Armazenamento"}, desc: {"en":"","pt":"Identificador de Local de Armazenamento em Previsão de Vendas de Projeto."} },
+      "StorageWarehouseId": { display: {"en":"Storage Warehouse ID","pt":"ID de Armazém de Armazenamento"}, desc: {"en":"","pt":"Identificador de Armazém de Armazenamento em Previsão de Vendas de Projeto."} },
+      "StorageLocationId": { display: {"en":"Storage Location ID","pt":"ID de Localização de Armazenamento"}, desc: {"en":"","pt":"Identificador de Localização de Armazenamento em Previsão de Vendas de Projeto."} },
+      "CovStatus": { display: {"en":"Cov Status","pt":"Estado de Cobertura"}, desc: {"en":"","pt":"Informação de Estado de Cobertura no contexto de Previsão de Vendas de Projeto."} }
+    }
   },
   "proj_beginning_balance_fee": {
-    "title": {
-      "en": "Proj Beginning Balance Fee"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Beginning Balance Fee","pt":"Saldo Inicial de Honorários de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Saldo Inicial de Honorários de Projeto."},
+    attrs: {
+      "CanAccrueRevenue": { display: {"en":"Can Accrue Revenue","pt":"Pode Acumular Receita"}, desc: {"en":"","pt":"Informação de Pode Acumular Receita no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Saldo Inicial de Honorários de Projeto."} },
+      "LinePropertyId": { display: {"en":"Line Property ID","pt":"ID de Propriedade de Linha"}, desc: {"en":"","pt":"Identificador de Propriedade de Linha em Saldo Inicial de Honorários de Projeto."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Saldo Inicial de Honorários de Projeto."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Saldo Inicial de Honorários de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "ItemSalesTaxGroup": { display: {"en":"Item Sales Tax Group","pt":"Grupo de Imposto sobre Vendas do Artigo"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas do Artigo no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Saldo Inicial de Honorários de Projeto."} },
+      "TransactionStatus": { display: {"en":"Transaction Status","pt":"Estado de Transação"}, desc: {"en":"","pt":"Informação de Estado de Transação no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Saldo Inicial de Honorários de Projeto."} },
+      "VoucherDate": { display: {"en":"Voucher Date","pt":"Data de Comprovativo"}, desc: {"en":"","pt":"Data referente a Data de Comprovativo em Saldo Inicial de Honorários de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "Voucher": { display: {"en":"Voucher","pt":"Comprovativo Contabilístico"}, desc: {"en":"","pt":"Informação de Comprovativo Contabilístico no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "ResourceRecId": { display: {"en":"Resource Rec ID","pt":"ID de Registo de Recurso"}, desc: {"en":"","pt":"Identificador interno de registo de Recurso em Saldo Inicial de Honorários de Projeto."} },
+      "ResourceCategoryRecId": { display: {"en":"Resource Category Rec ID","pt":"ID de Registo de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador interno de registo de Categoria de Recurso em Saldo Inicial de Honorários de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Saldo Inicial de Honorários de Projeto."} },
+      "JournalId": { display: {"en":"Journal ID","pt":"ID de Diário"}, desc: {"en":"","pt":"Identificador de Diário em Saldo Inicial de Honorários de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "JournalDescription": { display: {"en":"Journal Description","pt":"Descrição de Diário"}, desc: {"en":"","pt":"Informação de Descrição de Diário no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "JournalDetailSummary": { display: {"en":"Journal Detail Summary","pt":"Resumo de Detalhe de Diário"}, desc: {"en":"","pt":"Informação de Resumo de Detalhe de Diário no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "JournalName": { display: {"en":"Journal Name","pt":"Nome de Diário"}, desc: {"en":"","pt":"Informação de Nome de Diário no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "JournalType": { display: {"en":"Journal Type","pt":"Tipo de Diário"}, desc: {"en":"","pt":"Informação de Tipo de Diário no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "VoucherChange": { display: {"en":"Voucher Change","pt":"Alteração Comprovativo"}, desc: {"en":"","pt":"Informação de Alteração Comprovativo no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "VoucherDraw": { display: {"en":"Voucher Draw","pt":"Saque Comprovativo"}, desc: {"en":"","pt":"Informação de Saque Comprovativo no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "VoucherNumberSequenceTable": { display: {"en":"Voucher Number Sequence Table","pt":"Tabela de Comprovativo Número Sequência"}, desc: {"en":"","pt":"Informação de Tabela de Comprovativo Número Sequência no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "ContractId": { display: {"en":"Contract ID","pt":"ID do Contrato"}, desc: {"en":"","pt":"Identificador de Contrato em Saldo Inicial de Honorários de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Saldo Inicial de Honorários de Projeto."} },
+      "SalesAmount": { display: {"en":"Sales Amount","pt":"Montante de Vendas"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Vendas em Saldo Inicial de Honorários de Projeto."} }
+    }
   },
   "psa_vend_pwp_txt": {
-    "title": {
-      "en": "PSA Vend PWP Txt"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"PSA Vend PWP Txt","pt":"Texto PWP de Fornecedor PSA"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Texto PWP de Fornecedor PSA."},
+    attrs: {
+      "AccountCode": { display: {"en":"Account Code","pt":"Código de Conta"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Conta em Texto PWP de Fornecedor PSA."} },
+      "VendorAccount": { display: {"en":"Vendor Account","pt":"Conta de Fornecedor"}, desc: {"en":"","pt":"Informação de Conta de Fornecedor no contexto de Texto PWP de Fornecedor PSA."} },
+      "PayWhenPaidContractLanguage": { display: {"en":"Pay When Paid Contract Language","pt":"Pagamento Quando Pago Contrato Idioma"}, desc: {"en":"","pt":"Informação de Pagamento Quando Pago Contrato Idioma no contexto de Texto PWP de Fornecedor PSA."} },
+      "VendorRetentionContractLanguage": { display: {"en":"Vendor Retention Contract Language","pt":"Fornecedor Retenção Contrato Idioma"}, desc: {"en":"","pt":"Informação de Fornecedor Retenção Contrato Idioma no contexto de Texto PWP de Fornecedor PSA."} },
+      "VendorGroup": { display: {"en":"Vendor Group","pt":"Grupo de Fornecedor"}, desc: {"en":"","pt":"Informação de Grupo de Fornecedor no contexto de Texto PWP de Fornecedor PSA."} }
+    }
   },
   "proj_cds_estimate_hours": {
-    "title": {
-      "en": "Proj CDS Estimate Hours"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj CDS Estimate Hours","pt":"Estimativa de Horas CDS"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Estimativa de Horas CDS."},
+    attrs: {
+      "TaskId": { display: {"en":"Task ID","pt":"ID da Tarefa"}, desc: {"en":"","pt":"Identificador de Tarefa em Estimativa de Horas CDS."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Estimativa de Horas CDS."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Estimativa de Horas CDS."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Estimativa de Horas CDS."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Estimativa de Horas CDS."} },
+      "PlannedCostAmount": { display: {"en":"Planned Cost Amount","pt":"Montante de Custo de Planeado"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Custo de Planeado em Estimativa de Horas CDS."} },
+      "PlannedSalesAmount": { display: {"en":"Planned Sales Amount","pt":"Montante de Planeado Vendas"}, desc: {"en":"","pt":"Valor monetário correspondente a Montante de Planeado Vendas em Estimativa de Horas CDS."} },
+      "Duration": { display: {"en":"Duration","pt":"Duração"}, desc: {"en":"","pt":"Informação de Duração no contexto de Estimativa de Horas CDS."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Estimativa de Horas CDS."} },
+      "StartDate": { display: {"en":"Start Date","pt":"Data de Início"}, desc: {"en":"","pt":"Data referente a Data de Início em Estimativa de Horas CDS."} }
+    }
   },
   "proj_forecast_empl": {
-    "title": {
-      "en": "Proj Forecast Empl"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Forecast Empl","pt":"Previsão de Funcionários de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Previsão de Funcionários de Projeto."},
+    attrs: {
+      "Active": { display: {"en":"Active","pt":"Ativo"}, desc: {"en":"","pt":"Informação de Ativo no contexto de Previsão de Funcionários de Projeto."} },
+      "ActivityNumber": { display: {"en":"Activity Number","pt":"Número de Atividade"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Atividade em Previsão de Funcionários de Projeto."} },
+      "Category": { display: {"en":"Category","pt":"Categoria"}, desc: {"en":"","pt":"Informação de Categoria no contexto de Previsão de Funcionários de Projeto."} },
+      "CostPaymentDate": { display: {"en":"Cost Payment Date","pt":"Data de Pagamento de Custo"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Custo em Previsão de Funcionários de Projeto."} },
+      "CostPrice": { display: {"en":"Cost Price","pt":"Preço de Custo"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Custo em Previsão de Funcionários de Projeto."} },
+      "CashFlowForecastStatus": { display: {"en":"Cash Flow Forecast Status","pt":"Estado de Caixa Fluxo Previsão"}, desc: {"en":"","pt":"Informação de Estado de Caixa Fluxo Previsão no contexto de Previsão de Funcionários de Projeto."} },
+      "SalesCurrency": { display: {"en":"Sales Currency","pt":"Moeda de Vendas"}, desc: {"en":"","pt":"Informação de Moeda de Vendas no contexto de Previsão de Funcionários de Projeto."} },
+      "DefaultDimension": { display: {"en":"Default Dimension","pt":"Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Dimensão Padrão no contexto de Previsão de Funcionários de Projeto."} },
+      "EliminationDate": { display: {"en":"Elimination Date","pt":"Data de Eliminação"}, desc: {"en":"","pt":"Data referente a Data de Eliminação em Previsão de Funcionários de Projeto."} },
+      "ExchangeRate": { display: {"en":"Exchange Rate","pt":"Taxa de Câmbio"}, desc: {"en":"","pt":"Taxa ou percentagem referente a Taxa de Câmbio em Previsão de Funcionários de Projeto."} },
+      "InvoiceDate": { display: {"en":"Invoice Date","pt":"Data da Fatura"}, desc: {"en":"","pt":"Data referente a Data da Fatura em Previsão de Funcionários de Projeto."} },
+      "JobIdentification": { display: {"en":"Job Identification","pt":"Identificação de Cargo"}, desc: {"en":"","pt":"Informação de Identificação de Cargo no contexto de Previsão de Funcionários de Projeto."} },
+      "LineNumber": { display: {"en":"Line Number","pt":"Número de Linha"}, desc: {"en":"","pt":"Código ou número correspondente a Número de Linha em Previsão de Funcionários de Projeto."} },
+      "LineProperty": { display: {"en":"Line Property","pt":"Propriedade de Linha"}, desc: {"en":"","pt":"Informação de Propriedade de Linha no contexto de Previsão de Funcionários de Projeto."} },
+      "ForecastModel": { display: {"en":"Forecast Model","pt":"Modelo de Previsão"}, desc: {"en":"","pt":"Informação de Modelo de Previsão no contexto de Previsão de Funcionários de Projeto."} },
+      "BudgetType": { display: {"en":"Budget Type","pt":"Tipo de Orçamento"}, desc: {"en":"","pt":"Informação de Tipo de Orçamento no contexto de Previsão de Funcionários de Projeto."} },
+      "FundingSource": { display: {"en":"Funding Source","pt":"Fonte de Financiamento"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento no contexto de Previsão de Funcionários de Projeto."} },
+      "ProjectID": { display: {"en":"Project ID","pt":"ID de Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Previsão de Funcionários de Projeto."} },
+      "Hours": { display: {"en":"Hours","pt":"Horas"}, desc: {"en":"","pt":"Informação de Horas no contexto de Previsão de Funcionários de Projeto."} },
+      "SpecialReport": { display: {"en":"Special Report","pt":"Relatório de Especial"}, desc: {"en":"","pt":"Informação de Relatório de Especial no contexto de Previsão de Funcionários de Projeto."} },
+      "SalesPaymentDate": { display: {"en":"Sales Payment Date","pt":"Data de Pagamento de Vendas"}, desc: {"en":"","pt":"Data referente a Data de Pagamento de Vendas em Previsão de Funcionários de Projeto."} },
+      "SalesPrice": { display: {"en":"Sales Price","pt":"Preço de Venda"}, desc: {"en":"","pt":"Valor monetário correspondente a Preço de Venda em Previsão de Funcionários de Projeto."} },
+      "Capacity": { display: {"en":"Capacity","pt":"Capacidade"}, desc: {"en":"","pt":"Informação de Capacidade no contexto de Previsão de Funcionários de Projeto."} },
+      "ProjectDate": { display: {"en":"Project Date","pt":"Data de Projeto"}, desc: {"en":"","pt":"Data referente a Data de Projeto em Previsão de Funcionários de Projeto."} },
+      "StartTime": { display: {"en":"Start Time","pt":"Iniciar Tempo"}, desc: {"en":"","pt":"Informação de Iniciar Tempo no contexto de Previsão de Funcionários de Projeto."} },
+      "Link": { display: {"en":"Link","pt":"Ligação"}, desc: {"en":"","pt":"Informação de Ligação no contexto de Previsão de Funcionários de Projeto."} },
+      "LinkType": { display: {"en":"Link Type","pt":"Tipo de Ligação"}, desc: {"en":"","pt":"Informação de Tipo de Ligação no contexto de Previsão de Funcionários de Projeto."} },
+      "HoursScheduled": { display: {"en":"Hours Scheduled","pt":"Agendado Horas"}, desc: {"en":"","pt":"Informação de Agendado Horas no contexto de Previsão de Funcionários de Projeto."} },
+      "EndDate": { display: {"en":"End Date","pt":"Data de Fim"}, desc: {"en":"","pt":"Data referente a Data de Fim em Previsão de Funcionários de Projeto."} },
+      "EndTime": { display: {"en":"End Time","pt":"Tempo de Fim"}, desc: {"en":"","pt":"Informação de Tempo de Fim no contexto de Previsão de Funcionários de Projeto."} },
+      "WorkingTime": { display: {"en":"Working Time","pt":"Tempo de Trabalho"}, desc: {"en":"","pt":"Informação de Tempo de Trabalho no contexto de Previsão de Funcionários de Projeto."} },
+      "SchedulingResource": { display: {"en":"Scheduling Resource","pt":"Recurso de Agendamento"}, desc: {"en":"","pt":"Informação de Recurso de Agendamento no contexto de Previsão de Funcionários de Projeto."} },
+      "SalesTaxGroup": { display: {"en":"Sales Tax Group","pt":"Grupo de Imposto sobre Vendas"}, desc: {"en":"","pt":"Informação de Grupo de Imposto sobre Vendas no contexto de Previsão de Funcionários de Projeto."} },
+      "TransactionID": { display: {"en":"Transaction ID","pt":"ID de Transação"}, desc: {"en":"","pt":"Identificador de Transação em Previsão de Funcionários de Projeto."} },
+      "Description": { display: {"en":"Description","pt":"Descrição"}, desc: {"en":"","pt":"Informação de Descrição no contexto de Previsão de Funcionários de Projeto."} },
+      "Resource": { display: {"en":"Resource","pt":"Recurso"}, desc: {"en":"","pt":"Informação de Recurso no contexto de Previsão de Funcionários de Projeto."} },
+      "ResourceCategory": { display: {"en":"Resource Category","pt":"Categoria de Recurso"}, desc: {"en":"","pt":"Informação de Categoria de Recurso no contexto de Previsão de Funcionários de Projeto."} },
+      "ProjectContractID": { display: {"en":"Project Contract ID","pt":"ID de Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Previsão de Funcionários de Projeto."} },
+      "FundingSourceID": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Previsão de Funcionários de Projeto."} },
+      "DefaultDimensionDisplayValue": { display: {"en":"Default Dimension Display Value","pt":"Valor de Apresentação da Dimensão Padrão"}, desc: {"en":"","pt":"Informação de Valor de Apresentação da Dimensão Padrão no contexto de Previsão de Funcionários de Projeto."} },
+      "ResourceId": { display: {"en":"Resource ID","pt":"ID do Recurso"}, desc: {"en":"","pt":"Identificador de Recurso em Previsão de Funcionários de Projeto."} },
+      "ResourceCompanyId": { display: {"en":"Resource Company ID","pt":"ID de Empresa de Recurso"}, desc: {"en":"","pt":"Identificador de Empresa de Recurso em Previsão de Funcionários de Projeto."} },
+      "ResourceCategoryId": { display: {"en":"Resource Category ID","pt":"ID de Categoria de Recurso"}, desc: {"en":"","pt":"Identificador de Categoria de Recurso em Previsão de Funcionários de Projeto."} }
+    }
   },
   "proj_ledger_posting_definition": {
-    "title": {
-      "en": "Proj Ledger Posting Definition"
-    },
-    "desc": {
-      "en": ""
-    },
-    "attrs": {}
+    title: {"en":"Proj Ledger Posting Definition","pt":"Definição de Lançamento Contabilístico de Projeto"},
+    desc: {"en":"","pt":"Entidade do gestão de projetos e serviços profissionais (CDM PS) que armazena registos e configurações de Definição de Lançamento Contabilístico de Projeto."},
+    attrs: {
+      "ProjectAccountType": { display: {"en":"Project Account Type","pt":"Tipo de Conta de Projeto"}, desc: {"en":"","pt":"Informação de Tipo de Conta de Projeto no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjectId": { display: {"en":"Project ID","pt":"ID do Projeto"}, desc: {"en":"","pt":"Identificador de Projeto em Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjectGroup": { display: {"en":"Project Group","pt":"Grupo de Projetos"}, desc: {"en":"","pt":"Informação de Grupo de Projetos no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "CategoryId": { display: {"en":"Category ID","pt":"ID da Categoria"}, desc: {"en":"","pt":"Identificador de Categoria em Definição de Lançamento Contabilístico de Projeto."} },
+      "CategoryGroup": { display: {"en":"Category Group","pt":"Grupo de Categoria"}, desc: {"en":"","pt":"Informação de Grupo de Categoria no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjFundingSource": { display: {"en":"Proj Funding Source","pt":"Fonte de Financiamento de Projeto"}, desc: {"en":"","pt":"Informação de Fonte de Financiamento de Projeto no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "TaxGroupId": { display: {"en":"Tax Group ID","pt":"ID de Grupo Fiscal"}, desc: {"en":"","pt":"Identificador de Grupo Fiscal em Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjectContractId": { display: {"en":"Project Contract ID","pt":"ID do Contrato de Projeto"}, desc: {"en":"","pt":"Identificador de Contrato de Projeto em Definição de Lançamento Contabilístico de Projeto."} },
+      "FundingSourceId": { display: {"en":"Funding Source ID","pt":"ID de Fonte de Financiamento"}, desc: {"en":"","pt":"Identificador de Fonte de Financiamento em Definição de Lançamento Contabilístico de Projeto."} },
+      "MainAccountIdDisplayValue": { display: {"en":"Main Account ID Display Value","pt":"Valor de Apresentação de Conta Principal ID"}, desc: {"en":"","pt":"Informação de Valor de Apresentação de Conta Principal ID no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "MainAccountId": { display: {"en":"Main Account ID","pt":"ID de Conta Principal"}, desc: {"en":"","pt":"Identificador de Conta Principal em Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjCode": { display: {"en":"Proj Code","pt":"Código de Projeto"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Projeto em Definição de Lançamento Contabilístico de Projeto."} },
+      "CategoryCode": { display: {"en":"Category Code","pt":"Código de Categoria"}, desc: {"en":"","pt":"Código ou número correspondente a Código de Categoria em Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjRelation": { display: {"en":"Proj Relation","pt":"Relação Projeto"}, desc: {"en":"","pt":"Informação de Relação Projeto no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "ProjCategoryRelation": { display: {"en":"Proj Category Relation","pt":"Projeto Categoria Relação"}, desc: {"en":"","pt":"Informação de Projeto Categoria Relação no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "BorrowingLegalEntity": { display: {"en":"Borrowing Legal Entity","pt":"Entidade Jurídica de Empréstimo"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Empréstimo no contexto de Definição de Lançamento Contabilístico de Projeto."} },
+      "LendingLegalEntity": { display: {"en":"Lending Legal Entity","pt":"Entidade Jurídica de Empréstimo"}, desc: {"en":"","pt":"Informação de Entidade Jurídica de Empréstimo no contexto de Definição de Lançamento Contabilístico de Projeto."} }
+    }
   }
 };

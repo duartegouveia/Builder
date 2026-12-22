@@ -17,7 +17,60 @@ export function closeCdmMenus() {
   if (nav) closeAllCdmSubmenus(nav);
 }
 
-async function applyCdmI18n(entityJson, entityKey) {
+var CDM_ID_ATTR_I18N = {
+  display: { en: 'ID', pt: 'ID', es: 'ID', fr: 'ID', it: 'ID', de: 'ID' },
+  desc: {
+    en: 'Unique record identifier.',
+    pt: 'Identificador único do registo.',
+    es: 'Identificador único del registro.',
+    fr: 'Identifiant unique de l\'enregistrement.',
+    it: 'Identificatore univoco del record.',
+    de: 'Eindeutige Datensatzkennung.'
+  }
+};
+
+function _formatFallbackLabel(raw) {
+  return String(raw || '')
+    .replace(/_/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(function (w) {
+      if (/^(ID|SLA|KPI|URL|SIC|WBS|CDS|PSA|XML|UTC|ISO|VAT|GUID|FIAS|DUNS|CFDA|PWP|BI|ESS|RU|US|V\d+)$/i.test(w)) {
+        return w.toUpperCase();
+      }
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+function _buildFallbackAttrI18n(colName, colDef, CDM_I18N) {
+  if (colName === 'id') return CDM_ID_ATTR_I18N;
+  if (colDef && typeof colDef === 'object' && Array.isArray(colDef.attribute_kind) && colDef.attribute_kind.indexOf('association') !== -1) {
+    var cp = colDef.association && colDef.association.counterparts && colDef.association.counterparts[0];
+    var cpEntity = cp && cp.counterpart_entity;
+    var cpI18n = cpEntity && CDM_I18N && CDM_I18N[cpEntity];
+    var cpTitlePt = (cpI18n && cpI18n.title && cpI18n.title.pt) || _formatFallbackLabel(cpEntity || colName);
+    var cpTitleEn = (cpI18n && cpI18n.title && cpI18n.title.en) || _formatFallbackLabel(cpEntity || colName);
+    var isMany = colDef.association && colDef.association.cardinality_max === null;
+    return {
+      display: { en: cpTitleEn, pt: cpTitlePt },
+      desc: {
+        en: isMany ? ('Associated ' + cpTitleEn + ' records.') : ('Associated ' + cpTitleEn + ' record.'),
+        pt: isMany ? ('Registos associados de ' + cpTitlePt + '.') : ('Registo associado de ' + cpTitlePt + '.')
+      }
+    };
+  }
+  var label = _formatFallbackLabel(colName);
+  return {
+    display: { en: label, pt: label },
+    desc: { en: label + '.', pt: 'Valor de ' + label + '.' }
+  };
+}
+
+export async function applyCdmI18n(entityJson, entityKey) {
   // Lazy-load the ~1.5MB CDM i18n table only when a CDM entity is actually
   // opened, keeping it out of the first-paint entry chunk.
   var CDM_I18N;
@@ -42,10 +95,9 @@ async function applyCdmI18n(entityJson, entityKey) {
   if (!columns) return enriched;
 
   for (var colName in columns) {
-    var attrI18n = i18n.attrs && i18n.attrs[colName];
-    if (!attrI18n) continue;
-
     var colDef = columns[colName];
+    var attrI18n = (i18n.attrs && i18n.attrs[colName]) || _buildFallbackAttrI18n(colName, colDef, CDM_I18N);
+    if (!attrI18n) continue;
 
     if (typeof colDef === 'string') {
       columns[colName] = {
