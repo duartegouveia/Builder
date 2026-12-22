@@ -464,9 +464,15 @@ function showRowMenuForInstance(st, rowIdx, x, y) {
       return `<button class="column-menu-item" data-action="${op.action}" data-testid="button-row-${op.action}"${disabled}>${op.icon} ${op.label}</button>`;
     })
     .join('\n    ');
+
+  let specializeHtml = '';
+  if (st.rel_options && st.rel_options.show_is_a) {
+    specializeHtml = `<button class="column-menu-item" data-action="specialize-row" data-testid="button-row-specialize">🔀 ${t('relation.is_a.specialize')}</button>`;
+  }
   
   menu.innerHTML = `
     ${lineButtonsHtml}
+    ${specializeHtml}
     ${hasSelection ? `
       <div class="column-menu-section">
         <div class="column-menu-title">${tf('relation.multiops.checked_rows', {count: getSelectedRows(st).size})}</div>

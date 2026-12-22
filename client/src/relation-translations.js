@@ -2158,7 +2158,14 @@ window.RELATION_TRANSLATIONS = {
   "relation.is_a.inherited_from": { pt: "Herdado de {entity}", en: "Inherited from {entity}", es: "Heredado de {entity}", fr: "Hérité de {entity}", it: "Ereditato da {entity}", de: "Geerbt von {entity}" },
   "relation.is_a.section_label": { pt: "{entity} ({count} campos)", en: "{entity} ({count} fields)", es: "{entity} ({count} campos)", fr: "{entity} ({count} champs)", it: "{entity} ({count} campi)", de: "{entity} ({count} Felder)" },
   "relation.is_a.instance_id": { pt: "ID de Instância", en: "Instance ID", es: "ID de Instancia", fr: "ID d'Instance", it: "ID Istanza", de: "Instanz-ID" },
-  "relation.is_a.no_can_be": { pt: "Sem entidades can_be disponíveis", en: "No can_be entities available", es: "Sin entidades can_be disponibles", fr: "Aucune entité can_be disponible", it: "Nessuna entità can_be disponibile", de: "Keine can_be Entitäten verfügbar" },
+  "relation.is_a.no_can_be": {
+    pt: "Sem entidades filhas registadas disponíveis. Configure uma entidade filha registada em Estrutura (Filhos Possíveis / Can Be).",
+    en: "No registered child entities available. Configure a registered child entity in Structure (Possible Children / Can Be).",
+    es: "No hay entidades hijas registradas disponibles. Configure una entidad hija registrada en Estructura (Hijos Posibles / Can Be).",
+    fr: "Aucune entité enfant enregistrée disponible. Configurez une entité enfant enregistrée dans Structure (Enfants Possibles / Can Be).",
+    it: "Nessuna entità figlia registrata disponibile. Configura un'entità figlia registrata in Struttura (Figli Possibili / Can Be).",
+    de: "Keine registrierten Kind-Entitäten verfügbar. Konfigurieren Sie eine registrierte Kind-Entität unter Struktur (Mögliche Kinder / Can Be)."
+  },
   "relation.is_a.already_specialized": { pt: "Já especializado em {entity}", en: "Already specialized in {entity}", es: "Ya especializado en {entity}", fr: "Déjà spécialisé en {entity}", it: "Già specializzato in {entity}", de: "Bereits spezialisiert in {entity}" },
   "relation.is_a.mixin_label": { pt: "mixin", en: "mixin", es: "mixin", fr: "mixin", it: "mixin", de: "Mixin" },
   "relation.is_a.heading": { pt: "Herança / IS-A", en: "Inheritance / IS-A", es: "Herencia / IS-A", fr: "Héritage / IS-A", it: "Ereditarietà / IS-A", de: "Vererbung / IS-A" },

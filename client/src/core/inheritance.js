@@ -912,6 +912,7 @@ export function addMixinType(instanceId, targetEntity) {
   if (!entitySt) return 0;
   const rel = entitySt.relation || entitySt;
   if (!rel || !rel.columns) return 0;
+  ensureInstanceColumnOnRel(rel);
   const colNames = Object.keys(rel.columns);
 
   const iiIdx = colNames.indexOf('_instance_id');
@@ -1073,6 +1074,7 @@ export function showSpecializeDialog(st, rowIdx) {
   dialog.appendChild(desc);
 
   let selectedEntity = null;
+  const activeTypes = instanceId ? getActiveTypes(instanceId) : [];
 
   /**
    * @function renderTreeNode
@@ -1087,12 +1089,14 @@ export function showSpecializeDialog(st, rowIdx) {
     if (depth > 0) {
       const item = document.createElement('div');
       item.style.cssText = `padding:6px 8px;margin:2px 0;border-radius:4px;cursor:pointer;padding-left:${depth * 20}px;border:1px solid transparent;`;
+      item.dataset.entity = node.name;
       item.textContent = (depth > 1 ? '└ ' : '') + node.name;
 
-      const activeTypes = instanceId ? getActiveTypes(instanceId) : [];
       if (activeTypes.includes(node.name)) {
         item.textContent += ' ✓';
         item.style.opacity = '0.6';
+        item.dataset.alreadySpecialized = 'true';
+        item.title = tf('relation.is_a.already_specialized', { entity: node.name });
       }
 
       item.addEventListener('click', () => {
@@ -1132,13 +1136,27 @@ export function showSpecializeDialog(st, rowIdx) {
   confirmBtn.addEventListener('click', () => {
     if (!selectedEntity) return;
 
-    let effInstanceId = instanceId;
+    ensureInstanceColumns(st, entityName);
+    const currentColNames = Object.keys(st.relation.columns);
+    const currentIiIdx = currentColNames.indexOf('_instance_id');
+
+    let effInstanceId = currentIiIdx !== -1 ? row[currentIiIdx] : instanceId;
+    const currentActiveTypes = effInstanceId ? getActiveTypes(effInstanceId) : [];
+    if (currentActiveTypes.includes(selectedEntity)) {
+      showToast(tf('relation.is_a.already_specialized', { entity: selectedEntity }), 'info');
+      return;
+    }
+
     if (!effInstanceId) {
       effInstanceId = generateGuid();
-      if (iiIdx !== -1) row[iiIdx] = effInstanceId;
+      if (currentIiIdx !== -1) row[currentIiIdx] = effInstanceId;
     }
 
     const created = cascadeDownCreate(st, effInstanceId, entityName, selectedEntity);
+    if (created === 0) {
+      showToast(tf('relation.is_a.already_specialized', { entity: selectedEntity }), 'info');
+      return;
+    }
     overlay.remove();
     showToast(tf('relation.is_a.cascade_created', { count: created }), 'success');
     renderTable(st);
@@ -1241,7 +1259,15 @@ function showSpecializeDialogForInstance(instanceId, entityName, st, onUpdate) {
   confirmBtn.textContent = t('relation.is_a.mixin_add');
   confirmBtn.addEventListener('click', () => {
     if (!selectedEntity) return;
-    addMixinType(instanceId, selectedEntity);
+    if (activeTypes.includes(selectedEntity)) {
+      showToast(tf('relation.is_a.already_specialized', { entity: selectedEntity }), 'info');
+      return;
+    }
+    const created = addMixinType(instanceId, selectedEntity);
+    if (created === 0) {
+      showToast(tf('relation.is_a.already_specialized', { entity: selectedEntity }), 'info');
+      return;
+    }
     overlay.remove();
     if (onUpdate) onUpdate();
   });

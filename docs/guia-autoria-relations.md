@@ -669,6 +669,65 @@ Regras verificadas:
 A entidade-pai (`pessoa`) é uma Relation normal que **também** tem uma coluna
 `_instance_id`, partilhada com os filhos.
 
+#### Testar Especializar no laboratório com uma dupla fictícia (via Parse & Display)
+
+A ação **Especializar** no menu de linha da tabela (ou da folha de cálculo) exige que a
+entidade-pai tenha `show_is_a: true` e que pelo menos uma entidade filha esteja **registada**
+no laboratório e configurada reciprocamente (`can_be_children` no pai e `is_a_parent` no filho,
+ou através da vista **Estrutura → Filhos Possíveis (Can Be)**).
+
+Para experimentar **Especializar** sem depender de entidades reais do modelo, carregue uma
+dupla fictícia sequencialmente usando **Parse & Display** (primeiro o filho, para ficar
+registado em memória; depois o pai):
+
+1. Cole o JSON da entidade-filho no editor e clique em **Parse & Display**:
+
+```json
+{
+  "pot": "relation",
+  "name": "lab_autor",
+  "columns": {
+    "id": "id",
+    "nome": "string",
+    "genero_literario": "string"
+  },
+  "rel_options": {
+    "show_is_a": true,
+    "is_a_parent": "lab_pessoa"
+  },
+  "items": []
+}
+```
+
+2. Em seguida, cole o JSON da entidade-pai e clique novamente em **Parse & Display**:
+
+```json
+{
+  "pot": "relation",
+  "name": "lab_pessoa",
+  "columns": {
+    "id": "id",
+    "nome": "string"
+  },
+  "rel_options": {
+    "show_is_a": true,
+    "can_be_children": ["lab_autor"]
+  },
+  "items": [
+    [1, "Ana Silva"]
+  ]
+}
+```
+
+3. Abra o menu de linha da linha `Ana Silva` na tabela e clique em **Especializar**:
+   - O seletor mostra `lab_autor`.
+   - Ao confirmar, a coluna `_instance_id` é provisionada automaticamente no pai e no filho,
+     criando o registo correspondente em `lab_autor` com o mesmo `_instance_id`.
+   - Uma segunda tentativa sobre a mesma linha assinala `lab_autor ✓` e bloqueia duplicados.
+   - Se carregar apenas o pai sem registar primeiro uma entidade filha (ou com
+     `can_be_children` vazio / não registado), **Especializar** apresenta um aviso a indicar
+     o pré-requisito de configurar uma entidade filha registada em **Estrutura**.
+
 ---
 
 ## 11. Campos calculados (derived)
