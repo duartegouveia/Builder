@@ -6,8 +6,8 @@ import { parseCreditCardValue } from '../kinds/credit-card.js';
 import { validateIBAN, validateBIC, parseBankAccountValue } from '../kinds/bank-account.js';
 import { isLookupAtt, validateLookupConstraints } from './lookups.js';
 
-const t = (k) => (window.t ? window.t(k) : k);
-const tf = (k, v) => (window.tf ? window.tf(k, v) : k);
+const t = (k) => (typeof window !== 'undefined' && window.t ? window.t(k) : k);
+const tf = (k, v) => (typeof window !== 'undefined' && window.tf ? window.tf(k, v) : k);
 
 /**
  * Checks whether a value is unique across all rows in a relation column.
@@ -220,26 +220,124 @@ function isNumberContinuous(cfg) {
 }
 
 /**
- * Normalizes a number string by handling locale-specific decimal and thousands separators.
- * When the locale uses comma as decimal separator (e.g., Portuguese/German):
- * - Removes dots (thousands separators)
- * - Replaces comma with dot for parseFloat compatibility
- * When the locale uses dot as decimal separator (default):
- * - Removes commas (thousands separators)
+ * Returns the active decimal and thousands separators from `window`.
+ * When `window.thousandsSeparator` is not explicitly configured, it defaults to
+ * the complementary separator (`'.'` when decimal is `','`, otherwise `','`),
+ * while preserving explicit equal values so callers can detect and reject them.
+ *
+ * @returns {{ decSep: string, thousSep: string }}
+ */
+function getActiveNumberSeparators() {
+  const w = typeof window !== 'undefined' ? window : null;
+  const decSep = (w && typeof w.decimalSeparator === 'string' && w.decimalSeparator.length > 0)
+    ? w.decimalSeparator
+    : '.';
+  const hasExplicitThous = !!(w && typeof w.thousandsSeparator === 'string' && w.thousandsSeparator.length > 0);
+  const thousSep = hasExplicitThous ? w.thousandsSeparator : (decSep === ',' ? '.' : ',');
+  return { decSep, thousSep };
+}
+
+function escapeRegexChar(ch) {
+  return String(ch).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Returns a localized human-readable label for the given decimal separator.
+ * @param {string} decSep
+ * @returns {string}
+ */
+function getDecimalSeparatorLabel(decSep) {
+  if (decSep === '.') {
+    const label = t('relation.number.sep_dot');
+    return label && label !== 'relation.number.sep_dot' ? label : 'dot (.)';
+  }
+  if (decSep === ',') {
+    const label = t('relation.number.sep_comma');
+    return label && label !== 'relation.number.sep_comma' ? label : 'comma (,)';
+  }
+  return `"${decSep}"`;
+}
+
+/**
+ * Builds the localized numeric format error message referencing the active
+ * decimal separator, a concrete example (`12.50` / `12,50`), and Preferences.
+ * If both separators are misconfigured to the same character, returns the
+ * equal-separators error instead.
+ *
+ * @returns {string}
+ */
+function formatDecimalParseError() {
+  const { decSep, thousSep } = getActiveNumberSeparators();
+  if (decSep === thousSep) {
+    const eqMsg = t('relation.preferences.separators_equal_error');
+    return eqMsg && eqMsg !== 'relation.preferences.separators_equal_error'
+      ? eqMsg
+      : 'Decimal and thousands separators cannot be the same.';
+  }
+  const sep = getDecimalSeparatorLabel(decSep);
+  const example = `12${decSep}50`;
+  const msg = tf('relation.number.decimal_format_error', { sep, example });
+  return msg && msg !== 'relation.number.decimal_format_error'
+    ? msg
+    : `Invalid number: the active decimal separator is ${sep} (e.g., ${example}). You can change it in Preferences.`;
+}
+
+/**
+ * Strictly validates and normalizes a locale-formatted number string into a
+ * canonical JavaScript numeric string (dot decimal, no thousands separators).
+ *
+ * Enforces the active `window.decimalSeparator` and `window.thousandsSeparator`:
+ * - Rejects equal decimal and thousands separators (`null`).
+ * - Rejects ambiguous inputs such as `"12,50"` under dot decimal or `"12.50"`
+ *   under comma decimal.
+ * - Requires thousands separators (when present) to appear only in the integer
+ *   part in strict 3-digit groups (`^\d{1,3}(?:<thous>\d{3})+$`).
+ * - Rejects multiple decimal separators, non-digit fractional characters, or
+ *   stray punctuation/text.
  *
  * @param {string} s - The raw number string from user input.
- * @returns {string} Normalized string suitable for `parseFloat`.
- *
- * @note Relies on `window.decimalSeparator` global. Falls back to '.' if not set.
+ * @returns {string|null} Canonical numeric string suitable for `Number()`, or `null` if invalid.
  */
 function normalizeNumberStr(s) {
-  const decSep = window.decimalSeparator || '.';
-  if (decSep === ',') {
-    s = s.replace(/\./g, '').replace(/,/g, '.');
-  } else {
-    s = s.replace(/,/g, '');
+  if (s === null || s === undefined) return null;
+  const raw = String(s).trim();
+  if (!raw) return null;
+
+  const { decSep, thousSep } = getActiveNumberSeparators();
+  if (decSep === thousSep) return null;
+
+  const signMatch = raw.match(/^([+-])?(.*)$/);
+  const sign = signMatch[1] || '';
+  const body = signMatch[2];
+  if (!body) return null;
+
+  const expMatch = body.match(/^(.*?)([eE][+-]?\d+)$/);
+  const mantissa = expMatch ? expMatch[1] : body;
+  const exp = expMatch ? expMatch[2] : '';
+  if (!mantissa) return null;
+
+  const parts = mantissa.split(decSep);
+  if (parts.length > 2) return null;
+
+  const intPart = parts[0];
+  const hasDec = parts.length === 2;
+  const fracPart = hasDec ? parts[1] : '';
+
+  if (hasDec && !/^\d*$/.test(fracPart)) return null;
+  if (intPart === '' && (!hasDec || fracPart.length === 0)) return null;
+
+  let cleanInt = intPart;
+  if (intPart !== '') {
+    if (intPart.includes(thousSep)) {
+      const groupedRe = new RegExp(`^\\d{1,3}(?:${escapeRegexChar(thousSep)}\\d{3})+$`);
+      if (!groupedRe.test(intPart)) return null;
+      cleanInt = intPart.split(thousSep).join('');
+    } else if (!/^\d+$/.test(intPart)) {
+      return null;
+    }
   }
-  return s;
+
+  return `${sign}${cleanInt}${hasDec ? '.' + fracPart : ''}${exp}`;
 }
 
 /**
@@ -268,9 +366,13 @@ function parseBaseNumber(str) {
   if (str.includes('/')) {
     const parts = str.split('/');
     if (parts.length === 2) {
-      const num = parseFloat(normalizeNumberStr(parts[0]));
-      const den = parseFloat(normalizeNumberStr(parts[1]));
-      if (!isNaN(num) && !isNaN(den) && den !== 0) return num / den;
+      const normNum = normalizeNumberStr(parts[0]);
+      const normDen = normalizeNumberStr(parts[1]);
+      if (normNum !== null && normDen !== null) {
+        const num = Number(normNum);
+        const den = Number(normDen);
+        if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) return num / den;
+      }
     }
     return null;
   }
@@ -329,8 +431,9 @@ function parseBaseNumber(str) {
     return isNaN(v) ? null : v;
   }
   const normalized = normalizeNumberStr(str);
-  const v = parseFloat(normalized);
-  return isNaN(v) ? null : v;
+  if (normalized === null) return null;
+  const v = Number(normalized);
+  return Number.isFinite(v) ? v : null;
 }
 
 /**
@@ -592,10 +695,13 @@ function validateNumberValue(numObj, cfg) {
  * @returns {string} The translated error message, or the raw key if no translation found.
  */
 function formatValidationError(errKey, cfg) {
-  const g = cfg.group || 'R';
+  const g = (cfg && cfg.group) || 'R';
   if (errKey === 'value_below_min') return tf('relation.number.value_below_min', { min: cfg.min });
   if (errKey === 'value_above_max') return tf('relation.number.value_above_max', { max: cfg.max });
-  if (errKey === 'value_parse_error') return tf('relation.number.value_parse_error', { group: g });
+  if (errKey === 'value_parse_error') {
+    if (g === 'C') return tf('relation.number.value_parse_error', { group: g });
+    return formatDecimalParseError();
+  }
   if (errKey === 'value_not_continuous') return tf('relation.number.value_not_continuous', { group: g });
   return t('relation.number.' + errKey) || errKey;
 }
@@ -722,6 +828,9 @@ export {
   getNumberConfig,
   isNumberContinuousDefault,
   isNumberContinuous,
+  getActiveNumberSeparators,
+  getDecimalSeparatorLabel,
+  formatDecimalParseError,
   normalizeNumberStr,
   parseBaseNumber,
   parseComplexNumber,

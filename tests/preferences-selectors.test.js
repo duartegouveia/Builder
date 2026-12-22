@@ -25,6 +25,7 @@ import {
   wireLangSelector,
   wireDecimalSepInput,
   wireThousandsSepInput,
+  syncNumberSeparators,
   wireUtcSelector,
   wireUserInput,
 } from '../client/src/app-init.js';
@@ -244,6 +245,97 @@ test('thousands: an empty input falls back to ","', () => {
     fireChange(dom, input);
 
     assert.equal(globalThis.window.thousandsSeparator, ',');
+    assert.equal(store.get('relation_thousands_sep'), ',');
+  } finally {
+    cleanup();
+  }
+});
+
+/* ================= paired decimal + thousands separators ================= */
+
+function mountSeparatorPair() {
+  return new JSDOM(`<!DOCTYPE html><html><body>
+    <input id="decimal-sep-input" data-testid="input-decimal-sep" />
+    <input id="thousands-sep-input" data-testid="input-thousands-sep" />
+    <div id="separators-error-msg" data-testid="text-separators-error" style="display: none;"></div>
+  </body></html>`);
+}
+
+test('separator pair: swapping "." and "," succeeds in two steps without getting stuck', () => {
+  const store = installLocalStorage({ relation_decimal_sep: '.', relation_thousands_sep: ',' });
+  let refreshes = 0;
+  installWindow({
+    decimalSeparator: '.',
+    thousandsSeparator: ',',
+    t: (k) => (k === 'relation.preferences.separators_equal_error'
+      ? 'Os separadores decimal e de milhares não podem ser iguais.'
+      : k),
+  });
+  const dom = mountSeparatorPair();
+  try {
+    const doc = dom.window.document;
+    const onValid = () => { refreshes += 1; };
+    wireDecimalSepInput(doc, onValid);
+    wireThousandsSepInput(doc, onValid);
+
+    const decInput = doc.getElementById('decimal-sep-input');
+    const thousInput = doc.getElementById('thousands-sep-input');
+    const errEl = doc.getElementById('separators-error-msg');
+
+    // Step 1: intermediate equal state (',' and ',') — allowed in the UI, NOT persisted.
+    decInput.value = ',';
+    fireChange(dom, decInput);
+
+    assert.equal(decInput.value, ',', 'intermediate input is not reverted');
+    assert.equal(decInput.getAttribute('aria-invalid'), 'true');
+    assert.equal(errEl.style.display, 'block');
+    assert.match(errEl.textContent, /não podem ser iguais/i);
+    assert.equal(globalThis.window.decimalSeparator, '.', 'prior valid decimalSeparator is preserved');
+    assert.equal(globalThis.window.thousandsSeparator, ',', 'prior valid thousandsSeparator is preserved');
+    assert.equal(store.get('relation_decimal_sep'), '.');
+    assert.equal(store.get('relation_thousands_sep'), ',');
+    assert.equal(refreshes, 0);
+
+    // Step 2: complete swap (thousands -> '.') — both persist and error clears.
+    thousInput.value = '.';
+    fireChange(dom, thousInput);
+
+    assert.equal(globalThis.window.decimalSeparator, ',');
+    assert.equal(globalThis.window.thousandsSeparator, '.');
+    assert.equal(store.get('relation_decimal_sep'), ',');
+    assert.equal(store.get('relation_thousands_sep'), '.');
+    assert.equal(decInput.getAttribute('aria-invalid'), null);
+    assert.equal(thousInput.getAttribute('aria-invalid'), null);
+    assert.equal(errEl.style.display, 'none');
+    assert.equal(refreshes, 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test('separator pair: syncNumberSeparators rejects equal separators with translated message', () => {
+  const store = installLocalStorage({ relation_decimal_sep: '.', relation_thousands_sep: ',' });
+  installWindow({
+    decimalSeparator: '.',
+    thousandsSeparator: ',',
+    t: (k) => (k === 'relation.preferences.separators_equal_error'
+      ? 'Decimal and thousands separators cannot be the same.'
+      : k),
+  });
+  const dom = mountSeparatorPair();
+  try {
+    const doc = dom.window.document;
+    wireDecimalSepInput(doc);
+    wireThousandsSepInput(doc);
+    const decInput = doc.getElementById('decimal-sep-input');
+    decInput.value = ',';
+
+    const result = syncNumberSeparators(doc);
+    assert.equal(result.valid, false);
+    assert.equal(result.error, 'Decimal and thousands separators cannot be the same.');
+    assert.equal(globalThis.window.decimalSeparator, '.');
+    assert.equal(globalThis.window.thousandsSeparator, ',');
+    assert.equal(store.get('relation_decimal_sep'), '.');
     assert.equal(store.get('relation_thousands_sep'), ',');
   } finally {
     cleanup();

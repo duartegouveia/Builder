@@ -28,6 +28,7 @@
 
 import { ownedElement } from './view-scope.js';
 import { state, getCurrentView, getCurrentPage, getPageSize, getSortedIndices, getUiState } from '../core/state.js';
+import { getActiveNumberSeparators, getNumberConfig, isNumberContinuous, isNumberAttColumn } from '../core/validation.js';
 import { renderTable } from './table.js';
 import {
   buildAddressModel,
@@ -761,6 +762,10 @@ function renderToolbar(st, root, deferSelectionSync = false) {
     <button type="button" class="ss-formula-inherit-btn ss-hidden" data-testid="button-ss-formula-inherit"
       title="${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}">${t('relation.spreadsheet.inherit_btn', 'Voltar a herdar')}</button>
     <span class="ss-formula-scope-warning ss-hidden" data-testid="text-ss-formula-scope">${t('relation.spreadsheet.formula_scope_warning', 'Fórmula de coluna: alterações afetam toda a coluna')}</span>
+    <span class="ss-decimal-hint ss-hidden" data-testid="text-ss-decimal-hint" role="status">
+      <span class="ss-decimal-hint-text"></span>
+      <button type="button" class="ss-decimal-hint-prefs-btn ss-hidden" data-testid="button-ss-decimal-prefs">${t('relation.preferences.title', 'Preferences')}</button>
+    </span>
     <span class="ss-readonly-reason ss-hidden" data-testid="text-ss-readonly-reason" role="status"></span>
     <button type="button" class="ss-edit-in-form-btn ss-hidden" data-testid="button-ss-edit-in-form"
       title="${t('relation.spreadsheet.edit_in_form', 'Editar na ficha')}">${t('relation.spreadsheet.edit_in_form', 'Editar na ficha')}</button>
@@ -797,6 +802,14 @@ function renderToolbar(st, root, deferSelectionSync = false) {
   addBtn.addEventListener('click', () => {
     openNewCalculatedFieldDialog(st);
   });
+
+  const decimalPrefsBtn = toolbar.querySelector('.ss-decimal-hint-prefs-btn');
+  if (decimalPrefsBtn) {
+    decimalPrefsBtn.addEventListener('click', () => {
+      const prefsBtn = typeof document !== 'undefined' ? document.getElementById('preferences-btn') : null;
+      if (prefsBtn) prefsBtn.click();
+    });
+  }
 
   toolbar.querySelectorAll('.ss-insert-row-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1050,6 +1063,52 @@ function restoreActiveCellInheritance(st, root) {
 }
 
 /**
+ * @private Returns true when the given column accepts decimal input inline.
+ */
+function isDecimalSpreadsheetColumn(st, colIdx) {
+  if (!st || !Array.isArray(st.columnTypes) || colIdx < 0) return false;
+  const type = st.columnTypes[colIdx];
+  if (type === 'float' || type === 'range') return true;
+  if (type === 'number' || isNumberAttColumn(colIdx, st)) {
+    const att = _deps.getAtt ? _deps.getAtt(st, colIdx) : null;
+    return isNumberContinuous(getNumberConfig(att));
+  }
+  return false;
+}
+
+/**
+ * @private Updates the contextual decimal separator hint next to the formula bar.
+ */
+function updateDecimalHint(st, root, colIdx, editability) {
+  if (!root) return;
+  const hintEl = root.querySelector('.ss-decimal-hint');
+  if (!hintEl) return;
+  const textEl = hintEl.querySelector('.ss-decimal-hint-text');
+  const prefsBtn = hintEl.querySelector('.ss-decimal-hint-prefs-btn');
+  const show = !!(editability && editability.canEditInline && isDecimalSpreadsheetColumn(st, colIdx));
+  if (!show) {
+    if (textEl) textEl.textContent = '';
+    hintEl.classList.add('ss-hidden');
+    if (prefsBtn) prefsBtn.classList.add('ss-hidden');
+    return;
+  }
+  const { decSep } = getActiveNumberSeparators();
+  const example = `12${decSep}50`;
+  const hintText = tf(
+    'relation.spreadsheet.decimal_hint',
+    { example },
+    `Decimals: e.g. ${example} — changeable in Preferences`
+  );
+  if (textEl) textEl.textContent = hintText;
+  const hasPrefsTrigger = !!(typeof document !== 'undefined' && document.getElementById('preferences-btn'));
+  if (prefsBtn) {
+    prefsBtn.textContent = t('relation.preferences.title', 'Preferences');
+    prefsBtn.classList.toggle('ss-hidden', !hasPrefsTrigger);
+  }
+  hintEl.classList.remove('ss-hidden');
+}
+
+/**
  * @private Refreshes the cell-ref label + formula bar value for the active cell.
  */
 function refreshFormulaBar(st, root) {
@@ -1097,6 +1156,7 @@ function refreshFormulaBar(st, root) {
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    updateDecimalHint(st, root, -1, null);
     clearEditStatus();
     return;
   }
@@ -1136,6 +1196,7 @@ function refreshFormulaBar(st, root) {
       scopeEl.classList.remove('ss-hidden');
       updateFormulaScopePresentation(st, root, activeScope);
     }
+    updateDecimalHint(st, root, colIdx, null);
     showEditStatus(editability);
   } else if (_deps.isDerivedColumn && _deps.isDerivedColumn(st, colIdx)) {
     // Other derived (e.g. lookup): read-only, show the computed value.
@@ -1146,6 +1207,7 @@ function refreshFormulaBar(st, root) {
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    updateDecimalHint(st, root, colIdx, null);
     showEditStatus(editability);
   } else {
     const row = st.relation.items[act.rowIdx];
@@ -1156,6 +1218,7 @@ function refreshFormulaBar(st, root) {
     if (scopeEl) scopeEl.classList.add('ss-hidden');
     if (scopeSelect) scopeSelect.classList.add('ss-hidden');
     if (inheritBtn) inheritBtn.classList.add('ss-hidden');
+    updateDecimalHint(st, root, colIdx, editability);
     showEditStatus(editability);
   }
 }
@@ -1439,6 +1502,7 @@ function beginCellEdit(st, td, initialKey = null) {
 
   td.innerHTML = '';
   td.appendChild(editor.element);
+  updateDecimalHint(st, getScope(st), colIdx, editability);
   const focusTarget = editor.element.querySelector('input:not([type="hidden"]),select,textarea,button') || editor.element;
   const textLikeSelector = 'input[type="text"],input[type="number"],input[type="email"],input[type="url"],input[type="tel"],input[type="search"],textarea';
   if (initialKey && focusTarget.matches(textLikeSelector)) {

@@ -530,10 +530,14 @@ export function readMergeFieldValue(container, st, row, colIdx) {
     const rangeNumber = nodes.find((node) => node.matches('.range-number')) ||
       container.querySelector(`.range-number[data-merge-editor="true"][data-col="${colIdx}"]`);
     const raw = rangeNumber ? rangeNumber.value : control.value;
-    if (raw === '' || raw === null || raw === undefined) return { value: null };
-    const value = Number(raw);
-    if (!Number.isFinite(value) || (type === 'int' && !Number.isInteger(value))) {
+    if (raw === '' || raw === null || raw === undefined || !String(raw).trim()) return { value: null };
+    const normalized = normalizeNumberStr(String(raw).trim());
+    const value = normalized === null ? NaN : Number(normalized);
+    if (!Number.isFinite(value)) {
       return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+    }
+    if (type === 'int' && !Number.isInteger(value)) {
+      return { error: formatValidationError('value_not_integer', getNumberConfig(att)) };
     }
     return { value };
   }
@@ -1011,9 +1015,10 @@ export function parseSpreadsheetCellValue(st, colIdx, raw, opts = {}) {
     }
     const trimmed = String(raw ?? '').trim();
     if (!trimmed) return { value: null };
-    const normalized = (typeof window !== 'undefined' && window.decimalSeparator === ',')
-      ? normalizeNumberStr(trimmed)
-      : trimmed;
+    const normalized = normalizeNumberStr(trimmed);
+    if (normalized === null) {
+      return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };
+    }
     const value = Number(normalized);
     if (!Number.isFinite(value)) {
       return { error: formatValidationError('value_parse_error', getNumberConfig(att)) };

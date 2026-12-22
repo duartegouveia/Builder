@@ -300,6 +300,35 @@
   white-space: nowrap;
 }
 
+.spreadsheet-toolbar .ss-decimal-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78em;
+  padding: 2px 8px;
+  border-radius: var(--radius, 4px);
+  background: color-mix(in srgb, var(--primary, #2563eb) 8%, transparent);
+  color: var(--foreground, #1e3a8a);
+  border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 30%, transparent);
+  white-space: nowrap;
+}
+
+.spreadsheet-toolbar .ss-decimal-hint-prefs-btn {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.95em;
+  border-radius: var(--radius, 4px);
+  border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 45%, transparent);
+  background: color-mix(in srgb, var(--primary, #2563eb) 12%, transparent);
+  color: var(--foreground, #111);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spreadsheet-toolbar .ss-decimal-hint-prefs-btn:hover {
+  background: color-mix(in srgb, var(--primary, #2563eb) 20%, transparent);
+}
+
 .spreadsheet-toolbar .ss-readonly-reason {
   font-size: 0.78em;
   padding: 2px 8px;
@@ -329,6 +358,8 @@
 .spreadsheet-toolbar .ss-formula-scope-select.ss-hidden,
 .spreadsheet-toolbar .ss-formula-inherit-btn.ss-hidden,
 .spreadsheet-toolbar .ss-formula-scope-warning.ss-hidden,
+.spreadsheet-toolbar .ss-decimal-hint.ss-hidden,
+.spreadsheet-toolbar .ss-decimal-hint-prefs-btn.ss-hidden,
 .spreadsheet-toolbar .ss-readonly-reason.ss-hidden,
 .spreadsheet-toolbar .ss-edit-in-form-btn.ss-hidden,
 .ss-calc-errors.ss-hidden {

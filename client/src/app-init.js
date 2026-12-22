@@ -20,7 +20,7 @@ import { initBarControls } from './ui/superadmin.js';
   import { DEFAULT_REL_OPTIONS } from './core/constants.js';
   import { generateDemoRelation } from './core/demo.js';
   import { rbacEnforceMenuVisibility, showRbacAdminDialog } from './core/rbac.js';
-  import { getPivotConfig, relationInstances, setManualResizeHeight, state, unregisterRelation } from './core/state.js';
+  import { getCurrentView, getPivotConfig, relationInstances, setManualResizeHeight, state, unregisterRelation } from './core/state.js';
   import { isI18nObject } from './core/utils.js';
   import { initBundleStorageModeFromStorage } from './data/bundle-storage.js';
   import { scheduleSaveRelation, saveManyRelations, hydrateEntities, requestPersistentStorage, isOfflineStoreAvailable } from './data/offline-store.js';
@@ -45,6 +45,7 @@ import { initRelationPersistenceIndicator, renderRelationPersistenceIndicator } 
   import { analyzeAllPairs, calculateCorrelation } from './views/correlation.js';
   import { generatePivotTable, renderPivotValuesConfig } from './views/pivot.js';
   import { initRelationInstance } from './views/relation-instance.js';
+  import { renderSpreadsheet } from './views/spreadsheet.js';
   import { renderTable } from './views/table.js';
 
   /** @type {Object} Dependency-injection container populated by setInitDeps. */
@@ -146,22 +147,132 @@ export function wireLangSelector(doc, onChange) {
   });
 }
 
+function getSeparatorsEqualErrorMessage() {
+  var translated = (typeof window !== 'undefined' && typeof window.t === 'function')
+    ? window.t('relation.preferences.separators_equal_error')
+    : '';
+  return (translated && translated !== 'relation.preferences.separators_equal_error')
+    ? translated
+    : 'Decimal and thousands separators cannot be the same.';
+}
+
+function setSeparatorsErrorUi(doc, message) {
+  var decInput = doc.getElementById('decimal-sep-input');
+  var thousInput = doc.getElementById('thousands-sep-input');
+  var errEl = doc.getElementById('separators-error-msg');
+  if (message) {
+    if (decInput) decInput.setAttribute('aria-invalid', 'true');
+    if (thousInput) thousInput.setAttribute('aria-invalid', 'true');
+    if (errEl) {
+      errEl.textContent = message;
+      errEl.style.display = 'block';
+    }
+  } else {
+    if (decInput) decInput.removeAttribute('aria-invalid');
+    if (thousInput) thousInput.removeAttribute('aria-invalid');
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.style.display = 'none';
+    }
+  }
+}
+
+/**
+ * Validates and commits the decimal/thousands separator pair when both inputs
+ * exist, or the individual input when mounted standalone.
+ *
+ * When both inputs are present and temporarily equal (e.g. mid-swap between
+ * `.` and `,`), the invalid pair is NOT persisted to `window.*` or
+ * `localStorage` and the inputs are NOT reverted, allowing the user to change
+ * the companion input without getting stuck.
+ *
+ * @param {Document} doc
+ * @param {Function} [onValidChange]
+ * @returns {{ valid: boolean, error?: string }}
+ */
+export function syncNumberSeparators(doc, onValidChange) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return { valid: true };
+  var decInput = d.getElementById('decimal-sep-input');
+  var thousInput = d.getElementById('thousands-sep-input');
+
+  if (decInput && thousInput) {
+    var nextDec = decInput.value || '.';
+    var nextThous = thousInput.value || ',';
+    if (nextDec === nextThous) {
+      var msg = getSeparatorsEqualErrorMessage();
+      setSeparatorsErrorUi(d, msg);
+      return { valid: false, error: msg };
+    }
+    decInput.value = nextDec;
+    thousInput.value = nextThous;
+    window.decimalSeparator = nextDec;
+    window.thousandsSeparator = nextThous;
+    localStorage.setItem('relation_decimal_sep', nextDec);
+    localStorage.setItem('relation_thousands_sep', nextThous);
+    setSeparatorsErrorUi(d, null);
+    if (typeof onValidChange === 'function') onValidChange({ decSep: nextDec, thousSep: nextThous });
+    return { valid: true };
+  }
+
+  if (decInput) {
+    var soloDec = decInput.value || '.';
+    if (typeof window.thousandsSeparator === 'string' && window.thousandsSeparator.length > 0 && soloDec === window.thousandsSeparator) {
+      var decMsg = getSeparatorsEqualErrorMessage();
+      setSeparatorsErrorUi(d, decMsg);
+      return { valid: false, error: decMsg };
+    }
+    window.decimalSeparator = soloDec;
+    localStorage.setItem('relation_decimal_sep', soloDec);
+    setSeparatorsErrorUi(d, null);
+    if (typeof onValidChange === 'function') onValidChange({ decSep: soloDec });
+    return { valid: true };
+  }
+
+  if (thousInput) {
+    var soloThous = thousInput.value || ',';
+    if (typeof window.decimalSeparator === 'string' && window.decimalSeparator.length > 0 && soloThous === window.decimalSeparator) {
+      var thousMsg = getSeparatorsEqualErrorMessage();
+      setSeparatorsErrorUi(d, thousMsg);
+      return { valid: false, error: thousMsg };
+    }
+    window.thousandsSeparator = soloThous;
+    localStorage.setItem('relation_thousands_sep', soloThous);
+    setSeparatorsErrorUi(d, null);
+    if (typeof onValidChange === 'function') onValidChange({ thousSep: soloThous });
+    return { valid: true };
+  }
+
+  return { valid: true };
+}
+
 /**
  * Wires the Preferences decimal-separator input to `window.decimalSeparator`
  * and localStorage. Reflects the current value on startup and persists the
  * choice under `relation_decimal_sep` on change (empty falls back to '.').
  * Safe to call when the input is absent (no-op).
  * @param {Document} [doc=document] - Document to query (injectable for tests).
+ * @param {Function} [onValidChange] - Optional callback invoked after valid persistence.
  */
-export function wireDecimalSepInput(doc) {
+function clearErrorIfPairDistinct(doc) {
+  var decInput = doc.getElementById('decimal-sep-input');
+  var thousInput = doc.getElementById('thousands-sep-input');
+  if (decInput && thousInput && decInput.value && thousInput.value && decInput.value !== thousInput.value) {
+    setSeparatorsErrorUi(doc, null);
+  }
+}
+
+export function wireDecimalSepInput(doc, onValidChange) {
   var d = doc || (typeof document !== 'undefined' ? document : null);
   if (!d) return;
   var decimalSepInput = d.getElementById('decimal-sep-input');
   if (!decimalSepInput) return;
   decimalSepInput.value = window.decimalSeparator || '.';
+  decimalSepInput.addEventListener('input', function() {
+    clearErrorIfPairDistinct(d);
+  });
   decimalSepInput.addEventListener('change', function() {
-    window.decimalSeparator = decimalSepInput.value || '.';
-    localStorage.setItem('relation_decimal_sep', decimalSepInput.value || '.');
+    syncNumberSeparators(d, onValidChange);
   });
 }
 
@@ -171,16 +282,19 @@ export function wireDecimalSepInput(doc) {
  * choice under `relation_thousands_sep` on change (empty falls back to ',').
  * Safe to call when the input is absent (no-op).
  * @param {Document} [doc=document] - Document to query (injectable for tests).
+ * @param {Function} [onValidChange] - Optional callback invoked after valid persistence.
  */
-export function wireThousandsSepInput(doc) {
+export function wireThousandsSepInput(doc, onValidChange) {
   var d = doc || (typeof document !== 'undefined' ? document : null);
   if (!d) return;
   var thousandsSepInput = d.getElementById('thousands-sep-input');
   if (!thousandsSepInput) return;
   thousandsSepInput.value = window.thousandsSeparator || ',';
+  thousandsSepInput.addEventListener('input', function() {
+    clearErrorIfPairDistinct(d);
+  });
   thousandsSepInput.addEventListener('change', function() {
-    window.thousandsSeparator = thousandsSepInput.value || ',';
-    localStorage.setItem('relation_thousands_sep', thousandsSepInput.value || ',');
+    syncNumberSeparators(d, onValidChange);
   });
 }
 
@@ -279,32 +393,69 @@ export function init() {
   var prefsCloseBtn = document.getElementById('preferences-dialog-close');
   var prefsDialog = document.getElementById('preferences-dialog');
 
+  function refreshActiveViewForSeparators() {
+    var instances = relationInstances && typeof relationInstances.values === 'function'
+      ? Array.from(relationInstances.values()).filter(function(inst) { return inst && inst.relation; })
+      : [];
+    var targets = instances.length > 0 ? instances : (state && state.relation ? [state] : []);
+    targets.forEach(function(inst) {
+      if (getCurrentView(inst) === 'spreadsheet') {
+        renderSpreadsheet(inst);
+      } else {
+        renderTable(inst);
+      }
+    });
+    window.dispatchEvent(new Event('numberSeparatorsChanged'));
+  }
+
   function showPreferencesDialog() {
     if (prefsOverlay) {
+      var decEl = document.getElementById('decimal-sep-input');
+      var thousEl = document.getElementById('thousands-sep-input');
+      if (decEl) decEl.value = window.decimalSeparator || '.';
+      if (thousEl) thousEl.value = window.thousandsSeparator || ',';
+      setSeparatorsErrorUi(document, null);
       prefsOverlay.style.display = 'flex';
       if (window.applyTranslations) window.applyTranslations(prefsOverlay);
     }
   }
 
-  function hidePreferencesDialog() {
-    if (prefsOverlay) prefsOverlay.style.display = 'none';
+  function hidePreferencesDialog(cancelInvalid) {
+    if (!prefsOverlay) return;
+    var check = syncNumberSeparators(document, refreshActiveViewForSeparators);
+    if (!check.valid) {
+      if (cancelInvalid) {
+        var decEl = document.getElementById('decimal-sep-input');
+        var thousEl = document.getElementById('thousands-sep-input');
+        if (decEl) decEl.value = window.decimalSeparator || '.';
+        if (thousEl) thousEl.value = window.thousandsSeparator || ',';
+        setSeparatorsErrorUi(document, null);
+        prefsOverlay.style.display = 'none';
+        return;
+      }
+      if (check.error) showToast(check.error, 'error');
+      var focusEl = document.getElementById('thousands-sep-input') || document.getElementById('decimal-sep-input');
+      if (focusEl) focusEl.focus();
+      return;
+    }
+    prefsOverlay.style.display = 'none';
   }
 
   if (prefsBtn) prefsBtn.addEventListener('click', showPreferencesDialog);
-  if (prefsCloseBtn) prefsCloseBtn.addEventListener('click', hidePreferencesDialog);
+  if (prefsCloseBtn) prefsCloseBtn.addEventListener('click', function() { hidePreferencesDialog(false); });
   if (prefsOverlay) {
     prefsOverlay.addEventListener('click', function(e) {
-      if (e.target === prefsOverlay) hidePreferencesDialog();
+      if (e.target === prefsOverlay) hidePreferencesDialog(false);
     });
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && prefsOverlay.style.display !== 'none') hidePreferencesDialog();
+      if (e.key === 'Escape' && prefsOverlay.style.display !== 'none') hidePreferencesDialog(true);
     });
   }
 
   wireUserInput(document);
 
-  wireDecimalSepInput(document);
-  wireThousandsSepInput(document);
+  wireDecimalSepInput(document, refreshActiveViewForSeparators);
+  wireThousandsSepInput(document, refreshActiveViewForSeparators);
   initBundleStorageModeFromStorage();
   wireUtcSelector(document);
 

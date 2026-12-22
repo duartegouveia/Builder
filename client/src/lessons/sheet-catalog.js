@@ -43,7 +43,7 @@ lesson(
       -301,
       'price',
       text(
-        'Selecione Preço de A. Prima F2, escreva 12,50 e confirme com Enter.|Select A’s Preço. Press F2, type 12,50 and press Enter.|En Preço de A, pulsa F2, escribe 12,50 y pulsa Enter.|Dans Preço de A, tapez F2, 12,50 puis Entrée.|In Preço di A premi F2, digita 12,50 e premi Invio.|Bei A in Preço F2 drücken, 12,50 eingeben und Enter drücken.',
+        'Selecione Preço de A. Prima F2, escreva 12,50 e confirme com Enter (neste treino a vírgula separa decimais; em Produtos valem as Preferências do navegador).|Select A’s Preço. Press F2, type 12,50 and press Enter (this training uses comma for decimals; Products uses your browser Preferences).|En Preço de A, pulsa F2, escribe 12,50 y pulsa Enter (en este entrenamiento la coma separa decimales; en Productos rigen las Preferencias del navegador).|Dans Preço de A, tapez F2, 12,50 puis Entrée (cet entraînement utilise la virgule pour les décimales ; Produits utilise les Préférences du navigateur).|In Preço di A premi F2, digita 12,50 e premi Invio (in questo esercizio la virgola separa i decimali; in Prodotti valgono le Preferenze del browser).|Bei A in Preço F2 drücken, 12,50 eingeben und Enter drücken (in dieser Übung trennt das Komma Dezimalstellen; in Produkte gelten die Browser-Einstellungen).',
       ),
       '.ss-inline-editor',
       [cell(1, 2)],

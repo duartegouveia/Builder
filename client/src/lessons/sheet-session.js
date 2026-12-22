@@ -11,7 +11,7 @@ import { sheetActions } from './sheet-catalog.js';
 import { observe, trainingRelation, evaluateStep } from './sheet-checks.js';
 
 const hints = {
-  price: 'Use o teclado na célula de A, não a barra de fórmulas. A vírgula separa os decimais.',
+  price: 'Use o teclado na célula de A, não a barra de fórmulas. Neste treino a vírgula separa os decimais (12,50); em Produtos valem as Preferências do navegador.',
   code: 'O código tem quatro caracteres. Conserve os dois zeros iniciais e o preço de A.',
   insert: 'Escolha a linha B antes de usar +↓. Se criou outra linha, reinicie e use X com preço 15.',
   sort: 'Clique no nome Preço até X ficar entre A e B.',
