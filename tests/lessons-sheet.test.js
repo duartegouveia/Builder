@@ -345,3 +345,32 @@ test('local profile, restart, exit, old level and stale frames are independent',
   panel.closeLessonPanel();
   assert.equal(calls.length, 0);
 });
+
+test('step failure feedback reports the observed value and omits already-satisfied instructions', async () => {
+  // Lesson 62: price 15 is already right, only name Y is wrong
+  const s2 = start(2);
+  await insert(s2, 'Y');
+  const e2 = s2.events.at(-1);
+  assert.equal(e2.success, false);
+  assert.match(e2.help, /^Lido: /);
+  assert.match(e2.observed, /"Y"/);
+  assert.match(e2.observed, /15/);
+  assert.match(e2.help, /nome X/i);
+  assert.doesNotMatch(e2.help, /falta definir Preço/i);
+  s2.dispose();
+
+  // Lesson 67: Moeda in rows and Preço in values are already set; only aggregation is count
+  const s7 = start(7);
+  select('.pivot-rows', '4');
+  select('.pivot-value-col', '2');
+  await click('.btn-generate-pivot');
+  const e7 = s7.events.at(-1);
+  assert.equal(e7.success, false);
+  assert.match(e7.help, /^Lido: /);
+  assert.match(e7.observed, /Moeda/);
+  assert.match(e7.observed, /count/);
+  assert.match(e7.help, /soma/i);
+  assert.doesNotMatch(e7.help, /selecione Moeda em linhas/i);
+  assert.doesNotMatch(e7.help, /escolha Preço nos valores/i);
+  s7.dispose();
+});

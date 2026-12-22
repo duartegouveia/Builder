@@ -52,6 +52,7 @@ export function renderSheetLesson(panel, id, back, close) {
     if (index >= steps.length || !frame.isConnected || storageKey() !== key || e.detail.id !== steps[index]?.[0])
       return;
     status.textContent = e.detail.help || '';
+    status.dataset.observed = e.detail.observed || '';
     if (e.detail.success) {
       index++;
       if (index === steps.length) {
